@@ -60,10 +60,11 @@
   /* ---------- Unit 1: Functions ---------- */
   A.skill({
     id: 'int1.evaluate-functions', title: 'Evaluating functions',
-    learn: p(`A function is a rule that turns each input into exactly one output. ${fn('f', X)} is read “f of ${X}” and means the output of the rule f for the input ${X}. So ${fn('f', 3)} says “put 3 in for every ${X}”.`) +
-      p(`<b>To evaluate a function, substitute the input for every copy of the variable, then follow the order of operations.</b> Put a negative input in parentheses so the signs survive: if ${fn('f', X)} = ${X}² − 3${X}, then ${fn('f', '−2')} = (−2)² − 3(−2) = 4 + 6 = 10, not −10 or −2.`) +
-      p(`Absolute value works the same way: for ${fn('g', X)} = 2|${X} − 5| + 1, ${fn('g', 1)} = 2|1 − 5| + 1 = 2(4) + 1 = 9.`) +
-      example('Example', `${big(`${fn('h', X)} = 2${X}² − 5${X} + 1. Find ${fn('h', '−3')}.`)}Substitute −3 for ${X}: 2(−3)² − 5(−3) + 1 = 2(9) + 15 + 1 = <b>34</b>.`),
+    learn: p(`A <b>function</b> is a rule that turns each input into exactly one output. The notation ${fn('f', X)} is read “f of ${X}”: it names the output of the rule f when the input is ${X}. So ${fn('f', 3)} means “the output when the input is 3.”`) +
+      p(`<b>To evaluate a function, replace every ${X} in the rule with the input, then follow the order of operations.</b> Put a negative input in parentheses so its sign isn't lost: (−2)² is 4. Inside an absolute value, work out the inside first, then take its distance from 0.`) +
+      example('Example 1: a quadratic rule and a negative input', `${big(`${fn('h', X)} = 2${X}² − 5${X} + 1. Find ${fn('h', '−3')}.`)}Replace ${X} with (−3): 2(−3)² − 5(−3) + 1 = 2(9) + 15 + 1 = <b>34</b>.`) +
+      example('Example 2: a linear rule', `${big(`${fn('f', X)} = −4${X} + 7. Find ${fn('f', 5)}.`)}−4(5) + 7 = −20 + 7 = <b>−13</b>.`) +
+      example('Example 3: an absolute value rule', `${big(`${fn('g', X)} = 2|${X} − 5| + 1. Find ${fn('g', 1)}.`)}Inside first: 1 − 5 = −4, and |−4| = 4. Then 2(4) + 1 = <b>9</b>.`),
     make(rng) {
       const name = rng.pick(['f', 'g', 'h']), kind = rng.pick(['linear', 'quad', 'quad', 'abs']);
       const x = rng.chance(0.6) ? rng.int(-6, -1) : rng.int(0, 6);
@@ -119,9 +120,11 @@
 
   A.skill({
     id: 'int1.domain-range', title: 'Domain and range',
-    learn: p(`The <b>domain</b> of a function is the set of all its inputs (the ${X}-values); the <b>range</b> is the set of all its outputs (the ${Y}-values). For a list of points, the domain is the set of first coordinates and the range the set of second coordinates. A value that repeats is written only once.`) +
-      p(`For a real situation, ask which inputs make sense. Tickets come in whole numbers; time flows continuously, so it takes every value in an interval. The range is then every output those inputs can produce: whole-number tickets at $8 give costs that go up in steps of 8.`) +
-      example('Example', `${big('{(−2, 4), (0, 1), (3, 4), (5, 7)}')}Domain: {−2, 0, 3, 5}. Range: {1, 4, 7} — the output 4 is listed once.`),
+    learn: p(`The <b>domain</b> of a function is the set of all its inputs (the ${X}-values), and the <b>range</b> is the set of all its outputs (the ${Y}-values). For a list of points, the domain is the set of first coordinates and the range is the set of second coordinates. A value that repeats is listed only once.`) +
+      p(`For a real situation, ask which inputs make sense. Things you count, like tickets or boxes, come in <b>whole numbers</b>. Things you measure, like time, can take <b>any value in an interval</b>: all the real numbers between two endpoints. The range is then every output those inputs can produce.`) +
+      example('Example 1: a list of points', `${big('{(−2, 4), (0, 1), (3, 4), (5, 7)}')}Domain: {−2, 0, 3, 5}. Range: {1, 4, 7}. The output 4 appears twice but is listed once.`) +
+      example('Example 2: something you count', `Tickets cost $8 each, and the hall holds 50 people. ${fn('C', V('n'))} is the cost of ${V('n')} tickets. Domain: <b>whole numbers from 0 to 50</b>. Range: <b>multiples of 8 from 0 to 400</b>, since each ticket adds $8.`) +
+      example('Example 3: something that changes smoothly', `A 30 cm candle burns down 5 cm per hour. ${fn('h', V('t'))} is its height after ${V('t')} hours. It's gone after 30 ÷ 5 = 6 hours, so the domain is <b>all real numbers from 0 to 6</b> and the range is <b>all real numbers from 0 to 30</b>.`),
     make(rng) {
       const ask = rng.pick(['dom', 'ran']), word = ask === 'dom' ? 'domain' : 'range';
       if (rng.bool()) {
@@ -156,9 +159,10 @@
 
   A.skill({
     id: 'int1.function-or-not', title: 'Recognizing functions',
-    learn: p(`A relation is a <b>function</b> when every input has exactly one output. The test: <b>if any input appears twice with different outputs, it is not a function.</b> Two different inputs are allowed to share an output; that does not break the rule.`) +
-      p(`In a table, scan the input column for repeats. In a list of ordered pairs, look for the same first coordinate twice. On a graph, the vertical line test does the same job: a vertical line may cross the graph at most once.`) +
-      example('Example', `${big('{(1, 4), (2, 7), (3, 4), (2, 9)}')}The input 2 is paired with both 7 and 9, so this is <b>not a function</b>. The repeated output 4 is fine.`),
+    learn: p(`A <b>relation</b> is any set of input-output pairs. It is a <b>function</b> when every input has exactly one output. <b>If the same input appears twice with different outputs, the relation is not a function.</b> Two different inputs may share an output; that's allowed.`) +
+      p(`In a table, look down the input column for a repeated value. In a list of ordered pairs, look for the same first coordinate twice. On a graph, use the <b>vertical line test</b>: if some vertical line crosses the graph more than once, it is not a function.`) +
+      example('Example 1: not a function', `${big('{(1, 4), (2, 7), (3, 4), (2, 9)}')}The input 2 is paired with both 7 and 9, so this is <b>not a function</b>. The repeated output 4 doesn't matter.`) +
+      example('Example 2: a function with a shared output', `${M.table([X, Y], [['−1', '5'], ['0', '3'], ['2', '5'], ['4', '8']], { compact: true })}No input repeats, so this <b>is a function</b>. The output 5 appears twice, which is fine.`),
     make(rng) {
       const isFn = rng.bool(), n = 5;
       const xs = rng.sample([-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8], n), ys = rng.sample([-5, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12], n);
@@ -187,9 +191,11 @@
   /* ---------- Unit 2: Linear functions and arithmetic sequences ---------- */
   A.skill({
     id: 'int1.slope', title: 'Slope and rate of change',
-    learn: p(`The <b>slope</b> of a line measures how steep it is: how much ${Y} changes for each step of 1 in ${X}. From two points (${X}₁, ${Y}₁) and (${X}₂, ${Y}₂): <b>slope = ${sfrac(`change in ${Y}`, `change in ${X}`)} = ${sfrac(`${Y}₂ − ${Y}₁`, `${X}₂ − ${X}₁`)}</b>. Subtract in the same order on top and bottom.`) +
-      p(`A positive slope rises from left to right, a negative slope falls, and a slope of 0 is a flat line. In a table or a story the slope is the <b>rate of change</b>: dollars per hour, centimeters per week, degrees per hour.`) +
-      example('Example', `${big('Find the slope of the line through (−2, 7) and (4, −5).')}${sfrac('−5 − 7', '4 − (−2)')} = ${sfrac('−12', '6')} = <b>−2</b>.`),
+    learn: p(`The <b>slope</b> of a line measures its steepness: how much ${Y} changes for each step of 1 in ${X}. For two points (${X}₁, ${Y}₁) and (${X}₂, ${Y}₂): <b>slope = ${sfrac(`change in ${Y}`, `change in ${X}`)} = ${sfrac(`${Y}₂ − ${Y}₁`, `${X}₂ − ${X}₁`)}</b>. Subtract in the same order on top and bottom.`) +
+      p(`A positive slope rises from left to right, a negative slope falls, and a slope of 0 is a flat line. In a table or a story the slope is called the <b>rate of change</b>, measured in units of ${Y} per unit of ${X}, such as dollars per hour or centimeters per week.`) +
+      example('Example 1: two points', `${big('Find the slope of the line through (−2, 7) and (4, −5).')}${sfrac('−5 − 7', '4 − (−2)')} = ${sfrac('−12', '6')} = <b>−2</b>.`) +
+      example('Example 2: a table', `${M.table([X, Y], [['1', '3'], ['3', '4'], ['5', '5']], { compact: true })}Each time ${X} goes up 2, ${Y} goes up 1, so the slope is <b>${F(1, 2)}</b>.`) +
+      example('Example 3: a rate of change', `A tank held 20 liters after 2 minutes and 11 liters after 5 minutes. ${sfrac('11 − 20', '5 − 2')} = ${sfrac('−9', '3')} = <b>−3 liters per minute</b>: the tank loses 3 liters each minute.`),
     make(rng) {
       const kind = rng.pick(['points', 'points', 'table', 'rate']);
       const den = kind === 'rate' ? 1 : rng.pick([1, 1, 2, 3, 4]), num = kind === 'rate' ? rng.nz(-4, 5) : rng.nz(-6, 8), k = rng.int(1, 3);
@@ -219,9 +225,10 @@
 
   A.skill({
     id: 'int1.linear-equations', title: 'Writing linear equations',
-    learn: p(`A line is described by <b>${Y} = ${V('m')}${X} + ${V('b')}</b>, where ${V('m')} is the slope and ${V('b')} is the ${Y}-intercept: the value of ${Y} when ${X} = 0.`) +
-      p(`<b>From a slope and a point:</b> put the slope in for ${V('m')}, substitute the point's coordinates for ${X} and ${Y}, and solve for ${V('b')}. <b>From two points:</b> find the slope first, then use either point to find ${V('b')}. A point's ${Y}-value is the intercept only when its ${X}-value is 0.`) +
-      example('Example', `${big('Slope 3, through (2, 1).')}${Y} = 3${X} + ${V('b')}. Substitute (2, 1): 1 = 3(2) + ${V('b')}, so ${V('b')} = −5. The line is <b>${Y} = 3${X} − 5</b>.`),
+    learn: p(`The <b>slope-intercept form</b> of a line is <b>${Y} = ${V('m')}${X} + ${V('b')}</b>, where ${V('m')} is the slope and ${V('b')} is the <b>${Y}-intercept</b>: the value of ${Y} where the line crosses the ${Y}-axis, when ${X} = 0.`) +
+      p(`<b>From a slope and a point:</b> put the slope in for ${V('m')}, substitute the point's coordinates for ${X} and ${Y}, and solve for ${V('b')}. <b>From two points:</b> find the slope first, then use either point to find ${V('b')}. Careful: a point's ${Y}-value is the intercept only when its ${X}-value is 0.`) +
+      example('Example 1: a slope and a point', `${big('Slope 3, through (2, 1).')}${Y} = 3${X} + ${V('b')}. Substitute (2, 1): 1 = 3(2) + ${V('b')}, so ${V('b')} = −5. The line is <b>${Y} = 3${X} − 5</b>.`) +
+      example('Example 2: two points', `${big('Through (−1, 6) and (2, −3).')}Slope: ${sfrac('−3 − 6', '2 − (−1)')} = ${sfrac('−9', '3')} = −3. Use (2, −3): −3 = −3(2) + ${V('b')}, so ${V('b')} = 3. The line is <b>${Y} = −3${X} + 3</b>.`),
     make(rng) {
       const m = rng.nz(-4, 4), x1 = rng.nz(-5, 5);
       let y1 = rng.int(-8, 8), b = y1 - m * x1;
@@ -250,9 +257,10 @@
 
   A.skill({
     id: 'int1.interpret-linear', title: 'Interpreting slope and intercept in context',
-    learn: p(`When a line models a situation, its two numbers each mean something. In ${Y} = ${V('m')}${X} + ${V('b')}, the <b>slope ${V('m')} is the rate of change</b>: how much the output changes for each extra unit of input (dollars per mile, cm per week). The <b>${Y}-intercept ${V('b')} is the starting value</b>: the output when the input is 0, before anything has happened.`) +
-      p(`A negative slope means the output goes down as the input goes up: a candle burning, a pool draining. The intercept is still the value at the start.`) +
-      example('Example', `${big(`${V('C')} = 2.5${V('m')} + 4`)}for a taxi ride of ${V('m')} miles. The 2.5 is the charge for each mile; the 4 is the fee you pay before the car moves.`),
+    learn: p(`When a line models a real situation, both of its numbers mean something. In ${Y} = ${V('m')}${X} + ${V('b')}, the <b>slope ${V('m')} is the rate of change</b>: how much the output changes for each extra unit of input (dollars per mile, centimeters per week). The <b>${Y}-intercept ${V('b')} is the starting value</b>: the output when the input is 0, before anything has happened.`) +
+      p(`A negative slope means the output goes down as the input goes up, like a candle burning or a pool draining. The intercept is still the amount at the start.`) +
+      example('Example 1: a positive slope', `${big(`${V('C')} = 2.5${V('m')} + 4`)}This is the cost in dollars of a taxi ride of ${V('m')} miles. The 2.5 is the <b>charge for each mile</b>; the 4 is the <b>fee you pay before the car moves</b>.`) +
+      example('Example 2: a negative slope', `${big(`${V('V')} = −120${V('t')} + ${N(3000)}`)}This is the water left in a pool, in liters, after ${V('t')} minutes of draining. The −120 means the pool <b>loses 120 liters each minute</b>; the ${N(3000)} is the <b>amount of water before draining started</b>.`),
     make(rng) {
       const name = rng.pick(NAMES), ctx = rng.pick(CONTEXTS)(rng, name), which = rng.pick(['slope', 'icpt']);
       const val = which === 'slope' ? ctx.slope : ctx.icpt, answer = which === 'slope' ? ctx.slopeMeaning : ctx.icptMeaning;
@@ -267,9 +275,11 @@
 
   A.skill({
     id: 'int1.arithmetic-sequences', title: 'Arithmetic sequences',
-    learn: p(`An <b>arithmetic sequence</b> adds the same number each time: 5, 8, 11, 14, … adds 3. That number is the <b>common difference ${V('d')}</b>. To get from the first term to the ${V('n')}th you make ${V('n')} − 1 jumps, so <b>${V('t')}(${V('n')}) = ${V('t')}(1) + (${V('n')} − 1)${V('d')}</b>.`) +
-      p(`Multiplying out gives the explicit rule in slope form: ${V('t')}(${V('n')}) = ${V('d')}${V('n')} + (${V('t')}(1) − ${V('d')}). For 5, 8, 11, … that is ${V('t')}(${V('n')}) = 3${V('n')} + 2. Check it: ${V('t')}(1) = 5, ${V('t')}(2) = 8. An arithmetic sequence is a linear function whose inputs are the counting numbers.`) +
-      example('Example', `${big('−4, 1, 6, 11, … What is the 20th term?')}${V('d')} = 5. ${V('t')}(20) = −4 + 19 × 5 = <b>91</b>.`),
+    learn: p(`An <b>arithmetic sequence</b> adds the same number each time: 5, 8, 11, 14, … adds 3. That number is the <b>common difference ${V('d')}</b>. We write ${V('t')}(${V('n')}) for the term in position ${V('n')}. To get from the first term to the ${V('n')}th you make ${V('n')} − 1 jumps, so <b>${V('t')}(${V('n')}) = ${V('t')}(1) + (${V('n')} − 1)${V('d')}</b>.`) +
+      p(`Multiplying this out gives an <b>explicit rule</b>, a formula that finds any term directly: ${V('t')}(${V('n')}) = ${V('d')}${V('n')} + (${V('t')}(1) − ${V('d')}). The common difference acts like a slope: an arithmetic sequence is a linear function whose inputs are the counting numbers 1, 2, 3, ….`) +
+      example('Example 1: a far-off term', `${big('−4, 1, 6, 11, … What is the 20th term?')}${V('d')} = 5. ${V('t')}(20) = −4 + 19 × 5 = <b>91</b>.`) +
+      example('Example 2: an explicit rule', `${big('5, 8, 11, 14, …')}${V('d')} = 3, so ${V('t')}(${V('n')}) = 3${V('n')} + ${V('c')}. The first term gives 3(1) + ${V('c')} = 5, so ${V('c')} = 2 and <b>${V('t')}(${V('n')}) = 3${V('n')} + 2</b>. Check: ${V('t')}(2) = 8.`) +
+      example('Example 3: a story', `A stadium section has 12 seats in row 1, and each row has 3 more seats than the row before. Row 15 is 14 jumps after row 1: 12 + 14 × 3 = <b>54 seats</b>.`),
     make(rng) {
       const d = rng.nz(-6, 8), kind = rng.pick(['nth', 'nth', 'rule', 'word']);
       let a = rng.nz(-9, 15); if (a === d) a = d > 0 ? d + 1 : d - 1;
@@ -304,9 +314,11 @@
   /* ---------- Unit 3: Equations and inequalities ---------- */
   A.skill({
     id: 'int1.multistep-equations', title: 'Multi-step equations',
-    learn: p(`To solve an equation, undo what has been done to ${X}, doing the same thing to both sides each step. <b>Distribute first</b> to clear any parentheses, then <b>collect the ${X} terms on one side</b> and the plain numbers on the other, then divide by the coefficient of ${X}.`) +
-      p(`With ${X} on both sides, subtract the smaller ${X} term from both sides so it disappears. Check at the end by substituting your answer into the original equation: both sides must come out equal.`) +
-      example('Example', `${big(`3(${X} − 2) = 5${X} + 4`)}Distribute: 3${X} − 6 = 5${X} + 4. Subtract 3${X}: −6 = 2${X} + 4. Subtract 4: −10 = 2${X}. So ${X} = <b>−5</b>. Check: 3(−7) = −21 and 5(−5) + 4 = −21.`),
+    learn: p(`To solve an equation, undo what has been done to ${X}, doing the same thing to both sides each time so they stay equal. <b>Distribute first</b> to clear any parentheses, <b>collect the ${X} terms on one side</b> and the plain numbers on the other, then divide by the number multiplying ${X}, its <b>coefficient</b>.`) +
+      p(`When ${X} appears on both sides, subtract one of the ${X} terms from both sides so it disappears from that side. Finish by checking: substitute your answer into the original equation, and both sides should come out equal.`) +
+      example('Example 1: parentheses and x on both sides', `${big(`3(${X} − 2) = 5${X} + 4`)}Distribute: 3${X} − 6 = 5${X} + 4. Subtract 3${X}: −6 = 2${X} + 4. Subtract 4: −10 = 2${X}, so ${X} = <b>−5</b>. Check: 3(−7) = −21 and 5(−5) + 4 = −21.`) +
+      example('Example 2: x on both sides', `${big(`7${X} − 9 = 2${X} + 16`)}Subtract 2${X}: 5${X} − 9 = 16. Add 9: 5${X} = 25, so ${X} = <b>5</b>.`) +
+      example('Example 3: distribute, then two steps', `${big(`−4(${X} + 3) + 2 = 18`)}Distribute: −4${X} − 12 + 2 = 18, so −4${X} − 10 = 18. Add 10: −4${X} = 28, so ${X} = <b>−7</b>.`),
     make(rng) {
       const x0 = rng.int(-8, 8), kind = rng.pick(['both', 'both', 'dist', 'dist-both']);
       let left, right, params, hints;
@@ -365,9 +377,10 @@
 
   A.skill({
     id: 'int1.literal-equations', title: 'Solving literal equations',
-    learn: p(`A <b>literal equation</b> is a formula with several letters, like ${V('P')} = 2${V('l')} + 2${V('w')}. Solving it for one letter means rearranging until that letter is alone on one side. <b>Use exactly the same moves as with numbers:</b> undo addition with subtraction, undo multiplication with division, and do each move to both sides.`) +
-      p(`Treat every other letter as if it were a known number. If the letter you want is inside parentheses or multiplied by something in parentheses, divide by everything in the parentheses. A fraction like ${F(1, 2)} is cleared by multiplying both sides by 2.`) +
-      example('Example', `${big(`Solve ${V('A')} = ${F(1, 2)}${V('b')}${V('h')} for ${V('b')}.`)}Multiply both sides by 2: 2${V('A')} = ${V('b')}${V('h')}. Divide by ${V('h')}: <b>${V('b')} = ${sfrac(`2${V('A')}`, V('h'))}</b>.`),
+    learn: p(`A <b>literal equation</b> is an equation with several letters, such as the formula ${V('P')} = 2${V('l')} + 2${V('w')} for the perimeter of a rectangle. Solving it for one letter means rearranging until that letter is alone on one side. <b>Use the same moves as with numbers:</b> undo adding with subtracting, undo multiplying with dividing, and do each move to both sides.`) +
+      p(`Treat every other letter as if it were a known number. If the letter you want is multiplied by a group in parentheses, divide by the whole group. Clear a fraction such as ${F(1, 2)} by multiplying both sides by 2.`) +
+      example('Example 1: clear a fraction, then divide', `${big(`Solve ${V('A')} = ${F(1, 2)}${V('b')}${V('h')} for ${V('b')}.`)}Multiply both sides by 2: 2${V('A')} = ${V('b')}${V('h')}. Divide both sides by ${V('h')}: <b>${V('b')} = ${sfrac(`2${V('A')}`, V('h'))}</b>.`) +
+      example('Example 2: subtract, then divide', `${big(`Solve ${V('A')} = ${V('P')} + ${V('P')}${V('r')}${V('t')} for ${V('t')}.`)}Subtract ${V('P')} from both sides: ${V('A')} − ${V('P')} = ${V('P')}${V('r')}${V('t')}. Divide both sides by ${V('P')}${V('r')}: <b>${V('t')} = ${sfrac(`${V('A')} − ${V('P')}`, `${V('P')}${V('r')}`)}</b>.`),
     make(rng) {
       const idx = rng.int(0, FORMULAS.length - 1), e = FORMULAS[idx];
       return { prompt: `Solve for ${V(e.t)}.${big(e.eq)}`, type: 'choice', choices: [e.right].concat(e.wrong), answer: e.right, params: { idx }, hints: e.steps.concat([`<b>${e.right}</b>.`]) };
@@ -377,9 +390,11 @@
 
   A.skill({
     id: 'int1.inequalities', title: 'Linear and compound inequalities',
-    learn: p(`Solve an inequality with the same moves as an equation, with one extra rule: <b>when you multiply or divide both sides by a negative number, flip the inequality sign.</b> −2${X} &lt; 6 becomes ${X} &gt; −3. Adding or subtracting never flips it.`) +
-      p(`A <b>compound inequality</b> is two conditions at once. “And” form, like −3 &lt; 2${X} + 1 ≤ 7, is solved on all three parts together: subtract 1 everywhere, divide by 2 everywhere, to get −2 &lt; ${X} ≤ 3. “Or” form, like 3${X} &lt; −6 or 3${X} ≥ 9, is two separate inequalities whose answers are joined with “or”.`) +
-      example('Example', `${big(`5 − 3${X} ≥ 17`)}Subtract 5: −3${X} ≥ 12. Divide by −3 and flip: <b>${X} ≤ −4</b>. Check ${X} = −5: 5 + 15 = 20 ≥ 17. ✓`),
+    learn: p(`Solve an inequality with the same moves as an equation, plus one extra rule: <b>when you multiply or divide both sides by a negative number, flip the inequality sign.</b> For example, −2${X} &lt; 6 becomes ${X} &gt; −3. Adding or subtracting never flips the sign.`) +
+      p(`A <b>compound inequality</b> joins two conditions. An “and” inequality, such as −3 &lt; 2${X} + 1 ≤ 7, means both conditions are true at once; solve it by doing each step to all three parts. An “or” inequality, such as 3${X} &lt; −6 or 3${X} ≥ 9, means at least one is true; solve the two parts separately and join the answers with “or”.`) +
+      example('Example 1: dividing by a negative', `${big(`5 − 3${X} ≥ 17`)}Subtract 5: −3${X} ≥ 12. Divide by −3 and flip the sign: <b>${X} ≤ −4</b>. Check ${X} = −5: 5 + 15 = 20 ≥ 17 ✓`) +
+      example('Example 2: an “and” inequality', `${big(`−3 &lt; 2${X} + 1 ≤ 7`)}Subtract 1 from all three parts: −4 &lt; 2${X} ≤ 6. Divide all three by 2: <b>−2 &lt; ${X} ≤ 3</b>.`) +
+      example('Example 3: an “or” inequality', `${big(`3${X} − 2 &lt; −8 or 3${X} − 2 ≥ 7`)}Add 2 to each part: 3${X} &lt; −6 or 3${X} ≥ 9. Divide by 3: <b>${X} &lt; −2 or ${X} ≥ 3</b>.`),
     make(rng) {
       const kind = rng.pick(['flip', 'flip', 'and', 'or']);
       const flip = r => ({ '<': '>', '>': '<', '≤': '≥', '≥': '≤' })[r], tog = r => ({ '<': '≤', '≤': '<', '>': '≥', '≥': '>' })[r];
@@ -419,9 +434,10 @@
   /* ---------- Unit 4: Systems of equations ---------- */
   A.skill({
     id: 'int1.solve-systems', title: 'Solving systems of equations',
-    learn: p(`A <b>system</b> is two equations that must both be true. Its solution is the one point (${X}, ${Y}) that satisfies both: where the two lines cross.`) +
-      p(`<b>Substitution:</b> when one equation already says ${Y} = …, put that expression in for ${Y} in the other equation. Now there is only ${X} to solve for. <b>Elimination:</b> multiply the equations so one variable has matching coefficients, then add or subtract the equations to make it disappear. Either way, once you know one coordinate, substitute it back to find the other.`) +
-      example('Example', `${big(`${Y} = 2${X} − 1 &nbsp;and&nbsp; 3${X} + ${Y} = 9`)}Substitute: 3${X} + (2${X} − 1) = 9, so 5${X} = 10 and ${X} = 2. Then ${Y} = 2(2) − 1 = 3. The solution is <b>(2, 3)</b>.`),
+    learn: p(`A <b>system of equations</b> is two equations that must both be true at the same time. Its solution is the point (${X}, ${Y}) that makes both true: on a graph, the point where the two lines cross.`) +
+      p(`<b>Substitution:</b> when one equation already says ${Y} = …, replace ${Y} in the other equation with that expression, so only ${X} is left to solve for. <b>Elimination:</b> multiply one or both equations so a variable has matching coefficients, then add or subtract the equations to make it disappear. Either way, once you know one coordinate, substitute it back to find the other.`) +
+      example('Example 1: substitution', `${big(`${Y} = 2${X} − 1 &nbsp;and&nbsp; 3${X} + ${Y} = 9`)}Substitute: 3${X} + (2${X} − 1) = 9, so 5${X} = 10 and ${X} = 2. Then ${Y} = 2(2) − 1 = 3. The solution is <b>(2, 3)</b>.`) +
+      example('Example 2: elimination', `${big(`2${X} + 3${Y} = 1 &nbsp;and&nbsp; 5${X} − 3${Y} = 13`)}The ${Y} terms are opposites, so add the equations: 7${X} = 14 and ${X} = 2. Then 2(2) + 3${Y} = 1 gives 3${Y} = −3 and ${Y} = −1. The solution is <b>(2, −1)</b>.`),
     make(rng) {
       const x0 = rng.nz(-6, 6); let y0 = rng.nz(-6, 6); while (y0 === x0) y0 = rng.nz(-6, 6);
       const kind = rng.pick(['sub', 'elim']), ask = rng.pick(['x', 'y', 'pt']);
@@ -464,9 +480,10 @@
 
   A.skill({
     id: 'int1.systems-word-problems', title: 'Systems of equations word problems',
-    learn: p(`Many stories hide a system: two kinds of thing, a total <b>count</b>, and a total <b>value</b>. Give each kind a letter. One equation says the counts add to the total; the other says the values add to the total value.`) +
-      p(`For 30 tickets, adults at $9 and students at $4, taking in $200: ${V('a')} + ${V('s')} = 30 and 9${V('a')} + 4${V('s')} = 200. Substitute ${V('s')} = 30 − ${V('a')} into the second: 9${V('a')} + 120 − 4${V('a')} = 200, so 5${V('a')} = 80 and ${V('a')} = 16. Always check that the counts and the money both work out.`) +
-      example('Example', `${big('22 coins, dimes and quarters, worth $3.70.')}${V('d')} + ${V('q')} = 22 and 10${V('d')} + 25${V('q')} = 370 (in cents). ${V('d')} = 22 − ${V('q')}: 220 − 10${V('q')} + 25${V('q')} = 370, so 15${V('q')} = 150 and ${V('q')} = <b>10</b> quarters.`),
+    learn: p(`Many word problems hide a system: two kinds of things, a total <b>count</b>, and a total <b>value</b>. Choose a letter for each kind. One equation says the counts add up to the total count; the other says the values add up to the total value.`) +
+      p(`Solve by substitution: rewrite the count equation as one letter = the total − the other letter, and put that into the value equation. Always check that both the count and the value work out.`) +
+      example('Example 1: tickets', `A play sold 30 tickets, adults at $9 and students at $4, for $200 in all. ${V('a')} + ${V('s')} = 30 and 9${V('a')} + 4${V('s')} = 200. Substitute ${V('s')} = 30 − ${V('a')}: 9${V('a')} + 120 − 4${V('a')} = 200, so 5${V('a')} = 80 and <b>${V('a')} = 16</b> adult tickets, with 14 student tickets. Check: 144 + 56 = 200.`) +
+      example('Example 2: coins', `22 coins, all dimes and quarters, are worth $3.70. Work in cents: ${V('d')} + ${V('q')} = 22 and 10${V('d')} + 25${V('q')} = 370. Substitute ${V('d')} = 22 − ${V('q')}: 220 − 10${V('q')} + 25${V('q')} = 370, so 15${V('q')} = 150 and <b>${V('q')} = 10</b> quarters, with 12 dimes.`),
     make(rng) {
       const name = rng.pick(NAMES), kind = rng.pick(['tickets', 'coins', 'items']);
       let n1, n2, p1, p2, text, what1, what2, verb = 'were sold', moneyTxt, unitNote = '';
@@ -497,9 +514,11 @@
   /* ---------- Unit 5: Exponential functions and geometric sequences ---------- */
   A.skill({
     id: 'int1.geometric-sequences', title: 'Geometric sequences',
-    learn: p(`A <b>geometric sequence</b> multiplies by the same number each time: 3, 6, 12, 24, … doubles. That number is the <b>common ratio ${V('r')}</b>, and you find it by dividing any term by the one before it. The ratio can be negative (the signs alternate) or a fraction (the terms shrink).`) +
-      p(`To reach the ${V('n')}th term you multiply by ${V('r')} a total of ${V('n')} − 1 times: <b>${V('t')}(${V('n')}) = ${V('t')}(1) · ${M.sup(V('r'), `${V('n')} − 1`)}</b>. Compare with an arithmetic sequence, which adds ${V('n')} − 1 times.`) +
-      example('Example', `${big('2, 6, 18, 54, … What is the 7th term?')}${V('r')} = 6 ÷ 2 = 3. ${V('t')}(7) = 2 · 3⁶ = 2 · 729 = <b>1458</b>.`),
+    learn: p(`A <b>geometric sequence</b> multiplies by the same number each time: 3, 6, 12, 24, … doubles. That number is the <b>common ratio ${V('r')}</b>; find it by dividing any term by the term before it. The ratio can be negative (then the signs alternate) or a fraction (then the terms shrink).`) +
+      p(`To reach the ${V('n')}th term you multiply by ${V('r')} a total of ${V('n')} − 1 times: <b>${V('t')}(${V('n')}) = ${V('t')}(1) · ${M.sup(V('r'), `${V('n')} − 1`)}</b>. Compare this with an arithmetic sequence, which adds ${V('n')} − 1 times.`) +
+      example('Example 1: a far-off term', `${big('2, 6, 18, 54, … What is the 7th term?')}${V('r')} = 6 ÷ 2 = 3. ${V('t')}(7) = 2 · 3⁶ = 2 · 729 = <b>${N(1458)}</b>.`) +
+      example('Example 2: a negative ratio', `${big('5, −10, 20, −40, … What is the next term?')}${V('r')} = −10 ÷ 5 = −2, so the signs alternate. The next term is −40 × (−2) = <b>80</b>.`) +
+      example('Example 3: a fraction ratio', `${big('96, 48, 24, 12, … What is the next term?')}${V('r')} = 48 ÷ 96 = ${F(1, 2)}, so each term is half the one before. The next term is <b>6</b>.`),
     make(rng) {
       const kind = rng.pick(['next', 'nth', 'nth', 'ratio']), r = rng.pick([2, 3, 4, 5, -2, -3, 0.5, 0.5]);
       const a = r === 0.5 ? 128 * rng.int(1, 8) : rng.pick([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
@@ -519,9 +538,11 @@
 
   A.skill({
     id: 'int1.exponential-growth-decay', title: 'Exponential growth and decay',
-    learn: p(`An <b>exponential function</b> has the form <b>${Y} = ${V('a')} · ${M.sup(V('b'), X)}</b>: a starting amount ${V('a')} multiplied by the same factor ${V('b')} for every step of ${X}. If ${V('b')} &gt; 1 the amount grows; if 0 &lt; ${V('b')} &lt; 1 it decays. To evaluate it, work out the power first, then multiply by ${V('a')}.`) +
-      p(`A percent change each period gives the multiplier: <b>growing by ${V('p')}% means ${V('b')} = 1 + ${V('p')}/100</b>, and <b>shrinking by ${V('p')}% means ${V('b')} = 1 − ${V('p')}/100</b>. 4% growth is ×1.04 each year; 15% decay is ×0.85. After ${V('n')} periods the amount is ${V('a')} · ${M.sup(V('b'), V('n'))}.`) +
-      example('Example', `${big('A $500 deposit earns 3% interest a year. How much after 4 years?')}Multiplier 1.03. 500 · 1.03⁴ = 500 · 1.1255… = <b>$562.75</b>.`),
+    learn: p(`An <b>exponential function</b> has the form <b>${Y} = ${V('a')} · ${M.sup(V('b'), X)}</b>. The <b>initial value</b> ${V('a')} is the amount at the start, and the <b>growth factor</b> ${V('b')} multiplies the amount for every step of ${X}. If ${V('b')} &gt; 1 the amount grows; if 0 &lt; ${V('b')} &lt; 1 it decays, or shrinks. To evaluate, work out the power first, then multiply by ${V('a')}.`) +
+      p(`A percent change each period gives the factor. <b>Growing by ${V('p')}% means ${V('b')} = 1 + ${V('p')}/100</b>, and <b>shrinking by ${V('p')}% means ${V('b')} = 1 − ${V('p')}/100</b>. So 4% growth is ×1.04 each year, and 15% decay is ×0.85. After ${V('n')} periods the amount is ${V('a')} · ${M.sup(V('b'), V('n'))}.`) +
+      example('Example 1: evaluate a rule', `${big(`${Y} = 3 · ${M.sup(2, X)}, &nbsp;${X} = 4`)}Power first: 2⁴ = 16. Then ${Y} = 3 × 16 = <b>48</b>.`) +
+      example('Example 2: growth', `A $500 deposit earns 3% interest a year. The factor is 1.03, so after 4 years the balance is 500 · 1.03⁴ ≈ 500 · 1.1255 = <b>$562.75</b>.`) +
+      example('Example 3: decay', `A bike bought for $400 loses 20% of its value each year. The factor is 1 − 0.20 = 0.8, so after 3 years it's worth 400 · 0.8³ = 400 · 0.512 = <b>$204.80</b>.`),
     make(rng) {
       const kind = rng.pick(['evaluate', 'multiplier', 'value', 'value']), name = rng.pick(NAMES);
       if (kind === 'evaluate') {
@@ -557,9 +578,10 @@
 
   A.skill({
     id: 'int1.exponential-from-table', title: 'Writing exponential functions from tables',
-    learn: p(`A table shows an exponential function when the ${Y}-values are multiplied by the same factor for each step of 1 in ${X}: 2, 6, 18, 54 is ×3 each time. (A linear table <i>adds</i> the same amount each step instead.)`) +
-      p(`To write the rule <b>${Y} = ${V('a')} · ${M.sup(V('b'), X)}</b>: the starting value ${V('a')} is the ${Y}-value when ${X} = 0, and the factor ${V('b')} is any ${Y}-value divided by the one before it. A factor less than 1, like ${F(1, 2)}, means the values are shrinking.`) +
-      example('Example', `${M.table([X, Y], [[0, 5], [1, 10], [2, 20], [3, 40]], { compact: true })}At ${X} = 0, ${Y} = 5, so ${V('a')} = 5. Each step doubles: ${V('b')} = 2. The rule is <b>${Y} = 5 · ${M.sup(2, X)}</b>.`),
+    learn: p(`A table shows an exponential function when the ${Y}-values are multiplied by the same <b>factor</b> for each step of 1 in ${X}: 2, 6, 18, 54 is ×3 each time. (A linear table <i>adds</i> the same amount each step instead.)`) +
+      p(`To write the rule <b>${Y} = ${V('a')} · ${M.sup(V('b'), X)}</b>, read the <b>initial value</b> ${V('a')} from the row where ${X} = 0, and find the factor ${V('b')} by dividing any ${Y}-value by the one before it. A factor less than 1, like ${F(1, 2)}, means the values are shrinking.`) +
+      example('Example 1: growth', `${M.table([X, Y], [[0, 5], [1, 10], [2, 20], [3, 40]], { compact: true })}At ${X} = 0, ${Y} = 5, so ${V('a')} = 5. Each step doubles, so ${V('b')} = 2. The rule is <b>${Y} = 5 · ${M.sup(2, X)}</b>.`) +
+      example('Example 2: decay', `${M.table([X, Y], [[0, 48], [1, 24], [2, 12], [3, 6]], { compact: true })}${V('a')} = 48, and 24 ÷ 48 = ${F(1, 2)}, so each step halves the value. The rule is <b>${Y} = 48 · ${M.sup(`(${F(1, 2)})`, X)}</b>.`),
     make(rng) {
       const decay = rng.chance(0.3), b = decay ? 0.5 : rng.pick([2, 3, 4, 5]);
       let a = decay ? rng.pick([8, 16, 24, 32, 40, 48, 64, 80]) : rng.int(2, 9); if (a === b) a = b + 1;
@@ -581,9 +603,10 @@
   /* ---------- Unit 6: Statistics ---------- */
   A.skill({
     id: 'int1.center-and-spread', title: 'Mean, median, quartiles, and IQR',
-    learn: p(`Two numbers describe the <b>center</b> of a data set. The <b>mean</b> is the total divided by how many values there are. The <b>median</b> is the middle value once the data are in order; with an even number of values it is the average of the two middle ones. The median is the better summary when there is an outlier.`) +
-      p(`<b>Spread</b>: the <b>range</b> is largest − smallest. For the quartiles, split the ordered list into a lower half and an upper half (leave out the middle value when there is an odd number). <b>Q1 is the median of the lower half, Q3 is the median of the upper half</b>, and the <b>interquartile range IQR = Q3 − Q1</b> is the spread of the middle 50% of the data. Minimum, Q1, median, Q3 and maximum make the five-number summary of a box plot.`) +
-      example('Example', `${big('4, 9, 7, 12, 5, 8, 15')}In order: 4, 5, 7, 8, 9, 12, 15. Median = 8. Lower half 4, 5, 7 gives Q1 = 5; upper half 9, 12, 15 gives Q3 = 12. IQR = 12 − 5 = <b>7</b>. Mean = 60 ÷ 7 ≈ 8.6.`),
+    learn: p(`Two numbers describe the <b>center</b> of a data set. The <b>mean</b> is the total of the values divided by how many there are. The <b>median</b> is the middle value once the data are in order; with an even number of values, it's the average of the two middle ones. When one value is far from the rest (an <b>outlier</b>), the median is the better summary.`) +
+      p(`Other numbers describe the <b>spread</b>. The <b>range</b> is largest − smallest. For the <b>quartiles</b>, split the ordered list into a lower half and an upper half, leaving out the middle value if there is an odd number. <b>Q1 is the median of the lower half and Q3 is the median of the upper half.</b> The <b>interquartile range</b>, IQR = Q3 − Q1, is the spread of the middle half of the data. The minimum, Q1, median, Q3 and maximum together make the five-number summary that a box plot draws.`) +
+      example('Example 1: an odd number of values', `${big('4, 9, 7, 12, 5, 8, 15')}In order: 4, 5, 7, 8, 9, 12, 15. The median is 8. Leave it out: the lower half 4, 5, 7 gives Q1 = 5, and the upper half 9, 12, 15 gives Q3 = 12. IQR = 12 − 5 = <b>7</b>. The mean is 60 ÷ 7 ≈ 8.6.`) +
+      example('Example 2: an even number of values', `${big('10, 3, 8, 6, 12, 5')}In order: 3, 5, 6, 8, 10, 12. The median is (6 + 8) ÷ 2 = <b>7</b>. The lower half 3, 5, 6 gives Q1 = 5 and the upper half 8, 10, 12 gives Q3 = 10, so the IQR is <b>5</b>. The range is 12 − 3 = 9.`),
     make(rng) {
       const n = rng.pick([6, 7, 8, 9]), ask = rng.pick(['mean', 'median', 'range', 'q1', 'q3', 'iqr', 'iqr']);
       const data = Array.from({ length: n }, () => rng.int(2, 30));
@@ -635,9 +658,10 @@
 
   A.skill({
     id: 'int1.scatter-association', title: 'Describing associations in scatter plots',
-    learn: p(`A <b>scatter plot</b> puts one variable on each axis and a dot for each data pair. Describe what you see in two parts. <b>Direction:</b> a <b>positive</b> association means the dots rise from left to right (as one variable grows, so does the other); a <b>negative</b> association means they fall. If the dots are a shapeless cloud there is <b>no association</b>.`) +
-      p(`<b>Strength:</b> the association is <b>strong</b> when the dots hug a line closely, and <b>weak</b> when they follow a trend only loosely. An association is not the same as a cause: ice-cream sales and sunburns rise together because of the sunshine, not because of each other.`) +
-      example('Example', `${big('Hours of sleep vs. mistakes on a test')}The dots fall from upper left to lower right and sit close to a line: a <b>strong negative association</b>. More sleep goes with fewer mistakes.`),
+    learn: p(`A <b>scatter plot</b> shows data pairs as dots, with one variable on each axis. Describe the <b>association</b>, the way the two variables move together, in two parts. <b>Direction:</b> in a <b>positive</b> association the dots rise from left to right (as one variable grows, so does the other); in a <b>negative</b> association they fall. A shapeless cloud means <b>no association</b>.`) +
+      p(`<b>Strength:</b> the association is <b>strong</b> when the dots sit close to a line, and <b>weak</b> when they follow the trend only loosely. An association doesn't prove that one variable causes the other: ice cream sales and sunburns rise together because of sunny weather, not because of each other.`) +
+      example('Example 1: describing a plot', `${big('Hours of sleep vs. mistakes on a test')}The dots fall from the upper left to the lower right and sit close to a line: a <b>strong negative association</b>. More sleep goes with fewer mistakes.`) +
+      example('Example 2: thinking about the variables', `Shoe size and score on a history test: knowing someone's shoe size tells you nothing about their history score, so expect <b>no association</b>. Age and height of children: older children tend to be taller, a <b>positive association</b>.`),
     make(rng) {
       if (rng.chance(0.6)) {
         const dir = rng.pick(['positive', 'negative', 'none']), strong = rng.bool();
