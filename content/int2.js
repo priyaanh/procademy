@@ -641,9 +641,10 @@
 
   A.skill({
     id: 'int2.similar-triangles', title: 'Solving similar triangles',
-    learn: p(`Two triangles are <b>similar</b> when one is a scaled copy of the other: corresponding angles are equal and <b>corresponding sides are in the same ratio</b>. That ratio is the <b>scale factor</b>. In △ABC ~ △DEF the order of the letters tells you which parts match: A ↔ D, B ↔ E, C ↔ F, so side AB matches DE, BC matches EF and AC matches DF.`) +
-      p(`To find a missing side, find the scale factor from a pair of matching sides you know (new ÷ original), then multiply. Or set up a proportion and cross-multiply: ${F('AB', 'DE')} = ${F('BC', 'EF')}.`) +
-      example('Example', `△ABC ~ △DEF with AB = 6, BC = 9 and DE = 10. The scale factor from ABC to DEF is 10 ÷ 6 = ${F(5, 3)}, so EF = 9 × ${F(5, 3)} = <b>15</b>.`),
+    learn: p(`Two triangles are <b>similar</b> when one is a scaled copy of the other. Their <b>corresponding</b> (matching) angles are equal, and <b>corresponding sides are all in the same ratio</b>, called the <b>scale factor</b>. In △ABC ~ △DEF (read “is similar to”), the order of the letters shows which parts match: A ↔ D, B ↔ E, C ↔ F. So side AB matches DE, BC matches EF, and AC matches DF.`) +
+      p(`To find a missing side, <b>get the scale factor from a pair of matching sides you know (new ÷ original), then multiply</b>. You can also set up a proportion such as ${F('AB', 'DE')} = ${F('BC', 'EF')} and cross-multiply.`) +
+      example('Example 1: finding a side of the larger triangle', `△ABC ~ △DEF with AB = 6, BC = 9 and DE = 10. The scale factor from ABC to DEF is 10 ÷ 6 = ${F(5, 3)}, so EF = 9 × ${F(5, 3)} = <b>15</b>.`) +
+      example('Example 2: finding a side of the smaller triangle', `△ABC ~ △DEF with DF = 21, EF = 28 and AC = 6. Going from DEF back to ABC, the scale factor is 6 ÷ 21 = ${F(2, 7)}, so BC = 28 × ${F(2, 7)} = <b>8</b>.`),
     make(rng) {
       const [k, kTxt] = rng.pick([[2, '2'], [3, '3'], [1.5, '1.5'], [2.5, '2.5'], [0.5, '0.5'], [4, '4']]);
       const base = [rng.int(2, 9) * 2, rng.int(2, 9) * 2, rng.int(2, 9) * 2];
@@ -668,9 +669,10 @@
 
   A.skill({
     id: 'int2.pythagorean-theorem', title: 'The Pythagorean theorem',
-    learn: p(`In a right triangle with legs ${V('a')} and ${V('b')} and hypotenuse ${V('c')} (the longest side, opposite the right angle): <b>${sq(V('a'))} + ${sq(V('b'))} = ${sq(V('c'))}</b>. To find the hypotenuse, add the squares and take the square root. To find a leg, subtract: ${sq(V('a'))} = ${sq(V('c'))} − ${sq(V('b'))}.`) +
-      p(`Some whole-number triples come up again and again: 3-4-5, 5-12-13, 8-15-17, 7-24-25, and their multiples such as 6-8-10 or 9-12-15. Spotting one saves the arithmetic.`) +
-      example('Example', `Legs 9 and 12. ${sq(9)} + ${sq(12)} = 81 + 144 = 225, and ${R(225)} = <b>15</b>. (It is 3-4-5 scaled by 3.)`),
+    learn: p(`In a right triangle, the two sides that form the right angle are the <b>legs</b>, ${V('a')} and ${V('b')}. The longest side, across from the right angle, is the <b>hypotenuse</b>, ${V('c')}. The Pythagorean theorem says <b>${sq(V('a'))} + ${sq(V('b'))} = ${sq(V('c'))}</b>.`) +
+      p(`To find the hypotenuse, add the squares of the legs and take the square root. To find a leg, subtract instead: ${sq(V('a'))} = ${sq(V('c'))} − ${sq(V('b'))}. Some whole-number sets, called <b>Pythagorean triples</b>, come up often: 3-4-5, 5-12-13, 8-15-17, 7-24-25, and their multiples such as 6-8-10. Spotting one saves the arithmetic.`) +
+      example('Example 1: finding the hypotenuse', `Legs 9 and 12. ${sq(9)} + ${sq(12)} = 81 + 144 = 225, and ${R(225)} = <b>15</b>. (It is 3-4-5 scaled by 3.)`) +
+      example('Example 2: finding a leg', `A 13-foot ladder leans against a wall with its foot 5 feet from the wall. The ladder is the hypotenuse, so the height is ${R(`${sq(13)} − ${sq(5)}`)} = ${R(`169 − 25`)} = ${R(144)} = <b>12 feet</b>.`),
     make(rng) {
       const t = rng.pick(TRIPLES), m = t[2] > 20 ? 1 : rng.int(1, t[2] > 13 ? 2 : 4);
       const [a, b, c] = t.map(x => x * m), kind = rng.pick(['hyp', 'leg', 'leg', 'word']);
@@ -689,9 +691,11 @@
 
   A.skill({
     id: 'int2.special-right-triangles', title: 'Special right triangles',
-    learn: p(`A <b>45°-45°-90°</b> triangle is half a square. Its legs are equal, and the hypotenuse is <b>leg × ${R(2)}</b>. So legs of 5 give a hypotenuse of 5${R(2)}; a hypotenuse of 8${R(2)} gives legs of 8.`) +
-      p(`A <b>30°-60°-90°</b> triangle is half an equilateral triangle. If the short leg (opposite 30°) is ${V('s')}, the hypotenuse is <b>2${V('s')}</b> and the long leg (opposite 60°) is <b>${V('s')}${R(3)}</b>. Always find the short leg first, then everything else follows.`) +
-      example('Example', `A 30°-60°-90° triangle has hypotenuse 14. The short leg is 14 ÷ 2 = 7, and the long leg is <b>7${R(3)}</b>.`),
+    learn: p(`Two right triangles have side lengths you can find without a calculator. A <b>45°-45°-90°</b> triangle is half a square. Its legs are equal, and <b>the hypotenuse is leg × ${R(2)}</b>.`) +
+      p(`A <b>30°-60°-90°</b> triangle is half of an equilateral triangle (one with three equal sides). If the short leg, across from the 30° angle, is ${V('s')}, then <b>the hypotenuse is 2${V('s')} and the long leg, across from 60°, is ${V('s')}${R(3)}</b>. Find the short leg first; everything else follows from it.`) +
+      example('Example 1: a 45°-45°-90° triangle', `Legs of 5 give a hypotenuse of <b>5${R(2)}</b>. Going the other way, a hypotenuse of 8${R(2)} means each leg is 8${R(2)} ÷ ${R(2)} = <b>8</b>.`) +
+      example('Example 2: from the hypotenuse', `A 30°-60°-90° triangle has hypotenuse 14. The short leg is 14 ÷ 2 = 7, and the long leg is <b>7${R(3)}</b>.`) +
+      example('Example 3: from the long leg', `The long leg is 4${R(3)}. Since long leg = short leg × ${R(3)}, the short leg is 4, and the hypotenuse is 2 × 4 = <b>8</b>.`),
     make(rng) {
       const s = rng.int(2, 12), kind = rng.pick(['45leg', '45hyp', '30short', '30hyp', '30long']);
       let given, ask, ans, cands, hints;
@@ -715,9 +719,10 @@
 
   A.skill({
     id: 'int2.trig-ratios', title: 'Trigonometric ratios',
-    learn: p(`In a right triangle, name the sides from the point of view of one acute angle: the <b>hypotenuse</b> is opposite the right angle, the <b>opposite</b> side is across from the angle, and the <b>adjacent</b> side is the leg touching it. Then <b>SOH CAH TOA</b>: sin = ${F('opposite', 'hypotenuse')}, cos = ${F('adjacent', 'hypotenuse')}, tan = ${F('opposite', 'adjacent')}.`) +
-      p(`The ratios depend only on the angle, not on the size of the triangle, which is why similar triangles give the same values. Switching to the other acute angle swaps opposite and adjacent: sin A = cos B.`) +
-      example('Example', `A right triangle has legs 8 and 15 and hypotenuse 17. For the angle opposite the side 8: sin = ${F(8, 17)}, cos = ${F(15, 17)}, tan = <b>${F(8, 15)}</b>.`),
+    learn: p(`An <b>acute angle</b> is less than 90°. In a right triangle, name the sides from the point of view of one acute angle: the <b>hypotenuse</b> is across from the right angle, the <b>opposite</b> side is across from your angle, and the <b>adjacent</b> side is the leg that touches it. Then remember <b>SOH CAH TOA</b>: sin = ${F('opposite', 'hypotenuse')}, cos = ${F('adjacent', 'hypotenuse')}, tan = ${F('opposite', 'adjacent')}.`) +
+      p(`The ratios depend only on the angle, not on the size of the triangle, which is why similar triangles give the same values. Switching to the other acute angle swaps opposite and adjacent, so sin A = cos B.`) +
+      example('Example 1: from angle A', `Right triangle ABC has the right angle at C, AC = 15, BC = 8 and AB = 17. From A, the opposite side is BC = 8 and the adjacent side is AC = 15. So sin A = ${F(8, 17)}, cos A = ${F(15, 17)}, and tan A = <b>${F(8, 15)}</b>.`) +
+      example('Example 2: from angle B', `In the same triangle, from B the opposite side is AC = 15 and the adjacent side is BC = 8. So tan B = <b>${F(15, 8)}</b>, and sin B = ${F(15, 17)}, which equals cos A.`),
     make(rng) {
       const t = rng.pick(TRIPLES.slice(0, 5)), m = rng.pick([1, 1, 2]);
       const swap = rng.bool(), [ac, bc] = swap ? [t[1] * m, t[0] * m] : [t[0] * m, t[1] * m], ab = t[2] * m;
@@ -740,9 +745,11 @@
 
   A.skill({
     id: 'int2.solve-right-triangles', title: 'Solving right triangles with trigonometry',
-    learn: p(`To find a <b>side</b>, pick the ratio that links the angle you know, the side you know, and the side you want. Write the equation, then solve: if sin 35° = ${F(V('x'), 12)}, then ${X} = 12 sin 35° ≈ 12 × 0.5736 ≈ 6.9. If the unknown ends up on the bottom, divide: tan 40° = ${F(9, V('x'))} gives ${X} = 9 ÷ tan 40°.`) +
-      p(`To find an <b>angle</b>, form the ratio from two known sides and use the <b>inverse</b> function on a calculator: if tan ${V('A')} = ${F(5, 8)}, then ${V('A')} = tan<sup>−1</sup>(0.625) ≈ 32°.`) +
-      example('Example', `A ramp makes a 20° angle with the ground and is 6 m long. Its height is the side opposite 20°, and the ramp is the hypotenuse: height = 6 sin 20° ≈ 6 × 0.3420 ≈ <b>2.1 m</b>.`),
+    learn: p(`To find a missing <b>side</b>, <b>pick the ratio (sin, cos or tan) that links the angle you know, the side you know, and the side you want.</b> Write it as an equation and solve. If the unknown ends up on top, multiply; if it ends up on the bottom, divide.`) +
+      p(`To find a missing <b>angle</b>, write the ratio of two sides you know and use the <b>inverse</b> function on a calculator (sin<sup>−1</sup>, cos<sup>−1</sup> or tan<sup>−1</sup>). It works backwards from a ratio to the angle. Keep the calculator in degree mode.`) +
+      example('Example 1: the unknown on top', `A ramp makes a 20° angle with the ground and is 6 m long. Its height is opposite the 20° angle, and the ramp is the hypotenuse: sin 20° = ${F('height', 6)}, so height = 6 sin 20° ≈ 6 × 0.3420 ≈ <b>2.1 m</b>.`) +
+      example('Example 2: the unknown on the bottom', `${big(`tan 40° = ${F(9, X)}`)}Multiply both sides by ${X}, then divide by tan 40°: ${X} = 9 ÷ tan 40° ≈ 9 ÷ 0.8391 ≈ <b>10.7</b>.`) +
+      example('Example 3: finding an angle', `The legs are 5 (opposite angle A) and 8 (adjacent to A). tan A = ${F(5, 8)} = 0.625, so A = tan<sup>−1</sup>(0.625) ≈ <b>32°</b>.`),
     make(rng) {
       const kind = rng.pick(['side', 'side', 'angle']);
       if (kind === 'angle') {
@@ -787,9 +794,10 @@
   /* ---------- Unit 7: Circles ---------- */
   A.skill({
     id: 'int2.arc-sector', title: 'Arc length and sector area',
-    learn: p(`A central angle of ${V('θ')} degrees cuts off the fraction ${F(V('θ'), 360)} of the whole circle. So the <b>arc length</b> is that fraction of the circumference, ${F(V('θ'), 360)} · 2π${V('r')}, and the <b>sector area</b> is that fraction of the area, ${F(V('θ'), 360)} · π${sq(V('r'))}.`) +
-      p(`Simplify the fraction first: 90° is ${F(1, 4)} of the circle, 120° is ${F(1, 3)}, 45° is ${F(1, 8)}. Keep units straight: arc length is a length (cm), sector area is an area (cm²).`) +
-      example('Example', `Radius 6 cm, central angle 120°. ${F(120, 360, { raw: true })} = ${F(1, 3)}. Arc length = ${F(1, 3)} × 2 × 3.14 × 6 = <b>12.56 cm</b>. Sector area = ${F(1, 3)} × 3.14 × 36 = <b>37.68 cm²</b>.`),
+    learn: p(`A <b>central angle</b> has its vertex at the center of a circle. An <b>arc</b> is the piece of the circle between its sides, and a <b>sector</b> is the pie-slice region they cut off. A central angle of ${V('θ')} degrees is the fraction ${F(V('θ'), 360)} of the whole circle.`) +
+      p(`So <b>arc length = ${F(V('θ'), 360)} · 2π${V('r')}</b>, that fraction of the circumference, and <b>sector area = ${F(V('θ'), 360)} · π${sq(V('r'))}</b>, that fraction of the area. Simplify the fraction first: 90° is ${F(1, 4)} of the circle, 120° is ${F(1, 3)}, 45° is ${F(1, 8)}. Arc length is a length (cm); sector area is an area (cm²).`) +
+      example('Example 1: arc length', `Radius 6 cm, central angle 120°. ${F(120, 360, { raw: true })} = ${F(1, 3)}. Arc length = ${F(1, 3)} × 2 × 3.14 × 6 = <b>12.56 cm</b>.`) +
+      example('Example 2: sector area', `Radius 10 cm, central angle 45°. ${F(45, 360, { raw: true })} = ${F(1, 8)}. Sector area = ${F(1, 8)} × 3.14 × ${sq(10)} = ${F(1, 8)} × 314 = <b>39.25 cm²</b>.`),
     make(rng) {
       const deg = rng.pick([30, 40, 45, 60, 72, 90, 120, 135, 150, 180, 210, 240, 270, 300]), r = rng.int(2, 15), area = rng.bool();
       const frac = M.simp(deg, 360), whole = area ? 3.14 * r * r : 2 * 3.14 * r;
@@ -808,9 +816,11 @@
 
   A.skill({
     id: 'int2.inscribed-angles', title: 'Inscribed angles',
-    learn: p(`A <b>central angle</b> has its vertex at the center of the circle, and it has the same measure as the arc it cuts off. An <b>inscribed angle</b> has its vertex on the circle itself, and it is <b>half the measure of its intercepted arc</b>. So an inscribed angle is half the central angle that cuts off the same arc.`) +
-      p(`Two consequences: inscribed angles that cut off the same arc are equal, and an inscribed angle that cuts off a semicircle (its sides go through the ends of a diameter) is always 90°.`) +
-      example('Example', `Central angle AOB = 110°, and C is on the circle away from arc AB. The inscribed angle ACB cuts off the same arc, so it is 110° ÷ 2 = <b>55°</b>.`),
+    learn: p(`A <b>central angle</b> has its vertex at the center of the circle, and it has the same measure as the arc it cuts off. An <b>inscribed angle</b> has its vertex on the circle itself. The arc between its sides is its <b>intercepted arc</b>, and <b>an inscribed angle is half the measure of its intercepted arc</b>. So it’s also half the central angle that cuts off the same arc.`) +
+      p(`Two results follow. Inscribed angles that cut off the same arc are equal. And an inscribed angle whose sides pass through the ends of a <b>diameter</b> (a chord through the center) cuts off a semicircle of 180°, so it is always 90°.`) +
+      example('Example 1: from a central angle', `Central angle AOB = 110°, and C is on the circle away from arc AB. The inscribed angle ACB cuts off the same arc, so it is 110° ÷ 2 = <b>55°</b>.`) +
+      example('Example 2: from an inscribed angle', `Inscribed angle ACB = 35°. Its intercepted arc AB is twice as big: <b>70°</b>, and the central angle AOB is also 70°.`) +
+      example('Example 3: a semicircle', `AB is a diameter and C is on the circle, with angle CAB = 25°. Angle ACB is 90°, so angle CBA = 180° − 90° − 25° = <b>65°</b>.`),
     make(rng) {
       const m = rng.pick([40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160]);
       const kind = rng.pick(['central', 'inscribed', 'arc', 'semi']);
@@ -844,9 +854,10 @@
 
   A.skill({
     id: 'int2.circle-equation', title: 'Equation of a circle',
-    learn: p(`A circle is every point at distance ${V('r')} from its center (${V('h')}, ${V('k')}). Writing that distance with the Pythagorean theorem gives the <b>equation of a circle</b>: <b>${sq(`(${X} − ${V('h')})`)} + ${sq(`(${Y} − ${V('k')})`)} = ${sq(V('r'))}</b>.`) +
-      p(`Watch two things. The signs inside the parentheses are the opposite of the center's coordinates: center (−2, 5) gives ${sq(`(${X} + 2)`)} + ${sq(`(${Y} − 5)`)}. And the right side is the radius <i>squared</i>: radius 3 means = 9, and = 49 means the radius is 7.`) +
-      example('Example', `Center (4, −1), radius 6: <b>${sq(`(${X} − 4)`)} + ${sq(`(${Y} + 1)`)} = 36</b>.`),
+    learn: p(`A circle is every point at the same distance, the <b>radius</b> ${V('r')}, from its center (${V('h')}, ${V('k')}). Writing that distance with the Pythagorean theorem gives the <b>equation of a circle</b>: <b>${sq(`(${X} − ${V('h')})`)} + ${sq(`(${Y} − ${V('k')})`)} = ${sq(V('r'))}</b>.`) +
+      p(`Watch two things. The signs inside the parentheses are the opposite of the center’s coordinates: center (−2, 5) gives ${sq(`(${X} + 2)`)} + ${sq(`(${Y} − 5)`)}. And the right side is the radius <i>squared</i>: radius 3 means “= 9”, and “= 49” means the radius is 7.`) +
+      example('Example 1: writing the equation', `Center (4, −1), radius 6. Put ${V('h')} = 4 and ${V('k')} = −1 into the pattern, and square the radius: <b>${sq(`(${X} − 4)`)} + ${sq(`(${Y} + 1)`)} = 36</b>.`) +
+      example('Example 2: reading the center and radius', `${big(`${sq(`(${X} + 3)`)} + ${sq(`(${Y} − 2)`)} = 49`)}${X} + 3 = ${X} − (−3), so ${V('h')} = −3, and ${V('k')} = 2. The radius is ${R(49)} = 7. Center <b>(−3, 2)</b>, radius <b>7</b>.`),
     make(rng) {
       const h = rng.int(-8, 8), k = rng.int(-8, 8), r = rng.int(2, 9);
       const eqn = (hh, kk, rr) => `${sqBin('x', hh)} + ${sqBin('y', kk)} = ${N(rr)}`;
@@ -875,9 +886,11 @@
   /* ---------- Unit 8: Probability ---------- */
   A.skill({
     id: 'int2.compound-probability', title: 'Probability of “and” and “or” events',
-    learn: p(`<b>And, for independent events.</b> Two events are independent when one happening does not change the chance of the other (a coin and a die, or two spins of a spinner). Then <b>P(A and B) = P(A) · P(B)</b>.`) +
-      p(`<b>Or.</b> If A and B cannot both happen (they are <b>mutually exclusive</b>), just add: P(A or B) = P(A) + P(B). If they can overlap, adding counts the overlap twice, so subtract it once: <b>P(A or B) = P(A) + P(B) − P(A and B)</b>.`) +
-      example('Example', `A number is picked from 1 to 10. P(even or greater than 7)? Even: 5 numbers; greater than 7: 8, 9, 10, 3 numbers; both: 8 and 10, 2 numbers. P = ${F(5, 10, { raw: true })} + ${F(3, 10, { raw: true })} − ${F(2, 10, { raw: true })} = ${F(6, 10, { raw: true })} = <b>${F(3, 5)}</b>.`),
+    learn: p(`An <b>event</b> is a result you’re interested in, such as “the die shows a 6”. Two events are <b>independent</b> when one happening doesn’t change the chance of the other, like a coin flip and a die roll. For independent events, <b>P(A and B) = P(A) · P(B)</b>.`) +
+      p(`For “or”: if A and B can’t both happen, they are <b>mutually exclusive</b>, and you just add: P(A or B) = P(A) + P(B). If they can overlap, adding counts the overlap twice, so subtract it once: <b>P(A or B) = P(A) + P(B) − P(A and B)</b>.`) +
+      example('Example 1: “and” with independent events', `Flip a coin and roll a die. P(heads and a 5 or 6) = ${F(1, 2)} × ${F(2, 6, { raw: true })} = ${F(2, 12, { raw: true })} = <b>${F(1, 6)}</b>.`) +
+      example('Example 2: “or” with no overlap', `A number is picked from 1 to 20. P(less than 4 or greater than 17)? Less than 4: 1, 2, 3. Greater than 17: 18, 19, 20. No number is both, so P = ${F(3, 20, { raw: true })} + ${F(3, 20, { raw: true })} = ${F(6, 20, { raw: true })} = <b>${F(3, 10)}</b>.`) +
+      example('Example 3: “or” with an overlap', `A number is picked from 1 to 10. P(even or greater than 7)? Even: 5 numbers. Greater than 7: 8, 9, 10, so 3 numbers. Both: 8 and 10, 2 numbers. P = ${F(5, 10, { raw: true })} + ${F(3, 10, { raw: true })} − ${F(2, 10, { raw: true })} = ${F(6, 10, { raw: true })} = <b>${F(3, 5)}</b>.`),
     make(rng) {
       const kind = rng.pick(['indep', 'indep', 'mutex', 'overlap', 'overlap']);
       const name = rng.pick(NAMES);
@@ -917,9 +930,10 @@
 
   A.skill({
     id: 'int2.conditional-probability', title: 'Conditional probability and two-way tables',
-    learn: p(`<b>P(B | A)</b>, read “the probability of B given A”, is the chance of B when you already know A happened. Knowing A shrinks the group you are choosing from: <b>P(B | A) = ${F('number in both A and B', 'number in A')}</b>.`) +
-      p(`In a two-way table, “given A” means: look only at the row (or column) for A, and use its total as the denominator. Order matters: P(B | A) and P(A | B) use different totals and are usually different.`) +
-      example('Example', `${M.table(['', 'Likes soccer', 'Does not', 'Total'], [['7th grade', 18, 12, 30], ['8th grade', 10, 20, 30], ['Total', 28, 32, 60]], { compact: true })}P(likes soccer | 7th grade) = ${F(18, 30, { raw: true })} = <b>${F(3, 5)}</b>, but P(7th grade | likes soccer) = ${F(18, 28, { raw: true })} = ${F(9, 14)}.`),
+    learn: p(`A <b>conditional probability</b>, written <b>P(B | A)</b> and read “the probability of B given A”, is the chance of B when you already know A happened. Knowing A shrinks the group you’re choosing from: <b>P(B | A) = ${F('number in both A and B', 'number in A')}</b>.`) +
+      p(`A <b>two-way table</b> sorts a group by two questions at once, one in the rows and one in the columns. “Given A” means: look only at A’s row (or column) and use its total as the denominator. Order matters, because P(B | A) and P(A | B) use different totals. With no “given”, the denominator is everyone in the table.`) +
+      example('Example 1: “given” uses one row or column', `${M.table(['', 'Likes soccer', 'Does not', 'Total'], [['10th grade', 18, 12, 30], ['11th grade', 10, 20, 30], ['Total', 28, 32, 60]], { compact: true })}P(likes soccer | 10th grade) = ${F(18, 30, { raw: true })} = <b>${F(3, 5)}</b>, but P(10th grade | likes soccer) = ${F(18, 28, { raw: true })} = <b>${F(9, 14)}</b>.`) +
+      example('Example 2: “and” uses the grand total', `In the same table, P(10th grade <i>and</i> likes soccer) = ${F(18, 60, { raw: true })} = <b>${F(3, 10)}</b>, because nothing is given: the denominator is all 60 students.`),
     make(rng) {
       const [rows, cols] = rng.pick([
         [['Juniors', 'Seniors'], ['Has a pet', 'No pet']],
@@ -949,9 +963,10 @@
 
   A.skill({
     id: 'int2.expected-value', title: 'Expected value',
-    learn: p(`The <b>expected value</b> of a game is the average result per play over the long run. Multiply each outcome by its probability and add: <b>E = Σ (value × probability)</b>. It does not have to be a value you can actually get on one play.`) +
-      p(`If a game costs money to play, count the cost too: either subtract it from every outcome, or subtract it from the expected winnings at the end. A negative expected value means you lose money on average; an expected value of 0 means the game is <b>fair</b>.`) +
-      example('Example', `A spinner has 4 equal sections worth $0, $0, $2 and $10. E = ${F(1, 4)}(0 + 0 + 2 + 10) = <b>$3</b> per spin. If a spin costs $4, the expected net result is $3 − $4 = −$1 per spin.`),
+    learn: p(`The <b>expected value</b> of a game is the average result per play over many, many plays. <b>Multiply each outcome by its probability and add the results</b>: E = Σ (value × probability), where Σ means “add up”. It doesn’t have to be a value you could actually get on one play.`) +
+      p(`If a game costs money to play, count the cost too: subtract it from the expected winnings. That gives the <b>expected net gain</b>. A negative value means you lose money on average, and a value of 0 means the game is <b>fair</b>.`) +
+      example('Example 1: a spinner', `A spinner has 4 equal sections worth $0, $0, $2 and $10. E = ${F(1, 4)}(0 + 0 + 2 + 10) = <b>$3</b> per spin. If a spin costs $4, the expected net gain is $3 − $4 = <b>−$1</b> per spin.`) +
+      example('Example 2: a raffle', `A raffle sells 200 tickets at $2 each, and one ticket wins $150. The chance of winning is ${F(1, 200)}, so the expected prize is $150 ÷ 200 = $0.75. Subtract the $2 cost: the expected net gain is <b>−$1.25</b> per ticket.`),
     make(rng) {
       const kind = rng.pick(['spinner', 'spinner', 'ticket']);
       const name = rng.pick(NAMES);
