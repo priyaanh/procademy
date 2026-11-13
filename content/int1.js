@@ -697,9 +697,11 @@
 
   A.skill({
     id: 'int1.transformations', title: 'Translations, reflections, and rotations',
-    learn: p(`A <b>rigid transformation</b> moves a figure without changing its size or shape. Each one has a coordinate rule. A <b>translation</b> slides every point the same amount: “3 right and 2 down” is (${X}, ${Y}) → (${X} + 3, ${Y} − 2).`) +
-      p(`<b>Reflections:</b> across the ${X}-axis, (${X}, ${Y}) → (${X}, −${Y}); across the ${Y}-axis, (${X}, ${Y}) → (−${X}, ${Y}); across ${Y} = ${X}, swap the coordinates. <b>Rotations about the origin:</b> 90° counterclockwise, (${X}, ${Y}) → (−${Y}, ${X}); 180°, (${X}, ${Y}) → (−${X}, −${Y}); 90° clockwise, (${X}, ${Y}) → (${Y}, −${X}).`) +
-      example('Example', `${big('Rotate (4, −1) by 90° counterclockwise about the origin.')}Use (${X}, ${Y}) → (−${Y}, ${X}): (−(−1), 4) = <b>(1, 4)</b>.`),
+    learn: p(`A <b>transformation</b> moves a figure. The moved figure is the <b>image</b>, and an image point is named with a prime mark: P moves to P′ (“P prime”). A <b>rigid transformation</b> moves a figure without changing its size or shape. A <b>translation</b> slides every point the same distance in the same direction: “3 right and 2 down” is (${X}, ${Y}) → (${X} + 3, ${Y} − 2).`) +
+      p(`A <b>reflection</b> flips a figure across a line. Across the ${X}-axis, (${X}, ${Y}) → (${X}, −${Y}); across the ${Y}-axis, (${X}, ${Y}) → (−${X}, ${Y}); across ${Y} = ${X}, swap the coordinates. A <b>rotation</b> turns a figure about a point, here the origin: 90° counterclockwise, (${X}, ${Y}) → (−${Y}, ${X}); 180°, (${X}, ${Y}) → (−${X}, −${Y}); 90° clockwise, (${X}, ${Y}) → (${Y}, −${X}).`) +
+      example('Example 1: a rotation', `${big('Rotate (4, −1) by 90° counterclockwise about the origin.')}Use (${X}, ${Y}) → (−${Y}, ${X}): (−(−1), 4) = <b>(1, 4)</b>.`) +
+      example('Example 2: a reflection', `${big(`Reflect (−3, 5) across the ${X}-axis.`)}Keep ${X} and change the sign of ${Y}: <b>(−3, −5)</b>.`) +
+      example('Example 3: a translation', `${big('Translate (2, −6) 5 units left and 4 units up.')}(2 − 5, −6 + 4) = <b>(−3, −2)</b>.`),
     make(rng) {
       const x = rng.nz(-7, 7); let y = rng.nz(-7, 7); if (Math.abs(y) === Math.abs(x)) y = y > 0 ? y + 1 : y - 1;
       if (rng.chance(0.3)) {
@@ -729,9 +731,10 @@
 
   A.skill({
     id: 'int1.congruence-criteria', title: 'Triangle congruence criteria',
-    learn: p(`Two triangles are <b>congruent</b> when one can be moved onto the other by rigid transformations, so all matching sides and angles are equal. You do not need all six facts; any of these is enough: <b>SSS</b> (three pairs of sides), <b>SAS</b> (two sides and the angle <i>between</i> them), <b>ASA</b> (two angles and the side <i>between</i> them), <b>AAS</b> (two angles and a side that is <i>not</i> between them).`) +
-      p(`Order matters: in SAS the angle must be the one formed by the two sides, and in ASA the side must join the two angles. SSA and AAA do <b>not</b> prove congruence: AAA triangles can be different sizes.`) +
-      example('Example', `In △ABC and △DEF, AB = DE, ∠A = ∠D and ∠B = ∠E. Side AB joins angles A and B, so this is <b>ASA</b>.`),
+    learn: p(`Two triangles are <b>congruent</b> when one can be moved exactly onto the other by rigid transformations, so all matching sides and angles are equal. You don't need all six facts; any one of these patterns is enough. <b>SSS</b>: three pairs of equal sides. <b>SAS</b>: two sides and the angle <i>between</i> them, the <b>included angle</b>. <b>ASA</b>: two angles and the side <i>between</i> them, the <b>included side</b>. <b>AAS</b>: two angles and a side that is <i>not</i> between them.`) +
+      p(`Check where the facts sit. In SAS the angle must be formed by the two given sides; in ASA the side must join the two given angles. Two patterns do <b>not</b> prove congruence: SSA, where the angle isn't between the sides, and AAA, where the triangles have the same shape but can be different sizes.`) +
+      example('Example 1: ASA', `In △ABC and △DEF, AB = DE, ∠A = ∠D and ∠B = ∠E. Side AB joins angles A and B, so this is <b>ASA</b>.`) +
+      example('Example 2: SAS or AAS?', `In △PQR and △XYZ, PQ = XY, ∠Q = ∠Y and QR = YZ. Angle Q is where sides PQ and QR meet, so it's the included angle: <b>SAS</b>. If instead ∠P = ∠X, ∠Q = ∠Y and QR = YZ, side QR touches ∠Q but not ∠P, so that would be <b>AAS</b>.`),
     make(rng) {
       const crit = rng.pick(['SSS', 'SAS', 'ASA', 'AAS']), [P, Q, R] = rng.pick([['A', 'B', 'C'], ['J', 'K', 'L'], ['P', 'Q', 'R']]), [S, T, U] = rng.pick([['D', 'E', 'F'], ['X', 'Y', 'Z'], ['S', 'T', 'U']]);
       const rot = rng.int(0, 2), a = [P, Q, R].map((_, i) => [P, Q, R][(i + rot) % 3]), b = [S, T, U].map((_, i) => [S, T, U][(i + rot) % 3]);
@@ -799,10 +802,11 @@
 
   A.skill({
     id: 'int1.residuals', title: 'Residuals and prediction bounds',
-    learn: p(`A line of best fit gives a <b>predicted</b> value ${YH} for each ${X}. Real data points are rarely exactly on the line. The <b>residual</b> of a point measures the miss: <b>residual = actual − predicted</b> = ${Y} − ${YH}.`) +
-      p(`A <b>positive residual</b> means the point is <b>above</b> the line: the model predicted too low. A <b>negative residual</b> means the point is <b>below</b> the line: the model predicted too high. The size of the residual is the vertical distance from the point to the line.`) +
-      p(`Residuals also say how much to trust a prediction. If no data point was more than 3.5 above the line or 2 below it, then a new value is likely to land between a <b>lower bound</b> of ${YH} − 2 and an <b>upper bound</b> of ${YH} + 3.5: add the largest positive residual for the upper bound, and the most negative residual for the lower bound.`) +
-      example('Example', `${big(`${model(4.5, 52)}`)}A student studied 6 hours and scored 83. Predicted: 4.5(6) + 52 = 79. Residual = 83 − 79 = <b>4</b>: the point is 4 above the line.`),
+    learn: p(`A <b>line of best fit</b> models the trend in a scatter plot, and it gives a <b>predicted</b> value ${YH} (read “${Y}-hat”) for each ${X}. Real data points rarely lie exactly on the line. A point's <b>residual</b> measures the miss: <b>residual = actual − predicted</b> = ${Y} − ${YH}.`) +
+      p(`A <b>positive residual</b> means the point is <b>above</b> the line: the model predicted too low. A <b>negative residual</b> means the point is <b>below</b> the line: the model predicted too high.`) +
+      p(`Residuals also tell you how far to trust a prediction. If no data point was more than 3.5 above the line or 2 below it, a new value will likely land between a <b>lower bound</b> of ${YH} − 2 and an <b>upper bound</b> of ${YH} + 3.5. Add the largest positive residual for the upper bound, and the most negative residual for the lower bound.`) +
+      example('Example 1: a residual', `${big(model(4.5, 52))}A student studied 6 hours and scored 83. Predicted: 4.5(6) + 52 = 79. Residual = 83 − 79 = <b>4</b>, so the point is 4 above the line.`) +
+      example('Example 2: a lower bound', `With the same line, the most negative residual in the data was −6. For 8 hours of study the prediction is 4.5(8) + 52 = 88, so a lower bound for the score is 88 + (−6) = <b>82</b>.`),
     make(rng) {
       const kind = rng.pick(['value', 'value', 'meaning', 'bound', 'bound']), name = rng.pick(NAMES), f = pickFit(rng), { c, m, b, pred } = f;
       if (kind !== 'bound') {
@@ -875,10 +879,11 @@
 
   A.skill({
     id: 'int1.residual-plots', title: 'Residual plots',
-    learn: p(`A <b>residual plot</b> graphs each data point's residual (actual − predicted) against its ${X}-value. The horizontal line at 0 stands for the model itself: a point above it was underpredicted, a point below it was overpredicted.`) +
-      p(`<b>If a line is a good model, the residuals are scattered randomly above and below 0, with no pattern.</b> If the residuals form a curve (positive, then negative, then positive again, or the reverse), the data bend and a line is not the right model, even if it looks close. Negative residuals are normal: about half the points sit below any good line.`) +
-      p(`You can also read a residual plot: a point at height 3 above ${X} = 5 means the actual value was 3 more than the line predicted, so actual = predicted + 3.`) +
-      example('Example', `Residuals in order of ${X}: 3.1, 1.2, −0.8, −2.0, −2.4, −1.6, 0.2, 2.3. They go from positive to negative and back to positive: a <b>curved pattern</b>, so a line is <b>not</b> a good model.`),
+    learn: p(`A <b>residual plot</b> graphs each data point's residual (actual − predicted) against its ${X}-value. The horizontal line at 0 stands for the model itself: a point above it was <b>underpredicted</b> (the model guessed too low), and a point below it was <b>overpredicted</b>.`) +
+      p(`<b>If a line is a good model, the residuals are scattered randomly above and below 0, with no pattern.</b> If they form a curve (positive, then negative, then positive again, or the reverse), the data bend, and a line isn't the right model even if it looks close. Negative residuals are normal: about half the points sit below any good line.`) +
+      p(`You can also read values from a residual plot. A point at height 3 above ${X} = 5 means the actual value was 3 more than predicted: actual = predicted + residual.`) +
+      example('Example 1: judging the fit', `Residuals in order of ${X}: 3.1, 1.2, −0.8, −2.0, −2.4, −1.6, 0.2, 2.3. They go from positive to negative and back to positive, a <b>curved pattern</b>, so a line is <b>not</b> a good model.`) +
+      example('Example 2: reading a point', `The line ${model(2, 5)} was fitted, and the residual plot shows a point 1.5 below the zero line at ${X} = 4. Predicted: 2(4) + 5 = 13. Actual = 13 + (−1.5) = <b>11.5</b>.`),
     make(rng) {
       const kind = rng.pick(['judge', 'judge', 'judge', 'read', 'worst']);
       if (kind === 'judge') {
@@ -927,9 +932,11 @@
 
   A.skill({
     id: 'int1.least-squares', title: 'Using a least squares regression line',
-    learn: p(`Of all the lines you could draw through a scatter plot, the <b>least squares regression line</b> (LSRL) is the one that makes the <b>sum of the squared residuals as small as possible</b>. Squaring stops positive and negative misses from canceling out. A calculator finds it for you; your job is to use it.`) +
-      p(`To <b>predict</b>, substitute the ${X}-value into ${YH} = ${V('m')}${X} + ${V('b')}. To find the ${X} that gives a certain prediction, set ${YH} equal to that value and solve. <b>The slope is the predicted change in ${Y} for each extra unit of ${X}</b>, and the ${Y}-intercept is the predicted ${Y} when ${X} = 0 (which only makes sense when ${X} = 0 is realistic).`) +
-      example('Example', `${big(model(4.5, 52))}for hours studied ${X} and test score ${Y}. Predict the score for 6 hours: 4.5(6) + 52 = <b>79</b> points. The slope 4.5 means each extra hour of study adds 4.5 points to the predicted score.`),
+    learn: p(`Of all the lines you could draw through a scatter plot, the <b>least squares regression line</b> (LSRL) is the one that makes the <b>sum of the squared residuals as small as possible</b>. Squaring makes every miss count as positive, so misses above and below the line can't cancel out. A calculator finds this line; your job is to use it.`) +
+      p(`To <b>predict</b>, substitute the ${X}-value into ${YH} = ${V('m')}${X} + ${V('b')}. To find which ${X} gives a certain prediction, set ${YH} equal to that value and solve. <b>The slope is the predicted change in ${Y} for each extra unit of ${X}</b>, and the ${Y}-intercept is the predicted ${Y} when ${X} = 0, which makes sense only when ${X} = 0 is realistic.`) +
+      example('Example 1: predict and interpret', `${big(model(4.5, 52))}for hours studied ${X} and test score ${Y}. For 6 hours: 4.5(6) + 52 = <b>79</b> points. The slope 4.5 means each extra hour of study adds 4.5 points to the predicted score.`) +
+      example('Example 2: work backward', `With the same line, which ${X} predicts a score of 88? 88 = 4.5${X} + 52, so 4.5${X} = 36 and ${X} = <b>8</b> hours.`) +
+      example('Example 3: the sum of squared residuals', `For the points (1, 3), (2, 4) and (3, 7), the line ${model(2, 0)} predicts 2, 4 and 6, so the residuals are 1, 0 and 1. The sum of their squares is 1 + 0 + 1 = <b>2</b>. A line with a smaller sum fits better by the least squares rule.`),
     make(rng) {
       const kind = rng.pick(['predict', 'predict', 'solve', 'slope', 'icpt', 'ssr', 'compare']);
       if (kind === 'ssr' || kind === 'compare') {
@@ -1010,9 +1017,10 @@
 
   A.skill({
     id: 'int1.correlation', title: 'Correlation coefficient and causation',
-    learn: p(`The <b>correlation coefficient ${V('r')}</b> is a number from −1 to 1 that measures how closely a scatter plot follows a straight line. <b>Its sign gives the direction</b> (positive: the points rise from left to right; negative: they fall) and <b>its size gives the strength</b>: close to 1 or −1 means the points hug a line, close to 0 means there is no linear pattern. So ${V('r')} = −0.9 is a stronger association than ${V('r')} = 0.6.`) +
-      p(`<b>Association is not causation.</b> A strong correlation says two variables move together; it does not say that one causes the other. Often a <b>lurking variable</b> drives both: ice cream sales and sunburns rise together because of hot, sunny weather, not because ice cream burns anyone.`) +
-      example('Example', `Which is the strongest: ${V('r')} = 0.62, −0.88, 0.35 or −0.41? Compare sizes, ignoring signs: 0.88 is the largest, so <b>${V('r')} = −0.88</b> is the strongest (a strong negative association).`),
+    learn: p(`The <b>correlation coefficient ${V('r')}</b> is a number from −1 to 1 that measures how closely a scatter plot follows a straight line. <b>Its sign gives the direction</b> (positive: the points rise from left to right; negative: they fall), and <b>its size gives the strength</b>: close to 1 or −1 means the points hug a line, and close to 0 means there's no straight-line pattern. So ${V('r')} = −0.9 shows a stronger association than ${V('r')} = 0.6.`) +
+      p(`<b>Association is not causation.</b> A strong correlation says two variables move together; it doesn't say one causes the other. Often a <b>lurking variable</b>, a third variable that wasn't measured, drives both: ice cream sales and sunburns rise together because of hot, sunny weather.`) +
+      example('Example 1: the strongest correlation', `Which is strongest: ${V('r')} = 0.62, −0.88, 0.35 or −0.41? Compare sizes and ignore the signs: 0.88 is the largest, so <b>${V('r')} = −0.88</b> is the strongest, a strong negative association.`) +
+      example('Example 2: a lurking variable', `Across many cities, the number of libraries and the number of car crashes have a strong positive correlation. Libraries don't cause crashes: bigger cities have more of both. The size of the city is the <b>lurking variable</b>.`),
     make(rng) {
       const kind = rng.pick(['plot', 'plot', 'interpret', 'strongest', 'cause']);
       if (kind === 'plot') {
@@ -1100,9 +1108,11 @@
 
   A.skill({
     id: 'int1.distribution-shape', title: 'Shape of a distribution',
-    learn: p(`The <b>shape</b> of a histogram or dot plot is the first thing to describe. A <b>symmetric</b> distribution has two sides that roughly mirror each other around a single peak. A <b>skewed</b> distribution has a long tail on one side, and <b>it is named for the side of the tail</b>: a tail stretching to the right is <b>skewed right</b>, a tail stretching to the left is <b>skewed left</b>. A <b>bimodal</b> distribution has two separate peaks, often because two different groups are mixed together.`) +
-      p(`The shape tells you how the mean and median compare. The few values far out in a tail pull the mean toward them, but they barely move the median. So <b>skewed right: mean &gt; median; skewed left: mean &lt; median; symmetric: mean ≈ median</b>. That is also why the median and IQR are the better summary for skewed data, and the mean and standard deviation for symmetric data.`) +
-      example('Example', `Waiting times pile up at 0 to 10 minutes, and a few people waited 30, 40 or even 45 minutes. The tail goes to the right, so the distribution is <b>skewed right</b>, and the long waits pull the mean above the median.`),
+    learn: p(`The <b>shape</b> of a histogram or dot plot is the first thing to describe. A <b>symmetric</b> distribution has one peak, and its two sides roughly mirror each other. A <b>skewed</b> distribution has a long <b>tail</b>, a thin stretch of far-out values, on one side, and <b>it's named for the side of the tail</b>: a tail to the right is <b>skewed right</b>, and a tail to the left is <b>skewed left</b>. A <b>bimodal</b> distribution has two separate peaks, often because two different groups are mixed together.`) +
+      p(`The shape tells you how the mean and median compare. The few far-out values in a tail pull the mean toward them, but they barely move the median. So <b>skewed right: mean &gt; median; skewed left: mean &lt; median; symmetric: mean ≈ median</b>. That's why the median and IQR are the better summary for skewed data, and the mean and standard deviation for symmetric data.`) +
+      example('Example 1: skewed right', `Waiting times pile up at 0 to 10 minutes, and a few people waited 30, 40 or even 45 minutes. The tail goes to the right, so the distribution is <b>skewed right</b>, and the long waits pull the mean above the median.`) +
+      example('Example 2: skewed left', `Scores on an easy quiz pile up from 85 to 100, with a few low scores trailing down to 40. The tail points left, so it's <b>skewed left</b>, and the mean is <b>less than</b> the median.`) +
+      example('Example 3: bimodal', `The heights of a group of first graders and their parents have two peaks, one for the children and one for the adults: a <b>bimodal</b> distribution.`),
     make(rng) {
       const ask = rng.pick(['shape', 'shape', 'center']), shape = ask === 'center' ? rng.pick(['right', 'left', 'sym']) : rng.pick(['right', 'left', 'sym', 'bi']), ctx = rng.pick(HIST_CTX);
       let hs, st;
@@ -1138,10 +1148,11 @@
   const popSD = xs => { const mu = mean(xs); return Math.sqrt(mean(xs.map(x => (x - mu) ** 2))); };
   A.skill({
     id: 'int1.standard-deviation', title: 'Standard deviation',
-    learn: p(`The <b>standard deviation</b> measures spread: roughly, the typical distance of the data values from the mean. A small standard deviation means the values huddle close to the mean; a large one means they are spread far from it.`) +
-      p(`<b>To find it: find the mean, subtract the mean from each value, square those deviations, find the mean of the squares, then take the square root.</b> Squaring stops the negative and positive deviations from canceling. This course divides by ${V('n')}, the number of values (a calculator shows this as σ${X}; some books divide by ${V('n')} − 1 for a sample, which gives a slightly larger number).`) +
-      p(`Adding the same number to every value moves the data but does not spread it out, so the standard deviation stays the same. Multiplying every value by ${V('k')} multiplies the standard deviation by ${V('k')}.`) +
-      example('Example', `${big('4, 8, 6, 2, 10')}Mean = 30 ÷ 5 = 6. Deviations: −2, 2, 0, −4, 4. Squares: 4, 4, 0, 16, 16, total 40. 40 ÷ 5 = 8, and √8 ≈ <b>2.8</b>.`),
+    learn: p(`The <b>standard deviation</b> measures spread: roughly, the typical distance of the data values from their mean. A small standard deviation means the values huddle close to the mean; a large one means they're spread far from it.`) +
+      p(`<b>To find it: find the mean, subtract the mean from each value, square those differences, find the mean of the squares, then take the square root.</b> The differences are called <b>deviations</b>; squaring them stops the negative and positive ones from canceling. This course divides by ${V('n')}, the number of values, which a calculator shows as σ${X}. (Some books divide by ${V('n')} − 1 for a sample, which gives a slightly larger number.)`) +
+      p(`Adding the same number to every value moves the data but doesn't spread it out, so the standard deviation stays the same. Multiplying every value by ${V('k')} multiplies the standard deviation by ${V('k')}.`) +
+      example('Example 1: computing it', `${big('4, 8, 6, 2, 10')}Mean = 30 ÷ 5 = 6. Deviations: −2, 2, 0, −4, 4. Squares: 4, 4, 0, 16, 16, a total of 40. 40 ÷ 5 = 8, and √8 ≈ <b>2.8</b>.`) +
+      example('Example 2: changing the data', `Test scores have a standard deviation of 6 points. If every score goes up by 5, the standard deviation is still <b>6</b>. If every score is doubled instead, it becomes 2 × 6 = <b>12</b>.`),
     make(rng) {
       const kind = rng.pick(['compute', 'compute', 'compare', 'transform']);
       if (kind === 'compute') {
@@ -1193,9 +1204,11 @@
   const mulE = (p, a, b) => p === 1 ? expo(a, b) : a ? `${p}${expoP(a, b)}` : N(p * b);       // p times an exponent, written out
   A.skill({
     id: 'int1.exponential-equations', title: 'Solving exponential equations with a common base',
-    learn: p(`Some exponential equations can be solved without logarithms, by writing both sides as powers of the <b>same base</b>. 8, 4, 32 and 1/2 are all powers of 2; 9, 27 and 81 are all powers of 3.`) +
-      p(`Rewrite each base, then use the power-of-a-power rule, <b>(${M.sup(V('b'), V('m'))})${M.sup('', V('n'))} = ${M.sup(V('b'), `${V('m')}${V('n')}`)}</b>: multiply the exponents. <b>Once both sides are powers of the same base, the exponents must be equal</b>, so set them equal and solve the linear equation. A fraction like 1/8 is a negative power: 1/8 = 2${M.sup('', '−3')}.`) +
-      example('Example', `${big(`${M.sup(9, 2)} = ${M.sup(3, `2${X} + 1`)}`)}9 = 3², so 9² = (3²)² = 3⁴. Then 3⁴ = ${M.sup(3, `2${X} + 1`)}, so 4 = 2${X} + 1 and ${X} = <b>${F(3, 2)}</b>.`),
+    learn: p(`Some exponential equations can be solved by writing both sides as powers of the <b>same base</b>. For example, 4, 8, 32 and ${F(1, 2)} are all powers of 2, and 9, 27 and 81 are all powers of 3.`) +
+      p(`Rewrite each base, then use the power-of-a-power rule, <b>(${M.sup(V('b'), V('m'))})${M.sup('', V('n'))} = ${M.sup(V('b'), `${V('m')}${V('n')}`)}</b>: multiply the exponents. <b>Once both sides are powers of the same base, the exponents must be equal</b>, so set them equal and solve. A fraction such as ${F(1, 8)} is a negative power: ${F(1, 8)} = ${M.sup(2, '−3')}.`) +
+      example('Example 1: a number on one side', `${big(`${M.sup(9, 2)} = ${M.sup(3, `2${X} + 1`)}`)}9 = 3², so 9² = (3²)² = 3⁴. Then 3⁴ = ${M.sup(3, `2${X} + 1`)}, so 4 = 2${X} + 1 and ${X} = <b>${F(3, 2)}</b>.`) +
+      example('Example 2: a fraction', `${big(`${M.sup(2, `${X} − 1`)} = ${F(1, 8)}`)}${F(1, 8)} = ${M.sup(2, '−3')}, so ${X} − 1 = −3 and ${X} = <b>−2</b>.`) +
+      example('Example 3: different bases on the two sides', `${big(`${M.sup(4, `${X} + 1`)} = ${M.sup(8, X)}`)}4 = 2² and 8 = 2³, so ${M.sup(2, `2${X} + 2`)} = ${M.sup(2, `3${X}`)}. Then 2${X} + 2 = 3${X}, so ${X} = <b>2</b>.`),
     make(rng) {
       const kind = rng.pick(['num', 'num', 'two', 'two', 'power']), g = rng.pick([2, 2, 3, 3, 5]);
       let p, a, b, q, c, d, x;
@@ -1230,9 +1243,10 @@
 
   A.skill({
     id: 'int1.absolute-value-inequalities', title: 'Absolute value inequalities',
-    learn: p(`|${V('u')}| is the distance of ${V('u')} from 0. So <b>|${V('u')}| &lt; ${V('b')} means ${V('u')} is within ${V('b')} of 0: −${V('b')} &lt; ${V('u')} &lt; ${V('b')}</b>, one connected interval (an “and” inequality). And <b>|${V('u')}| &gt; ${V('b')} means ${V('u')} is more than ${V('b')} away from 0 on either side: ${V('u')} &lt; −${V('b')} or ${V('u')} &gt; ${V('b')}</b>, two separate pieces (an “or” inequality).`) +
-      p(`Get the absolute value alone on one side first. Then write the “and” or “or” form and solve each part. ≤ and ≥ keep their endpoints; &lt; and &gt; leave them out.`) +
-      example('Example', `${big(`|2${X} − 6| + 1 &gt; 9`)}Subtract 1: |2${X} − 6| &gt; 8. So 2${X} − 6 &lt; −8 or 2${X} − 6 &gt; 8. Add 6 and divide by 2: <b>${X} &lt; −1 or ${X} &gt; 7</b>.`),
+    learn: p(`The <b>absolute value</b> |${V('u')}| is the distance of ${V('u')} from 0. So <b>|${V('u')}| &lt; ${V('b')} means ${V('u')} is within ${V('b')} of 0: −${V('b')} &lt; ${V('u')} &lt; ${V('b')}</b>, one connected interval (an “and” inequality). And <b>|${V('u')}| &gt; ${V('b')} means ${V('u')} is more than ${V('b')} from 0 on either side: ${V('u')} &lt; −${V('b')} or ${V('u')} &gt; ${V('b')}</b>, two separate pieces (an “or” inequality).`) +
+      p(`First get the absolute value alone on one side. Then write the “and” or “or” form and solve each part. With ≤ or ≥ the endpoints are included; with &lt; or &gt; they're left out.`) +
+      example('Example 1: greater than gives “or”', `${big(`|2${X} − 6| + 1 &gt; 9`)}Subtract 1: |2${X} − 6| &gt; 8. So 2${X} − 6 &lt; −8 or 2${X} − 6 &gt; 8. Add 6 and divide by 2: <b>${X} &lt; −1 or ${X} &gt; 7</b>.`) +
+      example('Example 2: less than gives “and”', `${big(`|${X} + 2| ≤ 3`)}So −3 ≤ ${X} + 2 ≤ 3. Subtract 2 from every part: <b>−5 ≤ ${X} ≤ 1</b>. That interval holds 7 integers, −5 through 1.`),
     make(rng) {
       const m = rng.pick([1, 1, 1, 2, 3]), cen = rng.nz(-8, 8), w = rng.int(1, 6), k = -m * cen, b = m * w, e = rng.chance(0.35) ? rng.nz(-6, 6) : 0;
       const lo = cen - w, hi = cen + w, less = rng.bool(), strict = rng.bool(), rel = less ? (strict ? LT : '≤') : (strict ? GT : '≥');
@@ -1282,9 +1296,11 @@
   ];
   A.skill({
     id: 'int1.work-rate', title: 'Work-rate problems',
-    learn: p(`In a work problem, think about how much of the job gets done <b>each hour</b>. If a job takes ${V('a')} hours, the worker does ${F(1, 'a')} of it per hour. <b>When people work together, their rates add</b>: if they finish together in ${V('t')} hours, then <b>${sfrac('1', V('a'))} + ${sfrac('1', V('b'))} = ${sfrac('1', V('t'))}</b>.`) +
-      p(`To solve it, add the fractions on the left and flip the result. If one rate works against the other, like a drain emptying a tank while a pipe fills it, subtract that rate instead. A quick check: working together must take less time than the faster worker alone.`) +
-      example('Example', `Ana paints a fence in 6 hours and Ben in 3 hours. ${sfrac('1', '6')} + ${sfrac('1', '3')} = ${sfrac('1', '6')} + ${sfrac('2', '6')} = ${sfrac('3', '6')} = ${F(1, 2)} of the fence per hour, so together they take <b>2 hours</b>.`),
+    learn: p(`In a work problem, think about how much of the job gets done <b>each hour</b>: the worker's <b>rate</b>. If a job takes ${V('a')} hours, the worker does ${sfrac('1', V('a'))} of it per hour. <b>When people work together, their rates add</b>: if together they finish in ${V('t')} hours, then <b>${sfrac('1', V('a'))} + ${sfrac('1', V('b'))} = ${sfrac('1', V('t'))}</b>.`) +
+      p(`Add the fractions on the left, then flip the result to get the time. If one rate works against the other, like a drain emptying a tank while a pipe fills it, subtract that rate instead. A quick check: working together must take less time than the faster worker alone.`) +
+      example('Example 1: working together', `Ana paints a fence in 6 hours and Ben in 3 hours. ${sfrac('1', '6')} + ${sfrac('1', '3')} = ${sfrac('1', '6')} + ${sfrac('2', '6')} = ${sfrac('3', '6')} = ${F(1, 2)} of the fence per hour, so together they take <b>2 hours</b>.`) +
+      example('Example 2: one worker’s time alone', `Two printers together finish a job in 4 hours, and the faster one alone takes 6 hours. The slower one's rate is ${sfrac('1', '4')} − ${sfrac('1', '6')} = ${sfrac('3', '12')} − ${sfrac('2', '12')} = ${sfrac('1', '12')}, so alone it takes <b>12 hours</b>.`) +
+      example('Example 3: a drain working against a pipe', `A pipe fills a tank in 3 hours, and a drain empties it in 4 hours. With both open: ${sfrac('1', '3')} − ${sfrac('1', '4')} = ${sfrac('1', '12')} of the tank per hour, so it fills in <b>12 hours</b>.`),
     make(rng) {
       const kind = rng.pick(['together', 'together', 'alone', 'pipes']), [n1, n2] = rng.sample(NAMES, 2);
       if (kind === 'pipes') {
@@ -1342,10 +1358,10 @@
 
   A.skill({
     id: 'int1.combine-functions', title: 'Adding, subtracting, and multiplying functions',
-    learn: p(`Two functions can be combined into a new one. <b>(${V('f')} + ${V('g')})(${X}) = ${fn('f', X)} + ${fn('g', X)}</b>, (${V('f')} − ${V('g')})(${X}) = ${fn('f', X)} − ${fn('g', X)}, and (${V('f')} · ${V('g')})(${X}) = ${fn('f', X)} · ${fn('g', X)}. To evaluate one at a number, evaluate each function there and then combine the two outputs.`) +
-      p(`To find the rule, combine the expressions. <b>When subtracting, put ${fn('g', X)} in parentheses so the minus sign reaches every term</b>, then collect like terms (an ${X}² term cannot join an ${X} term). When multiplying, distribute every term of one by every term of the other.`) +
-      p(`In a story, the combination means something: if ${V('R')}(${V('n')}) is the money taken in and ${V('C')}(${V('n')}) the cost, then (${V('R')} − ${V('C')})(${V('n')}) is the profit.`) +
-      example('Example', `${big(`${fn('f', X)} = 2${X} − 3, ${fn('g', X)} = ${X}² + ${X} − 4`)}(${V('f')} − ${V('g')})(${X}) = 2${X} − 3 − (${X}² + ${X} − 4) = 2${X} − 3 − ${X}² − ${X} + 4 = <b>−${X}² + ${X} + 1</b>.`),
+    learn: p(`Two functions can be combined into a new one: <b>(${V('f')} + ${V('g')})(${X}) = ${fn('f', X)} + ${fn('g', X)}</b>, (${V('f')} − ${V('g')})(${X}) = ${fn('f', X)} − ${fn('g', X)}, and (${V('f')} · ${V('g')})(${X}) = ${fn('f', X)} · ${fn('g', X)}. To evaluate a combination at a number, evaluate each function there, then combine the two outputs.`) +
+      p(`To find the rule, combine the expressions. <b>When subtracting, put ${fn('g', X)} in parentheses so the minus sign reaches every term</b>, then collect <b>like terms</b>, the terms with the same power of ${X}. When multiplying, multiply every term of one by every term of the other. In a story the combination has a meaning: if ${V('R')}(${V('n')}) is the money taken in and ${V('C')}(${V('n')}) is the cost, then (${V('R')} − ${V('C')})(${V('n')}) is the profit.`) +
+      example('Example 1: subtracting rules', `${big(`${fn('f', X)} = 2${X} − 3, &nbsp;${fn('g', X)} = ${X}² + ${X} − 4`)}(${V('f')} − ${V('g')})(${X}) = 2${X} − 3 − (${X}² + ${X} − 4) = 2${X} − 3 − ${X}² − ${X} + 4 = <b>−${X}² + ${X} + 1</b>.`) +
+      example('Example 2: evaluating a product', `With the same functions, (${V('f')} · ${V('g')})(2) = ${fn('f', 2)} · ${fn('g', 2)}. ${fn('f', 2)} = 4 − 3 = 1 and ${fn('g', 2)} = 4 + 2 − 4 = 2, so the product is <b>2</b>.`),
     make(rng) {
       const kind = rng.pick(['eval', 'eval', 'expr', 'expr', 'table', 'story']);
       if (kind === 'story') {
@@ -1427,9 +1443,10 @@
 
   A.skill({
     id: 'int1.exponential-systems', title: 'Solving exponential systems with tables',
-    learn: p(`To solve ${fn('f', X)} = ${fn('g', X)} when one side is exponential, you usually cannot just rearrange. Instead, <b>look for where the two outputs swap order</b>: the graphs cross where ${fn('f', X)} − ${fn('g', X)} changes sign.`) +
-      p(`Make a table of both functions at ${X} = 0, 1, 2, … and find the two whole numbers where the smaller one overtakes the bigger. Then <b>zoom in</b>: make a new table in steps of 0.1 between those two numbers. The answer to the nearest tenth is the tenth where the two outputs are closest, that is, where ${fn('f', X)} − ${fn('g', X)} is nearest to 0.`) +
-      example('Example', `${big(`${fn('f', X)} = 20(1.5)${M.sup('', X)}, ${fn('g', X)} = 10${X} + 40`)}At ${X} = 3: 67.5 vs 70. At ${X} = 4: 101.25 vs 80, so the crossing is between 3 and 4. Zoom in: at 3.1, about 70.3 vs 71, a difference of −0.7; at 3.2, about 73.2 vs 72, a difference of 1.2. The difference is nearest 0 at <b>${X} ≈ 3.1</b>.`),
+    learn: p(`To solve ${fn('f', X)} = ${fn('g', X)} when one side is exponential, you usually can't just rearrange. Instead, <b>look for where the two outputs swap order</b>: the graphs cross where the difference ${fn('f', X)} − ${fn('g', X)} changes sign.`) +
+      p(`Make a table of both functions at ${X} = 0, 1, 2, … and find the two whole numbers where the smaller output overtakes the larger. Then <b>zoom in</b> with a new table in steps of 0.1 between those two numbers. The answer to the nearest tenth is where the two outputs are closest, that is, where the difference is nearest 0.`) +
+      example('Example 1: two rules', `${big(`${fn('f', X)} = 20(1.5)${M.sup('', X)}, &nbsp;${fn('g', X)} = 10${X} + 40`)}At ${X} = 3: 67.5 vs. 70. At ${X} = 4: 101.25 vs. 80, so the graphs cross between 3 and 4. Zoom in: at 3.1 the difference is about −0.7, and at 3.2 it's about 1.2. It's nearest 0 at <b>${X} ≈ 3.1</b>.`) +
+      example('Example 2: a story', `Account A starts with $200 and earns 10% a year; account B starts with $300 and earns 2% a year. After 5 years, A ≈ $322.10 and B ≈ $331.22. After 6 years, A ≈ $354.31 and B ≈ $337.85. A overtakes B <b>between years 5 and 6</b>.`),
     make(rng) {
       const s = expSystem(rng), k = s.k, story = s.kind !== 'lin';
       const setup = story ? s.text : big(`${fn('f', X)} = ${s.fn}, &nbsp; ${fn('g', X)} = ${s.gn}`);
@@ -1492,9 +1509,10 @@
 
   A.skill({
     id: 'int1.symmetry', title: 'Reflection and rotation symmetry',
-    learn: p(`A shape has <b>reflection symmetry</b> when a line can split it into two mirror-image halves: fold along that <b>line of symmetry</b> and the halves match exactly. A rectangle has 2 lines of symmetry (through the middles of opposite sides), not 4: folding along a diagonal does not match the halves.`) +
-      p(`A shape has <b>rotation symmetry</b> when a turn of less than 360° about its center carries it onto itself. <b>The smallest such turn is 360° divided by the number of matching positions.</b> A regular polygon with ${V('n')} sides has ${V('n')} lines of symmetry and a smallest turn of 360° ÷ ${V('n')}. A parallelogram has no lines of symmetry but fits onto itself after 180°.`) +
-      example('Example', `A regular hexagon: 6 lines of symmetry (3 through opposite corners, 3 through the middles of opposite sides). It matches itself 6 times in a full turn, so the smallest turn is 360° ÷ 6 = <b>60°</b>.`),
+    learn: p(`A shape has <b>reflection symmetry</b> when a line splits it into two mirror-image halves: fold along that <b>line of symmetry</b> and the halves match exactly. A rectangle has 2 lines of symmetry, through the middles of opposite sides. Its diagonals aren't lines of symmetry: folding along one doesn't match the halves.`) +
+      p(`A shape has <b>rotation symmetry</b> when a turn of less than 360° about its center fits it exactly onto itself. <b>The smallest such turn is 360° divided by the number of matching positions in one full turn.</b> A regular polygon (all sides and angles equal) with ${V('n')} sides has ${V('n')} lines of symmetry and a smallest turn of 360° ÷ ${V('n')}.`) +
+      example('Example 1: a regular hexagon', `It has 6 lines of symmetry: 3 through opposite corners and 3 through the middles of opposite sides. It matches itself in 6 positions during a full turn, so the smallest turn is 360° ÷ 6 = <b>60°</b>.`) +
+      example('Example 2: a parallelogram', `No fold makes its halves match, so it has <b>no lines of symmetry</b>. But a half turn about its center fits it onto itself, so its smallest turn is <b>180°</b>.`),
     make(rng) {
       const kind = rng.pick(['lines', 'lines', 'turn', 'turn', 'which']);
       if (kind === 'which') {
@@ -1551,9 +1569,10 @@
 
   A.skill({
     id: 'int1.constructions', title: 'Compass and straightedge constructions',
-    learn: p(`A <b>construction</b> uses only two tools: a <b>straightedge</b> for drawing lines (no measuring marks) and a <b>compass</b> for drawing circles and arcs. <b>You never measure with a ruler or protractor.</b> Instead, the compass copies a distance: whatever opening you set, every arc drawn with it has that same radius.`) +
-      p(`That is why constructions work. Copying a segment keeps the opening, so the lengths match. The perpendicular bisector and angle bisector come from points that are equally far from two others, and copying an angle builds a triangle congruent by SSS. Copying an angle to make matching corresponding angles is how you construct a parallel line. Each step uses a point or arc made by the step before, so the order matters.`) +
-      example('Example', `To bisect segment AB: open the compass to more than half of AB; draw arcs above and below AB from A; with the same opening draw arcs from B that cross them; draw the line through the two crossings. It works because <b>both crossing points are equally far from A and B</b>.`),
+    learn: p(`A <b>construction</b> is a drawing made with only two tools: a <b>straightedge</b> for drawing lines (it has no measuring marks) and a <b>compass</b> for drawing circles and <b>arcs</b>, which are parts of circles. <b>You never measure with a ruler or protractor.</b> Instead, the compass copies a distance: every arc drawn with the same opening has the same radius.`) +
+      p(`That's why constructions work. Copying a segment keeps the compass opening, so the lengths match. A perpendicular bisector or an angle bisector comes from points that are equally far from two other points. Copying an angle builds triangles that are congruent by SSS, and copying an angle to make equal corresponding angles gives a parallel line. Each step uses a point or arc made by an earlier step, so the order matters.`) +
+      example('Example 1: the perpendicular bisector', `To bisect segment AB: open the compass to more than half of AB; draw arcs above and below AB from A; with the same opening, draw arcs from B that cross them; draw the line through the two crossings. It works because <b>both crossing points are equally far from A and B</b>.`) +
+      example('Example 2: bisecting an angle', `To bisect angle ABC: draw an arc from the vertex B that crosses both sides, at D and E; with one opening, draw arcs from D and E that cross at F; draw ray BF. Triangles BDF and BEF have BD = BE, DF = EF and the shared side BF, so they're <b>congruent by SSS</b>, and the two angles at B are equal.`),
     make(rng) {
       const kind = rng.pick(['next', 'next', 'why', 'name']), ci = rng.int(0, CONS.length - 1), c = CONS[ci];
       if (kind === 'next') {
@@ -1608,9 +1627,10 @@
 
   A.skill({
     id: 'int1.classify-quadrilaterals', title: 'Classifying quadrilaterals on the coordinate plane',
-    learn: p(`To name a quadrilateral from its vertices, test its sides with two tools. <b>Slopes</b> tell you about direction: equal slopes mean parallel sides, and slopes whose product is −1 (or one horizontal and one vertical) mean perpendicular sides. The <b>distance formula</b> √((${X}₂ − ${X}₁)² + (${Y}₂ − ${Y}₁)²) tells you about length.`) +
-      p(`Then sort it. <b>Two pairs of parallel opposite sides: a parallelogram.</b> A parallelogram with a right angle is a <b>rectangle</b>; one with four equal sides is a <b>rhombus</b>; one with both is a <b>square</b>. Exactly one pair of parallel sides: a <b>trapezoid</b>. No parallel sides but two pairs of equal adjacent sides: a <b>kite</b>. Always give the most specific name.`) +
-      example('Example', `${big('A(0, 0), B(3, 1), C(2, 4), D(−1, 3)')}Slopes: AB ${F(1, 3)}, BC −3, CD ${F(1, 3)}, DA −3. Opposite sides are parallel, and ${F(1, 3)} × (−3) = −1, so the angles are right. Lengths: AB = BC = √10. Right angles and equal sides: a <b>square</b>.`),
+    learn: p(`To name a quadrilateral from its vertices, test its sides two ways. <b>Slopes</b> tell you about direction: equal slopes mean parallel sides, and slopes that multiply to −1 (or one horizontal and one vertical side) mean perpendicular sides. The <b>distance formula</b> √((${X}₂ − ${X}₁)² + (${Y}₂ − ${Y}₁)²) tells you about length.`) +
+      p(`Then sort it. <b>Two pairs of parallel opposite sides: a parallelogram.</b> A parallelogram with a right angle is a <b>rectangle</b>; one with four equal sides is a <b>rhombus</b>; one with both is a <b>square</b>. Exactly one pair of parallel sides: a <b>trapezoid</b>. No parallel sides, but two pairs of equal sides that meet each other: a <b>kite</b>. Always give the most specific name.`) +
+      example('Example 1: a square', `${big('A(0, 0), B(3, 1), C(2, 4), D(−1, 3)')}Slopes: AB ${F(1, 3)}, BC −3, CD ${F(1, 3)}, DA −3. Opposite sides are parallel, and ${F(1, 3)} × (−3) = −1, so the corners are right angles. Lengths: AB = BC = √10. Right angles and equal sides make a <b>square</b>.`) +
+      example('Example 2: a trapezoid', `${big('A(0, 0), B(6, 0), C(4, 3), D(1, 3)')}Slopes: AB 0 and CD 0, so AB ∥ CD. BC has slope ${F(-3, 2)} and DA has slope 3, so they're not parallel. Exactly one pair of parallel sides makes a <b>trapezoid</b>.`),
     make(rng) {
       const kind = rng.pick(QUADS), pts = makeQuad(rng, kind), L = ['A', 'B', 'C', 'D'], sides = [0, 1, 2, 3].map(i => [i, (i + 1) % 4]);
       const nm = ([i, j]) => L[i] + L[j], cross = (a, b) => a[0] * b[1] - a[1] * b[0], vec = ([i, j]) => sub2(pts[j], pts[i]);
