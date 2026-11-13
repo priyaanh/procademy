@@ -88,10 +88,11 @@
   /* ---------- Unit 1: Factoring ---------- */
   A.skill({
     id: 'int2.gcf-factoring', title: 'Factoring with the greatest common factor',
-    learn: p(`The <b>greatest common factor</b> (GCF) of a polynomial is the biggest expression that divides every term: the GCF of the coefficients, times the lowest power of ${X} that appears in every term.`) +
-      p(`Factoring it out is the distributive property in reverse: divide each term by the GCF and write the quotients in parentheses. For 6${sq(X)} + 9${X}, the GCF of 6 and 9 is 3 and both terms contain ${X}, so the GCF is 3${X} and 6${sq(X)} + 9${X} = 3${X}(2${X} + 3). Check by multiplying back.`) +
-      p('Always look for a GCF first, before trying any other factoring method.') +
-      example('Example', `${big(`Factor 8${S(X, 3)} − 12${sq(X)}`)}The GCF of 8 and 12 is 4; the lowest power of ${X} is ${sq(X)}. Divide: 8${S(X, 3)} ÷ 4${sq(X)} = 2${X} and −12${sq(X)} ÷ 4${sq(X)} = −3. So <b>4${sq(X)}(2${X} − 3)</b>.`),
+    learn: p(`A <b>polynomial</b> is a sum of terms such as 6${sq(X)}, 9${X} and 4. The number in front of each term is its <b>coefficient</b>. The <b>greatest common factor</b> (GCF) is the biggest expression that divides every term evenly.`) +
+      p(`To find it, take <b>the GCF of the coefficients, times the lowest power of ${X} that is in every term</b>. Then divide each term by the GCF and write what’s left in parentheses. This is the distributive property run backwards, so you can always check by multiplying back out.`) +
+      p('Always look for a GCF first. It makes every other factoring method easier.') +
+      example('Example 1: two terms', `${big(`Factor 8${S(X, 3)} − 12${sq(X)}`)}The GCF of 8 and 12 is 4, and the lowest power of ${X} is ${sq(X)}, so the GCF is 4${sq(X)}. Divide: 8${S(X, 3)} ÷ 4${sq(X)} = 2${X} and −12${sq(X)} ÷ 4${sq(X)} = −3. The answer is <b>4${sq(X)}(2${X} − 3)</b>.`) +
+      example('Example 2: three terms', `${big(`Factor 6${S(X, 3)} + 15${sq(X)} − 9${X}`)}The GCF of 6, 15 and 9 is 3, and every term has at least one ${X}, so the GCF is 3${X}. Divide each term: 2${sq(X)}, 5${X} and −3. The answer is <b>3${X}(2${sq(X)} + 5${X} − 3)</b>. Check: 3${X} · 2${sq(X)} = 6${S(X, 3)}, and so on.`),
     make(rng) {
       const g = rng.int(2, 7), vp = rng.int(1, 3), tri = rng.chance(0.4);
       let inner;
@@ -119,10 +120,11 @@
 
   A.skill({
     id: 'int2.factor-trinomials-a1', title: 'Factoring quadratics: leading coefficient 1',
-    learn: p(`To factor ${sq(X)} + ${V('b')}${X} + ${V('c')}, look for two numbers that <b>multiply to ${V('c')}</b> and <b>add to ${V('b')}</b>. If they are ${V('r')} and ${V('s')}, then ${sq(X)} + ${V('b')}${X} + ${V('c')} = (${X} + ${V('r')})(${X} + ${V('s')}).`) +
-      p(`The signs tell you where to look. If ${V('c')} is positive, both numbers have the same sign as ${V('b')}. If ${V('c')} is negative, the numbers have different signs, and the one with the bigger size takes the sign of ${V('b')}.`) +
-      p('Check by multiplying out (FOIL, or a generic rectangle): you should get the original trinomial back.') +
-      example('Example', `${big(`Factor ${M.poly([1, -2, -15])}`)}We need a product of −15 and a sum of −2: the pair is 3 and −5. So <b>(${X} + 3)(${X} − 5)</b>. Check: ${sq(X)} − 5${X} + 3${X} − 15 = ${M.poly([1, -2, -15])}. ✓`),
+    learn: p(`A <b>trinomial</b> is a polynomial with three terms. To factor ${sq(X)} + ${V('b')}${X} + ${V('c')}, find two numbers that <b>multiply to ${V('c')}</b> and <b>add to ${V('b')}</b>. If those numbers are ${V('r')} and ${V('s')}, the factors are (${X} + ${V('r')})(${X} + ${V('s')}).`) +
+      p(`The signs tell you where to look. If ${V('c')} is positive, both numbers have the same sign as ${V('b')}. If ${V('c')} is negative, one number is positive and one is negative, and the one farther from zero takes the sign of ${V('b')}.`) +
+      p('Check by multiplying the factors back out (FOIL, or a generic rectangle). You should get the trinomial you started with.') +
+      example('Example 1: the last term is positive', `${big(`Factor ${M.poly([1, -9, 14])}`)}We need a product of 14 and a sum of −9. Since 14 is positive and −9 is negative, both numbers are negative: −2 and −7. So <b>(${X} − 2)(${X} − 7)</b>.`) +
+      example('Example 2: the last term is negative', `${big(`Factor ${M.poly([1, -2, -15])}`)}We need a product of −15 and a sum of −2, so the signs differ. The pair is 3 and −5. So <b>(${X} + 3)(${X} − 5)</b>. Check: ${sq(X)} − 5${X} + 3${X} − 15 = ${M.poly([1, -2, -15])}. ✓`),
     make(rng) {
       let r, s;
       do { r = rng.nz(-9, 9); s = rng.nz(-9, 9); } while (r === s || r + s === 0);
@@ -154,9 +156,10 @@
 
   A.skill({
     id: 'int2.factor-trinomials-a', title: 'Factoring quadratics: leading coefficient not 1',
-    learn: p(`When the leading coefficient ${V('a')} is not 1, the factors look like (${V('p')}${X} + ${V('r')})(${V('q')}${X} + ${V('s')}) with ${V('p')}${V('q')} = ${V('a')} and ${V('r')}${V('s')} = ${V('c')}. The middle term comes from the outer and inner products: ${V('b')} = ${V('p')}${V('s')} + ${V('q')}${V('r')}.`) +
-      p(`A reliable method is to <b>split the middle term</b>: find two numbers that multiply to ${V('a')}·${V('c')} and add to ${V('b')}, use them to write ${V('b')}${X} as two terms, then factor by grouping. (In a generic rectangle, those two numbers are the two side products.)`) +
-      example('Example', `${big(`Factor ${M.poly([2, 7, 3])}`)}${V('a')}·${V('c')} = 6. Numbers that multiply to 6 and add to 7: 1 and 6. Split: 2${sq(X)} + ${X} + 6${X} + 3 = ${X}(2${X} + 1) + 3(2${X} + 1) = <b>(2${X} + 1)(${X} + 3)</b>.`),
+    learn: p(`The <b>leading coefficient</b> is the number in front of ${sq(X)}. In ${V('a')}${sq(X)} + ${V('b')}${X} + ${V('c')} with ${V('a')} not 1, the factors look like (${V('p')}${X} + ${V('r')})(${V('q')}${X} + ${V('s')}), where ${V('p')}${V('q')} = ${V('a')} and ${V('r')}${V('s')} = ${V('c')}. The middle term comes from the outer and inner products.`) +
+      p(`A method that always works is to <b>split the middle term</b>. Find two numbers that multiply to ${V('a')}·${V('c')} and add to ${V('b')}. Use them to write ${V('b')}${X} as two terms, then <b>factor by grouping</b>: take a common factor out of the first pair and out of the second pair, and the same bracket appears twice.`) +
+      example('Example 1: all terms positive', `${big(`Factor ${M.poly([2, 7, 3])}`)}${V('a')}·${V('c')} = 2 × 3 = 6. Numbers that multiply to 6 and add to 7: 1 and 6. Split: 2${sq(X)} + ${X} + 6${X} + 3 = ${X}(2${X} + 1) + 3(2${X} + 1) = <b>(2${X} + 1)(${X} + 3)</b>.`) +
+      example('Example 2: a negative last term', `${big(`Factor ${M.poly([3, -4, -4])}`)}${V('a')}·${V('c')} = 3 × (−4) = −12. Numbers that multiply to −12 and add to −4: 2 and −6. Split: 3${sq(X)} + 2${X} − 6${X} − 4 = ${X}(3${X} + 2) − 2(3${X} + 2) = <b>(3${X} + 2)(${X} − 2)</b>.`),
     make(rng) {
       let p1, q1, r, s, a, b, c;
       do {
@@ -192,9 +195,11 @@
 
   A.skill({
     id: 'int2.difference-of-squares', title: 'Factoring a difference of squares',
-    learn: p(`A <b>difference of squares</b> is one perfect square minus another: ${sq(V('a'))} − ${sq(V('b'))}. It always factors as <b>(${V('a')} + ${V('b')})(${V('a')} − ${V('b')})</b>. Multiplying back, the middle terms cancel: −${V('a')}${V('b')} + ${V('a')}${V('b')} = 0.`) +
-      p(`To spot one: two terms, a minus between them, and both terms perfect squares (1, 4, 9, 16, 25, … and even powers of ${X}). ${sq(X)} − 49 = (${X} + 7)(${X} − 7) and 9${sq(X)} − 16 = (3${X} + 4)(3${X} − 4). A <i>sum</i> of squares like ${sq(X)} + 49 does not factor over the real numbers.`) +
-      example('Example', `${big(`Factor 25${sq(X)} − 36`)}25${sq(X)} = ${sq(`(5${X})`)} and 36 = ${sq(6)}. So <b>(5${X} + 6)(5${X} − 6)</b>.`),
+    learn: p(`A <b>perfect square</b> is something times itself, such as 49 = 7 · 7 or 9${sq(X)} = 3${X} · 3${X}. A <b>difference of squares</b> is one perfect square minus another, ${sq(V('a'))} − ${sq(V('b'))}, and it always factors as <b>(${V('a')} + ${V('b')})(${V('a')} − ${V('b')})</b>. When you multiply back, the middle terms cancel.`) +
+      p(`To spot one, look for two terms with a minus sign between them, where both terms are perfect squares (1, 4, 9, 16, 25, … and even powers of ${X}). The order of the terms doesn’t matter. A <i>sum</i> of squares such as ${sq(X)} + 49 doesn’t factor over the real numbers.`) +
+      example('Example 1: the square of x first', `${big(`Factor ${sq(X)} − 49`)}${sq(X)} = ${sq(X)} and 49 = ${sq(7)}, so ${V('a')} = ${X} and ${V('b')} = 7. The answer is <b>(${X} + 7)(${X} − 7)</b>.`) +
+      example('Example 2: a coefficient on x', `${big(`Factor 25${sq(X)} − 36`)}25${sq(X)} = ${sq(`(5${X})`)} and 36 = ${sq(6)}. The answer is <b>(5${X} + 6)(5${X} − 6)</b>.`) +
+      example('Example 3: the number first', `${big(`Factor 81 − 4${sq(X)}`)}81 = ${sq(9)} and 4${sq(X)} = ${sq(`(2${X})`)}, so ${V('a')} = 9 and ${V('b')} = 2${X}. The answer is <b>(9 + 2${X})(9 − 2${X})</b>.`),
     make(rng) {
       const kind = rng.pick(['x', 'x', 'ax', 'ax', 'rev']);
       let a = 1, k = rng.int(2, 12);
@@ -223,9 +228,10 @@
   /* ---------- Unit 2: Quadratic equations ---------- */
   A.skill({
     id: 'int2.solve-by-factoring', title: 'Solving quadratics by factoring',
-    learn: p(`The <b>zero product property</b>: if ${V('A')} · ${V('B')} = 0, then ${V('A')} = 0 or ${V('B')} = 0. So once a quadratic is written as a product that equals zero, each factor gives one solution.`) +
-      p(`Steps: get everything on one side so the equation reads “… = 0”, factor, set each factor equal to 0, and solve the two little equations. (${X} − 3)(${X} + 5) = 0 gives ${X} = 3 or ${X} = −5. Watch the signs: the solutions are the <i>opposites</i> of the numbers in the factors.`) +
-      example('Example', `${big(`Solve ${M.poly([1, 2, -24])} = 0`)}Factor: (${X} + 6)(${X} − 4) = 0. Then ${X} + 6 = 0 or ${X} − 4 = 0, so <b>${X} = −6 or ${X} = 4</b>. Check 4: 16 + 8 − 24 = 0. ✓`),
+    learn: p(`The <b>zero product property</b> says that if ${V('A')} · ${V('B')} = 0, then ${V('A')} = 0 or ${V('B')} = 0. So once a quadratic is written as a product that equals zero, each factor gives one solution.`) +
+      p(`The steps: <b>move everything to one side so the equation reads “… = 0”, factor, set each factor equal to 0, and solve.</b> Watch the signs: (${X} − 3)(${X} + 5) = 0 gives ${X} = 3 or ${X} = −5, the <i>opposites</i> of the numbers in the factors.`) +
+      example('Example 1: one side is already zero', `${big(`Solve ${M.poly([1, 2, -24])} = 0`)}Factor: (${X} + 6)(${X} − 4) = 0. Then ${X} + 6 = 0 or ${X} − 4 = 0, so <b>${X} = −6 or ${X} = 4</b>. Check 4: 16 + 8 − 24 = 0. ✓`) +
+      example('Example 2: get zero on one side first', `${big(`Solve ${M.poly([1, -7, 0])} = −10`)}Add 10 to both sides: ${M.poly([1, -7, 10])} = 0. Factor: (${X} − 2)(${X} − 5) = 0. So <b>${X} = 2 or ${X} = 5</b>.`),
     make(rng) {
       let r, s;
       do { r = rng.nz(-9, 9); s = rng.nz(-9, 9); } while (r === s || r + s === 0);
@@ -258,9 +264,10 @@
 
   A.skill({
     id: 'int2.solve-square-roots', title: 'Solving quadratics with square roots',
-    learn: p(`If an equation has a squared expression and no plain ${X} term, isolate the square and take the square root of both sides. Remember <b>both</b> roots: if ${sq(X)} = 49 then ${X} = 7 or ${X} = −7, written ${X} = ±7.`) +
-      p(`The same works when a whole expression in parentheses is squared: ${sq(`(${X} − 2)`)} = 25 gives ${X} − 2 = ±5, so ${X} = 2 + 5 = 7 or ${X} = 2 − 5 = −3. Undo everything around the square first: move a constant across, divide away a coefficient.`) +
-      example('Example', `${big(`3${sq(X)} − 12 = 63`)}Add 12: 3${sq(X)} = 75. Divide by 3: ${sq(X)} = 25. Square root: <b>${X} = ±5</b>.`),
+    learn: p(`When an equation has a squared part and no separate ${X} term, you don’t need to factor. <b>Get the square by itself, then take the square root of both sides, keeping both signs.</b> If ${sq(X)} = 49, then ${X} = 7 or ${X} = −7, written ${X} = ±7 (“plus or minus 7”).`) +
+      p(`Undo whatever is around the square first: move a constant to the other side, then divide away a coefficient. The same idea works when a whole expression in parentheses is squared.`) +
+      example('Example 1: a coefficient and a constant', `${big(`3${sq(X)} − 12 = 63`)}Add 12: 3${sq(X)} = 75. Divide by 3: ${sq(X)} = 25. Square root: <b>${X} = ±5</b>.`) +
+      example('Example 2: a squared expression', `${big(`${sq(`(${X} − 2)`)} = 25`)}Square root: ${X} − 2 = ±5. Add 2: ${X} = 2 + 5 or ${X} = 2 − 5, so <b>${X} = 7 or ${X} = −3</b>.`),
     make(rng) {
       const kind = rng.pick(['plain', 'coef', 'shift', 'shift', 'const', 'both']);
       const root = rng.int(2, 12), k = root * root;
@@ -289,9 +296,10 @@
 
   A.skill({
     id: 'int2.complete-the-square', title: 'Completing the square',
-    learn: p(`A <b>perfect square trinomial</b> is the square of a binomial: ${sq(X)} + 6${X} + 9 = ${sq(`(${X} + 3)`)}. The constant is always the square of half the middle coefficient: (6 ÷ 2)² = 9.`) +
-      p(`To write ${Y} = ${sq(X)} + ${V('b')}${X} + ${V('c')} in <b>vertex form</b> ${Y} = ${sq(`(${X} − ${V('h')})`)} + ${V('k')}: take half of ${V('b')}, square it, add it <i>and</i> subtract it so the value does not change, then fold the perfect square. The vertex is (${V('h')}, ${V('k')}); mind the sign, since ${sq(`(${X} + 3)`)} means ${V('h')} = −3.`) +
-      example('Example', `${big(`${Y} = ${M.poly([1, 8, 10])}`)}Half of 8 is 4, and ${sq(4)} = 16. ${Y} = (${sq(X)} + 8${X} + 16) + 10 − 16 = <b>${sq(`(${X} + 4)`)} − 6</b>. The vertex is (−4, −6).`),
+    learn: p(`A <b>binomial</b> has two terms, like ${X} + 3. A <b>perfect square trinomial</b> is a binomial squared: ${sq(X)} + 6${X} + 9 = ${sq(`(${X} + 3)`)}. Its constant is always the square of half the middle coefficient: (6 ÷ 2)² = 9.`) +
+      p(`<b>Vertex form</b> is ${Y} = ${sq(`(${X} − ${V('h')})`)} + ${V('k')}, where (${V('h')}, ${V('k')}) is the vertex, the turning point of the parabola. To get there from ${Y} = ${sq(X)} + ${V('b')}${X} + ${V('c')}: <b>take half of ${V('b')}, square it, then add it and subtract it</b> (so the value doesn’t change), and write the first three terms as a square. Mind the sign: ${sq(`(${X} + 3)`)} means ${V('h')} = −3.`) +
+      example('Example 1: a positive middle term', `${big(`${Y} = ${M.poly([1, 8, 10])}`)}Half of 8 is 4, and ${sq(4)} = 16. ${Y} = (${sq(X)} + 8${X} + 16) + 10 − 16 = <b>${sq(`(${X} + 4)`)} − 6</b>. The vertex is (−4, −6).`) +
+      example('Example 2: a negative middle term', `${big(`${Y} = ${M.poly([1, -6, 2])}`)}Half of −6 is −3, and ${sq('(−3)')} = 9. ${Y} = (${sq(X)} − 6${X} + 9) + 2 − 9 = <b>${sq(`(${X} − 3)`)} − 7</b>. The vertex is (3, −7).`),
     make(rng) {
       const m = rng.nz(-7, 7), c = rng.int(-12, 15);
       const b = 2 * m, k = c - m * m;
@@ -315,9 +323,10 @@
 
   A.skill({
     id: 'int2.quadratic-formula', title: 'The quadratic formula and the discriminant',
-    learn: p(`Any quadratic ${V('a')}${sq(X)} + ${V('b')}${X} + ${V('c')} = 0 can be solved with the <b>quadratic formula</b>: ${X} = ${F(`−${V('b')} ± ${R(`${sq(V('b'))} − 4${V('a')}${V('c')}`)}`, `2${V('a')}`)}. Write down ${V('a')}, ${V('b')} and ${V('c')} with their signs first, then substitute carefully.`) +
-      p(`The part under the root, ${sq(V('b'))} − 4${V('a')}${V('c')}, is the <b>discriminant</b>. It tells you how many real solutions there are before you solve: <b>positive → two</b>, <b>zero → exactly one</b> (a repeated root), <b>negative → none</b> (the parabola misses the ${X}-axis).`) +
-      example('Example', `${big(`${M.poly([2, -3, -4])} = 0`)}${V('a')} = 2, ${V('b')} = −3, ${V('c')} = −4. Discriminant: 9 − 4(2)(−4) = 41, positive, so two solutions. ${X} = ${F(`3 ± ${R(41)}`, 4)}, so ${X} ≈ <b>2.35</b> or ${X} ≈ <b>−0.85</b>.`),
+    learn: p(`Any quadratic ${V('a')}${sq(X)} + ${V('b')}${X} + ${V('c')} = 0 can be solved with the <b>quadratic formula</b>: ${X} = ${F(`−${V('b')} ± ${R(`${sq(V('b'))} − 4${V('a')}${V('c')}`)}`, `2${V('a')}`)}. Write down ${V('a')}, ${V('b')} and ${V('c')} with their signs first, then substitute carefully, using parentheses around negatives.`) +
+      p(`The part under the square root, ${sq(V('b'))} − 4${V('a')}${V('c')}, is called the <b>discriminant</b>. It tells you how many real solutions there are before you solve: <b>positive → two</b>, <b>zero → exactly one</b> (a repeated root), <b>negative → none</b> (the parabola never touches the ${X}-axis).`) +
+      example('Example 1: two solutions', `${big(`${M.poly([2, -3, -4])} = 0`)}${V('a')} = 2, ${V('b')} = −3, ${V('c')} = −4. Discriminant: (−3)² − 4(2)(−4) = 9 + 32 = 41, positive, so two solutions. ${X} = ${F(`3 ± ${R(41)}`, 4)}, so ${X} ≈ <b>2.35</b> or ${X} ≈ <b>−0.85</b>.`) +
+      example('Example 2: counting with the discriminant', `${big(`${M.poly([1, 4, 5])} = 0`)}Discriminant: ${sq(4)} − 4(1)(5) = 16 − 20 = −4. It’s negative, so there are <b>no real solutions</b>. For ${M.poly([1, -6, 9])} = 0 it is 36 − 36 = 0: <b>exactly one</b> solution.`),
     make(rng) {
       const kind = rng.pick(['root', 'root', 'count', 'disc']);
       let a, b, c, D;
@@ -354,9 +363,10 @@
   /* ---------- Unit 3: Quadratic functions ---------- */
   A.skill({
     id: 'int2.parabola-features', title: 'Features of parabolas',
-    learn: p(`The graph of ${Y} = ${V('a')}${sq(X)} + ${V('b')}${X} + ${V('c')} is a parabola. It opens up if ${V('a')} is positive and down if ${V('a')} is negative. Its <b>axis of symmetry</b> is the vertical line ${X} = ${F(`−${V('b')}`, `2${V('a')}`)}, and the <b>vertex</b> sits on that line: substitute that ${X} to get its ${Y}-coordinate.`) +
-      p(`The <b>${Y}-intercept</b> is where ${X} = 0, so it is simply (0, ${V('c')}). The <b>${X}-intercepts</b> (also called zeros or roots) are where ${Y} = 0; in factored form ${Y} = ${V('a')}(${X} − ${V('r')})(${X} − ${V('s')}) they are ${X} = ${V('r')} and ${X} = ${V('s')}, and the axis of symmetry runs halfway between them.`) +
-      example('Example', `${big(`${Y} = ${M.poly([2, -8, 5])}`)}Axis: ${X} = −(−8) ÷ (2 · 2) = 2. Vertex: ${Y} = 2(4) − 16 + 5 = −3, so the vertex is <b>(2, −3)</b>. The ${Y}-intercept is (0, 5).`),
+    learn: p(`The graph of ${Y} = ${V('a')}${sq(X)} + ${V('b')}${X} + ${V('c')} is a U-shaped curve called a <b>parabola</b>. It opens up if ${V('a')} is positive and down if ${V('a')} is negative. It is symmetric about a vertical line, the <b>axis of symmetry</b>, <b>${X} = ${F(`−${V('b')}`, `2${V('a')}`)}</b>. The <b>vertex</b>, the turning point, sits on that line: substitute that ${X} to get its ${Y}-coordinate.`) +
+      p(`The <b>${Y}-intercept</b> is where the graph crosses the ${Y}-axis, at ${X} = 0, so it is simply (0, ${V('c')}). The <b>${X}-intercepts</b> (also called zeros or roots) are where ${Y} = 0. In factored form ${Y} = ${V('a')}(${X} − ${V('r')})(${X} − ${V('s')}) they are ${X} = ${V('r')} and ${X} = ${V('s')}, and the axis of symmetry runs halfway between them.`) +
+      example('Example 1: axis and vertex', `${big(`${Y} = ${M.poly([2, -8, 5])}`)}Axis: ${X} = −(−8) ÷ (2 · 2) = 2. Vertex: ${Y} = 2(4) − 16 + 5 = −3, so the vertex is <b>(2, −3)</b>. The ${Y}-intercept is (0, 5).`) +
+      example('Example 2: the intercepts', `${big(`${Y} = (${X} + 1)(${X} − 5)`)}Set each factor to 0: ${X} = −1 or ${X} = 5, so the ${X}-intercepts are <b>(−1, 0) and (5, 0)</b>. At ${X} = 0, ${Y} = (1)(−5) = −5, so the ${Y}-intercept is (0, −5). The axis is halfway between, at ${X} = 2.`),
     make(rng) {
       const kind = rng.pick(['axis', 'vertex', 'vertex', 'yint', 'xint']);
       if (kind === 'xint') {
@@ -395,9 +405,11 @@
 
   A.skill({
     id: 'int2.transformations', title: 'Transforming the parent function y = x²',
-    learn: p(`Every parabola is a transformed copy of the parent graph ${Y} = ${sq(X)}. In <b>vertex form</b> ${Y} = ${V('a')}${sq(`(${X} − ${V('h')})`)} + ${V('k')}, the graph is shifted <b>${V('h')} units horizontally</b> and <b>${V('k')} units vertically</b>, so the vertex moves from (0, 0) to (${V('h')}, ${V('k')}).`) +
-      p(`The horizontal shift is the counter-intuitive one: ${sq(`(${X} − 3)`)} shifts <i>right</i> 3, and ${sq(`(${X} + 3)`)} shifts <i>left</i> 3. The number ${V('a')} stretches the graph vertically (makes it narrower) when |${V('a')}| is bigger than 1, compresses it (makes it wider) when |${V('a')}| is between 0 and 1, and flips it upside down when ${V('a')} is negative.`) +
-      example('Example', `${big(`${Y} = −2${sq(`(${X} + 1)`)} + 5`)}Compared with ${Y} = ${sq(X)}: reflected over the ${X}-axis, stretched vertically by a factor of 2, and shifted <b>left 1</b> and <b>up 5</b>. The vertex is (−1, 5).`),
+    learn: p(`The <b>parent function</b> ${Y} = ${sq(X)} is the simplest parabola, with its vertex at (0, 0). Every other parabola is a moved or reshaped copy of it. In <b>vertex form</b> ${Y} = ${V('a')}${sq(`(${X} − ${V('h')})`)} + ${V('k')}, the graph is shifted <b>${V('h')} units sideways</b> and <b>${V('k')} units up or down</b>, so the vertex moves to (${V('h')}, ${V('k')}).`) +
+      p(`The sideways shift feels backwards: ${sq(`(${X} − 3)`)} moves the graph <i>right</i> 3, and ${sq(`(${X} + 3)`)} moves it <i>left</i> 3. The number ${V('a')} reshapes the graph. When |${V('a')}| is bigger than 1 it’s a vertical <b>stretch</b> (narrower); between 0 and 1 it’s a vertical <b>compression</b> (wider); a negative ${V('a')} <b>reflects</b> it, so it opens down.`) +
+      example('Example 1: reading the shifts', `${big(`${Y} = ${sq(`(${X} − 4)`)} − 2`)}Inside the parentheses, ${X} − 4 means ${V('h')} = 4: <b>right 4</b>. Outside, −2 means <b>down 2</b>. The vertex is (4, −2).`) +
+      example('Example 2: writing the equation', `${big(`Shift ${Y} = ${sq(X)} left 5 and up 1.`)}Left 5 means ${V('h')} = −5, so the parentheses hold ${X} − (−5) = ${X} + 5. Up 1 adds 1: <b>${Y} = ${sq(`(${X} + 5)`)} + 1</b>.`) +
+      example('Example 3: stretch and reflection', `${big(`${Y} = −2${sq(`(${X} + 1)`)} + 5`)}Compared with ${Y} = ${sq(X)}: <b>reflected over the ${X}-axis, stretched vertically by a factor of 2</b>, then shifted left 1 and up 5. The vertex is (−1, 5).`),
     make(rng) {
       const kind = rng.pick(['describe', 'describe', 'equation', 'stretch']);
       const dir = (h, k) => `${h < 0 ? 'left' : 'right'} ${N(Math.abs(h))} and ${k < 0 ? 'down' : 'up'} ${N(Math.abs(k))}`;
@@ -433,9 +445,11 @@
 
   A.skill({
     id: 'int2.quadratic-models', title: 'Quadratic word problems',
-    learn: p(`Things that are thrown or launched follow a parabola. If ${V('h')}(${V('t')}) is the height after ${V('t')} seconds, the highest point is the <b>vertex</b>: it happens at ${V('t')} = ${F(`−${V('b')}`, `2${V('a')}`)}, and the maximum height is ${V('h')} of that time. The object lands when ${V('h')}(${V('t')}) = 0: solve with factoring or the quadratic formula and keep the positive time.`) +
-      p(`Area problems work the same way. A rectangle with a fixed amount of fencing ${V('P')} and width ${V('w')} has length ${V('P')}/2 − ${V('w')}, so its area ${V('A')} = ${V('w')}(${V('P')}/2 − ${V('w')}) is a parabola opening down, and the biggest area is at the vertex.`) +
-      example('Example', `${big(`${V('h')}(${V('t')}) = −16${sq(V('t'))} + 64${V('t')} + 5`)}Vertex at ${V('t')} = −64 ÷ (2 · (−16)) = 2 seconds. Maximum height: ${V('h')}(2) = −64 + 128 + 5 = <b>69 feet</b>.`),
+    learn: p(`Something thrown or launched follows a parabola. If ${V('h')}(${V('t')}) is the height after ${V('t')} seconds, the highest point is the <b>vertex</b>. <b>It happens at ${V('t')} = ${F(`−${V('b')}`, `2${V('a')}`)}, and the maximum height is ${V('h')} at that time.</b> The object lands when ${V('h')}(${V('t')}) = 0: solve by factoring or with the quadratic formula, and keep the positive time.`) +
+      p(`Area problems work the same way. A rectangle with ${V('P')} meters of fencing and width ${V('w')} has length ${V('P')}/2 − ${V('w')}, so its area ${V('A')} = ${V('w')}(${V('P')}/2 − ${V('w')}) is a parabola that opens down. The largest area is at the vertex.`) +
+      example('Example 1: the highest point', `${big(`${V('h')}(${V('t')}) = −16${sq(V('t'))} + 64${V('t')} + 5`)}Vertex at ${V('t')} = −64 ÷ (2 · (−16)) = 2 seconds. Maximum height: ${V('h')}(2) = −64 + 128 + 5 = <b>69 feet</b>.`) +
+      example('Example 2: when it lands', `${big(`${V('h')}(${V('t')}) = −16${sq(V('t'))} + 32${V('t')} + 48`)}Set ${V('h')} = 0 and take out −16: −16(${sq(V('t'))} − 2${V('t')} − 3) = −16(${V('t')} − 3)(${V('t')} + 1) = 0. So ${V('t')} = 3 or ${V('t')} = −1. Time can’t be negative, so it lands after <b>3 seconds</b>.`) +
+      example('Example 3: the largest area', `${big('60 meters of fencing for a rectangular garden')}${V('A')}(${V('w')}) = ${V('w')}(30 − ${V('w')}) = −${sq(V('w'))} + 30${V('w')}. The vertex is at ${V('w')} = −30 ÷ (2 · (−1)) = 15, so the best garden is 15 m by 15 m, with area <b>225 m²</b>.`),
     make(rng) {
       const kind = rng.pick(['max', 'tmax', 'ground', 'area']);
       const name = rng.pick(NAMES), T = V('t');
@@ -476,9 +490,11 @@
   /* ---------- Unit 4: Exponents and radicals ---------- */
   A.skill({
     id: 'int2.rational-exponents', title: 'Rational exponents',
-    learn: p(`A fraction in an exponent means a root: <b>${S(V('b'), `1/${V('n')}`)} = ${nroot(V('n'), V('b'))}</b>. So ${S(8, '1/3')} is the cube root of 8, which is 2. With a numerator too, the denominator is still the root and the numerator is a power: <b>${S(V('b'), `${V('m')}/${V('n')}`)} = ${nroot(V('n'), S(V('b'), V('m')))} = ${S(`(${nroot(V('n'), V('b'))})`, V('m'))}</b>. Taking the root first keeps the numbers small.`) +
-      p(`${S(8, '2/3')} = ${S(`(${nroot(3, 8)})`, 2)} = ${sq(2)} = 4. A negative exponent still means “reciprocal”: ${S(8, '−2/3')} = ${F(1, 4)}. The same rule turns radicals into powers: ${nroot(5, S(X, 2))} = ${S(X, '2/5')}.`) +
-      example('Example', `${big(S(16, '3/4'))}Fourth root first: ${nroot(4, 16)} = 2. Then the power: ${S(2, 3)} = <b>8</b>.`),
+    learn: p(`A <b>rational exponent</b> is an exponent that is a fraction, and it means a root. ${S(V('b'), `1/${V('n')}`)} = ${nroot(V('n'), V('b'))}, the ${V('n')}th root of ${V('b')}: the number that gives ${V('b')} when it’s used as a factor ${V('n')} times. So ${S(8, '1/3')} is the cube root of 8, which is 2.`) +
+      p(`With a numerator too, <b>the denominator is the root and the numerator is the power</b>: ${S(V('b'), `${V('m')}/${V('n')}`)} = ${S(`(${nroot(V('n'), V('b'))})`, V('m'))}. Taking the root first keeps the numbers small. A negative exponent still means “take the reciprocal” (flip it over), and the same rule turns a radical into a power.`) +
+      example('Example 1: root, then power', `${big(S(16, '3/4'))}Fourth root first: ${nroot(4, 16)} = 2. Then the power: ${S(2, 3)} = <b>8</b>.`) +
+      example('Example 2: a negative exponent', `${big(S(27, '−2/3'))}Cube root: ${nroot(3, 27)} = 3. Power: ${sq(3)} = 9. The negative sign means the reciprocal: <b>${F(1, 9)}</b>.`) +
+      example('Example 3: a radical as a power', `${big(nroot(5, S(X, 2)))}The root’s index, 5, becomes the denominator and the power inside, 2, becomes the numerator: <b>${S(X, '2/5')}</b>.`),
     make(rng) {
       const kind = rng.pick(['eval', 'eval', 'eval', 'power']);
       if (kind === 'power') {
@@ -507,10 +523,11 @@
 
   A.skill({
     id: 'int2.radicals', title: 'Simplifying and combining radicals',
-    learn: p(`A square root is <b>simplified</b> when the number under it has no perfect-square factor left. Use ${R(`${V('a')}${V('b')}`)} = ${R(V('a'))} · ${R(V('b'))}: find the largest perfect square that divides the radicand and take its root outside. ${R(72)} = ${R(36)} · ${R(2)} = 6${R(2)}.`) +
-      p(`<b>Adding and subtracting</b> works like combining like terms: only like radicals combine. 3${R(5)} + 4${R(5)} = 7${R(5)}, but 3${R(5)} + 4${R(3)} stays as it is. Simplify first: ${R(8)} + ${R(2)} = 2${R(2)} + ${R(2)} = 3${R(2)}.`) +
-      p(`<b>Multiplying</b>: multiply the outsides, multiply the insides, then simplify. 2${R(3)} · 5${R(6)} = 10${R(18)} = 10 · 3${R(2)} = 30${R(2)}.`) +
-      example('Example', `${big(`Simplify ${R(50)}`)}The largest perfect square in 50 is 25: ${R(50)} = ${R(25)} · ${R(2)} = <b>5${R(2)}</b>.`),
+    learn: p(`The number under a root sign is the <b>radicand</b>. A square root is <b>simplified</b> when its radicand has no perfect-square factor left. Use ${R(`${V('a')}${V('b')}`)} = ${R(V('a'))} · ${R(V('b'))}: <b>find the largest perfect square that divides the radicand and take its root outside</b>.`) +
+      p(`<b>Adding and subtracting</b> works like combining like terms: only <b>like radicals</b>, with the same radicand, combine. 3${R(5)} + 4${R(5)} = 7${R(5)}, but 3${R(5)} + 4${R(3)} stays as it is. <b>Multiplying</b>: multiply the numbers outside, multiply the numbers inside, then simplify.`) +
+      example('Example 1: simplifying', `${big(`Simplify ${R(50)}`)}The largest perfect square in 50 is 25: ${R(50)} = ${R(25)} · ${R(2)} = <b>5${R(2)}</b>.`) +
+      example('Example 2: adding', `${big(`3${R(2)} + ${R(18)}`)}Simplify first: ${R(18)} = ${R(9)} · ${R(2)} = 3${R(2)}. Now they’re like radicals: 3${R(2)} + 3${R(2)} = <b>6${R(2)}</b>.`) +
+      example('Example 3: multiplying', `${big(`2${R(3)} · 5${R(6)}`)}Outside: 2 · 5 = 10. Inside: 3 · 6 = 18. So 10${R(18)} = 10 · 3${R(2)} = <b>30${R(2)}</b>.`),
     make(rng) {
       const kind = rng.pick(['simplify', 'simplify', 'add', 'mul']);
       const sqf = [2, 3, 5, 6, 7, 10, 11, 13];
@@ -548,9 +565,11 @@
   /* ---------- Unit 5: Complex numbers ---------- */
   A.skill({
     id: 'int2.imaginary-numbers', title: 'The imaginary unit',
-    learn: p(`No real number squares to a negative, so mathematicians defined a new one: <b>${I} = ${R('−1')}</b>, which means <b>${sq(I)} = −1</b>. Square roots of negatives become multiples of ${I}: ${R('−36')} = ${R(36)} · ${R('−1')} = 6${I}, and ${R('−12')} = ${R(12)} · ${I} = 2${I}${R(3)} (simplify the root as usual).`) +
-      p(`Powers of ${I} cycle every four: ${S(I, 1)} = ${I}, ${sq(I)} = −1, ${S(I, 3)} = −${I}, ${S(I, 4)} = 1, then it repeats. To find ${S(I, V('n'))}, divide ${V('n')} by 4 and look at the remainder: remainder 1 → ${I}, 2 → −1, 3 → −${I}, 0 → 1.`) +
-      example('Example', `${big(S(I, 23))}23 ÷ 4 = 5 remainder 3, so ${S(I, 23)} has the same value as ${S(I, 3)}: <b>−${I}</b>.`),
+    learn: p(`No real number squared gives a negative, so mathematicians defined a new number, the <b>imaginary unit</b>: <b>${I} = ${R('−1')}</b>, which means <b>${sq(I)} = −1</b>. The square root of a negative number becomes a multiple of ${I}: split off the −1, then simplify the root as usual.`) +
+      p(`Powers of ${I} repeat every four: ${S(I, 1)} = ${I}, ${sq(I)} = −1, ${S(I, 3)} = −${I}, ${S(I, 4)} = 1, and then the pattern starts again. To find ${S(I, V('n'))}, <b>divide ${V('n')} by 4 and use the remainder</b>: 1 → ${I}, 2 → −1, 3 → −${I}, 0 → 1.`) +
+      example('Example 1: a power of i', `${big(S(I, 23))}23 ÷ 4 = 5 remainder 3, so ${S(I, 23)} has the same value as ${S(I, 3)}: <b>−${I}</b>.`) +
+      example('Example 2: a perfect square under the root', `${big(R('−36'))}${R('−36')} = ${R(36)} · ${R('−1')} = <b>6${I}</b>.`) +
+      example('Example 3: a root to simplify', `${big(R('−12'))}${R('−12')} = ${R(12)} · ${I}, and ${R(12)} = ${R(4)} · ${R(3)} = 2${R(3)}. So the answer is <b>2${I}${R(3)}</b>, with the ${I} written before the root.`),
     make(rng) {
       const kind = rng.pick(['power', 'power', 'sqrt', 'simplify']);
       if (kind === 'power') {
@@ -589,9 +608,11 @@
 
   A.skill({
     id: 'int2.complex-arithmetic', title: 'Adding, subtracting, and multiplying complex numbers',
-    learn: p(`A <b>complex number</b> has the form ${V('a')} + ${V('b')}${I}: a real part ${V('a')} and an imaginary part ${V('b')}. To <b>add or subtract</b>, combine real parts with real parts and imaginary parts with imaginary parts, just like like terms: (3 + 2${I}) + (1 − 5${I}) = 4 − 3${I}. When subtracting, distribute the minus over both parts.`) +
-      p(`To <b>multiply</b>, expand with FOIL, replace ${sq(I)} with −1, and collect: (2 + 3${I})(1 − 4${I}) = 2 − 8${I} + 3${I} − 12${sq(I)} = 2 − 5${I} + 12 = 14 − 5${I}.`) +
-      example('Example', `${big(`(4 − ${I})(2 + 3${I})`)}8 + 12${I} − 2${I} − 3${sq(I)} = 8 + 10${I} + 3 = <b>11 + 10${I}</b>.`),
+    learn: p(`A <b>complex number</b> has the form ${V('a')} + ${V('b')}${I}, with a <b>real part</b> ${V('a')} and an <b>imaginary part</b> ${V('b')}. To <b>add or subtract</b>, combine real parts with real parts and imaginary parts with imaginary parts, just like combining like terms. When subtracting, the minus sign applies to both parts of the second number.`) +
+      p(`To <b>multiply</b>, expand with FOIL (first, outer, inner, last), <b>replace ${sq(I)} with −1</b>, and collect the real and imaginary parts.`) +
+      example('Example 1: adding', `${big(`(3 + 2${I}) + (1 − 5${I})`)}Real parts: 3 + 1 = 4. Imaginary parts: 2${I} − 5${I} = −3${I}. The answer is <b>4 − 3${I}</b>.`) +
+      example('Example 2: subtracting', `${big(`(5 + 2${I}) − (3 − 4${I})`)}Distribute the minus: 5 + 2${I} − 3 + 4${I}. Collect: <b>2 + 6${I}</b>.`) +
+      example('Example 3: multiplying', `${big(`(4 − ${I})(2 + 3${I})`)}FOIL: 8 + 12${I} − 2${I} − 3${sq(I)}. Since ${sq(I)} = −1, −3${sq(I)} = 3. Collect: 8 + 3 + 10${I} = <b>11 + 10${I}</b>.`),
     make(rng) {
       const op = rng.pick(['add', 'sub', 'mul', 'mul']);
       const a = rng.nz(-9, 9), b = rng.nz(-9, 9), c = rng.nz(-9, 9), d = rng.nz(-9, 9);
