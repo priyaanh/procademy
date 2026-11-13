@@ -31,7 +31,7 @@
   /** multiply two coefficient lists (highest power first) */
   function mulPoly(a, b) { const out = new Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => { out[i + j] += x * y; })); return out; }
   const evalPoly = (coefs, x) => coefs.reduce((acc, c) => acc * x + c, 0);
-  /** (px + r)(qx + s), the two brackets in a fixed order so the same factorisation always reads the same */
+  /** (px + r)(qx + s), the two brackets in a fixed order so the same factorization always reads the same */
   function factors2(p1, r, q1, s) {
     if (p1 > q1 || (p1 === q1 && r > s)) [p1, r, q1, s] = [q1, s, p1, r];
     return `(${M.poly([p1, r])})(${M.poly([q1, s])})`;
@@ -51,7 +51,7 @@
     const lab = angleLabel ? (angleAt === 'A' ? `<text x="64" y="144" font-size="14">${angleLabel}</text>` : `<text x="196" y="66" font-size="14" text-anchor="end">${angleLabel}</text>`) : '';
     return `<svg class="figure" viewBox="0 0 300 184" width="300" height="184" role="img" aria-label="right triangle ABC"><polygon class="fill" points="20,150 240,150 240,20"/><path class="stroke" d="M226,150 V136 H240"/>${arc}${lab}<text x="4" y="168">A</text><text x="246" y="168">C</text><text x="246" y="16">B</text><text x="130" y="174" text-anchor="middle">${bottom}</text><text x="252" y="92">${right}</text><text x="110" y="78" text-anchor="middle">${hyp}</text></svg>`;
   }
-  /** a circle with named points on it (angles in degrees) joined by the given segments; 'O' is the centre */
+  /** a circle with named points on it (angles in degrees) joined by the given segments; 'O' is the center */
   function circleFig(points, segments, arc) {
     const cx = 110, cy = 100, rr = 80;
     const pos = {};
@@ -475,7 +475,7 @@
     verify(q) {
       const P = q.params;
       if (P.kind === 'area') {
-        let bestW = 0, bestA = 0;                                    // scan every half-metre width
+        let bestW = 0, bestA = 0;                                    // scan every half-meter width
         for (let w = 0; w <= P.P / 2; w += 0.5) { const area = w * (P.P / 2 - w); if (area > bestA) { bestA = area; bestW = w; } }
         return Math.abs(q.answer - (P.wantArea ? bestA : bestW)) < 1e-9;
       }
@@ -1763,9 +1763,11 @@
 
   A.skill({
     id: 'int2.regular-polygon-area', title: 'Area of regular polygons',
-    learn: p(`A regular polygon with ${V('n')} sides splits into ${V('n')} congruent isosceles triangles that meet at its center. The <b>apothem</b> is the distance from the center straight to the middle of a side; it is the height of each triangle. Adding up the triangles gives <b>area = ½ × apothem × perimeter</b>.`) +
-      p(`If you are not given the apothem, find it with right-triangle trigonometry. The apothem cuts one of the triangles in half, making a right triangle with angle ${F('180°', V('n'))} at the center, the apothem as the adjacent side, half a side as the opposite side, and the <b>radius</b> (center to vertex) as the hypotenuse. So apothem = ${F('half side', `tan(180°/${V('n')})`)}, or apothem = radius × cos(180°/${V('n')}).`) +
-      example('Example', `A regular hexagon has sides of 10 cm. The center angle of each half-triangle is 180° ÷ 6 = 30°, so the apothem is 5 ÷ tan 30° ≈ 8.660 cm. Perimeter = 60 cm, so area ≈ ½ × 8.660 × 60 ≈ <b>259.8 cm²</b>.`),
+    learn: p(`A <b>regular polygon</b> has all sides equal and all angles equal. One with ${V('n')} sides splits into ${V('n')} matching triangles that meet at its center. The <b>apothem</b> is the distance from the center straight to the middle of a side, so it’s the height of each triangle. Adding up the triangles gives <b>area = ½ × apothem × perimeter</b>.`) +
+      p(`If the apothem isn’t given, find it with right-triangle trigonometry. The apothem cuts one triangle in half, making a right triangle with an angle of ${F('180°', V('n'))} at the center. In it, the apothem is the adjacent side, half a side is the opposite side, and the <b>radius</b> (center to a corner) is the hypotenuse.`) +
+      example('Example 1: apothem given', `A regular octagon has sides of 6 cm and an apothem of 7.2 cm. Perimeter = 8 × 6 = 48 cm, so area = ½ × 7.2 × 48 = <b>172.8 cm²</b>.`) +
+      example('Example 2: side only', `A regular hexagon has sides of 10 cm. The angle at the center of each half-triangle is 180° ÷ 6 = 30°, so the apothem is 5 ÷ tan 30° ≈ 8.660 cm. Perimeter = 60 cm, so area ≈ ½ × 8.660 × 60 ≈ <b>259.8 cm²</b>.`) +
+      example('Example 3: radius only', `A regular pentagon has radius 10 cm. The center angle is 180° ÷ 5 = 36°. Apothem = 10 cos 36° ≈ 8.090 cm and half a side = 10 sin 36° ≈ 5.878 cm, so the perimeter ≈ 10 × 5.878 = 58.78 cm. Area ≈ ½ × 8.090 × 58.78 ≈ <b>237.8 cm²</b>.`),
     make(rng) {
       const n = rng.pick([5, 6, 6, 8, 9, 10, 12]), name = POLY_NAMES[n], half = 180 / n, hr = toRad(half), kind = rng.pick(['given', 'side', 'side', 'radius', 'apothem']);
       const r3 = v => N(M.round(v, 3)), tol = v => Math.max(0.05, M.round(v * 0.003, 2));
@@ -1807,9 +1809,11 @@
 
   A.skill({
     id: 'int2.similar-solids', title: 'Similar solids',
-    learn: p(`Two solids are <b>similar</b> when every length of one is the same multiple ${V('k')} of the matching length of the other. That one <b>scale factor</b> ${V('k')} controls everything: <b>lengths multiply by ${V('k')}</b>, <b>areas (including surface area) by ${sq(V('k'))}</b>, and <b>volumes by ${S(V('k'), 3)}</b>. An area has two dimensions that each grow by ${V('k')}, and a volume has three.`) +
-      p(`Work in the order length → area → volume. If you know a ratio of volumes, take the cube root to get ${V('k')}; from a ratio of areas, take the square root.`) +
-      example('Example', `Two similar cones have heights 4 cm and 10 cm, so ${V('k')} = ${F(10, 4)} = ${F(5, 2)}. If the small cone holds 16 cm³, the large one holds 16 × ${S(`(${F(5, 2)})`, 3)} = 16 × ${F(125, 8)} = <b>250 cm³</b>.`),
+    learn: p(`Two solids are <b>similar</b> when every length of one is the same multiple ${V('k')} of the matching length of the other. That one <b>scale factor</b> ${V('k')} controls everything: <b>lengths multiply by ${V('k')}, areas (including surface area) by ${sq(V('k'))}, and volumes by ${S(V('k'), 3)}</b>. An area has two dimensions that each grow by ${V('k')}, and a volume has three.`) +
+      p(`Work in the order length → area → volume. To go backwards, undo the power: from a ratio of volumes, take the cube root to get ${V('k')}; from a ratio of areas, take the square root.`) +
+      example('Example 1: volume', `Two similar cones have heights 4 cm and 10 cm, so ${V('k')} = ${F(10, 4)} = ${F(5, 2)}. If the small cone holds 16 cm³, the large one holds 16 × ${S(`(${F(5, 2)})`, 3)} = 16 × ${F(125, 8)} = <b>250 cm³</b>.`) +
+      example('Example 2: surface area', `Two similar boxes have lengths 6 cm and 9 cm, so ${V('k')} = ${F(9, 6)} = ${F(3, 2)}. If the small box has a surface area of 40 cm², the large one has 40 × ${F(9, 4)} = <b>90 cm²</b>.`) +
+      example('Example 3: from volumes back to length', `Two similar vases hold 16 cm³ and 54 cm³. The volume ratio is ${F(54, 16)} = ${F(27, 8)}, and its cube root is ${F(3, 2)}. If the small vase is 6 cm tall, the large one is 6 × ${F(3, 2)} = <b>9 cm</b> tall.`),
     make(rng) {
       const [sol, lens] = rng.pick(SOLIDS), [pp, qq] = rng.pick(KPAIRS), kind = rng.pick(['area', 'volume', 'volume', 'fromVolume', 'ratio']);
       const m = rng.int(1, 4), L1 = qq * m, L2 = pp * m, kTxt = F(pp, qq), name = rng.pick(NAMES);
@@ -1854,9 +1858,11 @@
 
   A.skill({
     id: 'int2.geometric-probability', title: 'Geometric probability',
-    learn: p(`When a point is chosen at random from a region, every part of the region is equally likely. So the probability of landing in a smaller part is a ratio of sizes: <b>P = ${F('length of the part', 'whole length')}</b> on a segment or a timeline, and <b>P = ${F('area of the part', 'whole area')}</b> on a board or a target.`) +
-      p(`Use whatever formula the shapes need: rectangles (length × width), circles (π${sq(V('r'))}), sectors (${F(V('θ'), 360)} of the circle). Often π cancels. A dart landing in a sector of a round board has probability ${F(V('θ'), 360)}, and a bullseye of radius 2 on a target of radius 6 has probability ${F(`π · ${sq(2)}`, `π · ${sq(6)}`)} = ${F(4, 36)} = ${F(1, 9)}.`) +
-      example('Example', `A bus comes every 12 minutes, and you arrive at a random time. You wait less than 3 minutes if you arrive in the last 3 minutes of the gap: P = ${F(3, 12)} = <b>${F(1, 4)}</b>.`),
+    learn: p(`<b>Geometric probability</b> uses lengths and areas instead of counting. When a point is chosen at random from a region, every part is equally likely, so the chance of landing in a smaller part is a ratio of sizes: <b>P = ${F('length of the part', 'whole length')}</b> on a segment or a timeline, and <b>P = ${F('area of the part', 'whole area')}</b> on a board or a target.`) +
+      p(`Use whatever formula the shapes need: rectangles (length × width), circles (π${sq(V('r'))}), sectors (${F(V('θ'), 360)} of the circle). Often π cancels, so a shaded sector of ${V('θ')}° on a spinner has probability ${F(V('θ'), 360)}, whatever its radius.`) +
+      example('Example 1: a length of time', `A bus comes every 12 minutes, and you arrive at a random time. You wait less than 3 minutes if you arrive in the last 3 minutes of the gap: P = ${F(3, 12)} = <b>${F(1, 4)}</b>.`) +
+      example('Example 2: an area', `A target has radius 6 cm, with circles of radius 4 cm and 2 cm inside it. The ring between the inner circles has area 16π − 4π = 12π, and the whole target is 36π. P = ${F('12π', '36π')} = <b>${F(1, 3)}</b>.`) +
+      example('Example 3: when π doesn’t cancel', `A circle of radius 3 in is painted on a 10 in square board. P = ${F(`π · ${sq(3)}`, sq(10))} = ${F('9π', 100)} ≈ <b>0.28</b>.`),
     make(rng) {
       const kind = rng.pick(['segment', 'wait', 'target', 'target', 'sector', 'square', 'rect']), name = rng.pick(NAMES);
       const piTxt = k => k === 1 ? 'π' : `${N(k)}π`;
@@ -1959,9 +1965,11 @@
 
   A.skill({
     id: 'int2.chords', title: 'Chords and the perpendicular from the center',
-    learn: p(`A <b>chord</b> is a segment whose endpoints are on the circle. The key fact: <b>the perpendicular from the center to a chord bisects the chord</b>. (Equally, the perpendicular bisector of any chord passes through the center.) The two radii to the ends of the chord make an isosceles triangle, and the perpendicular splits it into two congruent right triangles.`) +
-      p(`Each right triangle has the <b>radius as its hypotenuse</b>, the distance from the center to the chord as one leg, and <b>half the chord</b> as the other leg. So ${sq(V('r'))} = ${sq(V('d'))} + ${sq(`(${F('chord', 2)})`)}: know any two of radius, distance and chord, and the Pythagorean theorem gives the third. Chords the same distance from the center are congruent.`) +
-      example('Example', `A circle has radius 13, and a chord is 5 units from the center. Half the chord is ${R(`${sq(13)} − ${sq(5)}`)} = ${R(144)} = 12, so the chord is <b>24</b> long.`),
+    learn: p(`A <b>chord</b> is a segment whose two endpoints are on the circle. The key fact: <b>the perpendicular from the center to a chord bisects the chord</b> (cuts it into two equal halves). The two radii to the ends of the chord make an isosceles triangle, and the perpendicular splits it into two matching right triangles.`) +
+      p(`Each right triangle has the <b>radius as its hypotenuse</b>, the distance from the center to the chord as one leg, and <b>half the chord</b> as the other leg. So ${sq(V('r'))} = ${sq(V('d'))} + ${sq(`(${F('chord', 2)})`)}: know any two of radius, distance and chord, and the Pythagorean theorem gives the third.`) +
+      example('Example 1: the length of a chord', `A circle has radius 13, and a chord is 5 units from the center. Half the chord is ${R(`${sq(13)} − ${sq(5)}`)} = ${R(144)} = 12, so the chord is <b>24</b> long.`) +
+      example('Example 2: the distance from the center', `A circle has radius 10 and a chord of length 16. Half the chord is 8, so the distance is ${R(`${sq(10)} − ${sq(8)}`)} = ${R(36)} = <b>6</b>.`) +
+      example('Example 3: the radius', `A chord of length 30 is 8 units from the center. Half the chord is 15, and the radius is the hypotenuse: ${R(`${sq(15)} + ${sq(8)}`)} = ${R(289)} = <b>17</b>.`),
     make(rng) {
       const kind = rng.pick(['chord', 'chord', 'dist', 'radius', 'half']), t = rng.pick(BIG_TRIPLES), swap = rng.bool(), d = swap ? t[1] : t[0], hc = swap ? t[0] : t[1], r = t[2];
       const pts = { A: [-hc / r, -d / r], B: [hc / r, -d / r], M: [0, -d / r] };
@@ -1992,9 +2000,11 @@
 
   A.skill({
     id: 'int2.intersecting-chords', title: 'Angles and segments of intersecting chords',
-    learn: p(`When two chords cross at a point E inside a circle, they make two pairs of vertical angles. <b>Each angle is half the sum of the two arcs it and its vertical angle cut off</b>: if chords AB and CD meet at E, then m∠AEC = ½(arc AC + arc BD). The other pair of angles is supplementary to these, or half the sum of the other two arcs.`) +
-      p(`The pieces of the chords obey a product rule: <b>AE · EB = CE · ED</b>. (Triangles AEC and DEB are similar, because inscribed angles on the same arc are equal.)`) +
-      example('Example', `Chords AB and CD meet at E. Arc AC = 70° and arc BD = 110°, so m∠AEC = ½(70° + 110°) = <b>90°</b>. If AE = 4, EB = 6 and CE = 3, then 4 · 6 = 3 · ED, so <b>ED = 8</b>.`),
+    learn: p(`When two chords cross at a point E inside a circle, they make two pairs of <b>vertical angles</b> (opposite angles at a crossing, which are equal). <b>Each angle is half the sum of the arcs cut off by it and its vertical angle</b>: if chords AB and CD meet at E, then m∠AEC = ½(arc AC + arc BD). The neighboring angle, such as ∠AED, makes a straight line with it, so the two add to 180°.`) +
+      p(`The pieces of the chords follow a product rule: <b>AE · EB = CE · ED</b>. (Triangles AEC and DEB are similar, because inscribed angles on the same arc are equal.)`) +
+      example('Example 1: an angle from two arcs', `Chords AB and CD meet at E. Arc AC = 80° and arc BD = 120°, so m∠AEC = ½(80° + 120°) = <b>100°</b>. The neighboring angle ∠AED is 180° − 100° = 80°.`) +
+      example('Example 2: an arc from the angle', `m∠AEC = 65° and arc AC = 50°. Then 65 = ½(50 + arc BD), so 50 + arc BD = 130, and arc BD = <b>80°</b>.`) +
+      example('Example 3: the pieces of the chords', `AE = 4, EB = 6 and CE = 3. Then 4 · 6 = 3 · ED, so 24 = 3 · ED and <b>ED = 8</b>.`),
     make(rng) {
       const kind = rng.pick(['angle', 'angle', 'arc', 'other', 'seg', 'seg']);
       let x1, x2, y1, y2, a0, A0, B0, C0, D0, E0;
@@ -2037,9 +2047,11 @@
 
   A.skill({
     id: 'int2.tangent-lines', title: 'Tangent lines to a circle',
-    learn: p(`A <b>tangent</b> line touches a circle at exactly one point, the point of tangency. <b>A tangent is perpendicular to the radius drawn to the point of tangency.</b> So the radius, the tangent segment and the line from the center to an outside point make a right triangle, with the line to the center as the hypotenuse.`) +
-      p(`From a point outside the circle you can draw exactly two tangents, and <b>the two tangent segments are congruent</b>: PA = PB. In the kite OAPB the angles at A and B are both 90°, so the angle at P and the central angle AOB add to 180°.`) +
-      example('Example', `A circle has radius 5, and P is 13 units from the center O. The tangent PA is perpendicular to radius OA, so PA = ${R(`${sq(13)} − ${sq(5)}`)} = ${R(144)} = <b>12</b>.`),
+    learn: p(`A <b>tangent</b> line touches a circle at exactly one point, the <b>point of tangency</b>. <b>A tangent is perpendicular to the radius drawn to that point.</b> So the radius, the tangent segment and the line from the center to an outside point make a right triangle, with the line to the center as the hypotenuse.`) +
+      p(`From a point outside the circle you can draw exactly two tangents, and <b>the two tangent segments are congruent</b>: PA = PB. In the four-sided shape OAPB, the angles at A and B are both 90°, so the angle at P and the central angle AOB add to 180°.`) +
+      example('Example 1: a tangent length', `A circle has radius 5, and P is 13 units from the center O. The tangent PA is perpendicular to radius OA, so PA = ${R(`${sq(13)} − ${sq(5)}`)} = ${R(144)} = <b>12</b>.`) +
+      example('Example 2: two equal tangents', `PA and PB are tangent to a circle, with PA = 3${X} + 2 and PB = 5${X} − 6. Tangents from one point are congruent: 3${X} + 2 = 5${X} − 6, so ${X} = 4 and <b>PB = 14</b>.`) +
+      example('Example 3: the angles', `PA and PB are tangents and m∠APB = 50°. The angles at A and B are 90° each, so m∠AOB = 180° − 50° = <b>130°</b>.`),
     make(rng) {
       const kind = rng.pick(['length', 'length', 'dist', 'radius', 'equal', 'angle']);
       const draw = (rN, oN, extra, one) => { const al = Math.acos(rN / oN) * 180 / Math.PI; return Object.assign({ pts: one ? { A: onC(al), P: [oN / rN, 0] } : { A: onC(al), B: onC(-al), P: [oN / rN, 0] }, showO: true, off: { P: [0.15, 0] }, right: [['A', 'O', 'P']], label: 'tangents from P to a circle with center O' }, extra); };
@@ -2081,9 +2093,11 @@
 
   A.skill({
     id: 'int2.tangents-secants', title: 'Tangents, secants and arcs',
-    learn: p(`A <b>secant</b> is a line that cuts a circle twice. When two secants, a secant and a tangent, or two tangents meet at a point P <b>outside</b> the circle, the angle at P is <b>half the difference of the intercepted arcs</b>: ½(far arc − near arc). (Compare chords crossing <i>inside</i>, where you take half the sum.)`) +
-      p(`Lengths follow a product rule measured from P. For a secant through A and B (A nearer) and a tangent PT: <b>PT² = PA · PB</b>. For two secants: <b>PA · PB = PC · PD</b>. In each product, multiply the outside part by the whole secant, not by the part inside the circle.`) +
-      example('Example', `From P, a tangent touches the circle at T, and a secant cuts it at A and B, with PA = 4 and AB = 5. The whole secant is PB = 9, so PT² = 4 · 9 = 36 and <b>PT = 6</b>.`),
+    learn: p(`A <b>secant</b> is a line that cuts a circle at two points. When two secants, a secant and a tangent, or two tangents meet at a point P <b>outside</b> the circle, <b>the angle at P is half the difference of the arcs between them</b>: ½(far arc − near arc). (Chords crossing <i>inside</i> use half the sum instead.)`) +
+      p(`Lengths follow a product rule measured from P. For a tangent PT and a secant through A and B (A nearer to P): <b>PT² = PA · PB</b>. For two secants: <b>PA · PB = PC · PD</b>. In each product, multiply the outside part by the whole secant, not by the part inside the circle.`) +
+      example('Example 1: an angle outside the circle', `Two secants from P cut off a far arc of 140° and a near arc of 40°. m∠P = ½(140° − 40°) = <b>50°</b>.`) +
+      example('Example 2: two tangents', `Two tangents from P cut the circle into a minor arc of 110° and a major arc of 360° − 110° = 250°. m∠P = ½(250° − 110°) = <b>70°</b>.`) +
+      example('Example 3: lengths', `A tangent from P touches the circle at T, and a secant cuts it at A and B, with PA = 4 and AB = 5. The whole secant is PB = 9, so PT² = 4 · 9 = 36 and <b>PT = 6</b>. With two secants, PA = 3, AB = 9 and PC = 4: 3 · 12 = 4 · PD, so PD = 9 and <b>CD = 5</b>.`),
     make(rng) {
       const kind = rng.pick(['secants', 'tanSec', 'tangents', 'tanLen', 'tanLen', 'secLen']);
       const lab = 'lines from an outside point P to a circle';
@@ -2151,9 +2165,11 @@
 
   A.skill({
     id: 'int2.tangent-ratio', title: 'The tangent ratio',
-    learn: p(`In a right triangle, pick one of the acute angles. The leg across from it is the <b>opposite</b> side and the leg touching it is the <b>adjacent</b> side. Their ratio is the angle's <b>tangent</b>: <b>tan = ${F('opposite', 'adjacent')}</b>. It is the slope ratio of a slope triangle, rise over run, with the angle at the bottom.`) +
-      p(`Similar right triangles have the same angles, so every right triangle with a 30° angle has the same ratio, tan 30° ≈ 0.577. That is why a table (or the calculator's tan key) can list one value for each angle. To find a missing leg, write tan = ${F('opposite', 'adjacent')} and solve: multiply when the unknown is opposite, divide when it is adjacent. The tangent grows as the angle grows, and tan 45° = 1.`) +
-      example('Example', `A slope triangle has a 35° angle and a run of 12. Rise = 12 × tan 35° ≈ 12 × 0.7002 ≈ <b>8.4</b>.`),
+    learn: p(`In a right triangle, pick one of the acute angles. The leg across from it is the <b>opposite</b> side and the leg touching it is the <b>adjacent</b> side. Their ratio is the angle’s <b>tangent</b>: <b>tan = ${F('opposite', 'adjacent')}</b>. It’s the slope ratio of a <b>slope triangle</b> (rise over run), with the angle at the bottom.`) +
+      p(`Similar right triangles have the same angles, so every right triangle with a 30° angle has the same ratio, tan 30° ≈ 0.577. That’s why a table, or the calculator’s tan key, can list one value for each angle. To find a missing leg, write tan = ${F('opposite', 'adjacent')} and solve: multiply when the unknown is opposite, divide when it’s adjacent. The tangent grows as the angle grows, and tan 45° = 1.`) +
+      example('Example 1: the ratio from two legs', `Right triangle ABC has the right angle at C, AC = 12 and BC = 5. From A, the opposite leg is BC and the adjacent leg is AC, so tan A = <b>${F(5, 12)}</b>. From B it flips: tan B = ${F(12, 5)}.`) +
+      example('Example 2: a missing leg', `A slope triangle has a 35° angle and a run of 12. Rise = 12 × tan 35° ≈ 12 × 0.7002 ≈ <b>8.4</b>. If instead the rise is 9 at a 50° angle, the run is 9 ÷ tan 50° ≈ 9 ÷ 1.1918 ≈ <b>7.6</b>.`) +
+      example('Example 3: an angle from a table', `A slope has rise 7 and run 12, so its ratio is 7 ÷ 12 ≈ 0.583. In a table, tan 30° ≈ 0.577 is the closest value, so the angle is about <b>30°</b>.`),
     make(rng) {
       const kind = rng.pick(['ratio', 'ratio', 'side', 'side', 'table']);
       if (kind === 'ratio') {
@@ -2189,9 +2205,11 @@
 
   A.skill({
     id: 'int2.tangent-applications', title: 'Using the tangent ratio',
-    learn: p(`The tangent ratio finds heights and distances you cannot measure directly. The <b>angle of elevation</b> is the angle you look <i>up</i> from the horizontal; the <b>angle of depression</b> is the angle you look <i>down</i> from the horizontal. Draw the right triangle: the horizontal distance and the height are its legs.`) +
-      p(`If the angle sits at the end of the horizontal distance, then <b>height = distance × tan(angle)</b> and <b>distance = height ÷ tan(angle)</b>. Remember to add any extra height, such as the observer's eye level, after you find the triangle's height. An angle of depression from a tower equals the angle of elevation from the ground back up, because the two horizontals are parallel.`) +
-      example('Example', `${big('A tree casts a 20 m shadow when the sun is 38° above the horizon.')}Height = 20 × tan 38° ≈ 20 × 0.7813 ≈ <b>15.6 m</b>.`),
+    learn: p(`The tangent ratio finds heights and distances you can’t measure directly. The <b>angle of elevation</b> is the angle you look <i>up</i> from the horizontal; the <b>angle of depression</b> is the angle you look <i>down</i> from the horizontal. Draw the right triangle: the horizontal distance and the height are its legs.`) +
+      p(`When the angle sits at the end of the horizontal distance, <b>height = distance × tan(angle)</b> and <b>distance = height ÷ tan(angle)</b>. Add any extra height, such as the observer’s eye level, after you find the triangle’s height. An angle of depression from a tower equals the angle of elevation from the ground back up, because the two horizontal lines are parallel.`) +
+      example('Example 1: a height', `${big('A tree casts a 20 m shadow when the sun is 38° above the horizon.')}Height = 20 × tan 38° ≈ 20 × 0.7813 ≈ <b>15.6 m</b>. If someone 30 m from a building looks up at 50° with eyes 1.5 m high, the building is 30 × tan 50° + 1.5 ≈ 35.8 + 1.5 ≈ <b>37.3 m</b>.`) +
+      example('Example 2: a distance from an angle of depression', `From the top of a 40 m cliff, a boat is seen at an angle of depression of 25°. From the boat, the angle of elevation is also 25°, so the distance is 40 ÷ tan 25° ≈ 40 ÷ 0.4663 ≈ <b>85.8 m</b>.`) +
+      example('Example 3: finding the angle', `A 30 m tower stands 50 m away. tan θ = ${F(30, 50)} = 0.6, so θ = tan<sup>−1</sup>(0.6) ≈ <b>31°</b>.`),
     make(rng) {
       const kind = rng.pick(['elevation', 'eye', 'depression', 'shadow', 'ramp', 'angle']), name = rng.pick(NAMES), deg = rng.int(12, 70), t = tan4(deg);
       const tolOf = v => Math.max(0.05, M.round(v * 0.002, 2));
