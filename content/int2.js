@@ -1033,8 +1033,9 @@
   A.skill({
     id: 'int2.counterexamples', title: 'Conjectures and counterexamples',
     learn: p(`A <b>conjecture</b> is a statement you believe because of a pattern, but have not proved. Many are written as <b>if-then statements</b>, such as “If ${nV} is a multiple of 4, then ${nV} is even.” The “if” part is the <b>hypothesis</b> and the “then” part is the <b>conclusion</b>.`) +
-      p(`Examples that fit a conjecture make it believable, but no number of examples proves it. One <b>counterexample</b> is enough to prove it false: <b>a case that makes the hypothesis true and the conclusion false</b>. A case where the hypothesis is false does not test the conjecture at all, because the statement promises nothing about it.`) +
-      example('Example', `${big('If a number is prime, then it is odd.')}Try 7: prime and odd, so it fits, but that proves nothing. Try 9: not prime, so it does not test the claim. Try 2: prime but not odd, so <b>2 is a counterexample</b>, and the conjecture is false.`),
+      p(`Examples that fit a conjecture make it believable, but no number of examples proves it. One <b>counterexample</b> is enough to prove it false: <b>a case that makes the hypothesis true and the conclusion false</b>. A case where the hypothesis is false doesn’t test the conjecture at all, because the statement promises nothing about it.`) +
+      example('Example 1: what one example shows', `${big('If a number is prime, then it is odd.')}Try 7: it’s prime and odd, so it <b>fits, but proves nothing</b>. Try 9: it isn’t prime, so it <b>doesn’t test</b> the claim at all.`) +
+      example('Example 2: finding a counterexample', `${big('If a number is prime, then it is odd.')}Look for a prime that is even. 2 is prime but not odd: the hypothesis is true and the conclusion is false. So <b>2 is a counterexample</b>, and the conjecture is false.`),
     make(rng) {
       const ci = rng.int(0, CONJ.length - 1), cj = CONJ[ci], intro = `<p>Conjecture: “${cj.s}”</p>`;
       if (rng.chance(0.55)) {
@@ -1124,8 +1125,9 @@
   A.skill({
     id: 'int2.converses', title: 'Converses of conditional statements',
     learn: p(`A <b>conditional statement</b> has the form “If ${V('p')}, then ${V('q')}.” Its <b>converse</b> swaps the two parts: <b>“If ${V('q')}, then ${V('p')}.”</b> Nothing else changes, and no “not” is added. (Adding “not” to both parts gives a different statement, the inverse.)`) +
-      p(`A true statement can have a false converse. “If a number is a multiple of 10, then it is even” is true, but its converse “If a number is even, then it is a multiple of 10” is false: 12 is a counterexample. So <b>a converse must be checked on its own</b>. Many geometry theorems come in true pairs: the parallel-line angle theorems and their converses are all true, and that is how you prove two lines are parallel.`) +
-      example('Example', `${big('If two lines cut by a transversal are parallel, then they form congruent corresponding angles.')}Converse: <b>If two lines cut by a transversal form congruent corresponding angles, then they are parallel.</b> Both are true.`),
+      p(`A true statement can have a false converse, so <b>a converse must be checked on its own</b>: look for a case that makes its “if” part true and its “then” part false. Many geometry theorems come in true pairs. The parallel-line angle theorems and their converses are all true, and that’s how you prove two lines are parallel.`) +
+      example('Example 1: writing a converse', `${big('If two lines cut by a transversal are parallel, then they form congruent corresponding angles.')}Swap the parts. Converse: <b>If two lines cut by a transversal form congruent corresponding angles, then they are parallel.</b> Both are true.`) +
+      example('Example 2: a true statement with a false converse', `${big('If a number is a multiple of 10, then it is even.')}This is true. Its converse, “If a number is even, then it is a multiple of 10”, is false: 12 is even but not a multiple of 10. So <b>the statement is true, but its converse is false</b>.`),
     make(rng) {
       const ii = rng.int(0, CONV.length - 1), it = CONV[ii], flip = rng.bool();
       const [H, C, nH, nC] = flip ? [it.Q, it.P, it.nQ, it.nP] : [it.P, it.Q, it.nP, it.nQ];
@@ -1183,9 +1185,11 @@
 
   A.skill({
     id: 'int2.proof-by-contradiction', title: 'Proof by contradiction',
-    learn: p(`In a <b>proof by contradiction</b> you prove a statement by showing that its opposite is impossible. <b>Step 1: assume the opposite of what you want to prove</b> (the given facts stay true). <b>Step 2:</b> reason from that assumption until you reach a <b>contradiction</b>: something impossible, such as a result that clashes with the given or with a known fact. <b>Step 3:</b> conclude that the assumption was false, so the statement is true.`) +
-      p(`Assuming the statement itself proves nothing, and neither does doubting the given. A true fact along the way is not a contradiction either; the contradiction is the step where two things cannot both hold.`) +
-      example('Example', `${big('Prove: a triangle has at most one right angle.')}Assume a triangle has two right angles. Those two alone add to 90° + 90° = 180°, leaving 0° for the third angle, which is <b>impossible</b>. So the assumption is false: a triangle has at most one right angle.`),
+    learn: p(`In a <b>proof by contradiction</b> you prove a statement by showing that its opposite is impossible. <b>Step 1: assume the opposite of what you want to prove</b> (the given facts stay true). <b>Step 2:</b> reason from that assumption until you reach a <b>contradiction</b>, something impossible, such as a result that clashes with the given or with a known fact. <b>Step 3:</b> conclude that the assumption was false, so the statement is true.`) +
+      p(`Assuming the statement itself proves nothing, and neither does doubting the given. A true fact along the way isn’t a contradiction either. The contradiction is the step where two things can’t both be true.`) +
+      example('Example 1: the assumption and the contradiction', `${big('Prove: a triangle has at most one right angle.')}Assume a triangle has two right angles. Those two alone add to 90° + 90° = 180°, leaving 0° for the third angle, which is <b>impossible</b>. So the assumption is false: a triangle has at most one right angle.`) +
+      example('Example 2: with numbers', `${big(`Given 3${X} + 4 = 19. Prove ${X} ≠ 4.`)}Assume ${X} = 4. Then 3${X} + 4 = 3(4) + 4 = <b>16</b>, but the given says it equals 19. That contradiction proves ${X} ≠ 4.`) +
+      example('Example 3: with angles', `${big('In △ABC, m∠A = 50° and m∠B = 60°. Prove m∠C ≠ 80°.')}Assume m∠C = 80°. Then the three angles add to 50° + 60° + 80° = <b>190°</b>, but a triangle’s angles always add to 180°. So m∠C ≠ 80°.`),
     make(rng) {
       const kind = rng.pick(['assume', 'assume', 'contra', 'contra', 'eq', 'angle']);
       if (kind === 'eq') {
@@ -1281,9 +1285,10 @@
 
   A.skill({
     id: 'int2.proof-reasons', title: 'Reasons in proofs',
-    learn: p(`Every step of a proof needs a <b>reason</b>: the given, a definition, a property, or a theorem. In a <b>two-column proof</b> the statements go on the left and the reasons on the right; in a <b>flowchart proof</b> each fact sits in a bubble with its reason underneath, and arrows show which facts lead to which.`) +
-      p(`Common reasons: <b>definitions</b> (a midpoint makes two congruent segments; a bisector makes two congruent angles; perpendicular lines make right angles), the <b>reflexive property</b> for a side or angle the triangles share, <b>vertical angles</b>, angles made by <b>parallel lines</b>, the <b>triangle shortcuts</b> SSS, SAS, ASA, AAS and HL (and AA for similarity), and then <b>corresponding parts of congruent triangles are congruent</b> to reach the final goal.`) +
-      example('Example', `Given: C is the midpoint of AE and of BD. The step “AC ≅ EC and BC ≅ DC” is justified by the <b>definition of midpoint</b>; “∠ACB ≅ ∠ECD” by <b>vertical angles are congruent</b>; and with two sides and the angle between them, “△ABC ≅ △EDC” by <b>SAS ≅</b>.`),
+    learn: p(`Every step of a proof needs a <b>reason</b>: the given, a definition, a property, or a theorem. In a <b>two-column proof</b> the statements go on the left and the reasons on the right. In a <b>flowchart proof</b> each fact sits in a bubble with its reason underneath, and arrows show which facts lead to which.`) +
+      p(`Common reasons: <b>definitions</b> (a midpoint makes two congruent segments; an angle bisector makes two congruent angles; perpendicular lines make right angles), the <b>reflexive property</b> for a side or angle two triangles share, <b>vertical angles</b>, angles made by <b>parallel lines</b>, the <b>triangle shortcuts</b> SSS, SAS, ASA, AAS and HL (and AA for similarity), and finally <b>corresponding parts of congruent triangles are congruent</b>. (The symbol ≅ means “is congruent to”: same size and shape.)`) +
+      example('Example 1: a triangle proof', `Given: C is the midpoint of AE and of BD. The step “AC ≅ EC and BC ≅ DC” is justified by the <b>definition of midpoint</b>; “∠ACB ≅ ∠ECD” by <b>vertical angles are congruent</b>; and with two sides and the angle between them, “△ABC ≅ △EDC” by <b>SAS ≅</b>.`) +
+      example('Example 2: an angle proof', `Given: ∠1 and ∠2 form a linear pair, and m∠1 = 72°. “m∠1 + m∠2 = 180°” is justified because <b>angles in a linear pair are supplementary</b>; “72° + m∠2 = 180°” by <b>substitution</b>; and “m∠2 = 108°” by the <b>subtraction property of equality</b>.`),
     make(rng) {
       const pi = rng.int(0, PROOFS.length - 1), pf = PROOFS[pi], ri = rng.int(1, pf.rows.length - 1), row = pf.rows[ri], ex = row[2] || {}, key = row[1];
       const isTri = !!ex.parts, avoid = [key].concat(ex.near || []);
@@ -1352,9 +1357,10 @@
 
   A.skill({
     id: 'int2.write-quadratic', title: 'Writing quadratic equations from x-intercepts',
-    learn: p(`If a parabola crosses the ${X}-axis at ${X} = ${V('r')} and ${X} = ${V('s')}, its equation can be written in <b>factored form</b>: <b>${Y} = ${V('a')}(${X} − ${V('r')})(${X} − ${V('s')})</b>. The intercepts fix the factors (watch the signs: an intercept at −3 gives the factor ${X} + 3), but many parabolas share those intercepts, some tall, some flat, some upside down.`) +
-      p(`To pin down ${V('a')}, use <b>one more point</b> on the graph, such as the ${Y}-intercept or the vertex: substitute its ${X} and ${Y} into the equation and solve for ${V('a')}. A negative ${V('a')} means the parabola opens downward.`) +
-      example('Example', `${big(`${X}-intercepts −1 and 3, passing through (1, −8)`)}${Y} = ${V('a')}(${X} + 1)(${X} − 3). Substitute (1, −8): −8 = ${V('a')}(2)(−2) = −4${V('a')}, so ${V('a')} = 2 and <b>${Y} = 2(${X} + 1)(${X} − 3)</b>.`),
+    learn: p(`If a parabola crosses the ${X}-axis at ${X} = ${V('r')} and ${X} = ${V('s')}, its equation can be written in <b>factored form</b>: <b>${Y} = ${V('a')}(${X} − ${V('r')})(${X} − ${V('s')})</b>. The intercepts fix the factors (watch the signs: an intercept at −3 gives the factor ${X} + 3). But many parabolas share those intercepts: some tall, some flat, some upside down.`) +
+      p(`To pin down ${V('a')}, <b>use one more point on the graph</b>, such as the ${Y}-intercept or the vertex. Substitute its ${X} and ${Y} into the equation and solve for ${V('a')}. A negative ${V('a')} means the parabola opens down.`) +
+      example('Example 1: through another point', `${big(`${X}-intercepts −1 and 3, passing through (1, −8)`)}${Y} = ${V('a')}(${X} + 1)(${X} − 3). Substitute (1, −8): −8 = ${V('a')}(2)(−2) = −4${V('a')}, so ${V('a')} = 2 and <b>${Y} = 2(${X} + 1)(${X} − 3)</b>.`) +
+      example('Example 2: using the vertex', `${big(`${X}-intercepts 1 and 5, vertex (3, 8)`)}${Y} = ${V('a')}(${X} − 1)(${X} − 5). Substitute (3, 8): 8 = ${V('a')}(2)(−2) = −4${V('a')}, so ${V('a')} = −2 and <b>${Y} = −2(${X} − 1)(${X} − 5)</b>. It opens down, as a vertex above the intercepts should.`),
     make(rng) {
       let r, s, a, x0, y0, kind;
       do {
@@ -1406,9 +1412,10 @@
 
   A.skill({
     id: 'int2.quadratic-inequalities', title: 'Quadratic inequalities',
-    learn: p(`To solve a quadratic inequality such as ${M.poly([1, -2, -8])} &lt; 0, first solve the <b>equation</b> ${M.poly([1, -2, -8])} = 0: here (${X} + 2)(${X} − 4) = 0, so ${X} = −2 or ${X} = 4. Those two values split the number line, and the inequality is true on one side of the split and false on the other.`) +
-      p(`Picture the parabola. One opening <b>up</b> is <b>below</b> the ${X}-axis <b>between</b> its zeros and above it outside them; one opening down is the other way round. So ${M.poly([1, -2, -8])} &lt; 0 for −2 &lt; ${X} &lt; 4. In a story, the same idea answers “when is the ball higher than 50 feet?”: solve height = 50, and the answer is the time <b>between</b> the two solutions.`) +
-      example('Example', `${big(`${V('h')}(${V('t')}) = ${M.poly([-16, 56, 10], 't')}. When is ${V('h')} &gt; 50?`)}Set −16${sq(V('t'))} + 56${V('t')} + 10 = 50, then divide by −16: ${M.poly([1, -3.5, 2.5], 't')} = 0, so (${V('t')} − 1)(${V('t')} − 2.5) = 0. The ball is above 50 feet for <b>1 &lt; ${V('t')} &lt; 2.5</b> seconds.`),
+    learn: p(`A <b>quadratic inequality</b> compares a quadratic with a number using &lt;, &gt;, ≤ or ≥. <b>First solve the matching equation</b> (with = instead). Its two solutions, the <b>zeros</b>, split the number line, and the inequality is true on one side of each split and false on the other.`) +
+      p(`Picture the parabola. One that opens <b>up</b> is <b>below</b> the ${X}-axis <b>between</b> its zeros and above it outside them; one that opens down is the other way around. With ≤ or ≥, the zeros themselves count too. In a story, the same idea answers “when is the ball higher than 50 feet?”: solve height = 50, and the answer is the time <b>between</b> the two solutions.`) +
+      example('Example 1: solving with algebra', `${big(`${M.poly([1, -2, -8])} &lt; 0`)}Solve ${M.poly([1, -2, -8])} = 0: (${X} + 2)(${X} − 4) = 0, so ${X} = −2 or ${X} = 4. The parabola opens up, so it is below zero between them: <b>−2 &lt; ${X} &lt; 4</b>. (For ≥ 0 it would be the outside: ${X} ≤ −2 or ${X} ≥ 4.)`) +
+      example('Example 2: a height story', `${big(`${V('h')}(${V('t')}) = ${M.poly([-16, 56, 10], 't')}. When is ${V('h')} &gt; 50?`)}Set −16${sq(V('t'))} + 56${V('t')} + 10 = 50, then divide by −16: ${M.poly([1, -3.5, 2.5], 't')} = 0, so (${V('t')} − 1)(${V('t')} − 2.5) = 0. The ball is above 50 feet for <b>1 &lt; ${V('t')} &lt; 2.5</b>, which is 2.5 − 1 = 1.5 seconds.`),
     make(rng) {
       const kind = rng.pick(['interval', 'interval', 'duration', 'algebra', 'algebra']);
       if (kind === 'algebra') {
@@ -1460,9 +1467,10 @@
 
   A.skill({
     id: 'int2.focus-directrix', title: 'Parabolas from a focus and directrix',
-    learn: p(`A parabola can be defined without any equation: it is <b>every point that is the same distance from a fixed point, the focus, as from a fixed line, the directrix</b>. The <b>vertex</b> is halfway between the focus and the directrix, and the parabola wraps around the focus, opening away from the directrix.`) +
-      p(`If the vertex is (${V('h')}, ${V('k')}) and the focus is ${V('p')} units above it (so the directrix is ${V('p')} units below), the equation is <b>${sq(`(${X} − ${V('h')})`)} = 4${V('p')}(${Y} − ${V('k')})</b>. A negative ${V('p')} means the focus is below the vertex and the parabola opens down. The same thing in “${Y} =” form is ${Y} = ${F(1, `4${V('p')}`)}${sq(`(${X} − ${V('h')})`)} + ${V('k')}.`) +
-      example('Example', `Focus (2, 5), directrix ${Y} = 1. The vertex is halfway, at (2, 3), and the focus is ${V('p')} = 2 above it. So <b>${sq(`(${X} − 2)`)} = 8(${Y} − 3)</b>.`),
+    learn: p(`A parabola can be defined without an equation. Pick a point, the <b>focus</b>, and a line, the <b>directrix</b>. The parabola is <b>every point that is the same distance from the focus as from the directrix</b>. Its vertex is halfway between the two, and the curve wraps around the focus, opening away from the directrix.`) +
+      p(`If the vertex is (${V('h')}, ${V('k')}) and the focus is ${V('p')} units above it (so the directrix is ${V('p')} units below), the equation is <b>${sq(`(${X} − ${V('h')})`)} = 4${V('p')}(${Y} − ${V('k')})</b>. A negative ${V('p')} puts the focus below the vertex, and the parabola opens down. The same equation in “${Y} =” form is ${Y} = ${F(1, `4${V('p')}`)}${sq(`(${X} − ${V('h')})`)} + ${V('k')}.`) +
+      example('Example 1: from the focus and directrix', `Focus (2, 5), directrix ${Y} = 1. The vertex is halfway, at (2, 3), and the focus is ${V('p')} = 2 above it. So <b>${sq(`(${X} − 2)`)} = 8(${Y} − 3)</b>.`) +
+      example('Example 2: from the equation', `${big(`${Y} = ${F(1, 8)}${sq(`(${X} − 1)`)} + 2`)}The vertex is (1, 2), and ${F(1, `4${V('p')}`)} = ${F(1, 8)}, so 4${V('p')} = 8 and ${V('p')} = 2. The focus is 2 above the vertex, at <b>(1, 4)</b>, and the directrix is 2 below it: <b>${Y} = 0</b>. Any point on this parabola is the same distance from (1, 4) as from that line.`),
     make(rng) {
       const kind = rng.pick(['vertex', 'equation', 'equation', 'focus', 'directrix', 'dist']);
       const h = rng.int(-5, 5), k = rng.int(-5, 5), p = rng.pick([0.5, 1, 1, 2, 2, 3, -0.5, -1, -1, -2, -2, -3]);
@@ -1551,9 +1559,11 @@
 
   A.skill({
     id: 'int2.quadrilateral-properties', title: 'Properties of parallelograms, rectangles and rhombuses',
-    learn: p(`A <b>parallelogram</b> has both pairs of opposite sides parallel. Then its opposite sides are congruent, its opposite angles are congruent, consecutive angles add to 180°, and <b>its diagonals bisect each other</b>.`) +
-      p(`A <b>rectangle</b> is a parallelogram with four right angles, and it adds one more fact: <b>its diagonals are congruent</b>. A <b>rhombus</b> is a parallelogram with four congruent sides, and it adds: <b>its diagonals are perpendicular</b> and each diagonal bisects two angles. A <b>square</b> is both a rectangle and a rhombus, so it has every property. On a grid, test sides with the distance formula and right angles with slopes (perpendicular slopes multiply to −1).`) +
-      example('Example', `In parallelogram ABCD the diagonals meet at E, with AE = 3${X} + 1 and EC = 5${X} − 7. The diagonals bisect each other, so 3${X} + 1 = 5${X} − 7, giving ${X} = 4. Then AE = 13 and <b>AC = 26</b>.`),
+    learn: p(`A <b>quadrilateral</b> has four sides, and its <b>diagonals</b> join opposite corners. A <b>parallelogram</b> has both pairs of opposite sides parallel. Its opposite sides are congruent, its opposite angles are congruent, <b>consecutive</b> (neighboring) angles add to 180°, and <b>its diagonals bisect each other</b> (cut each other in half).`) +
+      p(`A <b>rectangle</b> is a parallelogram with four right angles, and it adds: <b>its diagonals are congruent</b>. A <b>rhombus</b> is a parallelogram with four congruent sides, and it adds: <b>its diagonals are perpendicular</b>, and each diagonal bisects two angles. A <b>square</b> is both, so it has every property. On a grid, compare sides with the distance formula and check right angles with slopes (perpendicular slopes multiply to −1).`) +
+      example('Example 1: diagonals that bisect each other', `In parallelogram ABCD the diagonals meet at E, with AE = 3${X} + 1 and EC = 5${X} − 7. The diagonals bisect each other, so 3${X} + 1 = 5${X} − 7, giving ${X} = 4. Then AE = 13 and <b>AC = 26</b>.`) +
+      example('Example 2: a rhombus side from its diagonals', `A rhombus has diagonals 12 cm and 16 cm. They cut each other in half at right angles, making four right triangles with legs 6 and 8. Each side is the hypotenuse: ${R(`${sq(6)} + ${sq(8)}`)} = ${R(100)} = <b>10 cm</b>.`) +
+      example('Example 3: naming a shape on a grid', `A(1, 1), B(5, 1), C(5, 4), D(1, 4). AB = 4 and AD = 3, so neighboring sides differ: not a rhombus. AB is horizontal and AD is vertical, so the angle at A is a right angle. ABCD is a <b>rectangle</b>.`),
     make(rng) {
       const kind = rng.pick(['which', 'extra', 'algebra', 'algebra', 'grid']);
       if (kind === 'which') {
@@ -1660,9 +1670,11 @@
 
   A.skill({
     id: 'int2.triangle-centers', title: 'Triangle centers',
-    learn: p(`Every triangle has several centers, each where three special lines meet. The <b>centroid</b> is where the three <b>medians</b> meet (a median joins a vertex to the midpoint of the opposite side). It is the balance point, and it <b>divides each median 2 : 1</b>: the part from the vertex is twice the part to the midpoint. Its coordinates are the averages of the vertices' coordinates.`) +
-      p(`The <b>circumcenter</b> is where the <b>perpendicular bisectors</b> of the sides meet; it is the <b>same distance from all three vertices</b>, so it is the center of the circle through them. The <b>incenter</b> is where the <b>angle bisectors</b> meet; it is the <b>same distance from all three sides</b>, so it is the center of the largest circle that fits inside. (The orthocenter, where the altitudes meet, completes the set.)`) +
-      example('Example', `G is the centroid of △ABC and AM is a median with AM = 18. AG is two thirds of the median and GM one third: <b>AG = 12</b> and GM = 6.`),
+    learn: p(`Every triangle has several centers, each where three special lines meet. A <b>median</b> joins a vertex to the midpoint of the opposite side, and the three medians meet at the <b>centroid</b>. It is the triangle’s balance point, and it <b>divides each median 2 : 1</b>: the part from the vertex is twice the part to the midpoint. Its coordinates are the averages of the vertices’ coordinates.`) +
+      p(`A <b>perpendicular bisector</b> crosses a side at its midpoint at a right angle; the three meet at the <b>circumcenter</b>, which is the <b>same distance from all three vertices</b>. An <b>angle bisector</b> splits an angle in half; the three meet at the <b>incenter</b>, which is the <b>same distance from all three sides</b>. (The <b>orthocenter</b>, where the three altitudes meet, completes the set.)`) +
+      example('Example 1: the centroid on a median', `G is the centroid of △ABC and AM is a median with AM = 18. AG is two thirds of the median and GM one third: <b>AG = 12</b> and GM = 6.`) +
+      example('Example 2: the centroid from coordinates', `Vertices (0, 0), (6, 0) and (3, 9). Average the ${X}-coordinates: (0 + 6 + 3) ÷ 3 = 3. Average the ${Y}-coordinates: (0 + 0 + 9) ÷ 3 = 3. The centroid is <b>(3, 3)</b>.`) +
+      example('Example 3: choosing a center', `A bench must be the same distance from three straight paths around a triangular lawn. Equal distances to three <i>sides</i> means the <b>incenter</b>. Equal distances to three <i>corners</i> would mean the circumcenter.`),
     make(rng) {
       const kind = rng.pick(['which', 'story', 'ratio', 'ratio', 'coords', 'angle', 'equal', 'right']);
       if (kind === 'which' || kind === 'story') {
