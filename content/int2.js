@@ -369,8 +369,9 @@
       example('Example 3: the number first', `${big(`Factor 81 − 4${sq(X)}`)}81 = ${sq(9)} and 4${sq(X)} = ${sq(`(2${X})`)}, so ${V('a')} = 9 and ${V('b')} = 2${X}. The answer is <b>(9 + 2${X})(9 − 2${X})</b>.`),
     make(rng) {
       const kind = rng.pick(['x', 'x', 'ax', 'ax', 'rev']);
-      let a = 1, k = rng.int(2, 12);
-      if (kind === 'ax') { a = rng.int(2, 7); k = rng.int(1, 9); while (M.gcd(a, k) !== 1) k = rng.int(1, 9); }
+      let a = 1, k = rng.int(2, 15);
+      if (kind === 'ax') { a = rng.int(2, 9); k = rng.int(1, 11); while (M.gcd(a, k) !== 1) k = rng.int(1, 11); }
+      if (kind === 'rev') { a = rng.int(1, 6); k = rng.int(2, 12); while (M.gcd(a, k) !== 1) k = rng.int(2, 12); }
       const A2 = a * a, K2 = k * k;
       const fac = (aa, kk) => kind === 'rev' ? `(${N(kk)} + ${M.term(aa, 'x')})(${N(kk)} − ${M.term(aa, 'x')})` : `(${M.poly([aa, kk])})(${M.poly([aa, -kk])})`;
       const sqr = (aa, kk, sign) => kind === 'rev' ? sq(`(${N(kk)} ${sign} ${M.term(aa, 'x')})`) : sq(`(${M.poly([aa, sign === '+' ? kk : -kk])})`);
@@ -667,13 +668,13 @@
       const kind = rng.pick(['eval', 'eval', 'eval', 'power']);
       if (kind === 'power') {
         const n = rng.pick([2, 3, 3, 4, 5]), m = rng.pick([1, 2, 3, 5, 7].filter(x => x !== n && M.gcd(x, n) === 1));
-        const e = (num, den) => den === 1 ? String(num) : `${num}/${den}`;
+        const X = V(rng.pick(['x', 'x', 'y', 'a', 'b', 't'])), e = (num, den) => den === 1 ? String(num) : `${num}/${den}`;
         const opts = m === 1 ? [{ t: S(X, e(1, n)), v: 1 / n }, { t: S(X, String(n)), v: n }, { t: S(X, `−1/${n}`), v: -1 / n }, { t: S(X, `−${n}`), v: -n }]
           : [{ t: S(X, e(m, n)), v: m / n }, { t: S(X, e(n, m)), v: n / m }, { t: S(X, e(m * n, 1)), v: m * n }, { t: S(X, e(1, m * n)), v: 1 / (m * n) }];
         return { prompt: `Write as a single power of ${X}.${big(nroot(n, m === 1 ? X : S(X, m)))}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { kind, m, n, opts },
           hints: [`The index of the root (${N(n)}) becomes the denominator of the exponent: ${nroot(n, X)} = ${S(X, e(1, n))}.`, `The power inside (${N(m)}) is the numerator.`, `<b>${opts[0].t}</b>.`] };
       }
-      const [r, n] = rng.pick([[2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2], [9, 2], [10, 2], [2, 3], [3, 3], [4, 3], [5, 3], [2, 4], [3, 4], [2, 5]]);
+      const [r, n] = rng.pick([[2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [9, 2], [10, 2], [11, 2], [12, 2], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [10, 3], [2, 4], [3, 4], [5, 4], [2, 5], [3, 5], [2, 6]]);
       const m = rng.pick([1, 2, 3].filter(x => x !== n && M.gcd(x, n) === 1 && Math.pow(r, x) <= 1000));
       const base = Math.pow(r, n), pw = Math.pow(r, m), neg = rng.chance(0.25);
       const ans = neg ? 1 / pw : pw;
@@ -875,7 +876,7 @@
       example('Example 2: from the hypotenuse', `${specFig('30', { AB: '14', BC: '7', AC: '7√3' })}A 30°-60°-90° triangle has hypotenuse 14. The short leg is 14 ÷ 2 = 7, and the long leg is <b>7${R(3)}</b>.`) +
       example('Example 3: from the long leg', `The long leg is 4${R(3)}. Since long leg = short leg × ${R(3)}, the short leg is 4, and the hypotenuse is 2 × 4 = <b>8</b>.`),
     make(rng) {
-      const s = rng.int(2, 12), kind = rng.pick(['45leg', '45hyp', '30short', '30hyp', '30long']);
+      const s = rng.int(2, 20), kind = rng.pick(['45leg', '45hyp', '30short', '30hyp', '30long']);
       let given, ask, ans, cands, hints;
       if (kind === '45leg') { given = `each leg is ${N(s)}`; ask = 'the hypotenuse'; ans = { k: s, r: 2 }; cands = [{ k: s, r: 3 }, { k: 2 * s, r: 1 }, { k: 2 * s, r: 2 }, { k: s + 1, r: 2 }]; hints = [`In a 45°-45°-90° triangle the hypotenuse is leg × ${R(2)}.`, `${N(s)} × ${R(2)} = <b>${rad(s, 2)}</b>.`]; }
       else if (kind === '45hyp') { given = `the hypotenuse is ${rad(s, 2)}`; ask = 'each leg'; ans = { k: s, r: 1 }; cands = [{ k: 2 * s, r: 1 }, { k: s, r: 2 }, { k: s, r: 3 }, { k: s + 1, r: 1 }]; hints = [`hypotenuse = leg × ${R(2)}, so leg = hypotenuse ÷ ${R(2)}.`, `${rad(s, 2)} ÷ ${R(2)} = <b>${N(s)}</b>.`]; }
@@ -1008,7 +1009,7 @@
       example('Example 2: from an inscribed angle', `Inscribed angle ACB = 35°. Its intercepted arc AB is twice as big: <b>70°</b>, and the central angle AOB is also 70°.`) +
       example('Example 3: a semicircle', `${circleFig({ A: 180, B: 0, C: 50 }, [['A', 'B'], ['A', 'C'], ['C', 'B']], null, 'Circle with diameter AB and point C on the circle, forming triangle ABC')}AB is a diameter and C is on the circle, with angle CAB = 25°. Angle ACB is 90°, so angle CBA = 180° − 90° − 25° = <b>65°</b>.`),
     make(rng) {
-      const m = rng.pick([40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160]);
+      const m = rng.int(20, 80) * 2;                                // an even arc from 40° to 160°, so the inscribed angle is whole
       const kind = rng.pick(['central', 'inscribed', 'arc', 'semi']);
       const aPos = 230, bPos = aPos + m, cPos = 50 + m / 2;
       if (kind === 'semi') {
@@ -2168,7 +2169,7 @@
   }
   /** a secant from the outside point P0 through the circle point B0: returns [nearer point, B0] */
   function secant(P0, B0) { const d = vsub(B0, P0), t = (vdot(P0, P0) - 1) / vdot(d, d); return [[P0[0] + t * d[0], P0[1] + t * d[1]], B0]; }
-  const BIG_TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25], [15, 20, 25]];
+  const BIG_TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25], [15, 20, 25], [10, 24, 26], [20, 21, 29], [16, 30, 34], [18, 24, 30], [21, 28, 35], [24, 32, 40]];
 
   A.skill({
     id: 'int2.chords', title: 'Chords and the perpendicular from the center',
