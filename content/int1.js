@@ -5,7 +5,8 @@
 (function () {
   const A = window.ACADEMY, M = window.M;
   const F = M.frac, N = M.n, V = M.v;
-  const NAMES = ['Ana', 'Ben', 'Chloe', 'Dev', 'Ella', 'Finn', 'Grace', 'Hugo', 'Iris', 'Jai', 'Kai', 'Lena', 'Milo', 'Nora', 'Omar', 'Ravi', 'Sara', 'Theo', 'Uma', 'Zoe'];
+  const NAMES = ['Ana', 'Ben', 'Chloe', 'Dev', 'Ella', 'Finn', 'Grace', 'Hugo', 'Iris', 'Jai', 'Kai', 'Lena', 'Milo', 'Nora', 'Omar', 'Ravi', 'Sara', 'Theo', 'Uma', 'Zoe',
+    'Aisha', 'Mateo', 'Mei', 'Kwame', 'Sofia', 'Arjun', 'Leila', 'Tomas', 'Hana', 'Kofi', 'Ines', 'Diego', 'Yuki', 'Nia', 'Lucas', 'Fatima', 'Noah', 'Zara', 'Emeka', 'Rosa', 'Malik', 'Anya', 'Tariq', 'Lucia'];
   const p = s => `<p>${s}</p>`;
   const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
   const big = s => `<div class="big">${s}</div>`;
@@ -89,7 +90,7 @@
   /** two triangles, the second a mirror image of the first, with equal sides marked by ticks and equal angles by arcs.
       names: [[P, Q, R], [S, T, U]] (matching vertices in order); marks: [{ side: [i, j], n } or { ang: i, n }] */
   function congFig(names, marks) {
-    const T1 = [[26, 134], [134, 134], [100, 40]], T2 = T1.map(([x, y]) => [306 - x, y]);
+    const T1 = [[22, 134], [122, 134], [90, 40]], T2 = T1.map(([x, y]) => [320 - x, y]);
     const ticks = (T, i, j, n) => {
       const P = T[i], Q = T[j], m = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2], l = distOf(P, Q), u = [(Q[0] - P[0]) / l, (Q[1] - P[1]) / l], v = [-u[1], u[0]];
       let s = '';
@@ -111,7 +112,7 @@
       const c = [(T[0][0] + T[1][0] + T[2][0]) / 3, (T[0][1] + T[1][1] + T[2][1]) / 3];
       T.forEach((q, i) => { const l = distOf(q, c); g += txt(q[0] + 15 * (q[0] - c[0]) / l, q[1] + 15 * (q[1] - c[1]) / l + 5, names[t][i], { bold: true }); });
     });
-    return fig(306, 160, g, congWords(names, marks));
+    return fig(320, 160, g, congWords(names, marks));
   }
   /** the marks of congFig in words, for its text alternative */
   function congWords(names, marks) {
@@ -199,6 +200,8 @@
     rng => { const per = rng.pick([4, 6, 8, 12]), cap = rng.pick([10, 15, 20, 25, 30]); return discreteSit(`A bakery packs muffins ${per} to a box and bakes at most ${cap} boxes a day. The function ${fn('M', V('b'))} gives the number of muffins in ${V('b')} boxes.`, cap, per, 'boxes', 'box'); },
     rng => { const r = rng.pick([2, 3, 4]), T = rng.int(4, 10); return continuousSit(`A candle ${N(r * T)} cm tall burns down at a steady ${r} cm per hour until it is gone. The function ${fn('h', V('t'))} gives its height in cm after ${V('t')} hours.`, T, r, 'hours', 'height'); },
     rng => { const r = rng.pick([20, 25, 40, 50]), T = rng.int(6, 15); return continuousSit(`A tank holding ${N(r * T)} liters drains at a steady ${r} liters per minute until it is empty. The function ${fn('V', V('t'))} gives the volume in liters after ${V('t')} minutes.`, T, r, 'minutes', 'volume'); },
+    rng => { const per = rng.pick([6, 8, 10, 12]), cap = rng.pick([20, 30, 40, 50]); return discreteSit(`Volunteers at a food bank pack ${per} cans into each box, and they have enough cans for at most ${cap} boxes. The function ${fn('K', V('b'))} gives the number of cans in ${V('b')} boxes.`, cap, per, 'boxes', 'box'); },
+    rng => { const r = rng.pick([5, 10, 20]), T = rng.int(4, 100 / r); return continuousSit(`A tablet's battery starts at ${N(r * T)}% and runs down at a steady ${r}% per hour of video until it is empty. The function ${fn('B', V('t'))} gives the charge, in percent, after ${V('t')} hours.`, T, r, 'hours', 'charge'); },
   ];
 
   A.skill({
@@ -289,10 +292,13 @@
       if (kind === 'rate') {
         const ctx = rng.pick([
           { text: `At ${x1} pm the temperature was ${y1}°C, and at ${x2} pm it was ${y2}°C.`, what: 'temperature', per: 'hour', unit: '°C per hour' },
-          { text: `A plant was ${y1} cm tall after ${x1} weeks and ${y2} cm tall after ${x2} weeks.`, what: 'height', per: 'week', unit: 'cm per week' },
-          { text: `A tank held ${y1} liters after ${x1} minutes and ${y2} liters after ${x2} minutes.`, what: 'volume', per: 'minute', unit: 'liters per minute' }].filter(c => num > 0 || c.what !== 'height'));
+          { text: `A plant was ${y1} cm tall after ${M.plural(x1, 'week')} and ${y2} cm tall after ${M.plural(x2, 'week')}.`, what: 'height', per: 'week', unit: 'cm per week' },
+          { text: `A tank held ${y1} liters after ${M.plural(x1, 'minute')} and ${y2} liters after ${M.plural(x2, 'minute')}.`, what: 'volume', per: 'minute', unit: 'liters per minute' },
+          { text: `A tablet's battery showed ${y1 + 40}% after ${M.plural(x1, 'hour')} of use and ${y2 + 40}% after ${M.plural(x2, 'hour')}.`, what: 'battery charge', per: 'hour', unit: 'percent per hour', shift: 40 },
+          { text: `A baker had ${y1} kg of flour on day ${x1} of the month and ${y2} kg on day ${x2}.`, what: 'amount of flour', per: 'day', unit: 'kg per day', down: true }].filter(c => (num > 0 || c.what !== 'height') && (num < 0 || !c.down)));
+        const sh = ctx.shift || 0;
         return Object.assign(base, { prompt: `${ctx.text} What was the rate of change of the ${ctx.what}, in ${ctx.unit}?`, unit: ctx.unit,
-          hints: [`Rate of change = change in ${ctx.what} ÷ change in time.`, `${sfrac(`${N(y2)} − ${N(y1)}`, `${N(x2)} − ${N(x1)}`)} = ${N(y2 - y1)} ÷ ${N(x2 - x1)}.`, `The rate of change is <b>${N(ans)}</b> ${ctx.unit}.`] });
+          hints: [`Rate of change = change in ${ctx.what} ÷ change in time.`, `${sfrac(`${N(y2 + sh)} − ${N(y1 + sh)}`, `${N(x2)} − ${N(x1)}`)} = ${N(y2 - y1)} ÷ ${N(x2 - x1)}.`, `The rate of change is <b>${N(ans)}</b> ${ctx.unit}.`] });
       }
       const hints = [`Slope = ${sfrac(`${Y}₂ − ${Y}₁`, `${X}₂ − ${X}₁`)}. Subtract the ${Y}-values and the ${X}-values in the same order.`,
         `${sfrac(`${N(y2)} − ${wrap(y1)}`, `${N(x2)} − ${wrap(x1)}`)} = ${sfrac(N(y2 - y1), N(x2 - x1))}.`,
@@ -335,6 +341,10 @@
     (rng, name) => { const r = rng.pick([1.5, 2, 3]), H = rng.int(15, 30); return { story: `A candle's height in cm after burning for ${V('t')} hours is ${V('h')} = −${N(r)}${V('t')} + ${H}.`, slope: -r, icpt: H, v: 't', dep: 'height', slopeMeaning: 'The number of cm the candle burns down each hour', icptMeaning: 'The height of the candle before it was lit', others: ['The height of the candle after t hours', 'The number of hours the candle has burned'] }; },
     (rng, name) => { const a = rng.pick([10, 15, 20, 25]), d = rng.int(3, 12) * 10; return { story: `${name} saves money according to ${V('S')} = ${a}${V('w')} + ${d}, where ${V('S')} is the amount in dollars saved after ${V('w')} weeks.`, slope: a, icpt: d, v: 'w', dep: 'savings', slopeMeaning: 'The amount saved each week', icptMeaning: 'The amount already saved at the start', others: ['The total amount saved after w weeks', 'The number of weeks of saving'] }; },
     (rng, name) => { const g = rng.pick([5, 8, 10]), c = rng.pick([20, 25, 30, 35]); return { story: `A phone plan costs ${V('P')} = ${g}${V('d')} + ${c} dollars a month, where ${V('d')} is the number of gigabytes of data used.`, slope: g, icpt: c, v: 'd', dep: 'bill', slopeMeaning: 'The charge per gigabyte of data', icptMeaning: 'The monthly charge before any data is used', others: ['The total monthly bill', 'The number of gigabytes used'] }; },
+    (rng, name) => { const r = rng.pick([45, 55, 60, 70]), f = rng.pick([40, 50, 65, 75]); return { story: `A plumber charges ${V('C')} = ${r}${V('h')} + ${f} dollars for a repair that takes ${V('h')} hours.`, slope: r, icpt: f, v: 'h', dep: 'charge', slopeMeaning: 'The charge for each hour of work', icptMeaning: 'The fee charged before any work starts', others: ['The total charge for the repair', 'The number of hours the repair takes'] }; },
+    (rng, name) => { const d = rng.pick([150, 200, 250, 300]), a = rng.int(18, 30) * 100; return { story: `${name} is hiking down a mountain trail. The elevation in meters after ${V('t')} hours is ${V('E')} = −${d}${V('t')} + ${N(a)}.`, slope: -d, icpt: a, v: 't', dep: 'elevation', slopeMeaning: 'The number of meters the hiker descends each hour', icptMeaning: 'The elevation where the hike started', others: ['The elevation after t hours', 'The number of hours spent hiking'] }; },
+    (rng, name) => { const r = rng.pick([2, 3, 4, 5]), f = rng.pick([10, 15, 20]); return { story: `For a walkathon, ${name}'s neighbor promises ${V('D')} = ${r}${V('k')} + ${f} dollars, where ${V('k')} is the number of kilometers ${name} walks.`, slope: r, icpt: f, v: 'k', dep: 'donation', slopeMeaning: 'The amount promised for each kilometer walked', icptMeaning: 'The amount promised before any walking starts', others: ['The total donation for the walk', 'The number of kilometers walked'] }; },
+    (rng, name) => { const r = rng.pick([12, 15, 18, 20]), s = rng.int(30, 60) * 10; return { story: `A bakery uses flour from a full bin. The flour left, in kg, after ${V('d')} days is ${V('F')} = −${r}${V('d')} + ${N(s)}.`, slope: -r, icpt: s, v: 'd', dep: 'flour', slopeMeaning: 'The amount of flour used each day', icptMeaning: 'The amount of flour in the bin at the start', others: ['The flour left after d days', 'The number of days of baking'] }; },
     (rng, name) => { const r = rng.pick([80, 100, 120, 150]), v0 = rng.int(20, 60) * 100; return { story: `A pool is being drained. Its volume in liters after ${V('t')} minutes is ${V('V')} = −${r}${V('t')} + ${N(v0)}.`, slope: -r, icpt: v0, v: 't', dep: 'volume', slopeMeaning: 'The number of liters drained each minute', icptMeaning: 'The volume of water before draining started', others: ['The volume left after t minutes', 'The number of minutes of draining'] }; },
   ];
 
@@ -376,9 +386,14 @@
             `<b>${answer}</b>. Check: ${V('t')}(2) = ${N(d)}(2) ${M.signed(a - d)} = ${N(terms[1])}.`] };
       }
       if (kind === 'word') {
-        const s = rng.int(10, 24), dd = rng.int(2, 4), n = rng.int(8, 20), ans = s + dd * (n - 1);
-        return { prompt: `A theater has ${s} seats in the first row, and each row has ${dd} more seats than the row in front of it. How many seats are in row ${n}?`, type: 'number', answer: ans, params: { kind, a: s, d: dd, n },
-          hints: [`The rows form an arithmetic sequence: first term ${s}, common difference ${dd}.`, `Row ${n} is ${n - 1} jumps after row 1: ${s} + ${n - 1} × ${dd}.`, `${s} + ${N(dd * (n - 1))} = <b>${N(ans)}</b> seats.`] };
+        const s = rng.int(10, 24), dd = rng.int(2, 4), n = rng.int(8, 20), ans = s + dd * (n - 1), who = rng.pick(NAMES);
+        const st = rng.pick([
+          { text: `A theater has ${s} seats in the first row, and each row has ${dd} more seats than the row in front of it. How many seats are in row ${n}?`, step: 'row', unit: 'seats' },
+          { text: `${who} reads ${s} pages on the first day of a reading challenge and ${dd} more pages each day than the day before. How many pages does ${who} read on day ${n}?`, step: 'day', unit: 'pages' },
+          { text: `A stack of one folding chair is ${s} inches tall, and each chair added to the stack adds ${dd} inches. How tall, in inches, is a stack of ${n} chairs?`, step: 'chair', unit: 'inches' },
+          { text: `A swim coach has the team swim ${s} laps in the first practice and ${dd} more laps at each practice after that. How many laps does the team swim at practice ${n}?`, step: 'practice', unit: 'laps' }]);
+        return { prompt: st.text, type: 'number', answer: ans, params: { kind, a: s, d: dd, n },
+          hints: [`The numbers form an arithmetic sequence: first term ${s}, common difference ${dd}.`, `Number ${n} is ${n - 1} jumps after the first ${st.step}: ${s} + ${n - 1} × ${dd}.`, `${s} + ${N(dd * (n - 1))} = <b>${N(ans)}</b> ${st.unit}.`] };
       }
       const n = rng.int(8, 30), ans = a + d * (n - 1);
       return { prompt: `An arithmetic sequence begins ${seq} What is the ${M.ordinal(n)} term?`, type: 'number', answer: ans, params: { kind, a, d, n },
@@ -572,13 +587,15 @@
       let n1, n2, p1, p2, text, what1, what2, verb = 'were sold', moneyTxt, unitNote = '';
       if (kind === 'tickets') {
         p1 = rng.int(8, 15); p2 = rng.int(3, 6); n1 = rng.int(8, 60); n2 = rng.int(8, 60); what1 = 'adult tickets'; what2 = 'student tickets';
-        moneyTxt = M.money(p1 * n1 + p2 * n2); text = `A school play sold ${n1 + n2} tickets and took in ${moneyTxt}. Adult tickets cost ${M.money(p1)} and student tickets cost ${M.money(p2)}.`;
+        moneyTxt = M.money(p1 * n1 + p2 * n2); text = `${rng.pick(['A school play', 'A science museum', 'A robotics competition', 'A community concert', 'A county fair'])} sold ${n1 + n2} tickets and took in ${moneyTxt}. Adult tickets cost ${M.money(p1)} and student tickets cost ${M.money(p2)}.`;
       } else if (kind === 'coins') {
         [p1, p2, what1, what2] = rng.pick([[25, 10, 'quarters', 'dimes'], [10, 5, 'dimes', 'nickels'], [25, 5, 'quarters', 'nickels']]); n1 = rng.int(3, 30); n2 = rng.int(3, 30); verb = `does ${name} have`;
         moneyTxt = M.money((p1 * n1 + p2 * n2) / 100); text = `${name} has ${n1 + n2} coins, all ${what1} and ${what2}, worth ${moneyTxt} in total.`; unitNote = ' (in cents)';
       } else {
-        p1 = rng.int(6, 12); p2 = rng.int(2, 5); n1 = rng.int(5, 40); n2 = rng.int(5, 40); what1 = 'necklaces'; what2 = 'bracelets';
-        moneyTxt = M.money(p1 * n1 + p2 * n2); text = `At a craft fair ${name} sold ${n1 + n2} items: necklaces for ${M.money(p1)} and bracelets for ${M.money(p2)}. The sales came to ${moneyTxt}.`;
+        p1 = rng.int(6, 12); p2 = rng.int(2, 5); n1 = rng.int(5, 40); n2 = rng.int(5, 40);
+        const it = rng.pick([['necklaces', 'bracelets', 'At a craft fair'], ['pies', 'loaves of bread', 'At a bake sale'], ['potted plants', 'seed packets', 'At a garden club sale'], ['hardcover books', 'paperbacks', 'At a library book sale'], ['T-shirts', 'caps', 'At a team fundraiser']]);
+        what1 = it[0]; what2 = it[1];
+        moneyTxt = M.money(p1 * n1 + p2 * n2); text = `${it[2]}, ${name} sold ${n1 + n2} items: ${what1} for ${M.money(p1)} each and ${what2} for ${M.money(p2)} each. The sales came to ${moneyTxt}.`;
       }
       const total = n1 + n2, money = p1 * n1 + p2 * n2, askFirst = rng.bool(), ans = askFirst ? n1 : n2, what = askFirst ? what1 : what2;
       return { prompt: `${text} How many ${what} ${verb}?`, type: 'number', answer: ans, params: { p1, p2, total, money, askFirst },
@@ -641,6 +658,9 @@
         { grow: true, money: true, noun: 'balance', period: 'year', P: rng.int(2, 20) * 100, text: (P, pc) => `${name} puts ${M.money(P)} in an account that earns ${pc}% interest each year.` },
         { grow: true, money: false, noun: 'number of cells', period: 'hour', P: rng.int(2, 9) * 100, text: (P, pc) => `A bacteria culture starts with ${N(P)} cells, and the number grows by ${pc}% each hour.` },
         { grow: false, money: false, noun: 'number of fish', period: 'year', P: rng.int(10, 60) * 100, text: (P, pc) => `A lake holds ${N(P)} fish, and the number falls by ${pc}% each year.` },
+        { grow: false, money: false, noun: 'amount of medicine', period: 'hour', P: rng.int(2, 10) * 50, text: (P, pc) => `A nurse gives a patient ${N(P)} mg of a medicine. The amount in the patient's body falls by ${pc}% each hour.` },
+        { grow: true, money: false, noun: 'number of readers', period: 'month', P: rng.int(3, 30) * 20, text: (P, pc) => `${name}'s school newsletter has ${N(P)} readers, and the number grows by ${pc}% each month.` },
+        { grow: false, money: true, noun: 'value of the laptop', period: 'year', P: rng.int(8, 30) * 50, text: (P, pc) => `A small business buys a laptop for ${M.money(P)}. It loses ${pc}% of its value each year.` },
       ];
       const ctx = rng.pick(C), pc = rng.pick([2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25]), mult = M.round((100 + (ctx.grow ? pc : -pc)) / 100, 4), P = ctx.P;
       const pctLine = `${ctx.grow ? 'Growing' : 'Shrinking'} by ${pc}% means the new amount is ${100 + (ctx.grow ? pc : -pc)}% of the old one, so each ${ctx.period} the ${ctx.noun} is multiplied by ${N(mult)}.`;
@@ -698,7 +718,8 @@
       const lower = s.slice(0, Math.floor(n / 2)), upper = s.slice(Math.ceil(n / 2)), q1 = med(lower), q3 = med(upper);
       const vals = { mean: sum(data) / n, median: med(s), range: s[n - 1] - s[0], q1, q3, iqr: q3 - q1 };
       const label = { mean: 'mean', median: 'median', range: 'range', q1: 'first quartile (Q1)', q3: 'third quartile (Q3)', iqr: 'interquartile range (IQR)' }[ask];
-      const ctx = rng.pick([`the numbers of pages ${n} students read last night`, `the quiz scores (out of 30) of ${n} students`, `the daily high temperatures in °C over ${n} days`, `the numbers of minutes ${n} friends spent on homework`]);
+      const ctx = rng.pick([`the numbers of pages ${n} students read last night`, `the quiz scores (out of 30) of ${n} students`, `the daily high temperatures in °C over ${n} days`, `the numbers of minutes ${n} friends spent on homework`,
+        `the numbers of customers a barbershop served on ${n} days`, `the numbers of laps ${n} swimmers swam at practice`, `the numbers of library books ${n} classmates borrowed this year`, `the minutes ${n} city buses ran late one morning`, `the numbers of tomatoes picked from ${n} plants in a community garden`]);
       const hints = [`Put the data in order: ${s.map(N).join(', ')}.`];
       if (ask === 'mean') hints.push(`Add the values: ${sum(data)}. Divide by the number of values: ${sum(data)} ÷ ${n}.`);
       else if (ask === 'median') hints.push(n % 2 ? `There are ${n} values, so the median is the middle one: the ${M.ordinal((n + 1) / 2)} value in the ordered list.` : `There are ${n} values, so the median is the average of the two middle ones: (${N(s[n / 2 - 1])} + ${N(s[n / 2])}) ÷ 2.`);
@@ -737,6 +758,12 @@
     { k: 'none', text: 'Length of a person\'s first name and their height', why: 'a name has nothing to do with height' },
     { k: 'none', text: 'Day of the month someone was born and the number of pets they own', why: 'a birthday tells you nothing about pets' },
     { k: 'none', text: 'Last digit of a phone number and monthly rent', why: 'a phone digit is unrelated to rent' },
+    { k: 'positive', text: 'Miles a delivery driver travels and gas used', why: 'longer drives use more gas' },
+    { k: 'positive', text: 'Number of rooms cleaned and minutes a cleaning crew works', why: 'more rooms take more time' },
+    { k: 'negative', text: 'Number of people sharing a pizza and slices each person gets', why: 'more people means fewer slices each' },
+    { k: 'negative', text: 'Hours a phone has been in use since charging and its battery level', why: 'the longer it runs, the lower the battery' },
+    { k: 'none', text: 'Color of a car and the number of miles it gets per gallon', why: 'paint color does not change fuel use' },
+    { k: 'none', text: 'A student\'s favorite number and the number of siblings they have', why: 'a favorite number has nothing to do with siblings' },
   ];
 
   A.skill({
@@ -748,7 +775,8 @@
     make(rng) {
       if (rng.chance(0.6)) {
         const dir = rng.pick(['positive', 'negative', 'none']), strong = rng.bool();
-        const ctx = rng.pick([['hours spent practicing', 'scores on a music exam'], ['outside temperature', 'cups of hot chocolate sold'], ['age of a used car', 'its selling price'], ['hours of sleep', 'number of mistakes on a test'], ['shoe size', 'score on a spelling test'], ['daily hours of sunshine', 'ice creams sold'], ['distance from the city center', 'monthly rent of an apartment']]);
+        const ctx = rng.pick([['hours spent practicing', 'scores on a music exam'], ['outside temperature', 'cups of hot chocolate sold'], ['age of a used car', 'its selling price'], ['hours of sleep', 'number of mistakes on a test'], ['shoe size', 'score on a spelling test'], ['daily hours of sunshine', 'ice creams sold'], ['distance from the city center', 'monthly rent of an apartment'],
+          ['minutes spent warming up', 'sprint times'], ['number of workers on a crew', 'hours to finish a roof'], ['height of a basketball player', 'number of rebounds'], ['inches of rain in a month', 'umbrellas sold at a shop'], ['age of a tree', 'width of its trunk'], ['price of a concert ticket', 'number of tickets sold'], ['hours a food truck is open', 'meals it sells'], ['birth month', 'time to run a mile']]);
         const shape = dir === 'none' ? 'The dots are scattered all over the plot with no pattern.' : `The dots ${dir === 'positive' ? 'rise from the lower left to the upper right' : 'fall from the upper left to the lower right'}, ${strong ? 'tightly clustered around a line' : 'loosely scattered but with a clear trend'}.`;
         const choices = ['Strong positive association', 'Weak positive association', 'Strong negative association', 'Weak negative association', 'No association'];
         const answer = dir === 'none' ? choices[4] : `${strong ? 'Strong' : 'Weak'} ${dir} association`;
@@ -889,6 +917,15 @@
       rate: v => `For each extra cm of arm span, the predicted height rises by ${N(v)} cm`, start: v => `A person with no arm span at all is predicted to be ${N(v)} cm tall`,
       swap: v => `For each extra cm of height, the predicted arm span rises by ${N(v)} cm`, total: v => `The predicted height of a person whose arm span is ${N(v)} cm` },
   ];
+  FITS.push(
+    { xd: 'hours a food truck is open', yd: 'meals sold', hx: 'Hours open', hy: 'Meals sold', xr: [3, 10], ms: [8, 9, 10, 12], b: rng => rng.int(2, 9), dp: 0, icpt: false,
+      say: (nm, x, y) => `on a day ${nm}'s food truck was open for ${M.plural(x, 'hour')}, it sold ${N(y)} meals`,
+      rate: v => `For each extra hour open, the truck is predicted to sell ${N(v)} more meals`, start: v => `On a day the truck is open for 0 hours, it is predicted to sell ${N(v)} meals`,
+      swap: v => `For each extra meal sold, the predicted time open rises by ${N(v)} hours`, total: v => `The predicted number of meals sold on a day the truck is open for ${N(v)} hours` },
+    { xd: 'miles a delivery driver travels', yd: 'delivery time in minutes', hx: 'Distance (miles)', hy: 'Time (min)', xr: [1, 12], ms: [1.5, 2, 2.5, 3], b: rng => rng.int(5, 12), dp: 0, icpt: true,
+      say: (nm, x, y) => `a ${N(x)}-mile delivery that ${nm} made took ${N(y)} minutes`,
+      rate: v => `For each extra mile, the predicted delivery time rises by ${N(v)} minutes`, start: v => `Handing over a delivery with no driving at all is predicted to take ${N(v)} minutes`,
+      swap: v => `For each extra minute, the predicted distance rises by ${N(v)} miles`, total: v => `The predicted time for a delivery of ${N(v)} miles` });
   function pickFit(rng, allowed) {
     const ci = rng.pick(allowed || range(0, FITS.length - 1)), c = FITS[ci], m = rng.pick(c.ms), b = c.b(rng, m);
     return { ci, c, m, b, pred: x => M.round(m * x + b, 4), intro: `A line of best fit for data on ${c.xd} (${X}) and ${c.yd} (${Y}) is ${model(m, b)}.` };
@@ -1256,7 +1293,8 @@
         do { ds = Array.from({ length: n - 1 }, () => rng.int(-7, 7)); ds.push(-sum(ds)); sd = Math.sqrt(mean(ds.map(d => d * d))); }
         while (Math.abs(ds[n - 1]) > 9 || sd < 1 || Math.abs(sd * 10 - Math.round(sd * 10)) > 0.45 || mu + Math.min(...ds) < 0);
         const data = ds.map(d => mu + d), sq = ds.map(d => d * d), ans = M.round(sd, 1);
-        const ctx = rng.pick(['the points a basketball player scored in recent games', 'the numbers of texts some friends sent in an hour', 'the quiz scores (out of 50) of a small group', 'the daily high temperatures in °C over several days']);
+        const ctx = rng.pick(['the points a basketball player scored in recent games', 'the numbers of texts some friends sent in an hour', 'the quiz scores (out of 50) of a small group', 'the daily high temperatures in °C over several days',
+          'the numbers of loaves a bakery sold on several mornings', 'the numbers of patients a clinic saw each hour', 'the weights in kg of some packages at a post office', 'the minutes a bus took on its route on several days']);
         return { prompt: `Here are ${ctx}:${big(data.map(N).join(', '))}Find the standard deviation, dividing by the number of values. Round to the nearest tenth.`, type: 'number', answer: ans, tolerance: 0.05, params: { kind, data },
           hints: [`Mean = ${sum(data)} ÷ ${n} = ${mu}.`, `Subtract the mean from each value: ${ds.map(N).join(', ')}.`, `Square each one: ${sq.join(', ')}. Their total is ${sum(sq)}, and ${sum(sq)} ÷ ${n} = ${N(M.round(sum(sq) / n, 4))}.`, `Standard deviation = √${N(M.round(sum(sq) / n, 4))} ≈ <b>${N(ans)}</b>.`] };
       }
@@ -1278,7 +1316,8 @@
           hints: [`Standard deviation measures how far the values are from their own mean, not how big the values are.`, `Mean of set A: ${N(mean(A1))}; mean of set B: ${N(mean(B1))}. Distances from the mean: A ${A1.map(x => N(Math.abs(x - mean(A1)))).join(', ')}; B ${B1.map(x => N(Math.abs(x - mean(B1)))).join(', ')}.`, why, `<b>${answer}</b>.`] };
       }
       const s = rng.dec(1.5, 9.5, 1), add = rng.bool(), k = add ? rng.pick([3, 5, 8, 10, 12, 20]) : rng.int(2, 5), ans = add ? s : M.round(k * s, 4);
-      const ctx = rng.pick([['The test scores in a class', 'points'], ['The weights of the apples in a crate', 'grams'], ['The times runners took for a race', 'seconds'], ['The heights of the plants in a garden', 'cm']]);
+      const ctx = rng.pick([['The test scores in a class', 'points'], ['The weights of the apples in a crate', 'grams'], ['The times runners took for a race', 'seconds'], ['The heights of the plants in a garden', 'cm'],
+        ['The hourly wages at a café', 'dollars'], ['The lengths of the boards at a carpentry shop', 'inches'], ['The daily step counts of a walking club', 'steps']]);
       return { prompt: `${ctx[0]} have a standard deviation of ${N(s)} ${ctx[1]}. ${add ? `Every value is increased by ${k} ${ctx[1]}.` : `Every value is multiplied by ${k}.`} What is the new standard deviation?`, type: 'number', answer: ans, unit: ctx[1], params: { kind, s, k, add },
         hints: [add ? `Adding ${k} to every value slides the whole data set along; every value is still the same distance from the (new) mean.` : `Multiplying every value by ${k} stretches every distance from the mean by ${k}.`,
           add ? `So the spread does not change: the standard deviation is still <b>${N(ans)}</b> ${ctx[1]}.` : `So the standard deviation is multiplied by ${k}: ${k} × ${N(s)} = <b>${N(ans)}</b> ${ctx[1]}.`] };
@@ -1388,7 +1427,17 @@
     { who: true, text: (n1, n2, a, b) => `Stuffing the envelopes for a fundraiser takes ${n1} ${a} hours alone and ${n2} ${b} hours alone.`, ask: 'How many hours will the job take if they work together?' },
     { who: false, wa: 'the old printer', wb: 'the new printer', text: (n1, n2, a, b) => `An old printer prints the school's yearbook order in ${a} hours. A new printer prints the same order in ${b} hours.`, ask: 'How many hours will the order take with both printers running?' },
     { who: false, wa: 'the first hose', wb: 'the second hose', text: (n1, n2, a, b) => `One hose fills ${n1}'s pool in ${a} hours. A second hose fills it in ${b} hours.`, ask: 'How many hours will it take to fill the pool with both hoses on?' },
+    { who: true, text: (n1, n2, a, b) => `At the food bank, ${n1} can sort a day's donations in ${a} hours, and ${n2} can sort them in ${b} hours.`, ask: 'How many hours will the sorting take if they work together?' },
+    { who: true, text: (n1, n2, a, b) => `${n1} can prepare a catering order alone in ${a} hours. ${n2} can prepare the same order in ${b} hours.`, ask: 'How many hours will the order take with both cooks working?' },
+    { who: true, text: (n1, n2, a, b) => `${n1} can shovel the snow off the school's sidewalks in ${a} hours, and ${n2} can do it in ${b} hours.`, ask: 'How many hours will it take if they shovel together?' },
+    { who: false, wa: 'the large mower', wb: 'the small mower', text: (n1, n2, a, b) => `A large mower cuts the park's grass in ${a} hours. A small mower cuts it in ${b} hours.`, ask: 'How many hours will it take with both mowers running?' },
   ];
+  const TANKS = [
+    (a, b) => `An inlet pipe fills a tank in ${a} hours. A drain empties the full tank in ${b} hours. The tank starts empty, and the drain is left open while the pipe runs. How many hours does it take to fill the tank?`,
+    (a, b) => `A downspout fills a rain barrel in ${a} hours of steady rain, but a leak would empty the full barrel in ${b} hours. The barrel starts empty. How many hours of rain does it take to fill it?`,
+    (a, b) => `A hose fills a pond in ${a} hours. An overflow pipe that someone forgot to close empties the full pond in ${b} hours. The pond starts empty. How many hours does it take to fill it?`,
+  ];
+  const SOLO = [['paint the stage set', 'paint it'], ['sort the returned library books', 'sort them'], ['plant the community garden beds', 'plant them'], ['wash the team’s uniforms', 'wash them'], ['build the shelves for the classroom', 'build them']];
   A.skill({
     id: 'int1.work-rate', title: 'Work-rate problems',
     learn: p(`In a work problem, think about how much of the job gets done <b>each hour</b>: the worker's <b>rate</b>. If a job takes ${V('a')} hours, the worker does ${sfrac('1', V('a'))} of it per hour. <b>When people work together, their rates add</b>: if together they finish in ${V('t')} hours, then <b>${sfrac('1', V('a'))} + ${sfrac('1', V('b'))} = ${sfrac('1', V('t'))}</b>.`) +
@@ -1400,16 +1449,17 @@
       const kind = rng.pick(['together', 'together', 'alone', 'pipes']), [n1, n2] = rng.sample(NAMES, 2);
       if (kind === 'pipes') {
         const [a, b] = rng.pick(AGAINST), t = a * b / (b - a);
-        return { prompt: `An inlet pipe fills a tank in ${a} hours. A drain empties the full tank in ${b} hours. The tank starts empty and someone leaves the drain open while the pipe runs. How many hours does it take to fill the tank?`, type: 'number', answer: t, unit: 'hours', params: { kind, a, b },
-          hints: [`Rates: the pipe fills ${F(1, a)} of the tank per hour; the drain empties ${F(1, b)} per hour. The drain works against the pipe, so subtract.`,
-            `${F(1, a)} − ${F(1, b)} = ${F(b, a * b, { raw: true })} − ${F(a, a * b, { raw: true })} = ${F(b - a, a * b)} of the tank per hour.`,
+        return { prompt: rng.pick(TANKS)(a, b), type: 'number', answer: t, unit: 'hours', params: { kind, a, b },
+          hints: [`Rates: one fills ${F(1, a)} of it per hour; the other empties ${F(1, b)} per hour. They work against each other, so subtract.`,
+            `${F(1, a)} − ${F(1, b)} = ${F(b, a * b, { raw: true })} − ${F(a, a * b, { raw: true })} = ${F(b - a, a * b)} of it per hour.`,
             `Flip the rate to get the time: ${F(a * b, b - a, { raw: true })} = <b>${N(t)}</b> hours.`] };
       }
       let pair = rng.pick(TOGETHER); if (rng.bool()) pair = [pair[1], pair[0]];
       const [a, b] = pair, t = M.round(a * b / (a + b), 6), job = rng.pick(JOBS);
       const A1 = job.who ? n1 : job.wa, B1 = job.who ? n2 : job.wb;
       if (kind === 'alone' && Number.isInteger(t) && job.who) {
-        return { prompt: `${n1} can do a job alone in ${a} hours. Working together, ${n1} and ${n2} do it in ${N(t)} hours. How many hours would ${n2} take to do the job alone?`, type: 'number', answer: b, unit: 'hours', params: { kind, a, t },
+        const solo = rng.pick(SOLO);
+        return { prompt: `${n1} can ${solo[0]} alone in ${a} hours. Working together, ${n1} and ${n2} ${solo[1]} in ${N(t)} hours. How many hours would ${n2} take to do it alone?`, type: 'number', answer: b, unit: 'hours', params: { kind, a, t },
           hints: [`Rates add: ${F(1, a)} + ${sfrac('1', V('b'))} = ${F(1, t)}, where ${V('b')} is ${n2}'s time alone.`,
             `${sfrac('1', V('b'))} = ${F(1, t)} − ${F(1, a)} = ${F(a, a * t, { raw: true })} − ${F(t, a * t, { raw: true })} = ${F(a - t, a * t)}.`,
             `Flip it: ${V('b')} = <b>${N(b)}</b> hours. Check: ${n2} alone is slower than the two together.`] };
@@ -1450,6 +1500,12 @@
     { op: '+', f: 'W', g: 'T', v: 'h', set: nm => [`${V('W')}(${V('h')}) is ${nm}'s pay in dollars for working ${V('h')} hours at a café`, `${V('T')}(${V('h')}) is the tips ${nm} gets in those ${V('h')} hours`],
       right: nm => `${nm}'s total earnings, pay plus tips, for ${V('h')} hours`, wrong: nm => [`How much more ${nm} is paid than tipped for ${V('h')} hours`, `${nm}'s pay for each dollar of tips in ${V('h')} hours`, `The number of hours ${nm} works to earn the tips`] },
   ];
+
+  FN_STORIES.push(
+    { op: '·', f: 'A', g: 'S', v: 'w', set: () => [`${V('A')}(${V('w')}) is the number of people who visit a farmers' market in week ${V('w')}`, `${V('S')}(${V('w')}) is the average amount in dollars each visitor spends that week`],
+      right: () => `The total amount spent at the market in week ${V('w')}`, wrong: () => [`The number of visitors plus the average spending in week ${V('w')}`, `How many visitors there are for each dollar spent in week ${V('w')}`, `The number of weeks the market has been open`] },
+    { op: '−', f: 'P', g: 'U', v: 'd', set: nm => [`${V('P')}(${V('d')}) is the number of pages in the book ${nm} is reading`, `${V('U')}(${V('d')}) is the number of pages ${nm} has read after ${V('d')} days`],
+      right: nm => `The number of pages ${nm} still has to read after ${V('d')} days`, wrong: nm => [`The total number of pages ${nm} reads in ${V('d')} days and the book together`, `The number of pages ${nm} reads each day`, `The number of days ${nm} needs to finish the book`] });
 
   A.skill({
     id: 'int1.combine-functions', title: 'Adding, subtracting, and multiplying functions',
@@ -1697,10 +1753,10 @@
       g = seg(B0, A0) + seg(B0, C0) + arc(B0, 70, -68, 8) + arcThrough(D0, F0) + arcThrough(E0, F0) + ray(B0, F0, 205, 'line') + dots([A0, B0, C0, D0, E0, F0], [['A', -12, 4], ['B', -10, 14], ['C', 0, 20], ['D', -13, 0], ['E', 0, 20], ['F', 2, -10]]);
       W = 260; H = 172; label = 'Angle ABC, an arc from B crossing its sides at D and E, equal arcs from D and E crossing at F, and ray BF';
     } else if (ci === 4) {
-      const A0 = [25, 140], B0 = along(A0, -40, 55), C0 = along(A0, 0, 55), P0 = [150, 140], Q0 = [205, 140], R0 = meet(P0, 55, Q0, distOf(B0, C0), true);
-      g = seg(A0, along(A0, -40, 100)) + seg(A0, along(A0, 0, 100)) + arc(A0, 55, -48, 6) + seg(P0, [255, 140]) + arc(P0, 55, -48, 6) + arcThrough(Q0, R0, 16) + ray(P0, R0, 100, 'line');
+      const A0 = [25, 105], B0 = along(A0, -40, 55), C0 = along(A0, 0, 55), P0 = [150, 105], Q0 = [205, 105], R0 = meet(P0, 55, Q0, distOf(B0, C0), true);
+      g = seg(A0, along(A0, -40, 100)) + seg(A0, along(A0, 0, 100)) + arc(A0, 55, -48, 6) + seg(P0, [255, 105]) + arc(P0, 55, -48, 6) + arcThrough(Q0, R0, 16) + ray(P0, R0, 100, 'line');
       g += dots([A0, B0, C0, P0, Q0, R0], [['A', -10, 14], ['B', -6, -10], ['C', 0, 20], ['P', -10, 14], ['Q', 0, 20], ['R', -6, -10]]);
-      H = 160; label = 'Angle A with an arc crossing its sides at B and C; at P, a ray, an arc of the same radius crossing it at Q, an arc of radius BC from Q crossing that arc at R, and ray PR';
+      H = 128; label = 'Angle A with an arc crossing its sides at B and C; at P, a ray, an arc of the same radius crossing it at Q, an arc of radius BC from Q crossing that arc at R, and ray PR';
     } else if (ci === 5) {
       const Q0 = [90, 140], P0 = [150, 60], d = angOf(Q0, P0);
       g = seg([10, 140], [250, 140]) + seg(along(Q0, d + 180, 30), along(P0, d, 40)) + arc(Q0, 30, d, 0, 'stroke') + arc(P0, 30, d, 0, 'stroke') + seg([10, 60], [250, 60], 'line');
@@ -1796,7 +1852,7 @@
     learn: p(`To name a quadrilateral from its vertices, test its sides two ways. <b>Slopes</b> tell you about direction: equal slopes mean parallel sides, and slopes that multiply to −1 (or one horizontal and one vertical side) mean perpendicular sides. The <b>distance formula</b> √((${X}₂ − ${X}₁)² + (${Y}₂ − ${Y}₁)²) tells you about length.`) +
       p(`Then sort it. <b>Two pairs of parallel opposite sides: a parallelogram.</b> A parallelogram with a right angle is a <b>rectangle</b>; one with four equal sides is a <b>rhombus</b>; one with both is a <b>square</b>. Exactly one pair of parallel sides: a <b>trapezoid</b>. No parallel sides, but two pairs of equal sides that meet each other: a <b>kite</b>. Always give the most specific name.`) +
       example('Example 1: a square', `${big('A(0, 0), B(3, 1), C(2, 4), D(−1, 3)')}${quadFig([[0, 0], [3, 1], [2, 4], [-1, 3]])}Slopes: AB ${F(1, 3)}, BC −3, CD ${F(1, 3)}, DA −3. Opposite sides are parallel, and ${F(1, 3)} × (−3) = −1, so the corners are right angles. Lengths: AB = BC = √10. Right angles and equal sides make a <b>square</b>.`) +
-      example('Example 2: a trapezoid', `${big('A(0, 0), B(6, 0), C(4, 3), D(1, 3)')}Slopes: AB 0 and CD 0, so AB ∥ CD. BC has slope ${F(-3, 2)} and DA has slope 3, so they're not parallel. Exactly one pair of parallel sides makes a <b>trapezoid</b>.`),
+      example('Example 2: a trapezoid', `${big('A(0, 0), B(6, 0), C(4, 3), D(1, 3)')}Slopes: AB 0 and CD 0, so AB is parallel to CD. BC has slope ${F(-3, 2)} and DA has slope 3, so they're not parallel. Exactly one pair of parallel sides makes a <b>trapezoid</b>.`),
     make(rng) {
       const kind = rng.pick(QUADS), pts = makeQuad(rng, kind), L = ['A', 'B', 'C', 'D'], sides = [0, 1, 2, 3].map(i => [i, (i + 1) % 4]);
       const nm = ([i, j]) => L[i] + L[j], cross = (a, b) => a[0] * b[1] - a[1] * b[0], vec = ([i, j]) => sub2(pts[j], pts[i]);
