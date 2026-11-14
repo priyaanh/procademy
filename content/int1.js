@@ -170,6 +170,22 @@
         `${kind === 'quad' ? 'Square first, then multiply' : kind === 'abs' ? 'Work out the inside of the absolute value first' : 'Multiply first'}: ${middle}.`,
         `${fn(name, N(x))} = <b>${N(ans)}</b>.`] };
     },
+    challenge(rng) {                                         // a fraction as the input, and bigger coefficients
+      const name = rng.pick(['f', 'g', 'h']), kind = rng.pick(['quad', 'quad', 'abs']), h2 = rng.pick([-9, -7, -5, -3, -1, 1, 3, 5, 7, 9]), x = h2 / 2, xin = F(h2, 2);
+      let rule, ans, params, step;
+      if (kind === 'quad') {
+        const a = rng.pick([2, 4, 6, -2, -4]), b = rng.nz(-9, 9), c = rng.int(-15, 15);
+        rule = arg => `${coef(a)}${arg}² ${b < 0 ? '−' : '+'} ${coef(Math.abs(b))}${arg}${tail(c)}`; ans = a * x * x + b * x + c; params = { kind, x, a, b, c };
+        step = `Square first: (${xin})² = ${F(h2 * h2, 4)}. Then ${N(a)} · ${F(h2 * h2, 4)} = ${F(a * h2 * h2, 4)} and ${N(b)} · (${xin}) = ${F(b * h2, 2)}.`;
+      } else {
+        const a = rng.pick([2, 3, 4, -2, -3]), h = rng.nz(-6, 6), k = rng.int(-12, 12);
+        rule = arg => `${coef(a)}|${arg}${tail(-h)}|${tail(k)}`; ans = a * Math.abs(x - h) + k; params = { kind, x, a, h, k };
+        step = `Inside first: ${xin} ${M.signed(-h)} = ${F(h2 - 2 * h, 2)}, and its absolute value is ${F(Math.abs(h2 - 2 * h), 2)}. Then multiply by ${N(a)}.`;
+      }
+      const shown = Number.isInteger(ans) ? N(ans) : F(Math.round(ans * 4), 4);
+      return { prompt: `${big(`${fn(name, X)} = ${rule(X)}`)}Find ${fn(name, xin)}.`, type: 'number', answer: ans, answerText: Number.isInteger(ans) ? undefined : M.fracText(Math.round(ans * 4), 4), params, hints: [
+        `Replace every ${X} with (${xin}). A fraction input works just like a whole number; keep it in parentheses.`, step, `${fn(name, xin)} = <b>${shown}</b>${Number.isInteger(ans) ? '' : ` (${N(ans)})`}.`] };
+    },
     verify(q) {
       const p = q.params, x = `(${p.x})`;
       const expr = p.kind === 'linear' ? `(${p.m})*${x}+(${p.b})` : p.kind === 'quad' ? `(${p.a})*${x}**2+(${p.b})*${x}+(${p.c})` : `(${p.a})*Math.abs(${x}-(${p.h}))+(${p.k})`;
@@ -401,6 +417,20 @@
           `The ${M.ordinal(n)} term is the first term plus ${n - 1} jumps: ${N(a)} + ${n - 1} × ${wrap(d)}.`,
           `${N(a)} ${M.signed((n - 1) * d)} = <b>${N(ans)}</b>.`] };
     },
+    challenge(rng) {                                         // two terms far apart, and no first term given
+      const d = rng.nz(-9, 12), a = rng.int(-30, 40), p = rng.int(2, 6), q = p + rng.int(3, 9), n = rng.int(20, 60);
+      const t = k => a + (k - 1) * d, T = k => `${V('t')}(${k})`, given = `In an arithmetic sequence, ${T(p)} = ${N(t(p))} and ${T(q)} = ${N(t(q))}.`;
+      const h1 = `From term ${p} to term ${q} is ${q - p} jumps, and the value changes by ${N(t(q) - t(p))}, so ${V('d')} = ${N(t(q) - t(p))} ÷ ${q - p} = ${N(d)}.`;
+      const h2 = `Step back to the first term: ${T(1)} = ${N(t(p))} − ${p - 1} × ${wrap(d)} = ${N(a)}.`;
+      if (rng.chance(0.3)) {
+        const rule = (c0, c1) => `${V('t')}(${V('n')}) = ${M.poly([c0, c1], 'n')}`, answer = rule(d, a - d);
+        const choices = [answer].concat(distinct(answer, [rule(d, a), rule(d, t(p) - d), rule(-d, a + d), rule(d, a - d + p * d), rule(d, a + d)], 3));
+        return { prompt: `${given} Which explicit rule gives the ${V('n')}th term?`, type: 'choice', choices, answer, params: { kind: 'rule', a, d, coefs: [d, a - d] },
+          hints: [h1, h2, `${V('t')}(${V('n')}) = ${N(a)} + (${V('n')} − 1)(${N(d)}), which simplifies to <b>${answer}</b>.`] };
+      }
+      return { prompt: `${given} What is ${T(n)}?`, type: 'number', answer: t(n), params: { kind: 'nth', a, d, n },
+        hints: [h1, h2, `${T(n)} = ${N(a)} + ${n - 1} × ${wrap(d)} = <b>${N(t(n))}</b>.`] };
+    },
     verify(q) {
       const p = q.params;
       if (p.kind === 'rule') return [1, 2, 3, 4].every(n => p.coefs[0] * n + p.coefs[1] === p.a + (n - 1) * p.d) && q.answer === `${V('t')}(${V('n')}) = ${M.poly(p.coefs, 'n')}`;
@@ -508,6 +538,28 @@
       steps: [`${V('h')} is multiplied by ${V('m')} and by ${V('g')}, so divide both sides by ${V('m')}${V('g')}.`], vals: { E: 120, m: 4, g: 10 }, solved: v => v.E / (v.m * v.g), holds: (v, h) => v.E === v.m * v.g * h },
   ];
 
+  /* challenge formulas: the letter appears twice (collect it, then factor it out), or sits under a fraction */
+  const HARD_FORMULAS = [
+    { eq: `${V('A')} = ${V('P')} + ${V('P')}${V('r')}${V('t')}`, t: 'P', right: `${V('P')} = ${sfrac(V('A'), `1 + ${V('r')}${V('t')}`)}`, wrong: [`${V('P')} = ${V('A')} − ${V('r')}${V('t')}`, `${V('P')} = ${sfrac(V('A'), `${V('r')}${V('t')}`)}`, `${V('P')} = ${sfrac(`${V('A')} − 1`, `${V('r')}${V('t')}`)}`],
+      steps: [`${V('P')} is in both terms on the right, so factor it out: ${V('A')} = ${V('P')}(1 + ${V('r')}${V('t')}).`, `Divide both sides by the whole group (1 + ${V('r')}${V('t')}).`], vals: { A: 130, r: 0.1, t: 3 }, solved: v => v.A / (1 + v.r * v.t), holds: (v, P) => Math.abs(v.A - (P + P * v.r * v.t)) < 1e-9 },
+    { eq: `${V('S')} = 2π${M.sup(V('r'), 2)} + 2π${V('r')}${V('h')}`, t: 'h', right: `${V('h')} = ${sfrac(`${V('S')} − 2π${M.sup(V('r'), 2)}`, `2π${V('r')}`)}`, wrong: [`${V('h')} = ${sfrac(V('S'), `2π${V('r')}`)} − 2π${M.sup(V('r'), 2)}`, `${V('h')} = ${sfrac(`${V('S')} + 2π${M.sup(V('r'), 2)}`, `2π${V('r')}`)}`, `${V('h')} = ${sfrac(`${V('S')} − 2π${V('r')}`, `2π${M.sup(V('r'), 2)}`)}`],
+      steps: [`Subtract 2π${M.sup(V('r'), 2)} from both sides: ${V('S')} − 2π${M.sup(V('r'), 2)} = 2π${V('r')}${V('h')}.`, `Divide both sides by 2π${V('r')}.`], vals: { S: 48 * Math.PI, r: 3 }, solved: v => (v.S - 2 * Math.PI * v.r * v.r) / (2 * Math.PI * v.r), holds: (v, h) => Math.abs(v.S - (2 * Math.PI * v.r * v.r + 2 * Math.PI * v.r * h)) < 1e-9 },
+    { eq: `${V('a')}${X} + ${V('b')} = ${V('c')}${X} + ${V('d')}`, t: 'x', right: `${X} = ${sfrac(`${V('d')} − ${V('b')}`, `${V('a')} − ${V('c')}`)}`, wrong: [`${X} = ${sfrac(`${V('d')} + ${V('b')}`, `${V('a')} − ${V('c')}`)}`, `${X} = ${sfrac(`${V('d')} − ${V('b')}`, `${V('a')} + ${V('c')}`)}`, `${X} = ${sfrac(`${V('b')} − ${V('d')}`, `${V('a')} − ${V('c')}`)}`],
+      steps: [`Collect the ${X} terms: subtract ${V('c')}${X} and ${V('b')} from both sides: ${V('a')}${X} − ${V('c')}${X} = ${V('d')} − ${V('b')}.`, `Factor out ${X}: ${X}(${V('a')} − ${V('c')}) = ${V('d')} − ${V('b')}. Then divide by (${V('a')} − ${V('c')}).`], vals: { a: 5, b: 2, c: 3, d: 10 }, solved: v => (v.d - v.b) / (v.a - v.c), holds: (v, x) => v.a * x + v.b === v.c * x + v.d },
+    { eq: `${V('a')}${X} = ${V('b')}${X} + ${V('c')}`, t: 'x', right: `${X} = ${sfrac(V('c'), `${V('a')} − ${V('b')}`)}`, wrong: [`${X} = ${sfrac(V('c'), `${V('b')} − ${V('a')}`)}`, `${X} = ${sfrac(V('c'), `${V('a')} + ${V('b')}`)}`, `${X} = ${sfrac(`${V('c')} − ${V('b')}`, V('a'))}`],
+      steps: [`Subtract ${V('b')}${X} from both sides: ${V('a')}${X} − ${V('b')}${X} = ${V('c')}.`, `Factor out ${X}: ${X}(${V('a')} − ${V('b')}) = ${V('c')}. Divide by (${V('a')} − ${V('b')}).`], vals: { a: 5, b: 2, c: 12 }, solved: v => v.c / (v.a - v.b), holds: (v, x) => v.a * x === v.b * x + v.c },
+    { eq: `${V('A')} = ${F(1, 2)}${V('h')}(${M.sub(V('b'), 1)} + ${M.sub(V('b'), 2)})`, t: 'b1', tl: `${M.sub(V('b'), 1)}`, right: `${M.sub(V('b'), 1)} = ${sfrac(`2${V('A')}`, V('h'))} − ${M.sub(V('b'), 2)}`, wrong: [`${M.sub(V('b'), 1)} = ${sfrac(`2${V('A')}`, V('h'))} + ${M.sub(V('b'), 2)}`, `${M.sub(V('b'), 1)} = ${sfrac(V('A'), `2${V('h')}`)} − ${M.sub(V('b'), 2)}`, `${M.sub(V('b'), 1)} = ${sfrac(`2${V('A')} − ${M.sub(V('b'), 2)}`, V('h'))}`],
+      steps: [`Multiply both sides by 2: 2${V('A')} = ${V('h')}(${M.sub(V('b'), 1)} + ${M.sub(V('b'), 2)}).`, `Divide both sides by ${V('h')}: ${sfrac(`2${V('A')}`, V('h'))} = ${M.sub(V('b'), 1)} + ${M.sub(V('b'), 2)}. Then subtract ${M.sub(V('b'), 2)}.`], vals: { A: 20, h: 4, b2: 3 }, solved: v => 2 * v.A / v.h - v.b2, holds: (v, b) => v.A === v.h * (b + v.b2) / 2 },
+    { eq: `${V('m')} = ${sfrac(`${M.sub(Y, 2)} − ${M.sub(Y, 1)}`, `${M.sub(X, 2)} − ${M.sub(X, 1)}`)}`, t: 'y2', tl: M.sub(Y, 2), right: `${M.sub(Y, 2)} = ${V('m')}(${M.sub(X, 2)} − ${M.sub(X, 1)}) + ${M.sub(Y, 1)}`, wrong: [`${M.sub(Y, 2)} = ${V('m')}(${M.sub(X, 2)} + ${M.sub(X, 1)}) + ${M.sub(Y, 1)}`, `${M.sub(Y, 2)} = ${M.sub(Y, 1)} − ${V('m')}(${M.sub(X, 2)} − ${M.sub(X, 1)})`, `${M.sub(Y, 2)} = ${sfrac(`${M.sub(X, 2)} − ${M.sub(X, 1)}`, V('m'))} + ${M.sub(Y, 1)}`],
+      steps: [`Multiply both sides by (${M.sub(X, 2)} − ${M.sub(X, 1)}) to clear the fraction.`, `Then add ${M.sub(Y, 1)} to both sides.`], vals: { m: 2, x2: 5, x1: 1, y1: 3 }, solved: v => v.m * (v.x2 - v.x1) + v.y1, holds: (v, y2) => v.m === (y2 - v.y1) / (v.x2 - v.x1) },
+    { eq: `${sfrac('1', V('f'))} = ${sfrac('1', V('a'))} + ${sfrac('1', V('b'))}`, t: 'f', right: `${V('f')} = ${sfrac(`${V('a')}${V('b')}`, `${V('a')} + ${V('b')}`)}`, wrong: [`${V('f')} = ${V('a')} + ${V('b')}`, `${V('f')} = ${sfrac(`${V('a')} + ${V('b')}`, `${V('a')}${V('b')}`)}`, `${V('f')} = ${sfrac(`${V('a')}${V('b')}`, `${V('a')} − ${V('b')}`)}`],
+      steps: [`Add the fractions on the right over the common denominator ${V('a')}${V('b')}: ${sfrac('1', V('f'))} = ${sfrac(`${V('b')} + ${V('a')}`, `${V('a')}${V('b')}`)}.`, `Flip both sides (take reciprocals).`], vals: { a: 3, b: 6 }, solved: v => v.a * v.b / (v.a + v.b), holds: (v, f) => Math.abs(1 / f - (1 / v.a + 1 / v.b)) < 1e-9 },
+    { eq: `${V('V')} = ${F(1, 3)}π${M.sup(V('r'), 2)}${V('h')}`, t: 'h', right: `${V('h')} = ${sfrac(`3${V('V')}`, `π${M.sup(V('r'), 2)}`)}`, wrong: [`${V('h')} = ${sfrac(V('V'), `3π${M.sup(V('r'), 2)}`)}`, `${V('h')} = 3${V('V')} − π${M.sup(V('r'), 2)}`, `${V('h')} = ${sfrac(`π${M.sup(V('r'), 2)}`, `3${V('V')}`)}`],
+      steps: [`Multiply both sides by 3: 3${V('V')} = π${M.sup(V('r'), 2)}${V('h')}.`, `Divide both sides by π${M.sup(V('r'), 2)}.`], vals: { V: 12 * Math.PI, r: 2 }, solved: v => 3 * v.V / (Math.PI * v.r * v.r), holds: (v, h) => Math.abs(v.V - Math.PI * v.r * v.r * h / 3) < 1e-9 },
+    { eq: `2${V('a')} = ${V('b')}(${V('c')} − ${V('a')})`, t: 'a', right: `${V('a')} = ${sfrac(`${V('b')}${V('c')}`, `2 + ${V('b')}`)}`, wrong: [`${V('a')} = ${sfrac(`${V('b')}${V('c')}`, '2')} − ${V('b')}`, `${V('a')} = ${V('b')}${V('c')} − 2${V('b')}`, `${V('a')} = ${sfrac(`${V('b')}${V('c')} − ${V('b')}`, '2')}`],
+      steps: [`Distribute: 2${V('a')} = ${V('b')}${V('c')} − ${V('a')}${V('b')}. Add ${V('a')}${V('b')} to both sides: 2${V('a')} + ${V('a')}${V('b')} = ${V('b')}${V('c')}.`, `Factor out ${V('a')}: ${V('a')}(2 + ${V('b')}) = ${V('b')}${V('c')}. Divide by (2 + ${V('b')}).`], vals: { b: 2, c: 6 }, solved: v => v.b * v.c / (2 + v.b), holds: (v, a) => 2 * a === v.b * (v.c - a) },
+  ];
+
   A.skill({
     id: 'int1.literal-equations', title: 'Solving literal equations',
     learn: p(`A <b>literal equation</b> is an equation with several letters, such as the formula ${V('P')} = 2${V('l')} + 2${V('w')} for the perimeter of a rectangle. Solving it for one letter means rearranging until that letter is alone on one side. <b>Use the same moves as with numbers:</b> undo adding with subtracting, undo multiplying with dividing, and do each move to both sides.`) +
@@ -525,10 +577,14 @@
       const idx = rng.int(0, FORMULAS.length - 1), e = FORMULAS[idx];
       return { prompt: `Solve for ${V(e.t)}.${big(e.eq)}`, type: 'choice', choices: [e.right].concat(e.wrong), answer: e.right, params: { idx }, hints: e.steps.concat([`<b>${e.right}</b>.`]) };
     },
+    challenge(rng) {                                         // the letter appears twice, or under a fraction: collect it, then factor it out
+      const idx = rng.int(0, HARD_FORMULAS.length - 1), e = HARD_FORMULAS[idx];
+      return { prompt: `Solve for ${e.tl || V(e.t)}.${big(e.eq)}`, type: 'choice', choices: [e.right].concat(e.wrong), answer: e.right, params: { hard: true, idx }, hints: e.steps.concat([`<b>${e.right}</b>.`]) };
+    },
     verify(q) {
       const p = q.params;
       if (p.gen) return [-2, -1, 0, 1, 2, 3].every(x => p.a * x + p.b * (p.m * x + p.k) === p.c) && q.answer === lineEq(p.m, p.k);   // the line's points satisfy the original equation
-      const e = FORMULAS[p.idx], t = e.solved(e.vals); return isFinite(t) && e.holds(e.vals, t) && q.answer === e.right;
+      const e = (p.hard ? HARD_FORMULAS : FORMULAS)[p.idx], t = e.solved(e.vals); return isFinite(t) && e.holds(e.vals, t) && q.answer === e.right;
     },   // the rearranged formula satisfies the original with numbers
   });
 
@@ -610,6 +666,24 @@
       return Object.assign(base, { prompt: `Solve the system.${shown}What is the ${ask === 'x' ? X : Y}-coordinate of the solution?`, type: 'number', answer: ask === 'x' ? x0 : y0,
         hints: hints.concat([`The solution is ${M.pt(x0, y0)}, so ${ask === 'x' ? X : Y} = <b>${N(ask === 'x' ? x0 : y0)}</b>.`]) });
     },
+    challenge(rng) {                                         // elimination where both equations need a multiplier
+      const x0 = rng.nz(-9, 9); let y0 = rng.nz(-9, 9); while (y0 === x0) y0 = rng.nz(-9, 9);
+      const C = [2, 3, 4, 5, 6, 7], ok = (u, w) => u !== w && u % w !== 0 && w % u !== 0;
+      let a, b, c, d;
+      do { a = rng.pick(C) * rng.sign(); b = rng.pick(C) * rng.sign(); c = rng.pick(C) * rng.sign(); d = rng.pick(C) * rng.sign(); }
+      while (a * d === b * c || !ok(Math.abs(a), Math.abs(c)) || !ok(Math.abs(b), Math.abs(d)));
+      const e = a * x0 + b * y0, f = c * x0 + d * y0, ask = rng.pick(['x', 'y', 'pt']);
+      const hints = [`Neither variable has matching coefficients yet. To eliminate ${Y}, multiply the first equation by ${N(d)} and the second by ${N(b)}: ${lin2(a * d, b * d, e * d)} and ${lin2(c * b, d * b, f * b)}.`,
+        `Subtract the second from the first: ${M.term(a * d - c * b, 'x')} = ${N(e * d - f * b)}, so ${X} = ${N(x0)}.`,
+        `Substitute into the first equation: ${N(a * x0)} ${b < 0 ? '−' : '+'} ${M.term(Math.abs(b), 'y')} = ${N(e)}, so ${M.term(b, 'y')} = ${N(e - a * x0)} and ${Y} = ${N(y0)}.`];
+      const shown = big([lin2(a, b, e), lin2(c, d, f)].map(l => `<div>${l}</div>`).join('')), params = { kind: 'elim', a, b, c, d, e, f, ask };
+      if (ask === 'pt') {
+        const answer = M.pt(x0, y0), choices = [answer].concat(distinct(answer, [M.pt(y0, x0), M.pt(-x0, y0), M.pt(x0, -y0), M.pt(-x0, -y0)], 3));
+        return { prompt: `Solve the system.${shown}Which point is the solution?`, type: 'choice', choices, answer, params, hints: hints.concat([`The solution is <b>${answer}</b>.`]) };
+      }
+      return { prompt: `Solve the system.${shown}What is the ${ask === 'x' ? X : Y}-coordinate of the solution?`, type: 'number', answer: ask === 'x' ? x0 : y0, params,
+        hints: hints.concat([`The solution is ${M.pt(x0, y0)}, so ${ask === 'x' ? X : Y} = <b>${N(ask === 'x' ? x0 : y0)}</b>.`]) };
+    },
     verify(q) {
       const p = q.params, found = [];
       for (let x = -15; x <= 15; x++) for (let y = -15; y <= 15; y++) {          // brute force over the integer grid
@@ -650,6 +724,15 @@
           `Simplify: ${p1 - p2}${V('a')} + ${N(p2 * total)} = ${N(money)}, so ${p1 - p2}${V('a')} = ${N(money - p2 * total)} and ${V('a')} = ${n1}${askFirst ? '' : `. Then ${V('b')} = ${total} − ${n1} = ${n2}`}.`,
           `<b>${ans}</b> ${what}.`] };
     },
+    challenge(rng) {                                         // prices in dollars and cents, bigger counts
+      const name = rng.pick(NAMES), it = rng.pick([['large pizzas', 'small pizzas', 'A pizza stand'], ['adult swim passes', 'youth swim passes', 'The city pool'], ['bags of mulch', 'bags of soil', 'A garden center'], ['hardcover notebooks', 'spiral notebooks', 'The school store'], ['pounds of peaches', 'pounds of plums', `${name}'s farm stand`]]);
+      const p1 = rng.int(30, 64) * 25, p2 = rng.int(10, p1 / 25 - 6) * 25, n1 = rng.int(12, 90), n2 = rng.int(12, 90), total = n1 + n2, money = p1 * n1 + p2 * n2, askFirst = rng.bool();
+      const ans = askFirst ? n1 : n2, what = askFirst ? it[0] : it[1], $ = c => M.money(c / 100);
+      return { prompt: `${it[2]} sold ${total} items in one day: ${it[0]} at ${$(p1)} each and ${it[1]} at ${$(p2)} each. The sales came to ${$(money)}. How many ${what} were sold?`, type: 'number', answer: ans, params: { p1, p2, total, money, askFirst },
+        hints: [`Work in cents so every number is whole. Let ${V('a')} be the number of ${it[0]} and ${V('b')} the number of ${it[1]}: ${V('a')} + ${V('b')} = ${total} and ${p1}${V('a')} + ${p2}${V('b')} = ${N(money)}.`,
+          `Substitute ${V('b')} = ${total} − ${V('a')}: ${p1}${V('a')} + ${p2}(${total} − ${V('a')}) = ${N(money)}, so ${p1 - p2}${V('a')} = ${N(money - p2 * total)}.`,
+          `${V('a')} = ${N(money - p2 * total)} ÷ ${p1 - p2} = ${n1}${askFirst ? '' : `, so ${V('b')} = ${total} − ${n1} = ${n2}`}.`, `<b>${ans}</b> ${what}.`] };
+    },
     verify(q) {
       const { p1, p2, total, money, askFirst } = q.params, hits = [];
       for (let a = 0; a <= total; a++) if (p1 * a + p2 * (total - a) === money) hits.push(a);     // try every possible count
@@ -678,6 +761,14 @@
       const n = rng.int(5, 8);
       return { prompt: `A geometric sequence begins ${shown(3)} What is the ${M.ordinal(n)} term?`, type: 'number', answer: terms[n - 1], params: { kind, t0: terms[0], t1: terms[1], n },
         hints: [ratioHint, `The ${M.ordinal(n)} term is the first term times the ratio ${n - 1} times: ${N(a)} × ${M.sup(r === 0.5 ? `(${rTxt})` : rTxt, n - 1)}.`, `${M.sup(r === 0.5 ? `(${rTxt})` : rTxt, n - 1)} = ${N(Math.pow(r, n - 1))}, so the term is ${N(a)} × ${N(Math.pow(r, n - 1))} = <b>${N(terms[n - 1])}</b>.`] };
+    },
+    challenge(rng) {                                         // two terms three apart: the ratio is a cube root
+      const r = rng.pick([2, 3, -2, -3, 0.5, 4]), p = rng.int(1, 3), q = p + 3, a = r === 0.5 ? 64 * rng.int(1, 4) : rng.pick([1, 2, 3, 5, -1, -2]);
+      const n = Math.min(r === 0.5 ? 7 : 9, q + rng.int(1, 3)), t = k => a * Math.pow(r, k - 1), T = k => `${V('t')}(${k})`, rTxt = r === 0.5 ? F(1, 2) : wrap(r);
+      return { prompt: `A geometric sequence has ${T(p)} = ${N(t(p))} and ${T(q)} = ${N(t(q))}. What is ${T(n)}?`, type: 'number', answer: t(n), params: { kind: 'nth', t0: t(1), t1: t(2), n },
+        hints: [`From term ${p} to term ${q} you multiply by ${V('r')} three times, so ${M.sup(V('r'), 3)} = ${N(t(q))} ÷ ${wrap(t(p))} = ${r === 0.5 ? F(1, 8) : N(r ** 3)}.`,
+          `The cube root gives ${V('r')} = ${rTxt}.`,
+          `${T(n)} = ${T(q)} × ${M.sup(r === 0.5 ? `(${rTxt})` : rTxt, n - q)} = ${N(t(q))} × ${N(r ** (n - q))} = <b>${N(t(n))}</b>.`] };
     },
     verify(q) { const { kind, t0, t1, n } = q.params, r = t1 / t0; return kind === 'ratio' ? Math.abs(q.answer - r) < 1e-9 : Math.abs(q.answer - t0 * Math.pow(r, n - 1)) < 1e-6; },   // a power instead of the generator's repeated multiplication
   });
@@ -716,10 +807,25 @@
       return { prompt: `${ctx.text(P, pc)} What will the ${ctx.noun} be after ${n} ${ctx.period}s? Round to the nearest ${ctx.money ? 'cent' : 'whole number'}.`, type: 'number', answer: ans, unit: ctx.money ? '$' : undefined, params: { kind, P, mult, n, money: ctx.money }, tolerance: ctx.money ? 0.01 : Math.min(0.5, Math.max(0.051, ans * 0.011)),
         hints: [pctLine, `After ${n} ${ctx.period}s the ${ctx.noun} is ${N(P)} × ${M.sup(N(mult), n)}.`, `${M.sup(N(mult), n)} ≈ ${N(M.round(Math.pow(mult, n), 4))}, so the ${ctx.noun} is about <b>${ctx.money ? M.money(ans) : N(ans)}</b>.`] };
     },
+    challenge(rng) {                                         // half-percent rates over many years, or work back to the start
+      const name = rng.pick(NAMES), pc = rng.pick([1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 12.5]), n = rng.int(6, 15), P = rng.int(8, 60) * 250;
+      const ctx = rng.pick([
+        { grow: true, rate: `A savings account earns ${pc}% interest each year.`, start: v => `${name} opens it with ${M.money(v)}.`, end: v => `After ${n} years, ${name}'s balance is ${M.money(v)}.`, askS: `How much did ${name} put in at the start?`, askE: `What is the balance after ${n} years?` },
+        { grow: false, rate: `A boat loses ${pc}% of its value each year.`, start: v => `A family buys one for ${M.money(v)}.`, end: v => `After ${n} years, the family's boat is worth ${M.money(v)}.`, askS: 'What did the family pay for it?', askE: `What is it worth after ${n} years?` },
+        { grow: true, rate: `A painting gains ${pc}% in value each year.`, start: v => `A museum buys it for ${M.money(v)}.`, end: v => `After ${n} years, the museum's painting is worth ${M.money(v)}.`, askS: 'What did the museum pay for it?', askE: `What is it worth after ${n} years?` },
+        { grow: false, rate: `A delivery van loses ${pc}% of its value each year.`, start: v => `A bakery buys one for ${M.money(v)}.`, end: v => `After ${n} years, the bakery's van is worth ${M.money(v)}.`, askS: 'What did the bakery pay for it?', askE: `What is it worth after ${n} years?` }]);
+      const mult = M.round(1 + (ctx.grow ? pc : -pc) / 100, 4), pw = Math.pow(mult, n), endV = M.round(P * pw, 2);
+      const line = `${ctx.grow ? 'Growing' : 'Losing'} ${pc}% a year means multiplying by ${N(mult)} each year, so after ${n} years the amount is multiplied by ${M.sup(N(mult), n)} ≈ ${N(M.round(pw, 4))}.`;
+      if (rng.bool()) return { prompt: `${ctx.rate} ${ctx.end(endV)} ${ctx.askS} Round to the nearest cent.`, type: 'number', answer: P, unit: '$', tolerance: 0.05, params: { kind: 'start', end: endV, mult, n },
+        hints: [line, `So ${M.money(endV)} = start × ${N(M.round(pw, 4))}. Work backward: divide ${M.money(endV)} by ${M.sup(N(mult), n)}.`, `The starting amount was <b>${M.money(P)}</b>.`] };
+      return { prompt: `${ctx.rate} ${ctx.start(P)} ${ctx.askE} Round to the nearest cent.`, type: 'number', answer: endV, unit: '$', tolerance: 0.01, params: { kind: 'value', P, mult, n, money: true },
+        hints: [line, `${M.money(P)} × ${M.sup(N(mult), n)} ≈ ${M.money(P)} × ${N(M.round(pw, 4))}.`, `That is about <b>${M.money(endV)}</b>.`] };
+    },
     verify(q) {
       const p = q.params;
       if (p.kind === 'evaluate') { let v = p.a; for (let i = 0; i < p.x; i++) v *= p.b; return Math.abs(v - q.answer) < 1e-6; }      // repeated multiplication instead of a power
       if (p.kind === 'multiplier') return Math.abs(q.answer - (p.grow ? 1 + p.pc / 100 : 1 - p.pc / 100)) < 1e-9;
+      if (p.kind === 'start') { let w = q.answer; for (let i = 0; i < p.n; i++) w *= p.mult; return Math.abs(w - p.end) <= 0.006; }   // grow the answer forward to the end value
       let v = p.P; for (let i = 0; i < p.n; i++) v *= p.mult;
       return Math.abs(v - q.answer) <= (p.money ? 0.005 : 0.5) + 1e-9;
     },
@@ -778,8 +884,27 @@
       hints.push(`The ${label} is <b>${N(vals[ask])}</b>.`);
       return { prompt: `Here are ${ctx}:${big(data.map(N).join(', '))}Find the ${label}.`, type: 'number', answer: vals[ask], params: { ask, data }, hints };
     },
+    challenge(rng) {                                         // a missing value from the mean, or quartiles of a bigger data set
+      const ctx = rng.pick(['test scores', 'minutes of practice', 'customers served', 'pages read', 'laps swum']);
+      if (rng.bool()) {
+        const n = rng.int(6, 9), mu = rng.int(15, 45); let ds;
+        do { ds = Array.from({ length: n - 1 }, () => rng.int(-12, 12)); ds.push(-sum(ds)); } while (Math.abs(ds[n - 1]) > 12);
+        const vals = ds.map(d => mu + d), hide = rng.int(0, n - 1), miss = vals[hide], shown = vals.filter((_, i) => i !== hide);
+        return { prompt: `These are ${n} ${ctx}, but one value is missing:${big(vals.map((v, i) => (i === hide ? '?' : N(v))).join(', '))}The mean of all ${n} values is ${mu}. What is the missing value?`, type: 'number', answer: miss, params: { ask: 'missing', data: shown, mean: mu },
+          hints: [`The mean times the number of values gives the total: ${mu} × ${n} = ${mu * n}.`, `The ${n - 1} values you know add up to ${sum(shown)}.`, `Missing value = ${mu * n} − ${sum(shown)} = <b>${miss}</b>.`] };
+      }
+      const n = rng.int(10, 13), ask = rng.pick(['q1', 'q3', 'iqr', 'median']), data = Array.from({ length: n }, () => rng.int(5, 58));
+      const s = sorted(data), med = h => h.length % 2 ? h[(h.length - 1) / 2] : (h[h.length / 2 - 1] + h[h.length / 2]) / 2;
+      const lower = s.slice(0, Math.floor(n / 2)), upper = s.slice(Math.ceil(n / 2)), q1 = med(lower), q3 = med(upper), vals = { median: med(s), q1, q3, iqr: q3 - q1 };
+      const label = { median: 'median', q1: 'first quartile (Q1)', q3: 'third quartile (Q3)', iqr: 'interquartile range (IQR)' }[ask];
+      return { prompt: `Here are ${n} ${ctx}:${big(data.map(N).join(', '))}Find the ${label}.`, type: 'number', answer: vals[ask], params: { ask, data },
+        hints: [`Put all ${n} values in order: ${s.map(N).join(', ')}.`,
+          `${n % 2 ? `The median is the middle value, ${N(med(s))}; leave it out to split the list` : `The median is the average of the two middle values, ${N(med(s))}; split the list there`}: lower half ${lower.map(N).join(', ')}, upper half ${upper.map(N).join(', ')}.`,
+          `Q1 = ${N(q1)} and Q3 = ${N(q3)}${ask === 'iqr' ? `, so IQR = ${N(q3)} − ${N(q1)}` : ''}.`, `The ${label} is <b>${N(vals[ask])}</b>.`] };
+    },
     verify(q) {
       const { ask, data } = q.params, n = data.length, s = sorted(data), ans = q.answer;
+      if (ask === 'missing') return sum(data) + ans === q.params.mean * (n + 1);
       const isMedian = (arr, v) => arr.filter(x => x <= v).length * 2 >= arr.length && arr.filter(x => x >= v).length * 2 >= arr.length && (arr.length % 2 ? arr.includes(v) : 2 * v === arr[arr.length / 2 - 1] + arr[arr.length / 2]);   // counting, not slicing
       if (ask === 'mean') return sum(data) === ans * n;
       if (ask === 'median') return isMedian(s, ans);
@@ -886,15 +1011,26 @@
       return { prompt: `Point ${V('P')}${M.pt(x, y)} is transformed by ${mv.name}. What are the coordinates of its image ${V('P')}′?${moveFig(x, y, key)}`, type: 'choice', choices, answer, params: { kind: key, x, y },
         hints: [`The rule for ${mv.name} is ${mv.rule}.`, `Apply it to ${M.pt(x, y)}: ${X} = ${N(x)}, ${Y} = ${N(y)}.`, `${V('P')}′ = <b>${answer}</b>.`] };
     },
+    challenge(rng) {                                         // two moves, one after the other
+      const x = rng.nz(-7, 7); let y = rng.nz(-7, 7); if (Math.abs(y) === Math.abs(x)) y = y > 0 ? y + 1 : y - 1;
+      const keys = Object.keys(MOVES), k1 = rng.pick(keys); let k2 = rng.pick(keys); while (k2 === k1) k2 = rng.pick(keys);
+      const m1 = MOVES[k1], m2 = MOVES[k2], mid = m1.f(x, y), ans = m2.f(...mid), answer = M.pt(...ans);
+      const choices = [answer].concat(distinct(answer, [M.pt(...m1.f(...m2.f(x, y))), M.pt(...mid), M.pt(...m2.f(x, y)), M.pt(-ans[0], -ans[1]), M.pt(ans[1], ans[0]), M.pt(ans[0], -ans[1]), M.pt(-ans[0], ans[1])], 3));
+      return { prompt: `Point ${V('P')}${M.pt(x, y)} is transformed by ${m1.name}. Then its image is transformed by ${m2.name}. Where does ${V('P')} end up?${moveFig(x, y)}`, type: 'choice', choices, answer, params: { kind: 'combo', keys: [k1, k2], x, y },
+        hints: [`Do the moves in order. First, ${m1.name}: ${m1.rule} takes ${M.pt(x, y)} to ${M.pt(...mid)}.`, `Then ${m2.name}: ${m2.rule} takes ${M.pt(...mid)} to ${answer}.`, `${V('P')} ends up at <b>${answer}</b>.`] };
+    },
     verify(q) {
       const p = q.params;
       if (p.kind === 'trans') return q.answer === M.pt(p.x + p.dx, p.y + p.dy);
       // a second route: rotations by the angle with cos/sin, reflections by the mirror line's formula
-      const ang = { rot90: Math.PI / 2, rot180: Math.PI, rot270: -Math.PI / 2 }[p.kind];
-      let ix, iy;
-      if (ang != null) { ix = Math.round(p.x * Math.cos(ang) - p.y * Math.sin(ang)); iy = Math.round(p.x * Math.sin(ang) + p.y * Math.cos(ang)); }
-      else { const t = { refx: 0, refy: Math.PI / 2, refyx: Math.PI / 4 }[p.kind]; ix = Math.round(p.x * Math.cos(2 * t) + p.y * Math.sin(2 * t)); iy = Math.round(p.x * Math.sin(2 * t) - p.y * Math.cos(2 * t)); }
-      return q.answer === M.pt(ix || 0, iy || 0);
+      const move = (kind, x, y) => {
+        const ang = { rot90: Math.PI / 2, rot180: Math.PI, rot270: -Math.PI / 2 }[kind];
+        if (ang != null) return [Math.round(x * Math.cos(ang) - y * Math.sin(ang)) || 0, Math.round(x * Math.sin(ang) + y * Math.cos(ang)) || 0];
+        const t = { refx: 0, refy: Math.PI / 2, refyx: Math.PI / 4 }[kind];
+        return [Math.round(x * Math.cos(2 * t) + y * Math.sin(2 * t)) || 0, Math.round(x * Math.sin(2 * t) - y * Math.cos(2 * t)) || 0];
+      };
+      if (p.kind === 'combo') return q.answer === M.pt(...move(p.keys[1], ...move(p.keys[0], p.x, p.y)));
+      return q.answer === M.pt(...move(p.kind, p.x, p.y));
     },
   });
 
@@ -916,11 +1052,26 @@
       return { prompt: `In △${P}${Q}${R} and △${S}${T}${U}, ${M.list(rng.shuffle(facts))}. Which criterion shows the triangles are congruent?${pic}`, type: 'choice', choices: ['SSS', 'SAS', 'ASA', 'AAS'], keepOrder: true, answer: crit, params: { facts },
         hints: [`Count the given facts: how many are sides and how many are angles?`, `Then check where they sit: ${why}.`, `<b>${crit}</b>.`] };
     },
+    challenge(rng) {                                         // the traps too: SSA and AAA prove nothing
+      const crit = rng.pick(['SSS', 'SAS', 'ASA', 'AAS', 'SSA', 'AAA']), [P, Q, R] = rng.pick([['A', 'B', 'C'], ['J', 'K', 'L'], ['P', 'Q', 'R'], ['G', 'H', 'I']]), [S, T, U] = rng.pick([['D', 'E', 'F'], ['X', 'Y', 'Z'], ['S', 'T', 'U'], ['M', 'N', 'O']]);
+      const rot = rng.int(0, 2), a = [P, Q, R].map((_, i) => [P, Q, R][(i + rot) % 3]), b = [S, T, U].map((_, i) => [S, T, U][(i + rot) % 3]), o = i => (i + rot) % 3;
+      const side = (i, j) => (rng.bool() ? `${a[i]}${a[j]} = ${b[i]}${b[j]}` : `${a[j]}${a[i]} = ${b[j]}${b[i]}`), ang = i => `∠${a[i]} = ∠${b[i]}`;
+      const spec = { SSS: [[0, 1], [1, 2], [2, 0]], SAS: [[0, 1], 1, [1, 2]], ASA: [0, [0, 1], 1], AAS: [0, 1, [1, 2]], SSA: [[0, 1], [1, 2], 0], AAA: [0, 1, 2] }[crit];
+      const facts = spec.map(f => (Array.isArray(f) ? side(f[0], f[1]) : ang(f)));
+      let ns = 0, na = 0;
+      const pic = congFig([[P, Q, R], [S, T, U]], spec.map(f => (Array.isArray(f) ? { side: [o(f[0]), o(f[1])], n: ++ns } : { ang: o(f), n: ++na })));
+      const answer = crit === 'SSA' || crit === 'AAA' ? 'Not enough information' : crit;
+      const why = { SSS: 'all three pairs of sides are equal', SAS: `∠${a[1]} is the angle between the two given sides`, ASA: `the given side joins ∠${a[0]} and ∠${a[1]}`, AAS: `the given side touches ∠${a[1]} but is not between the two angles`,
+        SSA: `the angle ∠${a[0]} is not between the two given sides, and SSA does not prove congruence`, AAA: 'three equal angles give the same shape, but the triangles could be different sizes' }[crit];
+      return { prompt: `In △${P}${Q}${R} and △${S}${T}${U}, ${M.list(rng.shuffle(facts))}. Which criterion shows the triangles are congruent?${pic}`, type: 'choice', choices: ['SSS', 'SAS', 'ASA', 'AAS', 'Not enough information'], keepOrder: true, answer, params: { facts },
+        hints: [`Count the facts: how many are sides and how many are angles? A side may be named in either order, like ${a[0]}${a[1]} or ${a[1]}${a[0]}.`, `Then check where they sit: ${why}.`, `<b>${answer}</b>.`] };
+    },
     verify(q) {
       const f = q.params.facts, sides = f.filter(s => !s.startsWith('∠')).map(s => s.slice(0, 2)), angs = f.filter(s => s.startsWith('∠')).map(s => s[1]);
       let c;
       if (sides.length === 3) c = 'SSS';
-      else if (sides.length === 2) c = sides[0].split('').some(v => sides[1].includes(v) && v === angs[0]) ? 'SAS' : 'SSA';
+      else if (sides.length === 0) c = 'Not enough information';
+      else if (sides.length === 2) c = sides[0].split('').some(v => sides[1].includes(v) && v === angs[0]) ? 'SAS' : 'Not enough information';
       else c = sides[0].includes(angs[0]) && sides[0].includes(angs[1]) ? 'ASA' : 'AAS';
       return q.answer === c;
     },
@@ -1015,9 +1166,17 @@
           `The prediction at ${X} = ${N(x0)} is ${predLine(m, b, x0)}.`,
           `${up ? 'Upper' : 'Lower'} bound = ${N(pred(x0))} ${M.signed(ext)} = <b>${N(ans)}</b>.`] };
     },
+    challenge(rng) {                                         // work backward from a residual to the data point
+      const f = pickFit(rng), { c, m, b, pred } = f, x = rng.int(c.xr[0], c.xr[1]);
+      let res; do { res = c.dp ? rng.int(-60, 60) / 10 : rng.int(-7, 7); } while (Math.abs(res) < 0.5);
+      const y = M.round(pred(x) + res, 4), side = res > 0 ? `${N(res)} above` : `${N(-res)} below`;
+      return { prompt: `${f.intro} One data point has ${X} = ${N(x)} and a residual of ${N(res)}, so it sits ${side} the line. What was the actual ${c.yd} for that point?`, type: 'number', answer: y, params: { kind: 'actual', m, b, x, res },
+        hints: [`Residual = actual − predicted, so actual = predicted + residual.`, `Predicted: ${predLine(m, b, x)}.`, `Actual = ${N(pred(x))} ${M.signed(res)} = <b>${N(y)}</b>.`] };
+    },
     verify(q) {
       const p = q.params, line = x => p.b + p.m * x;
-      if (p.kind === 'value') return Math.abs(p.y - (line(p.x) + q.answer)) < 1e-6;          // the point sits the answer away from the line
+      if (p.kind === 'value') return Math.abs(p.y - (line(p.x) + q.answer)) < 1e-6;
+      if (p.kind === 'actual') return Math.abs(q.answer - line(p.x) - p.res) < 1e-6;          // the point sits the answer away from the line
       if (p.kind === 'meaning') { const r = p.y - line(p.x), n = nums(q.answer)[0]; return Math.abs(n - r) < 1e-6 && q.answer.endsWith(r > 0 ? 'above the line' : 'below the line'); }
       const rs = p.xs.map((x, i) => p.ys[i] - line(x)).sort((a, b) => a - b), ext = p.up ? rs[rs.length - 1] : rs[0];
       return Math.abs(q.answer - (line(p.x0) + ext)) < 1e-6;
@@ -1371,11 +1530,26 @@
         hints: [add ? `Adding ${k} to every value slides the whole data set along; every value is still the same distance from the (new) mean.` : `Multiplying every value by ${k} stretches every distance from the mean by ${k}.`,
           add ? `So the spread does not change: the standard deviation is still <b>${N(ans)}</b> ${ctx[1]}.` : `So the standard deviation is multiplied by ${k}: ${k} × ${N(s)} = <b>${N(ans)}</b> ${ctx[1]}.`] };
     },
+    challenge(rng) {                                         // a scale and a shift together, or more values to work through
+      if (rng.bool()) {
+        const s = rng.dec(1.5, 9.5, 1), k = rng.int(2, 5), add = rng.pick([3, 5, 8, 10, 15, 20]), ans = M.round(k * s, 4);
+        const ctx = rng.pick([['The temperatures recorded at a weather station', '°F'], ['The prices at a farmers’ market stand', 'dollars'], ['The scores on a practice quiz', 'points'], ['The lengths of some fence boards', 'inches']]);
+        return { prompt: `${ctx[0]} have a standard deviation of ${N(s)} ${ctx[1]}. Every value is multiplied by ${k}, and then ${add} is added to each result. What is the new standard deviation?`, type: 'number', answer: ans, unit: ctx[1], params: { kind: 'transform2', s, k, add },
+          hints: [`Multiplying every value by ${k} stretches every distance from the mean by ${k}.`, `Adding ${add} afterward slides everything along without changing any distance from the mean.`, `So the standard deviation is ${k} × ${N(s)} = <b>${N(ans)}</b> ${ctx[1]}.`] };
+      }
+      const n = rng.pick([7, 8]), mu = rng.int(10, 60);
+      let ds, sd;
+      do { ds = Array.from({ length: n - 1 }, () => rng.int(-9, 9)); ds.push(-sum(ds)); sd = Math.sqrt(mean(ds.map(d => d * d))); }
+      while (Math.abs(ds[n - 1]) > 12 || sd < 2 || Math.abs(sd * 10 - Math.round(sd * 10)) > 0.45 || mu + Math.min(...ds) < 0);
+      const data = ds.map(d => mu + d), sq = ds.map(d => d * d), ans = M.round(sd, 1);
+      return { prompt: `Here are the numbers of visitors to a small museum on ${n} days:${big(data.map(N).join(', '))}Find the standard deviation, dividing by the number of values. Round to the nearest tenth.`, type: 'number', answer: ans, tolerance: 0.05, params: { kind: 'compute', data },
+        hints: [`Mean = ${sum(data)} ÷ ${n} = ${mu}.`, `Deviations from the mean: ${ds.map(N).join(', ')}.`, `Squares: ${sq.join(', ')}. Their total is ${sum(sq)}, and ${sum(sq)} ÷ ${n} = ${N(M.round(sum(sq) / n, 4))}.`, `Standard deviation = √${N(M.round(sum(sq) / n, 4))} ≈ <b>${N(ans)}</b>.`] };
+    },
     verify(q) {
       const p = q.params, sd2 = xs => { const n = xs.length, s1 = sum(xs), s2 = sum(xs.map(x => x * x)); return Math.sqrt(Math.max(0, s2 / n - (s1 / n) ** 2)); };   // mean of squares − square of mean
       if (p.kind === 'compute') return Math.abs(sd2(p.data) - q.answer) <= 0.05 + 1e-9;
       if (p.kind === 'compare') { const a = sd2(p.a), b = sd2(p.b); return q.answer === (Math.abs(a - b) < 1e-6 ? 'They have the same standard deviation' : a > b ? 'Set A' : 'Set B'); }
-      const base = [50 - p.s, 50 + p.s], moved = base.map(x => p.add ? x + p.k : x * p.k);   // a two-value data set with this standard deviation
+      const base = [50 - p.s, 50 + p.s], moved = base.map(x => (p.kind === 'transform2' ? x * p.k + p.add : p.add ? x + p.k : x * p.k));   // a two-value data set with this standard deviation
       return Math.abs(sd2(moved) - q.answer) < 1e-6;
     },
   });
@@ -1417,6 +1591,23 @@
           `The bases match, so the exponents are equal: ${eqL} = ${eqR}, which simplifies to ${M.term(flipS * (p * a - q * c), 'x')} = ${N(flipS * (q * d - p * b))}.`,
           `${X} = <b>${F(sn, sd)}</b>${sd === 1 ? '' : ` (${M.fracText(sn, sd)})`}.`] };
     },
+    challenge(rng) {                                         // a fraction base on one side, a power on the other
+      const g = rng.pick([2, 2, 3]), pows = g === 2 ? [-3, -2, -1, 2, 3, 4] : [-2, -1, 2, 3];
+      let p, q, a, b, c, d, nn, dd;
+      for (;;) {
+        p = rng.pick(pows.filter(v => v < 0)); q = rng.pick(pows.filter(v => v > 0)); if (rng.bool()) [p, q] = [q, p];
+        a = rng.int(1, 3); b = rng.int(-4, 4); c = rng.int(1, 3); d = rng.int(-4, 4);
+        if (p * a === q * c) continue;
+        [nn, dd] = M.simp(q * d - p * b, p * a - q * c);
+        if (dd <= 3 && Math.abs(nn / dd) <= 12) break;
+      }
+      const base = k => (k < 0 ? `(${F(1, g ** -k)})` : N(g ** k)), mul = (k, u, v) => (k === -1 ? `−${expoP(u, v)}` : `${N(k)}${expoP(u, v)}`);
+      const conv = [p, q].map(k => `${k < 0 ? F(1, g ** -k) : N(g ** k)} = ${M.sup(g, N(k))}`);
+      return { prompt: `Solve for ${X}.${big(`${M.sup(base(p), expo(a, b))} = ${M.sup(base(q), expo(c, d))}`)}`, type: 'number', answer: nn / dd, answerText: M.fracText(nn, dd),
+        params: { BL: g ** p, BR: g ** q, a, b, c, d, num: null },
+        hints: [`Write both bases as powers of ${g}: ${M.list(conv)}. A fraction is a negative power.`, `Multiply the exponents: ${M.sup(g, mul(p, a, b))} = ${M.sup(g, mul(q, c, d))}.`,
+          `The bases match, so the exponents are equal: ${mul(p, a, b)} = ${mul(q, c, d)}, which simplifies to ${M.term(p * a - q * c, 'x')} = ${N(q * d - p * b)}.`, `${X} = <b>${F(nn, dd)}</b>${dd === 1 ? '' : ` (${M.fracText(nn, dd)})`}.`] };
+    },
     verify(q) {
       const { BL, BR, a, b, c, d, num } = q.params, x = q.answer;
       const left = (a * x + b) * Math.log(BL), right = num == null ? (c * x + d) * Math.log(BR) : Math.log(num);     // compare the logarithms of the two sides
@@ -1451,9 +1642,23 @@
       return { prompt: `Solve the inequality.${big(shown)}`, type: 'choice', choices, answer, params: { kind: 'solve', m, k, e, b, rel },
         hints: steps.concat([`${solve}: ${answer}.`, `<b>${answer}</b>.`]) };
     },
+    challenge(rng) {                                         // a number multiplies the absolute value
+      const m = rng.pick([2, 3, 4]), cen = rng.nz(-8, 8), w = rng.int(1, 6), k = -m * cen, b = m * w, cc = rng.int(2, 5), e = rng.nz(-9, 9);
+      const lo = cen - w, hi = cen + w, less = rng.bool(), strict = rng.bool(), rel = less ? (strict ? LT : '≤') : (strict ? GT : '≥');
+      const low = r => ({ [GT]: LT, '≥': '≤' })[r], tog = r => ({ [LT]: '≤', '≤': LT, [GT]: '≥', '≥': GT })[r];
+      const inner = M.poly([m, k]), shown = `${cc}|${inner}| ${M.signed(e)} ${rel} ${N(cc * b + e)}`;
+      const andF = (l, h, r) => `${N(l)} ${r} ${X} ${r} ${N(h)}`, orF = (l, h, r) => `${X} ${low(r)} ${N(l)} or ${X} ${r} ${N(h)}`;
+      const answer = less ? andF(lo, hi, rel) : orF(lo, hi, rel);
+      const cands = less ? [andF(lo, hi, tog(rel)), orF(lo, hi, rel === LT ? GT : '≥'), andF(-hi, -lo, rel), andF(cen - cc * w, cen + cc * w, rel)]
+        : [andF(lo, hi, rel === GT ? LT : '≤'), orF(lo, hi, tog(rel)), orF(-hi, -lo, rel), orF(cen - cc * w, cen + cc * w, rel)];
+      return { prompt: `Solve the inequality.${big(shown)}`, type: 'choice', choices: [answer].concat(distinct(answer, cands, 3)), answer, params: { kind: 'solve', m, k, e, b, rel, c: cc },
+        hints: [`Get the absolute value alone. ${moveWord(e)} both sides: ${cc}|${inner}| ${rel} ${N(cc * b)}. Then divide both sides by ${cc}: |${inner}| ${rel} ${N(b)}.`,
+          less ? `So ${inner} is within ${N(b)} of 0: ${N(-b)} ${rel} ${inner} ${rel} ${N(b)}.` : `So ${inner} is ${strict ? 'more than' : 'at least'} ${N(b)} from 0: ${inner} ${low(rel)} ${N(-b)} or ${inner} ${rel} ${N(b)}.`,
+          `${moveWord(k)} ${less ? 'every part' : 'both sides of each'}, then divide by ${m}: <b>${answer}</b>.`] };
+    },
     verify(q) {
       const p = q.params, cmp = (u, r, v) => r === '<' ? u < v : r === '>' ? u > v : r === '≤' ? u <= v : u >= v, rel = plain(p.rel);
-      const truth = t => cmp(Math.abs(p.m * t + p.k) + p.e, rel, p.b + p.e);
+      const cc = p.c || 1, truth = t => cmp(cc * Math.abs(p.m * t + p.k) + p.e, rel, cc * p.b + p.e);
       if (p.kind === 'count') { let n = 0; for (let t = -100; t <= 100; t++) if (truth(t)) n++; return n === q.answer; }    // brute force over the integers
       const s = plain(q.answer); let mm, inSet;
       if ((mm = s.match(/^(-?\d+) ([<≤]) x ([<≤]) (-?\d+)$/))) inSet = t => cmp(Number(mm[1]), mm[2], t) && cmp(t, mm[3], Number(mm[4]));
@@ -1601,6 +1806,18 @@
       return { prompt: `${rules}Find ${combo(op, N(c), n1, n2)}.`, type: 'number', answer: ans, params: { kind, op, f, g, c, swap },
         hints: [`${combo(op, N(c), n1, n2)} means ${fn(n1, N(c))} ${op} ${fn(n2, N(c))}: evaluate each function at ${N(c)}, then combine.`,
           `${fn(n1, N(c))} = ${atC(first)} = ${N(v1)} and ${fn(n2, N(c))} = ${atC(second)} = ${N(v2)}.`, `${N(v1)} ${op} ${wrap(v2)} = <b>${N(ans)}</b>.`] };
+    },
+    challenge(rng) {                                         // longer rules: a product that makes a cubic, or a difference of two quadratics
+      const op = rng.pick(['·', '·', '−']), f = op === '·' ? [rng.nz(-4, 4), rng.nz(-6, 6)] : [rng.nz(-4, 4), rng.int(-6, 6), rng.nz(-7, 7)], g = [rng.pick([1, -1, 2, 3, -2]), rng.nz(-6, 6), rng.nz(-7, 7)];
+      const ans = op === '·' ? pMul(f, g) : pAdd(f, g, -1);
+      const cands = op === '·'
+        ? [pMul(f, [g[0], -g[1], g[2]]), pMul([f[0], -f[1]], g), [f[0] * g[0], 0, 0, f[1] * g[2]], pMul(f, [g[0], g[1], -g[2]]), pAdd(pMul(f, [g[0], g[1], 0]), [f[1] * g[2]])]
+        : [pAdd(f, [g[0], -g[1], -g[2]], -1), pAdd(f, g), pAdd(g, f, -1), pAdd(f, [g[0], g[1], -g[2]], -1)];
+      const how = op === '·' ? `Multiply each term of ${fn('f', X)} by every term of ${fn('g', X)}: ${spell(pTerms(pMul([f[0], 0], g)).concat(pTerms(pMul([f[1]], g))))}.`
+        : `Put ${fn('g', X)} in parentheses and give the minus sign to every term: ${M.poly(f)} − (${M.poly(g)}) = ${spell(pTerms(f).concat(pTerms(g).map(([cf, pw]) => [-cf, pw])))}.`;
+      const answer = M.poly(ans), choices = [answer].concat(distinct(answer, cands.map(c => M.poly(c)).concat([M.poly(ans.map((v, i) => (i === 1 ? v + 2 : v)))]), 3));
+      return { prompt: `${big(`${fn('f', X)} = ${M.poly(f)}, &nbsp; ${fn('g', X)} = ${M.poly(g)}`)}Which expression is equal to ${combo(op, X)}?`, type: 'choice', choices, answer, params: { kind: 'expr', op, f, g, ans },
+        hints: [`${combo(op, X)} = ${fn('f', X)} ${op} ${fn('g', X)}.`, how, `Collect like terms, the ones with the same power of ${X}: <b>${answer}</b>.`] };
     },
     verify(q) {
       const p = q.params;
@@ -1878,8 +2095,16 @@
       return { prompt: `What do these steps construct?${stepList(c.steps)}`, type: 'choice', choices, answer: c.goal, params: { kind, ci },
         hints: [`Look at the last step: it shows what the construction is for. Then check that the earlier steps lead to it.`, `<b>${c.goal}</b>.`] };
     },
+    challenge(rng) {                                         // spot the one step that breaks the construction
+      const ci = rng.int(0, CONS.length - 1), c = CONS[ci], k = rng.int(0, c.steps.length - 1), bad = rng.pick(c.bad), shown = c.steps.slice(), name = rng.pick(NAMES);
+      shown[k] = bad;
+      return { prompt: `${name} wrote these steps for a construction of ${c.goal.replace(/^./, ch => ch.toLowerCase())}. One step breaks the rules or the construction. Which step number is it?${stepList(shown)}`, type: 'number', answer: k + 1, params: { kind: 'mistake', ci, shown },
+        hints: [`A construction never measures with a ruler or protractor, keeps the compass opening fixed whenever lengths must match, and uses the points the earlier steps made.`,
+          `Step ${k + 1} says: “${bad}” The construction needs “${c.steps[k]}” there instead.`, `Step <b>${k + 1}</b>.`] };
+    },
     verify(q) {
       const p = q.params, c = CONS[p.ci];
+      if (p.kind === 'mistake') { const badAt = p.shown.map((s, i) => (c.bad.includes(s) ? i : -1)).filter(i => i >= 0); return badAt.length === 1 && q.answer === badAt[0] + 1 && p.shown.every((s, i) => i === badAt[0] || s === c.steps[i]); }
       if (p.kind === 'next') return q.answer === c.steps[p.k] && q.choices.filter(ch => c.steps.indexOf(ch) > p.k || c.bad.includes(ch)).length === q.choices.length - 1;   // every other option is a later step or a broken one
       if (p.kind === 'why') return q.answer === c.why && !/ruler|protractor/.test(q.answer);
       return q.answer === c.goal;
@@ -1933,14 +2158,22 @@
       return { prompt: `What is the most specific name for quadrilateral ABCD?${big(pts.map((p, i) => `${L[i]}${M.pt(...p)}`).join(', '))}${quadFig(pts)}`, type: 'choice', choices, keepOrder: true, answer: kind, params: { pts },
         hints: [`Find the slope of each side. ${slopes}.`, step2, `Find the lengths: ${lens}. ${step3}`, `<b>${kind}</b>.`] };
     },
+    challenge(rng) {                                         // find the missing fourth vertex
+      const want = rng.pick(['Parallelogram', 'Rectangle', 'Square', 'Rhombus']), pts = makeQuad(rng, want), [A0, B0, C0, D0] = pts, answer = M.pt(...D0), move = sub2(C0, B0);
+      const choices = [answer].concat(distinct(answer, [M.pt(...add2(B0, sub2(C0, A0))), M.pt(...sub2(add2(A0, B0), C0)), M.pt(D0[0] + 1, D0[1]), M.pt(D0[0], D0[1] - 1), M.pt(-D0[0], D0[1])], 3));
+      const pic = gridFig({ box: fitBox(pts, 2), size: 210, points: [[A0[0], A0[1], 'A'], [B0[0], B0[1], 'B'], [C0[0], C0[1], 'C']], label: `Coordinate grid with A at ${ptTxt(...A0)}, B at ${ptTxt(...B0)} and C at ${ptTxt(...C0)}` });
+      return { prompt: `A${M.pt(...A0)}, B${M.pt(...B0)} and C${M.pt(...C0)} are three vertices of ${/^[AEIOU]/.test(want) ? 'an' : 'a'} ${want.toLowerCase()} ABCD, in order around the shape. What are the coordinates of D?${pic}`, type: 'choice', choices, answer, params: { kind: 'fourth', want, abc: [A0, B0, C0] },
+        hints: [`Every ${want.toLowerCase()} is a parallelogram, so side AD is parallel to BC and the same length: going from A to D is the same move as going from B to C.`,
+          `From B to C: ${N(move[0])} in ${X} and ${N(move[1])} in ${Y}. Do the same from A: ${M.pt(A0[0], A0[1])} → ${M.pt(A0[0] + move[0], A0[1] + move[1])}.`, `D = <b>${answer}</b>.`] };
+    },
     verify(q) {
-      const P = q.params.pts, side = i => sub2(P[(i + 1) % 4], P[i]), d2 = v => v[0] * v[0] + v[1] * v[1], dot = (a, b) => a[0] * b[0] + a[1] * b[1], cr = (a, b) => a[0] * b[1] - a[1] * b[0];
+      const P = q.params.kind === 'fourth' ? q.params.abc.concat([nums(q.answer)]) : q.params.pts, side = i => sub2(P[(i + 1) % 4], P[i]), d2 = v => v[0] * v[0] + v[1] * v[1], dot = (a, b) => a[0] * b[0] + a[1] * b[1], cr = (a, b) => a[0] * b[1] - a[1] * b[0];
       const S = [0, 1, 2, 3].map(side), turns = S.map((s, i) => Math.sign(cr(s, S[(i + 1) % 4])));
       if (new Set(turns).size !== 1 || turns[0] === 0) return 'not a convex quadrilateral';         // every corner turns the same way
       const p1 = cr(S[0], S[2]) === 0, p2 = cr(S[1], S[3]) === 0, right = dot(S[0], S[1]) === 0, eq = S.every(s => d2(s) === d2(S[0]));
       const c = p1 && p2 ? (right && eq ? 'Square' : right ? 'Rectangle' : eq ? 'Rhombus' : 'Parallelogram') : p1 || p2 ? 'Trapezoid'
         : (d2(S[0]) === d2(S[1]) && d2(S[2]) === d2(S[3])) || (d2(S[1]) === d2(S[2]) && d2(S[3]) === d2(S[0])) ? 'Kite' : 'none';
-      return q.answer === c;
+      return q.params.kind === 'fourth' ? c === q.params.want : q.answer === c;
     },
   });
 })();
