@@ -983,8 +983,11 @@
       const deg = rng.pick([30, 40, 45, 60, 72, 90, 120, 135, 150, 180, 210, 240, 270, 300]), r = rng.int(2, 15), area = rng.bool();
       const frac = M.simp(deg, 360), whole = area ? 3.14 * r * r : 2 * 3.14 * r;
       const ans = M.round(whole * deg / 360, 2);
-      const ask = rng.pick(area ? [`A circle has radius ${N(r)} cm. Find the area of the sector cut off by a central angle of ${N(deg)}°.`, `A round cake has radius ${N(r)} cm. A slice is cut with a central angle of ${N(deg)}°. What is the area of the top of the slice?`, `A paper fan opens into a sector of a circle with radius ${N(r)} cm and a central angle of ${N(deg)}°. What is the area of the fan?`]
-        : [`A circle has radius ${N(r)} cm. Find the length of the arc cut off by a central angle of ${N(deg)}°.`, `The minute hand of a wall clock is ${N(r)} cm long. How far does its tip travel as the hand turns through ${N(deg)}°?`, `A windshield wiper is ${N(r)} cm long and sweeps through ${N(deg)}°. How long is the arc its tip traces?`]);
+      const ask = rng.pick(area ? [`A circle has radius ${N(r)} cm. Find the area of the sector cut off by a central angle of ${N(deg)}°.`]
+        .concat(deg <= 120 ? [`A round cake has radius ${N(r)} cm. A slice is cut with a central angle of ${N(deg)}°. What is the area of the top of the slice?`] : [])
+        .concat(deg <= 180 ? [`A paper fan opens into a sector of a circle with radius ${N(r)} cm and a central angle of ${N(deg)}°. What is the area of the fan?`] : [])
+        : [`A circle has radius ${N(r)} cm. Find the length of the arc cut off by a central angle of ${N(deg)}°.`, `The minute hand of a wall clock is ${N(r)} cm long. How far does its tip travel as the hand turns through ${N(deg)}°?`]
+          .concat(deg <= 150 ? [`A windshield wiper is ${N(r)} cm long and sweeps through ${N(deg)}°. How long is the arc its tip traces?`] : []));
       return { prompt: `${ask} Use 3.14 for π and round to the nearest hundredth.${sectorFig(deg, `${N(r)} cm`, area ? 'area' : 'arc', `${N(deg)}°`)}`, type: 'number', answer: ans, unit: area ? 'cm²' : 'cm', tolerance: 0.05, params: { deg, r, area },
         hints: [`The angle is ${F(deg, 360, { raw: true })} = ${F(frac[0], frac[1])} of the full circle.`,
           area ? `The whole circle's area is π${sq(V('r'))} = 3.14 × ${sq(N(r))} = ${N(M.round(whole, 4))} cm².` : `The whole circumference is 2π${V('r')} = 2 × 3.14 × ${N(r)} = ${N(M.round(whole, 4))} cm.`,
