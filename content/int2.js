@@ -6,7 +6,8 @@
   const A = window.ACADEMY, M = window.M;
   const F = M.frac, N = M.n, V = M.v, S = M.sup, R = M.sqrt;
   const X = V('x'), Y = V('y'), I = V('i');
-  const NAMES = ['Ana', 'Ben', 'Chloe', 'Dev', 'Ella', 'Finn', 'Grace', 'Hugo', 'Iris', 'Jai', 'Kai', 'Lena', 'Milo', 'Nora', 'Omar', 'Ravi', 'Sara', 'Theo', 'Uma', 'Zoe'];
+  const NAMES = ['Ana', 'Ben', 'Chloe', 'Dev', 'Ella', 'Finn', 'Grace', 'Hugo', 'Iris', 'Jai', 'Kai', 'Lena', 'Milo', 'Nora', 'Omar', 'Ravi', 'Sara', 'Theo', 'Uma', 'Zoe',
+    'Aisha', 'Mateo', 'Mei', 'Kwame', 'Sofia', 'Arjun', 'Leila', 'Tomas', 'Hana', 'Kofi', 'Ines', 'Diego', 'Yuki', 'Nia', 'Lucas', 'Fatima', 'Noah', 'Zara', 'Emeka', 'Rosa', 'Tariq', 'Ingrid', 'Malia', 'Juan', 'Soo-ah', 'Ayla', 'Dmitri', 'Esi'];
   const p = (s) => `<p>${s}</p>`;
   const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
   const big = s => `<div class="big">${s}</div>`;
@@ -217,7 +218,7 @@
       g += `<path class="stroke" d="M${f1(T[0] + 34)},${f1(T[1])} A34,34 0 0 1 ${f1(T[0] + 34 * Math.cos(Math.atan2(rise, run)))},${f1(T[1] + 34 * Math.sin(Math.atan2(rise, run)))}"/>` + `<path class="fill2" d="M${R - 9},${G - 2} h18 l-4,6 h-10 z"/>`;
       g += lab(T[0] + 44, T[1] + 15, o.ang, 'start') + lab(L - 7, G - rise / 2 + 5, o.height, 'end') + lab((L + R) / 2, G + 20, o.base, 'middle');
       const y0 = Math.floor(T[1] - 16);
-      return figSvg(290, 178 - y0, `Right triangle: a ${o.what} ${said(o.height)} tall on the left, a boat ${said(o.base)} away on the ground, and an angle of depression of ${said(o.ang)} from the top`, g, `-20 ${y0} 290 ${178 - y0}`);
+      return figSvg(290, 178 - y0, `Right triangle: a ${o.what} ${said(o.height)} tall on the left, a ${o.spot || 'boat'} ${said(o.base)} away on the ground, and an angle of depression of ${said(o.ang)} from the top`, g, `-20 ${y0} 290 ${178 - y0}`);
     }
     const E = [L, G - eyeH], T = [R, G - eyeH - rise];
     if (o.kind === 'ramp') g += `<polygon class="fill" points="${L},${G} ${R},${G} ${f1(T[0])},${f1(T[1])}"/>`;
@@ -621,14 +622,15 @@
       const name = rng.pick(NAMES), T = V('t');
       if (kind === 'area') {
         const P = rng.pick([40, 48, 60, 80, 100, 120, 160, 200]), w = P / 4, wantArea = rng.bool();
-        const thing = rng.pick(['a rectangular garden', 'a dog pen', 'a vegetable patch', 'a chicken run']);
+        const thing = rng.pick(['a rectangular garden', 'a dog pen', 'a vegetable patch', 'a chicken run', 'a play area at a community center', 'a goat paddock on a farm', 'a dog run at an animal shelter', 'a seating area at a farmers market', 'a herb bed behind a restaurant kitchen', 'a practice pitch at a summer camp']);
         return { prompt: `${name} has ${N(P)} meters of fencing for ${thing}. If the width is ${V('w')} meters, the area is ${V('A')}(${V('w')}) = ${V('w')}(${N(P / 2)} − ${V('w')}). ${wantArea ? 'What is the largest area possible?' : 'What width gives the largest area?'}`, type: 'number', answer: wantArea ? w * w : w, unit: wantArea ? 'm²' : 'm', params: { kind, P, wantArea },
           hints: [`Expand: ${V('A')} = −${sq(V('w'))} + ${N(P / 2)}${V('w')}. This parabola opens down, so its vertex is the maximum.`, `Vertex at ${V('w')} = ${F(`−${V('b')}`, `2${V('a')}`)} = ${F(N(-P / 2), N(-2))} = ${N(w)}, so the best shape is a ${N(w)} by ${N(w)} square.`, wantArea ? `Largest area: ${N(w)} × ${N(w)} = <b>${N(w * w)}</b> m².` : `The best width is <b>${N(w)}</b> m.`] };
       }
       const t2 = rng.pick([0.5, 1, 1.5]), t1 = rng.pick([1.5, 2, 2.5, 3, 4, 5].filter(t => t > t2));
       const v = 16 * (t1 - t2), h0 = 16 * t1 * t2;                    // h(t) = −16(t − t1)(t + t2) = −16t² + vt + h0
       const tmax = v / 32, hmax = h0 + v * v / 64, D = v * v + 64 * h0;
-      const scene = rng.pick([`${name} throws a ball straight up from a balcony`, `A model rocket is launched from a platform`, `${name} tosses a stone upward from a bridge`, `A ball is kicked upward from the top of a ramp`]);
+      const scene = rng.pick([`${name} throws a ball straight up from a balcony`, `A model rocket is launched from a platform`, `${name} tosses a stone upward from a bridge`, `A ball is kicked upward from the top of a ramp`,
+        `A lifeguard fires a signal flare upward from a tower`, `${name} tosses a juggling club upward from a stage`, `A water balloon is launched upward from a rooftop garden`, `A science-fair rocket is launched from a lab table on a stage`, `${name} hits a ball straight up from a raised deck`, `A coach throws a ball upward from the top of the bleachers`]);
       const fnTxt = `${V('h')}(${T}) = ${M.poly([-16, v, h0], 't')}`;
       const intro = `${scene}. Its height in feet after ${T} seconds is ${fnTxt}.`;
       if (kind === 'ground') return { prompt: `${intro} After how many seconds does it hit the ground?`, type: 'number', answer: t1, unit: 's', params: { kind, v, h0 },
@@ -847,8 +849,15 @@
       const [a, b, c] = t.map(x => x * m), kind = rng.pick(['hyp', 'leg', 'leg', 'word']);
       if (kind === 'word') {
         const name = rng.pick(NAMES);
-        return { prompt: `${name} leans a ${N(c)}-foot ladder against a wall. The foot of the ladder is ${N(a)} feet from the wall. How high up the wall does the ladder reach?${triFig(`${N(a)} ft`, '?', `${N(c)} ft`)}`, type: 'number', answer: b, unit: 'ft', params: { a, c, find: 'leg' },
-          hints: [`The wall, the ground and the ladder form a right triangle; the ladder is the hypotenuse.`, `${sq(V('h'))} = ${sq(N(c))} − ${sq(N(a))} = ${N(c * c)} − ${N(a * a)} = ${N(b * b)}.`, `${V('h')} = ${R(N(b * b))} = <b>${N(b)}</b> feet.`] };
+        const st = rng.pick([
+          [`${name} leans a ${N(c)}-foot ladder against a wall. The foot of the ladder is ${N(a)} feet from the wall. How high up the wall does the ladder reach?`, 'The wall, the ground and the ladder form a right triangle; the ladder is the hypotenuse.'],
+          [`${name} flies a kite on a ${N(c)}-foot string. The kite is straight above a spot ${N(a)} feet away along the ground. How high is the kite, measured from where the string is held?`, 'The string, the ground and the height of the kite form a right triangle; the string is the hypotenuse.'],
+          [`A ${N(c)}-foot support wire runs from the top of a flagpole to a stake ${N(a)} feet from the base of the pole. How tall is the pole?`, 'The pole, the ground and the wire form a right triangle; the wire is the hypotenuse.'],
+          [`A ${N(c)}-foot ramp at a loading dock covers ${N(a)} feet along the ground. How high is the top of the ramp?`, 'The ramp, the ground and the height form a right triangle; the ramp is the hypotenuse.'],
+          [`A carpenter braces a wall frame with a ${N(c)}-foot diagonal board. The frame is ${N(a)} feet wide. How tall is the frame?`, 'The width, the height and the diagonal board form a right triangle; the board is the hypotenuse.'],
+          [`At a campsite, a ${N(c)}-foot guy rope runs from the top of a tent pole to a peg ${N(a)} feet from the pole. How tall is the pole?`, 'The pole, the ground and the rope form a right triangle; the rope is the hypotenuse.']]);
+        return { prompt: `${st[0]}${triFig(`${N(a)} ft`, '?', `${N(c)} ft`)}`, type: 'number', answer: b, unit: 'ft', params: { a, c, find: 'leg' },
+          hints: [st[1], `${sq(V('h'))} = ${sq(N(c))} − ${sq(N(a))} = ${N(c * c)} − ${N(a * a)} = ${N(b * b)}.`, `${V('h')} = ${R(N(b * b))} = <b>${N(b)}</b> feet.`] };
       }
       if (kind === 'hyp') return { prompt: `A right triangle has legs of length ${N(a)} and ${N(b)}. How long is the hypotenuse?${triFig(N(a), N(b), V('c'))}`, type: 'number', answer: c, params: { a, b, find: 'hyp' },
         hints: [`${sq(V('c'))} = ${sq(V('a'))} + ${sq(V('b'))} = ${sq(N(a))} + ${sq(N(b))}.`, `${N(a * a)} + ${N(b * b)} = ${N(c * c)}.`, `${V('c')} = ${R(N(c * c))} = <b>${N(c)}</b>.`] };
@@ -974,7 +983,9 @@
       const deg = rng.pick([30, 40, 45, 60, 72, 90, 120, 135, 150, 180, 210, 240, 270, 300]), r = rng.int(2, 15), area = rng.bool();
       const frac = M.simp(deg, 360), whole = area ? 3.14 * r * r : 2 * 3.14 * r;
       const ans = M.round(whole * deg / 360, 2);
-      return { prompt: `A circle has radius ${N(r)} cm. Find the ${area ? 'area of the sector' : 'length of the arc'} cut off by a central angle of ${N(deg)}°. Use 3.14 for π and round to the nearest hundredth.${sectorFig(deg, `${N(r)} cm`, area ? 'area' : 'arc', `${N(deg)}°`)}`, type: 'number', answer: ans, unit: area ? 'cm²' : 'cm', tolerance: 0.05, params: { deg, r, area },
+      const ask = rng.pick(area ? [`A circle has radius ${N(r)} cm. Find the area of the sector cut off by a central angle of ${N(deg)}°.`, `A round cake has radius ${N(r)} cm. A slice is cut with a central angle of ${N(deg)}°. What is the area of the top of the slice?`, `A paper fan opens into a sector of a circle with radius ${N(r)} cm and a central angle of ${N(deg)}°. What is the area of the fan?`]
+        : [`A circle has radius ${N(r)} cm. Find the length of the arc cut off by a central angle of ${N(deg)}°.`, `The minute hand of a wall clock is ${N(r)} cm long. How far does its tip travel as the hand turns through ${N(deg)}°?`, `A windshield wiper is ${N(r)} cm long and sweeps through ${N(deg)}°. How long is the arc its tip traces?`]);
+      return { prompt: `${ask} Use 3.14 for π and round to the nearest hundredth.${sectorFig(deg, `${N(r)} cm`, area ? 'area' : 'arc', `${N(deg)}°`)}`, type: 'number', answer: ans, unit: area ? 'cm²' : 'cm', tolerance: 0.05, params: { deg, r, area },
         hints: [`The angle is ${F(deg, 360, { raw: true })} = ${F(frac[0], frac[1])} of the full circle.`,
           area ? `The whole circle's area is π${sq(V('r'))} = 3.14 × ${sq(N(r))} = ${N(M.round(whole, 4))} cm².` : `The whole circumference is 2π${V('r')} = 2 × 3.14 × ${N(r)} = ${N(M.round(whole, 4))} cm.`,
           `${F(frac[0], frac[1])} × ${N(M.round(whole, 4))} ≈ <b>${N(ans)}</b> ${area ? 'cm²' : 'cm'}.`] };
@@ -1070,8 +1081,13 @@
       if (kind === 'indep') {
         const s1 = rng.pick([4, 5, 6, 8]), w1 = rng.int(1, s1 - 1), d = rng.pick([6, 10, 12]), w2 = rng.int(1, d - 1);
         const [n, dd] = M.simp(w1 * w2, s1 * d);
-        return { prompt: `A spinner has ${N(s1)} equal sections, ${N(w1)} of them red. ${name} spins it and also rolls a fair ${N(d)}-sided die numbered 1 to ${N(d)}. What is the probability that the spinner lands on red <i>and</i> the die shows a number less than or equal to ${N(w2)}? Give a fraction.`, type: 'number', answer: n / dd, answerText: M.fracText(n, dd), params: { kind, s1, w1, d, w2 },
-          hints: [`The spinner and the die do not affect each other, so the events are independent: multiply.`, `P(red) = ${F(w1, s1, { raw: true })} and P(at most ${N(w2)}) = ${F(w2, d, { raw: true })}.`, `${F(w1, s1, { raw: true })} × ${F(w2, d, { raw: true })} = ${F(w1 * w2, s1 * d, { raw: true })} = ${fracHint(n, dd)}.`] };
+        const [first, hit, verb] = rng.pick([[`A spinner has ${N(s1)} equal sections, ${N(w1)} of them red. ${name} spins it`, 'the spinner lands on red', 'spinner'],
+          [`A bag holds ${N(s1)} tiles, ${N(w1)} of them blue. ${name} draws one tile without looking`, 'the tile is blue', 'tile'],
+          [`At a game booth, ${N(s1)} cups hide prizes under ${N(w1)} of them. ${name} lifts one cup at random`, 'there is a prize under the cup', 'cup'],
+          [`A teacher has ${N(s1)} index cards, ${N(w1)} of them marked with a star, and ${name} picks one at random`, 'the card has a star', 'card']]);
+        const [second, show] = rng.pick([[`also rolls a fair ${N(d)}-sided die numbered 1 to ${N(d)}`, 'the die shows'], [`also draws a ticket from a jar of ${N(d)} tickets numbered 1 to ${N(d)}`, 'the ticket shows']]);
+        return { prompt: `${first}, and ${name} ${second}. What is the probability that ${hit} <i>and</i> ${show} a number less than or equal to ${N(w2)}? Give a fraction.`, type: 'number', answer: n / dd, answerText: M.fracText(n, dd), params: { kind, s1, w1, d, w2 },
+          hints: [`The ${verb} and the ${show.split(' ')[1]} do not affect each other, so the events are independent: multiply.`, `The chance that ${hit} is ${F(w1, s1, { raw: true })}, and the chance of a number at most ${N(w2)} is ${F(w2, d, { raw: true })}.`, `${F(w1, s1, { raw: true })} × ${F(w2, d, { raw: true })} = ${F(w1 * w2, s1 * d, { raw: true })} = ${fracHint(n, dd)}.`] };
       }
       const top = rng.pick([10, 12, 15, 20, 24, 30]);
       const tests = { even: ['even', x => x % 2 === 0], odd: ['odd', x => x % 2 === 1], m3: ['a multiple of 3', x => x % 3 === 0], m4: ['a multiple of 4', x => x % 4 === 0], m5: ['a multiple of 5', x => x % 5 === 0] };
@@ -1086,7 +1102,8 @@
       const hints = [`Count: ${tests[a][0]} → ${N(nA)} numbers; ${tests[b][0]} → ${N(nB)} numbers.`,
         nAB === 0 ? `No number is both, so the events are mutually exclusive: just add, ${N(nA)} + ${N(nB)} = ${N(tot)}.` : `${N(nAB)} number${nAB === 1 ? ' is' : 's are'} both (${nums.filter(x => tests[a][1](x) && tests[b][1](x)).join(', ')}) and would be counted twice, so subtract: ${N(nA)} + ${N(nB)} − ${N(nAB)} = ${N(tot)}.`,
         `P = ${F(tot, top, { raw: true })} = ${fracHint(n, dd)}.`];
-      return { prompt: `${name} picks a whole number from 1 to ${N(top)} at random. What is the probability that it is ${tests[a][0]} <i>or</i> ${tests[b][0]}? Give a fraction.`, type: 'number', answer: n / dd, answerText: M.fracText(n, dd), params: { kind, top, a, b, big1, small1 }, hints };
+      const who = rng.pick([`${name} picks a whole number from 1 to ${N(top)} at random.`, `Raffle tickets are numbered 1 to ${N(top)}, and ${name} draws one at random.`, `A gym has lockers numbered 1 to ${N(top)}, and ${name} is given one at random.`, `A computer chooses a whole number from 1 to ${N(top)} at random.`, `Runners in a race wear bibs numbered 1 to ${N(top)}, and ${name} picks a runner at random.`]);
+      return { prompt: `${who} What is the probability that the number is ${tests[a][0]} <i>or</i> ${tests[b][0]}? Give a fraction.`, type: 'number', answer: n / dd, answerText: M.fracText(n, dd), params: { kind, top, a, b, big1, small1 }, hints };
     },
     verify(q) {
       const P = q.params;
@@ -1111,7 +1128,13 @@
         [['Juniors', 'Seniors'], ['Has a pet', 'No pet']],
         [['Morning', 'Evening'], ['Ran', 'Walked']],
         [['Band', 'Choir'], ['Plays a sport', 'No sport']],
-        [['Bus', 'Car'], ['Late', 'On time']]]);
+        [['Bus', 'Car'], ['Late', 'On time']],
+        [['Ninth graders', 'Tenth graders'], ['Bikes to school', 'Does not bike']],
+        [['Weekday visitors', 'Weekend visitors'], ['Bought a snack', 'No snack']],
+        [['Day shift', 'Night shift'], ['Takes the train', 'Drives']],
+        [['Robotics club', 'Art club'], ['Speaks two languages', 'Speaks one']],
+        [['Library members', 'Not members'], ['Reads weekly', 'Reads rarely']],
+        [['Food bank volunteers', 'Park volunteers'], ['Signed up online', 'Signed up in person']]]);
       const t = [[rng.int(4, 30), rng.int(4, 30)], [rng.int(4, 30), rng.int(4, 30)]];
       const r0 = t[0][0] + t[0][1], c0 = t[0][0] + t[1][0], tot = r0 + t[1][0] + t[1][1];
       const table = M.table(['', cols[0], cols[1], 'Total'], [[rows[0], t[0][0], t[0][1], r0], [rows[1], t[1][0], t[1][1], t[1][0] + t[1][1]], ['Total', c0, t[0][1] + t[1][1], tot]]);
@@ -1145,7 +1168,8 @@
       if (kind === 'ticket') {
         const nT = rng.pick([50, 100, 200, 250, 500]), prize = rng.pick([20, 25, 40, 50, 100, 200]), cost = rng.pick([1, 2, 5]);
         const ans = M.round(prize / nT - cost, 2);
-        return { prompt: `A raffle sells ${N(nT)} tickets for ${M.money(cost)} each, and one ticket wins ${M.money(prize)}. ${name} buys one ticket. What is ${name}'s expected net gain, in dollars? (It may be negative.)`, type: 'number', answer: ans, unit: '$', tolerance: 0.005, params: { kind, nT, prize, cost },
+        const host = rng.pick(['A raffle', 'A school fundraiser raffle', 'A community garden raffle', 'A library book-sale raffle', 'A youth orchestra raffle', 'A neighborhood food drive raffle']);
+        return { prompt: `${host} sells ${N(nT)} tickets for ${M.money(cost)} each, and one ticket wins ${M.money(prize)}. ${name} buys one ticket. What is ${name}'s expected net gain, in dollars? (It may be negative.)`, type: 'number', answer: ans, unit: '$', tolerance: 0.005, params: { kind, nT, prize, cost },
           hints: [`The chance of winning is ${F(1, nT)}, so the expected prize is ${F(1, nT)} × ${M.money(prize)} = ${M.money(M.round(prize / nT, 2))}.`, `Subtract the cost of the ticket: ${M.money(M.round(prize / nT, 2))} − ${M.money(cost)}.`, `The expected net gain is <b>${M.money(ans)}</b> per ticket.`] };
       }
       const n = rng.pick([4, 5, 10]), cost = rng.chance(0.5) ? rng.int(1, 5) : 0;
@@ -1153,7 +1177,8 @@
       const sum = vals.reduce((a, b) => a + b, 0), ans = M.round(sum / n - cost, 2);
       const counts = {}; vals.forEach(v => { counts[v] = (counts[v] || 0) + 1; });
       const terms = Object.keys(counts).map(Number).sort((a, b) => a - b).map(v => `${N(v)} × ${F(counts[v], n, { raw: true })}`);
-      return { prompt: `A spinner has ${N(n)} equal sections. Landing on a section wins that many dollars: ${vals.map(v => M.money(v)).join(', ')}.${cost ? ` Each spin costs ${M.money(cost)}.` : ''} What is the expected ${cost ? 'net gain' : 'amount won'} per spin, in dollars?${cost ? ' (It may be negative.)' : ''}`, type: 'number', answer: ans, unit: '$', tolerance: 0.005, params: { kind, vals, cost },
+      const where = rng.pick(['A spinner', 'A prize wheel at a school fair', 'A spinner game at a community festival', 'A prize wheel at a charity fun run', 'A spinner at a carnival booth']);
+      return { prompt: `${where} has ${N(n)} equal sections. Landing on a section wins that many dollars: ${vals.map(v => M.money(v)).join(', ')}.${cost ? ` Each spin costs ${M.money(cost)}.` : ''} What is the expected ${cost ? 'net gain' : 'amount won'} per spin, in dollars?${cost ? ' (It may be negative.)' : ''}`, type: 'number', answer: ans, unit: '$', tolerance: 0.005, params: { kind, vals, cost },
         hints: [`Each section has probability ${F(1, n)}. Group equal prizes: E = ${terms.join(' + ')}.`, `That is the total of the sections divided by ${N(n)}: ${N(sum)} ÷ ${N(n)} = ${N(M.round(sum / n, 2))}.`].concat(cost ? [`Subtract the ${M.money(cost)} cost: ${N(M.round(sum / n, 2))} − ${N(cost)}.`] : []).concat(`The expected ${cost ? 'net gain' : 'amount won'} is <b>${M.money(ans)}</b> per spin.`) };
     },
     verify(q) {
@@ -1606,7 +1631,7 @@
       }
       const t1 = rng.pick([0.5, 1, 1.5, 2]), t2 = t1 + rng.pick([1, 1.5, 2, 2.5, 3]), c = rng.pick([0, 4, 5, 6, 8, 10]);
       const H = c + 16 * t1 * t2, b = 16 * (t1 + t2), T = V('t'), name = rng.pick(NAMES), strictQ = rng.chance(0.7);
-      const scene = rng.pick([`${name} kicks a ball into the air`, `A model rocket is launched`, `${name} throws a ball upward`, `A pumpkin is launched from a catapult`]);
+      const scene = rng.pick([`${name} kicks a ball into the air`, `A model rocket is launched`, `${name} throws a ball upward`, `A pumpkin is launched from a catapult`, `A goalie punts a soccer ball`, `A fountain shoots a jet of water straight up`, `${name} pops a baseball straight up`, `A volleyball is set high above the net`, `A stunt kite is flung upward at a festival`]);
       const intro = `${scene}. Its height in feet after ${T} seconds is ${V('h')}(${T}) = ${M.poly([-16, b, c], 't')}.`;
       const hints = [`Set the height equal to ${N(H)}: ${M.poly([-16, b, c], 't')} = ${N(H)}, so ${M.poly([-16, b, c - H], 't')} = 0.`,
         `Divide by −16: ${M.poly([1, -(t1 + t2), t1 * t2], 't')} = 0, which factors as (${T} − ${N(t1)})(${T} − ${N(t2)}) = 0. The height is exactly ${N(H)} feet at ${T} = ${N(t1)} and ${T} = ${N(t2)}.`];
@@ -1836,7 +1861,10 @@
     ['the meeting point of the three altitudes', 3]];
   const CENTER_STORY = [
     ['Three villages form a triangle. A cell tower must be the same distance from all three villages.', 1], ['A triangular park is bounded by three straight roads. A fountain must be the same distance from all three roads.', 2],
-    ['A triangular sign should balance on a single post placed underneath it.', 0], ['The largest possible round table top is to be cut from a triangular board.', 2], ['A circular path must pass through three trees that form a triangle.', 1]];
+    ['A triangular sign should balance on a single post placed underneath it.', 0], ['The largest possible round table top is to be cut from a triangular board.', 2], ['A circular path must pass through three trees that form a triangle.', 1],
+    ['Three houses stand at the corners of a triangle. A shared mailbox must be the same distance from all three houses.', 1], ['A triangular garden is edged by three straight fences. A sprinkler must be the same distance from all three fences.', 2],
+    ['A triangular metal plate for an art piece should balance on the tip of one rod.', 0], ['Three friends live at the corners of a triangle and want a meeting spot the same distance from each home.', 1],
+    ['A triangular courtyard has three straight walls. A lamp post must be the same distance from all three walls.', 2]];
   const CENTER_WHY = ['The centroid is where the medians meet; it is the balance point and splits each median 2 : 1.', 'The circumcenter is where the perpendicular bisectors meet; every point on a perpendicular bisector is the same distance from two vertices, so it is the same distance from all three.',
     'The incenter is where the angle bisectors meet; every point on an angle bisector is the same distance from two sides, so it is the same distance from all three.', 'The orthocenter is where the altitudes meet.'];
 
@@ -1888,7 +1916,7 @@
       const P = q.params;
       if (P.kind === 'which' || P.kind === 'story') {
         const d = P.desc;                                               // read the key words instead of the table
-        const want = /median|balance/.test(d) ? 0 : /perpendicular bisector|vertices|villages|trees/.test(d) ? 1 : /angle bisector|sides|roads|inside|table top/.test(d) ? 2 : /altitude/.test(d) ? 3 : -1;
+        const want = /median|balance/.test(d) ? 0 : /perpendicular bisector|vertices|villages|trees|houses|home/.test(d) ? 1 : /angle bisector|sides|roads|fences|walls|inside|table top/.test(d) ? 2 : /altitude/.test(d) ? 3 : -1;
         return q.answer === CENTERS[want];
       }
       if (P.kind === 'ratio') {                                         // a triangle with its median along the x-axis: A(0, 0), M(len, 0)
@@ -2049,7 +2077,7 @@
       }
       if (kind === 'wait') {
         const T = rng.pick([10, 12, 15, 20, 30]), w = rng.int(1, T - 1), less = rng.bool();
-        return frac(less ? w : T - w, T, { kind, T, w, less }, `A train leaves every ${N(T)} minutes, and ${name} reaches the platform at a random time. What is the probability that ${name} waits ${less ? 'less' : 'more'} than ${N(w)} minutes?`,
+        return frac(less ? w : T - w, T, { kind, T, w, less }, `${rng.pick([`A train leaves every ${N(T)} minutes, and ${name} reaches the platform`, `A city bus stops every ${N(T)} minutes, and ${name} gets to the stop`, `A ferry departs every ${N(T)} minutes, and ${name} arrives at the dock`, `An airport shuttle comes every ${N(T)} minutes, and ${name} reaches the curb`, `A cable car leaves every ${N(T)} minutes, and ${name} gets to the station`])} at a random time. What is the probability that ${name} waits ${less ? 'less' : 'more'} than ${N(w)} minutes?`,
           [`Every moment of the ${N(T)}-minute gap is equally likely, so compare lengths of time.`, `${name} waits ${less ? 'less' : 'more'} than ${N(w)} minutes when arriving ${less ? `in the last ${N(w)} minutes` : `in the first ${N(T - w)} minutes`} of the gap: ${N(less ? w : T - w)} minutes out of ${N(T)}.`]);
       }
       if (kind === 'target') {
@@ -2069,8 +2097,9 @@
           hints: [`Circle: π · ${sq(N(r))} ≈ ${N(M.round(Math.PI * r * r, 3))} in². Board: ${sq(N(s))} = ${N(s * s)} in².`, `P ≈ ${N(M.round(Math.PI * r * r, 3))} ÷ ${N(s * s)}.`, `P ≈ <b>${N(ans)}</b>.`] };
       }
       const Wd = rng.int(8, 14), Hd = rng.int(5, 9), w = rng.int(2, Math.floor(Wd * 0.6)), h = rng.int(2, Math.floor(Hd * 0.6));
-      return frac(w * h, Wd * Hd, { kind, Wd, Hd, w, h }, `${[8, 11].includes(Wd) ? 'An' : 'A'} ${N(Wd)} m by ${N(Hd)} m field has a ${N(w)} m by ${N(h)} m sandpit in it. A ball dropped from a drone lands at a random point in the field. What is the probability that it lands in the sandpit?`,
-        [`Sandpit: ${N(w)} × ${N(h)} = ${N(w * h)} m². Field: ${N(Wd)} × ${N(Hd)} = ${N(Wd * Hd)} m².`], probFig('rect', { W: Wd, H: Hd, w, h }));
+      const [big0, small0, falls, prep] = rng.pick([['field', 'sandpit', 'A ball dropped from a drone lands', 'in'], ['yard', 'flower bed', 'A leaf blows in and lands', 'in'], ['parking lot', 'puddle', 'A raindrop lands', 'in'], ['schoolyard', 'painted game court', 'A frisbee lands', 'on'], ['park lawn', 'picnic blanket', 'A seed from a tree lands', 'on'], ['rooftop', 'solar panel', 'A hailstone lands', 'on']]);
+      return frac(w * h, Wd * Hd, { kind, Wd, Hd, w, h }, `${[8, 11].includes(Wd) ? 'An' : 'A'} ${N(Wd)} m by ${N(Hd)} m ${big0} has a ${N(w)} m by ${N(h)} m ${small0} in it. ${falls} at a random point in the ${big0}. What is the probability that it lands ${prep} the ${small0}?`,
+        [`${cap(small0)}: ${N(w)} × ${N(h)} = ${N(w * h)} m². ${cap(big0)}: ${N(Wd)} × ${N(Hd)} = ${N(Wd * Hd)} m².`], probFig('rect', { W: Wd, H: Hd, w, h }));
     },
     verify(q) {
       const P = q.params, N0 = 250;
@@ -2390,13 +2419,15 @@
       const tolOf = v => Math.max(0.05, M.round(v * 0.002, 2));
       if (kind === 'angle') {
         const h = rng.int(5, 60), d = rng.int(5, 80), ans = Math.round(Math.atan2(h, d) * 180 / Math.PI);
-        return { prompt: `${name} stands ${N(d)} m from the base of a ${N(h)} m tower on flat ground. What is the angle of elevation from the ground where ${name} stands to the top of the tower, to the nearest degree?${sceneFig({ kind: 'up', deg: Math.atan2(h, d) * 180 / Math.PI, ang: '?', base: `${N(d)} m`, height: `${N(h)} m`, what: 'tower' })}`, type: 'number', answer: ans, unit: '°', params: { kind, h, d },
+        const tall = rng.pick(['tower', 'lighthouse', 'wind turbine', 'radio mast', 'grain silo']);
+        return { prompt: `${name} stands ${N(d)} m from the base of a ${N(h)} m ${tall} on flat ground. What is the angle of elevation from the ground where ${name} stands to the top of the ${tall}, to the nearest degree?${sceneFig({ kind: 'up', deg: Math.atan2(h, d) * 180 / Math.PI, ang: '?', base: `${N(d)} m`, height: `${N(h)} m`, what: tall })}`, type: 'number', answer: ans, unit: '°', params: { kind, h, d },
           hints: ['The height is opposite the angle and the ground distance is adjacent, so use the tangent.', `tan θ = ${F(N(h), N(d))} ≈ ${N(M.round(h / d, 4))}.`, `θ = tan<sup>−1</sup>(${N(M.round(h / d, 4))}) ≈ ${N(M.round(Math.atan2(h, d) * 180 / Math.PI, 2))}°, so about <b>${N(ans)}°</b>.`] };
       }
       if (kind === 'depression') {
         const h = rng.int(20, 120), ans = M.round(h / Math.tan(toRad(deg)), 1);
-        return { prompt: `From the top of a ${N(h)} m cliff, ${name} sees a boat at an angle of depression of ${N(deg)}°. How far is the boat from the foot of the cliff, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})${sceneFig({ kind: 'down', deg, ang: `${N(deg)}°`, base: '?', height: `${N(h)} m`, what: 'cliff' })}`, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, h, deg },
-          hints: [`The angle of depression from the cliff top equals the angle of elevation from the boat up to the cliff top: ${N(deg)}°.`, `From the boat, the cliff (${N(h)} m) is opposite and the distance ${V('d')} is adjacent: tan ${N(deg)}° = ${F(N(h), V('d'))}.`, `${V('d')} = ${N(h)} ÷ ${N(t)} ≈ <b>${N(ans)}</b> m.`] };
+        const [place, spot] = rng.pick([['cliff', 'boat'], ['lighthouse', 'sailboat'], ['fire lookout tower', 'campsite'], ['apartment building', 'bike rack'], ['water tower', 'picnic table'], ['hotel rooftop', 'fountain']]);
+        return { prompt: `From the top of a ${N(h)} m ${place}, ${name} sees a ${spot} at an angle of depression of ${N(deg)}°. How far is the ${spot} from the base of the ${place}, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})${sceneFig({ kind: 'down', deg, ang: `${N(deg)}°`, base: '?', height: `${N(h)} m`, what: place, spot })}`, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, h, deg },
+          hints: [`The angle of depression from the top equals the angle of elevation from the ${spot} up to the top: ${N(deg)}°.`, `From the ${spot}, the ${place} (${N(h)} m) is opposite and the distance ${V('d')} is adjacent: tan ${N(deg)}° = ${F(N(h), V('d'))}.`, `${V('d')} = ${N(h)} ÷ ${N(t)} ≈ <b>${N(ans)}</b> m.`] };
       }
       if (kind === 'ramp') {
         const small = rng.int(3, 12), run = rng.int(2, 15), ans = M.round(run * Math.tan(toRad(small)), 2);
@@ -2404,11 +2435,12 @@
           hints: ['The rise is opposite the angle and the horizontal distance is adjacent, so use the tangent.', `rise = ${N(run)} × tan ${N(small)}°.`, `rise ≈ ${N(run)} × ${N(tan4(small))} ≈ <b>${N(ans)}</b> m.`] };
       }
       const d = rng.int(5, 60), eye = kind === 'eye' ? rng.pick([1.4, 1.5, 1.6, 1.7]) : 0, ans = M.round(d * Math.tan(toRad(deg)) + eye, 1);
-      const prompt = kind === 'shadow' ? `A flagpole casts a shadow ${N(d)} m long when the sun is ${N(deg)}° above the horizon. How tall is the flagpole, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`
-        : kind === 'eye' ? `${name} stands ${N(d)} m from a building and looks up at its top at an angle of elevation of ${N(deg)}°. ${name}'s eyes are ${N(eye)} m above the ground. How tall is the building, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`
-          : `From a point ${N(d)} m from the foot of a tree, the angle of elevation to the top of the tree is ${N(deg)}°. How tall is the tree, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`;
-      const legs = kind === 'shadow' ? 'the shadow is the adjacent leg and the pole is the opposite leg' : `the ground distance is the adjacent leg and the height${kind === 'eye' ? ' above eye level' : ''} is the opposite leg`;
-      const pic = sceneFig({ kind: kind === 'eye' ? 'eye' : 'up', deg, ang: `${N(deg)}°`, base: `${N(d)} m`, height: '?', eye: eye ? `${N(eye)} m` : '', what: kind === 'shadow' ? 'flagpole' : kind === 'eye' ? 'building' : 'tree' });
+      const thing = kind === 'shadow' ? rng.pick(['flagpole', 'lamp post', 'statue', 'bell tower', 'telephone pole']) : kind === 'eye' ? rng.pick(['building', 'clock tower', 'climbing wall', 'museum']) : rng.pick(['tree', 'lighthouse', 'water tower', 'wind turbine', 'radio mast']);
+      const prompt = kind === 'shadow' ? `A ${thing} casts a shadow ${N(d)} m long when the sun is ${N(deg)}° above the horizon. How tall is the ${thing}, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`
+        : kind === 'eye' ? `${name} stands ${N(d)} m from a ${thing} and looks up at its top at an angle of elevation of ${N(deg)}°. ${name}'s eyes are ${N(eye)} m above the ground. How tall is the ${thing}, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`
+          : `From a point ${N(d)} m from the base of a ${thing}, the angle of elevation to the top of the ${thing} is ${N(deg)}°. How tall is the ${thing}, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`;
+      const legs = kind === 'shadow' ? `the shadow is the adjacent leg and the ${thing} is the opposite leg` : `the ground distance is the adjacent leg and the height${kind === 'eye' ? ' above eye level' : ''} is the opposite leg`;
+      const pic = sceneFig({ kind: kind === 'eye' ? 'eye' : 'up', deg, ang: `${N(deg)}°`, base: `${N(d)} m`, height: '?', eye: eye ? `${N(eye)} m` : '', what: thing });
       return { prompt: prompt + pic, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, deg, d, eye },
         hints: [`Draw the right triangle: ${legs}. Use tan = ${F('opposite', 'adjacent')}.`, `opposite = ${N(d)} × tan ${N(deg)}° ≈ ${N(d)} × ${N(t)} ≈ ${N(M.round(d * Math.tan(toRad(deg)), 2))} m.`,
           kind === 'eye' ? `Add the eye height: ${N(M.round(d * Math.tan(toRad(deg)), 2))} + ${N(eye)} ≈ <b>${N(ans)}</b> m.` : `The height is about <b>${N(ans)}</b> m.`] };
