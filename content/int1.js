@@ -38,6 +38,89 @@
     return out;
   }
 
+  /* ---------- drawings: every figure has role="img", a specific aria-label and the same words in a <desc> ---------- */
+  const rd = v => Math.round(v * 10) / 10;
+  const attr = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const fig = (w, h, body, label) => `<svg class="figure" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${attr(label)}"><desc>${attr(label)}</desc>${body}</svg>`;
+  const txt = (x, y, s, o) => `<text x="${rd(x)}" y="${rd(y)}" font-size="${(o && o.size) || 13}"${o && o.bold ? ' font-weight="700"' : ''}${o && o.italic ? ' font-style="italic"' : ''} text-anchor="${(o && o.anchor) || 'middle'}">${s}</text>`;
+  const seg = (P, Q, cls, extra) => `<line class="${cls || 'stroke'}" x1="${rd(P[0])}" y1="${rd(P[1])}" x2="${rd(Q[0])}" y2="${rd(Q[1])}"${extra || ''}/>`;
+  const dotAt = P => `<circle cx="${rd(P[0])}" cy="${rd(P[1])}" r="3.2" fill="currentColor"/>`;
+  const ptTxt = (x, y) => `(${String(x).replace('-', '−')}, ${String(y).replace('-', '−')})`;
+  /** an arc of the circle with center C and radius r, from angle a1 to a2 (degrees, measured clockwise on screen) */
+  const arc = (C, r, a1, a2, cls) => {
+    const p = a => [C[0] + r * Math.cos(a * Math.PI / 180), C[1] + r * Math.sin(a * Math.PI / 180)], [x1, y1] = p(a1), [x2, y2] = p(a2);
+    return `<path class="${cls || 'stroke light'}" d="M${rd(x1)},${rd(y1)} A${rd(r)},${rd(r)} 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${rd(x2)},${rd(y2)}"/>`;
+  };
+  const angOf = (C, P) => Math.atan2(P[1] - C[1], P[0] - C[0]) * 180 / Math.PI;
+  const distOf = (P, Q) => Math.hypot(P[0] - Q[0], P[1] - Q[1]);
+  /** a short compass arc through P, centered at C */
+  const arcThrough = (C, P, d) => { const a = angOf(C, P); return arc(C, distOf(C, P), a - (d || 14), a + (d || 14)); };
+  const along = (P, deg, len) => [P[0] + len * Math.cos(deg * Math.PI / 180), P[1] + len * Math.sin(deg * Math.PI / 180)];
+
+  /** a coordinate grid: o.box = [xlo, xhi, ylo, yhi] (whole numbers, same span), o.points [[x, y, label]], o.poly (vertices),
+      o.mirror ('yx' or 'ynx'), o.extra(at, S) for more drawing in grid units, o.label (the text alternative) */
+  function gridFig(o) {
+    const [xlo, xhi, ylo, yhi] = o.box, W = o.size || 220, pad = 10, S = (W - 2 * pad) / Math.max(xhi - xlo, yhi - ylo);
+    const sx = x => rd(pad + (x - xlo) * S), sy = y => rd(W - pad - (y - ylo) * S), at = (x, y) => [sx(x), sy(y)];
+    let g = '';
+    for (let i = xlo; i <= xhi; i++) g += `<line x1="${sx(i)}" y1="${sy(ylo)}" x2="${sx(i)}" y2="${sy(yhi)}" stroke="var(--line)" stroke-width="0.6"/>`;
+    for (let j = ylo; j <= yhi; j++) g += `<line x1="${sx(xlo)}" y1="${sy(j)}" x2="${sx(xhi)}" y2="${sy(j)}" stroke="var(--line)" stroke-width="0.6"/>`;
+    if (ylo <= 0 && yhi >= 0) g += `<line x1="${sx(xlo)}" y1="${sy(0)}" x2="${sx(xhi)}" y2="${sy(0)}" stroke="var(--muted)" stroke-width="1.4"/>` + txt(sx(xhi) - 6, sy(0) - 5, 'x', { size: 12, italic: true });
+    if (xlo <= 0 && xhi >= 0) g += `<line x1="${sx(0)}" y1="${sy(ylo)}" x2="${sx(0)}" y2="${sy(yhi)}" stroke="var(--muted)" stroke-width="1.4"/>` + txt(sx(0) + 8, sy(yhi) + 13, 'y', { size: 12, italic: true });
+    if (o.mirror) { const k = o.mirror === 'yx' ? 1 : -1, lo = Math.max(xlo, k > 0 ? ylo : -yhi), hi = Math.min(xhi, k > 0 ? yhi : -ylo); g += seg(at(lo, k * lo), at(hi, k * hi), 'line', ' stroke-dasharray="6 4"'); }
+    if (o.poly) g += `<polygon class="fill" points="${o.poly.map(([x, y]) => `${sx(x)},${sy(y)}`).join(' ')}"/>`;
+    if (o.extra) g += o.extra(at, S);
+    const cx = o.poly ? o.poly.reduce((s, q) => s + q[0], 0) / o.poly.length : null, cy = o.poly ? o.poly.reduce((s, q) => s + q[1], 0) / o.poly.length : null;
+    (o.points || []).forEach(([x, y, lab]) => {
+      let dx = 7, dy = -7, anchor = 'start';
+      if (cx != null) { const ux = x - cx, uy = y - cy, l = Math.hypot(ux, uy) || 1; dx = 12 * ux / l; dy = -12 * uy / l + 4; anchor = 'middle'; }
+      g += `<circle class="dot" cx="${sx(x)}" cy="${sy(y)}" r="4"/>` + txt(sx(x) + dx, sy(y) + dy, lab, { size: 13, bold: true, anchor });
+    });
+    return fig(W, W, g, o.label);
+  }
+  /** a square box [xlo, xhi, ylo, yhi] that holds every point with a margin */
+  function fitBox(pts, margin) {
+    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), m = margin == null ? 1 : margin;
+    const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 2 * m;
+    const xlo = Math.floor((Math.max(...xs) + Math.min(...xs)) / 2 - span / 2), ylo = Math.floor((Math.max(...ys) + Math.min(...ys)) / 2 - span / 2);
+    return [xlo, xlo + span, ylo, ylo + span];
+  }
+
+  /** two triangles, the second a mirror image of the first, with equal sides marked by ticks and equal angles by arcs.
+      names: [[P, Q, R], [S, T, U]] (matching vertices in order); marks: [{ side: [i, j], n } or { ang: i, n }] */
+  function congFig(names, marks) {
+    const T1 = [[26, 134], [134, 134], [100, 40]], T2 = T1.map(([x, y]) => [306 - x, y]);
+    const ticks = (T, i, j, n) => {
+      const P = T[i], Q = T[j], m = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2], l = distOf(P, Q), u = [(Q[0] - P[0]) / l, (Q[1] - P[1]) / l], v = [-u[1], u[0]];
+      let s = '';
+      for (let k = 0; k < n; k++) { const off = (k - (n - 1) / 2) * 5, c = [m[0] + u[0] * off, m[1] + u[1] * off]; s += seg([c[0] - v[0] * 6, c[1] - v[1] * 6], [c[0] + v[0] * 6, c[1] + v[1] * 6]); }
+      return s;
+    };
+    const arcs = (T, i, n) => {
+      let a1 = angOf(T[i], T[(i + 1) % 3]), a2 = angOf(T[i], T[(i + 2) % 3]);
+      if (((a2 - a1) % 360 + 360) % 360 > 180) [a1, a2] = [a2, a1];
+      if (a2 < a1) a2 += 360;
+      let s = '';
+      for (let k = 0; k < n; k++) s += arc(T[i], 16 + 5 * k, a1, a2, 'stroke');
+      return s;
+    };
+    let g = '';
+    [T1, T2].forEach((T, t) => {
+      g += `<polygon class="fill" points="${T.map(q => q.join(',')).join(' ')}"/>`;
+      marks.forEach(mk => { g += mk.side ? ticks(T, mk.side[0], mk.side[1], mk.n) : arcs(T, mk.ang, mk.n); });
+      const c = [(T[0][0] + T[1][0] + T[2][0]) / 3, (T[0][1] + T[1][1] + T[2][1]) / 3];
+      T.forEach((q, i) => { const l = distOf(q, c); g += txt(q[0] + 15 * (q[0] - c[0]) / l, q[1] + 15 * (q[1] - c[1]) / l + 5, names[t][i], { bold: true }); });
+    });
+    return fig(306, 160, g, congWords(names, marks));
+  }
+  /** the marks of congFig in words, for its text alternative */
+  function congWords(names, marks) {
+    const [a, b] = names, sides = marks.filter(m => m.side), angs = marks.filter(m => m.ang != null), parts = [];
+    if (sides.length) parts.push('equal sides marked ' + sides.map(m => `${a[m.side[0]]}${a[m.side[1]]} and ${b[m.side[0]]}${b[m.side[1]]}`).join(', '));
+    if (angs.length) parts.push('equal angles marked ' + angs.map(m => `angle ${a[m.ang]} and angle ${b[m.ang]}`).join(', '));
+    return `Triangles ${a.join('')} and ${b.join('')}, ${parts.join('; ')}`;
+  }
+
   A.course({
     id: 'int-1', title: 'Integrated Math 1', subject: 'High school', grade: 9, icon: 'IM1', hue: 190,
     blurb: 'Functions, linear and exponential models, equations, inequalities and systems, one-variable statistics, and transformations and congruence.',
@@ -695,11 +778,20 @@
     'refyx': { name: `a reflection across the line ${Y} = ${X}`, rule: `(${X}, ${Y}) → (${Y}, ${X})`, f: (x, y) => [y, x] },
   };
 
+  /** the lesson's picture: P(4, −1) turned 90° counterclockwise about the origin to P′(1, 4) */
+  const rotLessonFig = () => gridFig({ box: [-5, 5, -5, 5], size: 200, points: [[4, -1, 'P'], [1, 4, 'P′']],
+    extra: at => { const O = at(0, 0), P = at(4, -1), Q = at(1, 4); let a1 = angOf(O, Q), a2 = angOf(O, P); if (a2 < a1) a2 += 360; return seg(O, P, 'stroke light', ' stroke-dasharray="4 3"') + seg(O, Q, 'stroke light', ' stroke-dasharray="4 3"') + arc(O, distOf(O, P), a1, a2, 'line'); },
+    label: 'Point P at (4, −1) and its image P′ at (1, 4), a quarter turn counterclockwise about the origin' });
+  /** a question's picture: point P on a grid, with the mirror line or the center of the turn */
+  const moveFig = (x, y, key) => gridFig({ box: [-10, 10, -10, 10], points: [[x, y, 'P']], mirror: { refyx: 'yx' }[key],
+    extra: at => key === 'refx' ? seg(at(-10, 0), at(10, 0), 'line', ' stroke-dasharray="6 4"') : key === 'refy' ? seg(at(0, -10), at(0, 10), 'line', ' stroke-dasharray="6 4"') : /^rot/.test(key || '') ? `<circle class="stroke" cx="${at(0, 0)[0]}" cy="${at(0, 0)[1]}" r="4"/>` : '',
+    label: `Coordinate grid with point P at ${ptTxt(x, y)}${key === 'refx' ? ', and the x-axis, the mirror line, drawn dashed' : key === 'refy' ? ', and the y-axis, the mirror line, drawn dashed' : key === 'refyx' ? ', and the mirror line y = x drawn dashed' : /^rot/.test(key || '') ? ', and the origin, the center of the turn, circled' : ''}` });
+
   A.skill({
     id: 'int1.transformations', title: 'Translations, reflections, and rotations',
     learn: p(`A <b>transformation</b> moves a figure. The moved figure is the <b>image</b>, and an image point is named with a prime mark: P moves to P′ (“P prime”). A <b>rigid transformation</b> moves a figure without changing its size or shape. A <b>translation</b> slides every point the same distance in the same direction: “3 right and 2 down” is (${X}, ${Y}) → (${X} + 3, ${Y} − 2).`) +
       p(`A <b>reflection</b> flips a figure across a line. Across the ${X}-axis, (${X}, ${Y}) → (${X}, −${Y}); across the ${Y}-axis, (${X}, ${Y}) → (−${X}, ${Y}); across ${Y} = ${X}, swap the coordinates. A <b>rotation</b> turns a figure about a point, here the origin: 90° counterclockwise, (${X}, ${Y}) → (−${Y}, ${X}); 180°, (${X}, ${Y}) → (−${X}, −${Y}); 90° clockwise, (${X}, ${Y}) → (${Y}, −${X}).`) +
-      example('Example 1: a rotation', `${big('Rotate (4, −1) by 90° counterclockwise about the origin.')}Use (${X}, ${Y}) → (−${Y}, ${X}): (−(−1), 4) = <b>(1, 4)</b>.`) +
+      example('Example 1: a rotation', `${big('Rotate (4, −1) by 90° counterclockwise about the origin.')}${rotLessonFig()}Use (${X}, ${Y}) → (−${Y}, ${X}): (−(−1), 4) = <b>(1, 4)</b>.`) +
       example('Example 2: a reflection', `${big(`Reflect (−3, 5) across the ${X}-axis.`)}Keep ${X} and change the sign of ${Y}: <b>(−3, −5)</b>.`) +
       example('Example 3: a translation', `${big('Translate (2, −6) 5 units left and 4 units up.')}(2 − 5, −6 + 4) = <b>(−3, −2)</b>.`),
     make(rng) {
@@ -708,13 +800,13 @@
         const dx = rng.nz(-6, 6), dy = rng.nz(-6, 6), ans = [x + dx, y + dy];
         const desc = `${Math.abs(dx)} unit${Math.abs(dx) === 1 ? '' : 's'} ${dx > 0 ? 'right' : 'left'} and ${Math.abs(dy)} unit${Math.abs(dy) === 1 ? '' : 's'} ${dy > 0 ? 'up' : 'down'}`;
         const answer = M.pt(...ans), choices = [answer].concat(distinct(answer, [M.pt(x - dx, y - dy), M.pt(x + dy, y + dx), M.pt(x + dx, y - dy), M.pt(x - dx, y + dy)], 3));
-        return { prompt: `Point ${V('P')}${M.pt(x, y)} is translated ${desc}. What are the coordinates of its image ${V('P')}′?`, type: 'choice', choices, answer, params: { kind: 'trans', x, y, dx, dy },
+        return { prompt: `Point ${V('P')}${M.pt(x, y)} is translated ${desc}. What are the coordinates of its image ${V('P')}′?${moveFig(x, y, 'trans')}`, type: 'choice', choices, answer, params: { kind: 'trans', x, y, dx, dy },
           hints: [`A translation adds to each coordinate: right/left changes ${X}, up/down changes ${Y}. The rule is (${X}, ${Y}) → (${X} ${M.signed(dx)}, ${Y} ${M.signed(dy)}).`, `${N(x)} ${M.signed(dx)} = ${N(ans[0])} and ${N(y)} ${M.signed(dy)} = ${N(ans[1])}.`, `${V('P')}′ = <b>${answer}</b>.`] };
       }
       const key = rng.pick(Object.keys(MOVES)), mv = MOVES[key], ans = mv.f(x, y), answer = M.pt(...ans);
       const cands = Object.keys(MOVES).filter(k => k !== key).map(k => M.pt(...MOVES[k].f(x, y)));
       const choices = [answer].concat(distinct(answer, rng.shuffle(cands).concat([M.pt(x, y)]), 3));
-      return { prompt: `Point ${V('P')}${M.pt(x, y)} is transformed by ${mv.name}. What are the coordinates of its image ${V('P')}′?`, type: 'choice', choices, answer, params: { kind: key, x, y },
+      return { prompt: `Point ${V('P')}${M.pt(x, y)} is transformed by ${mv.name}. What are the coordinates of its image ${V('P')}′?${moveFig(x, y, key)}`, type: 'choice', choices, answer, params: { kind: key, x, y },
         hints: [`The rule for ${mv.name} is ${mv.rule}.`, `Apply it to ${M.pt(x, y)}: ${X} = ${N(x)}, ${Y} = ${N(y)}.`, `${V('P')}′ = <b>${answer}</b>.`] };
     },
     verify(q) {
@@ -733,7 +825,7 @@
     id: 'int1.congruence-criteria', title: 'Triangle congruence criteria',
     learn: p(`Two triangles are <b>congruent</b> when one can be moved exactly onto the other by rigid transformations, so all matching sides and angles are equal. You don't need all six facts; any one of these patterns is enough. <b>SSS</b>: three pairs of equal sides. <b>SAS</b>: two sides and the angle <i>between</i> them, the <b>included angle</b>. <b>ASA</b>: two angles and the side <i>between</i> them, the <b>included side</b>. <b>AAS</b>: two angles and a side that is <i>not</i> between them.`) +
       p(`Check where the facts sit. In SAS the angle must be formed by the two given sides; in ASA the side must join the two given angles. Two patterns do <b>not</b> prove congruence: SSA, where the angle isn't between the sides, and AAA, where the triangles have the same shape but can be different sizes.`) +
-      example('Example 1: ASA', `In △ABC and △DEF, AB = DE, ∠A = ∠D and ∠B = ∠E. Side AB joins angles A and B, so this is <b>ASA</b>.`) +
+      example('Example 1: ASA', `${congFig([['A', 'B', 'C'], ['D', 'E', 'F']], [{ ang: 0, n: 1 }, { side: [0, 1], n: 1 }, { ang: 1, n: 2 }])}In △ABC and △DEF, AB = DE, ∠A = ∠D and ∠B = ∠E. Side AB joins angles A and B, so this is <b>ASA</b>.`) +
       example('Example 2: SAS or AAS?', `In △PQR and △XYZ, PQ = XY, ∠Q = ∠Y and QR = YZ. Angle Q is where sides PQ and QR meet, so it's the included angle: <b>SAS</b>. If instead ∠P = ∠X, ∠Q = ∠Y and QR = YZ, side QR touches ∠Q but not ∠P, so that would be <b>AAS</b>.`),
     make(rng) {
       const crit = rng.pick(['SSS', 'SAS', 'ASA', 'AAS']), [P, Q, R] = rng.pick([['A', 'B', 'C'], ['J', 'K', 'L'], ['P', 'Q', 'R']]), [S, T, U] = rng.pick([['D', 'E', 'F'], ['X', 'Y', 'Z'], ['S', 'T', 'U']]);
@@ -741,7 +833,10 @@
       const side = (i, j) => `${a[i]}${a[j]} = ${b[i]}${b[j]}`, ang = i => `∠${a[i]} = ∠${b[i]}`;
       const facts = { SSS: [side(0, 1), side(1, 2), side(2, 0)], SAS: [side(0, 1), ang(1), side(1, 2)], ASA: [ang(0), side(0, 1), ang(1)], AAS: [ang(0), ang(1), side(1, 2)] }[crit];
       const why = { SSS: 'all three pairs of sides are equal', SAS: `the angle ∠${a[1]} is between sides ${a[0]}${a[1]} and ${a[1]}${a[2]}`, ASA: `side ${a[0]}${a[1]} joins the two angles ∠${a[0]} and ∠${a[1]}`, AAS: `side ${a[1]}${a[2]} is next to ∠${a[1]} but not between the two angles` }[crit];
-      return { prompt: `In △${P}${Q}${R} and △${S}${T}${U}, ${M.list(rng.shuffle(facts))}. Which criterion shows the triangles are congruent?`, type: 'choice', choices: ['SSS', 'SAS', 'ASA', 'AAS'], keepOrder: true, answer: crit, params: { facts },
+      const o = i => (i + rot) % 3, spec = { SSS: [[0, 1], [1, 2], [2, 0]], SAS: [[0, 1], 1, [1, 2]], ASA: [0, [0, 1], 1], AAS: [0, 1, [1, 2]] }[crit];
+      let ns = 0, na = 0;
+      const pic = congFig([[P, Q, R], [S, T, U]], spec.map(f => Array.isArray(f) ? { side: [o(f[0]), o(f[1])], n: ++ns } : { ang: o(f), n: ++na }));
+      return { prompt: `In △${P}${Q}${R} and △${S}${T}${U}, ${M.list(rng.shuffle(facts))}. Which criterion shows the triangles are congruent?${pic}`, type: 'choice', choices: ['SSS', 'SAS', 'ASA', 'AAS'], keepOrder: true, answer: crit, params: { facts },
         hints: [`Count the given facts: how many are sides and how many are angles?`, `Then check where they sit: ${why}.`, `<b>${crit}</b>.`] };
     },
     verify(q) {
@@ -761,7 +856,7 @@
   const r2 = x => Math.round(x * 100) / 100;
   const cap = s => s[0].toUpperCase() + s.slice(1);
   const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-  const svg = (w, h, body, label) => `<svg class="figure" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${label}">${body}</svg>`;
+  const svg = (w, h, body, label) => fig(w, h, body, label);
   const mean = xs => sum(xs) / xs.length;
   const YH = V('ŷ');
   const model = (m, b) => `${YH} = ${coef(m)}${X}${tail(b)}`;          // "ŷ = 4.5x + 52"
@@ -874,7 +969,7 @@
       g += `<circle cx="${r2(sx(x))}" cy="${r2(sy(r))}" r="4" fill="var(--primary)"/>`;
     });
     g += `<text x="6" y="11" font-size="11">residual</text><text x="${Rt}" y="${B + 32}" text-anchor="end" font-size="11">${xlab}</text>`;
-    return svg(310, 214, g, 'residual plot');
+    return svg(310, 214, g, `residual plot of ${n} points`);
   }
 
   A.skill({
@@ -995,7 +1090,7 @@
     let g = `<line x1="${L}" y1="${B}" x2="${L + W}" y2="${B}" class="stroke" style="stroke-width:1.4"/><line x1="${L}" y1="${B}" x2="${L}" y2="${B - H}" class="stroke" style="stroke-width:1.4"/>`;
     pts.forEach(([x, y]) => { g += `<circle cx="${r2(sx(x))}" cy="${r2(sy(y))}" r="4" fill="var(--primary)"/>`; });
     g += `<text x="${L + W}" y="${B + 16}" text-anchor="end" font-size="12" font-style="italic">${xlab}</text><text x="${L}" y="${B - H - 6}" font-size="12" font-style="italic">${ylab}</text>`;
-    return svg(300, 206, g, 'scatter plot');
+    return svg(300, 206, g, `scatter plot of ${pts.length} points`);
   }
   const R_OPTS = [-0.95, -0.55, 0.02, 0.55, 0.95];
   const CORR_CTX = [
@@ -1070,7 +1165,7 @@
     hs.forEach((h, i) => { g += `<rect x="${r2(L + 2 + i * bw)}" y="${r2(sy(h))}" width="${r2(bw)}" height="${r2(h * H / top)}" class="fill" style="stroke-width:1"/>`; });
     for (let i = 0; i <= k; i++) if (k < 9 || i % 2 === 0) g += `<text x="${r2(L + 2 + i * bw)}" y="${B + 15}" text-anchor="middle" font-size="11">${N(lo + i * w)}</text>`;
     g += `<line x1="${L}" y1="${B}" x2="${L + 254}" y2="${B}" class="stroke" style="stroke-width:1.4"/><text x="${L + 252}" y="${B + 32}" text-anchor="end" font-size="11">${xlab}</text><text x="4" y="12" font-size="11">count</text>`;
-    return svg(300, 208, g, 'histogram');
+    return svg(300, 208, g, `histogram of ${xlab.toLowerCase()}`);
   }
   const SHAPE_BASE = {
     right: [[3, 8, 9, 6, 4, 3, 2, 1], [6, 9, 7, 5, 3, 2, 1, 1], [2, 7, 9, 7, 5, 3, 2, 1, 1], [5, 9, 8, 5, 3, 2, 1], [4, 10, 8, 6, 4, 3, 2, 1, 1]],
@@ -1493,7 +1588,7 @@
     { name: 'four-pointed star', pts: star(4, 0.38), lines: 4, turn: 90 }, { name: 'three-bladed pinwheel', pts: pinwheel(3), lines: 0, turn: 120 },
     { name: 'four-bladed pinwheel', pts: pinwheel(4), lines: 0, turn: 90 },
   ];
-  const shapePic = pts => svg(200, 200, `<polygon class="fill" points="${pts.map(([x, y]) => `${r2(100 + 62 * x)},${r2(100 - 62 * y)}`).join(' ')}"/>`, 'shape');
+  const shapePic = (pts, name) => svg(200, 200, `<polygon class="fill" points="${pts.map(([x, y]) => `${r2(100 + 62 * x)},${r2(100 - 62 * y)}`).join(' ')}"/>`, `a ${name}`);
   /** the symmetry of a polygon, found by trying every reflection axis through the centre and every turn */
   function measureSymmetry(pts) {
     const n = pts.length, cx = mean(pts.map(p => p[0])), cy = mean(pts.map(p => p[1])), P = pts.map(([x, y]) => [x - cx, y - cy]);
@@ -1507,11 +1602,20 @@
     return { lines: good.length, turn };
   }
 
+  /** a rectangle with its two fold lines, and a parallelogram that fits onto itself after a half turn */
+  function symLessonFig() {
+    const dash = ' stroke-dasharray="6 4"', C = [238, 66];
+    let g = '<rect class="fill" x="22" y="32" width="120" height="68"/>' + seg([82, 16], [82, 116], 'line', dash) + seg([8, 66], [156, 66], 'line', dash);
+    g += `<polygon class="fill" points="184,100 262,100 292,32 214,32"/>` + dotAt(C) + arc(C, 20, 180, 360, 'line') + '<polygon points="252,62 264,62 258,71" fill="var(--primary)"/>';
+    g += txt(82, 138, '2 lines of symmetry', { size: 12 }) + txt(238, 138, 'fits after a 180° turn', { size: 12 });
+    return fig(310, 150, g, 'A rectangle with its two lines of symmetry drawn dashed, and a parallelogram with its center marked, which fits onto itself after a half turn');
+  }
+
   A.skill({
     id: 'int1.symmetry', title: 'Reflection and rotation symmetry',
     learn: p(`A shape has <b>reflection symmetry</b> when a line splits it into two mirror-image halves: fold along that <b>line of symmetry</b> and the halves match exactly. A rectangle has 2 lines of symmetry, through the middles of opposite sides. Its diagonals aren't lines of symmetry: folding along one doesn't match the halves.`) +
       p(`A shape has <b>rotation symmetry</b> when a turn of less than 360° about its center fits it exactly onto itself. <b>The smallest such turn is 360° divided by the number of matching positions in one full turn.</b> A regular polygon (all sides and angles equal) with ${V('n')} sides has ${V('n')} lines of symmetry and a smallest turn of 360° ÷ ${V('n')}.`) +
-      example('Example 1: a regular hexagon', `It has 6 lines of symmetry: 3 through opposite corners and 3 through the middles of opposite sides. It matches itself in 6 positions during a full turn, so the smallest turn is 360° ÷ 6 = <b>60°</b>.`) +
+      example('Example 1: a regular hexagon', `${symLessonFig()}It has 6 lines of symmetry: 3 through opposite corners and 3 through the middles of opposite sides. It matches itself in 6 positions during a full turn, so the smallest turn is 360° ÷ 6 = <b>60°</b>.`) +
       example('Example 2: a parallelogram', `No fold makes its halves match, so it has <b>no lines of symmetry</b>. But a half turn about its center fits it onto itself, so its smallest turn is <b>180°</b>.`),
     make(rng) {
       const kind = rng.pick(['lines', 'lines', 'turn', 'turn', 'which']);
@@ -1524,7 +1628,7 @@
           hints: [`For each shape, count the fold lines that give matching halves, and ask whether a turn of less than 360° fits it back onto itself.`,
             cap(others.map(s => `${/^[aeiou]/.test(s.name) ? 'an' : 'a'} ${s.name} has ${M.plural(s.lines, 'line')}${s.turn ? ` and a ${s.turn}° turn` : ' and no turn'}`).join('; ')) + '.', `<b>${answer}</b>.`] };
       }
-      const s = rng.pick(kind === 'turn' ? SHAPES.filter(t => t.turn) : SHAPES), pic = shapePic(s.pts);
+      const s = rng.pick(kind === 'turn' ? SHAPES.filter(t => t.turn) : SHAPES), pic = shapePic(s.pts, s.name);
       if (kind === 'lines') return { prompt: `How many lines of symmetry does this ${s.name} have?${pic}`, type: 'number', answer: s.lines, params: { kind, pts: s.pts },
         hints: [`A line of symmetry folds the shape onto itself. Try lines through the corners and through the middles of the sides.`,
           s.lines ? `The ${s.name} has ${M.plural(s.lines, 'fold line')} that ${s.lines === 1 ? 'makes' : 'make'} the halves match${s.name === 'rectangle' || s.name === 'rhombus' ? '; a ' + (s.name === 'rectangle' ? 'diagonal' : 'line through the middles of the sides') + ' does not' : ''}.` : `No fold line works: the halves never match${s.turn ? ', even though a turn does fit it back onto itself' : ''}.`,
@@ -1566,13 +1670,71 @@
       bad: ['Use a protractor to draw a 90° angle at P.', 'Change the compass opening before drawing the arc from B.', 'Draw the line through A and C.'] },
   ];
   const stepList = st => `<ol>${st.map(s => `<li>${s}</li>`).join('')}</ol>`;
+  /** where two circles meet: the crossing on the left of the direction C1 → C2 (above, when C2 is to the right) or on its right */
+  const meet = (C1, r1, C2, r2, left) => {
+    const d = distOf(C1, C2), a = (r1 * r1 - r2 * r2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, r1 * r1 - a * a)), u = [(C2[0] - C1[0]) / d, (C2[1] - C1[1]) / d], m = [C1[0] + a * u[0], C1[1] + a * u[1]], s = left ? 1 : -1;
+    return [m[0] + s * h * u[1], m[1] - s * h * u[0]];
+  };
+  const dots = (pts, labs) => pts.map((q, i) => dotAt(q) + txt(q[0] + labs[i][1], q[1] + labs[i][2], labs[i][0], { bold: true })).join('');
+  /** a finished sketch of construction ci, with its text alternative */
+  function consFig(ci) {
+    let g = '', W = 260, H = 180, label = '';
+    const ray = (P, Q, len, cls) => seg(P, along(P, angOf(P, Q), len), cls || 'stroke');
+    if (ci === 0) {
+      const A0 = [30, 45], B0 = [140, 45], C0 = [30, 125], D0 = [140, 125];
+      g = seg(A0, B0) + arcThrough(A0, B0, 12) + seg(C0, [240, 125]) + arcThrough(C0, D0, 14) + dots([A0, B0, C0, D0], [['A', 0, -10], ['B', 0, -10], ['C', 0, 22], ['D', 0, 22]]);
+      H = 150; label = 'Segment AB, and a ray from C with an arc of radius AB, centered at C, that marks point D';
+    } else if (ci === 1) {
+      const A0 = [60, 150], B0 = [180, 150], C0 = meet(A0, 120, B0, 120, true);
+      g = `<polygon class="fill" points="${[A0, B0, C0].map(q => q.map(rd).join(',')).join(' ')}"/>` + arcThrough(A0, C0, 15) + arcThrough(B0, C0, 15) + dots([A0, B0, C0], [['A', -12, 6], ['B', 12, 6], ['C', 0, -12]]);
+      W = 240; H = 170; label = 'Segment AB, arcs of radius AB from A and from B crossing at C, and triangle ABC';
+    } else if (ci === 2) {
+      const A0 = [50, 95], B0 = [190, 95], U = meet(A0, 90, B0, 90, true), D0 = meet(A0, 90, B0, 90, false);
+      g = seg(A0, B0) + [U, D0].map(P => arcThrough(A0, P) + arcThrough(B0, P)).join('') + seg([120, 14], [120, 176], 'line') + dots([A0, B0, U, D0], [['A', -12, 5], ['B', 12, 5], ['', 0, 0], ['', 0, 0]]);
+      W = 240; H = 190; label = 'Segment AB, equal arcs from A and from B crossing above and below it, and the line through the two crossings';
+    } else if (ci === 3) {
+      const B0 = [40, 150], A0 = along(B0, -60, 150), C0 = along(B0, 0, 200), D0 = along(B0, -60, 70), E0 = along(B0, 0, 70), F0 = meet(D0, 60, E0, 60, true);
+      g = seg(B0, A0) + seg(B0, C0) + arc(B0, 70, -68, 8) + arcThrough(D0, F0) + arcThrough(E0, F0) + ray(B0, F0, 205, 'line') + dots([A0, B0, C0, D0, E0, F0], [['A', -12, 4], ['B', -10, 14], ['C', 0, 20], ['D', -13, 0], ['E', 0, 20], ['F', 2, -10]]);
+      W = 260; H = 172; label = 'Angle ABC, an arc from B crossing its sides at D and E, equal arcs from D and E crossing at F, and ray BF';
+    } else if (ci === 4) {
+      const A0 = [25, 140], B0 = along(A0, -40, 55), C0 = along(A0, 0, 55), P0 = [150, 140], Q0 = [205, 140], R0 = meet(P0, 55, Q0, distOf(B0, C0), true);
+      g = seg(A0, along(A0, -40, 100)) + seg(A0, along(A0, 0, 100)) + arc(A0, 55, -48, 6) + seg(P0, [255, 140]) + arc(P0, 55, -48, 6) + arcThrough(Q0, R0, 16) + ray(P0, R0, 100, 'line');
+      g += dots([A0, B0, C0, P0, Q0, R0], [['A', -10, 14], ['B', -6, -10], ['C', 0, 20], ['P', -10, 14], ['Q', 0, 20], ['R', -6, -10]]);
+      H = 160; label = 'Angle A with an arc crossing its sides at B and C; at P, a ray, an arc of the same radius crossing it at Q, an arc of radius BC from Q crossing that arc at R, and ray PR';
+    } else if (ci === 5) {
+      const Q0 = [90, 140], P0 = [150, 60], d = angOf(Q0, P0);
+      g = seg([10, 140], [250, 140]) + seg(along(Q0, d + 180, 30), along(P0, d, 40)) + arc(Q0, 30, d, 0, 'stroke') + arc(P0, 30, d, 0, 'stroke') + seg([10, 60], [250, 60], 'line');
+      g += dots([Q0, P0], [['Q', -6, 20], ['P', -12, -8]]) + txt(244, 132, 'ℓ', { italic: true });
+      H = 170; label = 'Line ℓ, a line through P crossing ℓ at Q, the angle at Q copied at P in the matching position, and the new line through P parallel to ℓ';
+    } else if (ci === 6) {
+      const P0 = [130, 140], A0 = [80, 140], B0 = [180, 140], C0 = meet(A0, 80, B0, 80, true);
+      g = seg([10, 140], [250, 140]) + arcThrough(P0, A0) + arcThrough(P0, B0) + arcThrough(A0, C0) + arcThrough(B0, C0) + seg([130, 20], [130, 160], 'line') + '<path class="stroke" d="M130,128 H142 V140"/>';
+      g += dots([A0, B0, P0, C0], [['A', 0, 20], ['B', 0, 20], ['P', -10, 20], ['C', 12, -6]]) + txt(244, 132, 'ℓ', { italic: true });
+      label = 'Line ℓ with point P on it, arcs from P marking A and B, equal arcs from A and B crossing at C above the line, and line PC';
+    } else if (ci === 7) {
+      const P0 = [130, 30], A0 = [130 - Math.sqrt(85 * 85 - 70 * 70), 100], B0 = [130 + Math.sqrt(85 * 85 - 70 * 70), 100], Q0 = [130, 170];
+      g = seg([10, 100], [250, 100]) + arc(P0, 85, 45, 135) + arcThrough(A0, Q0) + arcThrough(B0, Q0) + seg([130, 16], [130, 184], 'line') + '<path class="stroke" d="M130,88 H142 V100"/>';
+      g += dots([P0, A0, B0, Q0], [['P', 12, -4], ['A', -10, -8], ['B', 10, -8], ['Q', 12, 10]]) + txt(244, 92, 'ℓ', { italic: true });
+      H = 190; label = 'Line ℓ and point P above it, an arc from P crossing ℓ at A and B, equal arcs from A and B crossing at Q below the line, and line PQ';
+    } else if (ci === 8) {
+      const O0 = [120, 92], Hs = [0, 1, 2, 3, 4, 5].map(k => along(O0, -90 + 60 * k, 70));
+      g = `<circle class="stroke light" cx="120" cy="92" r="70"/>` + `<polygon class="fill" points="${Hs.map(q => q.map(rd).join(',')).join(' ')}"/>` + Hs.map((q, k) => arcThrough(Hs[(k + 5) % 6], q, 10)).join('');
+      g += dots([O0, Hs[0]], [['O', 0, 18], ['A', 0, -10]]) + Hs.slice(1).map(dotAt).join('');
+      W = 240; H = 180; label = 'A circle with center O, six points marked around it with the compass set to the radius, starting at A, and the regular hexagon that joins them';
+    } else {
+      const A0 = [40, 155], B0 = [150, 155], C0 = along(A0, -60, 110);
+      g = seg(A0, [245, 155]) + arc(A0, 110, -72, 6) + arcThrough(B0, C0) + ray(A0, C0, 150, 'line') + dots([A0, B0, C0], [['A', -10, 16], ['B', 0, 20], ['C', -12, -4]]);
+      H = 172; label = 'A ray from A, an arc from A crossing it at B, an arc of the same radius from B crossing the first arc at C, and ray AC';
+    }
+    return fig(W, H, g, label);
+  }
 
   A.skill({
     id: 'int1.constructions', title: 'Compass and straightedge constructions',
     learn: p(`A <b>construction</b> is a drawing made with only two tools: a <b>straightedge</b> for drawing lines (it has no measuring marks) and a <b>compass</b> for drawing circles and <b>arcs</b>, which are parts of circles. <b>You never measure with a ruler or protractor.</b> Instead, the compass copies a distance: every arc drawn with the same opening has the same radius.`) +
       p(`That's why constructions work. Copying a segment keeps the compass opening, so the lengths match. A perpendicular bisector or an angle bisector comes from points that are equally far from two other points. Copying an angle builds triangles that are congruent by SSS, and copying an angle to make equal corresponding angles gives a parallel line. Each step uses a point or arc made by an earlier step, so the order matters.`) +
-      example('Example 1: the perpendicular bisector', `To bisect segment AB: open the compass to more than half of AB; draw arcs above and below AB from A; with the same opening, draw arcs from B that cross them; draw the line through the two crossings. It works because <b>both crossing points are equally far from A and B</b>.`) +
-      example('Example 2: bisecting an angle', `To bisect angle ABC: draw an arc from the vertex B that crosses both sides, at D and E; with one opening, draw arcs from D and E that cross at F; draw ray BF. Triangles BDF and BEF have BD = BE, DF = EF and the shared side BF, so they're <b>congruent by SSS</b>, and the two angles at B are equal.`),
+      example('Example 1: the perpendicular bisector', `${consFig(2)}To bisect segment AB: open the compass to more than half of AB; draw arcs above and below AB from A; with the same opening, draw arcs from B that cross them; draw the line through the two crossings. It works because <b>both crossing points are equally far from A and B</b>.`) +
+      example('Example 2: bisecting an angle', `${consFig(3)}To bisect angle ABC: draw an arc from the vertex B that crosses both sides, at D and E; with one opening, draw arcs from D and E that cross at F; draw ray BF. Triangles BDF and BEF have BD = BE, DF = EF and the shared side BF, so they're <b>congruent by SSS</b>, and the two angles at B are equal.`),
     make(rng) {
       const kind = rng.pick(['next', 'next', 'why', 'name']), ci = rng.int(0, CONS.length - 1), c = CONS[ci];
       if (kind === 'next') {
@@ -1584,7 +1746,7 @@
       }
       if (kind === 'why') {
         const choices = [c.why].concat(c.notWhy);
-        return { prompt: `Here is a construction of ${c.goal.replace(/^./, ch => ch.toLowerCase())}.${stepList(c.steps)}Why does it work?`, type: 'choice', choices, answer: c.why, params: { kind, ci },
+        return { prompt: `Here is a construction of ${c.goal.replace(/^./, ch => ch.toLowerCase())}.${stepList(c.steps)}${consFig(ci)}Why does it work?`, type: 'choice', choices, answer: c.why, params: { kind, ci },
           hints: [`Constructions never rely on measuring. Look for what the compass guarantees: equal radii, so equal lengths.`, `<b>${c.why}</b>.`] };
       }
       const others = rng.sample(CONS.filter((_, i) => i !== ci), 3).map(o => o.goal), choices = [c.goal].concat(others);
@@ -1625,11 +1787,15 @@
   const slopeTxt = (a, b) => { const [dx, dy] = sub2(b, a); return dx === 0 ? 'vertical (no slope)' : F(dy, dx); };
   const lenTxt = (a, b) => { const [dx, dy] = sub2(b, a), s2 = dx * dx + dy * dy, r = Math.round(Math.sqrt(s2)); return r * r === s2 ? N(r) : M.sqrt(s2); };
 
+  /** quadrilateral ABCD drawn on a grid that fits it */
+  const quadFig = pts => gridFig({ box: fitBox(pts), size: 210, poly: pts, points: pts.map((q, i) => [q[0], q[1], 'ABCD'[i]]),
+    label: `Quadrilateral ABCD on a coordinate grid, with ${pts.map((q, i) => `${'ABCD'[i]} at ${ptTxt(q[0], q[1])}`).join(', ')}` });
+
   A.skill({
     id: 'int1.classify-quadrilaterals', title: 'Classifying quadrilaterals on the coordinate plane',
     learn: p(`To name a quadrilateral from its vertices, test its sides two ways. <b>Slopes</b> tell you about direction: equal slopes mean parallel sides, and slopes that multiply to −1 (or one horizontal and one vertical side) mean perpendicular sides. The <b>distance formula</b> √((${X}₂ − ${X}₁)² + (${Y}₂ − ${Y}₁)²) tells you about length.`) +
       p(`Then sort it. <b>Two pairs of parallel opposite sides: a parallelogram.</b> A parallelogram with a right angle is a <b>rectangle</b>; one with four equal sides is a <b>rhombus</b>; one with both is a <b>square</b>. Exactly one pair of parallel sides: a <b>trapezoid</b>. No parallel sides, but two pairs of equal sides that meet each other: a <b>kite</b>. Always give the most specific name.`) +
-      example('Example 1: a square', `${big('A(0, 0), B(3, 1), C(2, 4), D(−1, 3)')}Slopes: AB ${F(1, 3)}, BC −3, CD ${F(1, 3)}, DA −3. Opposite sides are parallel, and ${F(1, 3)} × (−3) = −1, so the corners are right angles. Lengths: AB = BC = √10. Right angles and equal sides make a <b>square</b>.`) +
+      example('Example 1: a square', `${big('A(0, 0), B(3, 1), C(2, 4), D(−1, 3)')}${quadFig([[0, 0], [3, 1], [2, 4], [-1, 3]])}Slopes: AB ${F(1, 3)}, BC −3, CD ${F(1, 3)}, DA −3. Opposite sides are parallel, and ${F(1, 3)} × (−3) = −1, so the corners are right angles. Lengths: AB = BC = √10. Right angles and equal sides make a <b>square</b>.`) +
       example('Example 2: a trapezoid', `${big('A(0, 0), B(6, 0), C(4, 3), D(1, 3)')}Slopes: AB 0 and CD 0, so AB ∥ CD. BC has slope ${F(-3, 2)} and DA has slope 3, so they're not parallel. Exactly one pair of parallel sides makes a <b>trapezoid</b>.`),
     make(rng) {
       const kind = rng.pick(QUADS), pts = makeQuad(rng, kind), L = ['A', 'B', 'C', 'D'], sides = [0, 1, 2, 3].map(i => [i, (i + 1) % 4]);
@@ -1639,7 +1805,7 @@
       const slopes = sides.map(s => `${nm(s)}: ${slopeTxt(pts[s[0]], pts[s[1]])}`).join(', '), lens = sides.map(s => `${nm(s)} = ${lenTxt(pts[s[0]], pts[s[1]])}`).join(', ');
       const step2 = nPar === 2 ? 'Both pairs of opposite sides have equal slopes, so ABCD is a parallelogram.' : nPar === 1 ? `Only ${par[0] ? 'AB and CD' : 'BC and DA'} are parallel, so ABCD has exactly one pair of parallel sides.` : 'No two sides are parallel.';
       const step3 = { Square: 'Adjacent sides are perpendicular and all four sides are equal.', Rectangle: 'Adjacent sides are perpendicular, but the sides are not all equal.', Rhombus: 'All four sides are equal, but adjacent sides are not perpendicular.', Parallelogram: 'Adjacent sides are not perpendicular and the sides are not all equal.', Trapezoid: 'That is the definition of a trapezoid.', Kite: 'Two pairs of adjacent sides are equal.' }[kind];
-      return { prompt: `What is the most specific name for quadrilateral ABCD?${big(pts.map((p, i) => `${L[i]}${M.pt(...p)}`).join(', '))}`, type: 'choice', choices, keepOrder: true, answer: kind, params: { pts },
+      return { prompt: `What is the most specific name for quadrilateral ABCD?${big(pts.map((p, i) => `${L[i]}${M.pt(...p)}`).join(', '))}${quadFig(pts)}`, type: 'choice', choices, keepOrder: true, answer: kind, params: { pts },
         hints: [`Find the slope of each side. ${slopes}.`, step2, `Find the lengths: ${lens}. ${step3}`, `<b>${kind}</b>.`] };
     },
     verify(q) {
