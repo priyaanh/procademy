@@ -897,6 +897,29 @@
       const lab = { '45leg': { AC: String(s), BC: String(s), AB: '?' }, '45hyp': { AC: '?', AB: rt(s, 2) }, '30short': { BC: String(s), AC: '?' }, '30hyp': { AB: String(2 * s), AC: '?' }, '30long': { AC: rt(s, 3), AB: '?' } }[kind];
       return { prompt: `In a ${kind.startsWith('45') ? '45°-45°-90°' : '30°-60°-90°'} triangle, ${given}. What is ${ask}?${specFig(kind.slice(0, 2), lab)}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { kind, s, opts }, hints };
     },
+    challenge(rng) {
+      const kind = rng.pick(['45hyp', '45leg', '30long']);
+      let s, given, ask, ans, cands, hints, lab;
+      if (kind === '45hyp') {
+        const H = 2 * rng.int(2, 13); s = H / Math.SQRT2;
+        given = `the hypotenuse is ${N(H)}`; ask = 'each leg'; ans = { k: H / 2, r: 2 }; lab = { AC: '?', AB: String(H) };
+        cands = [{ k: H / 2, r: 1 }, { k: H, r: 2 }, { k: H / 2, r: 3 }, { k: H, r: 1 }, { k: H / 2 + 1, r: 2 }];
+        hints = [`hypotenuse = leg × ${R(2)}, so leg = ${N(H)} ÷ ${R(2)}.`, `Multiply top and bottom by ${R(2)}: ${F(N(H), R(2), { raw: true })} = ${F(`${N(H)}${R(2)}`, 2, { raw: true })}.`, `Each leg is <b>${rad(H / 2, 2)}</b>.`];
+      } else if (kind === '45leg') {
+        const k = rng.int(2, 15); s = k * Math.SQRT2;
+        given = `each leg is ${rad(k, 2)}`; ask = 'the hypotenuse'; ans = { k: 2 * k, r: 1 }; lab = { AC: `${k}√2`, BC: `${k}√2`, AB: '?' };
+        cands = [{ k, r: 2 }, { k: 2 * k, r: 2 }, { k, r: 4 }, { k: k * k, r: 1 }, { k: 2 * k + 2, r: 1 }];
+        hints = [`hypotenuse = leg × ${R(2)}.`, `${rad(k, 2)} × ${R(2)} = ${N(k)} × 2, because ${R(2)} × ${R(2)} = 2.`, `The hypotenuse is <b>${N(2 * k)}</b>.`];
+      } else {
+        const L = 3 * rng.int(2, 10); s = L / Math.sqrt(3);
+        given = `the long leg (opposite 60°) is ${N(L)}`; ask = 'the hypotenuse'; ans = { k: 2 * L / 3, r: 3 }; lab = { AC: String(L), AB: '?' };
+        cands = [{ k: 2 * L, r: 1 }, { k: L / 3, r: 3 }, { k: 2 * L, r: 3 }, { k: L, r: 2 }, { k: 2 * L / 3, r: 2 }];
+        hints = [`Find the short leg first: long leg = short leg × ${R(3)}, so the short leg is ${N(L)} ÷ ${R(3)} = ${F(`${N(L)}${R(3)}`, 3, { raw: true })} = ${rad(L / 3, 3)}.`, `The hypotenuse is twice the short leg: 2 × ${rad(L / 3, 3)}.`, `The hypotenuse is <b>${rad(2 * L / 3, 3)}</b>.`];
+      }
+      const opts = [{ t: rad(ans.k, ans.r), v: ans.k * Math.sqrt(ans.r) }];
+      cands.forEach(c => { const t = rad(c.k, c.r), v = c.k * Math.sqrt(c.r); if (opts.length < 4 && Math.abs(v - opts[0].v) > 1e-9 && !opts.some(o => key(o.t) === key(t))) opts.push({ t, v }); });
+      return { prompt: `In a ${kind.startsWith('45') ? '45°-45°-90°' : '30°-60°-90°'} triangle, ${given}. What is ${ask}? Write it in simplest radical form.${specFig(kind.slice(0, 2), lab)}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { kind, s, opts }, hints };
+    },
     verify(q) {
       const { kind, s, opts } = q.params, o = opts.find(x => x.t === q.answer);
       if (!o) return false;
@@ -1066,6 +1089,19 @@
       return { prompt: `Which is the equation of the circle with center ${M.pt(h, k)} and radius ${N(r)}?${circleGridFig(h, k, r)}`, type: 'choice', answer, choices, params: { kind: 'eq', h, k, r },
         hints: [`Use ${sq(`(${X} − ${V('h')})`)} + ${sq(`(${Y} − ${V('k')})`)} = ${sq(V('r'))} with ${V('h')} = ${N(h)}, ${V('k')} = ${N(k)}, ${V('r')} = ${N(r)}.`, `${X} − ${wrap(h)} = ${h === 0 ? X : M.poly([1, -h])} and ${Y} − ${wrap(k)} = ${k === 0 ? Y : M.poly([1, -k], 'y')}; the right side is ${sq(N(r))} = ${N(r * r)}.`, `<b>${answer}</b>.`] };
     },
+    challenge(rng) {
+      const h = rng.int(-7, 7), k = rng.int(-7, 7), [p0, q0, r] = rng.pick([[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10], [5, 12, 13], [12, 5, 13], [0, 6, 6], [7, 0, 7]]);
+      const dx = p0 * rng.sign() || 0, dy = q0 * rng.sign() || 0, diam = rng.bool();       // || 0 turns −0 into 0
+      const eqn = (hh, kk, rr) => `${sqBin('x', hh)} + ${sqBin('y', kk)} = ${N(rr)}`, answer = eqn(h, k, r * r);
+      const given = diam ? `The endpoints of a diameter are ${M.pt(h - dx, k - dy)} and ${M.pt(h + dx, k + dy)}.` : `A circle has center ${M.pt(h, k)} and passes through the point ${M.pt(h + dx, k + dy)}.`;
+      const wrong = diam ? [eqn(h, k, 4 * r * r), eqn(h, k, r), eqn(-h, -k, r * r), eqn(h - dx, k - dy, r * r)] : [eqn(h, k, r), eqn(h + dx, k + dy, r * r), eqn(-h, -k, r * r), eqn(h, k, (Math.abs(dx) + Math.abs(dy)) ** 2)];
+      const choices = rng.shuffle([answer].concat(distinct(answer, wrong, 3)));
+      const dist = `${R(`${sq(wrap(dx))} + ${sq(wrap(dy))}`)} = ${R(N(r * r))} = ${N(r)}`;
+      return { prompt: `${given} Which is the equation of the circle?`, type: 'choice', answer, choices, params: { kind: 'eq', h, k, r },
+        hints: [diam ? `The center is the midpoint of the diameter: (${F(`${N(h - dx)} + ${wrap(h + dx)}`, 2, { raw: true })}, ${F(`${N(k - dy)} + ${wrap(k + dy)}`, 2, { raw: true })}) = ${M.pt(h, k)}.` : `The radius is the distance from the center to the point.`,
+          diam ? `The radius is the distance from the center to an endpoint: ${dist}.` : `Distance formula: ${dist}.`,
+          `So ${V('h')} = ${N(h)}, ${V('k')} = ${N(k)} and ${sq(V('r'))} = ${N(r * r)}: <b>${answer}</b>.`] };
+    },
     verify(q) {
       const { kind, h, k, r } = q.params;
       if (kind === 'r') return q.answer * q.answer === r * r && q.answer > 0;
@@ -1135,7 +1171,7 @@
       p(`A <b>two-way table</b> sorts a group by two questions at once, one in the rows and one in the columns. “Given A” means: look only at A’s row (or column) and use its total as the denominator. Order matters, because P(B | A) and P(A | B) use different totals. With no “given”, the denominator is everyone in the table.`) +
       example('Example 1: “given” uses one row or column', `${M.table(['', 'Likes soccer', 'Does not', 'Total'], [['10th grade', 18, 12, 30], ['11th grade', 10, 20, 30], ['Total', 28, 32, 60]], { compact: true })}P(likes soccer | 10th grade) = ${F(18, 30, { raw: true })} = <b>${F(3, 5)}</b>, but P(10th grade | likes soccer) = ${F(18, 28, { raw: true })} = <b>${F(9, 14)}</b>.`) +
       example('Example 2: “and” uses the grand total', `In the same table, P(10th grade <i>and</i> likes soccer) = ${F(18, 60, { raw: true })} = <b>${F(3, 10)}</b>, because nothing is given: the denominator is all 60 students.`),
-    make(rng) {
+    make(rng, hard) {
       const [rows, cols] = rng.pick([
         [['Juniors', 'Seniors'], ['Has a pet', 'No pet']],
         [['Morning', 'Evening'], ['Ran', 'Walked']],
@@ -1147,19 +1183,20 @@
         [['Robotics club', 'Art club'], ['Speaks two languages', 'Speaks one']],
         [['Library members', 'Not members'], ['Reads weekly', 'Reads rarely']],
         [['Food bank volunteers', 'Park volunteers'], ['Signed up online', 'Signed up in person']]]);
-      const t = [[rng.int(4, 30), rng.int(4, 30)], [rng.int(4, 30), rng.int(4, 30)]];
+      const hi = hard ? 60 : 30, t = [[rng.int(4, hi), rng.int(4, hi)], [rng.int(4, hi), rng.int(4, hi)]];
       const r0 = t[0][0] + t[0][1], c0 = t[0][0] + t[1][0], tot = r0 + t[1][0] + t[1][1];
-      const table = M.table(['', cols[0], cols[1], 'Total'], [[rows[0], t[0][0], t[0][1], r0], [rows[1], t[1][0], t[1][1], t[1][0] + t[1][1]], ['Total', c0, t[0][1] + t[1][1], tot]]);
+      const table = M.table(['', cols[0], cols[1], 'Total'], [[rows[0], hard ? '?' : t[0][0], t[0][1], r0], [rows[1], t[1][0], t[1][1], t[1][0] + t[1][1]], ['Total', c0, t[0][1] + t[1][1], tot]]);
       const kind = rng.pick(['colGivenRow', 'rowGivenCol', 'joint']);
       const [num, den] = kind === 'colGivenRow' ? [t[0][0], r0] : kind === 'rowGivenCol' ? [t[0][0], c0] : [t[0][0], tot];
       const [n, d] = M.simp(num, den);
       const ask = kind === 'colGivenRow' ? `Someone is chosen at random from the “${rows[0]}” row. What is the probability that they are in the “${cols[0]}” column? That is, P(${cols[0]} | ${rows[0]}).`
         : kind === 'rowGivenCol' ? `Someone is chosen at random from the “${cols[0]}” column. What is the probability that they are in the “${rows[0]}” row? That is, P(${rows[0]} | ${cols[0]}).`
           : `Someone is chosen at random from everyone in the table. What is the probability that they are in the “${rows[0]}” row <i>and</i> the “${cols[0]}” column?`;
-      return { prompt: `${table}${ask} Give a fraction.`, type: 'number', answer: n / d, answerText: M.fracText(n, d), params: { kind, t },
-        hints: [kind === 'joint' ? `There is no “given” here, so the denominator is everyone: ${N(tot)}.` : `“Given ${kind === 'colGivenRow' ? rows[0] : cols[0]}” means look only at the ${kind === 'colGivenRow' ? `${rows[0]} row` : `${cols[0]} column`}. Its total, ${N(den)}, is the denominator.`,
-          `The cell for ${rows[0]} and ${cols[0]} holds ${N(num)}.`, `P = ${F(num, den, { raw: true })} = <b>${M.fracText(n, d)}</b>.`] };
+      return { prompt: `${table}${hard ? 'One count in the table is missing. ' : ''}${ask} Give a fraction.`, type: 'number', answer: n / d, answerText: M.fracText(n, d), params: { kind, t },
+        hints: (hard ? [`First fill in the missing count: the “${rows[0]}” row totals ${N(r0)}, so the missing cell is ${N(r0)} − ${N(t[0][1])} = ${N(t[0][0])}.`] : []).concat([kind === 'joint' ? `There is no “given” here, so the denominator is everyone: ${N(tot)}.` : `“Given ${kind === 'colGivenRow' ? rows[0] : cols[0]}” means look only at the ${kind === 'colGivenRow' ? `${rows[0]} row` : `${cols[0]} column`}. Its total, ${N(den)}, is the denominator.`,
+          `The cell for ${rows[0]} and ${cols[0]} holds ${N(num)}.`, `P = ${F(num, den, { raw: true })} = <b>${M.fracText(n, d)}</b>.`]) };
     },
+    challenge(rng) { return A.skills['int2.conditional-probability'].make(rng, true); },
     verify(q) {
       const { kind, t } = q.params;                                     // P(A and B) / P(A) with probabilities out of the grand total
       const all = t[0][0] + t[0][1] + t[1][0] + t[1][1], both = t[0][0] / all;
@@ -1337,11 +1374,11 @@
       p(`A true statement can have a false converse, so <b>a converse must be checked on its own</b>: look for a case that makes its “if” part true and its “then” part false. Many geometry theorems come in true pairs. The parallel-line angle theorems and their converses are all true, and that’s how you prove two lines are parallel.`) +
       example('Example 1: writing a converse', `${big('If two lines cut by a transversal are parallel, then they form congruent corresponding angles.')}Swap the parts. Converse: <b>If two lines cut by a transversal form congruent corresponding angles, then they are parallel.</b> Both are true.`) +
       example('Example 2: a true statement with a false converse', `${big('If a number is a multiple of 10, then it is even.')}This is true. Its converse, “If a number is even, then it is a multiple of 10”, is false: 12 is even but not a multiple of 10. So <b>the statement is true, but its converse is false</b>.`),
-    make(rng) {
+    make(rng, hard) {
       const ii = rng.int(0, CONV.length - 1), it = CONV[ii], flip = rng.bool();
       const [H, C, nH, nC] = flip ? [it.Q, it.P, it.nQ, it.nP] : [it.P, it.Q, it.nP, it.nQ];
       const stmt = ifThen(it, H, C), conv = ifThen(it, C, H);
-      if (rng.chance(0.5)) {
+      if (!hard && rng.chance(0.5)) {                                  // a challenge always judges both directions
         const choices = [conv, ifThen(it, nH, nC), ifThen(it, nC, nH), stmt];
         return { prompt: `What is the converse of this statement?${big(stmt)}`, type: 'choice', answer: conv, choices: rng.shuffle(choices), params: { ii, kind: 'write', stmt },
           hints: ['The converse swaps the “if” part and the “then” part. It does not add any “not”.', `The “if” part is “${it.S} ${H}”. The “then” part is “${it.it || 'it'} ${C}”.`, `Swap them: <b>${conv}</b>`] };
@@ -1352,6 +1389,7 @@
       return { prompt: `Statement: “${stmt}”<br>Converse: “${conv}”<br>Which is true?`, type: 'choice', answer: ans, choices: TRUTHS, keepOrder: true, params: { ii, kind: 'judge', flip },
         hints: ['Test each one separately: look for a case that makes the “if” part true and the “then” part false.', judge('statement', stmtTrue), judge('converse', convTrue), `<b>${ans}</b>`] };
     },
+    challenge(rng) { return A.skills['int2.converses'].make(rng, true); },
     verify(q) {
       const P = q.params, it = CONV[P.ii];
       if (P.kind === 'write') {                                         // pull the statement apart and swap its clauses
