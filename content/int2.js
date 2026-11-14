@@ -918,7 +918,7 @@
       }
       const opts = [{ t: rad(ans.k, ans.r), v: ans.k * Math.sqrt(ans.r) }];
       cands.forEach(c => { const t = rad(c.k, c.r), v = c.k * Math.sqrt(c.r); if (opts.length < 4 && Math.abs(v - opts[0].v) > 1e-9 && !opts.some(o => key(o.t) === key(t))) opts.push({ t, v }); });
-      return { prompt: `In a ${kind.startsWith('45') ? '45°-45°-90°' : '30°-60°-90°'} triangle, ${given}. What is ${ask}? Write it in simplest radical form.${specFig(kind.slice(0, 2), lab)}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { kind, s, opts }, hints };
+      return { prompt: `In a ${kind.startsWith('45') ? '45°-45°-90°' : '30°-60°-90°'} triangle, ${given}. What is ${ask}?${ans.r === 1 ? '' : ' Write it in simplest radical form.'}${specFig(kind.slice(0, 2), lab)}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { kind, s, opts }, hints };
     },
     verify(q) {
       const { kind, s, opts } = q.params, o = opts.find(x => x.t === q.answer);
@@ -963,10 +963,10 @@
       example('Example 1: the unknown on top', `${triFig('', 'height', '6 m', 'A', '20°')}A ramp makes a 20° angle with the ground and is 6 m long. Its height is opposite the 20° angle, and the ramp is the hypotenuse: sin 20° = ${F('height', 6)}, so height = 6 sin 20° ≈ 6 × 0.3420 ≈ <b>2.1 m</b>.`) +
       example('Example 2: the unknown on the bottom', `${big(`tan 40° = ${F(9, X)}`)}Multiply both sides by ${X}, then divide by tan 40°: ${X} = 9 ÷ tan 40° ≈ 9 ÷ 0.8391 ≈ <b>10.7</b>.`) +
       example('Example 3: finding an angle', `The legs are 5 (opposite angle A) and 8 (adjacent to A). tan A = ${F(5, 8)} = 0.625, so A = tan<sup>−1</sup>(0.625) ≈ <b>32°</b>.`),
-    make(rng) {
-      const kind = rng.pick(['side', 'side', 'angle']);
+    make(rng, hard) {
+      const kind = rng.pick(['side', 'side', 'angle']);                 // a challenge gives no table value and longer sides
       if (kind === 'angle') {
-        const ac = rng.int(3, 20), bc = rng.int(3, 20), ab = Math.hypot(ac, bc);
+        const ac = rng.int(3, hard ? 60 : 20), bc = rng.int(3, hard ? 60 : 20), ab = Math.hypot(ac, bc);
         const fn = rng.pick(['tan', 'sin', 'cos']);
         const f2 = fn !== 'tan' && Number.isInteger(ab) ? fn : 'tan';     // sin and cos only when the hypotenuse is a whole number
         const [num, den] = f2 === 'sin' ? [bc, ab] : f2 === 'cos' ? [ac, ab] : [bc, ac];
@@ -979,7 +979,7 @@
             `To the nearest degree, angle A ≈ <b>${N(ans)}°</b>.`] };
       }
       const deg = rng.int(15, 75), known = rng.pick(['hyp', 'adj', 'opp']);
-      const want = rng.pick(['hyp', 'adj', 'opp'].filter(x => x !== known)), len = rng.int(4, 30);
+      const want = rng.pick(['hyp', 'adj', 'opp'].filter(x => x !== known)), len = rng.int(hard ? 12 : 4, hard ? 90 : 30);
       const sides = { hyp: 1, opp: Math.sin(toRad(deg)), adj: Math.cos(toRad(deg)) };
       const ans = M.round(len * sides[want] / sides[known], 1);
       const pair = [known, want].sort().join('-');
@@ -988,12 +988,13 @@
       const top = fn === 'cos' ? 'adj' : 'opp', bottom = fn === 'tan' ? 'adj' : 'hyp';
       const lab = s => s === known ? N(len) : s === want ? X : '';
       const unknownOnTop = want === top;
-      return { prompt: `In right triangle ABC, angle C is the right angle and angle A = ${N(deg)}°. Find ${X}, to the nearest tenth. (Use ${fn} ${N(deg)}° ≈ ${N(val)}.)${triFig(lab('adj'), lab('opp'), lab('hyp'), 'A', deg + '°')}`, type: 'number', answer: ans, tolerance: 0.05, params: { kind, deg, known, want, len },
+      return { prompt: `In right triangle ABC, angle C is the right angle and angle A = ${N(deg)}°. Find ${X}, to the nearest tenth. ${hard ? '(Use a calculator in degree mode.)' : `(Use ${fn} ${N(deg)}° ≈ ${N(val)}.)`}${triFig(lab('adj'), lab('opp'), lab('hyp'), 'A', deg + '°')}`, type: 'number', answer: ans, tolerance: 0.05, params: { kind, deg, known, want, len },
         hints: [`From the ${N(deg)}° angle, ${N(len)} is the ${{ hyp: 'hypotenuse', opp: 'opposite side', adj: 'adjacent side' }[known]} and ${X} is the ${{ hyp: 'hypotenuse', opp: 'opposite side', adj: 'adjacent side' }[want]}, so use ${fn} = ${{ opp: 'opposite', adj: 'adjacent', hyp: 'hypotenuse' }[top]} ÷ ${{ opp: 'opposite', adj: 'adjacent', hyp: 'hypotenuse' }[bottom]}.`,
           `${fn} ${N(deg)}° = ${unknownOnTop ? F(X, N(len)) : F(N(len), X)}.`,
           unknownOnTop ? `Multiply: ${X} = ${N(len)} × ${fn} ${N(deg)}° ≈ ${N(len)} × ${N(val)} ≈ ${N(M.round(len * val, 3))}.` : `Solve for ${X}: ${X} = ${N(len)} ÷ ${fn} ${N(deg)}° ≈ ${N(len)} ÷ ${N(val)} ≈ ${N(M.round(len / val, 3))}.`,
           `To the nearest tenth, ${X} ≈ <b>${N(ans)}</b>.`] };
     },
+    challenge(rng) { return A.skills['int2.solve-right-triangles'].make(rng, true); },
     verify(q) {
       const P = q.params;
       if (P.kind === 'angle') { const ratio = P.num / P.den, inv = { sin: Math.asin, cos: Math.acos, tan: Math.atan }[P.fn]; return Math.abs(inv(ratio) * 180 / Math.PI - q.answer) <= 0.5; }
@@ -1663,21 +1664,21 @@
       p(`Picture the parabola. One that opens <b>up</b> is <b>below</b> the ${X}-axis <b>between</b> its zeros and above it outside them; one that opens down is the other way around. With ≤ or ≥, the zeros themselves count too. In a story, the same idea answers “when is the ball higher than 50 feet?”: solve height = 50, and the answer is the time <b>between</b> the two solutions.`) +
       example('Example 1: solving with algebra', `${big(`${M.poly([1, -2, -8])} &lt; 0`)}Solve ${M.poly([1, -2, -8])} = 0: (${X} + 2)(${X} − 4) = 0, so ${X} = −2 or ${X} = 4. The parabola opens up, so it is below zero between them: <b>−2 &lt; ${X} &lt; 4</b>. (For ≥ 0 it would be the outside: ${X} ≤ −2 or ${X} ≥ 4.)`) +
       example('Example 2: a height story', `${big(`${V('h')}(${V('t')}) = ${M.poly([-16, 56, 10], 't')}. When is ${V('h')} &gt; 50?`)}Set −16${sq(V('t'))} + 56${V('t')} + 10 = 50, then divide by −16: ${M.poly([1, -3.5, 2.5], 't')} = 0, so (${V('t')} − 1)(${V('t')} − 2.5) = 0. The ball is above 50 feet for <b>1 &lt; ${V('t')} &lt; 2.5</b>, which is 2.5 − 1 = 1.5 seconds.`),
-    make(rng) {
-      const kind = rng.pick(['interval', 'interval', 'duration', 'algebra', 'algebra']);
+    make(rng, hard) {
+      const kind = hard ? 'algebra' : rng.pick(['interval', 'interval', 'duration', 'algebra', 'algebra']);
       if (kind === 'algebra') {
-        const r = rng.int(-8, 6), s = rng.int(r + 1, 8), lead = rng.pick([1, 1, -1]), op = rng.pick(['<', '>', '≤', '≥']);
+        const r = rng.int(hard ? -9 : -8, 6), s = rng.int(r + 1, hard ? 9 : 8), lead = rng.pick(hard ? [2, 3, -2, -3, -1] : [1, 1, -1]), op = rng.pick(['<', '>', '≤', '≥']);
         const coefs = mulPoly([lead], mulPoly([1, -r], [1, -s])), st = op === '<' || op === '>', below = op === '<' || op === '≤';
         const inside = (lead > 0) === below, k = inside ? 'in' : 'out', kk = inside ? 'out' : 'in';
         const ans = { k, lo: r, hi: s, st };
         const cands = [{ k: kk, lo: r, hi: s, st }, { k, lo: r, hi: s, st: !st }, { k, lo: -s, hi: -r, st }, { k: kk, lo: -s, hi: -r, st }, { k: kk, lo: r, hi: s, st: !st }];
         const opts = [ans];
         cands.forEach(c => { if (opts.length < 4 && !opts.some(o => setTxt(o, X) === setTxt(c, X))) opts.push(c); });
-        const fact = `${lead < 0 ? '−' : ''}(${M.poly([1, -r])})(${M.poly([1, -s])})`;
-        return { prompt: `Solve.${big(`${M.poly(coefs)} ${OPS[op][0]} 0`)}`, type: 'choice', answer: setTxt(ans, X), choices: rng.shuffle(opts.map(o => setTxt(o, X))), params: { kind, coefs, op, opts },
-          hints: [`Solve the equation first: ${M.poly(coefs)} = ${fact} = 0, so ${X} = ${N(r)} or ${X} = ${N(s)}.`,
+        const fact = `${coef(lead)}(${M.poly([1, -r])})(${M.poly([1, -s])})`, moved = hard && coefs[2] !== 0;          // a challenge keeps the constant on the right
+        return { prompt: `Solve.${big(moved ? `${M.poly([coefs[0], coefs[1], 0])} ${OPS[op][0]} ${N(-coefs[2])}` : `${M.poly(coefs)} ${OPS[op][0]} 0`)}`, type: 'choice', answer: setTxt(ans, X), choices: rng.shuffle(opts.map(o => setTxt(o, X))), params: { kind, coefs, op, opts },
+          hints: (moved ? [`Get 0 on one side: ${coefs[2] > 0 ? 'add' : 'subtract'} ${N(Math.abs(coefs[2]))} ${coefs[2] > 0 ? 'to' : 'from'} both sides, giving ${M.poly(coefs)} ${OPS[op][0]} 0.`] : []).concat([`Solve the equation first: ${M.poly(coefs)} = ${fact} = 0, so ${X} = ${N(r)} or ${X} = ${N(s)}.`,
             `The parabola opens ${lead > 0 ? 'up' : 'down'}, so it is ${lead > 0 ? 'below' : 'above'} the ${X}-axis between ${N(r)} and ${N(s)}, and ${lead > 0 ? 'above' : 'below'} it outside them.`,
-            `You want ${OPS[op][0]} 0, which happens ${inside ? 'between' : 'outside'} the zeros${st ? '' : ', counting the zeros themselves'}: <b>${setTxt(ans, X)}</b>.`] };
+            `You want ${OPS[op][0]} 0, which happens ${inside ? 'between' : 'outside'} the zeros${st ? '' : ', counting the zeros themselves'}: <b>${setTxt(ans, X)}</b>.`]) };
       }
       const t1 = rng.pick([0.5, 1, 1.5, 2]), t2 = t1 + rng.pick([1, 1.5, 2, 2.5, 3]), c = rng.pick([0, 4, 5, 6, 8, 10]);
       const H = c + 16 * t1 * t2, b = 16 * (t1 + t2), T = V('t'), name = rng.pick(NAMES), strictQ = rng.chance(0.7);
@@ -1693,6 +1694,7 @@
       return { prompt: `${intro} During which time interval is its height ${strictQ ? 'more than' : 'at least'} ${N(H)} feet?`, type: 'choice', answer: setTxt(ans, T), choices: rng.shuffle(opts.map(o => setTxt(o, T))), params: { kind, b, c, H, opts },
         hints: hints.concat(`The parabola opens down, so it is above ${N(H)} feet between those times${strictQ ? '' : ', and exactly at it at the two ends'}: <b>${setTxt(ans, T)}</b>.`) };
     },
+    challenge(rng) { return A.skills['int2.quadratic-inequalities'].make(rng, true); },
     verify(q) {
       const P = q.params;
       if (P.kind === 'algebra') {                                       // test a fine grid of x values against the chosen set
@@ -1811,8 +1813,8 @@
       example('Example 1: diagonals that bisect each other', `${quadFig('parallelogram')}In parallelogram ABCD the diagonals meet at E, with AE = 3${X} + 1 and EC = 5${X} − 7. The diagonals bisect each other, so 3${X} + 1 = 5${X} − 7, giving ${X} = 4. Then AE = 13 and <b>AC = 26</b>.`) +
       example('Example 2: a rhombus side from its diagonals', `${quadFig('rhombus')}A rhombus has diagonals 12 cm and 16 cm. They cut each other in half at right angles, making four right triangles with legs 6 and 8. Each side is the hypotenuse: ${R(`${sq(6)} + ${sq(8)}`)} = ${R(100)} = <b>10 cm</b>.`) +
       example('Example 3: naming a shape on a grid', `A(1, 1), B(5, 1), C(5, 4), D(1, 4). AB = 4 and AD = 3, so neighboring sides differ: not a rhombus. AB is horizontal and AD is vertical, so the angle at A is a right angle. ABCD is a <b>rectangle</b>.`),
-    make(rng) {
-      const kind = rng.pick(['which', 'extra', 'algebra', 'algebra', 'grid']);
+    make(rng, hard) {
+      const kind = hard ? 'algebra' : rng.pick(['which', 'extra', 'algebra', 'algebra', 'grid']);
       if (kind === 'which') {
         const shape = rng.pick(['parallelogram', 'rectangle', 'rhombus', 'kite']), row = QUAD_TABLE[shape];
         const yes = rng.pick(row.map((v, i) => v ? i : -1).filter(i => i >= 0)), no = rng.sample(row.map((v, i) => v ? -1 : i).filter(i => i >= 0), 3);
@@ -1848,12 +1850,12 @@
             `Check the angle at A with slopes: ${sideSlope('AB', u)} and ${sideSlope('AD', v)}. ${right ? (u[0] === 0 || u[1] === 0 ? 'One is horizontal and the other vertical' : 'They multiply to −1') + ', so the sides are perpendicular and the angles are right angles.' : 'They are not perpendicular, so the angles are not right angles.'}`,
             `<b>${answer}</b>.`] };
       }
-      const t = rng.pick(['bisect', 'rectDiag', 'perp', 'side', 'consec', 'rhAngle']);
-      const x = rng.int(2, 9);
+      const t = rng.pick(hard ? ['bisect', 'rectDiag', 'rectDiag', 'consec'] : ['bisect', 'rectDiag', 'perp', 'side', 'consec', 'rhAngle']);
+      const x = rng.int(2, hard ? 14 : 9);
       if (t === 'bisect' || t === 'rectDiag') {
-        const p1 = rng.int(1, 5), q1 = rng.int(Math.max(-4, 2 - p1 * x), 10), L = p1 * x + q1, target = t === 'bisect' ? L : 2 * L;
-        let r1 = rng.int(1, 7); if (r1 === (t === 'bisect' ? p1 : 2 * p1)) r1 += 1;
-        const s1 = target - r1 * x, ask = rng.bool() ? 'x' : 'len', e1 = M.poly([p1, q1]), e2 = M.poly([r1, s1]);
+        const p1 = rng.int(hard ? 2 : 1, hard ? 9 : 5), q1 = rng.int(Math.max(hard ? -20 : -4, 2 - p1 * x), hard ? 20 : 10), L = p1 * x + q1, target = t === 'bisect' ? L : 2 * L;
+        let r1 = rng.int(1, hard ? 12 : 7); if (r1 === (t === 'bisect' ? p1 : 2 * p1)) r1 += 1;
+        const s1 = target - r1 * x, ask = hard ? 'len' : rng.bool() ? 'x' : 'len', e1 = M.poly([p1, q1]), e2 = M.poly([r1, s1]);
         const prompt = t === 'bisect' ? `In parallelogram ABCD the diagonals meet at E. AE = ${e1} and EC = ${e2}. ${ask === 'x' ? `Find ${X}.` : 'How long is diagonal AC?'}`
           : `In rectangle ABCD the diagonals meet at E. AE = ${e1} and BD = ${e2}. ${ask === 'x' ? `Find ${X}.` : 'How long is diagonal BD?'}`;
         const eqn = t === 'bisect' ? `${e1} = ${e2}` : `2(${e1}) = ${e2}`;
@@ -1872,7 +1874,7 @@
           hints: ['The diagonals of a rhombus bisect each other at right angles, cutting the rhombus into four right triangles.', `Each triangle has legs ${N(2 * a)} ÷ 2 = ${N(a)} and ${N(2 * b)} ÷ 2 = ${N(b)}; the side of the rhombus is the hypotenuse.`, `${sq(N(a))} + ${sq(N(b))} = ${N(a * a + b * b)}, and ${R(N(a * a + b * b))} = <b>${N(tr[2] * m)}</b> cm.`] };
       }
       if (t === 'consec') {
-        const Aang = rng.int(11, 26) * 5, Bang = 180 - Aang, p1 = rng.int(1, 4), r1 = rng.int(1, 4), xx = rng.int(5, 20), q1 = Aang - p1 * xx, s1 = Bang - r1 * xx, ask = rng.bool() ? 'x' : 'A';
+        const Aang = rng.int(11, 26) * 5, Bang = 180 - Aang, p1 = rng.int(hard ? 2 : 1, hard ? 7 : 4), r1 = rng.int(hard ? 2 : 1, hard ? 7 : 4), xx = rng.int(5, hard ? 25 : 20), q1 = Aang - p1 * xx, s1 = Bang - r1 * xx, ask = hard ? 'A' : rng.bool() ? 'x' : 'A';
         return { prompt: `In parallelogram ABCD, m∠A = (${M.poly([p1, q1])})° and m∠B = (${M.poly([r1, s1])})°. ${ask === 'x' ? `Find ${X}.` : 'Find m∠A.'}${quadFig('parallelogram', [])}`, type: 'number', answer: ask === 'x' ? xx : Aang, unit: ask === 'x' ? undefined : '°', params: { kind, t, ask, p1, q1, r1, s1 },
           hints: ['∠A and ∠B are consecutive angles of a parallelogram, so they are supplementary.', `(${M.poly([p1, q1])}) + (${M.poly([r1, s1])}) = 180, so ${M.poly([p1 + r1, q1 + s1])} = 180 and ${X} = ${N(xx)}.`,
             ask === 'x' ? `<b>${X} = ${N(xx)}</b>.` : `m∠A = ${N(p1)}(${N(xx)}) ${M.signed(q1)} = <b>${N(Aang)}°</b>.`] };
@@ -1881,6 +1883,7 @@
       return { prompt: `In rhombus ABCD, m∠ABC = ${N(th)}°. What is m∠ABD, the angle between side BA and diagonal BD?${quadFig('rhombus', ['BD'])}`, type: 'number', answer: th / 2, unit: '°', params: { kind, t, th },
         hints: ['Each diagonal of a rhombus bisects the angles at its ends.', `Diagonal BD cuts ∠ABC into two equal parts.`, `${N(th)}° ÷ 2 = <b>${N(th / 2)}°</b>.`] };
     },
+    challenge(rng) { return A.skills['int2.quadrilateral-properties'].make(rng, true); },
     verify(q) {
       const P = q.params;
       if (P.kind === 'which' || P.kind === 'extra') {                   // measure the sample shapes instead of trusting the table
@@ -1992,7 +1995,7 @@
 
 
   /* ---------- Unit 12: Area, volume and geometric probability ---------- */
-  const POLY_NAMES = { 5: 'pentagon', 6: 'hexagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon', 12: 'dodecagon' };
+  const POLY_NAMES = { 5: 'pentagon', 6: 'hexagon', 7: 'heptagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon', 12: 'dodecagon' };
   /** shoelace area of a regular n-gon with circumradius R, built from its vertices */
   function ngonArea(n, R) {
     const v = Array.from({ length: n }, (_, k) => [R * Math.cos(2 * Math.PI * k / n), R * Math.sin(2 * Math.PI * k / n)]);
@@ -2018,8 +2021,8 @@
       example('Example 1: apothem given', `A regular octagon has sides of 6 cm and an apothem of 7.2 cm. Perimeter = 8 × 6 = 48 cm, so area = ½ × 7.2 × 48 = <b>172.8 cm²</b>.`) +
       example('Example 2: side only', `${ngonFig(6, { side: '10 cm', apothem: 'a' })}A regular hexagon has sides of 10 cm. The angle at the center of each half-triangle is 180° ÷ 6 = 30°, so the apothem is 5 ÷ tan 30° ≈ 8.660 cm. Perimeter = 60 cm, so area ≈ ½ × 8.660 × 60 ≈ <b>259.8 cm²</b>.`) +
       example('Example 3: radius only', `A regular pentagon has radius 10 cm. The center angle is 180° ÷ 5 = 36°. Apothem = 10 cos 36° ≈ 8.090 cm and half a side = 10 sin 36° ≈ 5.878 cm, so the perimeter ≈ 10 × 5.878 = 58.78 cm. Area ≈ ½ × 8.090 × 58.78 ≈ <b>237.8 cm²</b>.`),
-    make(rng) {
-      const n = rng.pick([5, 6, 6, 8, 9, 10, 12]), name = POLY_NAMES[n], half = 180 / n, hr = toRad(half), kind = rng.pick(['given', 'side', 'side', 'radius', 'apothem']);
+    make(rng, hard) {
+      const n = rng.pick(hard ? [5, 7, 7, 9, 10, 12] : [5, 6, 6, 8, 9, 10, 12]), name = POLY_NAMES[n], half = 180 / n, hr = toRad(half), kind = rng.pick(hard ? ['side', 'radius', 'radius', 'apothem'] : ['given', 'side', 'side', 'radius', 'apothem']);
       const r3 = v => N(M.round(v, 3)), tol = v => Math.max(0.05, M.round(v * 0.003, 2));
       const split = `A regular ${name} splits into ${n} congruent triangles at its center. The apothem cuts each in half, leaving a right triangle with a ${N(M.round(half, 2))}° angle at the center.`;
       if (kind === 'given') {
@@ -2028,22 +2031,23 @@
           hints: ['Area of a regular polygon = ½ × apothem × perimeter.', `The perimeter is ${N(n)} × ${N(s)} = ${N(P)} cm.`, `½ × ${N(a)} × ${N(P)} = <b>${N(ans)}</b> cm².`] };
       }
       if (kind === 'side') {
-        const s = rng.int(2, 20), a = s / 2 / Math.tan(hr), ans = M.round(n * s * a / 2, 1);
+        const s = rng.int(hard ? 5 : 2, hard ? 30 : 20), a = s / 2 / Math.tan(hr), ans = M.round(n * s * a / 2, 1);
         return { prompt: `A regular ${name} has sides of ${N(s)} cm. Find its area, to the nearest tenth.${ngonFig(n, { side: `${N(s)} cm`, apothem: V('a') })}`, type: 'number', answer: ans, unit: 'cm²', tolerance: tol(ans), params: { kind, n, s },
           hints: [split, `Half a side, ${N(s / 2)}, is opposite that angle and the apothem is adjacent: apothem = ${N(s / 2)} ÷ tan ${N(M.round(half, 2))}° ≈ ${r3(a)} cm.`,
             `Perimeter = ${N(n)} × ${N(s)} = ${N(n * s)} cm, so area ≈ ½ × ${r3(a)} × ${N(n * s)} ≈ <b>${N(ans)}</b> cm².`] };
       }
       if (kind === 'radius') {
-        const Rr = rng.int(2, 15), a = Rr * Math.cos(hr), hs = Rr * Math.sin(hr), ans = M.round(n * hs * a, 1);
+        const Rr = rng.int(hard ? 6 : 2, hard ? 25 : 15), a = Rr * Math.cos(hr), hs = Rr * Math.sin(hr), ans = M.round(n * hs * a, 1);
         return { prompt: `A regular ${name} has a radius (center to vertex) of ${N(Rr)} cm. Find its area, to the nearest tenth.${ngonFig(n, { radius: `${N(Rr)} cm`, apothem: V('a') })}`, type: 'number', answer: ans, unit: 'cm²', tolerance: tol(ans), params: { kind, n, Rr },
           hints: [split + ` The radius, ${N(Rr)}, is its hypotenuse.`, `Apothem = ${N(Rr)} cos ${N(M.round(half, 2))}° ≈ ${r3(a)} cm, and half a side = ${N(Rr)} sin ${N(M.round(half, 2))}° ≈ ${r3(hs)} cm, so a side ≈ ${r3(2 * hs)} cm.`,
             `Perimeter ≈ ${N(n)} × ${r3(2 * hs)} ≈ ${r3(2 * n * hs)} cm, so area ≈ ½ × ${r3(a)} × ${r3(2 * n * hs)} ≈ <b>${N(ans)}</b> cm².`] };
       }
-      const a = rng.int(2, 15), hs = a * Math.tan(hr), ans = M.round(n * a * hs, 1);
+      const a = rng.int(hard ? 6 : 2, hard ? 25 : 15), hs = a * Math.tan(hr), ans = M.round(n * a * hs, 1);
       return { prompt: `A regular ${name} has an apothem of ${N(a)} cm. Find its area, to the nearest tenth.${ngonFig(n, { apothem: `${N(a)} cm` })}`, type: 'number', answer: ans, unit: 'cm²', tolerance: tol(ans), params: { kind, n, a },
         hints: [split, `The apothem, ${N(a)}, is adjacent to that angle and half a side is opposite: half a side = ${N(a)} × tan ${N(M.round(half, 2))}° ≈ ${r3(hs)} cm, so a side ≈ ${r3(2 * hs)} cm.`,
           `Perimeter ≈ ${N(n)} × ${r3(2 * hs)} ≈ ${r3(2 * n * hs)} cm, so area ≈ ½ × ${N(a)} × ${r3(2 * n * hs)} ≈ <b>${N(ans)}</b> cm².`] };
     },
+    challenge(rng) { return A.skills['int2.regular-polygon-area'].make(rng, true); },
     verify(q) {
       const P = q.params, h = Math.PI / P.n;
       if (P.kind === 'given') { let t = 0; for (let k = 0; k < P.n; k++) t += P.s * P.a / 2; return Math.abs(t - q.answer) < 0.006; }   // n triangles of base s, height a
@@ -2352,13 +2356,13 @@
       example('Example 1: an angle outside the circle', `Two secants from P cut off a far arc of 140° and a near arc of 40°. m∠P = ½(140° − 40°) = <b>50°</b>.`) +
       example('Example 2: two tangents', `Two tangents from P cut the circle into a minor arc of 110° and a major arc of 360° − 110° = 250°. m∠P = ½(250° − 110°) = <b>70°</b>.`) +
       example('Example 3: lengths', `${(() => { const [A0, B0] = secant([2.4, 1], onC(212)); return circFig({ pts: { T: [0, 1], A: A0, B: B0, P: [2.4, 1] }, off: { P: [0.15, 0], T: [0, 0.16] }, segs: [['P', 'T'], ['P', 'B']], segLabels: [['T', 'P', '?', 1], ['P', 'A', '4', 1], ['A', 'B', '5', 1]], label: 'A tangent from P touching the circle at T, and a secant from P through A and B, with PA = 4 and AB = 5' }); })()}A tangent from P touches the circle at T, and a secant cuts it at A and B, with PA = 4 and AB = 5. The whole secant is PB = 9, so PT² = 4 · 9 = 36 and <b>PT = 6</b>. With two secants, PA = 3, AB = 9 and PC = 4: 3 · 12 = 4 · PD, so PD = 9 and <b>CD = 5</b>.`),
-    make(rng) {
-      const kind = rng.pick(['secants', 'tanSec', 'tangents', 'tanLen', 'tanLen', 'secLen']);
+    make(rng, hard) {
+      const kind = rng.pick(hard ? ['secants', 'tanSec', 'tangents', 'tanLen'] : ['secants', 'tanSec', 'tangents', 'tanLen', 'tanLen', 'secLen']);     // a challenge asks the reverse questions
       const lab = 'lines from an outside point P to a circle';
       if (kind === 'secants') {
         let al, be, Px;
         do { al = rng.int(3, 12) * 5; be = rng.int(al / 5 + 4, 17) * 5; Px = meet(onC(180 - be), onC(al), [0, 0], [1, 0])[0]; } while (Px > 3.2 || Px < 1.5);
-        const giveAngle = rng.bool(), pts = { A: onC(al), B: onC(180 - be), C: onC(-al), D: onC(180 + be), P: [Px, 0] };
+        const giveAngle = hard || rng.bool(), pts = { A: onC(al), B: onC(180 - be), C: onC(-al), D: onC(180 + be), P: [Px, 0] };
         const fig = circFig({ pts, off: { P: [0.15, 0] }, segs: [['P', 'B'], ['P', 'D']], arcs: [['C', 'A', giveAngle ? '?' : `${2 * al}°`, 0.75], ['B', 'D', `${2 * be}°`]], notes: [[Px - 0.15, -0.38, `m∠P = ${giveAngle ? `${be - al}°` : '?'}`]], label: lab });
         return { prompt: `Two secants from P cut the circle at A and B and at C and D. Arc BD = ${N(2 * be)}° ${giveAngle ? `and m∠P = ${N(be - al)}°. What is the measure of arc AC?` : `and arc AC = ${N(2 * al)}°. What is m∠P?`}${fig}`, type: 'number', answer: giveAngle ? 2 * al : be - al, unit: '°', params: { kind, al, be, giveAngle },
           hints: ['For an angle formed outside the circle, m∠P = ½(far arc − near arc). Here the far arc is BD and the near arc is AC.',
@@ -2366,7 +2370,7 @@
             giveAngle ? `Arc AC = ${N(2 * be)}° − ${N(2 * (be - al))}° = <b>${N(2 * al)}°</b>.` : `m∠P = <b>${N(be - al)}°</b>.`] };
       }
       if (kind === 'tangents') {
-        const minor = rng.int(20, 35) * 4, ga = minor / 2, giveArc = rng.bool(), pts = { T: onC(ga), U: onC(-ga), P: [1 / Math.cos(toRad(ga)), 0] };
+        const minor = rng.int(20, 35) * 4, ga = minor / 2, giveArc = !hard && rng.bool(), pts = { T: onC(ga), U: onC(-ga), P: [1 / Math.cos(toRad(ga)), 0] };
         const fig = circFig({ pts, showO: true, off: { P: [0.15, 0] }, segs: [['P', 'T'], ['P', 'U']], arcs: [['U', 'T', giveArc ? `${minor}°` : '?', 0.75]], notes: [[1 / Math.cos(toRad(ga)) - 0.15, -0.38, `m∠P = ${giveArc ? '?' : `${180 - minor}°`}`]], label: lab });
         return { prompt: `PT and PU are tangent to the circle at T and U. ${giveArc ? `The minor arc TU is ${N(minor)}°. What is m∠P?` : `m∠P = ${N(180 - minor)}°. What is the minor arc TU?`}${fig}`, type: 'number', answer: giveArc ? 180 - minor : minor, unit: '°', params: { kind, minor, giveArc },
           hints: ['Two tangents cut the circle into a minor arc and a major arc that add to 360°. m∠P = ½(major arc − minor arc).',
@@ -2376,7 +2380,7 @@
       if (kind === 'tanSec') {
         let x, y, Pp;
         do { x = rng.int(4, 14) * 10; y = rng.int(x / 10 + 4, 24) * 10; Pp = meet(onC(90 + y), onC(90 - x), [0, 1], [1, 1]); } while (x + y >= 340 || !(Pp[0] > 1.3 && Pp[0] < 3) || Math.hypot(...vsub(Pp, onC(90 - x))) > Math.hypot(...vsub(Pp, onC(90 + y))));
-        const pts = { T: [0, 1], N: onC(90 - x), F: onC(90 + y), P: Pp }, giveAngle = rng.bool(), ang = (y - x) / 2;
+        const pts = { T: [0, 1], N: onC(90 - x), F: onC(90 + y), P: Pp }, giveAngle = hard || rng.bool(), ang = (y - x) / 2;
         const fig = circFig({ pts, off: { P: [0, 0.16], T: [0, 0.16] }, segs: [['P', 'T'], ['P', 'F']], arcs: [['N', 'T', `${x}°`, 0.75], ['T', 'F', giveAngle ? '?' : `${y}°`]], notes: [[Pp[0] + 0.12, Pp[1] - 0.3, `m∠P = ${giveAngle ? `${ang}°` : '?'}`]], label: lab });
         return { prompt: `PT is tangent to the circle at T, and a secant from P cuts the circle at N and F. Arc TN = ${N(x)}° ${giveAngle ? `and m∠P = ${N(ang)}°. What is the measure of arc TF?` : `and arc TF = ${N(y)}°. What is m∠P?`}${fig}`, type: 'number', answer: giveAngle ? y : ang, unit: '°', params: { kind, x, y, giveAngle },
           hints: ['For an angle formed outside the circle, m∠P = ½(far arc − near arc). Here the far arc is TF and the near arc is TN.',
@@ -2384,7 +2388,7 @@
             giveAngle ? `Arc TF = ${N(2 * ang)}° + ${N(x)}° = <b>${N(y)}°</b>.` : `m∠P = <b>${N(ang)}°</b>.`] };
       }
       if (kind === 'tanLen') {
-        const [e, w] = rng.pick([[4, 9], [2, 8], [3, 12], [4, 16], [1, 9], [5, 20], [2, 18], [3, 27], [8, 18], [9, 16], [4, 25], [6, 24], [1, 16], [3, 75]].filter(z => z[1] <= 40)), t = Math.sqrt(e * w), i = w - e, askT = rng.bool();
+        const [e, w] = rng.pick([[4, 9], [2, 8], [3, 12], [4, 16], [1, 9], [5, 20], [2, 18], [3, 27], [8, 18], [9, 16], [4, 25], [6, 24], [1, 16], [3, 75]].filter(z => z[1] <= (hard ? 80 : 40))), t = Math.sqrt(e * w), i = w - e, askT = !hard && rng.bool();
         const [A0, B0] = secant([2.4, 1], onC(212));
         const fig = circFig({ pts: { T: [0, 1], A: A0, B: B0, P: [2.4, 1] }, off: { P: [0.15, 0], T: [0, 0.16] }, segs: [['P', 'T'], ['P', 'B']], segLabels: [['T', 'P', askT ? X : N(t), 1], ['P', 'A', N(e), 1], ['A', 'B', askT ? N(i) : X, 1]], label: lab });
         return { prompt: `PT is tangent to the circle at T, and a secant from P cuts the circle at A and B, with A nearer to P. ${askT ? `PA = ${N(e)} and AB = ${N(i)}. How long is PT?` : `PT = ${N(t)} and PA = ${N(e)}. How long is AB?`} (The figure is not to scale.)${fig}`, type: 'number', answer: askT ? t : i, params: { kind, e, i, t, askT },
@@ -2398,6 +2402,7 @@
       return { prompt: `Two secants from P cut the circle at A and B and at C and D, with A and C nearer to P. PA = ${N(e1)}, AB = ${N(w1 - e1)} and PC = ${N(e2)}. How long is CD? (The figure is not to scale.)${fig}`, type: 'number', answer: w2 - e2, params: { kind, e1, i1: w1 - e1, e2 },
         hints: ['For two secants from the same point: PA · PB = PC · PD, each outside part times its whole secant.', `PB = ${N(e1)} + ${N(w1 - e1)} = ${N(w1)}, so ${N(e1)} · ${N(w1)} = ${N(Pd)} = ${N(e2)} · PD, and PD = ${N(Pd)} ÷ ${N(e2)} = ${N(w2)}.`, `CD = PD − PC = ${N(w2)} − ${N(e2)} = <b>${N(w2 - e2)}</b>.`] };
     },
+    challenge(rng) { return A.skills['int2.tangents-secants'].make(rng, true); },
     verify(q) {
       const P = q.params;
       if (P.kind === 'tanLen') { const pt = P.askT ? q.answer : P.t, i = P.askT ? P.i : q.answer; return close(pt * pt, P.e * (P.e + i)); }
@@ -2464,8 +2469,8 @@
       example('Example 1: a height', `${big('A tree casts a 20 m shadow when the sun is 38° above the horizon.')}${sceneFig({ kind: 'up', deg: 38, ang: '38°', base: '20 m', height: '?', what: 'tree' })}Height = 20 × tan 38° ≈ 20 × 0.7813 ≈ <b>15.6 m</b>. If someone 30 m from a building looks up at 50° with eyes 1.5 m high, the building is 30 × tan 50° + 1.5 ≈ 35.8 + 1.5 ≈ <b>37.3 m</b>.`) +
       example('Example 2: a distance from an angle of depression', `${sceneFig({ kind: 'down', deg: 25, ang: '25°', base: '?', height: '40 m', what: 'cliff' })}From the top of a 40 m cliff, a boat is seen at an angle of depression of 25°. From the boat, the angle of elevation is also 25°, so the distance is 40 ÷ tan 25° ≈ 40 ÷ 0.4663 ≈ <b>85.8 m</b>.`) +
       example('Example 3: finding the angle', `A 30 m tower stands 50 m away. tan θ = ${F(30, 50)} = 0.6, so θ = tan<sup>−1</sup>(0.6) ≈ <b>31°</b>.`),
-    make(rng) {
-      const kind = rng.pick(['elevation', 'eye', 'depression', 'shadow', 'ramp', 'angle']), name = rng.pick(NAMES), deg = rng.int(12, 70), t = tan4(deg);
+    make(rng, hard) {
+      const kind = rng.pick(hard ? ['eye', 'eye', 'depression', 'depression', 'angle'] : ['elevation', 'eye', 'depression', 'shadow', 'ramp', 'angle']), name = rng.pick(NAMES), deg = rng.int(12, 70), t = tan4(deg);
       const tolOf = v => Math.max(0.05, M.round(v * 0.002, 2));
       if (kind === 'angle') {
         const h = rng.int(5, 60), d = rng.int(5, 80), ans = Math.round(Math.atan2(h, d) * 180 / Math.PI);
@@ -2476,7 +2481,7 @@
       if (kind === 'depression') {
         const h = rng.int(20, 120), ans = M.round(h / Math.tan(toRad(deg)), 1);
         const [place, spot] = rng.pick([['cliff', 'boat'], ['lighthouse', 'sailboat'], ['fire lookout tower', 'campsite'], ['apartment building', 'bike rack'], ['water tower', 'picnic table'], ['hotel rooftop', 'fountain']]);
-        return { prompt: `From the top of a ${N(h)} m ${place}, ${name} sees a ${spot} at an angle of depression of ${N(deg)}°. How far is the ${spot} from the base of the ${place}, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})${sceneFig({ kind: 'down', deg, ang: `${N(deg)}°`, base: '?', height: `${N(h)} m`, what: place, spot })}`, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, h, deg },
+        return { prompt: `From the top of a ${N(h)} m ${place}, ${name} sees a ${spot} at an angle of depression of ${N(deg)}°. How far is the ${spot} from the base of the ${place}, to the nearest tenth of a meter? ${hard ? '(Use a calculator in degree mode.)' : `(tan ${N(deg)}° ≈ ${N(t)})`}${sceneFig({ kind: 'down', deg, ang: `${N(deg)}°`, base: '?', height: `${N(h)} m`, what: place, spot })}`, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, h, deg },
           hints: [`The angle of depression from the top equals the angle of elevation from the ${spot} up to the top: ${N(deg)}°.`, `From the ${spot}, the ${place} (${N(h)} m) is opposite and the distance ${V('d')} is adjacent: tan ${N(deg)}° = ${F(N(h), V('d'))}.`, `${V('d')} = ${N(h)} ÷ ${N(t)} ≈ <b>${N(ans)}</b> m.`] };
       }
       if (kind === 'ramp') {
@@ -2484,17 +2489,18 @@
         return { prompt: `A wheelchair ramp makes a ${N(small)}° angle with the ground and covers a horizontal distance of ${N(run)} m. How high does it rise, to the nearest hundredth of a meter? (tan ${N(small)}° ≈ ${N(tan4(small))})${sceneFig({ kind: 'ramp', deg: small, ang: `${N(small)}°`, base: `${N(run)} m`, height: '?' })}`, type: 'number', answer: ans, unit: 'm', tolerance: 0.01, params: { kind, deg: small, d: run, eye: 0 },
           hints: ['The rise is opposite the angle and the horizontal distance is adjacent, so use the tangent.', `rise = ${N(run)} × tan ${N(small)}°.`, `rise ≈ ${N(run)} × ${N(tan4(small))} ≈ <b>${N(ans)}</b> m.`] };
       }
-      const d = rng.int(5, 60), eye = kind === 'eye' ? rng.pick([1.4, 1.5, 1.6, 1.7]) : 0, ans = M.round(d * Math.tan(toRad(deg)) + eye, 1);
+      const d = rng.int(5, 60), eye = kind === 'eye' ? rng.pick(hard ? [1.35, 1.45, 1.55, 1.65, 1.75] : [1.4, 1.5, 1.6, 1.7]) : 0, ans = M.round(d * Math.tan(toRad(deg)) + eye, 1);
       const thing = kind === 'shadow' ? rng.pick(['flagpole', 'lamp post', 'statue', 'bell tower', 'telephone pole']) : kind === 'eye' ? rng.pick(['building', 'clock tower', 'climbing wall', 'museum']) : rng.pick(['tree', 'lighthouse', 'water tower', 'wind turbine', 'radio mast']);
-      const prompt = kind === 'shadow' ? `A ${thing} casts a shadow ${N(d)} m long when the sun is ${N(deg)}° above the horizon. How tall is the ${thing}, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`
-        : kind === 'eye' ? `${name} stands ${N(d)} m from a ${thing} and looks up at its top at an angle of elevation of ${N(deg)}°. ${name}'s eyes are ${N(eye)} m above the ground. How tall is the ${thing}, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`
-          : `From a point ${N(d)} m from the base of a ${thing}, the angle of elevation to the top of the ${thing} is ${N(deg)}°. How tall is the ${thing}, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`;
+      const prompt = kind === 'shadow' ? `A ${thing} casts a shadow ${N(d)} m long when the sun is ${N(deg)}° above the horizon. How tall is the ${thing}, to the nearest tenth of a meter? ${hard ? '(Use a calculator in degree mode.)' : `(tan ${N(deg)}° ≈ ${N(t)})`}`
+        : kind === 'eye' ? `${name} stands ${N(d)} m from a ${thing} and looks up at its top at an angle of elevation of ${N(deg)}°. ${name}'s eyes are ${N(eye)} m above the ground. How tall is the ${thing}, to the nearest tenth of a meter? ${hard ? '(Use a calculator in degree mode.)' : `(tan ${N(deg)}° ≈ ${N(t)})`}`
+          : `From a point ${N(d)} m from the base of a ${thing}, the angle of elevation to the top of the ${thing} is ${N(deg)}°. How tall is the ${thing}, to the nearest tenth of a meter? ${hard ? '(Use a calculator in degree mode.)' : `(tan ${N(deg)}° ≈ ${N(t)})`}`;
       const legs = kind === 'shadow' ? `the shadow is the adjacent leg and the ${thing} is the opposite leg` : `the ground distance is the adjacent leg and the height${kind === 'eye' ? ' above eye level' : ''} is the opposite leg`;
       const pic = sceneFig({ kind: kind === 'eye' ? 'eye' : 'up', deg, ang: `${N(deg)}°`, base: `${N(d)} m`, height: '?', eye: eye ? `${N(eye)} m` : '', what: thing });
       return { prompt: prompt + pic, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, deg, d, eye },
         hints: [`Draw the right triangle: ${legs}. Use tan = ${F('opposite', 'adjacent')}.`, `opposite = ${N(d)} × tan ${N(deg)}° ≈ ${N(d)} × ${N(t)} ≈ ${N(M.round(d * Math.tan(toRad(deg)), 2))} m.`,
           kind === 'eye' ? `Add the eye height: ${N(M.round(d * Math.tan(toRad(deg)), 2))} + ${N(eye)} ≈ <b>${N(ans)}</b> m.` : `The height is about <b>${N(ans)}</b> m.`] };
     },
+    challenge(rng) { return A.skills['int2.tangent-applications'].make(rng, true); },
     verify(q) {
       const P = q.params;                                               // rebuild the triangle with the law of sines instead of tan
       if (P.kind === 'angle') return Math.abs(Math.asin(P.h / Math.hypot(P.h, P.d)) * 180 / Math.PI - q.answer) <= 0.5;
