@@ -471,6 +471,41 @@
       steps: [`${V('r')} is multiplied by ${V('P')} and by ${V('t')}, so divide both sides by ${V('P')}${V('t')}.`], vals: { I: 30, P: 100, t: 3 }, solved: v => v.I / (v.P * v.t), holds: (v, r) => Math.abs(v.I - v.P * r * v.t) < 1e-9 },
     { eq: `${V('S')} = 180(${V('n')} − 2)`, t: 'n', right: `${V('n')} = ${sfrac(V('S'), '180')} + 2`, wrong: [`${V('n')} = ${sfrac(`${V('S')} + 2`, '180')}`, `${V('n')} = ${sfrac(V('S'), '180')} − 2`, `${V('n')} = ${sfrac(`${V('S')} − 2`, '180')}`],
       steps: [`Divide both sides by 180 first: ${sfrac(V('S'), '180')} = ${V('n')} − 2.`, `Add 2 to both sides.`], vals: { S: 540 }, solved: v => v.S / 180 + 2, holds: (v, n) => v.S === 180 * (n - 2) },
+    /* the same formulas solved for another letter, and a few more */
+    { eq: `${V('P')} = 2${V('l')} + 2${V('w')}`, t: 'l', right: `${V('l')} = ${sfrac(`${V('P')} − 2${V('w')}`, '2')}`, wrong: [`${V('l')} = ${sfrac(V('P'), '2')} − 2${V('w')}`, `${V('l')} = ${sfrac(`${V('P')} + 2${V('w')}`, '2')}`, `${V('l')} = ${V('P')} − 2${V('w')}`],
+      steps: [`Subtract 2${V('w')} from both sides: ${V('P')} − 2${V('w')} = 2${V('l')}.`, `Divide both sides by 2.`], vals: { P: 20, w: 4 }, solved: v => (v.P - 2 * v.w) / 2, holds: (v, l) => v.P === 2 * l + 2 * v.w },
+    { eq: `${V('d')} = ${V('r')}${V('t')}`, t: 'r', right: `${V('r')} = ${sfrac(V('d'), V('t'))}`, wrong: [`${V('r')} = ${sfrac(V('t'), V('d'))}`, `${V('r')} = ${V('d')} − ${V('t')}`, `${V('r')} = ${V('d')} + ${V('t')}`],
+      steps: [`${V('r')} is multiplied by ${V('t')}, so divide both sides by ${V('t')}.`], vals: { d: 60, t: 5 }, solved: v => v.d / v.t, holds: (v, r) => v.d === r * v.t },
+    { eq: `${Y} = ${V('m')}${X} + ${V('b')}`, t: 'b', right: `${V('b')} = ${Y} − ${V('m')}${X}`, wrong: [`${V('b')} = ${Y} + ${V('m')}${X}`, `${V('b')} = ${V('m')}${X} − ${Y}`, `${V('b')} = ${sfrac(Y, `${V('m')}${X}`)}`],
+      steps: [`${V('b')} is added to ${V('m')}${X}, so subtract ${V('m')}${X} from both sides.`], vals: { y: 11, m: 3, x: 2 }, solved: v => v.y - v.m * v.x, holds: (v, b) => v.y === v.m * v.x + b },
+    { eq: `${Y} = ${V('m')}${X} + ${V('b')}`, t: 'm', right: `${V('m')} = ${sfrac(`${Y} − ${V('b')}`, X)}`, wrong: [`${V('m')} = ${sfrac(Y, X)} − ${V('b')}`, `${V('m')} = ${sfrac(`${Y} + ${V('b')}`, X)}`, `${V('m')} = ${sfrac(`${V('b')} − ${Y}`, X)}`],
+      steps: [`Subtract ${V('b')} from both sides: ${Y} − ${V('b')} = ${V('m')}${X}.`, `Divide both sides by ${X}.`], vals: { y: 11, b: 2, x: 3 }, solved: v => (v.y - v.b) / v.x, holds: (v, m) => v.y === m * v.x + v.b },
+    { eq: `${V('V')} = ${V('l')}${V('w')}${V('h')}`, t: 'w', right: `${V('w')} = ${sfrac(V('V'), `${V('l')}${V('h')}`)}`, wrong: [`${V('w')} = ${sfrac(`${V('l')}${V('h')}`, V('V'))}`, `${V('w')} = ${V('V')} − ${V('l')}${V('h')}`, `${V('w')} = ${sfrac(V('V'), V('l'))} − ${V('h')}`],
+      steps: [`${V('w')} is multiplied by ${V('l')} and by ${V('h')}, so divide both sides by ${V('l')}${V('h')}.`], vals: { V: 24, l: 2, h: 3 }, solved: v => v.V / (v.l * v.h), holds: (v, w) => v.V === v.l * w * v.h },
+    { eq: `${V('a')}${X} + ${V('b')}${Y} = ${V('c')}`, t: 'x', right: `${X} = ${sfrac(`${V('c')} − ${V('b')}${Y}`, V('a'))}`, wrong: [`${X} = ${sfrac(V('c'), V('a'))} − ${V('b')}${Y}`, `${X} = ${sfrac(`${V('c')} + ${V('b')}${Y}`, V('a'))}`, `${X} = ${sfrac(`${V('b')}${Y} − ${V('c')}`, V('a'))}`],
+      steps: [`Subtract ${V('b')}${Y} from both sides: ${V('a')}${X} = ${V('c')} − ${V('b')}${Y}.`, `Divide both sides by ${V('a')}.`], vals: { a: 2, b: 4, y: 3, c: 18 }, solved: v => (v.c - v.b * v.y) / v.a, holds: (v, x) => v.a * x + v.b * v.y === v.c },
+    { eq: `${V('v')} = ${V('u')} + ${V('a')}${V('t')}`, t: 't', right: `${V('t')} = ${sfrac(`${V('v')} − ${V('u')}`, V('a'))}`, wrong: [`${V('t')} = ${sfrac(V('v'), V('a'))} − ${V('u')}`, `${V('t')} = ${sfrac(`${V('u')} − ${V('v')}`, V('a'))}`, `${V('t')} = ${sfrac(`${V('v')} + ${V('u')}`, V('a'))}`],
+      steps: [`Subtract ${V('u')} from both sides: ${V('v')} − ${V('u')} = ${V('a')}${V('t')}.`, `Divide both sides by ${V('a')}.`], vals: { v: 20, u: 5, a: 3 }, solved: v => (v.v - v.u) / v.a, holds: (v, t) => v.v === v.u + v.a * t },
+    { eq: `${V('I')} = ${V('P')}${V('r')}${V('t')}`, t: 't', right: `${V('t')} = ${sfrac(V('I'), `${V('P')}${V('r')}`)}`, wrong: [`${V('t')} = ${sfrac(`${V('P')}${V('r')}`, V('I'))}`, `${V('t')} = ${V('I')} − ${V('P')}${V('r')}`, `${V('t')} = ${sfrac(V('I'), V('P'))} − ${V('r')}`],
+      steps: [`${V('t')} is multiplied by ${V('P')} and by ${V('r')}, so divide both sides by ${V('P')}${V('r')}.`], vals: { I: 30, P: 200, r: 0.05 }, solved: v => v.I / (v.P * v.r), holds: (v, t) => Math.abs(v.I - v.P * v.r * t) < 1e-9 },
+    { eq: `${V('V')} = π${M.sup(V('r'), 2)}${V('h')}`, t: 'h', right: `${V('h')} = ${sfrac(V('V'), `π${M.sup(V('r'), 2)}`)}`, wrong: [`${V('h')} = ${sfrac(`π${M.sup(V('r'), 2)}`, V('V'))}`, `${V('h')} = ${V('V')} − π${M.sup(V('r'), 2)}`, `${V('h')} = ${sfrac(V('V'), `2π${V('r')}`)}`],
+      steps: [`${V('h')} is multiplied by π${M.sup(V('r'), 2)}, so divide both sides by π${M.sup(V('r'), 2)}.`], vals: { V: 36 * Math.PI, r: 3 }, solved: v => v.V / (Math.PI * v.r * v.r), holds: (v, h) => Math.abs(v.V - Math.PI * v.r * v.r * h) < 1e-9 },
+    { eq: `${V('A')} = ${V('P')} + ${V('P')}${V('r')}${V('t')}`, t: 'r', right: `${V('r')} = ${sfrac(`${V('A')} − ${V('P')}`, `${V('P')}${V('t')}`)}`, wrong: [`${V('r')} = ${sfrac(V('A'), `${V('P')}${V('t')}`)} − ${V('P')}`, `${V('r')} = ${sfrac(`${V('A')} + ${V('P')}`, `${V('P')}${V('t')}`)}`, `${V('r')} = ${sfrac(`${V('A')} − ${V('P')}`, V('t'))}`],
+      steps: [`Subtract ${V('P')} from both sides: ${V('A')} − ${V('P')} = ${V('P')}${V('r')}${V('t')}.`, `Divide both sides by ${V('P')}${V('t')}.`], vals: { A: 130, P: 100, t: 3 }, solved: v => (v.A - v.P) / (v.P * v.t), holds: (v, r) => Math.abs(v.A - (v.P + v.P * r * v.t)) < 1e-9 },
+    { eq: `${V('K')} = ${V('C')} + 273`, t: 'C', right: `${V('C')} = ${V('K')} − 273`, wrong: [`${V('C')} = ${V('K')} + 273`, `${V('C')} = 273 − ${V('K')}`, `${V('C')} = ${sfrac(V('K'), '273')}`],
+      steps: [`273 is added to ${V('C')}, so subtract 273 from both sides.`], vals: { K: 300 }, solved: v => v.K - 273, holds: (v, C) => v.K === C + 273 },
+    { eq: `${V('C')} = π${V('d')}`, t: 'd', right: `${V('d')} = ${sfrac(V('C'), 'π')}`, wrong: [`${V('d')} = ${sfrac('π', V('C'))}`, `${V('d')} = ${V('C')} − π`, `${V('d')} = ${sfrac(V('C'), '2π')}`],
+      steps: [`${V('d')} is multiplied by π, so divide both sides by π.`], vals: { C: 10 * Math.PI }, solved: v => v.C / Math.PI, holds: (v, d) => Math.abs(v.C - Math.PI * d) < 1e-9 },
+    { eq: `${V('P')} = ${V('a')} + ${V('b')} + ${V('c')}`, t: 'b', right: `${V('b')} = ${V('P')} − ${V('a')} − ${V('c')}`, wrong: [`${V('b')} = ${V('P')} + ${V('a')} + ${V('c')}`, `${V('b')} = ${V('P')} − ${V('a')} + ${V('c')}`, `${V('b')} = ${V('a')} + ${V('c')} − ${V('P')}`],
+      steps: [`Subtract ${V('a')} from both sides, then subtract ${V('c')} from both sides.`], vals: { P: 20, a: 5, c: 8 }, solved: v => v.P - v.a - v.c, holds: (v, b) => v.P === v.a + b + v.c },
+    { eq: `${V('A')} = ${V('l')}${V('w')}`, t: 'l', right: `${V('l')} = ${sfrac(V('A'), V('w'))}`, wrong: [`${V('l')} = ${sfrac(V('w'), V('A'))}`, `${V('l')} = ${V('A')} − ${V('w')}`, `${V('l')} = ${V('A')} + ${V('w')}`],
+      steps: [`${V('l')} is multiplied by ${V('w')}, so divide both sides by ${V('w')}.`], vals: { A: 24, w: 4 }, solved: v => v.A / v.w, holds: (v, l) => v.A === l * v.w },
+    { eq: `${Y} − ${V('k')} = ${V('m')}(${X} − ${V('h')})`, t: 'y', right: `${Y} = ${V('m')}(${X} − ${V('h')}) + ${V('k')}`, wrong: [`${Y} = ${V('m')}(${X} − ${V('h')}) − ${V('k')}`, `${Y} = ${V('m')}(${X} + ${V('h')}) + ${V('k')}`, `${Y} = ${V('k')} − ${V('m')}(${X} − ${V('h')})`],
+      steps: [`${V('k')} is subtracted from ${Y}, so add ${V('k')} to both sides. The parentheses stay as they are.`], vals: { m: 2, x: 5, h: 1, k: 3 }, solved: v => v.m * (v.x - v.h) + v.k, holds: (v, y) => y - v.k === v.m * (v.x - v.h) },
+    { eq: `${V('A')} = ${V('s')}²`, t: 's', right: `${V('s')} = √${V('A')}`, wrong: [`${V('s')} = ${sfrac(V('A'), '2')}`, `${V('s')} = ${V('A')}²`, `${V('s')} = 2${V('A')}`],
+      steps: [`${V('s')} is squared, so undo the square by taking the square root of both sides (a side length is positive).`], vals: { A: 49 }, solved: v => Math.sqrt(v.A), holds: (v, s) => v.A === s * s },
+    { eq: `${V('E')} = ${V('m')}${V('g')}${V('h')}`, t: 'h', right: `${V('h')} = ${sfrac(V('E'), `${V('m')}${V('g')}`)}`, wrong: [`${V('h')} = ${sfrac(`${V('m')}${V('g')}`, V('E'))}`, `${V('h')} = ${V('E')} − ${V('m')}${V('g')}`, `${V('h')} = ${sfrac(V('E'), V('m'))} − ${V('g')}`],
+      steps: [`${V('h')} is multiplied by ${V('m')} and by ${V('g')}, so divide both sides by ${V('m')}${V('g')}.`], vals: { E: 120, m: 4, g: 10 }, solved: v => v.E / (v.m * v.g), holds: (v, h) => v.E === v.m * v.g * h },
   ];
 
   A.skill({
@@ -480,10 +515,21 @@
       example('Example 1: clear a fraction, then divide', `${big(`Solve ${V('A')} = ${F(1, 2)}${V('b')}${V('h')} for ${V('b')}.`)}Multiply both sides by 2: 2${V('A')} = ${V('b')}${V('h')}. Divide both sides by ${V('h')}: <b>${V('b')} = ${sfrac(`2${V('A')}`, V('h'))}</b>.`) +
       example('Example 2: subtract, then divide', `${big(`Solve ${V('A')} = ${V('P')} + ${V('P')}${V('r')}${V('t')} for ${V('t')}.`)}Subtract ${V('P')} from both sides: ${V('A')} − ${V('P')} = ${V('P')}${V('r')}${V('t')}. Divide both sides by ${V('P')}${V('r')}: <b>${V('t')} = ${sfrac(`${V('A')} − ${V('P')}`, `${V('P')}${V('r')}`)}</b>.`),
     make(rng) {
+      if (rng.chance(0.35)) {
+        const b = rng.pick([2, 3, 4, 5, -2, -3, -1]), m = rng.nz(-4, 4), k = rng.int(-6, 6), a = -m * b, c = k * b, answer = lineEq(m, k);
+        const choices = [answer].concat(distinct(answer, [lineEq(-m, k), lineEq(m, c), lineEq(-a, k), lineEq(m, -k), lineEq(-m, -k)], 3));
+        const mv = moveTerm(a);
+        return { prompt: `Solve for ${Y}.${big(lin2(a, b, c))}`, type: 'choice', choices, answer, params: { gen: true, a, b, c, m, k },
+          hints: [`${mv[0].toUpperCase() + mv.slice(1)} both sides: ${M.term(b, 'y')} = ${M.poly([-a, c])}.`, `Divide every term by ${N(b)}: ${Y} = ${M.poly([m, k])}.`, `<b>${answer}</b>.`] };
+      }
       const idx = rng.int(0, FORMULAS.length - 1), e = FORMULAS[idx];
       return { prompt: `Solve for ${V(e.t)}.${big(e.eq)}`, type: 'choice', choices: [e.right].concat(e.wrong), answer: e.right, params: { idx }, hints: e.steps.concat([`<b>${e.right}</b>.`]) };
     },
-    verify(q) { const e = FORMULAS[q.params.idx], t = e.solved(e.vals); return isFinite(t) && e.holds(e.vals, t) && q.answer === e.right; },   // the rearranged formula satisfies the original with numbers
+    verify(q) {
+      const p = q.params;
+      if (p.gen) return [-2, -1, 0, 1, 2, 3].every(x => p.a * x + p.b * (p.m * x + p.k) === p.c) && q.answer === lineEq(p.m, p.k);   // the line's points satisfy the original equation
+      const e = FORMULAS[p.idx], t = e.solved(e.vals); return isFinite(t) && e.holds(e.vals, t) && q.answer === e.right;
+    },   // the rearranged formula satisfies the original with numbers
   });
 
   A.skill({
@@ -667,7 +713,7 @@
       if (kind === 'multiplier') return { prompt: `${ctx.text(P, pc)} By what number is the ${ctx.noun} multiplied each ${ctx.period}?`, type: 'number', answer: mult, params: { kind, pc, grow: ctx.grow }, tolerance: 0.001,
         hints: [pctLine, `${100 + (ctx.grow ? pc : -pc)}% = ${N(mult)}, so the multiplier is <b>${N(mult)}</b>.`] };
       const n = rng.int(2, 6), raw = P * Math.pow(mult, n), ans = ctx.money ? M.round(raw, 2) : Math.round(raw);
-      return { prompt: `${ctx.text(P, pc)} What will the ${ctx.noun} be after ${n} ${ctx.period}s? Round to the nearest ${ctx.money ? 'cent' : 'whole number'}.`, type: 'number', answer: ans, unit: ctx.money ? '$' : undefined, params: { kind, P, mult, n, money: ctx.money }, tolerance: ctx.money ? 0.01 : 0.5,
+      return { prompt: `${ctx.text(P, pc)} What will the ${ctx.noun} be after ${n} ${ctx.period}s? Round to the nearest ${ctx.money ? 'cent' : 'whole number'}.`, type: 'number', answer: ans, unit: ctx.money ? '$' : undefined, params: { kind, P, mult, n, money: ctx.money }, tolerance: ctx.money ? 0.01 : Math.min(0.5, Math.max(0.051, ans * 0.011)),
         hints: [pctLine, `After ${n} ${ctx.period}s the ${ctx.noun} is ${N(P)} × ${M.sup(N(mult), n)}.`, `${M.sup(N(mult), n)} ≈ ${N(M.round(Math.pow(mult, n), 4))}, so the ${ctx.noun} is about <b>${ctx.money ? M.money(ans) : N(ans)}</b>.`] };
     },
     verify(q) {
@@ -679,6 +725,8 @@
     },
   });
 
+  const expBase = b => (b < 1 ? `(${F(1, Math.round(1 / b))})` : N(b));       // 0.5 → (1/2), 3 → 3
+
   A.skill({
     id: 'int1.exponential-from-table', title: 'Writing exponential functions from tables',
     learn: p(`A table shows an exponential function when the ${Y}-values are multiplied by the same <b>factor</b> for each step of 1 in ${X}: 2, 6, 18, 54 is ×3 each time. (A linear table <i>adds</i> the same amount each step instead.)`) +
@@ -686,20 +734,21 @@
       example('Example 1: growth', `${M.table([X, Y], [[0, 5], [1, 10], [2, 20], [3, 40]], { compact: true })}At ${X} = 0, ${Y} = 5, so ${V('a')} = 5. Each step doubles, so ${V('b')} = 2. The rule is <b>${Y} = 5 · ${M.sup(2, X)}</b>.`) +
       example('Example 2: decay', `${M.table([X, Y], [[0, 48], [1, 24], [2, 12], [3, 6]], { compact: true })}${V('a')} = 48, and 24 ÷ 48 = ${F(1, 2)}, so each step halves the value. The rule is <b>${Y} = 48 · ${M.sup(`(${F(1, 2)})`, X)}</b>.`),
     make(rng) {
-      const decay = rng.chance(0.3), b = decay ? 0.5 : rng.pick([2, 3, 4, 5]);
-      let a = decay ? rng.pick([8, 16, 24, 32, 40, 48, 64, 80]) : rng.int(2, 9); if (a === b) a = b + 1;
-      const xs = [0, 1, 2, 3], ys = xs.map(x => a * Math.pow(b, x)), bTxt = b === 0.5 ? `(${F(1, 2)})` : N(b);
+      const kind = rng.pick(['grow', 'grow', 'grow', 'half', 'quarter', 'half-up']);
+      const b = { grow: rng.pick([2, 3, 4, 5, 6]), half: 0.5, quarter: 0.25, 'half-up': 1.5 }[kind];
+      let a = { grow: rng.int(2, 12), half: rng.int(1, 12) * 8, quarter: rng.int(1, 6) * 64, 'half-up': rng.int(1, 8) * 8 }[kind]; if (a === b) a = b + 1;
+      const rows = kind === 'grow' && a * Math.pow(b, 4) > 3000 ? 4 : rng.pick([4, 5]), xs = [0, 1, 2, 3, 4].slice(0, rows), ys = xs.map(x => a * Math.pow(b, x)), bTxt = expBase(b);
       const answer = expRule(a, bTxt);
-      const choices = [answer].concat(distinct(answer, [expRule(b === 0.5 ? F(1, 2) : N(b), N(a)), `${Y} = ${M.poly([ys[1] - ys[0], a])}`, expRule(ys[1], bTxt), expRule(a, N(b === 0.5 ? 2 : b + 1))], 3));
+      const choices = [answer].concat(distinct(answer, [expRule(b < 1 ? F(1, 1 / b) : N(b), N(a)), `${Y} = ${M.poly([ys[1] - ys[0], a])}`, expRule(ys[1], bTxt), expRule(a, N(b < 1 ? 1 / b : b + 1))], 3));
       return { prompt: `The table shows an exponential function. Which equation gives ${Y} in terms of ${X}?${M.table([X, Y], xs.map((x, i) => [N(x), N(ys[i])]))}`, type: 'choice', choices, answer, params: { a, b, ys },
         hints: [`The value at ${X} = 0 is the starting amount ${V('a')}: here ${V('a')} = ${N(a)}.`,
-          `Each step in ${X} multiplies ${Y} by the same factor: ${N(ys[1])} ÷ ${N(ys[0])} = ${N(b)}${b === 0.5 ? ' (one half)' : ''}, so ${V('b')} = ${bTxt}.`,
+          `Each step in ${X} multiplies ${Y} by the same factor: ${N(ys[1])} ÷ ${N(ys[0])} = ${N(b)}${b === 0.5 ? ' (one half)' : b === 0.25 ? ' (one quarter)' : ''}, so ${V('b')} = ${bTxt}.`,
           `<b>${answer}</b>. Check: at ${X} = 2, ${N(a)} · ${M.sup(bTxt, 2)} = ${N(ys[2])}.`] };
     },
     verify(q) {
       const { a, b, ys } = q.params; let v = a;
       for (let i = 0; i < ys.length; i++) { if (ys[i] !== v) return false; v *= b; }     // the rule reproduces every row
-      return q.answer === expRule(a, b === 0.5 ? `(${F(1, 2)})` : N(b));
+      return q.answer === expRule(a, b < 1 ? `(${F(1, Math.round(1 / b))})` : N(b));
     },
   });
 
@@ -1643,8 +1692,16 @@
     { name: 'five-pointed star', pts: star(5, 0.42), lines: 5, turn: 72 }, { name: 'six-pointed star', pts: star(6, 0.55), lines: 6, turn: 60 },
     { name: 'four-pointed star', pts: star(4, 0.38), lines: 4, turn: 90 }, { name: 'three-bladed pinwheel', pts: pinwheel(3), lines: 0, turn: 120 },
     { name: 'four-bladed pinwheel', pts: pinwheel(4), lines: 0, turn: 90 },
+    { name: 'regular nonagon', pts: regular(9), lines: 9, turn: 40 }, { name: 'regular decagon', pts: regular(10), lines: 10, turn: 36 },
+    { name: 'regular dodecagon', pts: regular(12), lines: 12, turn: 30 }, { name: 'eight-pointed star', pts: star(8, 0.55), lines: 8, turn: 45 },
+    { name: 'five-bladed pinwheel', pts: pinwheel(5), lines: 0, turn: 72 },
+    { name: 'plus sign', pts: [[0.35, 1.1], [0.35, 0.35], [1.1, 0.35], [1.1, -0.35], [0.35, -0.35], [0.35, -1.1], [-0.35, -1.1], [-0.35, -0.35], [-1.1, -0.35], [-1.1, 0.35], [-0.35, 0.35], [-0.35, 1.1]], lines: 4, turn: 90 },
+    { name: 'arrow', pts: [[0, 1.3], [1, 0.2], [0.42, 0.2], [0.42, -1.1], [-0.42, -1.1], [-0.42, 0.2], [-1, 0.2]], lines: 1, turn: 0 },
+    { name: 'H shape', pts: [[-1, 1], [-0.45, 1], [-0.45, 0.2], [0.45, 0.2], [0.45, 1], [1, 1], [1, -1], [0.45, -1], [0.45, -0.2], [-0.45, -0.2], [-0.45, -1], [-1, -1]], lines: 2, turn: 180 },
+    { name: 'Z shape', pts: [[-1, 1], [1, 1], [1, 0.55], [-0.2, -0.55], [1, -0.55], [1, -1], [-1, -1], [-1, -0.55], [0.2, 0.55], [-1, 0.55]], lines: 0, turn: 180 },
+    { name: 'right isosceles triangle', pts: [[-0.9, -0.9], [1.1, -0.9], [-0.9, 1.1]], lines: 1, turn: 0 },
   ];
-  const shapePic = (pts, name) => svg(200, 200, `<polygon class="fill" points="${pts.map(([x, y]) => `${r2(100 + 62 * x)},${r2(100 - 62 * y)}`).join(' ')}"/>`, `a ${name}`);
+  const shapePic = (pts, name) => svg(200, 200, `<polygon class="fill" points="${pts.map(([x, y]) => `${r2(100 + 62 * x)},${r2(100 - 62 * y)}`).join(' ')}"/>`, `${/^(?:[aeiou]|H\b)/i.test(name) ? 'an' : 'a'} ${name}`);
   /** the symmetry of a polygon, found by trying every reflection axis through the centre and every turn */
   function measureSymmetry(pts) {
     const n = pts.length, cx = mean(pts.map(p => p[0])), cy = mean(pts.map(p => p[1])), P = pts.map(([x, y]) => [x - cx, y - cy]);
@@ -1674,7 +1731,7 @@
       example('Example 1: a regular hexagon', `${symLessonFig()}It has 6 lines of symmetry: 3 through opposite corners and 3 through the middles of opposite sides. It matches itself in 6 positions during a full turn, so the smallest turn is 360° ÷ 6 = <b>60°</b>.`) +
       example('Example 2: a parallelogram', `No fold makes its halves match, so it has <b>no lines of symmetry</b>. But a half turn about its center fits it onto itself, so its smallest turn is <b>180°</b>.`),
     make(rng) {
-      const kind = rng.pick(['lines', 'lines', 'turn', 'turn', 'which']);
+      const kind = rng.pick(['lines', 'lines', 'turn', 'turn', 'which', 'count']);
       if (kind === 'which') {
         const pool = SHAPES.filter(s => !s.name.includes('pinwheel') && !s.name.includes('star')), want = rng.pick(pool);
         const key = s => `${s.lines}/${s.turn}`, others = rng.shuffle(pool.filter(s => key(s) !== key(want))).filter((s, i, a) => a.findIndex(t => key(t) === key(s)) === i).slice(0, 3);
@@ -1684,7 +1741,9 @@
           hints: [`For each shape, count the fold lines that give matching halves, and ask whether a turn of less than 360° fits it back onto itself.`,
             cap(others.map(s => `${/^[aeiou]/.test(s.name) ? 'an' : 'a'} ${s.name} has ${M.plural(s.lines, 'line')}${s.turn ? ` and a ${s.turn}° turn` : ' and no turn'}`).join('; ')) + '.', `<b>${answer}</b>.`] };
       }
-      const s = rng.pick(kind === 'turn' ? SHAPES.filter(t => t.turn) : SHAPES), pic = shapePic(s.pts, s.name);
+      const s = rng.pick(kind === 'turn' || kind === 'count' ? SHAPES.filter(t => t.turn) : SHAPES), pic = shapePic(s.pts, s.name);
+      if (kind === 'count') return { prompt: `During one full turn about its center, in how many positions does this ${s.name} look exactly the same as at the start? Count the starting position once.${pic}`, type: 'number', answer: 360 / s.turn, params: { kind, pts: s.pts },
+        hints: [`Find the smallest turn that fits the ${s.name} onto itself: it is ${s.turn}°.`, `Each further turn of ${s.turn}° lands on another matching position, until the full 360°.`, `360° ÷ ${s.turn}° = <b>${360 / s.turn}</b> positions.`] };
       if (kind === 'lines') return { prompt: `How many lines of symmetry does this ${s.name} have?${pic}`, type: 'number', answer: s.lines, params: { kind, pts: s.pts },
         hints: [`A line of symmetry folds the shape onto itself. Try lines through the corners and through the middles of the sides.`,
           s.lines ? `The ${s.name} has ${M.plural(s.lines, 'fold line')} that ${s.lines === 1 ? 'makes' : 'make'} the halves match${s.name === 'rectangle' || s.name === 'rhombus' ? '; a ' + (s.name === 'rectangle' ? 'diagonal' : 'line through the middles of the sides') + ' does not' : ''}.` : `No fold line works: the halves never match${s.turn ? ', even though a turn does fit it back onto itself' : ''}.`,
@@ -1695,8 +1754,9 @@
     },
     verify(q) {
       const p = q.params;
-      if (p.kind === 'which') { const hits = p.names.filter(nm => { const s = SHAPES.find(t => t.name === nm), m = measureSymmetry(s.pts); return m.lines === p.want.lines && m.turn === p.want.turn; }); return hits.length === 1 && q.answer.toLowerCase() === hits[0]; }
+      if (p.kind === 'which') { const hits = p.names.filter(nm => { const s = SHAPES.find(t => t.name.toLowerCase() === nm), m = measureSymmetry(s.pts); return m.lines === p.want.lines && m.turn === p.want.turn; }); return hits.length === 1 && q.answer.toLowerCase() === hits[0]; }
       const m = measureSymmetry(p.pts);
+      if (p.kind === 'count') return m.turn > 0 && q.answer * m.turn === 360;
       return q.answer === (p.kind === 'lines' ? m.lines : m.turn);
     },
   });
@@ -1724,6 +1784,15 @@
     { goal: 'A line perpendicular to line ℓ at a point P on it', steps: ['With the compass point on P, draw arcs that cross line ℓ on both sides of P, at A and B.', 'Open the compass wider than PA and, with its point on A, draw an arc above the line.', 'Keeping the same opening, put the compass point on B and draw an arc that crosses the last arc at C.', 'Draw the line through P and C.'],
       why: 'P and C are each equally far from A and B, so line PC is the perpendicular bisector of AB', notWhy: ['Segments PA and PC are the same length', 'The arcs from A and B were drawn with different openings', 'Angle APC was measured as 90° with a protractor'],
       bad: ['Use a protractor to draw a 90° angle at P.', 'Change the compass opening before drawing the arc from B.', 'Draw the line through A and C.'] },
+    { goal: 'A line through a point P perpendicular to line ℓ, with P not on ℓ', steps: ['With the compass point on P, draw an arc that crosses line ℓ at two points, A and B.', 'Open the compass wider than half of AB, put its point on A, and draw an arc on the other side of ℓ from P.', 'Keeping the same opening, put the compass point on B and draw an arc that crosses the last arc at Q.', 'Draw the line through P and Q.'],
+      why: 'P and Q are both equally far from A and B, so PQ is the perpendicular bisector of AB', notWhy: ['Line PQ goes through the midpoint of segment PA, so it must be perpendicular', 'The arc from P crossed ℓ twice, so any line through P is perpendicular to ℓ', 'Angle APB was measured with a protractor and found to be a right angle'],
+      bad: ['Use a protractor to draw a 90° angle from P down to ℓ.', 'Draw the line through P and A.', 'Put the compass point on Q and draw a circle through P.'] },
+    { goal: 'A regular hexagon inside a circle', steps: ['Draw a circle with center O and mark a point A on it.', 'Keeping the compass opening equal to the radius, put the compass point on A and mark the point B where an arc crosses the circle.', 'Move the compass point to B, then to each new point, marking points around the circle until there are six.', 'Join the six points in order with the straightedge.'],
+      why: 'Each side equals the radius, so the six triangles at O are equilateral and the sides all match', notWhy: ['The six arcs were drawn with six different openings, one for each side of the hexagon', 'Each angle of the hexagon was measured as 120° with a protractor before joining the points', 'The circle was cut into six equal parts with a ruler along its diameter'],
+      bad: ['Change the compass opening to half the radius before marking B.', 'Measure each side of the hexagon with a ruler.', 'Draw a diameter through O and mark only its two ends.'] },
+    { goal: 'A 60° angle at a point A', steps: ['Draw a ray from point A.', 'With the compass point on A, draw a large arc that crosses the ray at B.', 'Keeping the same opening, put the compass point on B and draw an arc that crosses the first arc at C.', 'Draw a ray from A through C.'],
+      why: 'AB, AC and BC all equal the compass opening, so triangle ABC is equilateral and angle A is 60°', notWhy: ['Angle A was checked with a protractor, and the protractor read exactly 60°', 'Ray AC was drawn exactly as long as ray AB, and equal rays always make 60°', 'Point C is the midpoint of the first arc, which always cuts a ray at 60°'],
+      bad: ['Use a protractor to mark 60° at A.', 'Change the compass opening before drawing the arc from B.', 'Draw a ray from B through C.'] },
   ];
   const stepList = st => `<ol>${st.map(s => `<li>${s}</li>`).join('')}</ol>`;
   /** where two circles meet: the crossing on the left of the direction C1 → C2 (above, when C2 is to the right) or on its right */
@@ -1780,7 +1849,7 @@
     } else {
       const A0 = [40, 155], B0 = [150, 155], C0 = along(A0, -60, 110);
       g = seg(A0, [245, 155]) + arc(A0, 110, -72, 6) + arcThrough(B0, C0) + ray(A0, C0, 150, 'line') + dots([A0, B0, C0], [['A', -10, 16], ['B', 0, 20], ['C', -12, -4]]);
-      H = 172; label = 'A ray from A, an arc from A crossing it at B, an arc of the same radius from B crossing the first arc at C, and ray AC';
+      H = 182; label = 'A ray from A, an arc from A crossing it at B, an arc of the same radius from B crossing the first arc at C, and ray AC';
     }
     return fig(W, H, g, label);
   }
