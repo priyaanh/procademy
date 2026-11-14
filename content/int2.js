@@ -45,23 +45,185 @@
     if (re === 0) return (im < 0 ? '−' : '') + imPart;
     return `${N(re)} ${im < 0 ? '−' : '+'} ${imPart}`;
   }
+  /* ---------- Figures. Each drawing gets role="img", a specific label and a matching <desc>, built from what it shows. ---------- */
+  const plain = s => A.stripTags(String(s)).replace(/\s+/g, ' ').replace(/"/g, '').trim();
+  const said = s => (s === '?' ? 'unknown' : plain(s));
+  /** wrap a drawing; labels may use <i>/<b>, which become SVG tspans (lessons are not passed through the registry) */
+  function figSvg(w, h, label, body, vb) {
+    const l = plain(label);
+    return A.fixAngles(`<svg class="figure" viewBox="${vb || `0 0 ${w} ${h}`}" width="${w}" height="${h}" role="img" aria-label="${l}"><desc>${l}</desc>${body}</svg>`);
+  }
+  const f1 = v => (+v).toFixed(1);
+  const txt = (x, y, s, o) => s === '' || s == null ? '' : `<text x="${f1(x)}" y="${f1(y)}" font-size="${(o && o.size) || 13}"${o && o.anchor ? ` text-anchor="${o.anchor}"` : ''}>${s}</text>`;
+  const dot = (x, y) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="2.8" fill="currentColor"/>`;
+  const seg = (p, q, cls, extra) => `<line class="${cls || 'stroke'}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}"${extra || ''}/>`;
+  /** a square corner mark at v, between the directions to a and b (screen coordinates) */
+  function cornerMark(v, a, b, s) {
+    s = s || 11;
+    const u = [a[0] - v[0], a[1] - v[1]], w = [b[0] - v[0], b[1] - v[1]], lu = Math.hypot(...u), lw = Math.hypot(...w);
+    const p1 = [v[0] + u[0] / lu * s, v[1] + u[1] / lu * s], p3 = [v[0] + w[0] / lw * s, v[1] + w[1] / lw * s], p2 = [p1[0] + w[0] / lw * s, p1[1] + w[1] / lw * s];
+    return `<path class="stroke" stroke-width="1.5" d="M${f1(p1[0])},${f1(p1[1])} L${f1(p2[0])},${f1(p2[1])} L${f1(p3[0])},${f1(p3[1])}"/>`;
+  }
+  /** a label beside the middle of segment pq, pushed away from the point c */
+  function sideLab(p, q, c, s, gap) {
+    const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = [m[0] - c[0], m[1] - c[1]], l = Math.hypot(...d) || 1, g = gap || 13;
+    const x = m[0] + d[0] / l * g, y = m[1] + d[1] / l * g + 5, anchor = Math.abs(d[0] / l) < 0.35 ? 'middle' : d[0] > 0 ? 'start' : 'end';
+    return txt(x, y, s, { anchor });
+  }
+  /** a vertex name just outside the point p, away from c */
+  function vLab(p, c, s) { const d = [p[0] - c[0], p[1] - c[1]], l = Math.hypot(...d) || 1; return txt(p[0] + d[0] / l * 13, p[1] + d[1] / l * 13 + 5, s, { size: 14, anchor: 'middle' }); }
+  const sideList = (pairs) => pairs.filter(p => p[1] !== '' && p[1] != null).map(([s, v]) => `${s} = ${said(v)}`).join(', ');
+
   /** a right triangle with the right angle at C (bottom right), A bottom left, B top right; `angleAt` marks A or B */
   function triFig(bottom, right, hyp, angleAt, angleLabel) {
     const arc = angleAt === 'A' ? '<path class="stroke light" d="M60,150 A40,40 0 0 0 54,130"/>' : angleAt === 'B' ? '<path class="stroke light" d="M240,60 A40,40 0 0 1 206,40"/>' : '';
     const lab = angleLabel ? (angleAt === 'A' ? `<text x="64" y="144" font-size="14">${angleLabel}</text>` : `<text x="196" y="66" font-size="14" text-anchor="end">${angleLabel}</text>`) : '';
-    return `<svg class="figure" viewBox="0 0 300 184" width="300" height="184" role="img" aria-label="right triangle ABC"><polygon class="fill" points="20,150 240,150 240,20"/><path class="stroke" d="M226,150 V136 H240"/>${arc}${lab}<text x="4" y="168">A</text><text x="246" y="168">C</text><text x="246" y="16">B</text><text x="130" y="174" text-anchor="middle">${bottom}</text><text x="252" y="92">${right}</text><text x="110" y="78" text-anchor="middle">${hyp}</text></svg>`;
+    const parts = sideList([['AC', bottom], ['BC', right], ['AB', hyp]]) + (angleAt ? `${bottom || right || hyp ? '; ' : ''}angle ${angleAt} ${angleLabel ? '= ' + said(angleLabel) : 'marked'}` : '');
+    return figSvg(320, 184, `Right triangle ABC with the right angle at C${parts ? ': ' + parts : ''}`, `<polygon class="fill" points="20,150 240,150 240,20"/><path class="stroke" d="M226,150 V136 H240"/>${arc}${lab}<text x="4" y="168">A</text><text x="246" y="168">C</text><text x="246" y="16">B</text><text x="130" y="174" text-anchor="middle">${bottom}</text><text x="252" y="92">${right}</text><text x="110" y="78" text-anchor="middle">${hyp}</text>`);
   }
   /** a circle with named points on it (angles in degrees) joined by the given segments; 'O' is the center */
-  function circleFig(points, segments, arc) {
+  function circleFig(points, segments, arc, label) {
     const cx = 110, cy = 100, rr = 80;
     const pos = {};
     Object.keys(points).forEach(k => { const t = points[k] * Math.PI / 180; pos[k] = [cx + rr * Math.cos(t), cy - rr * Math.sin(t)]; });
     pos.O = [cx, cy];
-    const seg = segments.map(([a, b]) => `<line class="stroke" x1="${pos[a][0].toFixed(1)}" y1="${pos[a][1].toFixed(1)}" x2="${pos[b][0].toFixed(1)}" y2="${pos[b][1].toFixed(1)}"/>`).join('');
+    const useO = segments.some(s => s.includes('O'));
+    const segs = segments.map(([a, b]) => seg(pos[a], pos[b])).join('');
     let arcPath = '';
-    if (arc) { const [a, b] = arc; const sweep = ((points[b] - points[a]) % 360 + 360) % 360; arcPath = `<path class="stroke" style="stroke-width:5;opacity:.45" d="M${pos[a][0].toFixed(1)},${pos[a][1].toFixed(1)} A${rr},${rr} 0 ${sweep > 180 ? 1 : 0} 0 ${pos[b][0].toFixed(1)},${pos[b][1].toFixed(1)}"/>`; }
-    const labels = Object.keys(pos).map(k => { const [x, y] = pos[k]; const dx = k === 'O' ? 6 : (x - cx) / rr * 14, dy = k === 'O' ? -6 : (cy - y) / rr * -14; return `<text x="${(x + dx).toFixed(1)}" y="${(y + dy + 5).toFixed(1)}" text-anchor="middle" font-size="15">${k}</text>`; }).join('');
-    return `<svg class="figure" viewBox="0 0 220 200" width="220" height="200" role="img" aria-label="circle"><circle class="stroke light" cx="${cx}" cy="${cy}" r="${rr}"/>${arcPath}${seg}${pos.O && segments.some(s => s.includes('O')) ? `<circle cx="${cx}" cy="${cy}" r="2.5" fill="currentColor"/>` : ''}${labels}</svg>`;
+    if (arc) { const [a, b] = arc; const sweep = ((points[b] - points[a]) % 360 + 360) % 360; arcPath = `<path class="stroke" style="stroke-width:5;opacity:.45" d="M${f1(pos[a][0])},${f1(pos[a][1])} A${rr},${rr} 0 ${sweep > 180 ? 1 : 0} 0 ${f1(pos[b][0])},${f1(pos[b][1])}"/>`; }
+    const labels = Object.keys(pos).filter(k => k !== 'O' || useO).map(k => { const [x, y] = pos[k]; const dx = k === 'O' ? 6 : (x - cx) / rr * 14, dy = k === 'O' ? -6 : (cy - y) / rr * -14; return txt(x + dx, y + dy + 5, k, { size: 15, anchor: 'middle' }); }).join('');
+    const desc = label || `Circle${useO ? ' with center O' : ''}, points ${M.list(Object.keys(points))} on it, and segments ${M.list(segments.map(s => s.join('')))}${arc ? `; arc ${arc.join('')} is highlighted` : ''}`;
+    return figSvg(220, 200, desc, `<circle class="stroke light" cx="${cx}" cy="${cy}" r="${rr}"/>${arcPath}${segs}${useO ? `<circle cx="${cx}" cy="${cy}" r="2.5" fill="currentColor"/>` : ''}${labels}`);
+  }
+  /** a 45°-45°-90° (kind '45') or 30°-60°-90° (kind '30') triangle, right angle at C; lab = { AC, BC, AB } as plain text */
+  function specFig(kind, lab) {
+    const P = kind === '45' ? { A: [30, 150], C: [170, 150], B: [170, 10] } : { A: [20, 150], C: [220, 150], B: [220, 34.5] };
+    const c = [(P.A[0] + P.B[0] + P.C[0]) / 3, (P.A[1] + P.B[1] + P.C[1]) / 3], W = kind === '45' ? 250 : 300;
+    let g = `<polygon class="fill" points="${['A', 'B', 'C'].map(k => P[k].map(f1).join(',')).join(' ')}"/>${cornerMark(P.C, P.A, P.B)}`;
+    g += txt(P.A[0] + 40, P.A[1] - 7, kind === '45' ? '45°' : '30°') + txt(P.B[0] - 8, P.B[1] + (kind === '45' ? 44 : 36), kind === '45' ? '45°' : '60°', { anchor: 'end' });
+    g += ['A', 'B', 'C'].map(k => vLab(P[k], c, k)).join('') + sideLab(P.A, P.C, c, lab.AC || '') + sideLab(P.C, P.B, c, lab.BC || '') + sideLab(P.A, P.B, c, lab.AB || '');
+    const sides = sideList([['AC', lab.AC], ['BC', lab.BC], ['AB', lab.AB]]);
+    return figSvg(W, 184, `A ${kind === '45' ? '45°-45°-90°' : '30°-60°-90°'} triangle ABC with the right angle at C${kind === '30' ? ', 30° at A and 60° at B' : ''}${sides ? ': ' + sides : ''}`, g);
+  }
+  /** two similar triangles ABC and DEF (same shape, not to scale); labels are [AB, BC, AC] and [DE, EF, DF]; bigFirst draws ABC larger */
+  function simFig(labABC, labDEF, bigFirst) {
+    const shape = [[0, 0], [0.3, 0.8], [1, 0]], sA = bigFirst ? 130 : 86, sD = bigFirst ? 86 : 130, top = 18, base = top + 0.8 * 130 + 6;
+    const place = (s, x0) => shape.map(([x, y]) => [x0 + x * s, base - y * s]);
+    const one = (pts, names, labs) => {
+      const c = [(pts[0][0] + pts[1][0] + pts[2][0]) / 3, (pts[0][1] + pts[1][1] + pts[2][1]) / 3];
+      return `<polygon class="fill" points="${pts.map(p => p.map(f1).join(',')).join(' ')}"/>` + pts.map((p, i) => vLab(p, c, names[i])).join('') +
+        sideLab(pts[0], pts[1], c, labs[0]) + sideLab(pts[1], pts[2], c, labs[1]) + sideLab(pts[0], pts[2], c, labs[2]);
+    };
+    const W = 30 + sA + 44 + sD + 30;
+    const g = one(place(sA, 30), ['A', 'B', 'C'], labABC) + one(place(sD, 30 + sA + 44), ['D', 'E', 'F'], labDEF);
+    const d = (names, labs) => sideList(names.map((n, i) => [n, labs[i]]));
+    return figSvg(W, base + 28, `Two similar triangles, ABC and DEF, not to scale. ${d(['AB', 'BC', 'AC'], labABC)}${d(['DE', 'EF', 'DF'], labDEF) ? '; ' + d(['DE', 'EF', 'DF'], labDEF) : ''}`, g);
+  }
+  /** a circle of radius rLab with a central angle of deg degrees, shading the sector (mode 'area') or the arc (mode 'arc') */
+  function sectorFig(deg, rLab, mode, angLab) {
+    const cx = 110, cy = 104, r = 82, t = deg * Math.PI / 180, S0 = [cx + r, cy], E0 = [cx + r * Math.cos(t), cy - r * Math.sin(t)], large = deg > 180 ? 1 : 0;
+    const arcD = `M${f1(S0[0])},${f1(S0[1])} A${r},${r} 0 ${large} 0 ${f1(E0[0])},${f1(E0[1])}`;
+    let g = `<circle class="stroke light" cx="${cx}" cy="${cy}" r="${r}"/>`;
+    g += mode === 'area' ? `<path class="fill" d="M${cx},${cy} L${f1(S0[0])},${f1(S0[1])} A${r},${r} 0 ${large} 0 ${f1(E0[0])},${f1(E0[1])} Z"/>` : `${seg([cx, cy], S0)}${seg([cx, cy], E0)}<path class="stroke" style="stroke-width:5;opacity:.5" d="${arcD}"/>`;
+    const tm = t / 2, lr = deg < 50 ? 50 : 30;
+    g += dot(cx, cy) + txt(cx + lr * Math.cos(tm), cy - lr * Math.sin(tm) + 5, angLab, { anchor: 'middle' }) + txt(cx + r / 2, cy + 18, rLab, { anchor: 'middle' });
+    return figSvg(230, 208, `Circle of radius ${said(rLab)} with a central angle of ${said(angLab)}; the ${mode === 'area' ? 'sector it cuts off is shaded' : 'arc it cuts off is highlighted'}`, g);
+  }
+  /** a circle with center (h, k) and radius r on a coordinate grid that also shows the origin */
+  function circleGridFig(h, k, r) {
+    const lo = Math.min(h - r, k - r, 0) - 1, hi0 = Math.max(h + r, k + r, 0) + 1;
+    const xlo = Math.min(h - r, 0) - 1, xhi = Math.max(h + r, 0) + 1, ylo = Math.min(k - r, 0) - 1, yhi = Math.max(k + r, 0) + 1;
+    const span = Math.max(xhi - xlo, yhi - ylo, 8), x0 = (xlo + xhi - span) / 2, y0 = (ylo + yhi - span) / 2, S = 220, u = S / span, pad = 14;
+    const px = x => pad + (x - x0) * u, py = y => pad + (y0 + span - y) * u, step = span <= 14 ? 1 : span <= 28 ? 2 : 5;
+    let g = '';
+    for (let x = Math.ceil(x0 / step) * step; x <= x0 + span; x += step) if (x !== 0) g += seg([px(x), py(y0)], [px(x), py(y0 + span)], 'light', ' stroke-width="1"');
+    for (let y = Math.ceil(y0 / step) * step; y <= y0 + span; y += step) if (y !== 0) g += seg([px(x0), py(y)], [px(x0 + span), py(y)], 'light', ' stroke-width="1"');
+    g += seg([px(x0), py(0)], [px(x0 + span), py(0)], 'stroke', ' stroke-width="1.5"') + seg([px(0), py(y0)], [px(0), py(y0 + span)], 'stroke', ' stroke-width="1.5"');
+    g += `<text x="${f1(px(x0 + span) - 4)}" y="${f1(py(0) - 6)}" font-size="13" font-style="italic" text-anchor="end">x</text><text x="${f1(px(0) + 6)}" y="${f1(py(y0 + span) + 12)}" font-size="13" font-style="italic">y</text>`;
+    g += `<circle cx="${f1(px(h))}" cy="${f1(py(k))}" r="${f1(r * u)}" fill="none" stroke="var(--primary)" stroke-width="2.5"/>`;
+    g += seg([px(h), py(k)], [px(h + r), py(k)], 'stroke', ' stroke-dasharray="5 3"') + dot(px(h), py(k)) + txt(px(h + r / 2), py(k) - 6, N(r), { anchor: 'middle' }) + txt(px(h), py(k) + 17, M.pt(h, k), { anchor: 'middle' });
+    return figSvg(S + 2 * pad, S + 2 * pad, `Coordinate plane with a circle centered at ${plain(M.pt(h, k))} with radius ${N(r)}`, g);
+  }
+  /** parallelogram, rectangle or rhombus ABCD; its diagonals (AC, BD or both) meet at E */
+  function quadFig(shape, diags) {
+    const P = shape === 'rectangle' ? { A: [24, 140], B: [214, 140], C: [214, 40], D: [24, 40] } : shape === 'rhombus' ? { A: [24, 140], B: [144, 140], C: [204, 36.1], D: [84, 36.1] } : { A: [24, 140], B: [184, 140], C: [230, 40], D: [70, 40] };
+    diags = diags || ['AC', 'BD'];
+    const E = [(P.A[0] + P.C[0]) / 2, (P.A[1] + P.C[1]) / 2];
+    let g = `<polygon class="fill" points="${['A', 'B', 'C', 'D'].map(k => P[k].map(f1).join(',')).join(' ')}"/>`;
+    diags.forEach(dg => { g += seg(P[dg[0]], P[dg[1]], 'stroke', ' stroke-width="1.5"'); });
+    g += ['A', 'B', 'C', 'D'].map(k => vLab(P[k], E, k)).join('');
+    if (diags.length === 2) g += dot(...E) + txt(E[0] + 10, E[1] + 16, 'E');
+    return figSvg(254, 168, `${cap(shape)} ABCD${diags.length === 2 ? ' with diagonals AC and BD meeting at E' : diags.length ? ` with diagonal ${diags[0]}` : ''}`, g);
+  }
+  /** triangle ABC with the median from A and the centroid G (kind 'centroid'), or with the incenter I and its angle bisectors (kind 'incenter') */
+  function centerFig(kind) {
+    const A0 = [26, 150], B0 = [104, 22], C0 = [236, 150], c = [(A0[0] + B0[0] + C0[0]) / 3, (A0[1] + B0[1] + C0[1]) / 3];
+    let g = `<polygon class="fill" points="${[A0, B0, C0].map(p => p.map(f1).join(',')).join(' ')}"/>` + vLab(A0, c, 'A') + vLab(B0, c, 'B') + vLab(C0, c, 'C');
+    if (kind === 'centroid') {
+      const M0 = [(B0[0] + C0[0]) / 2, (B0[1] + C0[1]) / 2], G0 = [A0[0] + 2 / 3 * (M0[0] - A0[0]), A0[1] + 2 / 3 * (M0[1] - A0[1])];
+      g += seg(A0, M0) + seg(B0, [(A0[0] + C0[0]) / 2, (A0[1] + C0[1]) / 2], 'stroke light', ' stroke-dasharray="4 3"') + seg(C0, [(A0[0] + B0[0]) / 2, (A0[1] + B0[1]) / 2], 'stroke light', ' stroke-dasharray="4 3"');
+      g += dot(...M0) + txt(M0[0] + 8, M0[1] - 4, 'M') + dot(...G0) + txt(G0[0] - 2, G0[1] + 18, 'G', { anchor: 'middle' });
+      return figSvg(262, 172, 'Triangle ABC with the median AM from A to the midpoint M of BC; the centroid G lies on AM, where the three medians meet', g);
+    }
+    const a = Math.hypot(B0[0] - C0[0], B0[1] - C0[1]), b = Math.hypot(A0[0] - C0[0], A0[1] - C0[1]), cc = Math.hypot(A0[0] - B0[0], A0[1] - B0[1]);
+    const I0 = [(a * A0[0] + b * B0[0] + cc * C0[0]) / (a + b + cc), (a * A0[1] + b * B0[1] + cc * C0[1]) / (a + b + cc)];
+    g += seg(B0, I0) + seg(A0, I0, 'stroke light', ' stroke-dasharray="4 3"') + seg(C0, I0, 'stroke light', ' stroke-dasharray="4 3"') + dot(...I0) + txt(I0[0] + 8, I0[1] + 16, 'I');
+    return figSvg(262, 172, 'Triangle ABC with its incenter I, where the three angle bisectors meet; segment BI bisects angle ABC', g);
+  }
+  /** two similar solids side by side, drawn to the ratio of the lengths a : b, each captioned */
+  function solidsFig(kind, a, b, capA, capB) {
+    const big0 = 86, sa = big0 * Math.min(1, a / Math.max(a, b)), sb = big0 * Math.min(1, b / Math.max(a, b));
+    const draw = (x, U) => {                                         // x = left edge, U = size; returns [svg, width]; ground at y = 150
+      const y = 150;
+      if (kind === 'cylinders' || kind === 'cones') {
+        const rx = 0.45 * U, ry = 0.13 * U, cx = x + rx, top = y - U;
+        const base = `<path class="stroke" d="M${f1(cx - rx)},${f1(y)} A${f1(rx)},${f1(ry)} 0 0 0 ${f1(cx + rx)},${f1(y)}"/><path class="stroke light" stroke-dasharray="4 3" d="M${f1(cx - rx)},${f1(y)} A${f1(rx)},${f1(ry)} 0 0 1 ${f1(cx + rx)},${f1(y)}"/>`;
+        if (kind === 'cones') return [`<path class="fill" d="M${f1(cx - rx)},${f1(y)} L${f1(cx)},${f1(top)} L${f1(cx + rx)},${f1(y)} A${f1(rx)},${f1(ry)} 0 0 1 ${f1(cx - rx)},${f1(y)} Z"/>${base}`, 2 * rx];
+        return [`<path class="fill" d="M${f1(cx - rx)},${f1(y)} V${f1(top)} A${f1(rx)},${f1(ry)} 0 0 1 ${f1(cx + rx)},${f1(top)} V${f1(y)} A${f1(rx)},${f1(ry)} 0 0 1 ${f1(cx - rx)},${f1(y)} Z"/><ellipse class="stroke" cx="${f1(cx)}" cy="${f1(top)}" rx="${f1(rx)}" ry="${f1(ry)}"/>${base}`, 2 * rx];
+      }
+      if (kind === 'spheres') { const r = 0.5 * U, cx = x + r, cy = y - r; return [`<circle class="fill" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}"/><path class="stroke light" d="M${f1(cx - r)},${f1(cy)} A${f1(r)},${f1(0.25 * r)} 0 0 0 ${f1(cx + r)},${f1(cy)}"/>`, 2 * r]; }
+      const w = kind === 'cubes' ? 0.75 * U : kind === 'square pyramids' ? 0.85 * U : 1.1 * U, h = kind === 'cubes' ? 0.75 * U : kind === 'square pyramids' ? 0 : 0.6 * U, dx = 0.32 * w, dy = 0.24 * w;
+      if (kind === 'square pyramids') {
+        const p = [[x, y], [x + w, y], [x + w + dx, y - dy], [x + dx, y - dy]], apex = [x + (w + dx) / 2, y - U];
+        return [`<polygon class="fill" points="${[p[0], p[1], apex].map(q => q.map(f1).join(',')).join(' ')}"/><polygon class="fill2" style="opacity:.6" points="${[p[1], p[2], apex].map(q => q.map(f1).join(',')).join(' ')}"/>${seg(p[3], p[0], 'stroke light', ' stroke-dasharray="4 3"')}${seg(p[3], p[2], 'stroke light', ' stroke-dasharray="4 3"')}${seg(p[3], apex, 'stroke light', ' stroke-dasharray="4 3"')}`, w + dx];
+      }
+      const fr = [[x, y], [x + w, y], [x + w, y - h], [x, y - h]], tp = [fr[3], fr[2], [fr[2][0] + dx, fr[2][1] - dy], [fr[3][0] + dx, fr[3][1] - dy]], sd = [fr[1], [fr[1][0] + dx, fr[1][1] - dy], tp[2], fr[2]];
+      const poly = (pts, cls) => `<polygon class="${cls}" points="${pts.map(q => q.map(f1).join(',')).join(' ')}"/>`;
+      return [poly(fr, 'fill') + poly(tp, 'fill') + poly(sd, 'fill2'), w + dx];
+    };
+    const [ga, wa] = draw(24, sa), [gb, wb] = draw(24 + wa + 46, sb), W = Math.ceil(24 + wa + 46 + wb + 24);
+    const g = ga + gb + txt(24 + wa / 2, 176, capA, { anchor: 'middle' }) + txt(24 + wa + 46 + wb / 2, 176, capB, { anchor: 'middle' });
+    return figSvg(Math.max(W, 200), 186, `Two similar ${kind}: the first with ${said(capA)}, the second with ${said(capB)}`, g);
+  }
+  /** a number line from 0 to L with the part from c to d highlighted */
+  function numLineFig(L, c, d) {
+    const x0 = 20, W = 280, u = (W - 2 * x0) / L, X0 = v => x0 + v * u, y = 40, step = L <= 16 ? 1 : L <= 30 ? 2 : 5;
+    let g = seg([X0(0), y], [X0(L), y], 'stroke', ' stroke-width="1.5"');
+    for (let v = 0; v <= L; v += step) g += seg([X0(v), y - 5], [X0(v), y + 5], 'stroke', ' stroke-width="1"');
+    g += `<line x1="${f1(X0(c))}" y1="${y}" x2="${f1(X0(d))}" y2="${y}" stroke="var(--primary)" stroke-width="6" stroke-linecap="round"/>`;
+    [0, c, d, L].filter((v, i, arr) => arr.indexOf(v) === i).forEach(v => { g += txt(X0(v), y + 22, N(v), { anchor: 'middle' }); });
+    return figSvg(W, 72, `Number line from 0 to ${N(L)} with the part from ${N(c)} to ${N(d)} highlighted`, g);
+  }
+  /** a right triangle in a scene: o.kind 'up' (look up at a height), 'down' (look down from a height), 'eye' (look up from eye level),
+      'ramp'; o.deg sets the shape; o.ang, o.base, o.height, o.eye are labels; o.what names the tall thing for the description */
+  function sceneFig(o) {
+    const L = 34, R = 214, G = 150, run = R - L, rise = Math.max(28, Math.min(112, run * Math.tan(o.deg * Math.PI / 180))), eyeH = o.kind === 'eye' ? 22 : 0;
+    let g = seg([10, G], [258, G], 'stroke light', ' stroke-width="1.5"');
+    const lab = (x, y, s, anchor) => txt(x, y, s, { anchor });
+    if (o.kind === 'down') {
+      const T = [L, G - rise], B0 = [R, G];
+      g += seg([L, G], T, 'stroke', ' stroke-width="3"') + seg(T, [R + 20, G - rise], 'stroke light', ' stroke-dasharray="5 3"') + seg(T, B0, 'stroke', ' stroke-dasharray="6 4"') + cornerMark([L, G], [R, G], T);
+      g += `<path class="stroke" d="M${f1(T[0] + 34)},${f1(T[1])} A34,34 0 0 1 ${f1(T[0] + 34 * Math.cos(Math.atan2(rise, run)))},${f1(T[1] + 34 * Math.sin(Math.atan2(rise, run)))}"/>` + `<path class="fill2" d="M${R - 9},${G - 2} h18 l-4,6 h-10 z"/>`;
+      g += lab(T[0] + 44, T[1] + 15, o.ang, 'start') + lab(L - 7, G - rise / 2 + 5, o.height, 'end') + lab((L + R) / 2, G + 20, o.base, 'middle');
+      return figSvg(270, 178, `Right triangle: a ${o.what} ${said(o.height)} tall on the left, a boat ${said(o.base)} away on the ground, and an angle of depression of ${said(o.ang)} from the top`, g, '-20 0 290 178');
+    }
+    const E = [L, G - eyeH], T = [R, G - eyeH - rise];
+    if (o.kind === 'ramp') g += `<polygon class="fill" points="${L},${G} ${R},${G} ${f1(T[0])},${f1(T[1])}"/>`;
+    else g += seg([R, G], T, 'stroke', ' stroke-width="3"') + seg(E, T, 'stroke', ' stroke-dasharray="6 4"');
+    if (eyeH) g += seg([L, G], E, 'stroke', ' stroke-width="3"') + seg(E, [R, E[1]], 'stroke light', ' stroke-dasharray="5 3"') + lab(L - 7, G - eyeH / 2 + 5, o.eye, 'end');
+    g += cornerMark([R, E[1]], E, T) + `<path class="stroke" d="M${f1(E[0] + 34)},${f1(E[1])} A34,34 0 0 0 ${f1(E[0] + 34 * Math.cos(Math.atan2(rise, run)))},${f1(E[1] - 34 * Math.sin(Math.atan2(rise, run)))}"/>`;
+    g += lab(E[0] + 42, E[1] - 6, o.ang, 'start') + lab(R + 8, E[1] - rise / 2 + 5, o.height, 'start') + lab((L + R) / 2, G + 20, o.base, 'middle');
+    return figSvg(280, 178, `Right triangle: ${o.kind === 'ramp' ? 'a ramp' : `a ${o.what}`} ${o.height === '?' ? 'of unknown height' : said(o.height) + ' high'}, ${said(o.base)} along the ground, with ${o.kind === 'ramp' ? 'an angle' : 'an angle of elevation'} of ${said(o.ang)}${eyeH ? ` measured from eye level, ${said(o.eye)} above the ground` : ''}`, g, '-8 0 288 178');
   }
 
   A.course({
@@ -1338,7 +1500,7 @@
       const right = pos ? pos !== 'bl' && pos !== 'l' : px(x) < W - 70, below = pos === 'bl' || pos === 'br' || (!pos && py(y) < 24);
       g += `<circle cx="${px(x)}" cy="${py(y)}" r="4" fill="var(--primary)"/><text x="${px(x) + (right ? 7 : -7)}" y="${py(y) + (below ? 16 : -7)}" font-size="12" text-anchor="${right ? 'start' : 'end'}">${lab}</text>`;
     });
-    return `<svg class="figure" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="graph of a parabola">${g}</svg>`;
+    return figSvg(W, H, opts.label || `Graph of a parabola${(opts.dots || []).length ? ` through ${M.list(opts.dots.map(d0 => plain(d0[2])))}` : ''}${(opts.hlines || []).length ? `, with the dashed line ${plain(opts.hlines[0][1])}` : ''}`, g);
   }
   /** a number as a coefficient in front of brackets: 1 → '', −1 → '−', 0.5 → ½ as a fraction */
   function coefTxt(a) {
@@ -1552,7 +1714,7 @@
     g += `<polygon class="fill" points="${P.map(([x, y]) => `${px(x)},${py(y)}`).join(' ')}"/>`;
     const cx = P.reduce((t, v) => t + v[0], 0) / 4, cy = P.reduce((t, v) => t + v[1], 0) / 4;
     P.forEach(([x, y], i) => { const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1; g += `<circle cx="${px(x)}" cy="${py(y)}" r="3" fill="currentColor"/><text x="${(px(x) + dx / d * 12).toFixed(1)}" y="${(py(y) - dy / d * 12 + 5).toFixed(1)}" text-anchor="middle" font-size="14">${'ABCD'[i]}</text>`; });
-    return `<svg class="figure" viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" role="img" aria-label="quadrilateral ABCD on a grid">${g}</svg>`;
+    return figSvg(W, W, `Quadrilateral ABCD on a grid: ${P.map(([x, y], i) => `${'ABCD'[i]}${plain(M.pt(x, y))}`).join(', ')}`, g);
   }
   const QUAD_NAMES = ['Square', 'Rectangle', 'Rhombus', 'Parallelogram'];
   const sideSlope = (nm, d) => d[0] === 0 ? `${nm} is vertical` : d[1] === 0 ? `${nm} is horizontal` : `${nm} has slope ${M.fracText(d[1], d[0])}`;
@@ -1758,7 +1920,7 @@
     if (lab.radius) g += `<line class="stroke" x1="${cx}" y1="${cy}" x2="${f(x1)}" y2="${f(y1)}"/><text x="${f((cx + x1) / 2 + 8)}" y="${f((cy + y1) / 2 - 2)}" font-size="13">${lab.radius}</text>`;
     if (lab.apothem) g += `<text x="${cx - 6}" y="${f((cy + my) / 2 + 4)}" font-size="13" text-anchor="end">${lab.apothem}</text>`;
     if (lab.side) g += `<text x="${cx}" y="${f(my + 17)}" font-size="13" text-anchor="middle">${lab.side}</text>`;
-    return `<svg class="figure" viewBox="0 0 240 ${f(my + 24)}" width="240" height="${f(my + 24)}" role="img" aria-label="regular ${POLY_NAMES[n]}">${g}</svg>`;
+    return figSvg(240, f(my + 24), `Regular ${POLY_NAMES[n]} with its apothem drawn from the center to the middle of a side${lab.radius ? ' and a radius to a corner' : ''}${[['side', lab.side], ['apothem', lab.apothem], ['radius', lab.radius]].filter(x => x[1]).map(([k, v]) => `; ${k} ${said(v)}`).join('')}`, g);
   }
 
   A.skill({
@@ -1852,8 +2014,10 @@
     if (kind === 'target') { const sc = 88 / d.R; [d.R, d.r2, d.r1].forEach((r, i) => { if (r) g += `<circle cx="100" cy="100" r="${(r * sc).toFixed(1)}" ${i === (d.ring ? 1 : 2) ? 'class="fill"' : 'class="stroke"'}/>`; }); if (d.ring) g += `<circle cx="100" cy="100" r="${(d.r1 * sc).toFixed(1)}" fill="var(--surface)" class="stroke"/>`; }
     if (kind === 'sector') { const t = toRad(d.deg), x = 100 + 88 * Math.cos(t), y = 100 - 88 * Math.sin(t); g += `<circle class="stroke" cx="100" cy="100" r="88"/><path class="fill" d="M100,100 L188,100 A88,88 0 ${d.deg > 180 ? 1 : 0} 0 ${x.toFixed(1)},${y.toFixed(1)} Z"/><text x="${(100 + 30 * Math.cos(t / 2)).toFixed(1)}" y="${(104 - 30 * Math.sin(t / 2)).toFixed(1)}" font-size="13" text-anchor="middle">${d.deg}°</text>`; }
     if (kind === 'square') { const sc = 176 / d.s; g += `<rect class="stroke" x="12" y="12" width="176" height="176"/><circle class="fill" cx="100" cy="100" r="${(d.r * sc).toFixed(1)}"/>`; }
-    if (kind === 'rect') { const sc = 176 / Math.max(d.W, d.H), w = d.W * sc, h = d.H * sc; g += `<rect class="stroke" x="12" y="12" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/><rect class="fill" x="${(12 + w * 0.15).toFixed(1)}" y="${(12 + h * 0.2).toFixed(1)}" width="${(d.w * sc).toFixed(1)}" height="${(d.h * sc).toFixed(1)}"/>`; return `<svg class="figure" viewBox="0 0 ${(w + 24).toFixed(1)} ${(h + 24).toFixed(1)}" width="${(w + 24).toFixed(1)}" height="${(h + 24).toFixed(1)}" role="img" aria-label="a shaded rectangle inside a larger rectangle">${g}</svg>`; }
-    return `<svg class="figure" viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" role="img" aria-label="a target with a shaded region">${g}</svg>`;
+    if (kind === 'rect') { const sc = 176 / Math.max(d.W, d.H), w = d.W * sc, h = d.H * sc; g += `<rect class="stroke" x="12" y="12" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/><rect class="fill" x="${(12 + w * 0.15).toFixed(1)}" y="${(12 + h * 0.2).toFixed(1)}" width="${(d.w * sc).toFixed(1)}" height="${(d.h * sc).toFixed(1)}"/>`; return figSvg((w + 24).toFixed(1), (h + 24).toFixed(1), `A ${N(d.W)} by ${N(d.H)} rectangle with a shaded ${N(d.w)} by ${N(d.h)} rectangle inside it`, g); }
+    const desc = kind === 'target' ? `A round target of radius ${N(d.R)} with circles of radius ${N(d.r2)} and ${N(d.r1)} inside; the ${d.ring ? 'ring between the two inner circles' : 'smallest circle'} is shaded`
+      : kind === 'sector' ? `A spinner circle with a shaded sector of ${N(d.deg)}°` : `A square board ${N(d.s)} on each side with a shaded circle of radius ${N(d.r)} in the middle`;
+    return figSvg(W, W, desc, g);
   }
 
   A.skill({
@@ -1957,7 +2121,7 @@
       g += `<circle cx="${X0(p0)}" cy="${Y0(p0)}" r="2.5" fill="currentColor"/><text x="${X0([p0[0] + off[0], p0[1] + off[1]])}" y="${Y0([p0[0] + off[0], p0[1] + off[1]]) + 5}" text-anchor="middle" font-size="14">${k}</text>`;
     });
     const W = +(x1 - x0).toFixed(1), H = +(y1 - y0).toFixed(1);
-    return `<svg class="figure" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${o.label || 'circle'}">${g}</svg>`;
+    return figSvg(W, H, o.label || 'Circle with center O', g);
   }
   /** a secant from the outside point P0 through the circle point B0: returns [nearer point, B0] */
   function secant(P0, B0) { const d = vsub(B0, P0), t = (vdot(P0, P0) - 1) / vdot(d, d); return [[P0[0] + t * d[0], P0[1] + t * d[1]], B0]; }
