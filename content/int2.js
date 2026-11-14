@@ -6,7 +6,8 @@
   const A = window.ACADEMY, M = window.M;
   const F = M.frac, N = M.n, V = M.v, S = M.sup, R = M.sqrt;
   const X = V('x'), Y = V('y'), I = V('i');
-  const NAMES = ['Ana', 'Ben', 'Chloe', 'Dev', 'Ella', 'Finn', 'Grace', 'Hugo', 'Iris', 'Jai', 'Kai', 'Lena', 'Milo', 'Nora', 'Omar', 'Ravi', 'Sara', 'Theo', 'Uma', 'Zoe'];
+  const NAMES = ['Ana', 'Ben', 'Chloe', 'Dev', 'Ella', 'Finn', 'Grace', 'Hugo', 'Iris', 'Jai', 'Kai', 'Lena', 'Milo', 'Nora', 'Omar', 'Ravi', 'Sara', 'Theo', 'Uma', 'Zoe',
+    'Aisha', 'Mateo', 'Mei', 'Kwame', 'Sofia', 'Arjun', 'Leila', 'Tomas', 'Hana', 'Kofi', 'Ines', 'Diego', 'Yuki', 'Nia', 'Lucas', 'Fatima', 'Noah', 'Zara', 'Emeka', 'Rosa', 'Tariq', 'Ingrid', 'Malia', 'Juan', 'Soo-ah', 'Ayla', 'Dmitri', 'Esi'];
   const p = (s) => `<p>${s}</p>`;
   const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
   const big = s => `<div class="big">${s}</div>`;
@@ -31,7 +32,7 @@
   /** multiply two coefficient lists (highest power first) */
   function mulPoly(a, b) { const out = new Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => { out[i + j] += x * y; })); return out; }
   const evalPoly = (coefs, x) => coefs.reduce((acc, c) => acc * x + c, 0);
-  /** (px + r)(qx + s), the two brackets in a fixed order so the same factorisation always reads the same */
+  /** (px + r)(qx + s), the two brackets in a fixed order so the same factorization always reads the same */
   function factors2(p1, r, q1, s) {
     if (p1 > q1 || (p1 === q1 && r > s)) [p1, r, q1, s] = [q1, s, p1, r];
     return `(${M.poly([p1, r])})(${M.poly([q1, s])})`;
@@ -45,23 +46,189 @@
     if (re === 0) return (im < 0 ? '−' : '') + imPart;
     return `${N(re)} ${im < 0 ? '−' : '+'} ${imPart}`;
   }
+  /* ---------- Figures. Each drawing gets role="img", a specific label and a matching <desc>, built from what it shows. ---------- */
+  const plain = s => A.stripTags(String(s)).replace(/\s+/g, ' ').replace(/"/g, '').trim();
+  const said = s => (s === '?' ? 'unknown' : plain(s));
+  /** wrap a drawing; labels may use <i>/<b>, which become SVG tspans (lessons are not passed through the registry) */
+  function figSvg(w, h, label, body, vb) {
+    const l = plain(label);
+    return A.fixAngles(`<svg class="figure" viewBox="${vb || `0 0 ${w} ${h}`}" width="${w}" height="${h}" role="img" aria-label="${l}"><desc>${l}</desc>${body}</svg>`);
+  }
+  const f1 = v => (+v).toFixed(1);
+  const txt = (x, y, s, o) => s === '' || s == null ? '' : `<text x="${f1(x)}" y="${f1(y)}" font-size="${(o && o.size) || 13}"${o && o.anchor ? ` text-anchor="${o.anchor}"` : ''}${o && o.halo ? ' paint-order="stroke" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round"' : ''}>${s}</text>`;
+  const dot = (x, y) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="2.8" fill="currentColor"/>`;
+  const seg = (p, q, cls, extra) => `<line class="${cls || 'stroke'}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}"${extra || ''}/>`;
+  /** a square corner mark at v, between the directions to a and b (screen coordinates) */
+  function cornerMark(v, a, b, s) {
+    s = s || 11;
+    const u = [a[0] - v[0], a[1] - v[1]], w = [b[0] - v[0], b[1] - v[1]], lu = Math.hypot(...u), lw = Math.hypot(...w);
+    const p1 = [v[0] + u[0] / lu * s, v[1] + u[1] / lu * s], p3 = [v[0] + w[0] / lw * s, v[1] + w[1] / lw * s], p2 = [p1[0] + w[0] / lw * s, p1[1] + w[1] / lw * s];
+    return `<path class="stroke" stroke-width="1.5" d="M${f1(p1[0])},${f1(p1[1])} L${f1(p2[0])},${f1(p2[1])} L${f1(p3[0])},${f1(p3[1])}"/>`;
+  }
+  /** a label beside the middle of segment pq, pushed away from the point c */
+  function sideLab(p, q, c, s, gap) {
+    const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], d = [m[0] - c[0], m[1] - c[1]], l = Math.hypot(...d) || 1, g = gap || 13;
+    const x = m[0] + d[0] / l * g, y = m[1] + d[1] / l * g + 5, anchor = Math.abs(d[0] / l) < 0.35 ? 'middle' : d[0] > 0 ? 'start' : 'end';
+    return txt(x, y, s, { anchor });
+  }
+  /** a vertex name just outside the point p, away from c */
+  function vLab(p, c, s) { const d = [p[0] - c[0], p[1] - c[1]], l = Math.hypot(...d) || 1; return txt(p[0] + d[0] / l * 13, p[1] + d[1] / l * 13 + 5, s, { size: 14, anchor: 'middle' }); }
+  const sideList = (pairs) => pairs.filter(p => p[1] !== '' && p[1] != null).map(([s, v]) => `${s} = ${said(v)}`).join(', ');
+
   /** a right triangle with the right angle at C (bottom right), A bottom left, B top right; `angleAt` marks A or B */
   function triFig(bottom, right, hyp, angleAt, angleLabel) {
     const arc = angleAt === 'A' ? '<path class="stroke light" d="M60,150 A40,40 0 0 0 54,130"/>' : angleAt === 'B' ? '<path class="stroke light" d="M240,60 A40,40 0 0 1 206,40"/>' : '';
     const lab = angleLabel ? (angleAt === 'A' ? `<text x="64" y="144" font-size="14">${angleLabel}</text>` : `<text x="196" y="66" font-size="14" text-anchor="end">${angleLabel}</text>`) : '';
-    return `<svg class="figure" viewBox="0 0 300 184" width="300" height="184" role="img" aria-label="right triangle ABC"><polygon class="fill" points="20,150 240,150 240,20"/><path class="stroke" d="M226,150 V136 H240"/>${arc}${lab}<text x="4" y="168">A</text><text x="246" y="168">C</text><text x="246" y="16">B</text><text x="130" y="174" text-anchor="middle">${bottom}</text><text x="252" y="92">${right}</text><text x="110" y="78" text-anchor="middle">${hyp}</text></svg>`;
+    const parts = sideList([['AC', bottom], ['BC', right], ['AB', hyp]]) + (angleAt ? `${bottom || right || hyp ? '; ' : ''}angle ${angleAt} ${angleLabel ? '= ' + said(angleLabel) : 'marked'}` : '');
+    return figSvg(320, 184, `Right triangle ABC with the right angle at C${parts ? ': ' + parts : ''}`, `<polygon class="fill" points="20,150 240,150 240,20"/><path class="stroke" d="M226,150 V136 H240"/>${arc}${lab}<text x="4" y="168">A</text><text x="246" y="168">C</text><text x="246" y="16">B</text><text x="130" y="174" text-anchor="middle">${bottom}</text><text x="252" y="92">${right}</text><text x="110" y="78" text-anchor="middle">${hyp}</text>`);
   }
-  /** a circle with named points on it (angles in degrees) joined by the given segments; 'O' is the centre */
-  function circleFig(points, segments, arc) {
+  /** a circle with named points on it (angles in degrees) joined by the given segments; 'O' is the center */
+  function circleFig(points, segments, arc, label) {
     const cx = 110, cy = 100, rr = 80;
     const pos = {};
     Object.keys(points).forEach(k => { const t = points[k] * Math.PI / 180; pos[k] = [cx + rr * Math.cos(t), cy - rr * Math.sin(t)]; });
     pos.O = [cx, cy];
-    const seg = segments.map(([a, b]) => `<line class="stroke" x1="${pos[a][0].toFixed(1)}" y1="${pos[a][1].toFixed(1)}" x2="${pos[b][0].toFixed(1)}" y2="${pos[b][1].toFixed(1)}"/>`).join('');
+    const useO = segments.some(s => s.includes('O'));
+    const segs = segments.map(([a, b]) => seg(pos[a], pos[b])).join('');
     let arcPath = '';
-    if (arc) { const [a, b] = arc; const sweep = ((points[b] - points[a]) % 360 + 360) % 360; arcPath = `<path class="stroke" style="stroke-width:5;opacity:.45" d="M${pos[a][0].toFixed(1)},${pos[a][1].toFixed(1)} A${rr},${rr} 0 ${sweep > 180 ? 1 : 0} 0 ${pos[b][0].toFixed(1)},${pos[b][1].toFixed(1)}"/>`; }
-    const labels = Object.keys(pos).map(k => { const [x, y] = pos[k]; const dx = k === 'O' ? 6 : (x - cx) / rr * 14, dy = k === 'O' ? -6 : (cy - y) / rr * -14; return `<text x="${(x + dx).toFixed(1)}" y="${(y + dy + 5).toFixed(1)}" text-anchor="middle" font-size="15">${k}</text>`; }).join('');
-    return `<svg class="figure" viewBox="0 0 220 200" width="220" height="200" role="img" aria-label="circle"><circle class="stroke light" cx="${cx}" cy="${cy}" r="${rr}"/>${arcPath}${seg}${pos.O && segments.some(s => s.includes('O')) ? `<circle cx="${cx}" cy="${cy}" r="2.5" fill="currentColor"/>` : ''}${labels}</svg>`;
+    if (arc) { const [a, b] = arc; const sweep = ((points[b] - points[a]) % 360 + 360) % 360; arcPath = `<path class="stroke" style="stroke-width:5;opacity:.45" d="M${f1(pos[a][0])},${f1(pos[a][1])} A${rr},${rr} 0 ${sweep > 180 ? 1 : 0} 0 ${f1(pos[b][0])},${f1(pos[b][1])}"/>`; }
+    const labels = Object.keys(pos).filter(k => k !== 'O' || useO).map(k => { const [x, y] = pos[k]; const dx = k === 'O' ? 6 : (x - cx) / rr * 14, dy = k === 'O' ? -6 : (cy - y) / rr * -14; return txt(x + dx, y + dy + 5, k, { size: 15, anchor: 'middle' }); }).join('');
+    const desc = label || `Circle${useO ? ' with center O' : ''}, points ${M.list(Object.keys(points))} on it, and segments ${M.list(segments.map(s => s.join('')))}${arc ? `; arc ${arc.join('')} is highlighted` : ''}`;
+    return figSvg(220, 200, desc, `<circle class="stroke light" cx="${cx}" cy="${cy}" r="${rr}"/>${arcPath}${segs}${useO ? `<circle cx="${cx}" cy="${cy}" r="2.5" fill="currentColor"/>` : ''}${labels}`);
+  }
+  /** a 45°-45°-90° (kind '45') or 30°-60°-90° (kind '30') triangle, right angle at C; lab = { AC, BC, AB } as plain text */
+  function specFig(kind, lab) {
+    const P = kind === '45' ? { A: [30, 162], C: [168, 162], B: [168, 24] } : { A: [20, 150], C: [220, 150], B: [220, 34.5] };
+    const c = [(P.A[0] + P.B[0] + P.C[0]) / 3, (P.A[1] + P.B[1] + P.C[1]) / 3], W = kind === '45' ? 250 : 300;
+    let g = `<polygon class="fill" points="${['A', 'B', 'C'].map(k => P[k].map(f1).join(',')).join(' ')}"/>${cornerMark(P.C, P.A, P.B)}`;
+    g += txt(P.A[0] + 40, P.A[1] - 7, kind === '45' ? '45°' : '30°') + txt(P.B[0] - 8, P.B[1] + (kind === '45' ? 44 : 36), kind === '45' ? '45°' : '60°', { anchor: 'end' });
+    g += ['A', 'B', 'C'].map(k => vLab(P[k], c, k)).join('') + sideLab(P.A, P.C, c, lab.AC || '') + sideLab(P.C, P.B, c, lab.BC || '') + sideLab(P.A, P.B, c, lab.AB || '');
+    const sides = sideList([['AC', lab.AC], ['BC', lab.BC], ['AB', lab.AB]]);
+    return figSvg(W, kind === '45' ? 194 : 184, `A ${kind === '45' ? '45°-45°-90°' : '30°-60°-90°'} triangle ABC with the right angle at C${kind === '30' ? ', 30° at A and 60° at B' : ''}${sides ? ': ' + sides : ''}`, g);
+  }
+  /** two similar triangles ABC and DEF (same shape, not to scale); labels are [AB, BC, AC] and [DE, EF, DF]; bigFirst draws ABC larger */
+  function simFig(labABC, labDEF, bigFirst) {
+    const shape = [[0, 0], [0.3, 0.8], [1, 0]], sA = bigFirst ? 130 : 86, sD = bigFirst ? 86 : 130, top = 18, base = top + 0.8 * 130 + 6;
+    const place = (s, x0) => shape.map(([x, y]) => [x0 + x * s, base - y * s]);
+    const one = (pts, names, labs) => {
+      const c = [(pts[0][0] + pts[1][0] + pts[2][0]) / 3, (pts[0][1] + pts[1][1] + pts[2][1]) / 3];
+      return `<polygon class="fill" points="${pts.map(p => p.map(f1).join(',')).join(' ')}"/>` + pts.map((p, i) => vLab(p, c, names[i])).join('') +
+        sideLab(pts[0], pts[1], c, labs[0]) + sideLab(pts[1], pts[2], c, labs[1]) + sideLab(pts[0], pts[2], c, labs[2]);
+    };
+    const W = 30 + sA + 58 + sD + 30;
+    const g = one(place(sA, 30), ['A', 'B', 'C'], labABC) + one(place(sD, 30 + sA + 58), ['D', 'E', 'F'], labDEF);
+    const d = (names, labs) => sideList(names.map((n, i) => [n, labs[i]]));
+    return figSvg(W, base + 28, `Two similar triangles, ABC and DEF, not to scale. ${d(['AB', 'BC', 'AC'], labABC)}${d(['DE', 'EF', 'DF'], labDEF) ? '; ' + d(['DE', 'EF', 'DF'], labDEF) : ''}`, g);
+  }
+  /** a circle of radius rLab with a central angle of deg degrees, shading the sector (mode 'area') or the arc (mode 'arc') */
+  function sectorFig(deg, rLab, mode, angLab) {
+    const cx = 110, cy = 104, r = 82, t = deg * Math.PI / 180, S0 = [cx + r, cy], E0 = [cx + r * Math.cos(t), cy - r * Math.sin(t)], large = deg > 180 ? 1 : 0;
+    const arcD = `M${f1(S0[0])},${f1(S0[1])} A${r},${r} 0 ${large} 0 ${f1(E0[0])},${f1(E0[1])}`;
+    let g = `<circle class="stroke light" cx="${cx}" cy="${cy}" r="${r}"/>`;
+    g += mode === 'area' ? `<path class="fill" d="M${cx},${cy} L${f1(S0[0])},${f1(S0[1])} A${r},${r} 0 ${large} 0 ${f1(E0[0])},${f1(E0[1])} Z"/>` : `${seg([cx, cy], S0)}${seg([cx, cy], E0)}<path class="stroke" style="stroke-width:5;opacity:.5" d="${arcD}"/>`;
+    const tm = t / 2, lr = deg < 50 ? 50 : 30;
+    g += dot(cx, cy) + txt(cx + lr * Math.cos(tm), cy - lr * Math.sin(tm) + 5, angLab, { anchor: 'middle' }) + txt(cx + r / 2, cy + 18, rLab, { anchor: 'middle' });
+    return figSvg(230, 208, `Circle of radius ${said(rLab)} with a central angle of ${said(angLab)}; the ${mode === 'area' ? 'sector it cuts off is shaded' : 'arc it cuts off is highlighted'}`, g);
+  }
+  /** a circle with center (h, k) and radius r on a coordinate grid that also shows the origin */
+  function circleGridFig(h, k, r) {
+    const lo = Math.min(h - r, k - r, 0) - 1, hi0 = Math.max(h + r, k + r, 0) + 1;
+    const xlo = Math.min(h - r, 0) - 1, xhi = Math.max(h + r, 0) + 1, ylo = Math.min(k - r, 0) - 1, yhi = Math.max(k + r, 0) + 1;
+    const span = Math.max(xhi - xlo, yhi - ylo, 8), x0 = (xlo + xhi - span) / 2, y0 = (ylo + yhi - span) / 2, S = 220, u = S / span, pad = 14;
+    const px = x => pad + (x - x0) * u, py = y => pad + (y0 + span - y) * u, step = span <= 14 ? 1 : span <= 28 ? 2 : 5;
+    let g = '';
+    for (let x = Math.ceil(x0 / step) * step; x <= x0 + span; x += step) if (x !== 0) g += seg([px(x), py(y0)], [px(x), py(y0 + span)], 'light', ' stroke-width="1"');
+    for (let y = Math.ceil(y0 / step) * step; y <= y0 + span; y += step) if (y !== 0) g += seg([px(x0), py(y)], [px(x0 + span), py(y)], 'light', ' stroke-width="1"');
+    g += seg([px(x0), py(0)], [px(x0 + span), py(0)], 'stroke', ' stroke-width="1.5"') + seg([px(0), py(y0)], [px(0), py(y0 + span)], 'stroke', ' stroke-width="1.5"');
+    g += `<text x="${f1(px(x0 + span) - 4)}" y="${f1(py(0) - 6)}" font-size="13" font-style="italic" text-anchor="end">x</text><text x="${f1(px(0) + 6)}" y="${f1(py(y0 + span) + 12)}" font-size="13" font-style="italic">y</text>`;
+    g += `<circle cx="${f1(px(h))}" cy="${f1(py(k))}" r="${f1(r * u)}" fill="none" stroke="var(--primary)" stroke-width="2.5"/>`;
+    g += seg([px(h), py(k)], [px(h + r), py(k)], 'stroke', ' stroke-dasharray="5 3"') + dot(px(h), py(k)) + txt(px(h + r / 2), py(k) - 6, N(r), { anchor: 'middle', halo: true }) + txt(px(h), py(k) + 17, M.pt(h, k), { anchor: 'middle', halo: true });
+    return figSvg(S + 2 * pad, S + 2 * pad, `Coordinate plane with a circle centered at ${plain(M.pt(h, k))} with radius ${N(r)}`, g);
+  }
+  /** parallelogram, rectangle or rhombus ABCD; its diagonals (AC, BD or both) meet at E */
+  function quadFig(shape, diags) {
+    const P = shape === 'rectangle' ? { A: [24, 140], B: [214, 140], C: [214, 40], D: [24, 40] } : shape === 'rhombus' ? { A: [24, 140], B: [144, 140], C: [204, 36.1], D: [84, 36.1] } : { A: [24, 140], B: [184, 140], C: [230, 40], D: [70, 40] };
+    diags = diags || ['AC', 'BD'];
+    const E = [(P.A[0] + P.C[0]) / 2, (P.A[1] + P.C[1]) / 2];
+    let g = `<polygon class="fill" points="${['A', 'B', 'C', 'D'].map(k => P[k].map(f1).join(',')).join(' ')}"/>`;
+    diags.forEach(dg => { g += seg(P[dg[0]], P[dg[1]], 'stroke', ' stroke-width="1.5"'); });
+    g += ['A', 'B', 'C', 'D'].map(k => vLab(P[k], E, k)).join('');
+    if (diags.length === 2) g += dot(...E) + txt(E[0], E[1] + 22, 'E', { anchor: 'middle' });
+    return figSvg(254, 168, `${cap(shape)} ABCD${diags.length === 2 ? ' with diagonals AC and BD meeting at E' : diags.length ? ` with diagonal ${diags[0]}` : ''}`, g);
+  }
+  /** triangle ABC with the median from A and the centroid G (kind 'centroid'), or with the incenter I and its angle bisectors (kind 'incenter') */
+  function centerFig(kind) {
+    const A0 = [26, 150], B0 = [104, 22], C0 = [236, 150], c = [(A0[0] + B0[0] + C0[0]) / 3, (A0[1] + B0[1] + C0[1]) / 3];
+    let g = `<polygon class="fill" points="${[A0, B0, C0].map(p => p.map(f1).join(',')).join(' ')}"/>` + vLab(A0, c, 'A') + vLab(B0, c, 'B') + vLab(C0, c, 'C');
+    if (kind === 'centroid') {
+      const M0 = [(B0[0] + C0[0]) / 2, (B0[1] + C0[1]) / 2], G0 = [A0[0] + 2 / 3 * (M0[0] - A0[0]), A0[1] + 2 / 3 * (M0[1] - A0[1])];
+      g += seg(A0, M0) + seg(B0, [(A0[0] + C0[0]) / 2, (A0[1] + C0[1]) / 2], 'stroke light', ' stroke-dasharray="4 3"') + seg(C0, [(A0[0] + B0[0]) / 2, (A0[1] + B0[1]) / 2], 'stroke light', ' stroke-dasharray="4 3"');
+      g += dot(...M0) + txt(M0[0] + 8, M0[1] - 4, 'M') + dot(...G0) + txt(G0[0] - 9, G0[1] - 3, 'G', { anchor: 'end' });
+      return figSvg(262, 172, 'Triangle ABC with the median AM from A to the midpoint M of BC; the centroid G lies on AM, where the three medians meet', g);
+    }
+    const a = Math.hypot(B0[0] - C0[0], B0[1] - C0[1]), b = Math.hypot(A0[0] - C0[0], A0[1] - C0[1]), cc = Math.hypot(A0[0] - B0[0], A0[1] - B0[1]);
+    const I0 = [(a * A0[0] + b * B0[0] + cc * C0[0]) / (a + b + cc), (a * A0[1] + b * B0[1] + cc * C0[1]) / (a + b + cc)];
+    g += seg(B0, I0) + seg(A0, I0, 'stroke light', ' stroke-dasharray="4 3"') + seg(C0, I0, 'stroke light', ' stroke-dasharray="4 3"') + dot(...I0) + txt(I0[0] + 8, I0[1] + 16, 'I');
+    return figSvg(262, 172, 'Triangle ABC with its incenter I, where the three angle bisectors meet; segment BI bisects angle ABC', g);
+  }
+  /** two similar solids side by side, drawn to the ratio of the lengths a : b, each captioned */
+  function solidsFig(kind, a, b, capA, capB) {
+    const big0 = 86, sa = big0 * Math.min(1, a / Math.max(a, b)), sb = big0 * Math.min(1, b / Math.max(a, b));
+    const draw = (x, U) => {                                         // x = left edge, U = size; returns [svg, width]; ground at y = 150
+      const y = 150;
+      if (kind === 'cylinders' || kind === 'cones') {
+        const rx = 0.45 * U, ry = 0.13 * U, cx = x + rx, top = y - U;
+        const base = `<path class="stroke" d="M${f1(cx - rx)},${f1(y)} A${f1(rx)},${f1(ry)} 0 0 0 ${f1(cx + rx)},${f1(y)}"/><path class="stroke light" stroke-dasharray="4 3" d="M${f1(cx - rx)},${f1(y)} A${f1(rx)},${f1(ry)} 0 0 1 ${f1(cx + rx)},${f1(y)}"/>`;
+        if (kind === 'cones') return [`<path class="fill" d="M${f1(cx - rx)},${f1(y)} L${f1(cx)},${f1(top)} L${f1(cx + rx)},${f1(y)} A${f1(rx)},${f1(ry)} 0 0 1 ${f1(cx - rx)},${f1(y)} Z"/>${base}`, 2 * rx];
+        return [`<path class="fill" d="M${f1(cx - rx)},${f1(y)} V${f1(top)} A${f1(rx)},${f1(ry)} 0 0 1 ${f1(cx + rx)},${f1(top)} V${f1(y)} A${f1(rx)},${f1(ry)} 0 0 1 ${f1(cx - rx)},${f1(y)} Z"/><ellipse class="stroke" cx="${f1(cx)}" cy="${f1(top)}" rx="${f1(rx)}" ry="${f1(ry)}"/>${base}`, 2 * rx];
+      }
+      if (kind === 'spheres') { const r = 0.5 * U, cx = x + r, cy = y - r; return [`<circle class="fill" cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}"/><path class="stroke light" d="M${f1(cx - r)},${f1(cy)} A${f1(r)},${f1(0.25 * r)} 0 0 0 ${f1(cx + r)},${f1(cy)}"/>`, 2 * r]; }
+      const w = kind === 'cubes' ? 0.75 * U : kind === 'square pyramids' ? 0.85 * U : 1.1 * U, h = kind === 'cubes' ? 0.75 * U : kind === 'square pyramids' ? 0 : 0.6 * U, dx = 0.32 * w, dy = 0.24 * w;
+      if (kind === 'square pyramids') {
+        const p = [[x, y], [x + w, y], [x + w + dx, y - dy], [x + dx, y - dy]], apex = [x + (w + dx) / 2, y - U];
+        return [`<polygon class="fill" points="${[p[0], p[1], apex].map(q => q.map(f1).join(',')).join(' ')}"/><polygon class="fill2" style="opacity:.6" points="${[p[1], p[2], apex].map(q => q.map(f1).join(',')).join(' ')}"/>${seg(p[3], p[0], 'stroke light', ' stroke-dasharray="4 3"')}${seg(p[3], p[2], 'stroke light', ' stroke-dasharray="4 3"')}${seg(p[3], apex, 'stroke light', ' stroke-dasharray="4 3"')}`, w + dx];
+      }
+      const fr = [[x, y], [x + w, y], [x + w, y - h], [x, y - h]], tp = [fr[3], fr[2], [fr[2][0] + dx, fr[2][1] - dy], [fr[3][0] + dx, fr[3][1] - dy]], sd = [fr[1], [fr[1][0] + dx, fr[1][1] - dy], tp[2], fr[2]];
+      const poly = (pts, cls) => `<polygon class="${cls}" points="${pts.map(q => q.map(f1).join(',')).join(' ')}"/>`;
+      return [poly(fr, 'fill') + poly(tp, 'fill') + poly(sd, 'fill2'), w + dx];
+    };
+    const [ga, wa] = draw(24, sa), [gb, wb] = draw(24 + wa + 46, sb), W = Math.ceil(24 + wa + 46 + wb + 24);
+    const g = ga + gb + txt(24 + wa / 2, 176, capA, { anchor: 'middle' }) + txt(24 + wa + 46 + wb / 2, 176, capB, { anchor: 'middle' });
+    const cp = c => plain(c).replace('?', 'unknown');
+    return figSvg(Math.max(W, 200), 150, `Two similar ${kind}${capA ? `: the first with ${cp(capA)}, the second with ${cp(capB)}` : ', drawn side by side'}`, g, `0 36 ${Math.max(W, 200)} 150`);
+  }
+  /** a number line from 0 to L with the part from c to d highlighted */
+  function numLineFig(L, c, d) {
+    const x0 = 20, W = 280, u = (W - 2 * x0) / L, X0 = v => x0 + v * u, y = 40, step = L <= 16 ? 1 : L <= 30 ? 2 : 5;
+    let g = seg([X0(0), y], [X0(L), y], 'stroke', ' stroke-width="1.5"');
+    for (let v = 0; v <= L; v += step) g += seg([X0(v), y - 5], [X0(v), y + 5], 'stroke', ' stroke-width="1"');
+    g += `<line x1="${f1(X0(c))}" y1="${y}" x2="${f1(X0(d))}" y2="${y}" stroke="var(--primary)" stroke-width="6" stroke-linecap="round"/>`;
+    [0, c, d, L].filter((v, i, arr) => arr.indexOf(v) === i).forEach(v => { g += txt(X0(v), y + 22, N(v), { anchor: 'middle' }); });
+    return figSvg(W, 72, `Number line from 0 to ${N(L)} with the part from ${N(c)} to ${N(d)} highlighted`, g);
+  }
+  /** a right triangle in a scene: o.kind 'up' (look up at a height), 'down' (look down from a height), 'eye' (look up from eye level),
+      'ramp'; o.deg sets the shape; o.ang, o.base, o.height, o.eye are labels; o.what names the tall thing for the description */
+  function sceneFig(o) {
+    const L = 34, R = 214, G = 150, run = R - L, rise = Math.max(28, Math.min(112, run * Math.tan(o.deg * Math.PI / 180))), eyeH = o.kind === 'eye' ? 22 : 0;
+    let g = seg([10, G], [258, G], 'stroke light', ' stroke-width="1.5"');
+    const lab = (x, y, s, anchor) => txt(x, y, s, { anchor });
+    if (o.kind === 'down') {
+      const T = [L, G - rise], B0 = [R, G];
+      g += seg([L, G], T, 'stroke', ' stroke-width="3"') + seg(T, [R + 20, G - rise], 'stroke light', ' stroke-dasharray="5 3"') + seg(T, B0, 'stroke', ' stroke-dasharray="6 4"') + cornerMark([L, G], [R, G], T);
+      g += `<path class="stroke" d="M${f1(T[0] + 34)},${f1(T[1])} A34,34 0 0 1 ${f1(T[0] + 34 * Math.cos(Math.atan2(rise, run)))},${f1(T[1] + 34 * Math.sin(Math.atan2(rise, run)))}"/>` + `<path class="fill2" d="M${R - 9},${G - 2} h18 l-4,6 h-10 z"/>`;
+      g += lab(T[0] + 44, T[1] + 15, o.ang, 'start') + lab(L - 7, G - rise / 2 + 5, o.height, 'end') + lab((L + R) / 2, G + 20, o.base, 'middle');
+      const y0 = Math.floor(T[1] - 16);
+      return figSvg(290, 178 - y0, `Right triangle: a ${o.what} ${said(o.height)} tall on the left, a ${o.spot || 'boat'} ${said(o.base)} away on the ground, and an angle of depression of ${said(o.ang)} from the top`, g, `-20 ${y0} 290 ${178 - y0}`);
+    }
+    const E = [L, G - eyeH], T = [R, G - eyeH - rise];
+    if (o.kind === 'ramp') g += `<polygon class="fill" points="${L},${G} ${R},${G} ${f1(T[0])},${f1(T[1])}"/>`;
+    else g += seg([R, G], T, 'stroke', ' stroke-width="3"') + seg(E, T, 'stroke', ' stroke-dasharray="6 4"');
+    if (eyeH) g += seg([L, G], E, 'stroke', ' stroke-width="3"') + seg(E, [R, E[1]], 'stroke light', ' stroke-dasharray="5 3"') + lab(L - 7, G - eyeH / 2 + 5, o.eye, 'end');
+    g += cornerMark([R, E[1]], E, T) + `<path class="stroke" d="M${f1(E[0] + 34)},${f1(E[1])} A34,34 0 0 0 ${f1(E[0] + 34 * Math.cos(Math.atan2(rise, run)))},${f1(E[1] - 34 * Math.sin(Math.atan2(rise, run)))}"/>`;
+    const th = Math.atan2(rise, run), angPos = th < 0.45 ? [E[0] + 30, E[1] + 15] : [E[0] + 48 * Math.cos(th / 2), E[1] - 48 * Math.sin(th / 2) + 5];
+    g += lab(angPos[0], angPos[1], o.ang, 'start') + lab(R + 8, G - (eyeH + rise) / 2 + 5, o.height, 'start') + lab((L + R) / 2, G + 20, o.base, 'middle');
+    const y0 = Math.floor(T[1] - 16);
+    return figSvg(288, 178 - y0, `Right triangle: ${o.kind === 'ramp' ? 'a ramp' : `a ${o.what}`} ${o.height === '?' ? 'of unknown height' : said(o.height) + ' high'}, ${said(o.base)} along the ground, with ${o.kind === 'ramp' ? 'an angle' : 'an angle of elevation'} of ${said(o.ang)}${eyeH ? ` measured from eye level, ${said(o.eye)} above the ground` : ''}`, g, `-8 ${y0} 288 ${178 - y0}`);
   }
 
   A.course({
@@ -88,10 +255,11 @@
   /* ---------- Unit 1: Factoring ---------- */
   A.skill({
     id: 'int2.gcf-factoring', title: 'Factoring with the greatest common factor',
-    learn: p(`The <b>greatest common factor</b> (GCF) of a polynomial is the biggest expression that divides every term: the GCF of the coefficients, times the lowest power of ${X} that appears in every term.`) +
-      p(`Factoring it out is the distributive property in reverse: divide each term by the GCF and write the quotients in parentheses. For 6${sq(X)} + 9${X}, the GCF of 6 and 9 is 3 and both terms contain ${X}, so the GCF is 3${X} and 6${sq(X)} + 9${X} = 3${X}(2${X} + 3). Check by multiplying back.`) +
-      p('Always look for a GCF first, before trying any other factoring method.') +
-      example('Example', `${big(`Factor 8${S(X, 3)} − 12${sq(X)}`)}The GCF of 8 and 12 is 4; the lowest power of ${X} is ${sq(X)}. Divide: 8${S(X, 3)} ÷ 4${sq(X)} = 2${X} and −12${sq(X)} ÷ 4${sq(X)} = −3. So <b>4${sq(X)}(2${X} − 3)</b>.`),
+    learn: p(`A <b>polynomial</b> is a sum of terms such as 6${sq(X)}, 9${X} and 4. The number in front of each term is its <b>coefficient</b>. The <b>greatest common factor</b> (GCF) is the biggest expression that divides every term evenly.`) +
+      p(`To find it, take <b>the GCF of the coefficients, times the lowest power of ${X} that is in every term</b>. Then divide each term by the GCF and write what’s left in parentheses. This is the distributive property run backwards, so you can always check by multiplying back out.`) +
+      p('Always look for a GCF first. It makes every other factoring method easier.') +
+      example('Example 1: two terms', `${big(`Factor 8${S(X, 3)} − 12${sq(X)}`)}The GCF of 8 and 12 is 4, and the lowest power of ${X} is ${sq(X)}, so the GCF is 4${sq(X)}. Divide: 8${S(X, 3)} ÷ 4${sq(X)} = 2${X} and −12${sq(X)} ÷ 4${sq(X)} = −3. The answer is <b>4${sq(X)}(2${X} − 3)</b>.`) +
+      example('Example 2: three terms', `${big(`Factor 6${S(X, 3)} + 15${sq(X)} − 9${X}`)}The GCF of 6, 15 and 9 is 3, and every term has at least one ${X}, so the GCF is 3${X}. Divide each term: 2${sq(X)}, 5${X} and −3. The answer is <b>3${X}(2${sq(X)} + 5${X} − 3)</b>. Check: 3${X} · 2${sq(X)} = 6${S(X, 3)}, and so on.`),
     make(rng) {
       const g = rng.int(2, 7), vp = rng.int(1, 3), tri = rng.chance(0.4);
       let inner;
@@ -119,10 +287,11 @@
 
   A.skill({
     id: 'int2.factor-trinomials-a1', title: 'Factoring quadratics: leading coefficient 1',
-    learn: p(`To factor ${sq(X)} + ${V('b')}${X} + ${V('c')}, look for two numbers that <b>multiply to ${V('c')}</b> and <b>add to ${V('b')}</b>. If they are ${V('r')} and ${V('s')}, then ${sq(X)} + ${V('b')}${X} + ${V('c')} = (${X} + ${V('r')})(${X} + ${V('s')}).`) +
-      p(`The signs tell you where to look. If ${V('c')} is positive, both numbers have the same sign as ${V('b')}. If ${V('c')} is negative, the numbers have different signs, and the one with the bigger size takes the sign of ${V('b')}.`) +
-      p('Check by multiplying out (FOIL, or a generic rectangle): you should get the original trinomial back.') +
-      example('Example', `${big(`Factor ${M.poly([1, -2, -15])}`)}We need a product of −15 and a sum of −2: the pair is 3 and −5. So <b>(${X} + 3)(${X} − 5)</b>. Check: ${sq(X)} − 5${X} + 3${X} − 15 = ${M.poly([1, -2, -15])}. ✓`),
+    learn: p(`A <b>trinomial</b> is a polynomial with three terms. To factor ${sq(X)} + ${V('b')}${X} + ${V('c')}, find two numbers that <b>multiply to ${V('c')}</b> and <b>add to ${V('b')}</b>. If those numbers are ${V('r')} and ${V('s')}, the factors are (${X} + ${V('r')})(${X} + ${V('s')}).`) +
+      p(`The signs tell you where to look. If ${V('c')} is positive, both numbers have the same sign as ${V('b')}. If ${V('c')} is negative, one number is positive and one is negative, and the one farther from zero takes the sign of ${V('b')}.`) +
+      p('Check by multiplying the factors back out (FOIL, or a generic rectangle). You should get the trinomial you started with.') +
+      example('Example 1: the last term is positive', `${big(`Factor ${M.poly([1, -9, 14])}`)}We need a product of 14 and a sum of −9. Since 14 is positive and −9 is negative, both numbers are negative: −2 and −7. So <b>(${X} − 2)(${X} − 7)</b>.`) +
+      example('Example 2: the last term is negative', `${big(`Factor ${M.poly([1, -2, -15])}`)}We need a product of −15 and a sum of −2, so the signs differ. The pair is 3 and −5. So <b>(${X} + 3)(${X} − 5)</b>. Check: ${sq(X)} − 5${X} + 3${X} − 15 = ${M.poly([1, -2, -15])}. ✓`),
     make(rng) {
       let r, s;
       do { r = rng.nz(-9, 9); s = rng.nz(-9, 9); } while (r === s || r + s === 0);
@@ -154,14 +323,15 @@
 
   A.skill({
     id: 'int2.factor-trinomials-a', title: 'Factoring quadratics: leading coefficient not 1',
-    learn: p(`When the leading coefficient ${V('a')} is not 1, the factors look like (${V('p')}${X} + ${V('r')})(${V('q')}${X} + ${V('s')}) with ${V('p')}${V('q')} = ${V('a')} and ${V('r')}${V('s')} = ${V('c')}. The middle term comes from the outer and inner products: ${V('b')} = ${V('p')}${V('s')} + ${V('q')}${V('r')}.`) +
-      p(`A reliable method is to <b>split the middle term</b>: find two numbers that multiply to ${V('a')}·${V('c')} and add to ${V('b')}, use them to write ${V('b')}${X} as two terms, then factor by grouping. (In a generic rectangle, those two numbers are the two side products.)`) +
-      example('Example', `${big(`Factor ${M.poly([2, 7, 3])}`)}${V('a')}·${V('c')} = 6. Numbers that multiply to 6 and add to 7: 1 and 6. Split: 2${sq(X)} + ${X} + 6${X} + 3 = ${X}(2${X} + 1) + 3(2${X} + 1) = <b>(2${X} + 1)(${X} + 3)</b>.`),
-    make(rng) {
+    learn: p(`The <b>leading coefficient</b> is the number in front of ${sq(X)}. In ${V('a')}${sq(X)} + ${V('b')}${X} + ${V('c')} with ${V('a')} not 1, the factors look like (${V('p')}${X} + ${V('r')})(${V('q')}${X} + ${V('s')}), where ${V('p')}${V('q')} = ${V('a')} and ${V('r')}${V('s')} = ${V('c')}. The middle term comes from the outer and inner products.`) +
+      p(`A method that always works is to <b>split the middle term</b>. Find two numbers that multiply to ${V('a')}·${V('c')} and add to ${V('b')}. Use them to write ${V('b')}${X} as two terms, then <b>factor by grouping</b>: take a common factor out of the first pair and out of the second pair, and the same bracket appears twice.`) +
+      example('Example 1: all terms positive', `${big(`Factor ${M.poly([2, 7, 3])}`)}${V('a')}·${V('c')} = 2 × 3 = 6. Numbers that multiply to 6 and add to 7: 1 and 6. Split: 2${sq(X)} + ${X} + 6${X} + 3 = ${X}(2${X} + 1) + 3(2${X} + 1) = <b>(2${X} + 1)(${X} + 3)</b>.`) +
+      example('Example 2: a negative last term', `${big(`Factor ${M.poly([3, -4, -4])}`)}${V('a')}·${V('c')} = 3 × (−4) = −12. Numbers that multiply to −12 and add to −4: 2 and −6. Split: 3${sq(X)} + 2${X} − 6${X} − 4 = ${X}(3${X} + 2) − 2(3${X} + 2) = <b>(3${X} + 2)(${X} − 2)</b>.`),
+    make(rng, hard) {
       let p1, q1, r, s, a, b, c;
       do {
-        p1 = rng.int(1, 3); q1 = rng.int(1, 3); if (p1 === 1 && q1 === 1) q1 = rng.int(2, 3);
-        r = rng.nz(-5, 5); s = rng.nz(-5, 5);
+        p1 = rng.int(hard ? 2 : 1, hard ? 6 : 3); q1 = rng.int(hard ? 2 : 1, hard ? 5 : 3); if (p1 === 1 && q1 === 1) q1 = rng.int(2, 3);
+        r = rng.nz(hard ? -9 : -5, hard ? 9 : 5); s = rng.nz(hard ? -9 : -5, hard ? 9 : 5);
         a = p1 * q1; b = p1 * s + q1 * r; c = r * s;
       } while (b === 0 || M.gcd(M.gcd(a, b), c) !== 1);
       const answer = factors2(p1, r, q1, s);
@@ -175,6 +345,7 @@
           `Group and factor each pair: ${M.term(p1, 'x')}(${shared})${sgn(r, `${N(Math.abs(r))}(${shared})`)}. Both groups share (${shared}).`,
           `<b>${answer}</b>. Check the middle term: ${N(p1)}·${wrap(s)} + ${N(q1)}·${wrap(r)} = ${N(b)}. ✓`] };
     },
+    challenge(rng) { return A.skills['int2.factor-trinomials-a'].make(rng, true); },
     verify(q) {
       const { a, b, c } = q.params;
       for (let p1 = 1; p1 <= a; p1++) {               // brute force over every p·q = a and r·s = c
@@ -192,13 +363,16 @@
 
   A.skill({
     id: 'int2.difference-of-squares', title: 'Factoring a difference of squares',
-    learn: p(`A <b>difference of squares</b> is one perfect square minus another: ${sq(V('a'))} − ${sq(V('b'))}. It always factors as <b>(${V('a')} + ${V('b')})(${V('a')} − ${V('b')})</b>. Multiplying back, the middle terms cancel: −${V('a')}${V('b')} + ${V('a')}${V('b')} = 0.`) +
-      p(`To spot one: two terms, a minus between them, and both terms perfect squares (1, 4, 9, 16, 25, … and even powers of ${X}). ${sq(X)} − 49 = (${X} + 7)(${X} − 7) and 9${sq(X)} − 16 = (3${X} + 4)(3${X} − 4). A <i>sum</i> of squares like ${sq(X)} + 49 does not factor over the real numbers.`) +
-      example('Example', `${big(`Factor 25${sq(X)} − 36`)}25${sq(X)} = ${sq(`(5${X})`)} and 36 = ${sq(6)}. So <b>(5${X} + 6)(5${X} − 6)</b>.`),
+    learn: p(`A <b>perfect square</b> is something times itself, such as 49 = 7 · 7 or 9${sq(X)} = 3${X} · 3${X}. A <b>difference of squares</b> is one perfect square minus another, ${sq(V('a'))} − ${sq(V('b'))}, and it always factors as <b>(${V('a')} + ${V('b')})(${V('a')} − ${V('b')})</b>. When you multiply back, the middle terms cancel.`) +
+      p(`To spot one, look for two terms with a minus sign between them, where both terms are perfect squares (1, 4, 9, 16, 25, … and even powers of ${X}). The order of the terms doesn’t matter. A <i>sum</i> of squares such as ${sq(X)} + 49 doesn’t factor over the real numbers.`) +
+      example('Example 1: the square of x first', `${big(`Factor ${sq(X)} − 49`)}${sq(X)} = ${sq(X)} and 49 = ${sq(7)}, so ${V('a')} = ${X} and ${V('b')} = 7. The answer is <b>(${X} + 7)(${X} − 7)</b>.`) +
+      example('Example 2: a coefficient on x', `${big(`Factor 25${sq(X)} − 36`)}25${sq(X)} = ${sq(`(5${X})`)} and 36 = ${sq(6)}. The answer is <b>(5${X} + 6)(5${X} − 6)</b>.`) +
+      example('Example 3: the number first', `${big(`Factor 81 − 4${sq(X)}`)}81 = ${sq(9)} and 4${sq(X)} = ${sq(`(2${X})`)}, so ${V('a')} = 9 and ${V('b')} = 2${X}. The answer is <b>(9 + 2${X})(9 − 2${X})</b>.`),
     make(rng) {
       const kind = rng.pick(['x', 'x', 'ax', 'ax', 'rev']);
-      let a = 1, k = rng.int(2, 12);
-      if (kind === 'ax') { a = rng.int(2, 7); k = rng.int(1, 9); while (M.gcd(a, k) !== 1) k = rng.int(1, 9); }
+      let a = 1, k = rng.int(2, 15);
+      if (kind === 'ax') { a = rng.int(2, 9); k = rng.int(1, 11); while (M.gcd(a, k) !== 1) k = rng.int(1, 11); }
+      if (kind === 'rev') { a = rng.int(1, 6); k = rng.int(2, 12); while (M.gcd(a, k) !== 1) k = rng.int(2, 12); }
       const A2 = a * a, K2 = k * k;
       const fac = (aa, kk) => kind === 'rev' ? `(${N(kk)} + ${M.term(aa, 'x')})(${N(kk)} − ${M.term(aa, 'x')})` : `(${M.poly([aa, kk])})(${M.poly([aa, -kk])})`;
       const sqr = (aa, kk, sign) => kind === 'rev' ? sq(`(${N(kk)} ${sign} ${M.term(aa, 'x')})`) : sq(`(${M.poly([aa, sign === '+' ? kk : -kk])})`);
@@ -223,9 +397,10 @@
   /* ---------- Unit 2: Quadratic equations ---------- */
   A.skill({
     id: 'int2.solve-by-factoring', title: 'Solving quadratics by factoring',
-    learn: p(`The <b>zero product property</b>: if ${V('A')} · ${V('B')} = 0, then ${V('A')} = 0 or ${V('B')} = 0. So once a quadratic is written as a product that equals zero, each factor gives one solution.`) +
-      p(`Steps: get everything on one side so the equation reads “… = 0”, factor, set each factor equal to 0, and solve the two little equations. (${X} − 3)(${X} + 5) = 0 gives ${X} = 3 or ${X} = −5. Watch the signs: the solutions are the <i>opposites</i> of the numbers in the factors.`) +
-      example('Example', `${big(`Solve ${M.poly([1, 2, -24])} = 0`)}Factor: (${X} + 6)(${X} − 4) = 0. Then ${X} + 6 = 0 or ${X} − 4 = 0, so <b>${X} = −6 or ${X} = 4</b>. Check 4: 16 + 8 − 24 = 0. ✓`),
+    learn: p(`The <b>zero product property</b> says that if ${V('A')} · ${V('B')} = 0, then ${V('A')} = 0 or ${V('B')} = 0. So once a quadratic is written as a product that equals zero, each factor gives one solution.`) +
+      p(`The steps: <b>move everything to one side so the equation reads “… = 0”, factor, set each factor equal to 0, and solve.</b> Watch the signs: (${X} − 3)(${X} + 5) = 0 gives ${X} = 3 or ${X} = −5, the <i>opposites</i> of the numbers in the factors.`) +
+      example('Example 1: one side is already zero', `${big(`Solve ${M.poly([1, 2, -24])} = 0`)}Factor: (${X} + 6)(${X} − 4) = 0. Then ${X} + 6 = 0 or ${X} − 4 = 0, so <b>${X} = −6 or ${X} = 4</b>. Check 4: 16 + 8 − 24 = 0. ✓`) +
+      example('Example 2: get zero on one side first', `${big(`Solve ${M.poly([1, -7, 0])} = −10`)}Add 10 to both sides: ${M.poly([1, -7, 10])} = 0. Factor: (${X} − 2)(${X} − 5) = 0. So <b>${X} = 2 or ${X} = 5</b>.`),
     make(rng) {
       let r, s;
       do { r = rng.nz(-9, 9); s = rng.nz(-9, 9); } while (r === s || r + s === 0);
@@ -258,9 +433,10 @@
 
   A.skill({
     id: 'int2.solve-square-roots', title: 'Solving quadratics with square roots',
-    learn: p(`If an equation has a squared expression and no plain ${X} term, isolate the square and take the square root of both sides. Remember <b>both</b> roots: if ${sq(X)} = 49 then ${X} = 7 or ${X} = −7, written ${X} = ±7.`) +
-      p(`The same works when a whole expression in parentheses is squared: ${sq(`(${X} − 2)`)} = 25 gives ${X} − 2 = ±5, so ${X} = 2 + 5 = 7 or ${X} = 2 − 5 = −3. Undo everything around the square first: move a constant across, divide away a coefficient.`) +
-      example('Example', `${big(`3${sq(X)} − 12 = 63`)}Add 12: 3${sq(X)} = 75. Divide by 3: ${sq(X)} = 25. Square root: <b>${X} = ±5</b>.`),
+    learn: p(`When an equation has a squared part and no separate ${X} term, you don’t need to factor. <b>Get the square by itself, then take the square root of both sides, keeping both signs.</b> If ${sq(X)} = 49, then ${X} = 7 or ${X} = −7, written ${X} = ±7 (“plus or minus 7”).`) +
+      p(`Undo whatever is around the square first: move a constant to the other side, then divide away a coefficient. The same idea works when a whole expression in parentheses is squared.`) +
+      example('Example 1: a coefficient and a constant', `${big(`3${sq(X)} − 12 = 63`)}Add 12: 3${sq(X)} = 75. Divide by 3: ${sq(X)} = 25. Square root: <b>${X} = ±5</b>.`) +
+      example('Example 2: a squared expression', `${big(`${sq(`(${X} − 2)`)} = 25`)}Square root: ${X} − 2 = ±5. Add 2: ${X} = 2 + 5 or ${X} = 2 − 5, so <b>${X} = 7 or ${X} = −3</b>.`),
     make(rng) {
       const kind = rng.pick(['plain', 'coef', 'shift', 'shift', 'const', 'both']);
       const root = rng.int(2, 12), k = root * root;
@@ -289,9 +465,10 @@
 
   A.skill({
     id: 'int2.complete-the-square', title: 'Completing the square',
-    learn: p(`A <b>perfect square trinomial</b> is the square of a binomial: ${sq(X)} + 6${X} + 9 = ${sq(`(${X} + 3)`)}. The constant is always the square of half the middle coefficient: (6 ÷ 2)² = 9.`) +
-      p(`To write ${Y} = ${sq(X)} + ${V('b')}${X} + ${V('c')} in <b>vertex form</b> ${Y} = ${sq(`(${X} − ${V('h')})`)} + ${V('k')}: take half of ${V('b')}, square it, add it <i>and</i> subtract it so the value does not change, then fold the perfect square. The vertex is (${V('h')}, ${V('k')}); mind the sign, since ${sq(`(${X} + 3)`)} means ${V('h')} = −3.`) +
-      example('Example', `${big(`${Y} = ${M.poly([1, 8, 10])}`)}Half of 8 is 4, and ${sq(4)} = 16. ${Y} = (${sq(X)} + 8${X} + 16) + 10 − 16 = <b>${sq(`(${X} + 4)`)} − 6</b>. The vertex is (−4, −6).`),
+    learn: p(`A <b>binomial</b> has two terms, like ${X} + 3. A <b>perfect square trinomial</b> is a binomial squared: ${sq(X)} + 6${X} + 9 = ${sq(`(${X} + 3)`)}. Its constant is always the square of half the middle coefficient: (6 ÷ 2)² = 9.`) +
+      p(`<b>Vertex form</b> is ${Y} = ${sq(`(${X} − ${V('h')})`)} + ${V('k')}, where (${V('h')}, ${V('k')}) is the vertex, the turning point of the parabola. To get there from ${Y} = ${sq(X)} + ${V('b')}${X} + ${V('c')}: <b>take half of ${V('b')}, square it, then add it and subtract it</b> (so the value doesn’t change), and write the first three terms as a square. Mind the sign: ${sq(`(${X} + 3)`)} means ${V('h')} = −3.`) +
+      example('Example 1: a positive middle term', `${big(`${Y} = ${M.poly([1, 8, 10])}`)}Half of 8 is 4, and ${sq(4)} = 16. ${Y} = (${sq(X)} + 8${X} + 16) + 10 − 16 = <b>${sq(`(${X} + 4)`)} − 6</b>. The vertex is (−4, −6).`) +
+      example('Example 2: a negative middle term', `${big(`${Y} = ${M.poly([1, -6, 2])}`)}Half of −6 is −3, and ${sq('(−3)')} = 9. ${Y} = (${sq(X)} − 6${X} + 9) + 2 − 9 = <b>${sq(`(${X} − 3)`)} − 7</b>. The vertex is (3, −7).`),
     make(rng) {
       const m = rng.nz(-7, 7), c = rng.int(-12, 15);
       const b = 2 * m, k = c - m * m;
@@ -315,13 +492,14 @@
 
   A.skill({
     id: 'int2.quadratic-formula', title: 'The quadratic formula and the discriminant',
-    learn: p(`Any quadratic ${V('a')}${sq(X)} + ${V('b')}${X} + ${V('c')} = 0 can be solved with the <b>quadratic formula</b>: ${X} = ${F(`−${V('b')} ± ${R(`${sq(V('b'))} − 4${V('a')}${V('c')}`)}`, `2${V('a')}`)}. Write down ${V('a')}, ${V('b')} and ${V('c')} with their signs first, then substitute carefully.`) +
-      p(`The part under the root, ${sq(V('b'))} − 4${V('a')}${V('c')}, is the <b>discriminant</b>. It tells you how many real solutions there are before you solve: <b>positive → two</b>, <b>zero → exactly one</b> (a repeated root), <b>negative → none</b> (the parabola misses the ${X}-axis).`) +
-      example('Example', `${big(`${M.poly([2, -3, -4])} = 0`)}${V('a')} = 2, ${V('b')} = −3, ${V('c')} = −4. Discriminant: 9 − 4(2)(−4) = 41, positive, so two solutions. ${X} = ${F(`3 ± ${R(41)}`, 4)}, so ${X} ≈ <b>2.35</b> or ${X} ≈ <b>−0.85</b>.`),
-    make(rng) {
-      const kind = rng.pick(['root', 'root', 'count', 'disc']);
+    learn: p(`Any quadratic ${V('a')}${sq(X)} + ${V('b')}${X} + ${V('c')} = 0 can be solved with the <b>quadratic formula</b>: ${X} = ${F(`−${V('b')} ± ${R(`${sq(V('b'))} − 4${V('a')}${V('c')}`)}`, `2${V('a')}`)}. Write down ${V('a')}, ${V('b')} and ${V('c')} with their signs first, then substitute carefully, using parentheses around negatives.`) +
+      p(`The part under the square root, ${sq(V('b'))} − 4${V('a')}${V('c')}, is called the <b>discriminant</b>. It tells you how many real solutions there are before you solve: <b>positive → two</b>, <b>zero → exactly one</b> (a repeated root), <b>negative → none</b> (the parabola never touches the ${X}-axis).`) +
+      example('Example 1: two solutions', `${big(`${M.poly([2, -3, -4])} = 0`)}${V('a')} = 2, ${V('b')} = −3, ${V('c')} = −4. Discriminant: (−3)² − 4(2)(−4) = 9 + 32 = 41, positive, so two solutions. ${X} = ${F(`3 ± ${R(41)}`, 4)}, so ${X} ≈ <b>2.35</b> or ${X} ≈ <b>−0.85</b>.`) +
+      example('Example 2: counting with the discriminant', `${big(`${M.poly([1, 4, 5])} = 0`)}Discriminant: ${sq(4)} − 4(1)(5) = 16 − 20 = −4. It’s negative, so there are <b>no real solutions</b>. For ${M.poly([1, -6, 9])} = 0 it is 36 − 36 = 0: <b>exactly one</b> solution.`),
+    make(rng, hard) {
+      const kind = rng.pick(hard ? ['root', 'root', 'root', 'disc'] : ['root', 'root', 'count', 'disc']);
       let a, b, c, D;
-      do { a = rng.int(1, 3); b = rng.nz(-9, 9); c = rng.nz(-9, 9); D = b * b - 4 * a * c; } while (kind === 'root' && D <= 0);
+      do { a = rng.int(hard ? 2 : 1, hard ? 6 : 3); b = rng.nz(hard ? -15 : -9, hard ? 15 : 9); c = rng.nz(hard ? -15 : -9, hard ? 15 : 9); D = b * b - 4 * a * c; } while (kind === 'root' && D <= 0);
       if (kind === 'count' && rng.chance(0.3)) { const m = rng.nz(-5, 5); a = 1; b = 2 * m; c = m * m; D = 0; }     // a repeated root now and then
       const eqn = `${M.poly([a, b, c])} = 0`;
       const h1 = `Identify ${V('a')} = ${N(a)}, ${V('b')} = ${N(b)}, ${V('c')} = ${N(c)}.`;
@@ -340,6 +518,7 @@
           `${h2} So ${X} = ${F(`${N(-b)} ± ${R(N(D))}`, N(2 * a))}, and ${R(N(D))} ${rt3 === rt ? '=' : '≈'} ${N(rt3)}.`,
           `The ${which ? 'larger' : 'smaller'} solution uses the ${which ? '+' : '−'} sign: ${X} = ${F(`${N(-b)} ${which ? '+' : '−'} ${N(rt3)}`, N(2 * a))} ≈ <b>${N(ans)}</b>.`] };
     },
+    challenge(rng) { return A.skills['int2.quadratic-formula'].make(rng, true); },
     verify(q) {
       const { kind, a, b, c, which } = q.params, f = x => a * x * x + b * x + c;
       const xv = -b / (2 * a), fv = f(xv);                            // the vertex decides everything
@@ -354,9 +533,10 @@
   /* ---------- Unit 3: Quadratic functions ---------- */
   A.skill({
     id: 'int2.parabola-features', title: 'Features of parabolas',
-    learn: p(`The graph of ${Y} = ${V('a')}${sq(X)} + ${V('b')}${X} + ${V('c')} is a parabola. It opens up if ${V('a')} is positive and down if ${V('a')} is negative. Its <b>axis of symmetry</b> is the vertical line ${X} = ${F(`−${V('b')}`, `2${V('a')}`)}, and the <b>vertex</b> sits on that line: substitute that ${X} to get its ${Y}-coordinate.`) +
-      p(`The <b>${Y}-intercept</b> is where ${X} = 0, so it is simply (0, ${V('c')}). The <b>${X}-intercepts</b> (also called zeros or roots) are where ${Y} = 0; in factored form ${Y} = ${V('a')}(${X} − ${V('r')})(${X} − ${V('s')}) they are ${X} = ${V('r')} and ${X} = ${V('s')}, and the axis of symmetry runs halfway between them.`) +
-      example('Example', `${big(`${Y} = ${M.poly([2, -8, 5])}`)}Axis: ${X} = −(−8) ÷ (2 · 2) = 2. Vertex: ${Y} = 2(4) − 16 + 5 = −3, so the vertex is <b>(2, −3)</b>. The ${Y}-intercept is (0, 5).`),
+    learn: p(`The graph of ${Y} = ${V('a')}${sq(X)} + ${V('b')}${X} + ${V('c')} is a U-shaped curve called a <b>parabola</b>. It opens up if ${V('a')} is positive and down if ${V('a')} is negative. It is symmetric about a vertical line, the <b>axis of symmetry</b>, <b>${X} = ${F(`−${V('b')}`, `2${V('a')}`)}</b>. The <b>vertex</b>, the turning point, sits on that line: substitute that ${X} to get its ${Y}-coordinate.`) +
+      p(`The <b>${Y}-intercept</b> is where the graph crosses the ${Y}-axis, at ${X} = 0, so it is simply (0, ${V('c')}). The <b>${X}-intercepts</b> (also called zeros or roots) are where ${Y} = 0. In factored form ${Y} = ${V('a')}(${X} − ${V('r')})(${X} − ${V('s')}) they are ${X} = ${V('r')} and ${X} = ${V('s')}, and the axis of symmetry runs halfway between them.`) +
+      example('Example 1: axis and vertex', `${big(`${Y} = ${M.poly([2, -8, 5])}`)}Axis: ${X} = −(−8) ÷ (2 · 2) = 2. Vertex: ${Y} = 2(4) − 16 + 5 = −3, so the vertex is <b>(2, −3)</b>. The ${Y}-intercept is (0, 5).`) +
+      example('Example 2: the intercepts', `${big(`${Y} = (${X} + 1)(${X} − 5)`)}Set each factor to 0: ${X} = −1 or ${X} = 5, so the ${X}-intercepts are <b>(−1, 0) and (5, 0)</b>. At ${X} = 0, ${Y} = (1)(−5) = −5, so the ${Y}-intercept is (0, −5). The axis is halfway between, at ${X} = 2.`),
     make(rng) {
       const kind = rng.pick(['axis', 'vertex', 'vertex', 'yint', 'xint']);
       if (kind === 'xint') {
@@ -395,9 +575,11 @@
 
   A.skill({
     id: 'int2.transformations', title: 'Transforming the parent function y = x²',
-    learn: p(`Every parabola is a transformed copy of the parent graph ${Y} = ${sq(X)}. In <b>vertex form</b> ${Y} = ${V('a')}${sq(`(${X} − ${V('h')})`)} + ${V('k')}, the graph is shifted <b>${V('h')} units horizontally</b> and <b>${V('k')} units vertically</b>, so the vertex moves from (0, 0) to (${V('h')}, ${V('k')}).`) +
-      p(`The horizontal shift is the counter-intuitive one: ${sq(`(${X} − 3)`)} shifts <i>right</i> 3, and ${sq(`(${X} + 3)`)} shifts <i>left</i> 3. The number ${V('a')} stretches the graph vertically (makes it narrower) when |${V('a')}| is bigger than 1, compresses it (makes it wider) when |${V('a')}| is between 0 and 1, and flips it upside down when ${V('a')} is negative.`) +
-      example('Example', `${big(`${Y} = −2${sq(`(${X} + 1)`)} + 5`)}Compared with ${Y} = ${sq(X)}: reflected over the ${X}-axis, stretched vertically by a factor of 2, and shifted <b>left 1</b> and <b>up 5</b>. The vertex is (−1, 5).`),
+    learn: p(`The <b>parent function</b> ${Y} = ${sq(X)} is the simplest parabola, with its vertex at (0, 0). Every other parabola is a moved or reshaped copy of it. In <b>vertex form</b> ${Y} = ${V('a')}${sq(`(${X} − ${V('h')})`)} + ${V('k')}, the graph is shifted <b>${V('h')} units sideways</b> and <b>${V('k')} units up or down</b>, so the vertex moves to (${V('h')}, ${V('k')}).`) +
+      p(`The sideways shift feels backwards: ${sq(`(${X} − 3)`)} moves the graph <i>right</i> 3, and ${sq(`(${X} + 3)`)} moves it <i>left</i> 3. The number ${V('a')} reshapes the graph. When |${V('a')}| is bigger than 1 it’s a vertical <b>stretch</b> (narrower); between 0 and 1 it’s a vertical <b>compression</b> (wider); a negative ${V('a')} <b>reflects</b> it, so it opens down.`) +
+      example('Example 1: reading the shifts', `${big(`${Y} = ${sq(`(${X} − 4)`)} − 2`)}Inside the parentheses, ${X} − 4 means ${V('h')} = 4: <b>right 4</b>. Outside, −2 means <b>down 2</b>. The vertex is (4, −2).`) +
+      example('Example 2: writing the equation', `${big(`Shift ${Y} = ${sq(X)} left 5 and up 1.`)}Left 5 means ${V('h')} = −5, so the parentheses hold ${X} − (−5) = ${X} + 5. Up 1 adds 1: <b>${Y} = ${sq(`(${X} + 5)`)} + 1</b>.`) +
+      example('Example 3: stretch and reflection', `${big(`${Y} = −2${sq(`(${X} + 1)`)} + 5`)}Compared with ${Y} = ${sq(X)}: <b>reflected over the ${X}-axis, stretched vertically by a factor of 2</b>, then shifted left 1 and up 5. The vertex is (−1, 5).`),
     make(rng) {
       const kind = rng.pick(['describe', 'describe', 'equation', 'stretch']);
       const dir = (h, k) => `${h < 0 ? 'left' : 'right'} ${N(Math.abs(h))} and ${k < 0 ? 'down' : 'up'} ${N(Math.abs(k))}`;
@@ -433,22 +615,25 @@
 
   A.skill({
     id: 'int2.quadratic-models', title: 'Quadratic word problems',
-    learn: p(`Things that are thrown or launched follow a parabola. If ${V('h')}(${V('t')}) is the height after ${V('t')} seconds, the highest point is the <b>vertex</b>: it happens at ${V('t')} = ${F(`−${V('b')}`, `2${V('a')}`)}, and the maximum height is ${V('h')} of that time. The object lands when ${V('h')}(${V('t')}) = 0: solve with factoring or the quadratic formula and keep the positive time.`) +
-      p(`Area problems work the same way. A rectangle with a fixed amount of fencing ${V('P')} and width ${V('w')} has length ${V('P')}/2 − ${V('w')}, so its area ${V('A')} = ${V('w')}(${V('P')}/2 − ${V('w')}) is a parabola opening down, and the biggest area is at the vertex.`) +
-      example('Example', `${big(`${V('h')}(${V('t')}) = −16${sq(V('t'))} + 64${V('t')} + 5`)}Vertex at ${V('t')} = −64 ÷ (2 · (−16)) = 2 seconds. Maximum height: ${V('h')}(2) = −64 + 128 + 5 = <b>69 feet</b>.`),
-    make(rng) {
-      const kind = rng.pick(['max', 'tmax', 'ground', 'area']);
+    learn: p(`Something thrown or launched follows a parabola. If ${V('h')}(${V('t')}) is the height after ${V('t')} seconds, the highest point is the <b>vertex</b>. <b>It happens at ${V('t')} = ${F(`−${V('b')}`, `2${V('a')}`)}, and the maximum height is ${V('h')} at that time.</b> The object lands when ${V('h')}(${V('t')}) = 0: solve by factoring or with the quadratic formula, and keep the positive time.`) +
+      p(`Area problems work the same way. A rectangle with ${V('P')} meters of fencing and width ${V('w')} has length ${V('P')}/2 − ${V('w')}, so its area ${V('A')} = ${V('w')}(${V('P')}/2 − ${V('w')}) is a parabola that opens down. The largest area is at the vertex.`) +
+      example('Example 1: the highest point', `${big(`${V('h')}(${V('t')}) = −16${sq(V('t'))} + 64${V('t')} + 5`)}Vertex at ${V('t')} = −64 ÷ (2 · (−16)) = 2 seconds. Maximum height: ${V('h')}(2) = −64 + 128 + 5 = <b>69 feet</b>.`) +
+      example('Example 2: when it lands', `${big(`${V('h')}(${V('t')}) = −16${sq(V('t'))} + 32${V('t')} + 48`)}Set ${V('h')} = 0 and take out −16: −16(${sq(V('t'))} − 2${V('t')} − 3) = −16(${V('t')} − 3)(${V('t')} + 1) = 0. So ${V('t')} = 3 or ${V('t')} = −1. Time can’t be negative, so it lands after <b>3 seconds</b>.`) +
+      example('Example 3: the largest area', `${big('60 meters of fencing for a rectangular garden')}${V('A')}(${V('w')}) = ${V('w')}(30 − ${V('w')}) = −${sq(V('w'))} + 30${V('w')}. The vertex is at ${V('w')} = −30 ÷ (2 · (−1)) = 15, so the best garden is 15 m by 15 m, with area <b>225 m²</b>.`),
+    make(rng, hard) {
+      const kind = rng.pick(hard ? ['max', 'ground', 'ground', 'area'] : ['max', 'tmax', 'ground', 'area']);
       const name = rng.pick(NAMES), T = V('t');
       if (kind === 'area') {
-        const P = rng.pick([40, 48, 60, 80, 100, 120, 160, 200]), w = P / 4, wantArea = rng.bool();
-        const thing = rng.pick(['a rectangular garden', 'a dog pen', 'a vegetable patch', 'a chicken run']);
+        const P = rng.pick(hard ? [42, 54, 66, 70, 90, 110, 130, 150, 170] : [40, 48, 60, 80, 100, 120, 160, 200]), w = P / 4, wantArea = rng.bool();
+        const thing = rng.pick(['a rectangular garden', 'a dog pen', 'a vegetable patch', 'a chicken run', 'a play area at a community center', 'a goat paddock on a farm', 'a dog run at an animal shelter', 'a seating area at a farmers market', 'a herb bed behind a restaurant kitchen', 'a practice pitch at a summer camp']);
         return { prompt: `${name} has ${N(P)} meters of fencing for ${thing}. If the width is ${V('w')} meters, the area is ${V('A')}(${V('w')}) = ${V('w')}(${N(P / 2)} − ${V('w')}). ${wantArea ? 'What is the largest area possible?' : 'What width gives the largest area?'}`, type: 'number', answer: wantArea ? w * w : w, unit: wantArea ? 'm²' : 'm', params: { kind, P, wantArea },
           hints: [`Expand: ${V('A')} = −${sq(V('w'))} + ${N(P / 2)}${V('w')}. This parabola opens down, so its vertex is the maximum.`, `Vertex at ${V('w')} = ${F(`−${V('b')}`, `2${V('a')}`)} = ${F(N(-P / 2), N(-2))} = ${N(w)}, so the best shape is a ${N(w)} by ${N(w)} square.`, wantArea ? `Largest area: ${N(w)} × ${N(w)} = <b>${N(w * w)}</b> m².` : `The best width is <b>${N(w)}</b> m.`] };
       }
-      const t2 = rng.pick([0.5, 1, 1.5]), t1 = rng.pick([1.5, 2, 2.5, 3, 4, 5].filter(t => t > t2));
+      const t2 = rng.pick(hard ? [0.25, 0.5, 0.75, 1.25] : [0.5, 1, 1.5]), t1 = rng.pick((hard ? [2.25, 2.75, 3.25, 3.5, 4.25, 4.75, 5.5, 6] : [1.5, 2, 2.5, 3, 4, 5]).filter(t => t > t2));
       const v = 16 * (t1 - t2), h0 = 16 * t1 * t2;                    // h(t) = −16(t − t1)(t + t2) = −16t² + vt + h0
       const tmax = v / 32, hmax = h0 + v * v / 64, D = v * v + 64 * h0;
-      const scene = rng.pick([`${name} throws a ball straight up from a balcony`, `A model rocket is launched from a platform`, `${name} tosses a stone upward from a bridge`, `A ball is kicked upward from the top of a ramp`]);
+      const scene = rng.pick([`${name} throws a ball straight up from a balcony`, `A model rocket is launched from a platform`, `${name} tosses a stone upward from a bridge`, `A ball is kicked upward from the top of a ramp`,
+        `A lifeguard fires a signal flare upward from a tower`, `${name} tosses a juggling club upward from a stage`, `A water balloon is launched upward from a rooftop garden`, `A science-fair rocket is launched from a lab table on a stage`, `${name} hits a ball straight up from a raised deck`, `A coach throws a ball upward from the top of the bleachers`]);
       const fnTxt = `${V('h')}(${T}) = ${M.poly([-16, v, h0], 't')}`;
       const intro = `${scene}. Its height in feet after ${T} seconds is ${fnTxt}.`;
       if (kind === 'ground') return { prompt: `${intro} After how many seconds does it hit the ground?`, type: 'number', answer: t1, unit: 's', params: { kind, v, h0 },
@@ -458,10 +643,11 @@
       return { prompt: `${intro} What is its maximum height?`, type: 'number', answer: hmax, unit: 'ft', params: { kind, v, h0 },
         hints: hints.concat(`Substitute ${T} = ${N(tmax)}: ${V('h')} = −16(${N(tmax)})² + ${N(v)}(${N(tmax)}) + ${N(h0)} = ${N(-16 * tmax * tmax)} + ${N(v * tmax)} + ${N(h0)}.`, `The maximum height is <b>${N(hmax)}</b> feet.`) };
     },
+    challenge(rng) { return A.skills['int2.quadratic-models'].make(rng, true); },
     verify(q) {
       const P = q.params;
       if (P.kind === 'area') {
-        let bestW = 0, bestA = 0;                                    // scan every half-metre width
+        let bestW = 0, bestA = 0;                                    // scan every half-meter width
         for (let w = 0; w <= P.P / 2; w += 0.5) { const area = w * (P.P / 2 - w); if (area > bestA) { bestA = area; bestW = w; } }
         return Math.abs(q.answer - (P.wantArea ? bestA : bestW)) < 1e-9;
       }
@@ -476,20 +662,22 @@
   /* ---------- Unit 4: Exponents and radicals ---------- */
   A.skill({
     id: 'int2.rational-exponents', title: 'Rational exponents',
-    learn: p(`A fraction in an exponent means a root: <b>${S(V('b'), `1/${V('n')}`)} = ${nroot(V('n'), V('b'))}</b>. So ${S(8, '1/3')} is the cube root of 8, which is 2. With a numerator too, the denominator is still the root and the numerator is a power: <b>${S(V('b'), `${V('m')}/${V('n')}`)} = ${nroot(V('n'), S(V('b'), V('m')))} = ${S(`(${nroot(V('n'), V('b'))})`, V('m'))}</b>. Taking the root first keeps the numbers small.`) +
-      p(`${S(8, '2/3')} = ${S(`(${nroot(3, 8)})`, 2)} = ${sq(2)} = 4. A negative exponent still means “reciprocal”: ${S(8, '−2/3')} = ${F(1, 4)}. The same rule turns radicals into powers: ${nroot(5, S(X, 2))} = ${S(X, '2/5')}.`) +
-      example('Example', `${big(S(16, '3/4'))}Fourth root first: ${nroot(4, 16)} = 2. Then the power: ${S(2, 3)} = <b>8</b>.`),
+    learn: p(`A <b>rational exponent</b> is an exponent that is a fraction, and it means a root. ${S(V('b'), `1/${V('n')}`)} = ${nroot(V('n'), V('b'))}, the ${V('n')}th root of ${V('b')}: the number that gives ${V('b')} when it’s used as a factor ${V('n')} times. So ${S(8, '1/3')} is the cube root of 8, which is 2.`) +
+      p(`With a numerator too, <b>the denominator is the root and the numerator is the power</b>: ${S(V('b'), `${V('m')}/${V('n')}`)} = ${S(`(${nroot(V('n'), V('b'))})`, V('m'))}. Taking the root first keeps the numbers small. A negative exponent still means “take the reciprocal” (flip it over), and the same rule turns a radical into a power.`) +
+      example('Example 1: root, then power', `${big(S(16, '3/4'))}Fourth root first: ${nroot(4, 16)} = 2. Then the power: ${S(2, 3)} = <b>8</b>.`) +
+      example('Example 2: a negative exponent', `${big(S(27, '−2/3'))}Cube root: ${nroot(3, 27)} = 3. Power: ${sq(3)} = 9. The negative sign means the reciprocal: <b>${F(1, 9)}</b>.`) +
+      example('Example 3: a radical as a power', `${big(nroot(5, S(X, 2)))}The root’s index, 5, becomes the denominator and the power inside, 2, becomes the numerator: <b>${S(X, '2/5')}</b>.`),
     make(rng) {
       const kind = rng.pick(['eval', 'eval', 'eval', 'power']);
       if (kind === 'power') {
         const n = rng.pick([2, 3, 3, 4, 5]), m = rng.pick([1, 2, 3, 5, 7].filter(x => x !== n && M.gcd(x, n) === 1));
-        const e = (num, den) => den === 1 ? String(num) : `${num}/${den}`;
+        const X = V(rng.pick(['x', 'x', 'y', 'a', 'b', 't'])), e = (num, den) => den === 1 ? String(num) : `${num}/${den}`;
         const opts = m === 1 ? [{ t: S(X, e(1, n)), v: 1 / n }, { t: S(X, String(n)), v: n }, { t: S(X, `−1/${n}`), v: -1 / n }, { t: S(X, `−${n}`), v: -n }]
           : [{ t: S(X, e(m, n)), v: m / n }, { t: S(X, e(n, m)), v: n / m }, { t: S(X, e(m * n, 1)), v: m * n }, { t: S(X, e(1, m * n)), v: 1 / (m * n) }];
         return { prompt: `Write as a single power of ${X}.${big(nroot(n, m === 1 ? X : S(X, m)))}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { kind, m, n, opts },
           hints: [`The index of the root (${N(n)}) becomes the denominator of the exponent: ${nroot(n, X)} = ${S(X, e(1, n))}.`, `The power inside (${N(m)}) is the numerator.`, `<b>${opts[0].t}</b>.`] };
       }
-      const [r, n] = rng.pick([[2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2], [9, 2], [10, 2], [2, 3], [3, 3], [4, 3], [5, 3], [2, 4], [3, 4], [2, 5]]);
+      const [r, n] = rng.pick([[2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [9, 2], [10, 2], [11, 2], [12, 2], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [10, 3], [2, 4], [3, 4], [5, 4], [2, 5], [3, 5], [2, 6]]);
       const m = rng.pick([1, 2, 3].filter(x => x !== n && M.gcd(x, n) === 1 && Math.pow(r, x) <= 1000));
       const base = Math.pow(r, n), pw = Math.pow(r, m), neg = rng.chance(0.25);
       const ans = neg ? 1 / pw : pw;
@@ -507,12 +695,13 @@
 
   A.skill({
     id: 'int2.radicals', title: 'Simplifying and combining radicals',
-    learn: p(`A square root is <b>simplified</b> when the number under it has no perfect-square factor left. Use ${R(`${V('a')}${V('b')}`)} = ${R(V('a'))} · ${R(V('b'))}: find the largest perfect square that divides the radicand and take its root outside. ${R(72)} = ${R(36)} · ${R(2)} = 6${R(2)}.`) +
-      p(`<b>Adding and subtracting</b> works like combining like terms: only like radicals combine. 3${R(5)} + 4${R(5)} = 7${R(5)}, but 3${R(5)} + 4${R(3)} stays as it is. Simplify first: ${R(8)} + ${R(2)} = 2${R(2)} + ${R(2)} = 3${R(2)}.`) +
-      p(`<b>Multiplying</b>: multiply the outsides, multiply the insides, then simplify. 2${R(3)} · 5${R(6)} = 10${R(18)} = 10 · 3${R(2)} = 30${R(2)}.`) +
-      example('Example', `${big(`Simplify ${R(50)}`)}The largest perfect square in 50 is 25: ${R(50)} = ${R(25)} · ${R(2)} = <b>5${R(2)}</b>.`),
-    make(rng) {
-      const kind = rng.pick(['simplify', 'simplify', 'add', 'mul']);
+    learn: p(`The number under a root sign is the <b>radicand</b>. A square root is <b>simplified</b> when its radicand has no perfect-square factor left. Use ${R(`${V('a')}${V('b')}`)} = ${R(V('a'))} · ${R(V('b'))}: <b>find the largest perfect square that divides the radicand and take its root outside</b>.`) +
+      p(`<b>Adding and subtracting</b> works like combining like terms: only <b>like radicals</b>, with the same radicand, combine. 3${R(5)} + 4${R(5)} = 7${R(5)}, but 3${R(5)} + 4${R(3)} stays as it is. <b>Multiplying</b>: multiply the numbers outside, multiply the numbers inside, then simplify.`) +
+      example('Example 1: simplifying', `${big(`Simplify ${R(50)}`)}The largest perfect square in 50 is 25: ${R(50)} = ${R(25)} · ${R(2)} = <b>5${R(2)}</b>.`) +
+      example('Example 2: adding', `${big(`3${R(2)} + ${R(18)}`)}Simplify first: ${R(18)} = ${R(9)} · ${R(2)} = 3${R(2)}. Now they’re like radicals: 3${R(2)} + 3${R(2)} = <b>6${R(2)}</b>.`) +
+      example('Example 3: multiplying', `${big(`2${R(3)} · 5${R(6)}`)}Outside: 2 · 5 = 10. Inside: 3 · 6 = 18. So 10${R(18)} = 10 · 3${R(2)} = <b>30${R(2)}</b>.`),
+    make(rng, hard) {
+      const kind = rng.pick(hard ? ['add', 'add', 'mul'] : ['simplify', 'simplify', 'add', 'mul']);
       const sqf = [2, 3, 5, 6, 7, 10, 11, 13];
       const val = o => o.k * Math.sqrt(o.r);
       const opts = (ans, cands) => {                                // the answer first, then up to three choices that differ in value and in text
@@ -527,16 +716,17 @@
         return finish(`Simplify.${big(R(N(n)))}`, o, { n }, [`Look for the largest perfect square that divides ${N(n)}: ${N(n)} = ${N(k * k)} × ${N(r)}.`, `${R(N(n))} = ${R(N(k * k))} · ${R(N(r))} = ${N(k)} · ${R(N(r))}.`, `<b>${o[0].t}</b>.`]);
       }
       if (kind === 'add') {
-        const r = rng.pick(sqf), a = rng.int(2, 9), b = rng.int(1, 9), sub = rng.bool() && a > b, hidden = rng.chance(0.4) && b > 1 && b < 6;
+        const r = rng.pick(sqf), a = rng.int(2, hard ? 6 : 9), b = rng.int(hard ? 2 : 1, hard ? 6 : 9), sub = rng.bool() && a > b, hidden = hard || (rng.chance(0.4) && b > 1 && b < 6);
         const total = sub ? a - b : a + b, second = hidden ? R(N(b * b * r)) : rad(b, r);
         const o = opts({ k: total, r }, [{ k: sub ? a + b : a - b, r }, { k: a * b, r }, hidden ? { k: sub ? a - b * b : a + b * b, r } : { k: total, r: sqf[(sqf.indexOf(r) + 1) % sqf.length] }, { k: total + 1, r }]);
-        return finish(`Simplify.${big(`${rad(a, r)} ${sub ? '−' : '+'} ${second}`)}`, o, { a, b, r, sub, hidden }, [hidden ? `First simplify ${R(N(b * b * r))}: ${N(b * b * r)} = ${N(b * b)} × ${N(r)}, so ${R(N(b * b * r))} = ${rad(b, r)}.` : `Both terms are multiples of ${R(N(r))}, so they are like radicals.`, `${sub ? 'Subtract' : 'Add'} the numbers in front and keep the radical: ${N(a)} ${sub ? '−' : '+'} ${N(b)} = ${N(total)}.`, `<b>${o[0].t}</b>.`]);
+        return finish(`Simplify.${big(`${hard ? R(N(a * a * r)) : rad(a, r)} ${sub ? '−' : '+'} ${second}`)}`, o, { a, b, r, sub, hidden }, [(hard ? `${R(N(a * a * r))}: ${N(a * a * r)} = ${N(a * a)} × ${N(r)}, so it is ${rad(a, r)}. ` : '') + (hidden ? `First simplify ${R(N(b * b * r))}: ${N(b * b * r)} = ${N(b * b)} × ${N(r)}, so ${R(N(b * b * r))} = ${rad(b, r)}.` : `Both terms are multiples of ${R(N(r))}, so they are like radicals.`), `${sub ? 'Subtract' : 'Add'} the numbers in front and keep the radical: ${N(a)} ${sub ? '−' : '+'} ${N(b)} = ${N(total)}.`, `<b>${o[0].t}</b>.`]);
       }
-      const a = rng.int(2, 6), b = rng.int(2, 6), r = rng.pick(sqf.slice(0, 5)), s = rng.pick(sqf.slice(0, 5));
+      const a = rng.int(2, hard ? 9 : 6), b = rng.int(2, hard ? 9 : 6), r = rng.pick(hard ? [2, 3, 5, 6, 7, 8, 10, 12, 15] : sqf.slice(0, 5)), s = rng.pick(hard ? [2, 3, 5, 6, 8, 10, 12, 14, 18] : sqf.slice(0, 5));
       const [k2, r2] = rootParts(r * s), [k3, r3] = rootParts(r + s);
       const o = opts({ k: a * b * k2, r: r2 }, [{ k: (a + b) * k2, r: r2 }, { k: a * b * k3, r: r3 }, { k: a * b * k2 * k2, r: r2 }, { k: a * b * k2 + 1, r: r2 }]);
       return finish(`Multiply and simplify.${big(`${rad(a, r)} · ${rad(b, s)}`)}`, o, { a, b, r, s }, [`Multiply the numbers in front and the numbers under the roots separately: ${N(a)} · ${N(b)} = ${N(a * b)} and ${R(N(r))} · ${R(N(s))} = ${R(N(r * s))}.`, k2 === 1 ? `${R(N(r * s))} has no perfect-square factor, so it is already simplified.` : `Simplify ${R(N(r * s))}: ${N(r * s)} = ${N(k2 * k2)} × ${N(r2)}, so ${R(N(r * s))} = ${rad(k2, r2)}.`, `<b>${o[0].t}</b>.`]);
     },
+    challenge(rng) { return A.skills['int2.radicals'].make(rng, true); },
     verify(q) {
       const P = q.params, o = P.opts.find(x => x.t === q.answer);
       if (!o || !squareFree(o.r)) return false;                      // must be fully simplified
@@ -548,9 +738,11 @@
   /* ---------- Unit 5: Complex numbers ---------- */
   A.skill({
     id: 'int2.imaginary-numbers', title: 'The imaginary unit',
-    learn: p(`No real number squares to a negative, so mathematicians defined a new one: <b>${I} = ${R('−1')}</b>, which means <b>${sq(I)} = −1</b>. Square roots of negatives become multiples of ${I}: ${R('−36')} = ${R(36)} · ${R('−1')} = 6${I}, and ${R('−12')} = ${R(12)} · ${I} = 2${I}${R(3)} (simplify the root as usual).`) +
-      p(`Powers of ${I} cycle every four: ${S(I, 1)} = ${I}, ${sq(I)} = −1, ${S(I, 3)} = −${I}, ${S(I, 4)} = 1, then it repeats. To find ${S(I, V('n'))}, divide ${V('n')} by 4 and look at the remainder: remainder 1 → ${I}, 2 → −1, 3 → −${I}, 0 → 1.`) +
-      example('Example', `${big(S(I, 23))}23 ÷ 4 = 5 remainder 3, so ${S(I, 23)} has the same value as ${S(I, 3)}: <b>−${I}</b>.`),
+    learn: p(`No real number squared gives a negative, so mathematicians defined a new number, the <b>imaginary unit</b>: <b>${I} = ${R('−1')}</b>, which means <b>${sq(I)} = −1</b>. The square root of a negative number becomes a multiple of ${I}: split off the −1, then simplify the root as usual.`) +
+      p(`Powers of ${I} repeat every four: ${S(I, 1)} = ${I}, ${sq(I)} = −1, ${S(I, 3)} = −${I}, ${S(I, 4)} = 1, and then the pattern starts again. To find ${S(I, V('n'))}, <b>divide ${V('n')} by 4 and use the remainder</b>: 1 → ${I}, 2 → −1, 3 → −${I}, 0 → 1.`) +
+      example('Example 1: a power of i', `${big(S(I, 23))}23 ÷ 4 = 5 remainder 3, so ${S(I, 23)} has the same value as ${S(I, 3)}: <b>−${I}</b>.`) +
+      example('Example 2: a perfect square under the root', `${big(R('−36'))}${R('−36')} = ${R(36)} · ${R('−1')} = <b>6${I}</b>.`) +
+      example('Example 3: a root to simplify', `${big(R('−12'))}${R('−12')} = ${R(12)} · ${I}, and ${R(12)} = ${R(4)} · ${R(3)} = 2${R(3)}. So the answer is <b>2${I}${R(3)}</b>, with the ${I} written before the root.`),
     make(rng) {
       const kind = rng.pick(['power', 'power', 'sqrt', 'simplify']);
       if (kind === 'power') {
@@ -589,21 +781,27 @@
 
   A.skill({
     id: 'int2.complex-arithmetic', title: 'Adding, subtracting, and multiplying complex numbers',
-    learn: p(`A <b>complex number</b> has the form ${V('a')} + ${V('b')}${I}: a real part ${V('a')} and an imaginary part ${V('b')}. To <b>add or subtract</b>, combine real parts with real parts and imaginary parts with imaginary parts, just like like terms: (3 + 2${I}) + (1 − 5${I}) = 4 − 3${I}. When subtracting, distribute the minus over both parts.`) +
-      p(`To <b>multiply</b>, expand with FOIL, replace ${sq(I)} with −1, and collect: (2 + 3${I})(1 − 4${I}) = 2 − 8${I} + 3${I} − 12${sq(I)} = 2 − 5${I} + 12 = 14 − 5${I}.`) +
-      example('Example', `${big(`(4 − ${I})(2 + 3${I})`)}8 + 12${I} − 2${I} − 3${sq(I)} = 8 + 10${I} + 3 = <b>11 + 10${I}</b>.`),
-    make(rng) {
-      const op = rng.pick(['add', 'sub', 'mul', 'mul']);
-      const a = rng.nz(-9, 9), b = rng.nz(-9, 9), c = rng.nz(-9, 9), d = rng.nz(-9, 9);
+    learn: p(`A <b>complex number</b> has the form ${V('a')} + ${V('b')}${I}, with a <b>real part</b> ${V('a')} and an <b>imaginary part</b> ${V('b')}. To <b>add or subtract</b>, combine real parts with real parts and imaginary parts with imaginary parts, just like combining like terms. When subtracting, the minus sign applies to both parts of the second number.`) +
+      p(`To <b>multiply</b>, expand with FOIL (first, outer, inner, last), <b>replace ${sq(I)} with −1</b>, and collect the real and imaginary parts.`) +
+      example('Example 1: adding', `${big(`(3 + 2${I}) + (1 − 5${I})`)}Real parts: 3 + 1 = 4. Imaginary parts: 2${I} − 5${I} = −3${I}. The answer is <b>4 − 3${I}</b>.`) +
+      example('Example 2: subtracting', `${big(`(5 + 2${I}) − (3 − 4${I})`)}Distribute the minus: 5 + 2${I} − 3 + 4${I}. Collect: <b>2 + 6${I}</b>.`) +
+      example('Example 3: multiplying', `${big(`(4 − ${I})(2 + 3${I})`)}FOIL: 8 + 12${I} − 2${I} − 3${sq(I)}. Since ${sq(I)} = −1, −3${sq(I)} = 3. Collect: 8 + 3 + 10${I} = <b>11 + 10${I}</b>.`),
+    make(rng, hard) {
+      let op = rng.pick(hard ? ['sub', 'mul', 'mul', 'sq'] : ['add', 'sub', 'mul', 'mul']);
+      const lim = hard ? 12 : 9, a = rng.nz(-lim, lim), b = rng.nz(-lim, lim);
+      let c = rng.nz(-lim, lim), d = rng.nz(-lim, lim);
+      const square = op === 'sq';
+      if (square) { op = 'mul'; c = a; d = b; }                          // (a + bi)² is (a + bi)(a + bi)
       const z = (re, im) => `(${cplx(re, im)})`;
       let re, im, cands, expr, hints;
       if (op === 'add') { re = a + c; im = b + d; expr = `${z(a, b)} + ${z(c, d)}`; cands = [[a + c, b - d], [a - c, b + d], [a + c, b * d], [a + c + 1, b + d]]; hints = [`Add the real parts: ${N(a)} + ${wrap(c)} = ${N(re)}.`, `Add the imaginary parts: ${N(b)}${I} + ${wrap(d)}${I} = ${N(im)}${I}.`]; }
       else if (op === 'sub') { re = a - c; im = b - d; expr = `${z(a, b)} − ${z(c, d)}`; cands = [[a - c, b + d], [a + c, b - d], [c - a, d - b], [a - c, b]]; hints = [`Distribute the minus sign: ${cplx(a, b)} − ${wrap(c)} − ${wrap(d)}${I}.`, `Real parts: ${N(a)} − ${wrap(c)} = ${N(re)}. Imaginary parts: ${N(b)}${I} − ${wrap(d)}${I} = ${N(im)}${I}.`]; }
-      else { re = a * c - b * d; im = a * d + b * c; expr = `${z(a, b)}${z(c, d)}`; cands = [[a * c + b * d, im], [a * c, b * d], [re, a * d - b * c], [re, -im]]; hints = [`FOIL: ${N(a)}·${wrap(c)} + ${N(a)}·${wrap(d)}${I} + ${N(b)}${I}·${wrap(c)} + ${N(b)}${I}·${wrap(d)}${I} = ${N(a * c)} ${M.signed(a * d)}${I} ${M.signed(b * c)}${I} ${M.signed(b * d)}${sq(I)}.`, `${sq(I)} = −1, so ${N(b * d)}${sq(I)} = ${N(-b * d)}.`, `Collect: real ${N(a * c)} ${M.signed(-b * d)} = ${N(re)}; imaginary ${N(a * d)}${I} ${M.signed(b * c)}${I} = ${N(im)}${I}.`]; }
+      else { re = a * c - b * d; im = a * d + b * c; expr = square ? `${z(a, b)}<sup>2</sup>` : `${z(a, b)}${z(c, d)}`; cands = [[a * c + b * d, im], [a * c, b * d], [re, a * d - b * c], [re, -im]]; hints = [`FOIL: ${N(a)}·${wrap(c)} + ${N(a)}·${wrap(d)}${I} + ${N(b)}${I}·${wrap(c)} + ${N(b)}${I}·${wrap(d)}${I} = ${N(a * c)} ${M.signed(a * d)}${I} ${M.signed(b * c)}${I} ${M.signed(b * d)}${sq(I)}.`, `${sq(I)} = −1, so ${N(b * d)}${sq(I)} = ${N(-b * d)}.`, `Collect: real ${N(a * c)} ${M.signed(-b * d)} = ${N(re)}; imaginary ${N(a * d)}${I} ${M.signed(b * c)}${I} = ${N(im)}${I}.`]; }
       const opts = [{ t: cplx(re, im), re, im }];
       for (const [r2, i2] of cands) { const t = cplx(r2, i2); if (opts.length < 4 && (r2 !== re || i2 !== im) && !opts.some(o => key(o.t) === key(t))) opts.push({ t, re: r2, im: i2 }); }
-      return { prompt: `${op === 'add' ? 'Add' : op === 'sub' ? 'Subtract' : 'Multiply'}. Write the result in the form ${V('a')} + ${V('b')}${I}.${big(expr)}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { op, a, b, c, d, opts }, hints: hints.concat(`<b>${opts[0].t}</b>.`) };
+      return { prompt: `${op === 'add' ? 'Add' : op === 'sub' ? 'Subtract' : square ? 'Square' : 'Multiply'}. Write the result in the form ${V('a')} + ${V('b')}${I}.${big(expr)}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { op, a, b, c, d, opts }, hints: hints.concat(`<b>${opts[0].t}</b>.`) };
     },
+    challenge(rng) { return A.skills['int2.complex-arithmetic'].make(rng, true); },
     verify(q) {
       const { op, a, b, c, d, opts } = q.params, o = opts.find(x => x.t === q.answer);
       if (!o) return false;
@@ -620,9 +818,10 @@
 
   A.skill({
     id: 'int2.similar-triangles', title: 'Solving similar triangles',
-    learn: p(`Two triangles are <b>similar</b> when one is a scaled copy of the other: corresponding angles are equal and <b>corresponding sides are in the same ratio</b>. That ratio is the <b>scale factor</b>. In △ABC ~ △DEF the order of the letters tells you which parts match: A ↔ D, B ↔ E, C ↔ F, so side AB matches DE, BC matches EF and AC matches DF.`) +
-      p(`To find a missing side, find the scale factor from a pair of matching sides you know (new ÷ original), then multiply. Or set up a proportion and cross-multiply: ${F('AB', 'DE')} = ${F('BC', 'EF')}.`) +
-      example('Example', `△ABC ~ △DEF with AB = 6, BC = 9 and DE = 10. The scale factor from ABC to DEF is 10 ÷ 6 = ${F(5, 3)}, so EF = 9 × ${F(5, 3)} = <b>15</b>.`),
+    learn: p(`Two triangles are <b>similar</b> when one is a scaled copy of the other. Their <b>corresponding</b> (matching) angles are equal, and <b>corresponding sides are all in the same ratio</b>, called the <b>scale factor</b>. In △ABC ~ △DEF (read “is similar to”), the order of the letters shows which parts match: A ↔ D, B ↔ E, C ↔ F. So side AB matches DE, BC matches EF, and AC matches DF.`) +
+      p(`To find a missing side, <b>get the scale factor from a pair of matching sides you know (new ÷ original), then multiply</b>. You can also set up a proportion such as ${F('AB', 'DE')} = ${F('BC', 'EF')} and cross-multiply.`) +
+      example('Example 1: finding a side of the larger triangle', `${simFig(['6', '9', ''], ['10', '?', ''], false)}△ABC ~ △DEF with AB = 6, BC = 9 and DE = 10. The scale factor from ABC to DEF is 10 ÷ 6 = ${F(5, 3)}, so EF = 9 × ${F(5, 3)} = <b>15</b>.`) +
+      example('Example 2: finding a side of the smaller triangle', `△ABC ~ △DEF with DF = 21, EF = 28 and AC = 6. Going from DEF back to ABC, the scale factor is 6 ÷ 21 = ${F(2, 7)}, so BC = 28 × ${F(2, 7)} = <b>8</b>.`),
     make(rng) {
       const [k, kTxt] = rng.pick([[2, '2'], [3, '3'], [1.5, '1.5'], [2.5, '2.5'], [0.5, '0.5'], [4, '4']]);
       const base = [rng.int(2, 9) * 2, rng.int(2, 9) * 2, rng.int(2, 9) * 2];
@@ -637,7 +836,10 @@
         : `${names[known][0]} = ${N(small[known])}, ${names[ask][0]} = ${N(small[ask])} and ${names[known][1]} = ${N(large[known])}. Find ${names[ask][1]}.`;
       const kk = reverse ? 1 / k : k;
       const sf = given.img[known] / given.orig[known];
-      return { prompt: `△ABC ~ △DEF. ${sentence}`, type: 'number', answer: ans, params: { a1: given.orig[known], b1: given.img[known], a2: given.orig[ask] },
+      const labS = ['', '', ''], labL = ['', '', ''];
+      if (reverse) { labL[known] = N(large[known]); labL[ask] = N(large[ask]); labS[known] = N(small[known]); labS[ask] = '?'; }
+      else { labS[known] = N(small[known]); labS[ask] = N(small[ask]); labL[known] = N(large[known]); labL[ask] = '?'; }
+      return { prompt: `△ABC ~ △DEF. ${sentence} (The figures are not to scale.)${simFig(labS, labL, k < 1)}`, type: 'number', answer: ans, params: { a1: given.orig[known], b1: given.img[known], a2: given.orig[ask] },
         hints: [`Match the sides by the order of the letters: ${names[known][0]} ↔ ${names[known][1]} and ${names[ask][0]} ↔ ${names[ask][1]}.`,
           `Scale factor: ${N(given.img[known])} ÷ ${N(given.orig[known])} = ${N(M.round(sf, 4))}${Math.abs(kk - sf) < 1e-9 && kk < 1 ? ` (${M.fracText(given.img[known], given.orig[known])})` : ''}.`,
           `Multiply the matching side: ${N(given.orig[ask])} × ${N(M.round(sf, 4))} = <b>${N(ans)}</b>.`] };
@@ -647,16 +849,24 @@
 
   A.skill({
     id: 'int2.pythagorean-theorem', title: 'The Pythagorean theorem',
-    learn: p(`In a right triangle with legs ${V('a')} and ${V('b')} and hypotenuse ${V('c')} (the longest side, opposite the right angle): <b>${sq(V('a'))} + ${sq(V('b'))} = ${sq(V('c'))}</b>. To find the hypotenuse, add the squares and take the square root. To find a leg, subtract: ${sq(V('a'))} = ${sq(V('c'))} − ${sq(V('b'))}.`) +
-      p(`Some whole-number triples come up again and again: 3-4-5, 5-12-13, 8-15-17, 7-24-25, and their multiples such as 6-8-10 or 9-12-15. Spotting one saves the arithmetic.`) +
-      example('Example', `Legs 9 and 12. ${sq(9)} + ${sq(12)} = 81 + 144 = 225, and ${R(225)} = <b>15</b>. (It is 3-4-5 scaled by 3.)`),
+    learn: p(`In a right triangle, the two sides that form the right angle are the <b>legs</b>, ${V('a')} and ${V('b')}. The longest side, across from the right angle, is the <b>hypotenuse</b>, ${V('c')}. The Pythagorean theorem says <b>${sq(V('a'))} + ${sq(V('b'))} = ${sq(V('c'))}</b>.`) +
+      p(`To find the hypotenuse, add the squares of the legs and take the square root. To find a leg, subtract instead: ${sq(V('a'))} = ${sq(V('c'))} − ${sq(V('b'))}. Some whole-number sets, called <b>Pythagorean triples</b>, come up often: 3-4-5, 5-12-13, 8-15-17, 7-24-25, and their multiples such as 6-8-10. Spotting one saves the arithmetic.`) +
+      example('Example 1: finding the hypotenuse', `${triFig('9', '12', '?')}Legs 9 and 12. ${sq(9)} + ${sq(12)} = 81 + 144 = 225, and ${R(225)} = <b>15</b>. (It is 3-4-5 scaled by 3.)`) +
+      example('Example 2: finding a leg', `${triFig('5 ft', '?', '13 ft')}A 13-foot ladder leans against a wall with its foot 5 feet from the wall. The ladder is the hypotenuse, so the height is ${R(`${sq(13)} − ${sq(5)}`)} = ${R(`169 − 25`)} = ${R(144)} = <b>12 feet</b>.`),
     make(rng) {
       const t = rng.pick(TRIPLES), m = t[2] > 20 ? 1 : rng.int(1, t[2] > 13 ? 2 : 4);
       const [a, b, c] = t.map(x => x * m), kind = rng.pick(['hyp', 'leg', 'leg', 'word']);
       if (kind === 'word') {
         const name = rng.pick(NAMES);
-        return { prompt: `${name} leans a ${N(c)}-foot ladder against a wall. The foot of the ladder is ${N(a)} feet from the wall. How high up the wall does the ladder reach?`, type: 'number', answer: b, unit: 'ft', params: { a, c, find: 'leg' },
-          hints: [`The wall, the ground and the ladder form a right triangle; the ladder is the hypotenuse.`, `${sq(V('h'))} = ${sq(N(c))} − ${sq(N(a))} = ${N(c * c)} − ${N(a * a)} = ${N(b * b)}.`, `${V('h')} = ${R(N(b * b))} = <b>${N(b)}</b> feet.`] };
+        const st = rng.pick([
+          [`${name} leans a ${N(c)}-foot ladder against a wall. The foot of the ladder is ${N(a)} feet from the wall. How high up the wall does the ladder reach?`, 'The wall, the ground and the ladder form a right triangle; the ladder is the hypotenuse.'],
+          [`${name} flies a kite on a ${N(c)}-foot string. The kite is straight above a spot ${N(a)} feet away along the ground. How high is the kite, measured from where the string is held?`, 'The string, the ground and the height of the kite form a right triangle; the string is the hypotenuse.'],
+          [`A ${N(c)}-foot support wire runs from the top of a flagpole to a stake ${N(a)} feet from the base of the pole. How tall is the pole?`, 'The pole, the ground and the wire form a right triangle; the wire is the hypotenuse.'],
+          [`A ${N(c)}-foot ramp at a loading dock covers ${N(a)} feet along the ground. How high is the top of the ramp?`, 'The ramp, the ground and the height form a right triangle; the ramp is the hypotenuse.'],
+          [`A carpenter braces a wall frame with a ${N(c)}-foot diagonal board. The frame is ${N(a)} feet wide. How tall is the frame?`, 'The width, the height and the diagonal board form a right triangle; the board is the hypotenuse.'],
+          [`At a campsite, a ${N(c)}-foot guy rope runs from the top of a tent pole to a peg ${N(a)} feet from the pole. How tall is the pole?`, 'The pole, the ground and the rope form a right triangle; the rope is the hypotenuse.']]);
+        return { prompt: `${st[0]}${triFig(`${N(a)} ft`, '?', `${N(c)} ft`)}`, type: 'number', answer: b, unit: 'ft', params: { a, c, find: 'leg' },
+          hints: [st[1], `${sq(V('h'))} = ${sq(N(c))} − ${sq(N(a))} = ${N(c * c)} − ${N(a * a)} = ${N(b * b)}.`, `${V('h')} = ${R(N(b * b))} = <b>${N(b)}</b> feet.`] };
       }
       if (kind === 'hyp') return { prompt: `A right triangle has legs of length ${N(a)} and ${N(b)}. How long is the hypotenuse?${triFig(N(a), N(b), V('c'))}`, type: 'number', answer: c, params: { a, b, find: 'hyp' },
         hints: [`${sq(V('c'))} = ${sq(V('a'))} + ${sq(V('b'))} = ${sq(N(a))} + ${sq(N(b))}.`, `${N(a * a)} + ${N(b * b)} = ${N(c * c)}.`, `${V('c')} = ${R(N(c * c))} = <b>${N(c)}</b>.`] };
@@ -668,11 +878,13 @@
 
   A.skill({
     id: 'int2.special-right-triangles', title: 'Special right triangles',
-    learn: p(`A <b>45°-45°-90°</b> triangle is half a square. Its legs are equal, and the hypotenuse is <b>leg × ${R(2)}</b>. So legs of 5 give a hypotenuse of 5${R(2)}; a hypotenuse of 8${R(2)} gives legs of 8.`) +
-      p(`A <b>30°-60°-90°</b> triangle is half an equilateral triangle. If the short leg (opposite 30°) is ${V('s')}, the hypotenuse is <b>2${V('s')}</b> and the long leg (opposite 60°) is <b>${V('s')}${R(3)}</b>. Always find the short leg first, then everything else follows.`) +
-      example('Example', `A 30°-60°-90° triangle has hypotenuse 14. The short leg is 14 ÷ 2 = 7, and the long leg is <b>7${R(3)}</b>.`),
+    learn: p(`Two right triangles have side lengths you can find without a calculator. A <b>45°-45°-90°</b> triangle is half a square. Its legs are equal, and <b>the hypotenuse is leg × ${R(2)}</b>.`) +
+      p(`A <b>30°-60°-90°</b> triangle is half of an equilateral triangle (one with three equal sides). If the short leg, across from the 30° angle, is ${V('s')}, then <b>the hypotenuse is 2${V('s')} and the long leg, across from 60°, is ${V('s')}${R(3)}</b>. Find the short leg first; everything else follows from it.`) +
+      example('Example 1: a 45°-45°-90° triangle', `${specFig('45', { AC: '5', BC: '5', AB: '5√2' })}Legs of 5 give a hypotenuse of <b>5${R(2)}</b>. Going the other way, a hypotenuse of 8${R(2)} means each leg is 8${R(2)} ÷ ${R(2)} = <b>8</b>.`) +
+      example('Example 2: from the hypotenuse', `${specFig('30', { AB: '14', BC: '7', AC: '7√3' })}A 30°-60°-90° triangle has hypotenuse 14. The short leg is 14 ÷ 2 = 7, and the long leg is <b>7${R(3)}</b>.`) +
+      example('Example 3: from the long leg', `The long leg is 4${R(3)}. Since long leg = short leg × ${R(3)}, the short leg is 4, and the hypotenuse is 2 × 4 = <b>8</b>.`),
     make(rng) {
-      const s = rng.int(2, 12), kind = rng.pick(['45leg', '45hyp', '30short', '30hyp', '30long']);
+      const s = rng.int(2, 20), kind = rng.pick(['45leg', '45hyp', '30short', '30hyp', '30long']);
       let given, ask, ans, cands, hints;
       if (kind === '45leg') { given = `each leg is ${N(s)}`; ask = 'the hypotenuse'; ans = { k: s, r: 2 }; cands = [{ k: s, r: 3 }, { k: 2 * s, r: 1 }, { k: 2 * s, r: 2 }, { k: s + 1, r: 2 }]; hints = [`In a 45°-45°-90° triangle the hypotenuse is leg × ${R(2)}.`, `${N(s)} × ${R(2)} = <b>${rad(s, 2)}</b>.`]; }
       else if (kind === '45hyp') { given = `the hypotenuse is ${rad(s, 2)}`; ask = 'each leg'; ans = { k: s, r: 1 }; cands = [{ k: 2 * s, r: 1 }, { k: s, r: 2 }, { k: s, r: 3 }, { k: s + 1, r: 1 }]; hints = [`hypotenuse = leg × ${R(2)}, so leg = hypotenuse ÷ ${R(2)}.`, `${rad(s, 2)} ÷ ${R(2)} = <b>${N(s)}</b>.`]; }
@@ -681,7 +893,32 @@
       else { given = `the long leg (opposite 60°) is ${rad(s, 3)}`; ask = 'the hypotenuse'; ans = { k: 2 * s, r: 1 }; cands = [{ k: s, r: 1 }, { k: 2 * s, r: 3 }, { k: s, r: 2 }, { k: 3 * s, r: 1 }]; hints = [`long leg = short leg × ${R(3)}, so the short leg is ${rad(s, 3)} ÷ ${R(3)} = ${N(s)}.`, `The hypotenuse is twice the short leg.`, `2 × ${N(s)} = <b>${N(2 * s)}</b>.`]; }
       const opts = [{ t: rad(ans.k, ans.r), v: ans.k * Math.sqrt(ans.r) }];
       cands.forEach(c => { const t = rad(c.k, c.r), v = c.k * Math.sqrt(c.r); if (opts.length < 4 && Math.abs(v - opts[0].v) > 1e-9 && !opts.some(o => key(o.t) === key(t))) opts.push({ t, v }); });
-      return { prompt: `In a ${kind.startsWith('45') ? '45°-45°-90°' : '30°-60°-90°'} triangle, ${given}. What is ${ask}?`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { kind, s, opts }, hints };
+      const rt = (k, r) => (k === 1 ? '' : String(k)) + '√' + r;      // plain text for the drawing
+      const lab = { '45leg': { AC: String(s), BC: String(s), AB: '?' }, '45hyp': { AC: '?', AB: rt(s, 2) }, '30short': { BC: String(s), AC: '?' }, '30hyp': { AB: String(2 * s), AC: '?' }, '30long': { AC: rt(s, 3), AB: '?' } }[kind];
+      return { prompt: `In a ${kind.startsWith('45') ? '45°-45°-90°' : '30°-60°-90°'} triangle, ${given}. What is ${ask}?${specFig(kind.slice(0, 2), lab)}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { kind, s, opts }, hints };
+    },
+    challenge(rng) {
+      const kind = rng.pick(['45hyp', '45leg', '30long']);
+      let s, given, ask, ans, cands, hints, lab;
+      if (kind === '45hyp') {
+        const H = 2 * rng.int(2, 13); s = H / Math.SQRT2;
+        given = `the hypotenuse is ${N(H)}`; ask = 'each leg'; ans = { k: H / 2, r: 2 }; lab = { AC: '?', AB: String(H) };
+        cands = [{ k: H / 2, r: 1 }, { k: H, r: 2 }, { k: H / 2, r: 3 }, { k: H, r: 1 }, { k: H / 2 + 1, r: 2 }];
+        hints = [`hypotenuse = leg × ${R(2)}, so leg = ${N(H)} ÷ ${R(2)}.`, `Multiply top and bottom by ${R(2)}: ${F(N(H), R(2), { raw: true })} = ${F(`${N(H)}${R(2)}`, 2, { raw: true })}.`, `Each leg is <b>${rad(H / 2, 2)}</b>.`];
+      } else if (kind === '45leg') {
+        const k = rng.int(2, 15); s = k * Math.SQRT2;
+        given = `each leg is ${rad(k, 2)}`; ask = 'the hypotenuse'; ans = { k: 2 * k, r: 1 }; lab = { AC: `${k}√2`, BC: `${k}√2`, AB: '?' };
+        cands = [{ k, r: 2 }, { k: 2 * k, r: 2 }, { k, r: 4 }, { k: k * k, r: 1 }, { k: 2 * k + 2, r: 1 }];
+        hints = [`hypotenuse = leg × ${R(2)}.`, `${rad(k, 2)} × ${R(2)} = ${N(k)} × 2, because ${R(2)} × ${R(2)} = 2.`, `The hypotenuse is <b>${N(2 * k)}</b>.`];
+      } else {
+        const L = 3 * rng.int(2, 10); s = L / Math.sqrt(3);
+        given = `the long leg (opposite 60°) is ${N(L)}`; ask = 'the hypotenuse'; ans = { k: 2 * L / 3, r: 3 }; lab = { AC: String(L), AB: '?' };
+        cands = [{ k: 2 * L, r: 1 }, { k: L / 3, r: 3 }, { k: 2 * L, r: 3 }, { k: L, r: 2 }, { k: 2 * L / 3, r: 2 }];
+        hints = [`Find the short leg first: long leg = short leg × ${R(3)}, so the short leg is ${N(L)} ÷ ${R(3)} = ${F(`${N(L)}${R(3)}`, 3, { raw: true })} = ${rad(L / 3, 3)}.`, `The hypotenuse is twice the short leg: 2 × ${rad(L / 3, 3)}.`, `The hypotenuse is <b>${rad(2 * L / 3, 3)}</b>.`];
+      }
+      const opts = [{ t: rad(ans.k, ans.r), v: ans.k * Math.sqrt(ans.r) }];
+      cands.forEach(c => { const t = rad(c.k, c.r), v = c.k * Math.sqrt(c.r); if (opts.length < 4 && Math.abs(v - opts[0].v) > 1e-9 && !opts.some(o => key(o.t) === key(t))) opts.push({ t, v }); });
+      return { prompt: `In a ${kind.startsWith('45') ? '45°-45°-90°' : '30°-60°-90°'} triangle, ${given}. What is ${ask}?${ans.r === 1 ? '' : ' Write it in simplest radical form.'}${specFig(kind.slice(0, 2), lab)}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { kind, s, opts }, hints };
     },
     verify(q) {
       const { kind, s, opts } = q.params, o = opts.find(x => x.t === q.answer);
@@ -694,9 +931,11 @@
 
   A.skill({
     id: 'int2.trig-ratios', title: 'Trigonometric ratios',
-    learn: p(`In a right triangle, name the sides from the point of view of one acute angle: the <b>hypotenuse</b> is opposite the right angle, the <b>opposite</b> side is across from the angle, and the <b>adjacent</b> side is the leg touching it. Then <b>SOH CAH TOA</b>: sin = ${F('opposite', 'hypotenuse')}, cos = ${F('adjacent', 'hypotenuse')}, tan = ${F('opposite', 'adjacent')}.`) +
-      p(`The ratios depend only on the angle, not on the size of the triangle, which is why similar triangles give the same values. Switching to the other acute angle swaps opposite and adjacent: sin A = cos B.`) +
-      example('Example', `A right triangle has legs 8 and 15 and hypotenuse 17. For the angle opposite the side 8: sin = ${F(8, 17)}, cos = ${F(15, 17)}, tan = <b>${F(8, 15)}</b>.`),
+    learn: p(`An <b>acute angle</b> is less than 90°. In a right triangle, name the sides from the point of view of one acute angle: the <b>hypotenuse</b> is across from the right angle, the <b>opposite</b> side is across from your angle, and the <b>adjacent</b> side is the leg that touches it. Then remember <b>SOH CAH TOA</b>: sin = ${F('opposite', 'hypotenuse')}, cos = ${F('adjacent', 'hypotenuse')}, tan = ${F('opposite', 'adjacent')}.`) +
+      triFig('adjacent', 'opposite', 'hypotenuse', 'A') +
+      p(`The ratios depend only on the angle, not on the size of the triangle, which is why similar triangles give the same values. Switching to the other acute angle swaps opposite and adjacent, so sin A = cos B.`) +
+      example('Example 1: from angle A', `${triFig('15', '8', '17', 'A')}Right triangle ABC has the right angle at C, AC = 15, BC = 8 and AB = 17. From A, the opposite side is BC = 8 and the adjacent side is AC = 15. So sin A = ${F(8, 17)}, cos A = ${F(15, 17)}, and tan A = <b>${F(8, 15)}</b>.`) +
+      example('Example 2: from angle B', `In the same triangle, from B the opposite side is AC = 15 and the adjacent side is BC = 8. So tan B = <b>${F(15, 8)}</b>, and sin B = ${F(15, 17)}, which equals cos A.`),
     make(rng) {
       const t = rng.pick(TRIPLES.slice(0, 5)), m = rng.pick([1, 1, 2]);
       const swap = rng.bool(), [ac, bc] = swap ? [t[1] * m, t[0] * m] : [t[0] * m, t[1] * m], ab = t[2] * m;
@@ -719,13 +958,15 @@
 
   A.skill({
     id: 'int2.solve-right-triangles', title: 'Solving right triangles with trigonometry',
-    learn: p(`To find a <b>side</b>, pick the ratio that links the angle you know, the side you know, and the side you want. Write the equation, then solve: if sin 35° = ${F(V('x'), 12)}, then ${X} = 12 sin 35° ≈ 12 × 0.5736 ≈ 6.9. If the unknown ends up on the bottom, divide: tan 40° = ${F(9, V('x'))} gives ${X} = 9 ÷ tan 40°.`) +
-      p(`To find an <b>angle</b>, form the ratio from two known sides and use the <b>inverse</b> function on a calculator: if tan ${V('A')} = ${F(5, 8)}, then ${V('A')} = tan<sup>−1</sup>(0.625) ≈ 32°.`) +
-      example('Example', `A ramp makes a 20° angle with the ground and is 6 m long. Its height is the side opposite 20°, and the ramp is the hypotenuse: height = 6 sin 20° ≈ 6 × 0.3420 ≈ <b>2.1 m</b>.`),
-    make(rng) {
-      const kind = rng.pick(['side', 'side', 'angle']);
+    learn: p(`To find a missing <b>side</b>, <b>pick the ratio (sin, cos or tan) that links the angle you know, the side you know, and the side you want.</b> Write it as an equation and solve. If the unknown ends up on top, multiply; if it ends up on the bottom, divide.`) +
+      p(`To find a missing <b>angle</b>, write the ratio of two sides you know and use the <b>inverse</b> function on a calculator (sin<sup>−1</sup>, cos<sup>−1</sup> or tan<sup>−1</sup>). It works backwards from a ratio to the angle. Keep the calculator in degree mode.`) +
+      example('Example 1: the unknown on top', `${triFig('', 'height', '6 m', 'A', '20°')}A ramp makes a 20° angle with the ground and is 6 m long. Its height is opposite the 20° angle, and the ramp is the hypotenuse: sin 20° = ${F('height', 6)}, so height = 6 sin 20° ≈ 6 × 0.3420 ≈ <b>2.1 m</b>.`) +
+      example('Example 2: the unknown on the bottom', `${big(`tan 40° = ${F(9, X)}`)}Multiply both sides by ${X}, then divide by tan 40°: ${X} = 9 ÷ tan 40° ≈ 9 ÷ 0.8391 ≈ <b>10.7</b>.`) +
+      example('Example 3: finding an angle', `The legs are 5 (opposite angle A) and 8 (adjacent to A). tan A = ${F(5, 8)} = 0.625, so A = tan<sup>−1</sup>(0.625) ≈ <b>32°</b>.`),
+    make(rng, hard) {
+      const kind = rng.pick(['side', 'side', 'angle']);                 // a challenge gives no table value and longer sides
       if (kind === 'angle') {
-        const ac = rng.int(3, 20), bc = rng.int(3, 20), ab = Math.hypot(ac, bc);
+        const ac = rng.int(3, hard ? 60 : 20), bc = rng.int(3, hard ? 60 : 20), ab = Math.hypot(ac, bc);
         const fn = rng.pick(['tan', 'sin', 'cos']);
         const f2 = fn !== 'tan' && Number.isInteger(ab) ? fn : 'tan';     // sin and cos only when the hypotenuse is a whole number
         const [num, den] = f2 === 'sin' ? [bc, ab] : f2 === 'cos' ? [ac, ab] : [bc, ac];
@@ -738,7 +979,7 @@
             `To the nearest degree, angle A ≈ <b>${N(ans)}°</b>.`] };
       }
       const deg = rng.int(15, 75), known = rng.pick(['hyp', 'adj', 'opp']);
-      const want = rng.pick(['hyp', 'adj', 'opp'].filter(x => x !== known)), len = rng.int(4, 30);
+      const want = rng.pick(['hyp', 'adj', 'opp'].filter(x => x !== known)), len = rng.int(hard ? 12 : 4, hard ? 90 : 30);
       const sides = { hyp: 1, opp: Math.sin(toRad(deg)), adj: Math.cos(toRad(deg)) };
       const ans = M.round(len * sides[want] / sides[known], 1);
       const pair = [known, want].sort().join('-');
@@ -747,12 +988,13 @@
       const top = fn === 'cos' ? 'adj' : 'opp', bottom = fn === 'tan' ? 'adj' : 'hyp';
       const lab = s => s === known ? N(len) : s === want ? X : '';
       const unknownOnTop = want === top;
-      return { prompt: `In right triangle ABC, angle C is the right angle and angle A = ${N(deg)}°. Find ${X}, to the nearest tenth. (Use ${fn} ${N(deg)}° ≈ ${N(val)}.)${triFig(lab('adj'), lab('opp'), lab('hyp'), 'A', deg + '°')}`, type: 'number', answer: ans, tolerance: 0.05, params: { kind, deg, known, want, len },
+      return { prompt: `In right triangle ABC, angle C is the right angle and angle A = ${N(deg)}°. Find ${X}, to the nearest tenth. ${hard ? '(Use a calculator in degree mode.)' : `(Use ${fn} ${N(deg)}° ≈ ${N(val)}.)`}${triFig(lab('adj'), lab('opp'), lab('hyp'), 'A', deg + '°')}`, type: 'number', answer: ans, tolerance: 0.05, params: { kind, deg, known, want, len },
         hints: [`From the ${N(deg)}° angle, ${N(len)} is the ${{ hyp: 'hypotenuse', opp: 'opposite side', adj: 'adjacent side' }[known]} and ${X} is the ${{ hyp: 'hypotenuse', opp: 'opposite side', adj: 'adjacent side' }[want]}, so use ${fn} = ${{ opp: 'opposite', adj: 'adjacent', hyp: 'hypotenuse' }[top]} ÷ ${{ opp: 'opposite', adj: 'adjacent', hyp: 'hypotenuse' }[bottom]}.`,
           `${fn} ${N(deg)}° = ${unknownOnTop ? F(X, N(len)) : F(N(len), X)}.`,
           unknownOnTop ? `Multiply: ${X} = ${N(len)} × ${fn} ${N(deg)}° ≈ ${N(len)} × ${N(val)} ≈ ${N(M.round(len * val, 3))}.` : `Solve for ${X}: ${X} = ${N(len)} ÷ ${fn} ${N(deg)}° ≈ ${N(len)} ÷ ${N(val)} ≈ ${N(M.round(len / val, 3))}.`,
           `To the nearest tenth, ${X} ≈ <b>${N(ans)}</b>.`] };
     },
+    challenge(rng) { return A.skills['int2.solve-right-triangles'].make(rng, true); },
     verify(q) {
       const P = q.params;
       if (P.kind === 'angle') { const ratio = P.num / P.den, inv = { sin: Math.asin, cos: Math.acos, tan: Math.atan }[P.fn]; return Math.abs(inv(ratio) * 180 / Math.PI - q.answer) <= 0.5; }
@@ -766,14 +1008,20 @@
   /* ---------- Unit 7: Circles ---------- */
   A.skill({
     id: 'int2.arc-sector', title: 'Arc length and sector area',
-    learn: p(`A central angle of ${V('θ')} degrees cuts off the fraction ${F(V('θ'), 360)} of the whole circle. So the <b>arc length</b> is that fraction of the circumference, ${F(V('θ'), 360)} · 2π${V('r')}, and the <b>sector area</b> is that fraction of the area, ${F(V('θ'), 360)} · π${sq(V('r'))}.`) +
-      p(`Simplify the fraction first: 90° is ${F(1, 4)} of the circle, 120° is ${F(1, 3)}, 45° is ${F(1, 8)}. Keep units straight: arc length is a length (cm), sector area is an area (cm²).`) +
-      example('Example', `Radius 6 cm, central angle 120°. ${F(120, 360, { raw: true })} = ${F(1, 3)}. Arc length = ${F(1, 3)} × 2 × 3.14 × 6 = <b>12.56 cm</b>. Sector area = ${F(1, 3)} × 3.14 × 36 = <b>37.68 cm²</b>.`),
+    learn: p(`A <b>central angle</b> has its vertex at the center of a circle. An <b>arc</b> is the piece of the circle between its sides, and a <b>sector</b> is the pie-slice region they cut off. A central angle of ${V('θ')} degrees is the fraction ${F(V('θ'), 360)} of the whole circle.`) +
+      p(`So <b>arc length = ${F(V('θ'), 360)} · 2π${V('r')}</b>, that fraction of the circumference, and <b>sector area = ${F(V('θ'), 360)} · π${sq(V('r'))}</b>, that fraction of the area. Simplify the fraction first: 90° is ${F(1, 4)} of the circle, 120° is ${F(1, 3)}, 45° is ${F(1, 8)}. Arc length is a length (cm); sector area is an area (cm²).`) +
+      example('Example 1: arc length', `${sectorFig(120, '6 cm', 'arc', '120°')}Radius 6 cm, central angle 120°. ${F(120, 360, { raw: true })} = ${F(1, 3)}. Arc length = ${F(1, 3)} × 2 × 3.14 × 6 = <b>12.56 cm</b>.`) +
+      example('Example 2: sector area', `${sectorFig(45, '10 cm', 'area', '45°')}Radius 10 cm, central angle 45°. ${F(45, 360, { raw: true })} = ${F(1, 8)}. Sector area = ${F(1, 8)} × 3.14 × ${sq(10)} = ${F(1, 8)} × 314 = <b>39.25 cm²</b>.`),
     make(rng) {
       const deg = rng.pick([30, 40, 45, 60, 72, 90, 120, 135, 150, 180, 210, 240, 270, 300]), r = rng.int(2, 15), area = rng.bool();
       const frac = M.simp(deg, 360), whole = area ? 3.14 * r * r : 2 * 3.14 * r;
       const ans = M.round(whole * deg / 360, 2);
-      return { prompt: `A circle has radius ${N(r)} cm. Find the ${area ? 'area of the sector' : 'length of the arc'} cut off by a central angle of ${N(deg)}°. Use 3.14 for π and round to the nearest hundredth.`, type: 'number', answer: ans, unit: area ? 'cm²' : 'cm', tolerance: 0.05, params: { deg, r, area },
+      const ask = rng.pick(area ? [`A circle has radius ${N(r)} cm. Find the area of the sector cut off by a central angle of ${N(deg)}°.`]
+        .concat(deg <= 120 ? [`A round cake has radius ${N(r)} cm. A slice is cut with a central angle of ${N(deg)}°. What is the area of the top of the slice?`] : [])
+        .concat(deg <= 180 ? [`A paper fan opens into a sector of a circle with radius ${N(r)} cm and a central angle of ${N(deg)}°. What is the area of the fan?`] : [])
+        : [`A circle has radius ${N(r)} cm. Find the length of the arc cut off by a central angle of ${N(deg)}°.`, `The minute hand of a wall clock is ${N(r)} cm long. How far does its tip travel as the hand turns through ${N(deg)}°?`]
+          .concat(deg <= 150 ? [`A windshield wiper is ${N(r)} cm long and sweeps through ${N(deg)}°. How long is the arc its tip traces?`] : []));
+      return { prompt: `${ask} Use 3.14 for π and round to the nearest hundredth.${sectorFig(deg, `${N(r)} cm`, area ? 'area' : 'arc', `${N(deg)}°`)}`, type: 'number', answer: ans, unit: area ? 'cm²' : 'cm', tolerance: 0.05, params: { deg, r, area },
         hints: [`The angle is ${F(deg, 360, { raw: true })} = ${F(frac[0], frac[1])} of the full circle.`,
           area ? `The whole circle's area is π${sq(V('r'))} = 3.14 × ${sq(N(r))} = ${N(M.round(whole, 4))} cm².` : `The whole circumference is 2π${V('r')} = 2 × 3.14 × ${N(r)} = ${N(M.round(whole, 4))} cm.`,
           `${F(frac[0], frac[1])} × ${N(M.round(whole, 4))} ≈ <b>${N(ans)}</b> ${area ? 'cm²' : 'cm'}.`] };
@@ -787,11 +1035,13 @@
 
   A.skill({
     id: 'int2.inscribed-angles', title: 'Inscribed angles',
-    learn: p(`A <b>central angle</b> has its vertex at the center of the circle, and it has the same measure as the arc it cuts off. An <b>inscribed angle</b> has its vertex on the circle itself, and it is <b>half the measure of its intercepted arc</b>. So an inscribed angle is half the central angle that cuts off the same arc.`) +
-      p(`Two consequences: inscribed angles that cut off the same arc are equal, and an inscribed angle that cuts off a semicircle (its sides go through the ends of a diameter) is always 90°.`) +
-      example('Example', `Central angle AOB = 110°, and C is on the circle away from arc AB. The inscribed angle ACB cuts off the same arc, so it is 110° ÷ 2 = <b>55°</b>.`),
+    learn: p(`A <b>central angle</b> has its vertex at the center of the circle, and it has the same measure as the arc it cuts off. An <b>inscribed angle</b> has its vertex on the circle itself. The arc between its sides is its <b>intercepted arc</b>, and <b>an inscribed angle is half the measure of its intercepted arc</b>. So it’s also half the central angle that cuts off the same arc.`) +
+      p(`Two results follow. Inscribed angles that cut off the same arc are equal. And an inscribed angle whose sides pass through the ends of a <b>diameter</b> (a chord through the center) cuts off a semicircle of 180°, so it is always 90°.`) +
+      example('Example 1: from a central angle', `${circleFig({ A: 230, B: 340, C: 105 }, [['O', 'A'], ['O', 'B'], ['C', 'A'], ['C', 'B']], ['A', 'B'])}Central angle AOB = 110°, and C is on the circle away from arc AB. The inscribed angle ACB cuts off the same arc, so it is 110° ÷ 2 = <b>55°</b>.`) +
+      example('Example 2: from an inscribed angle', `Inscribed angle ACB = 35°. Its intercepted arc AB is twice as big: <b>70°</b>, and the central angle AOB is also 70°.`) +
+      example('Example 3: a semicircle', `${circleFig({ A: 180, B: 0, C: 50 }, [['A', 'B'], ['A', 'C'], ['C', 'B']], null, 'Circle with diameter AB and point C on the circle, forming triangle ABC')}AB is a diameter and C is on the circle, with angle CAB = 25°. Angle ACB is 90°, so angle CBA = 180° − 90° − 25° = <b>65°</b>.`),
     make(rng) {
-      const m = rng.pick([40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160]);
+      const m = rng.int(20, 80) * 2;                                // an even arc from 40° to 160°, so the inscribed angle is whole
       const kind = rng.pick(['central', 'inscribed', 'arc', 'semi']);
       const aPos = 230, bPos = aPos + m, cPos = 50 + m / 2;
       if (kind === 'semi') {
@@ -823,9 +1073,10 @@
 
   A.skill({
     id: 'int2.circle-equation', title: 'Equation of a circle',
-    learn: p(`A circle is every point at distance ${V('r')} from its center (${V('h')}, ${V('k')}). Writing that distance with the Pythagorean theorem gives the <b>equation of a circle</b>: <b>${sq(`(${X} − ${V('h')})`)} + ${sq(`(${Y} − ${V('k')})`)} = ${sq(V('r'))}</b>.`) +
-      p(`Watch two things. The signs inside the parentheses are the opposite of the center's coordinates: center (−2, 5) gives ${sq(`(${X} + 2)`)} + ${sq(`(${Y} − 5)`)}. And the right side is the radius <i>squared</i>: radius 3 means = 9, and = 49 means the radius is 7.`) +
-      example('Example', `Center (4, −1), radius 6: <b>${sq(`(${X} − 4)`)} + ${sq(`(${Y} + 1)`)} = 36</b>.`),
+    learn: p(`A circle is every point at the same distance, the <b>radius</b> ${V('r')}, from its center (${V('h')}, ${V('k')}). Writing that distance with the Pythagorean theorem gives the <b>equation of a circle</b>: <b>${sq(`(${X} − ${V('h')})`)} + ${sq(`(${Y} − ${V('k')})`)} = ${sq(V('r'))}</b>.`) +
+      p(`Watch two things. The signs inside the parentheses are the opposite of the center’s coordinates: center (−2, 5) gives ${sq(`(${X} + 2)`)} + ${sq(`(${Y} − 5)`)}. And the right side is the radius <i>squared</i>: radius 3 means “= 9”, and “= 49” means the radius is 7.`) +
+      example('Example 1: writing the equation', `${circleGridFig(4, -1, 6)}Center (4, −1), radius 6. Put ${V('h')} = 4 and ${V('k')} = −1 into the pattern, and square the radius: <b>${sq(`(${X} − 4)`)} + ${sq(`(${Y} + 1)`)} = 36</b>.`) +
+      example('Example 2: reading the center and radius', `${big(`${sq(`(${X} + 3)`)} + ${sq(`(${Y} − 2)`)} = 49`)}${X} + 3 = ${X} − (−3), so ${V('h')} = −3, and ${V('k')} = 2. The radius is ${R(49)} = 7. Center <b>(−3, 2)</b>, radius <b>7</b>.`),
     make(rng) {
       const h = rng.int(-8, 8), k = rng.int(-8, 8), r = rng.int(2, 9);
       const eqn = (hh, kk, rr) => `${sqBin('x', hh)} + ${sqBin('y', kk)} = ${N(rr)}`;
@@ -836,8 +1087,21 @@
       }
       const answer = eqn(h, k, r * r);
       const choices = rng.shuffle([answer].concat(distinct(answer, [eqn(-h, -k, r * r), eqn(h, k, r), eqn(-h, -k, r), eqn(k, h, r * r), eqn(h, -k, r * r), eqn(h, k, 2 * r)], 3)));
-      return { prompt: `Which is the equation of the circle with center ${M.pt(h, k)} and radius ${N(r)}?`, type: 'choice', answer, choices, params: { kind: 'eq', h, k, r },
+      return { prompt: `Which is the equation of the circle with center ${M.pt(h, k)} and radius ${N(r)}?${circleGridFig(h, k, r)}`, type: 'choice', answer, choices, params: { kind: 'eq', h, k, r },
         hints: [`Use ${sq(`(${X} − ${V('h')})`)} + ${sq(`(${Y} − ${V('k')})`)} = ${sq(V('r'))} with ${V('h')} = ${N(h)}, ${V('k')} = ${N(k)}, ${V('r')} = ${N(r)}.`, `${X} − ${wrap(h)} = ${h === 0 ? X : M.poly([1, -h])} and ${Y} − ${wrap(k)} = ${k === 0 ? Y : M.poly([1, -k], 'y')}; the right side is ${sq(N(r))} = ${N(r * r)}.`, `<b>${answer}</b>.`] };
+    },
+    challenge(rng) {
+      const h = rng.int(-7, 7), k = rng.int(-7, 7), [p0, q0, r] = rng.pick([[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10], [5, 12, 13], [12, 5, 13], [0, 6, 6], [7, 0, 7]]);
+      const dx = p0 * rng.sign() || 0, dy = q0 * rng.sign() || 0, diam = rng.bool();       // || 0 turns −0 into 0
+      const eqn = (hh, kk, rr) => `${sqBin('x', hh)} + ${sqBin('y', kk)} = ${N(rr)}`, answer = eqn(h, k, r * r);
+      const given = diam ? `The endpoints of a diameter are ${M.pt(h - dx, k - dy)} and ${M.pt(h + dx, k + dy)}.` : `A circle has center ${M.pt(h, k)} and passes through the point ${M.pt(h + dx, k + dy)}.`;
+      const wrong = diam ? [eqn(h, k, 4 * r * r), eqn(h, k, r), eqn(-h, -k, r * r), eqn(h - dx, k - dy, r * r)] : [eqn(h, k, r), eqn(h + dx, k + dy, r * r), eqn(-h, -k, r * r), eqn(h, k, (Math.abs(dx) + Math.abs(dy)) ** 2)];
+      const choices = rng.shuffle([answer].concat(distinct(answer, wrong, 3)));
+      const dist = `${R(`${sq(wrap(dx))} + ${sq(wrap(dy))}`)} = ${R(N(r * r))} = ${N(r)}`;
+      return { prompt: `${given} Which is the equation of the circle?`, type: 'choice', answer, choices, params: { kind: 'eq', h, k, r },
+        hints: [diam ? `The center is the midpoint of the diameter: (${F(`${N(h - dx)} + ${wrap(h + dx)}`, 2, { raw: true })}, ${F(`${N(k - dy)} + ${wrap(k + dy)}`, 2, { raw: true })}) = ${M.pt(h, k)}.` : `The radius is the distance from the center to the point.`,
+          diam ? `The radius is the distance from the center to an endpoint: ${dist}.` : `Distance formula: ${dist}.`,
+          `So ${V('h')} = ${N(h)}, ${V('k')} = ${N(k)} and ${sq(V('r'))} = ${N(r * r)}: <b>${answer}</b>.`] };
     },
     verify(q) {
       const { kind, h, k, r } = q.params;
@@ -854,9 +1118,11 @@
   /* ---------- Unit 8: Probability ---------- */
   A.skill({
     id: 'int2.compound-probability', title: 'Probability of “and” and “or” events',
-    learn: p(`<b>And, for independent events.</b> Two events are independent when one happening does not change the chance of the other (a coin and a die, or two spins of a spinner). Then <b>P(A and B) = P(A) · P(B)</b>.`) +
-      p(`<b>Or.</b> If A and B cannot both happen (they are <b>mutually exclusive</b>), just add: P(A or B) = P(A) + P(B). If they can overlap, adding counts the overlap twice, so subtract it once: <b>P(A or B) = P(A) + P(B) − P(A and B)</b>.`) +
-      example('Example', `A number is picked from 1 to 10. P(even or greater than 7)? Even: 5 numbers; greater than 7: 8, 9, 10, 3 numbers; both: 8 and 10, 2 numbers. P = ${F(5, 10, { raw: true })} + ${F(3, 10, { raw: true })} − ${F(2, 10, { raw: true })} = ${F(6, 10, { raw: true })} = <b>${F(3, 5)}</b>.`),
+    learn: p(`An <b>event</b> is a result you’re interested in, such as “the die shows a 6”. Two events are <b>independent</b> when one happening doesn’t change the chance of the other, like a coin flip and a die roll. For independent events, <b>P(A and B) = P(A) · P(B)</b>.`) +
+      p(`For “or”: if A and B can’t both happen, they are <b>mutually exclusive</b>, and you just add: P(A or B) = P(A) + P(B). If they can overlap, adding counts the overlap twice, so subtract it once: <b>P(A or B) = P(A) + P(B) − P(A and B)</b>.`) +
+      example('Example 1: “and” with independent events', `Flip a coin and roll a die. P(heads and a 5 or 6) = ${F(1, 2)} × ${F(2, 6, { raw: true })} = ${F(2, 12, { raw: true })} = <b>${F(1, 6)}</b>.`) +
+      example('Example 2: “or” with no overlap', `A number is picked from 1 to 20. P(less than 4 or greater than 17)? Less than 4: 1, 2, 3. Greater than 17: 18, 19, 20. No number is both, so P = ${F(3, 20, { raw: true })} + ${F(3, 20, { raw: true })} = ${F(6, 20, { raw: true })} = <b>${F(3, 10)}</b>.`) +
+      example('Example 3: “or” with an overlap', `A number is picked from 1 to 10. P(even or greater than 7)? Even: 5 numbers. Greater than 7: 8, 9, 10, so 3 numbers. Both: 8 and 10, 2 numbers. P = ${F(5, 10, { raw: true })} + ${F(3, 10, { raw: true })} − ${F(2, 10, { raw: true })} = ${F(6, 10, { raw: true })} = <b>${F(3, 5)}</b>.`),
     make(rng) {
       const kind = rng.pick(['indep', 'indep', 'mutex', 'overlap', 'overlap']);
       const name = rng.pick(NAMES);
@@ -864,8 +1130,13 @@
       if (kind === 'indep') {
         const s1 = rng.pick([4, 5, 6, 8]), w1 = rng.int(1, s1 - 1), d = rng.pick([6, 10, 12]), w2 = rng.int(1, d - 1);
         const [n, dd] = M.simp(w1 * w2, s1 * d);
-        return { prompt: `A spinner has ${N(s1)} equal sections, ${N(w1)} of them red. ${name} spins it and also rolls a fair ${N(d)}-sided die numbered 1 to ${N(d)}. What is the probability that the spinner lands on red <i>and</i> the die shows a number less than or equal to ${N(w2)}? Give a fraction.`, type: 'number', answer: n / dd, answerText: M.fracText(n, dd), params: { kind, s1, w1, d, w2 },
-          hints: [`The spinner and the die do not affect each other, so the events are independent: multiply.`, `P(red) = ${F(w1, s1, { raw: true })} and P(at most ${N(w2)}) = ${F(w2, d, { raw: true })}.`, `${F(w1, s1, { raw: true })} × ${F(w2, d, { raw: true })} = ${F(w1 * w2, s1 * d, { raw: true })} = ${fracHint(n, dd)}.`] };
+        const [first, hit, verb] = rng.pick([[`A spinner has ${N(s1)} equal sections, ${N(w1)} of them red. ${name} spins it`, 'the spinner lands on red', 'spinner'],
+          [`A bag holds ${N(s1)} tiles, ${N(w1)} of them blue. ${name} draws one tile without looking`, 'the tile is blue', 'tile'],
+          [`At a game booth, ${N(s1)} cups hide prizes under ${N(w1)} of them. ${name} lifts one cup at random`, 'there is a prize under the cup', 'cup'],
+          [`A teacher has ${N(s1)} index cards, ${N(w1)} of them marked with a star, and ${name} picks one at random`, 'the card has a star', 'card']]);
+        const [second, show] = rng.pick([[`also rolls a fair ${N(d)}-sided die numbered 1 to ${N(d)}`, 'the die shows'], [`also draws a ticket from a jar of ${N(d)} tickets numbered 1 to ${N(d)}`, 'the ticket shows']]);
+        return { prompt: `${first}, and ${name} ${second}. What is the probability that ${hit} <i>and</i> ${show} a number less than or equal to ${N(w2)}? Give a fraction.`, type: 'number', answer: n / dd, answerText: M.fracText(n, dd), params: { kind, s1, w1, d, w2 },
+          hints: [`The ${verb} and the ${show.split(' ')[1]} do not affect each other, so the events are independent: multiply.`, `The chance that ${hit} is ${F(w1, s1, { raw: true })}, and the chance of a number at most ${N(w2)} is ${F(w2, d, { raw: true })}.`, `${F(w1, s1, { raw: true })} × ${F(w2, d, { raw: true })} = ${F(w1 * w2, s1 * d, { raw: true })} = ${fracHint(n, dd)}.`] };
       }
       const top = rng.pick([10, 12, 15, 20, 24, 30]);
       const tests = { even: ['even', x => x % 2 === 0], odd: ['odd', x => x % 2 === 1], m3: ['a multiple of 3', x => x % 3 === 0], m4: ['a multiple of 4', x => x % 4 === 0], m5: ['a multiple of 5', x => x % 5 === 0] };
@@ -880,7 +1151,8 @@
       const hints = [`Count: ${tests[a][0]} → ${N(nA)} numbers; ${tests[b][0]} → ${N(nB)} numbers.`,
         nAB === 0 ? `No number is both, so the events are mutually exclusive: just add, ${N(nA)} + ${N(nB)} = ${N(tot)}.` : `${N(nAB)} number${nAB === 1 ? ' is' : 's are'} both (${nums.filter(x => tests[a][1](x) && tests[b][1](x)).join(', ')}) and would be counted twice, so subtract: ${N(nA)} + ${N(nB)} − ${N(nAB)} = ${N(tot)}.`,
         `P = ${F(tot, top, { raw: true })} = ${fracHint(n, dd)}.`];
-      return { prompt: `${name} picks a whole number from 1 to ${N(top)} at random. What is the probability that it is ${tests[a][0]} <i>or</i> ${tests[b][0]}? Give a fraction.`, type: 'number', answer: n / dd, answerText: M.fracText(n, dd), params: { kind, top, a, b, big1, small1 }, hints };
+      const who = rng.pick([`${name} picks a whole number from 1 to ${N(top)} at random.`, `Raffle tickets are numbered 1 to ${N(top)}, and ${name} draws one at random.`, `A gym has lockers numbered 1 to ${N(top)}, and ${name} is given one at random.`, `A computer chooses a whole number from 1 to ${N(top)} at random.`, `Runners in a race wear bibs numbered 1 to ${N(top)}, and ${name} picks a runner at random.`]);
+      return { prompt: `${who} What is the probability that the number is ${tests[a][0]} <i>or</i> ${tests[b][0]}? Give a fraction.`, type: 'number', answer: n / dd, answerText: M.fracText(n, dd), params: { kind, top, a, b, big1, small1 }, hints };
     },
     verify(q) {
       const P = q.params;
@@ -896,28 +1168,36 @@
 
   A.skill({
     id: 'int2.conditional-probability', title: 'Conditional probability and two-way tables',
-    learn: p(`<b>P(B | A)</b>, read “the probability of B given A”, is the chance of B when you already know A happened. Knowing A shrinks the group you are choosing from: <b>P(B | A) = ${F('number in both A and B', 'number in A')}</b>.`) +
-      p(`In a two-way table, “given A” means: look only at the row (or column) for A, and use its total as the denominator. Order matters: P(B | A) and P(A | B) use different totals and are usually different.`) +
-      example('Example', `${M.table(['', 'Likes soccer', 'Does not', 'Total'], [['7th grade', 18, 12, 30], ['8th grade', 10, 20, 30], ['Total', 28, 32, 60]], { compact: true })}P(likes soccer | 7th grade) = ${F(18, 30, { raw: true })} = <b>${F(3, 5)}</b>, but P(7th grade | likes soccer) = ${F(18, 28, { raw: true })} = ${F(9, 14)}.`),
-    make(rng) {
+    learn: p(`A <b>conditional probability</b>, written <b>P(B | A)</b> and read “the probability of B given A”, is the chance of B when you already know A happened. Knowing A shrinks the group you’re choosing from: <b>P(B | A) = ${F('number in both A and B', 'number in A')}</b>.`) +
+      p(`A <b>two-way table</b> sorts a group by two questions at once, one in the rows and one in the columns. “Given A” means: look only at A’s row (or column) and use its total as the denominator. Order matters, because P(B | A) and P(A | B) use different totals. With no “given”, the denominator is everyone in the table.`) +
+      example('Example 1: “given” uses one row or column', `${M.table(['', 'Likes soccer', 'Does not', 'Total'], [['10th grade', 18, 12, 30], ['11th grade', 10, 20, 30], ['Total', 28, 32, 60]], { compact: true })}P(likes soccer | 10th grade) = ${F(18, 30, { raw: true })} = <b>${F(3, 5)}</b>, but P(10th grade | likes soccer) = ${F(18, 28, { raw: true })} = <b>${F(9, 14)}</b>.`) +
+      example('Example 2: “and” uses the grand total', `In the same table, P(10th grade <i>and</i> likes soccer) = ${F(18, 60, { raw: true })} = <b>${F(3, 10)}</b>, because nothing is given: the denominator is all 60 students.`),
+    make(rng, hard) {
       const [rows, cols] = rng.pick([
         [['Juniors', 'Seniors'], ['Has a pet', 'No pet']],
         [['Morning', 'Evening'], ['Ran', 'Walked']],
         [['Band', 'Choir'], ['Plays a sport', 'No sport']],
-        [['Bus', 'Car'], ['Late', 'On time']]]);
-      const t = [[rng.int(4, 30), rng.int(4, 30)], [rng.int(4, 30), rng.int(4, 30)]];
+        [['Bus', 'Car'], ['Late', 'On time']],
+        [['Ninth graders', 'Tenth graders'], ['Bikes to school', 'Does not bike']],
+        [['Weekday visitors', 'Weekend visitors'], ['Bought a snack', 'No snack']],
+        [['Day shift', 'Night shift'], ['Takes the train', 'Drives']],
+        [['Robotics club', 'Art club'], ['Speaks two languages', 'Speaks one']],
+        [['Library members', 'Not members'], ['Reads weekly', 'Reads rarely']],
+        [['Food bank volunteers', 'Park volunteers'], ['Signed up online', 'Signed up in person']]]);
+      const hi = hard ? 60 : 30, t = [[rng.int(4, hi), rng.int(4, hi)], [rng.int(4, hi), rng.int(4, hi)]];
       const r0 = t[0][0] + t[0][1], c0 = t[0][0] + t[1][0], tot = r0 + t[1][0] + t[1][1];
-      const table = M.table(['', cols[0], cols[1], 'Total'], [[rows[0], t[0][0], t[0][1], r0], [rows[1], t[1][0], t[1][1], t[1][0] + t[1][1]], ['Total', c0, t[0][1] + t[1][1], tot]]);
+      const table = M.table(['', cols[0], cols[1], 'Total'], [[rows[0], hard ? '?' : t[0][0], t[0][1], r0], [rows[1], t[1][0], t[1][1], t[1][0] + t[1][1]], ['Total', c0, t[0][1] + t[1][1], tot]]);
       const kind = rng.pick(['colGivenRow', 'rowGivenCol', 'joint']);
       const [num, den] = kind === 'colGivenRow' ? [t[0][0], r0] : kind === 'rowGivenCol' ? [t[0][0], c0] : [t[0][0], tot];
       const [n, d] = M.simp(num, den);
       const ask = kind === 'colGivenRow' ? `Someone is chosen at random from the “${rows[0]}” row. What is the probability that they are in the “${cols[0]}” column? That is, P(${cols[0]} | ${rows[0]}).`
         : kind === 'rowGivenCol' ? `Someone is chosen at random from the “${cols[0]}” column. What is the probability that they are in the “${rows[0]}” row? That is, P(${rows[0]} | ${cols[0]}).`
           : `Someone is chosen at random from everyone in the table. What is the probability that they are in the “${rows[0]}” row <i>and</i> the “${cols[0]}” column?`;
-      return { prompt: `${table}${ask} Give a fraction.`, type: 'number', answer: n / d, answerText: M.fracText(n, d), params: { kind, t },
-        hints: [kind === 'joint' ? `There is no “given” here, so the denominator is everyone: ${N(tot)}.` : `“Given ${kind === 'colGivenRow' ? rows[0] : cols[0]}” means look only at the ${kind === 'colGivenRow' ? `${rows[0]} row` : `${cols[0]} column`}. Its total, ${N(den)}, is the denominator.`,
-          `The cell for ${rows[0]} and ${cols[0]} holds ${N(num)}.`, `P = ${F(num, den, { raw: true })} = <b>${M.fracText(n, d)}</b>.`] };
+      return { prompt: `${table}${hard ? 'One count in the table is missing. ' : ''}${ask} Give a fraction.`, type: 'number', answer: n / d, answerText: M.fracText(n, d), params: { kind, t },
+        hints: (hard ? [`First fill in the missing count: the “${rows[0]}” row totals ${N(r0)}, so the missing cell is ${N(r0)} − ${N(t[0][1])} = ${N(t[0][0])}.`] : []).concat([kind === 'joint' ? `There is no “given” here, so the denominator is everyone: ${N(tot)}.` : `“Given ${kind === 'colGivenRow' ? rows[0] : cols[0]}” means look only at the ${kind === 'colGivenRow' ? `${rows[0]} row` : `${cols[0]} column`}. Its total, ${N(den)}, is the denominator.`,
+          `The cell for ${rows[0]} and ${cols[0]} holds ${N(num)}.`, `P = ${F(num, den, { raw: true })} = <b>${M.fracText(n, d)}</b>.`]) };
     },
+    challenge(rng) { return A.skills['int2.conditional-probability'].make(rng, true); },
     verify(q) {
       const { kind, t } = q.params;                                     // P(A and B) / P(A) with probabilities out of the grand total
       const all = t[0][0] + t[0][1] + t[1][0] + t[1][1], both = t[0][0] / all;
@@ -928,16 +1208,18 @@
 
   A.skill({
     id: 'int2.expected-value', title: 'Expected value',
-    learn: p(`The <b>expected value</b> of a game is the average result per play over the long run. Multiply each outcome by its probability and add: <b>E = Σ (value × probability)</b>. It does not have to be a value you can actually get on one play.`) +
-      p(`If a game costs money to play, count the cost too: either subtract it from every outcome, or subtract it from the expected winnings at the end. A negative expected value means you lose money on average; an expected value of 0 means the game is <b>fair</b>.`) +
-      example('Example', `A spinner has 4 equal sections worth $0, $0, $2 and $10. E = ${F(1, 4)}(0 + 0 + 2 + 10) = <b>$3</b> per spin. If a spin costs $4, the expected net result is $3 − $4 = −$1 per spin.`),
+    learn: p(`The <b>expected value</b> of a game is the average result per play over many, many plays. <b>Multiply each outcome by its probability and add the results</b>: E = Σ (value × probability), where Σ means “add up”. It doesn’t have to be a value you could actually get on one play.`) +
+      p(`If a game costs money to play, count the cost too: subtract it from the expected winnings. That gives the <b>expected net gain</b>. A negative value means you lose money on average, and a value of 0 means the game is <b>fair</b>.`) +
+      example('Example 1: a spinner', `A spinner has 4 equal sections worth $0, $0, $2 and $10. E = ${F(1, 4)}(0 + 0 + 2 + 10) = <b>$3</b> per spin. If a spin costs $4, the expected net gain is $3 − $4 = <b>−$1</b> per spin.`) +
+      example('Example 2: a raffle', `A raffle sells 200 tickets at $2 each, and one ticket wins $150. The chance of winning is ${F(1, 200)}, so the expected prize is $150 ÷ 200 = $0.75. Subtract the $2 cost: the expected net gain is <b>−$1.25</b> per ticket.`),
     make(rng) {
       const kind = rng.pick(['spinner', 'spinner', 'ticket']);
       const name = rng.pick(NAMES);
       if (kind === 'ticket') {
         const nT = rng.pick([50, 100, 200, 250, 500]), prize = rng.pick([20, 25, 40, 50, 100, 200]), cost = rng.pick([1, 2, 5]);
         const ans = M.round(prize / nT - cost, 2);
-        return { prompt: `A raffle sells ${N(nT)} tickets for ${M.money(cost)} each, and one ticket wins ${M.money(prize)}. ${name} buys one ticket. What is ${name}'s expected net gain, in dollars? (It may be negative.)`, type: 'number', answer: ans, unit: '$', tolerance: 0.005, params: { kind, nT, prize, cost },
+        const host = rng.pick(['A raffle', 'A school fundraiser raffle', 'A community garden raffle', 'A library book-sale raffle', 'A youth orchestra raffle', 'A neighborhood food drive raffle']);
+        return { prompt: `${host} sells ${N(nT)} tickets for ${M.money(cost)} each, and one ticket wins ${M.money(prize)}. ${name} buys one ticket. What is ${name}'s expected net gain, in dollars? (It may be negative.)`, type: 'number', answer: ans, unit: '$', tolerance: 0.005, params: { kind, nT, prize, cost },
           hints: [`The chance of winning is ${F(1, nT)}, so the expected prize is ${F(1, nT)} × ${M.money(prize)} = ${M.money(M.round(prize / nT, 2))}.`, `Subtract the cost of the ticket: ${M.money(M.round(prize / nT, 2))} − ${M.money(cost)}.`, `The expected net gain is <b>${M.money(ans)}</b> per ticket.`] };
       }
       const n = rng.pick([4, 5, 10]), cost = rng.chance(0.5) ? rng.int(1, 5) : 0;
@@ -945,7 +1227,8 @@
       const sum = vals.reduce((a, b) => a + b, 0), ans = M.round(sum / n - cost, 2);
       const counts = {}; vals.forEach(v => { counts[v] = (counts[v] || 0) + 1; });
       const terms = Object.keys(counts).map(Number).sort((a, b) => a - b).map(v => `${N(v)} × ${F(counts[v], n, { raw: true })}`);
-      return { prompt: `A spinner has ${N(n)} equal sections. Landing on a section wins that many dollars: ${vals.map(v => M.money(v)).join(', ')}.${cost ? ` Each spin costs ${M.money(cost)}.` : ''} What is the expected ${cost ? 'net gain' : 'amount won'} per spin, in dollars?${cost ? ' (It may be negative.)' : ''}`, type: 'number', answer: ans, unit: '$', tolerance: 0.005, params: { kind, vals, cost },
+      const where = rng.pick(['A spinner', 'A prize wheel at a school fair', 'A spinner game at a community festival', 'A prize wheel at a charity fun run', 'A spinner at a carnival booth']);
+      return { prompt: `${where} has ${N(n)} equal sections. Landing on a section wins that many dollars: ${vals.map(v => M.money(v)).join(', ')}.${cost ? ` Each spin costs ${M.money(cost)}.` : ''} What is the expected ${cost ? 'net gain' : 'amount won'} per spin, in dollars?${cost ? ' (It may be negative.)' : ''}`, type: 'number', answer: ans, unit: '$', tolerance: 0.005, params: { kind, vals, cost },
         hints: [`Each section has probability ${F(1, n)}. Group equal prizes: E = ${terms.join(' + ')}.`, `That is the total of the sections divided by ${N(n)}: ${N(sum)} ÷ ${N(n)} = ${N(M.round(sum / n, 2))}.`].concat(cost ? [`Subtract the ${M.money(cost)} cost: ${N(M.round(sum / n, 2))} − ${N(cost)}.`] : []).concat(`The expected ${cost ? 'net gain' : 'amount won'} is <b>${M.money(ans)}</b> per spin.`) };
     },
     verify(q) {
@@ -997,8 +1280,9 @@
   A.skill({
     id: 'int2.counterexamples', title: 'Conjectures and counterexamples',
     learn: p(`A <b>conjecture</b> is a statement you believe because of a pattern, but have not proved. Many are written as <b>if-then statements</b>, such as “If ${nV} is a multiple of 4, then ${nV} is even.” The “if” part is the <b>hypothesis</b> and the “then” part is the <b>conclusion</b>.`) +
-      p(`Examples that fit a conjecture make it believable, but no number of examples proves it. One <b>counterexample</b> is enough to prove it false: <b>a case that makes the hypothesis true and the conclusion false</b>. A case where the hypothesis is false does not test the conjecture at all, because the statement promises nothing about it.`) +
-      example('Example', `${big('If a number is prime, then it is odd.')}Try 7: prime and odd, so it fits, but that proves nothing. Try 9: not prime, so it does not test the claim. Try 2: prime but not odd, so <b>2 is a counterexample</b>, and the conjecture is false.`),
+      p(`Examples that fit a conjecture make it believable, but no number of examples proves it. One <b>counterexample</b> is enough to prove it false: <b>a case that makes the hypothesis true and the conclusion false</b>. A case where the hypothesis is false doesn’t test the conjecture at all, because the statement promises nothing about it.`) +
+      example('Example 1: what one example shows', `${big('If a number is prime, then it is odd.')}Try 7: it’s prime and odd, so it <b>fits, but proves nothing</b>. Try 9: it isn’t prime, so it <b>doesn’t test</b> the claim at all.`) +
+      example('Example 2: finding a counterexample', `${big('If a number is prime, then it is odd.')}Look for a prime that is even. 2 is prime but not odd: the hypothesis is true and the conclusion is false. So <b>2 is a counterexample</b>, and the conjecture is false.`),
     make(rng) {
       const ci = rng.int(0, CONJ.length - 1), cj = CONJ[ci], intro = `<p>Conjecture: “${cj.s}”</p>`;
       if (rng.chance(0.55)) {
@@ -1088,13 +1372,14 @@
   A.skill({
     id: 'int2.converses', title: 'Converses of conditional statements',
     learn: p(`A <b>conditional statement</b> has the form “If ${V('p')}, then ${V('q')}.” Its <b>converse</b> swaps the two parts: <b>“If ${V('q')}, then ${V('p')}.”</b> Nothing else changes, and no “not” is added. (Adding “not” to both parts gives a different statement, the inverse.)`) +
-      p(`A true statement can have a false converse. “If a number is a multiple of 10, then it is even” is true, but its converse “If a number is even, then it is a multiple of 10” is false: 12 is a counterexample. So <b>a converse must be checked on its own</b>. Many geometry theorems come in true pairs: the parallel-line angle theorems and their converses are all true, and that is how you prove two lines are parallel.`) +
-      example('Example', `${big('If two lines cut by a transversal are parallel, then they form congruent corresponding angles.')}Converse: <b>If two lines cut by a transversal form congruent corresponding angles, then they are parallel.</b> Both are true.`),
-    make(rng) {
+      p(`A true statement can have a false converse, so <b>a converse must be checked on its own</b>: look for a case that makes its “if” part true and its “then” part false. Many geometry theorems come in true pairs. The parallel-line angle theorems and their converses are all true, and that’s how you prove two lines are parallel.`) +
+      example('Example 1: writing a converse', `${big('If two lines cut by a transversal are parallel, then they form congruent corresponding angles.')}Swap the parts. Converse: <b>If two lines cut by a transversal form congruent corresponding angles, then they are parallel.</b> Both are true.`) +
+      example('Example 2: a true statement with a false converse', `${big('If a number is a multiple of 10, then it is even.')}This is true. Its converse, “If a number is even, then it is a multiple of 10”, is false: 12 is even but not a multiple of 10. So <b>the statement is true, but its converse is false</b>.`),
+    make(rng, hard) {
       const ii = rng.int(0, CONV.length - 1), it = CONV[ii], flip = rng.bool();
       const [H, C, nH, nC] = flip ? [it.Q, it.P, it.nQ, it.nP] : [it.P, it.Q, it.nP, it.nQ];
       const stmt = ifThen(it, H, C), conv = ifThen(it, C, H);
-      if (rng.chance(0.5)) {
+      if (!hard && rng.chance(0.5)) {                                  // a challenge always judges both directions
         const choices = [conv, ifThen(it, nH, nC), ifThen(it, nC, nH), stmt];
         return { prompt: `What is the converse of this statement?${big(stmt)}`, type: 'choice', answer: conv, choices: rng.shuffle(choices), params: { ii, kind: 'write', stmt },
           hints: ['The converse swaps the “if” part and the “then” part. It does not add any “not”.', `The “if” part is “${it.S} ${H}”. The “then” part is “${it.it || 'it'} ${C}”.`, `Swap them: <b>${conv}</b>`] };
@@ -1105,6 +1390,7 @@
       return { prompt: `Statement: “${stmt}”<br>Converse: “${conv}”<br>Which is true?`, type: 'choice', answer: ans, choices: TRUTHS, keepOrder: true, params: { ii, kind: 'judge', flip },
         hints: ['Test each one separately: look for a case that makes the “if” part true and the “then” part false.', judge('statement', stmtTrue), judge('converse', convTrue), `<b>${ans}</b>`] };
     },
+    challenge(rng) { return A.skills['int2.converses'].make(rng, true); },
     verify(q) {
       const P = q.params, it = CONV[P.ii];
       if (P.kind === 'write') {                                         // pull the statement apart and swap its clauses
@@ -1147,9 +1433,11 @@
 
   A.skill({
     id: 'int2.proof-by-contradiction', title: 'Proof by contradiction',
-    learn: p(`In a <b>proof by contradiction</b> you prove a statement by showing that its opposite is impossible. <b>Step 1: assume the opposite of what you want to prove</b> (the given facts stay true). <b>Step 2:</b> reason from that assumption until you reach a <b>contradiction</b>: something impossible, such as a result that clashes with the given or with a known fact. <b>Step 3:</b> conclude that the assumption was false, so the statement is true.`) +
-      p(`Assuming the statement itself proves nothing, and neither does doubting the given. A true fact along the way is not a contradiction either; the contradiction is the step where two things cannot both hold.`) +
-      example('Example', `${big('Prove: a triangle has at most one right angle.')}Assume a triangle has two right angles. Those two alone add to 90° + 90° = 180°, leaving 0° for the third angle, which is <b>impossible</b>. So the assumption is false: a triangle has at most one right angle.`),
+    learn: p(`In a <b>proof by contradiction</b> you prove a statement by showing that its opposite is impossible. <b>Step 1: assume the opposite of what you want to prove</b> (the given facts stay true). <b>Step 2:</b> reason from that assumption until you reach a <b>contradiction</b>, something impossible, such as a result that clashes with the given or with a known fact. <b>Step 3:</b> conclude that the assumption was false, so the statement is true.`) +
+      p(`Assuming the statement itself proves nothing, and neither does doubting the given. A true fact along the way isn’t a contradiction either. The contradiction is the step where two things can’t both be true.`) +
+      example('Example 1: the assumption and the contradiction', `${big('Prove: a triangle has at most one right angle.')}Assume a triangle has two right angles. Those two alone add to 90° + 90° = 180°, leaving 0° for the third angle, which is <b>impossible</b>. So the assumption is false: a triangle has at most one right angle.`) +
+      example('Example 2: with numbers', `${big(`Given 3${X} + 4 = 19. Prove ${X} ≠ 4.`)}Assume ${X} = 4. Then 3${X} + 4 = 3(4) + 4 = <b>16</b>, but the given says it equals 19. That contradiction proves ${X} ≠ 4.`) +
+      example('Example 3: with angles', `${big('In △ABC, m∠A = 50° and m∠B = 60°. Prove m∠C ≠ 80°.')}Assume m∠C = 80°. Then the three angles add to 50° + 60° + 80° = <b>190°</b>, but a triangle’s angles always add to 180°. So m∠C ≠ 80°.`),
     make(rng) {
       const kind = rng.pick(['assume', 'assume', 'contra', 'contra', 'eq', 'angle']);
       if (kind === 'eq') {
@@ -1245,9 +1533,10 @@
 
   A.skill({
     id: 'int2.proof-reasons', title: 'Reasons in proofs',
-    learn: p(`Every step of a proof needs a <b>reason</b>: the given, a definition, a property, or a theorem. In a <b>two-column proof</b> the statements go on the left and the reasons on the right; in a <b>flowchart proof</b> each fact sits in a bubble with its reason underneath, and arrows show which facts lead to which.`) +
-      p(`Common reasons: <b>definitions</b> (a midpoint makes two congruent segments; a bisector makes two congruent angles; perpendicular lines make right angles), the <b>reflexive property</b> for a side or angle the triangles share, <b>vertical angles</b>, angles made by <b>parallel lines</b>, the <b>triangle shortcuts</b> SSS, SAS, ASA, AAS and HL (and AA for similarity), and then <b>corresponding parts of congruent triangles are congruent</b> to reach the final goal.`) +
-      example('Example', `Given: C is the midpoint of AE and of BD. The step “AC ≅ EC and BC ≅ DC” is justified by the <b>definition of midpoint</b>; “∠ACB ≅ ∠ECD” by <b>vertical angles are congruent</b>; and with two sides and the angle between them, “△ABC ≅ △EDC” by <b>SAS ≅</b>.`),
+    learn: p(`Every step of a proof needs a <b>reason</b>: the given, a definition, a property, or a theorem. In a <b>two-column proof</b> the statements go on the left and the reasons on the right. In a <b>flowchart proof</b> each fact sits in a bubble with its reason underneath, and arrows show which facts lead to which.`) +
+      p(`Common reasons: <b>definitions</b> (a midpoint makes two congruent segments; an angle bisector makes two congruent angles; perpendicular lines make right angles), the <b>reflexive property</b> for a side or angle two triangles share, <b>vertical angles</b>, angles made by <b>parallel lines</b>, the <b>triangle shortcuts</b> SSS, SAS, ASA, AAS and HL (and AA for similarity), and finally <b>corresponding parts of congruent triangles are congruent</b>. (The symbol ≅ means “is congruent to”: same size and shape.)`) +
+      example('Example 1: a triangle proof', `Given: C is the midpoint of AE and of BD. The step “AC ≅ EC and BC ≅ DC” is justified by the <b>definition of midpoint</b>; “∠ACB ≅ ∠ECD” by <b>vertical angles are congruent</b>; and with two sides and the angle between them, “△ABC ≅ △EDC” by <b>SAS ≅</b>.`) +
+      example('Example 2: an angle proof', `Given: ∠1 and ∠2 form a linear pair, and m∠1 = 72°. “m∠1 + m∠2 = 180°” is justified because <b>angles in a linear pair are supplementary</b>; “72° + m∠2 = 180°” by <b>substitution</b>; and “m∠2 = 108°” by the <b>subtraction property of equality</b>.`),
     make(rng) {
       const pi = rng.int(0, PROOFS.length - 1), pf = PROOFS[pi], ri = rng.int(1, pf.rows.length - 1), row = pf.rows[ri], ex = row[2] || {}, key = row[1];
       const isTri = !!ex.parts, avoid = [key].concat(ex.near || []);
@@ -1297,7 +1586,7 @@
       const right = pos ? pos !== 'bl' && pos !== 'l' : px(x) < W - 70, below = pos === 'bl' || pos === 'br' || (!pos && py(y) < 24);
       g += `<circle cx="${px(x)}" cy="${py(y)}" r="4" fill="var(--primary)"/><text x="${px(x) + (right ? 7 : -7)}" y="${py(y) + (below ? 16 : -7)}" font-size="12" text-anchor="${right ? 'start' : 'end'}">${lab}</text>`;
     });
-    return `<svg class="figure" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="graph of a parabola">${g}</svg>`;
+    return figSvg(W, H, opts.label || `Graph of a parabola${(opts.dots || []).length ? ` through ${M.list(opts.dots.map(d0 => plain(d0[2])))}` : ''}${(opts.hlines || []).length ? `, with the dashed line ${plain(opts.hlines[0][1])}` : ''}`, g);
   }
   /** a number as a coefficient in front of brackets: 1 → '', −1 → '−', 0.5 → ½ as a fraction */
   function coefTxt(a) {
@@ -1316,9 +1605,10 @@
 
   A.skill({
     id: 'int2.write-quadratic', title: 'Writing quadratic equations from x-intercepts',
-    learn: p(`If a parabola crosses the ${X}-axis at ${X} = ${V('r')} and ${X} = ${V('s')}, its equation can be written in <b>factored form</b>: <b>${Y} = ${V('a')}(${X} − ${V('r')})(${X} − ${V('s')})</b>. The intercepts fix the factors (watch the signs: an intercept at −3 gives the factor ${X} + 3), but many parabolas share those intercepts, some tall, some flat, some upside down.`) +
-      p(`To pin down ${V('a')}, use <b>one more point</b> on the graph, such as the ${Y}-intercept or the vertex: substitute its ${X} and ${Y} into the equation and solve for ${V('a')}. A negative ${V('a')} means the parabola opens downward.`) +
-      example('Example', `${big(`${X}-intercepts −1 and 3, passing through (1, −8)`)}${Y} = ${V('a')}(${X} + 1)(${X} − 3). Substitute (1, −8): −8 = ${V('a')}(2)(−2) = −4${V('a')}, so ${V('a')} = 2 and <b>${Y} = 2(${X} + 1)(${X} − 3)</b>.`),
+    learn: p(`If a parabola crosses the ${X}-axis at ${X} = ${V('r')} and ${X} = ${V('s')}, its equation can be written in <b>factored form</b>: <b>${Y} = ${V('a')}(${X} − ${V('r')})(${X} − ${V('s')})</b>. The intercepts fix the factors (watch the signs: an intercept at −3 gives the factor ${X} + 3). But many parabolas share those intercepts: some tall, some flat, some upside down.`) +
+      p(`To pin down ${V('a')}, <b>use one more point on the graph</b>, such as the ${Y}-intercept or the vertex. Substitute its ${X} and ${Y} into the equation and solve for ${V('a')}. A negative ${V('a')} means the parabola opens down.`) +
+      example('Example 1: through another point', `${big(`${X}-intercepts −1 and 3, passing through (1, −8)`)}${Y} = ${V('a')}(${X} + 1)(${X} − 3). Substitute (1, −8): −8 = ${V('a')}(2)(−2) = −4${V('a')}, so ${V('a')} = 2 and <b>${Y} = 2(${X} + 1)(${X} − 3)</b>.`) +
+      example('Example 2: using the vertex', `${big(`${X}-intercepts 1 and 5, vertex (3, 8)`)}${Y} = ${V('a')}(${X} − 1)(${X} − 5). Substitute (3, 8): 8 = ${V('a')}(2)(−2) = −4${V('a')}, so ${V('a')} = −2 and <b>${Y} = −2(${X} − 1)(${X} − 5)</b>. It opens down, as a vertex above the intercepts should.`),
     make(rng) {
       let r, s, a, x0, y0, kind;
       do {
@@ -1370,28 +1660,29 @@
 
   A.skill({
     id: 'int2.quadratic-inequalities', title: 'Quadratic inequalities',
-    learn: p(`To solve a quadratic inequality such as ${M.poly([1, -2, -8])} &lt; 0, first solve the <b>equation</b> ${M.poly([1, -2, -8])} = 0: here (${X} + 2)(${X} − 4) = 0, so ${X} = −2 or ${X} = 4. Those two values split the number line, and the inequality is true on one side of the split and false on the other.`) +
-      p(`Picture the parabola. One opening <b>up</b> is <b>below</b> the ${X}-axis <b>between</b> its zeros and above it outside them; one opening down is the other way round. So ${M.poly([1, -2, -8])} &lt; 0 for −2 &lt; ${X} &lt; 4. In a story, the same idea answers “when is the ball higher than 50 feet?”: solve height = 50, and the answer is the time <b>between</b> the two solutions.`) +
-      example('Example', `${big(`${V('h')}(${V('t')}) = ${M.poly([-16, 56, 10], 't')}. When is ${V('h')} &gt; 50?`)}Set −16${sq(V('t'))} + 56${V('t')} + 10 = 50, then divide by −16: ${M.poly([1, -3.5, 2.5], 't')} = 0, so (${V('t')} − 1)(${V('t')} − 2.5) = 0. The ball is above 50 feet for <b>1 &lt; ${V('t')} &lt; 2.5</b> seconds.`),
-    make(rng) {
-      const kind = rng.pick(['interval', 'interval', 'duration', 'algebra', 'algebra']);
+    learn: p(`A <b>quadratic inequality</b> compares a quadratic with a number using &lt;, &gt;, ≤ or ≥. <b>First solve the matching equation</b> (with = instead). Its two solutions, the <b>zeros</b>, split the number line, and the inequality is true on one side of each split and false on the other.`) +
+      p(`Picture the parabola. One that opens <b>up</b> is <b>below</b> the ${X}-axis <b>between</b> its zeros and above it outside them; one that opens down is the other way around. With ≤ or ≥, the zeros themselves count too. In a story, the same idea answers “when is the ball higher than 50 feet?”: solve height = 50, and the answer is the time <b>between</b> the two solutions.`) +
+      example('Example 1: solving with algebra', `${big(`${M.poly([1, -2, -8])} &lt; 0`)}Solve ${M.poly([1, -2, -8])} = 0: (${X} + 2)(${X} − 4) = 0, so ${X} = −2 or ${X} = 4. The parabola opens up, so it is below zero between them: <b>−2 &lt; ${X} &lt; 4</b>. (For ≥ 0 it would be the outside: ${X} ≤ −2 or ${X} ≥ 4.)`) +
+      example('Example 2: a height story', `${big(`${V('h')}(${V('t')}) = ${M.poly([-16, 56, 10], 't')}. When is ${V('h')} &gt; 50?`)}Set −16${sq(V('t'))} + 56${V('t')} + 10 = 50, then divide by −16: ${M.poly([1, -3.5, 2.5], 't')} = 0, so (${V('t')} − 1)(${V('t')} − 2.5) = 0. The ball is above 50 feet for <b>1 &lt; ${V('t')} &lt; 2.5</b>, which is 2.5 − 1 = 1.5 seconds.`),
+    make(rng, hard) {
+      const kind = hard ? 'algebra' : rng.pick(['interval', 'interval', 'duration', 'algebra', 'algebra']);
       if (kind === 'algebra') {
-        const r = rng.int(-8, 6), s = rng.int(r + 1, 8), lead = rng.pick([1, 1, -1]), op = rng.pick(['<', '>', '≤', '≥']);
+        const r = rng.int(hard ? -9 : -8, 6), s = rng.int(r + 1, hard ? 9 : 8), lead = rng.pick(hard ? [2, 3, -2, -3, -1] : [1, 1, -1]), op = rng.pick(['<', '>', '≤', '≥']);
         const coefs = mulPoly([lead], mulPoly([1, -r], [1, -s])), st = op === '<' || op === '>', below = op === '<' || op === '≤';
         const inside = (lead > 0) === below, k = inside ? 'in' : 'out', kk = inside ? 'out' : 'in';
         const ans = { k, lo: r, hi: s, st };
         const cands = [{ k: kk, lo: r, hi: s, st }, { k, lo: r, hi: s, st: !st }, { k, lo: -s, hi: -r, st }, { k: kk, lo: -s, hi: -r, st }, { k: kk, lo: r, hi: s, st: !st }];
         const opts = [ans];
         cands.forEach(c => { if (opts.length < 4 && !opts.some(o => setTxt(o, X) === setTxt(c, X))) opts.push(c); });
-        const fact = `${lead < 0 ? '−' : ''}(${M.poly([1, -r])})(${M.poly([1, -s])})`;
-        return { prompt: `Solve.${big(`${M.poly(coefs)} ${OPS[op][0]} 0`)}`, type: 'choice', answer: setTxt(ans, X), choices: rng.shuffle(opts.map(o => setTxt(o, X))), params: { kind, coefs, op, opts },
-          hints: [`Solve the equation first: ${M.poly(coefs)} = ${fact} = 0, so ${X} = ${N(r)} or ${X} = ${N(s)}.`,
+        const fact = `${coef(lead)}(${M.poly([1, -r])})(${M.poly([1, -s])})`, moved = hard && coefs[2] !== 0;          // a challenge keeps the constant on the right
+        return { prompt: `Solve.${big(moved ? `${M.poly([coefs[0], coefs[1], 0])} ${OPS[op][0]} ${N(-coefs[2])}` : `${M.poly(coefs)} ${OPS[op][0]} 0`)}`, type: 'choice', answer: setTxt(ans, X), choices: rng.shuffle(opts.map(o => setTxt(o, X))), params: { kind, coefs, op, opts },
+          hints: (moved ? [`Get 0 on one side: ${coefs[2] > 0 ? 'add' : 'subtract'} ${N(Math.abs(coefs[2]))} ${coefs[2] > 0 ? 'to' : 'from'} both sides, giving ${M.poly(coefs)} ${OPS[op][0]} 0.`] : []).concat([`Solve the equation first: ${M.poly(coefs)} = ${fact} = 0, so ${X} = ${N(r)} or ${X} = ${N(s)}.`,
             `The parabola opens ${lead > 0 ? 'up' : 'down'}, so it is ${lead > 0 ? 'below' : 'above'} the ${X}-axis between ${N(r)} and ${N(s)}, and ${lead > 0 ? 'above' : 'below'} it outside them.`,
-            `You want ${OPS[op][0]} 0, which happens ${inside ? 'between' : 'outside'} the zeros${st ? '' : ', counting the zeros themselves'}: <b>${setTxt(ans, X)}</b>.`] };
+            `You want ${OPS[op][0]} 0, which happens ${inside ? 'between' : 'outside'} the zeros${st ? '' : ', counting the zeros themselves'}: <b>${setTxt(ans, X)}</b>.`]) };
       }
       const t1 = rng.pick([0.5, 1, 1.5, 2]), t2 = t1 + rng.pick([1, 1.5, 2, 2.5, 3]), c = rng.pick([0, 4, 5, 6, 8, 10]);
       const H = c + 16 * t1 * t2, b = 16 * (t1 + t2), T = V('t'), name = rng.pick(NAMES), strictQ = rng.chance(0.7);
-      const scene = rng.pick([`${name} kicks a ball into the air`, `A model rocket is launched`, `${name} throws a ball upward`, `A pumpkin is launched from a catapult`]);
+      const scene = rng.pick([`${name} kicks a ball into the air`, `A model rocket is launched`, `${name} throws a ball upward`, `A pumpkin is launched from a catapult`, `A goalie punts a soccer ball`, `A fountain shoots a jet of water straight up`, `${name} pops a baseball straight up`, `A volleyball is set high above the net`, `A stunt kite is flung upward at a festival`]);
       const intro = `${scene}. Its height in feet after ${T} seconds is ${V('h')}(${T}) = ${M.poly([-16, b, c], 't')}.`;
       const hints = [`Set the height equal to ${N(H)}: ${M.poly([-16, b, c], 't')} = ${N(H)}, so ${M.poly([-16, b, c - H], 't')} = 0.`,
         `Divide by −16: ${M.poly([1, -(t1 + t2), t1 * t2], 't')} = 0, which factors as (${T} − ${N(t1)})(${T} − ${N(t2)}) = 0. The height is exactly ${N(H)} feet at ${T} = ${N(t1)} and ${T} = ${N(t2)}.`];
@@ -1403,6 +1694,7 @@
       return { prompt: `${intro} During which time interval is its height ${strictQ ? 'more than' : 'at least'} ${N(H)} feet?`, type: 'choice', answer: setTxt(ans, T), choices: rng.shuffle(opts.map(o => setTxt(o, T))), params: { kind, b, c, H, opts },
         hints: hints.concat(`The parabola opens down, so it is above ${N(H)} feet between those times${strictQ ? '' : ', and exactly at it at the two ends'}: <b>${setTxt(ans, T)}</b>.`) };
     },
+    challenge(rng) { return A.skills['int2.quadratic-inequalities'].make(rng, true); },
     verify(q) {
       const P = q.params;
       if (P.kind === 'algebra') {                                       // test a fine grid of x values against the chosen set
@@ -1424,9 +1716,10 @@
 
   A.skill({
     id: 'int2.focus-directrix', title: 'Parabolas from a focus and directrix',
-    learn: p(`A parabola can be defined without any equation: it is <b>every point that is the same distance from a fixed point, the focus, as from a fixed line, the directrix</b>. The <b>vertex</b> is halfway between the focus and the directrix, and the parabola wraps around the focus, opening away from the directrix.`) +
-      p(`If the vertex is (${V('h')}, ${V('k')}) and the focus is ${V('p')} units above it (so the directrix is ${V('p')} units below), the equation is <b>${sq(`(${X} − ${V('h')})`)} = 4${V('p')}(${Y} − ${V('k')})</b>. A negative ${V('p')} means the focus is below the vertex and the parabola opens down. The same thing in “${Y} =” form is ${Y} = ${F(1, `4${V('p')}`)}${sq(`(${X} − ${V('h')})`)} + ${V('k')}.`) +
-      example('Example', `Focus (2, 5), directrix ${Y} = 1. The vertex is halfway, at (2, 3), and the focus is ${V('p')} = 2 above it. So <b>${sq(`(${X} − 2)`)} = 8(${Y} − 3)</b>.`),
+    learn: p(`A parabola can be defined without an equation. Pick a point, the <b>focus</b>, and a line, the <b>directrix</b>. The parabola is <b>every point that is the same distance from the focus as from the directrix</b>. Its vertex is halfway between the two, and the curve wraps around the focus, opening away from the directrix.`) +
+      p(`If the vertex is (${V('h')}, ${V('k')}) and the focus is ${V('p')} units above it (so the directrix is ${V('p')} units below), the equation is <b>${sq(`(${X} − ${V('h')})`)} = 4${V('p')}(${Y} − ${V('k')})</b>. A negative ${V('p')} puts the focus below the vertex, and the parabola opens down. The same equation in “${Y} =” form is ${Y} = ${F(1, `4${V('p')}`)}${sq(`(${X} − ${V('h')})`)} + ${V('k')}.`) +
+      example('Example 1: from the focus and directrix', `Focus (2, 5), directrix ${Y} = 1. The vertex is halfway, at (2, 3), and the focus is ${V('p')} = 2 above it. So <b>${sq(`(${X} − 2)`)} = 8(${Y} − 3)</b>.`) +
+      example('Example 2: from the equation', `${big(`${Y} = ${F(1, 8)}${sq(`(${X} − 1)`)} + 2`)}The vertex is (1, 2), and ${F(1, `4${V('p')}`)} = ${F(1, 8)}, so 4${V('p')} = 8 and ${V('p')} = 2. The focus is 2 above the vertex, at <b>(1, 4)</b>, and the directrix is 2 below it: <b>${Y} = 0</b>. Any point on this parabola is the same distance from (1, 4) as from that line.`),
     make(rng) {
       const kind = rng.pick(['vertex', 'equation', 'equation', 'focus', 'directrix', 'dist']);
       const h = rng.int(-5, 5), k = rng.int(-5, 5), p = rng.pick([0.5, 1, 1, 2, 2, 3, -0.5, -1, -1, -2, -2, -3]);
@@ -1508,18 +1801,20 @@
     g += `<polygon class="fill" points="${P.map(([x, y]) => `${px(x)},${py(y)}`).join(' ')}"/>`;
     const cx = P.reduce((t, v) => t + v[0], 0) / 4, cy = P.reduce((t, v) => t + v[1], 0) / 4;
     P.forEach(([x, y], i) => { const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1; g += `<circle cx="${px(x)}" cy="${py(y)}" r="3" fill="currentColor"/><text x="${(px(x) + dx / d * 12).toFixed(1)}" y="${(py(y) - dy / d * 12 + 5).toFixed(1)}" text-anchor="middle" font-size="14">${'ABCD'[i]}</text>`; });
-    return `<svg class="figure" viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" role="img" aria-label="quadrilateral ABCD on a grid">${g}</svg>`;
+    return figSvg(W, W, `Quadrilateral ABCD on a grid: ${P.map(([x, y], i) => `${'ABCD'[i]}${plain(M.pt(x, y))}`).join(', ')}`, g);
   }
   const QUAD_NAMES = ['Square', 'Rectangle', 'Rhombus', 'Parallelogram'];
   const sideSlope = (nm, d) => d[0] === 0 ? `${nm} is vertical` : d[1] === 0 ? `${nm} is horizontal` : `${nm} has slope ${M.fracText(d[1], d[0])}`;
 
   A.skill({
     id: 'int2.quadrilateral-properties', title: 'Properties of parallelograms, rectangles and rhombuses',
-    learn: p(`A <b>parallelogram</b> has both pairs of opposite sides parallel. Then its opposite sides are congruent, its opposite angles are congruent, consecutive angles add to 180°, and <b>its diagonals bisect each other</b>.`) +
-      p(`A <b>rectangle</b> is a parallelogram with four right angles, and it adds one more fact: <b>its diagonals are congruent</b>. A <b>rhombus</b> is a parallelogram with four congruent sides, and it adds: <b>its diagonals are perpendicular</b> and each diagonal bisects two angles. A <b>square</b> is both a rectangle and a rhombus, so it has every property. On a grid, test sides with the distance formula and right angles with slopes (perpendicular slopes multiply to −1).`) +
-      example('Example', `In parallelogram ABCD the diagonals meet at E, with AE = 3${X} + 1 and EC = 5${X} − 7. The diagonals bisect each other, so 3${X} + 1 = 5${X} − 7, giving ${X} = 4. Then AE = 13 and <b>AC = 26</b>.`),
-    make(rng) {
-      const kind = rng.pick(['which', 'extra', 'algebra', 'algebra', 'grid']);
+    learn: p(`A <b>quadrilateral</b> has four sides, and its <b>diagonals</b> join opposite corners. A <b>parallelogram</b> has both pairs of opposite sides parallel. Its opposite sides are congruent, its opposite angles are congruent, <b>consecutive</b> (neighboring) angles add to 180°, and <b>its diagonals bisect each other</b> (cut each other in half).`) +
+      p(`A <b>rectangle</b> is a parallelogram with four right angles, and it adds: <b>its diagonals are congruent</b>. A <b>rhombus</b> is a parallelogram with four congruent sides, and it adds: <b>its diagonals are perpendicular</b>, and each diagonal bisects two angles. A <b>square</b> is both, so it has every property. On a grid, compare sides with the distance formula and check right angles with slopes (perpendicular slopes multiply to −1).`) +
+      example('Example 1: diagonals that bisect each other', `${quadFig('parallelogram')}In parallelogram ABCD the diagonals meet at E, with AE = 3${X} + 1 and EC = 5${X} − 7. The diagonals bisect each other, so 3${X} + 1 = 5${X} − 7, giving ${X} = 4. Then AE = 13 and <b>AC = 26</b>.`) +
+      example('Example 2: a rhombus side from its diagonals', `${quadFig('rhombus')}A rhombus has diagonals 12 cm and 16 cm. They cut each other in half at right angles, making four right triangles with legs 6 and 8. Each side is the hypotenuse: ${R(`${sq(6)} + ${sq(8)}`)} = ${R(100)} = <b>10 cm</b>.`) +
+      example('Example 3: naming a shape on a grid', `A(1, 1), B(5, 1), C(5, 4), D(1, 4). AB = 4 and AD = 3, so neighboring sides differ: not a rhombus. AB is horizontal and AD is vertical, so the angle at A is a right angle. ABCD is a <b>rectangle</b>.`),
+    make(rng, hard) {
+      const kind = hard ? 'algebra' : rng.pick(['which', 'extra', 'algebra', 'algebra', 'grid']);
       if (kind === 'which') {
         const shape = rng.pick(['parallelogram', 'rectangle', 'rhombus', 'kite']), row = QUAD_TABLE[shape];
         const yes = rng.pick(row.map((v, i) => v ? i : -1).filter(i => i >= 0)), no = rng.sample(row.map((v, i) => v ? -1 : i).filter(i => i >= 0), 3);
@@ -1555,39 +1850,40 @@
             `Check the angle at A with slopes: ${sideSlope('AB', u)} and ${sideSlope('AD', v)}. ${right ? (u[0] === 0 || u[1] === 0 ? 'One is horizontal and the other vertical' : 'They multiply to −1') + ', so the sides are perpendicular and the angles are right angles.' : 'They are not perpendicular, so the angles are not right angles.'}`,
             `<b>${answer}</b>.`] };
       }
-      const t = rng.pick(['bisect', 'rectDiag', 'perp', 'side', 'consec', 'rhAngle']);
-      const x = rng.int(2, 9);
+      const t = rng.pick(hard ? ['bisect', 'rectDiag', 'rectDiag', 'consec'] : ['bisect', 'rectDiag', 'perp', 'side', 'consec', 'rhAngle']);
+      const x = rng.int(2, hard ? 14 : 9);
       if (t === 'bisect' || t === 'rectDiag') {
-        const p1 = rng.int(1, 5), q1 = rng.int(Math.max(-4, 2 - p1 * x), 10), L = p1 * x + q1, target = t === 'bisect' ? L : 2 * L;
-        let r1 = rng.int(1, 7); if (r1 === (t === 'bisect' ? p1 : 2 * p1)) r1 += 1;
-        const s1 = target - r1 * x, ask = rng.bool() ? 'x' : 'len', e1 = M.poly([p1, q1]), e2 = M.poly([r1, s1]);
+        const p1 = rng.int(hard ? 2 : 1, hard ? 9 : 5), q1 = rng.int(Math.max(hard ? -20 : -4, 2 - p1 * x), hard ? 20 : 10), L = p1 * x + q1, target = t === 'bisect' ? L : 2 * L;
+        let r1 = rng.int(1, hard ? 12 : 7); if (r1 === (t === 'bisect' ? p1 : 2 * p1)) r1 += 1;
+        const s1 = target - r1 * x, ask = hard ? 'len' : rng.bool() ? 'x' : 'len', e1 = M.poly([p1, q1]), e2 = M.poly([r1, s1]);
         const prompt = t === 'bisect' ? `In parallelogram ABCD the diagonals meet at E. AE = ${e1} and EC = ${e2}. ${ask === 'x' ? `Find ${X}.` : 'How long is diagonal AC?'}`
           : `In rectangle ABCD the diagonals meet at E. AE = ${e1} and BD = ${e2}. ${ask === 'x' ? `Find ${X}.` : 'How long is diagonal BD?'}`;
         const eqn = t === 'bisect' ? `${e1} = ${e2}` : `2(${e1}) = ${e2}`;
-        return { prompt, type: 'number', answer: ask === 'x' ? x : 2 * L, params: { kind, t, ask, p1, q1, r1, s1 },
+        return { prompt: prompt + quadFig(t === 'bisect' ? 'parallelogram' : 'rectangle'), type: 'number', answer: ask === 'x' ? x : 2 * L, params: { kind, t, ask, p1, q1, r1, s1 },
           hints: [t === 'bisect' ? 'The diagonals of a parallelogram bisect each other, so AE = EC.' : 'A rectangle\'s diagonals bisect each other, so AC = 2 · AE, and they are congruent, so AC = BD.', `Solve ${eqn}: ${X} = ${N(x)}.`,
             ask === 'x' ? `<b>${X} = ${N(x)}</b>.` : `${t === 'bisect' ? `AE = ${N(L)}, so AC = 2 × ${N(L)}` : `BD = ${N(r1)}(${N(x)})${s1 ? " " + M.signed(s1) : ""}`} = <b>${N(2 * L)}</b>.`] };
       }
       if (t === 'perp') {
         const p1 = rng.int(2, 9), xx = rng.int(Math.ceil(50 / p1), Math.floor(100 / p1)), q1 = 90 - p1 * xx;
-        return { prompt: `In rhombus ABCD the diagonals meet at E, and m∠AEB = (${M.poly([p1, q1])})°. Find ${X}.`, type: 'number', answer: xx, params: { kind, t, p1, q1 },
+        return { prompt: `In rhombus ABCD the diagonals meet at E, and m∠AEB = (${M.poly([p1, q1])})°. Find ${X}.${quadFig('rhombus')}`, type: 'number', answer: xx, params: { kind, t, p1, q1 },
           hints: ['The diagonals of a rhombus are perpendicular, so ∠AEB is a right angle.', `${M.poly([p1, q1])} = 90, so ${N(p1)}${X} = ${N(90 - q1)}.`, `${X} = ${N(90 - q1)} ÷ ${N(p1)} = <b>${N(xx)}</b>.`] };
       }
       if (t === 'side') {
         const tr = rng.pick(TRIPLES.slice(0, 3)), m = rng.int(1, 3), a = tr[0] * m, b = tr[1] * m;
-        return { prompt: `The diagonals of a rhombus are ${N(2 * a)} cm and ${N(2 * b)} cm long. How long is each side?`, type: 'number', answer: tr[2] * m, unit: 'cm', params: { kind, t, d1: 2 * a, d2: 2 * b },
+        return { prompt: `The diagonals of a rhombus are ${N(2 * a)} cm and ${N(2 * b)} cm long. How long is each side?${quadFig('rhombus')}`, type: 'number', answer: tr[2] * m, unit: 'cm', params: { kind, t, d1: 2 * a, d2: 2 * b },
           hints: ['The diagonals of a rhombus bisect each other at right angles, cutting the rhombus into four right triangles.', `Each triangle has legs ${N(2 * a)} ÷ 2 = ${N(a)} and ${N(2 * b)} ÷ 2 = ${N(b)}; the side of the rhombus is the hypotenuse.`, `${sq(N(a))} + ${sq(N(b))} = ${N(a * a + b * b)}, and ${R(N(a * a + b * b))} = <b>${N(tr[2] * m)}</b> cm.`] };
       }
       if (t === 'consec') {
-        const Aang = rng.int(11, 26) * 5, Bang = 180 - Aang, p1 = rng.int(1, 4), r1 = rng.int(1, 4), xx = rng.int(5, 20), q1 = Aang - p1 * xx, s1 = Bang - r1 * xx, ask = rng.bool() ? 'x' : 'A';
-        return { prompt: `In parallelogram ABCD, m∠A = (${M.poly([p1, q1])})° and m∠B = (${M.poly([r1, s1])})°. ${ask === 'x' ? `Find ${X}.` : 'Find m∠A.'}`, type: 'number', answer: ask === 'x' ? xx : Aang, unit: ask === 'x' ? undefined : '°', params: { kind, t, ask, p1, q1, r1, s1 },
+        const Aang = rng.int(11, 26) * 5, Bang = 180 - Aang, p1 = rng.int(hard ? 2 : 1, hard ? 7 : 4), r1 = rng.int(hard ? 2 : 1, hard ? 7 : 4), xx = rng.int(5, hard ? 25 : 20), q1 = Aang - p1 * xx, s1 = Bang - r1 * xx, ask = hard ? 'A' : rng.bool() ? 'x' : 'A';
+        return { prompt: `In parallelogram ABCD, m∠A = (${M.poly([p1, q1])})° and m∠B = (${M.poly([r1, s1])})°. ${ask === 'x' ? `Find ${X}.` : 'Find m∠A.'}${quadFig('parallelogram', [])}`, type: 'number', answer: ask === 'x' ? xx : Aang, unit: ask === 'x' ? undefined : '°', params: { kind, t, ask, p1, q1, r1, s1 },
           hints: ['∠A and ∠B are consecutive angles of a parallelogram, so they are supplementary.', `(${M.poly([p1, q1])}) + (${M.poly([r1, s1])}) = 180, so ${M.poly([p1 + r1, q1 + s1])} = 180 and ${X} = ${N(xx)}.`,
             ask === 'x' ? `<b>${X} = ${N(xx)}</b>.` : `m∠A = ${N(p1)}(${N(xx)}) ${M.signed(q1)} = <b>${N(Aang)}°</b>.`] };
       }
       const th = rng.int(10, 35) * 4;
-      return { prompt: `In rhombus ABCD, m∠ABC = ${N(th)}°. What is m∠ABD, the angle between side BA and diagonal BD?`, type: 'number', answer: th / 2, unit: '°', params: { kind, t, th },
+      return { prompt: `In rhombus ABCD, m∠ABC = ${N(th)}°. What is m∠ABD, the angle between side BA and diagonal BD?${quadFig('rhombus', ['BD'])}`, type: 'number', answer: th / 2, unit: '°', params: { kind, t, th },
         hints: ['Each diagonal of a rhombus bisects the angles at its ends.', `Diagonal BD cuts ∠ABC into two equal parts.`, `${N(th)}° ÷ 2 = <b>${N(th / 2)}°</b>.`] };
     },
+    challenge(rng) { return A.skills['int2.quadrilateral-properties'].make(rng, true); },
     verify(q) {
       const P = q.params;
       if (P.kind === 'which' || P.kind === 'extra') {                   // measure the sample shapes instead of trusting the table
@@ -1618,15 +1914,20 @@
     ['the meeting point of the three altitudes', 3]];
   const CENTER_STORY = [
     ['Three villages form a triangle. A cell tower must be the same distance from all three villages.', 1], ['A triangular park is bounded by three straight roads. A fountain must be the same distance from all three roads.', 2],
-    ['A triangular sign should balance on a single post placed underneath it.', 0], ['The largest possible round table top is to be cut from a triangular board.', 2], ['A circular path must pass through three trees that form a triangle.', 1]];
+    ['A triangular sign should balance on a single post placed underneath it.', 0], ['The largest possible round table top is to be cut from a triangular board.', 2], ['A circular path must pass through three trees that form a triangle.', 1],
+    ['Three houses stand at the corners of a triangle. A shared mailbox must be the same distance from all three houses.', 1], ['A triangular garden is edged by three straight fences. A sprinkler must be the same distance from all three fences.', 2],
+    ['A triangular metal plate for an art piece should balance on the tip of one rod.', 0], ['Three friends live at the corners of a triangle and want a meeting spot the same distance from each home.', 1],
+    ['A triangular courtyard has three straight walls. A lamp post must be the same distance from all three walls.', 2]];
   const CENTER_WHY = ['The centroid is where the medians meet; it is the balance point and splits each median 2 : 1.', 'The circumcenter is where the perpendicular bisectors meet; every point on a perpendicular bisector is the same distance from two vertices, so it is the same distance from all three.',
     'The incenter is where the angle bisectors meet; every point on an angle bisector is the same distance from two sides, so it is the same distance from all three.', 'The orthocenter is where the altitudes meet.'];
 
   A.skill({
     id: 'int2.triangle-centers', title: 'Triangle centers',
-    learn: p(`Every triangle has several centers, each where three special lines meet. The <b>centroid</b> is where the three <b>medians</b> meet (a median joins a vertex to the midpoint of the opposite side). It is the balance point, and it <b>divides each median 2 : 1</b>: the part from the vertex is twice the part to the midpoint. Its coordinates are the averages of the vertices' coordinates.`) +
-      p(`The <b>circumcenter</b> is where the <b>perpendicular bisectors</b> of the sides meet; it is the <b>same distance from all three vertices</b>, so it is the center of the circle through them. The <b>incenter</b> is where the <b>angle bisectors</b> meet; it is the <b>same distance from all three sides</b>, so it is the center of the largest circle that fits inside. (The orthocenter, where the altitudes meet, completes the set.)`) +
-      example('Example', `G is the centroid of △ABC and AM is a median with AM = 18. AG is two thirds of the median and GM one third: <b>AG = 12</b> and GM = 6.`),
+    learn: p(`Every triangle has several centers, each where three special lines meet. A <b>median</b> joins a vertex to the midpoint of the opposite side, and the three medians meet at the <b>centroid</b>. It is the triangle’s balance point, and it <b>divides each median 2 : 1</b>: the part from the vertex is twice the part to the midpoint. Its coordinates are the averages of the vertices’ coordinates.`) +
+      p(`A <b>perpendicular bisector</b> crosses a side at its midpoint at a right angle; the three meet at the <b>circumcenter</b>, which is the <b>same distance from all three vertices</b>. An <b>angle bisector</b> splits an angle in half; the three meet at the <b>incenter</b>, which is the <b>same distance from all three sides</b>. (The <b>orthocenter</b>, where the three altitudes meet, completes the set.)`) +
+      example('Example 1: the centroid on a median', `${centerFig('centroid')}G is the centroid of △ABC and AM is a median with AM = 18. AG is two thirds of the median and GM one third: <b>AG = 12</b> and GM = 6.`) +
+      example('Example 2: the centroid from coordinates', `Vertices (0, 0), (6, 0) and (3, 9). Average the ${X}-coordinates: (0 + 6 + 3) ÷ 3 = 3. Average the ${Y}-coordinates: (0 + 0 + 9) ÷ 3 = 3. The centroid is <b>(3, 3)</b>.`) +
+      example('Example 3: choosing a center', `A bench must be the same distance from three straight paths around a triangular lawn. Equal distances to three <i>sides</i> means the <b>incenter</b>. Equal distances to three <i>corners</i> would mean the circumcenter.`),
     make(rng) {
       const kind = rng.pick(['which', 'story', 'ratio', 'ratio', 'coords', 'angle', 'equal', 'right']);
       if (kind === 'which' || kind === 'story') {
@@ -1636,7 +1937,7 @@
       }
       if (kind === 'ratio') {
         const g = rng.int(2, 15), vals = { AG: 2 * g, GM: g, AM: 3 * g }, [giv, ask] = rng.sample(['AG', 'GM', 'AM'], 2);
-        return { prompt: `G is the centroid of △ABC, and AM is the median from A. ${giv} = ${N(vals[giv])}. What is ${ask}?`, type: 'number', answer: vals[ask], params: { kind, giv, ask, v: vals[giv] },
+        return { prompt: `G is the centroid of △ABC, and AM is the median from A. ${giv} = ${N(vals[giv])}. What is ${ask}?${centerFig('centroid')}`, type: 'number', answer: vals[ask], params: { kind, giv, ask, v: vals[giv] },
           hints: ['The centroid divides each median 2 : 1, so AG is twice GM, and the whole median AM is three times GM.', `${giv} = ${N(vals[giv])} gives GM = ${N(g)}${giv === 'GM' ? '' : giv === 'AG' ? ` (half of ${N(2 * g)})` : ` (a third of ${N(3 * g)})`}.`, `${ask} = <b>${N(vals[ask])}</b>.`] };
       }
       if (kind === 'coords') {
@@ -1650,7 +1951,7 @@
       }
       if (kind === 'angle') {
         const th = rng.int(15, 60) * 2;
-        return { prompt: `I is the incenter of △ABC, and m∠ABC = ${N(th)}°. What is m∠IBC?`, type: 'number', answer: th / 2, unit: '°', params: { kind, th },
+        return { prompt: `I is the incenter of △ABC, and m∠ABC = ${N(th)}°. What is m∠IBC?${centerFig('incenter')}`, type: 'number', answer: th / 2, unit: '°', params: { kind, th },
           hints: ['The incenter is where the angle bisectors meet, so BI bisects ∠ABC.', `So ∠IBC is half of ∠ABC.`, `${N(th)}° ÷ 2 = <b>${N(th / 2)}°</b>.`] };
       }
       if (kind === 'equal') {
@@ -1668,7 +1969,7 @@
       const P = q.params;
       if (P.kind === 'which' || P.kind === 'story') {
         const d = P.desc;                                               // read the key words instead of the table
-        const want = /median|balance/.test(d) ? 0 : /perpendicular bisector|vertices|villages|trees/.test(d) ? 1 : /angle bisector|sides|roads|inside|table top/.test(d) ? 2 : /altitude/.test(d) ? 3 : -1;
+        const want = /median|balance/.test(d) ? 0 : /perpendicular bisector|vertices|villages|trees|houses|home/.test(d) ? 1 : /angle bisector|sides|roads|fences|walls|inside|table top/.test(d) ? 2 : /altitude/.test(d) ? 3 : -1;
         return q.answer === CENTERS[want];
       }
       if (P.kind === 'ratio') {                                         // a triangle with its median along the x-axis: A(0, 0), M(len, 0)
@@ -1694,7 +1995,7 @@
 
 
   /* ---------- Unit 12: Area, volume and geometric probability ---------- */
-  const POLY_NAMES = { 5: 'pentagon', 6: 'hexagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon', 12: 'dodecagon' };
+  const POLY_NAMES = { 5: 'pentagon', 6: 'hexagon', 7: 'heptagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon', 12: 'dodecagon' };
   /** shoelace area of a regular n-gon with circumradius R, built from its vertices */
   function ngonArea(n, R) {
     const v = Array.from({ length: n }, (_, k) => [R * Math.cos(2 * Math.PI * k / n), R * Math.sin(2 * Math.PI * k / n)]);
@@ -1710,16 +2011,18 @@
     if (lab.radius) g += `<line class="stroke" x1="${cx}" y1="${cy}" x2="${f(x1)}" y2="${f(y1)}"/><text x="${f((cx + x1) / 2 + 8)}" y="${f((cy + y1) / 2 - 2)}" font-size="13">${lab.radius}</text>`;
     if (lab.apothem) g += `<text x="${cx - 6}" y="${f((cy + my) / 2 + 4)}" font-size="13" text-anchor="end">${lab.apothem}</text>`;
     if (lab.side) g += `<text x="${cx}" y="${f(my + 17)}" font-size="13" text-anchor="middle">${lab.side}</text>`;
-    return `<svg class="figure" viewBox="0 0 240 ${f(my + 24)}" width="240" height="${f(my + 24)}" role="img" aria-label="regular ${POLY_NAMES[n]}">${g}</svg>`;
+    return figSvg(240, f(my + 24), `Regular ${POLY_NAMES[n]} with its apothem drawn from the center to the middle of a side${lab.radius ? ' and a radius to a corner' : ''}${[['side', lab.side], ['apothem', lab.apothem], ['radius', lab.radius]].filter(x => x[1]).map(([k, v]) => `; ${k} ${said(v)}`).join('')}`, g);
   }
 
   A.skill({
     id: 'int2.regular-polygon-area', title: 'Area of regular polygons',
-    learn: p(`A regular polygon with ${V('n')} sides splits into ${V('n')} congruent isosceles triangles that meet at its center. The <b>apothem</b> is the distance from the center straight to the middle of a side; it is the height of each triangle. Adding up the triangles gives <b>area = ½ × apothem × perimeter</b>.`) +
-      p(`If you are not given the apothem, find it with right-triangle trigonometry. The apothem cuts one of the triangles in half, making a right triangle with angle ${F('180°', V('n'))} at the center, the apothem as the adjacent side, half a side as the opposite side, and the <b>radius</b> (center to vertex) as the hypotenuse. So apothem = ${F('half side', `tan(180°/${V('n')})`)}, or apothem = radius × cos(180°/${V('n')}).`) +
-      example('Example', `A regular hexagon has sides of 10 cm. The center angle of each half-triangle is 180° ÷ 6 = 30°, so the apothem is 5 ÷ tan 30° ≈ 8.660 cm. Perimeter = 60 cm, so area ≈ ½ × 8.660 × 60 ≈ <b>259.8 cm²</b>.`),
-    make(rng) {
-      const n = rng.pick([5, 6, 6, 8, 9, 10, 12]), name = POLY_NAMES[n], half = 180 / n, hr = toRad(half), kind = rng.pick(['given', 'side', 'side', 'radius', 'apothem']);
+    learn: p(`A <b>regular polygon</b> has all sides equal and all angles equal. One with ${V('n')} sides splits into ${V('n')} matching triangles that meet at its center. The <b>apothem</b> is the distance from the center straight to the middle of a side, so it’s the height of each triangle. Adding up the triangles gives <b>area = ½ × apothem × perimeter</b>.`) +
+      p(`If the apothem isn’t given, find it with right-triangle trigonometry. The apothem cuts one triangle in half, making a right triangle with an angle of ${F('180°', V('n'))} at the center. In it, the apothem is the adjacent side, half a side is the opposite side, and the <b>radius</b> (center to a corner) is the hypotenuse.`) +
+      example('Example 1: apothem given', `A regular octagon has sides of 6 cm and an apothem of 7.2 cm. Perimeter = 8 × 6 = 48 cm, so area = ½ × 7.2 × 48 = <b>172.8 cm²</b>.`) +
+      example('Example 2: side only', `${ngonFig(6, { side: '10 cm', apothem: 'a' })}A regular hexagon has sides of 10 cm. The angle at the center of each half-triangle is 180° ÷ 6 = 30°, so the apothem is 5 ÷ tan 30° ≈ 8.660 cm. Perimeter = 60 cm, so area ≈ ½ × 8.660 × 60 ≈ <b>259.8 cm²</b>.`) +
+      example('Example 3: radius only', `A regular pentagon has radius 10 cm. The center angle is 180° ÷ 5 = 36°. Apothem = 10 cos 36° ≈ 8.090 cm and half a side = 10 sin 36° ≈ 5.878 cm, so the perimeter ≈ 10 × 5.878 = 58.78 cm. Area ≈ ½ × 8.090 × 58.78 ≈ <b>237.8 cm²</b>.`),
+    make(rng, hard) {
+      const n = rng.pick(hard ? [5, 7, 7, 9, 10, 12] : [5, 6, 6, 8, 9, 10, 12]), name = POLY_NAMES[n], half = 180 / n, hr = toRad(half), kind = rng.pick(hard ? ['side', 'radius', 'radius', 'apothem'] : ['given', 'side', 'side', 'radius', 'apothem']);
       const r3 = v => N(M.round(v, 3)), tol = v => Math.max(0.05, M.round(v * 0.003, 2));
       const split = `A regular ${name} splits into ${n} congruent triangles at its center. The apothem cuts each in half, leaving a right triangle with a ${N(M.round(half, 2))}° angle at the center.`;
       if (kind === 'given') {
@@ -1728,22 +2031,23 @@
           hints: ['Area of a regular polygon = ½ × apothem × perimeter.', `The perimeter is ${N(n)} × ${N(s)} = ${N(P)} cm.`, `½ × ${N(a)} × ${N(P)} = <b>${N(ans)}</b> cm².`] };
       }
       if (kind === 'side') {
-        const s = rng.int(2, 20), a = s / 2 / Math.tan(hr), ans = M.round(n * s * a / 2, 1);
+        const s = rng.int(hard ? 5 : 2, hard ? 30 : 20), a = s / 2 / Math.tan(hr), ans = M.round(n * s * a / 2, 1);
         return { prompt: `A regular ${name} has sides of ${N(s)} cm. Find its area, to the nearest tenth.${ngonFig(n, { side: `${N(s)} cm`, apothem: V('a') })}`, type: 'number', answer: ans, unit: 'cm²', tolerance: tol(ans), params: { kind, n, s },
           hints: [split, `Half a side, ${N(s / 2)}, is opposite that angle and the apothem is adjacent: apothem = ${N(s / 2)} ÷ tan ${N(M.round(half, 2))}° ≈ ${r3(a)} cm.`,
             `Perimeter = ${N(n)} × ${N(s)} = ${N(n * s)} cm, so area ≈ ½ × ${r3(a)} × ${N(n * s)} ≈ <b>${N(ans)}</b> cm².`] };
       }
       if (kind === 'radius') {
-        const Rr = rng.int(2, 15), a = Rr * Math.cos(hr), hs = Rr * Math.sin(hr), ans = M.round(n * hs * a, 1);
+        const Rr = rng.int(hard ? 6 : 2, hard ? 25 : 15), a = Rr * Math.cos(hr), hs = Rr * Math.sin(hr), ans = M.round(n * hs * a, 1);
         return { prompt: `A regular ${name} has a radius (center to vertex) of ${N(Rr)} cm. Find its area, to the nearest tenth.${ngonFig(n, { radius: `${N(Rr)} cm`, apothem: V('a') })}`, type: 'number', answer: ans, unit: 'cm²', tolerance: tol(ans), params: { kind, n, Rr },
           hints: [split + ` The radius, ${N(Rr)}, is its hypotenuse.`, `Apothem = ${N(Rr)} cos ${N(M.round(half, 2))}° ≈ ${r3(a)} cm, and half a side = ${N(Rr)} sin ${N(M.round(half, 2))}° ≈ ${r3(hs)} cm, so a side ≈ ${r3(2 * hs)} cm.`,
             `Perimeter ≈ ${N(n)} × ${r3(2 * hs)} ≈ ${r3(2 * n * hs)} cm, so area ≈ ½ × ${r3(a)} × ${r3(2 * n * hs)} ≈ <b>${N(ans)}</b> cm².`] };
       }
-      const a = rng.int(2, 15), hs = a * Math.tan(hr), ans = M.round(n * a * hs, 1);
+      const a = rng.int(hard ? 6 : 2, hard ? 25 : 15), hs = a * Math.tan(hr), ans = M.round(n * a * hs, 1);
       return { prompt: `A regular ${name} has an apothem of ${N(a)} cm. Find its area, to the nearest tenth.${ngonFig(n, { apothem: `${N(a)} cm` })}`, type: 'number', answer: ans, unit: 'cm²', tolerance: tol(ans), params: { kind, n, a },
         hints: [split, `The apothem, ${N(a)}, is adjacent to that angle and half a side is opposite: half a side = ${N(a)} × tan ${N(M.round(half, 2))}° ≈ ${r3(hs)} cm, so a side ≈ ${r3(2 * hs)} cm.`,
           `Perimeter ≈ ${N(n)} × ${r3(2 * hs)} ≈ ${r3(2 * n * hs)} cm, so area ≈ ½ × ${N(a)} × ${r3(2 * n * hs)} ≈ <b>${N(ans)}</b> cm².`] };
     },
+    challenge(rng) { return A.skills['int2.regular-polygon-area'].make(rng, true); },
     verify(q) {
       const P = q.params, h = Math.PI / P.n;
       if (P.kind === 'given') { let t = 0; for (let k = 0; k < P.n; k++) t += P.s * P.a / 2; return Math.abs(t - q.answer) < 0.006; }   // n triangles of base s, height a
@@ -1759,29 +2063,32 @@
 
   A.skill({
     id: 'int2.similar-solids', title: 'Similar solids',
-    learn: p(`Two solids are <b>similar</b> when every length of one is the same multiple ${V('k')} of the matching length of the other. That one <b>scale factor</b> ${V('k')} controls everything: <b>lengths multiply by ${V('k')}</b>, <b>areas (including surface area) by ${sq(V('k'))}</b>, and <b>volumes by ${S(V('k'), 3)}</b>. An area has two dimensions that each grow by ${V('k')}, and a volume has three.`) +
-      p(`Work in the order length → area → volume. If you know a ratio of volumes, take the cube root to get ${V('k')}; from a ratio of areas, take the square root.`) +
-      example('Example', `Two similar cones have heights 4 cm and 10 cm, so ${V('k')} = ${F(10, 4)} = ${F(5, 2)}. If the small cone holds 16 cm³, the large one holds 16 × ${S(`(${F(5, 2)})`, 3)} = 16 × ${F(125, 8)} = <b>250 cm³</b>.`),
+    learn: p(`Two solids are <b>similar</b> when every length of one is the same multiple ${V('k')} of the matching length of the other. That one <b>scale factor</b> ${V('k')} controls everything: <b>lengths multiply by ${V('k')}, areas (including surface area) by ${sq(V('k'))}, and volumes by ${S(V('k'), 3)}</b>. An area has two dimensions that each grow by ${V('k')}, and a volume has three.`) +
+      p(`Work in the order length → area → volume. To go backwards, undo the power: from a ratio of volumes, take the cube root to get ${V('k')}; from a ratio of areas, take the square root.`) +
+      example('Example 1: volume', `${solidsFig('cones', 4, 10, 'height 4 cm', 'height 10 cm')}Two similar cones have heights 4 cm and 10 cm, so ${V('k')} = ${F(10, 4)} = ${F(5, 2)}. If the small cone holds 16 cm³, the large one holds 16 × ${S(`(${F(5, 2)})`, 3)} = 16 × ${F(125, 8)} = <b>250 cm³</b>.`) +
+      example('Example 2: surface area', `Two similar boxes have lengths 6 cm and 9 cm, so ${V('k')} = ${F(9, 6)} = ${F(3, 2)}. If the small box has a surface area of 40 cm², the large one has 40 × ${F(9, 4)} = <b>90 cm²</b>.`) +
+      example('Example 3: from volumes back to length', `Two similar vases hold 16 cm³ and 54 cm³. The volume ratio is ${F(54, 16)} = ${F(27, 8)}, and its cube root is ${F(3, 2)}. If the small vase is 6 cm tall, the large one is 6 × ${F(3, 2)} = <b>9 cm</b> tall.`),
     make(rng) {
       const [sol, lens] = rng.pick(SOLIDS), [pp, qq] = rng.pick(KPAIRS), kind = rng.pick(['area', 'volume', 'volume', 'fromVolume', 'ratio']);
       const m = rng.int(1, 4), L1 = qq * m, L2 = pp * m, kTxt = F(pp, qq), name = rng.pick(NAMES);
+      const one = { heights: 'height', radii: 'radius', lengths: 'length', edges: 'edge' }[lens], pic = (c1, c2) => solidsFig(sol, L1, L2, c1, c2);
       if (kind === 'ratio') {
         const what = rng.pick(['surface areas', 'volumes']), choices = [`${pp} : ${qq}`, `${pp * pp} : ${qq * qq}`, `${pp ** 3} : ${qq ** 3}`], answer = choices[what === 'volumes' ? 2 : 1];
-        return { prompt: `The ${lens} of two similar ${sol} are in the ratio ${pp} : ${qq}. What is the ratio of their ${what}?`, type: 'choice', answer, choices, keepOrder: true, params: { kind, pp, qq, what },
+        return { prompt: `The ${lens} of two similar ${sol} are in the ratio ${pp} : ${qq}. What is the ratio of their ${what}?${solidsFig(sol, pp, qq, '', '')}`, type: 'choice', answer, choices, keepOrder: true, params: { kind, pp, qq, what },
           hints: [`Lengths compare by the scale factor, ${pp} : ${qq}.`, what === 'volumes' ? 'Volumes have three dimensions, so cube both numbers.' : 'Areas have two dimensions, so square both numbers.', `<b>${answer}</b>.`] };
       }
       if (kind === 'area') {
         const w = rng.int(2, 15), S1 = qq * qq * w, S2 = pp * pp * w;
-        return { prompt: `Two similar ${sol} have ${lens} of ${N(L1)} cm and ${N(L2)} cm. The first has a surface area of ${N(S1)} cm². What is the surface area of the second?`, type: 'number', answer: S2, unit: 'cm²', params: { kind, L1, L2, given: S1, pow: 2 },
+        return { prompt: `Two similar ${sol} have ${lens} of ${N(L1)} cm and ${N(L2)} cm. The first has a surface area of ${N(S1)} cm². What is the surface area of the second?${pic(`${one} ${N(L1)} cm`, `${one} ${N(L2)} cm`)}`, type: 'number', answer: S2, unit: 'cm²', params: { kind, L1, L2, given: S1, pow: 2 },
           hints: [`The scale factor from the first to the second is ${N(L2)} ÷ ${N(L1)} = ${kTxt}.`, `Areas scale by ${sq(V('k'))} = ${F(pp * pp, qq * qq)}.`, `${N(S1)} × ${F(pp * pp, qq * qq)} = <b>${N(S2)}</b> cm².`] };
       }
       if (kind === 'volume') {
         const w = rng.int(1, 8), V1 = qq ** 3 * w, V2 = pp ** 3 * w;
-        return { prompt: `Two similar ${sol} have ${lens} of ${N(L1)} cm and ${N(L2)} cm. The first has a volume of ${N(V1)} cm³. What is the volume of the second?`, type: 'number', answer: V2, unit: 'cm³', params: { kind, L1, L2, given: V1, pow: 3 },
+        return { prompt: `Two similar ${sol} have ${lens} of ${N(L1)} cm and ${N(L2)} cm. The first has a volume of ${N(V1)} cm³. What is the volume of the second?${pic(`${one} ${N(L1)} cm`, `${one} ${N(L2)} cm`)}`, type: 'number', answer: V2, unit: 'cm³', params: { kind, L1, L2, given: V1, pow: 3 },
           hints: [`The scale factor from the first to the second is ${N(L2)} ÷ ${N(L1)} = ${kTxt}.`, `Volumes scale by ${S(V('k'), 3)} = ${F(pp ** 3, qq ** 3)}.`, `${N(V1)} × ${F(pp ** 3, qq ** 3)} = <b>${N(V2)}</b> cm³.`] };
       }
       const w = rng.int(1, 6), V1 = qq ** 3 * w, V2 = pp ** 3 * w;
-      return { prompt: `${name} has two similar ${sol} with volumes ${N(V1)} cm³ and ${N(V2)} cm³. The first has a ${{ heights: 'height', radii: 'radius', lengths: 'length', edges: 'edge' }[lens]} of ${N(L1)} cm. What is the matching length of the second?`, type: 'number', answer: L2, unit: 'cm', params: { kind, V1, V2, L1 },
+      return { prompt: `${name} has two similar ${sol} with volumes ${N(V1)} cm³ and ${N(V2)} cm³. The first has a ${{ heights: 'height', radii: 'radius', lengths: 'length', edges: 'edge' }[lens]} of ${N(L1)} cm. What is the matching length of the second?${pic(`${one} ${N(L1)} cm`, `${one} ?`)}`, type: 'number', answer: L2, unit: 'cm', params: { kind, V1, V2, L1 },
         hints: [`The volume ratio is ${N(V2)} ÷ ${N(V1)} = ${F(V2, V1)} = ${F(pp ** 3, qq ** 3)}.`, `Volumes scale by ${S(V('k'), 3)}, so take the cube root: ${V('k')} = ${kTxt}.`, `${N(L1)} × ${kTxt} = <b>${N(L2)}</b> cm.`] };
     },
     verify(q) {
@@ -1800,15 +2107,19 @@
     if (kind === 'target') { const sc = 88 / d.R; [d.R, d.r2, d.r1].forEach((r, i) => { if (r) g += `<circle cx="100" cy="100" r="${(r * sc).toFixed(1)}" ${i === (d.ring ? 1 : 2) ? 'class="fill"' : 'class="stroke"'}/>`; }); if (d.ring) g += `<circle cx="100" cy="100" r="${(d.r1 * sc).toFixed(1)}" fill="var(--surface)" class="stroke"/>`; }
     if (kind === 'sector') { const t = toRad(d.deg), x = 100 + 88 * Math.cos(t), y = 100 - 88 * Math.sin(t); g += `<circle class="stroke" cx="100" cy="100" r="88"/><path class="fill" d="M100,100 L188,100 A88,88 0 ${d.deg > 180 ? 1 : 0} 0 ${x.toFixed(1)},${y.toFixed(1)} Z"/><text x="${(100 + 30 * Math.cos(t / 2)).toFixed(1)}" y="${(104 - 30 * Math.sin(t / 2)).toFixed(1)}" font-size="13" text-anchor="middle">${d.deg}°</text>`; }
     if (kind === 'square') { const sc = 176 / d.s; g += `<rect class="stroke" x="12" y="12" width="176" height="176"/><circle class="fill" cx="100" cy="100" r="${(d.r * sc).toFixed(1)}"/>`; }
-    if (kind === 'rect') { const sc = 176 / Math.max(d.W, d.H), w = d.W * sc, h = d.H * sc; g += `<rect class="stroke" x="12" y="12" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/><rect class="fill" x="${(12 + w * 0.15).toFixed(1)}" y="${(12 + h * 0.2).toFixed(1)}" width="${(d.w * sc).toFixed(1)}" height="${(d.h * sc).toFixed(1)}"/>`; return `<svg class="figure" viewBox="0 0 ${(w + 24).toFixed(1)} ${(h + 24).toFixed(1)}" width="${(w + 24).toFixed(1)}" height="${(h + 24).toFixed(1)}" role="img" aria-label="a shaded rectangle inside a larger rectangle">${g}</svg>`; }
-    return `<svg class="figure" viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" role="img" aria-label="a target with a shaded region">${g}</svg>`;
+    if (kind === 'rect') { const sc = 176 / Math.max(d.W, d.H), w = d.W * sc, h = d.H * sc; g += `<rect class="stroke" x="12" y="12" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/><rect class="fill" x="${(12 + w * 0.15).toFixed(1)}" y="${(12 + h * 0.2).toFixed(1)}" width="${(d.w * sc).toFixed(1)}" height="${(d.h * sc).toFixed(1)}"/>`; return figSvg((w + 24).toFixed(1), (h + 24).toFixed(1), `A ${N(d.W)} by ${N(d.H)} rectangle with a shaded ${N(d.w)} by ${N(d.h)} rectangle inside it`, g); }
+    const desc = kind === 'target' ? `A round target of radius ${N(d.R)} with circles of radius ${N(d.r2)} and ${N(d.r1)} inside; the ${d.ring ? 'ring between the two inner circles' : 'smallest circle'} is shaded`
+      : kind === 'sector' ? `A spinner circle with a shaded sector of ${N(d.deg)}°` : `A square board ${N(d.s)} on each side with a shaded circle of radius ${N(d.r)} in the middle`;
+    return figSvg(W, W, desc, g);
   }
 
   A.skill({
     id: 'int2.geometric-probability', title: 'Geometric probability',
-    learn: p(`When a point is chosen at random from a region, every part of the region is equally likely. So the probability of landing in a smaller part is a ratio of sizes: <b>P = ${F('length of the part', 'whole length')}</b> on a segment or a timeline, and <b>P = ${F('area of the part', 'whole area')}</b> on a board or a target.`) +
-      p(`Use whatever formula the shapes need: rectangles (length × width), circles (π${sq(V('r'))}), sectors (${F(V('θ'), 360)} of the circle). Often π cancels. A dart landing in a sector of a round board has probability ${F(V('θ'), 360)}, and a bullseye of radius 2 on a target of radius 6 has probability ${F(`π · ${sq(2)}`, `π · ${sq(6)}`)} = ${F(4, 36)} = ${F(1, 9)}.`) +
-      example('Example', `A bus comes every 12 minutes, and you arrive at a random time. You wait less than 3 minutes if you arrive in the last 3 minutes of the gap: P = ${F(3, 12)} = <b>${F(1, 4)}</b>.`),
+    learn: p(`<b>Geometric probability</b> uses lengths and areas instead of counting. When a point is chosen at random from a region, every part is equally likely, so the chance of landing in a smaller part is a ratio of sizes: <b>P = ${F('length of the part', 'whole length')}</b> on a segment or a timeline, and <b>P = ${F('area of the part', 'whole area')}</b> on a board or a target.`) +
+      p(`Use whatever formula the shapes need: rectangles (length × width), circles (π${sq(V('r'))}), sectors (${F(V('θ'), 360)} of the circle). Often π cancels, so a shaded sector of ${V('θ')}° on a spinner has probability ${F(V('θ'), 360)}, whatever its radius.`) +
+      example('Example 1: a length of time', `A bus comes every 12 minutes, and you arrive at a random time. You wait less than 3 minutes if you arrive in the last 3 minutes of the gap: P = ${F(3, 12)} = <b>${F(1, 4)}</b>.`) +
+      example('Example 2: an area', `${probFig('target', { R: 6, r1: 2, r2: 4, ring: true })}A target has radius 6 cm, with circles of radius 4 cm and 2 cm inside it. The ring between the inner circles has area 16π − 4π = 12π, and the whole target is 36π. P = ${F('12π', '36π')} = <b>${F(1, 3)}</b>.`) +
+      example('Example 3: when π doesn’t cancel', `A circle of radius 3 in is painted on a 10 in square board. P = ${F(`π · ${sq(3)}`, sq(10))} = ${F('9π', 100)} ≈ <b>0.28</b>.`),
     make(rng) {
       const kind = rng.pick(['segment', 'wait', 'target', 'target', 'sector', 'square', 'rect']), name = rng.pick(NAMES);
       const piTxt = k => k === 1 ? 'π' : `${N(k)}π`;
@@ -1816,11 +2127,11 @@
       if (kind === 'segment') {
         const L = rng.pick([10, 12, 15, 16, 20, 24, 30]), c = rng.int(0, L - 3), d = rng.int(c + 1, Math.min(L, c + Math.ceil(L * 0.7)));
         return frac(d - c, L, { kind, L, c, d }, `A point is chosen at random on a number line from 0 to ${N(L)}. What is the probability that it lies between ${N(c)} and ${N(d)}?`,
-          [`The whole segment has length ${N(L)}; the part from ${N(c)} to ${N(d)} has length ${N(d)} − ${N(c)} = ${N(d - c)}.`]);
+          [`The whole segment has length ${N(L)}; the part from ${N(c)} to ${N(d)} has length ${N(d)} − ${N(c)} = ${N(d - c)}.`], numLineFig(L, c, d));
       }
       if (kind === 'wait') {
         const T = rng.pick([10, 12, 15, 20, 30]), w = rng.int(1, T - 1), less = rng.bool();
-        return frac(less ? w : T - w, T, { kind, T, w, less }, `A train leaves every ${N(T)} minutes, and ${name} reaches the platform at a random time. What is the probability that ${name} waits ${less ? 'less' : 'more'} than ${N(w)} minutes?`,
+        return frac(less ? w : T - w, T, { kind, T, w, less }, `${rng.pick([`A train leaves every ${N(T)} minutes, and ${name} reaches the platform`, `A city bus stops every ${N(T)} minutes, and ${name} gets to the stop`, `A ferry departs every ${N(T)} minutes, and ${name} arrives at the dock`, `An airport shuttle comes every ${N(T)} minutes, and ${name} reaches the curb`, `A cable car leaves every ${N(T)} minutes, and ${name} gets to the station`])} at a random time. What is the probability that ${name} waits ${less ? 'less' : 'more'} than ${N(w)} minutes?`,
           [`Every moment of the ${N(T)}-minute gap is equally likely, so compare lengths of time.`, `${name} waits ${less ? 'less' : 'more'} than ${N(w)} minutes when arriving ${less ? `in the last ${N(w)} minutes` : `in the first ${N(T - w)} minutes`} of the gap: ${N(less ? w : T - w)} minutes out of ${N(T)}.`]);
       }
       if (kind === 'target') {
@@ -1840,8 +2151,9 @@
           hints: [`Circle: π · ${sq(N(r))} ≈ ${N(M.round(Math.PI * r * r, 3))} in². Board: ${sq(N(s))} = ${N(s * s)} in².`, `P ≈ ${N(M.round(Math.PI * r * r, 3))} ÷ ${N(s * s)}.`, `P ≈ <b>${N(ans)}</b>.`] };
       }
       const Wd = rng.int(8, 14), Hd = rng.int(5, 9), w = rng.int(2, Math.floor(Wd * 0.6)), h = rng.int(2, Math.floor(Hd * 0.6));
-      return frac(w * h, Wd * Hd, { kind, Wd, Hd, w, h }, `${[8, 11].includes(Wd) ? 'An' : 'A'} ${N(Wd)} m by ${N(Hd)} m field has a ${N(w)} m by ${N(h)} m sandpit in it. A ball dropped from a drone lands at a random point in the field. What is the probability that it lands in the sandpit?`,
-        [`Sandpit: ${N(w)} × ${N(h)} = ${N(w * h)} m². Field: ${N(Wd)} × ${N(Hd)} = ${N(Wd * Hd)} m².`], probFig('rect', { W: Wd, H: Hd, w, h }));
+      const [big0, small0, falls, prep] = rng.pick([['field', 'sandpit', 'A ball dropped from a drone lands', 'in'], ['yard', 'flower bed', 'A leaf blows in and lands', 'in'], ['parking lot', 'puddle', 'A raindrop lands', 'in'], ['schoolyard', 'painted game court', 'A frisbee lands', 'on'], ['park lawn', 'picnic blanket', 'A seed from a tree lands', 'on'], ['rooftop', 'solar panel', 'A hailstone lands', 'on']]);
+      return frac(w * h, Wd * Hd, { kind, Wd, Hd, w, h }, `${[8, 11].includes(Wd) ? 'An' : 'A'} ${N(Wd)} m by ${N(Hd)} m ${big0} has a ${N(w)} m by ${N(h)} m ${small0} in it. ${falls} at a random point in the ${big0}. What is the probability that it lands ${prep} the ${small0}?`,
+        [`${cap(small0)}: ${N(w)} × ${N(h)} = ${N(w * h)} m². ${cap(big0)}: ${N(Wd)} × ${N(Hd)} = ${N(Wd * Hd)} m².`], probFig('rect', { W: Wd, H: Hd, w, h }));
     },
     verify(q) {
       const P = q.params, N0 = 250;
@@ -1903,17 +2215,19 @@
       g += `<circle cx="${X0(p0)}" cy="${Y0(p0)}" r="2.5" fill="currentColor"/><text x="${X0([p0[0] + off[0], p0[1] + off[1]])}" y="${Y0([p0[0] + off[0], p0[1] + off[1]]) + 5}" text-anchor="middle" font-size="14">${k}</text>`;
     });
     const W = +(x1 - x0).toFixed(1), H = +(y1 - y0).toFixed(1);
-    return `<svg class="figure" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${o.label || 'circle'}">${g}</svg>`;
+    return figSvg(W, H, o.label || 'Circle with center O', g);
   }
   /** a secant from the outside point P0 through the circle point B0: returns [nearer point, B0] */
   function secant(P0, B0) { const d = vsub(B0, P0), t = (vdot(P0, P0) - 1) / vdot(d, d); return [[P0[0] + t * d[0], P0[1] + t * d[1]], B0]; }
-  const BIG_TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25], [15, 20, 25]];
+  const BIG_TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25], [15, 20, 25], [10, 24, 26], [20, 21, 29], [16, 30, 34], [18, 24, 30], [21, 28, 35], [24, 32, 40]];
 
   A.skill({
     id: 'int2.chords', title: 'Chords and the perpendicular from the center',
-    learn: p(`A <b>chord</b> is a segment whose endpoints are on the circle. The key fact: <b>the perpendicular from the center to a chord bisects the chord</b>. (Equally, the perpendicular bisector of any chord passes through the center.) The two radii to the ends of the chord make an isosceles triangle, and the perpendicular splits it into two congruent right triangles.`) +
-      p(`Each right triangle has the <b>radius as its hypotenuse</b>, the distance from the center to the chord as one leg, and <b>half the chord</b> as the other leg. So ${sq(V('r'))} = ${sq(V('d'))} + ${sq(`(${F('chord', 2)})`)}: know any two of radius, distance and chord, and the Pythagorean theorem gives the third. Chords the same distance from the center are congruent.`) +
-      example('Example', `A circle has radius 13, and a chord is 5 units from the center. Half the chord is ${R(`${sq(13)} − ${sq(5)}`)} = ${R(144)} = 12, so the chord is <b>24</b> long.`),
+    learn: p(`A <b>chord</b> is a segment whose two endpoints are on the circle. The key fact: <b>the perpendicular from the center to a chord bisects the chord</b> (cuts it into two equal halves). The two radii to the ends of the chord make an isosceles triangle, and the perpendicular splits it into two matching right triangles.`) +
+      p(`Each right triangle has the <b>radius as its hypotenuse</b>, the distance from the center to the chord as one leg, and <b>half the chord</b> as the other leg. So ${sq(V('r'))} = ${sq(V('d'))} + ${sq(`(${F('chord', 2)})`)}: know any two of radius, distance and chord, and the Pythagorean theorem gives the third.`) +
+      example('Example 1: the length of a chord', `${circFig({ pts: { A: [-12 / 13, -5 / 13], B: [12 / 13, -5 / 13], M: [0, -5 / 13] }, segs: [['A', 'B'], ['O', 'M'], ['O', 'A']], right: [['M', 'O', 'B']], showO: true, off: { M: [0, -0.15] }, segLabels: [['O', 'A', '13', -1], ['O', 'M', '5', -1]], label: 'Circle with center O, chord AB, radius OA of 13, and the perpendicular OM of 5 from the center to the chord' })}A circle has radius 13, and a chord is 5 units from the center. Half the chord is ${R(`${sq(13)} − ${sq(5)}`)} = ${R(144)} = 12, so the chord is <b>24</b> long.`) +
+      example('Example 2: the distance from the center', `A circle has radius 10 and a chord of length 16. Half the chord is 8, so the distance is ${R(`${sq(10)} − ${sq(8)}`)} = ${R(36)} = <b>6</b>.`) +
+      example('Example 3: the radius', `A chord of length 30 is 8 units from the center. Half the chord is 15, and the radius is the hypotenuse: ${R(`${sq(15)} + ${sq(8)}`)} = ${R(289)} = <b>17</b>.`),
     make(rng) {
       const kind = rng.pick(['chord', 'chord', 'dist', 'radius', 'half']), t = rng.pick(BIG_TRIPLES), swap = rng.bool(), d = swap ? t[1] : t[0], hc = swap ? t[0] : t[1], r = t[2];
       const pts = { A: [-hc / r, -d / r], B: [hc / r, -d / r], M: [0, -d / r] };
@@ -1944,9 +2258,11 @@
 
   A.skill({
     id: 'int2.intersecting-chords', title: 'Angles and segments of intersecting chords',
-    learn: p(`When two chords cross at a point E inside a circle, they make two pairs of vertical angles. <b>Each angle is half the sum of the two arcs it and its vertical angle cut off</b>: if chords AB and CD meet at E, then m∠AEC = ½(arc AC + arc BD). The other pair of angles is supplementary to these, or half the sum of the other two arcs.`) +
-      p(`The pieces of the chords obey a product rule: <b>AE · EB = CE · ED</b>. (Triangles AEC and DEB are similar, because inscribed angles on the same arc are equal.)`) +
-      example('Example', `Chords AB and CD meet at E. Arc AC = 70° and arc BD = 110°, so m∠AEC = ½(70° + 110°) = <b>90°</b>. If AE = 4, EB = 6 and CE = 3, then 4 · 6 = 3 · ED, so <b>ED = 8</b>.`),
+    learn: p(`When two chords cross at a point E inside a circle, they make two pairs of <b>vertical angles</b> (opposite angles at a crossing, which are equal). <b>Each angle is half the sum of the arcs cut off by it and its vertical angle</b>: if chords AB and CD meet at E, then m∠AEC = ½(arc AC + arc BD). The neighboring angle, such as ∠AED, makes a straight line with it, so the two add to 180°.`) +
+      p(`The pieces of the chords follow a product rule: <b>AE · EB = CE · ED</b>. (Triangles AEC and DEB are similar, because inscribed angles on the same arc are equal.)`) +
+      example('Example 1: an angle from two arcs', `${(() => { const A0 = onC(200), C0 = onC(280), B0 = onC(0), D0 = onC(120); return circFig({ pts: { A: A0, B: B0, C: C0, D: D0, E: meet(A0, B0, C0, D0) }, off: { E: [0, 0.17] }, segs: [['A', 'B'], ['C', 'D']], arcs: [['A', 'C', '80°'], ['B', 'D', '120°']], label: 'Chords AB and CD crossing at E inside a circle; arc AC is 80° and arc BD is 120°' }); })()}Chords AB and CD meet at E. Arc AC = 80° and arc BD = 120°, so m∠AEC = ½(80° + 120°) = <b>100°</b>. The neighboring angle ∠AED is 180° − 100° = 80°.`) +
+      example('Example 2: an arc from the angle', `m∠AEC = 65° and arc AC = 50°. Then 65 = ½(50 + arc BD), so 50 + arc BD = 130, and arc BD = <b>80°</b>.`) +
+      example('Example 3: the pieces of the chords', `AE = 4, EB = 6 and CE = 3. Then 4 · 6 = 3 · ED, so 24 = 3 · ED and <b>ED = 8</b>.`),
     make(rng) {
       const kind = rng.pick(['angle', 'angle', 'arc', 'other', 'seg', 'seg']);
       let x1, x2, y1, y2, a0, A0, B0, C0, D0, E0;
@@ -1989,9 +2305,11 @@
 
   A.skill({
     id: 'int2.tangent-lines', title: 'Tangent lines to a circle',
-    learn: p(`A <b>tangent</b> line touches a circle at exactly one point, the point of tangency. <b>A tangent is perpendicular to the radius drawn to the point of tangency.</b> So the radius, the tangent segment and the line from the center to an outside point make a right triangle, with the line to the center as the hypotenuse.`) +
-      p(`From a point outside the circle you can draw exactly two tangents, and <b>the two tangent segments are congruent</b>: PA = PB. In the kite OAPB the angles at A and B are both 90°, so the angle at P and the central angle AOB add to 180°.`) +
-      example('Example', `A circle has radius 5, and P is 13 units from the center O. The tangent PA is perpendicular to radius OA, so PA = ${R(`${sq(13)} − ${sq(5)}`)} = ${R(144)} = <b>12</b>.`),
+    learn: p(`A <b>tangent</b> line touches a circle at exactly one point, the <b>point of tangency</b>. <b>A tangent is perpendicular to the radius drawn to that point.</b> So the radius, the tangent segment and the line from the center to an outside point make a right triangle, with the line to the center as the hypotenuse.`) +
+      p(`From a point outside the circle you can draw exactly two tangents, and <b>the two tangent segments are congruent</b>: PA = PB. In the four-sided shape OAPB, the angles at A and B are both 90°, so the angle at P and the central angle AOB add to 180°.`) +
+      example('Example 1: a tangent length', `${(() => { const al = Math.acos(5 / 13) * 180 / Math.PI; return circFig({ pts: { A: onC(al), P: [13 / 5, 0] }, showO: true, off: { P: [0.15, 0] }, segs: [['O', 'A'], ['P', 'A'], ['O', 'P']], right: [['A', 'O', 'P']], segLabels: [['O', 'A', '5', 1], ['A', 'P', '?', 1], ['O', 'P', '13', -1]], label: 'Circle with center O and radius OA of 5; PA is tangent at A, and OP is 13' }); })()}A circle has radius 5, and P is 13 units from the center O. The tangent PA is perpendicular to radius OA, so PA = ${R(`${sq(13)} − ${sq(5)}`)} = ${R(144)} = <b>12</b>.`) +
+      example('Example 2: two equal tangents', `PA and PB are tangent to a circle, with PA = 3${X} + 2 and PB = 5${X} − 6. Tangents from one point are congruent: 3${X} + 2 = 5${X} − 6, so ${X} = 4 and <b>PB = 14</b>.`) +
+      example('Example 3: the angles', `PA and PB are tangents and m∠APB = 50°. The angles at A and B are 90° each, so m∠AOB = 180° − 50° = <b>130°</b>.`),
     make(rng) {
       const kind = rng.pick(['length', 'length', 'dist', 'radius', 'equal', 'angle']);
       const draw = (rN, oN, extra, one) => { const al = Math.acos(rN / oN) * 180 / Math.PI; return Object.assign({ pts: one ? { A: onC(al), P: [oN / rN, 0] } : { A: onC(al), B: onC(-al), P: [oN / rN, 0] }, showO: true, off: { P: [0.15, 0] }, right: [['A', 'O', 'P']], label: 'tangents from P to a circle with center O' }, extra); };
@@ -2033,16 +2351,18 @@
 
   A.skill({
     id: 'int2.tangents-secants', title: 'Tangents, secants and arcs',
-    learn: p(`A <b>secant</b> is a line that cuts a circle twice. When two secants, a secant and a tangent, or two tangents meet at a point P <b>outside</b> the circle, the angle at P is <b>half the difference of the intercepted arcs</b>: ½(far arc − near arc). (Compare chords crossing <i>inside</i>, where you take half the sum.)`) +
-      p(`Lengths follow a product rule measured from P. For a secant through A and B (A nearer) and a tangent PT: <b>PT² = PA · PB</b>. For two secants: <b>PA · PB = PC · PD</b>. In each product, multiply the outside part by the whole secant, not by the part inside the circle.`) +
-      example('Example', `From P, a tangent touches the circle at T, and a secant cuts it at A and B, with PA = 4 and AB = 5. The whole secant is PB = 9, so PT² = 4 · 9 = 36 and <b>PT = 6</b>.`),
-    make(rng) {
-      const kind = rng.pick(['secants', 'tanSec', 'tangents', 'tanLen', 'tanLen', 'secLen']);
+    learn: p(`A <b>secant</b> is a line that cuts a circle at two points. When two secants, a secant and a tangent, or two tangents meet at a point P <b>outside</b> the circle, <b>the angle at P is half the difference of the arcs between them</b>: ½(far arc − near arc). (Chords crossing <i>inside</i> use half the sum instead.)`) +
+      p(`Lengths follow a product rule measured from P. For a tangent PT and a secant through A and B (A nearer to P): <b>PT² = PA · PB</b>. For two secants: <b>PA · PB = PC · PD</b>. In each product, multiply the outside part by the whole secant, not by the part inside the circle.`) +
+      example('Example 1: an angle outside the circle', `Two secants from P cut off a far arc of 140° and a near arc of 40°. m∠P = ½(140° − 40°) = <b>50°</b>.`) +
+      example('Example 2: two tangents', `Two tangents from P cut the circle into a minor arc of 110° and a major arc of 360° − 110° = 250°. m∠P = ½(250° − 110°) = <b>70°</b>.`) +
+      example('Example 3: lengths', `${(() => { const [A0, B0] = secant([2.4, 1], onC(212)); return circFig({ pts: { T: [0, 1], A: A0, B: B0, P: [2.4, 1] }, off: { P: [0.15, 0], T: [0, 0.16] }, segs: [['P', 'T'], ['P', 'B']], segLabels: [['T', 'P', '?', 1], ['P', 'A', '4', 1], ['A', 'B', '5', 1]], label: 'A tangent from P touching the circle at T, and a secant from P through A and B, with PA = 4 and AB = 5' }); })()}A tangent from P touches the circle at T, and a secant cuts it at A and B, with PA = 4 and AB = 5. The whole secant is PB = 9, so PT² = 4 · 9 = 36 and <b>PT = 6</b>. With two secants, PA = 3, AB = 9 and PC = 4: 3 · 12 = 4 · PD, so PD = 9 and <b>CD = 5</b>.`),
+    make(rng, hard) {
+      const kind = rng.pick(hard ? ['secants', 'tanSec', 'tangents', 'tanLen'] : ['secants', 'tanSec', 'tangents', 'tanLen', 'tanLen', 'secLen']);     // a challenge asks the reverse questions
       const lab = 'lines from an outside point P to a circle';
       if (kind === 'secants') {
         let al, be, Px;
         do { al = rng.int(3, 12) * 5; be = rng.int(al / 5 + 4, 17) * 5; Px = meet(onC(180 - be), onC(al), [0, 0], [1, 0])[0]; } while (Px > 3.2 || Px < 1.5);
-        const giveAngle = rng.bool(), pts = { A: onC(al), B: onC(180 - be), C: onC(-al), D: onC(180 + be), P: [Px, 0] };
+        const giveAngle = hard || rng.bool(), pts = { A: onC(al), B: onC(180 - be), C: onC(-al), D: onC(180 + be), P: [Px, 0] };
         const fig = circFig({ pts, off: { P: [0.15, 0] }, segs: [['P', 'B'], ['P', 'D']], arcs: [['C', 'A', giveAngle ? '?' : `${2 * al}°`, 0.75], ['B', 'D', `${2 * be}°`]], notes: [[Px - 0.15, -0.38, `m∠P = ${giveAngle ? `${be - al}°` : '?'}`]], label: lab });
         return { prompt: `Two secants from P cut the circle at A and B and at C and D. Arc BD = ${N(2 * be)}° ${giveAngle ? `and m∠P = ${N(be - al)}°. What is the measure of arc AC?` : `and arc AC = ${N(2 * al)}°. What is m∠P?`}${fig}`, type: 'number', answer: giveAngle ? 2 * al : be - al, unit: '°', params: { kind, al, be, giveAngle },
           hints: ['For an angle formed outside the circle, m∠P = ½(far arc − near arc). Here the far arc is BD and the near arc is AC.',
@@ -2050,7 +2370,7 @@
             giveAngle ? `Arc AC = ${N(2 * be)}° − ${N(2 * (be - al))}° = <b>${N(2 * al)}°</b>.` : `m∠P = <b>${N(be - al)}°</b>.`] };
       }
       if (kind === 'tangents') {
-        const minor = rng.int(20, 35) * 4, ga = minor / 2, giveArc = rng.bool(), pts = { T: onC(ga), U: onC(-ga), P: [1 / Math.cos(toRad(ga)), 0] };
+        const minor = rng.int(20, 35) * 4, ga = minor / 2, giveArc = !hard && rng.bool(), pts = { T: onC(ga), U: onC(-ga), P: [1 / Math.cos(toRad(ga)), 0] };
         const fig = circFig({ pts, showO: true, off: { P: [0.15, 0] }, segs: [['P', 'T'], ['P', 'U']], arcs: [['U', 'T', giveArc ? `${minor}°` : '?', 0.75]], notes: [[1 / Math.cos(toRad(ga)) - 0.15, -0.38, `m∠P = ${giveArc ? '?' : `${180 - minor}°`}`]], label: lab });
         return { prompt: `PT and PU are tangent to the circle at T and U. ${giveArc ? `The minor arc TU is ${N(minor)}°. What is m∠P?` : `m∠P = ${N(180 - minor)}°. What is the minor arc TU?`}${fig}`, type: 'number', answer: giveArc ? 180 - minor : minor, unit: '°', params: { kind, minor, giveArc },
           hints: ['Two tangents cut the circle into a minor arc and a major arc that add to 360°. m∠P = ½(major arc − minor arc).',
@@ -2060,7 +2380,7 @@
       if (kind === 'tanSec') {
         let x, y, Pp;
         do { x = rng.int(4, 14) * 10; y = rng.int(x / 10 + 4, 24) * 10; Pp = meet(onC(90 + y), onC(90 - x), [0, 1], [1, 1]); } while (x + y >= 340 || !(Pp[0] > 1.3 && Pp[0] < 3) || Math.hypot(...vsub(Pp, onC(90 - x))) > Math.hypot(...vsub(Pp, onC(90 + y))));
-        const pts = { T: [0, 1], N: onC(90 - x), F: onC(90 + y), P: Pp }, giveAngle = rng.bool(), ang = (y - x) / 2;
+        const pts = { T: [0, 1], N: onC(90 - x), F: onC(90 + y), P: Pp }, giveAngle = hard || rng.bool(), ang = (y - x) / 2;
         const fig = circFig({ pts, off: { P: [0, 0.16], T: [0, 0.16] }, segs: [['P', 'T'], ['P', 'F']], arcs: [['N', 'T', `${x}°`, 0.75], ['T', 'F', giveAngle ? '?' : `${y}°`]], notes: [[Pp[0] + 0.12, Pp[1] - 0.3, `m∠P = ${giveAngle ? `${ang}°` : '?'}`]], label: lab });
         return { prompt: `PT is tangent to the circle at T, and a secant from P cuts the circle at N and F. Arc TN = ${N(x)}° ${giveAngle ? `and m∠P = ${N(ang)}°. What is the measure of arc TF?` : `and arc TF = ${N(y)}°. What is m∠P?`}${fig}`, type: 'number', answer: giveAngle ? y : ang, unit: '°', params: { kind, x, y, giveAngle },
           hints: ['For an angle formed outside the circle, m∠P = ½(far arc − near arc). Here the far arc is TF and the near arc is TN.',
@@ -2068,7 +2388,7 @@
             giveAngle ? `Arc TF = ${N(2 * ang)}° + ${N(x)}° = <b>${N(y)}°</b>.` : `m∠P = <b>${N(ang)}°</b>.`] };
       }
       if (kind === 'tanLen') {
-        const [e, w] = rng.pick([[4, 9], [2, 8], [3, 12], [4, 16], [1, 9], [5, 20], [2, 18], [3, 27], [8, 18], [9, 16], [4, 25], [6, 24], [1, 16], [3, 75]].filter(z => z[1] <= 40)), t = Math.sqrt(e * w), i = w - e, askT = rng.bool();
+        const [e, w] = rng.pick([[4, 9], [2, 8], [3, 12], [4, 16], [1, 9], [5, 20], [2, 18], [3, 27], [8, 18], [9, 16], [4, 25], [6, 24], [1, 16], [3, 75]].filter(z => z[1] <= (hard ? 80 : 40))), t = Math.sqrt(e * w), i = w - e, askT = !hard && rng.bool();
         const [A0, B0] = secant([2.4, 1], onC(212));
         const fig = circFig({ pts: { T: [0, 1], A: A0, B: B0, P: [2.4, 1] }, off: { P: [0.15, 0], T: [0, 0.16] }, segs: [['P', 'T'], ['P', 'B']], segLabels: [['T', 'P', askT ? X : N(t), 1], ['P', 'A', N(e), 1], ['A', 'B', askT ? N(i) : X, 1]], label: lab });
         return { prompt: `PT is tangent to the circle at T, and a secant from P cuts the circle at A and B, with A nearer to P. ${askT ? `PA = ${N(e)} and AB = ${N(i)}. How long is PT?` : `PT = ${N(t)} and PA = ${N(e)}. How long is AB?`} (The figure is not to scale.)${fig}`, type: 'number', answer: askT ? t : i, params: { kind, e, i, t, askT },
@@ -2082,6 +2402,7 @@
       return { prompt: `Two secants from P cut the circle at A and B and at C and D, with A and C nearer to P. PA = ${N(e1)}, AB = ${N(w1 - e1)} and PC = ${N(e2)}. How long is CD? (The figure is not to scale.)${fig}`, type: 'number', answer: w2 - e2, params: { kind, e1, i1: w1 - e1, e2 },
         hints: ['For two secants from the same point: PA · PB = PC · PD, each outside part times its whole secant.', `PB = ${N(e1)} + ${N(w1 - e1)} = ${N(w1)}, so ${N(e1)} · ${N(w1)} = ${N(Pd)} = ${N(e2)} · PD, and PD = ${N(Pd)} ÷ ${N(e2)} = ${N(w2)}.`, `CD = PD − PC = ${N(w2)} − ${N(e2)} = <b>${N(w2 - e2)}</b>.`] };
     },
+    challenge(rng) { return A.skills['int2.tangents-secants'].make(rng, true); },
     verify(q) {
       const P = q.params;
       if (P.kind === 'tanLen') { const pt = P.askT ? q.answer : P.t, i = P.askT ? P.i : q.answer; return close(pt * pt, P.e * (P.e + i)); }
@@ -2103,9 +2424,11 @@
 
   A.skill({
     id: 'int2.tangent-ratio', title: 'The tangent ratio',
-    learn: p(`In a right triangle, pick one of the acute angles. The leg across from it is the <b>opposite</b> side and the leg touching it is the <b>adjacent</b> side. Their ratio is the angle's <b>tangent</b>: <b>tan = ${F('opposite', 'adjacent')}</b>. It is the slope ratio of a slope triangle, rise over run, with the angle at the bottom.`) +
-      p(`Similar right triangles have the same angles, so every right triangle with a 30° angle has the same ratio, tan 30° ≈ 0.577. That is why a table (or the calculator's tan key) can list one value for each angle. To find a missing leg, write tan = ${F('opposite', 'adjacent')} and solve: multiply when the unknown is opposite, divide when it is adjacent. The tangent grows as the angle grows, and tan 45° = 1.`) +
-      example('Example', `A slope triangle has a 35° angle and a run of 12. Rise = 12 × tan 35° ≈ 12 × 0.7002 ≈ <b>8.4</b>.`),
+    learn: p(`In a right triangle, pick one of the acute angles. The leg across from it is the <b>opposite</b> side and the leg touching it is the <b>adjacent</b> side. Their ratio is the angle’s <b>tangent</b>: <b>tan = ${F('opposite', 'adjacent')}</b>. It’s the slope ratio of a <b>slope triangle</b> (rise over run), with the angle at the bottom.`) +
+      p(`Similar right triangles have the same angles, so every right triangle with a 30° angle has the same ratio, tan 30° ≈ 0.577. That’s why a table, or the calculator’s tan key, can list one value for each angle. To find a missing leg, write tan = ${F('opposite', 'adjacent')} and solve: multiply when the unknown is opposite, divide when it’s adjacent. The tangent grows as the angle grows, and tan 45° = 1.`) +
+      example('Example 1: the ratio from two legs', `${triFig('12', '5', '', 'A')}Right triangle ABC has the right angle at C, AC = 12 and BC = 5. From A, the opposite leg is BC and the adjacent leg is AC, so tan A = <b>${F(5, 12)}</b>. From B it flips: tan B = ${F(12, 5)}.`) +
+      example('Example 2: a missing leg', `A slope triangle has a 35° angle and a run of 12. Rise = 12 × tan 35° ≈ 12 × 0.7002 ≈ <b>8.4</b>. If instead the rise is 9 at a 50° angle, the run is 9 ÷ tan 50° ≈ 9 ÷ 1.1918 ≈ <b>7.6</b>.`) +
+      example('Example 3: an angle from a table', `A slope has rise 7 and run 12, so its ratio is 7 ÷ 12 ≈ 0.583. In a table, tan 30° ≈ 0.577 is the closest value, so the angle is about <b>30°</b>.`),
     make(rng) {
       const kind = rng.pick(['ratio', 'ratio', 'side', 'side', 'table']);
       if (kind === 'ratio') {
@@ -2127,7 +2450,7 @@
       while (guard < 50 && (rise < 1 || Math.abs(Math.atan2(rise, run) * 180 / Math.PI - th) > 2.5));
       const i0 = Math.max(0, Math.min(TAN_TABLE.length - 4, TAN_TABLE.indexOf(th) - rng.int(1, 2))), opts = TAN_TABLE.slice(i0, i0 + 4);
       const table = M.table(['Angle'].concat(opts.map(d => `${d}°`)), [['Slope ratio (tan)'].concat(opts.map(d => N(M.round(Math.tan(toRad(d)), 3))))], { compact: true });
-      return { prompt: `A slope triangle has a rise of ${N(rise)} and a run of ${N(run)}. Use the table to decide which angle the slope makes with the horizontal, to the nearest 10°.${table}`, type: 'choice', answer: `${th}°`, choices: opts.map(d => `${d}°`), keepOrder: true, params: { kind, rise, run, opts },
+      return { prompt: `A slope triangle has a rise of ${N(rise)} and a run of ${N(run)}. Use the table to decide which angle the slope makes with the horizontal, to the nearest 10°.${triFig(`run ${N(run)}`, `rise ${N(rise)}`, '', 'A', '?')}${table}`, type: 'choice', answer: `${th}°`, choices: opts.map(d => `${d}°`), keepOrder: true, params: { kind, rise, run, opts },
         hints: ['The slope ratio is rise ÷ run, the tangent of the angle at the bottom of the slope triangle.', `${N(rise)} ÷ ${N(run)} ≈ ${N(M.round(rise / run, 3))}.`, `The closest value in the table is ${N(M.round(Math.tan(toRad(th)), 3))}, so the angle is about <b>${th}°</b>.`] };
     },
     verify(q) {
@@ -2141,36 +2464,43 @@
 
   A.skill({
     id: 'int2.tangent-applications', title: 'Using the tangent ratio',
-    learn: p(`The tangent ratio finds heights and distances you cannot measure directly. The <b>angle of elevation</b> is the angle you look <i>up</i> from the horizontal; the <b>angle of depression</b> is the angle you look <i>down</i> from the horizontal. Draw the right triangle: the horizontal distance and the height are its legs.`) +
-      p(`If the angle sits at the end of the horizontal distance, then <b>height = distance × tan(angle)</b> and <b>distance = height ÷ tan(angle)</b>. Remember to add any extra height, such as the observer's eye level, after you find the triangle's height. An angle of depression from a tower equals the angle of elevation from the ground back up, because the two horizontals are parallel.`) +
-      example('Example', `${big('A tree casts a 20 m shadow when the sun is 38° above the horizon.')}Height = 20 × tan 38° ≈ 20 × 0.7813 ≈ <b>15.6 m</b>.`),
-    make(rng) {
-      const kind = rng.pick(['elevation', 'eye', 'depression', 'shadow', 'ramp', 'angle']), name = rng.pick(NAMES), deg = rng.int(12, 70), t = tan4(deg);
+    learn: p(`The tangent ratio finds heights and distances you can’t measure directly. The <b>angle of elevation</b> is the angle you look <i>up</i> from the horizontal; the <b>angle of depression</b> is the angle you look <i>down</i> from the horizontal. Draw the right triangle: the horizontal distance and the height are its legs.`) +
+      p(`When the angle sits at the end of the horizontal distance, <b>height = distance × tan(angle)</b> and <b>distance = height ÷ tan(angle)</b>. Add any extra height, such as the observer’s eye level, after you find the triangle’s height. An angle of depression from a tower equals the angle of elevation from the ground back up, because the two horizontal lines are parallel.`) +
+      example('Example 1: a height', `${big('A tree casts a 20 m shadow when the sun is 38° above the horizon.')}${sceneFig({ kind: 'up', deg: 38, ang: '38°', base: '20 m', height: '?', what: 'tree' })}Height = 20 × tan 38° ≈ 20 × 0.7813 ≈ <b>15.6 m</b>. If someone 30 m from a building looks up at 50° with eyes 1.5 m high, the building is 30 × tan 50° + 1.5 ≈ 35.8 + 1.5 ≈ <b>37.3 m</b>.`) +
+      example('Example 2: a distance from an angle of depression', `${sceneFig({ kind: 'down', deg: 25, ang: '25°', base: '?', height: '40 m', what: 'cliff' })}From the top of a 40 m cliff, a boat is seen at an angle of depression of 25°. From the boat, the angle of elevation is also 25°, so the distance is 40 ÷ tan 25° ≈ 40 ÷ 0.4663 ≈ <b>85.8 m</b>.`) +
+      example('Example 3: finding the angle', `A 30 m tower stands 50 m away. tan θ = ${F(30, 50)} = 0.6, so θ = tan<sup>−1</sup>(0.6) ≈ <b>31°</b>.`),
+    make(rng, hard) {
+      const kind = rng.pick(hard ? ['eye', 'eye', 'depression', 'depression', 'angle'] : ['elevation', 'eye', 'depression', 'shadow', 'ramp', 'angle']), name = rng.pick(NAMES), deg = rng.int(12, 70), t = tan4(deg);
       const tolOf = v => Math.max(0.05, M.round(v * 0.002, 2));
       if (kind === 'angle') {
         const h = rng.int(5, 60), d = rng.int(5, 80), ans = Math.round(Math.atan2(h, d) * 180 / Math.PI);
-        return { prompt: `${name} stands ${N(d)} m from the base of a ${N(h)} m tower on flat ground. What is the angle of elevation from the ground where ${name} stands to the top of the tower, to the nearest degree?`, type: 'number', answer: ans, unit: '°', params: { kind, h, d },
+        const tall = rng.pick(['tower', 'lighthouse', 'wind turbine', 'radio mast', 'grain silo']);
+        return { prompt: `${name} stands ${N(d)} m from the base of a ${N(h)} m ${tall} on flat ground. What is the angle of elevation from the ground where ${name} stands to the top of the ${tall}, to the nearest degree?${sceneFig({ kind: 'up', deg: Math.atan2(h, d) * 180 / Math.PI, ang: '?', base: `${N(d)} m`, height: `${N(h)} m`, what: tall })}`, type: 'number', answer: ans, unit: '°', params: { kind, h, d },
           hints: ['The height is opposite the angle and the ground distance is adjacent, so use the tangent.', `tan θ = ${F(N(h), N(d))} ≈ ${N(M.round(h / d, 4))}.`, `θ = tan<sup>−1</sup>(${N(M.round(h / d, 4))}) ≈ ${N(M.round(Math.atan2(h, d) * 180 / Math.PI, 2))}°, so about <b>${N(ans)}°</b>.`] };
       }
       if (kind === 'depression') {
         const h = rng.int(20, 120), ans = M.round(h / Math.tan(toRad(deg)), 1);
-        return { prompt: `From the top of a ${N(h)} m cliff, ${name} sees a boat at an angle of depression of ${N(deg)}°. How far is the boat from the foot of the cliff, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, h, deg },
-          hints: [`The angle of depression from the cliff top equals the angle of elevation from the boat up to the cliff top: ${N(deg)}°.`, `From the boat, the cliff (${N(h)} m) is opposite and the distance ${V('d')} is adjacent: tan ${N(deg)}° = ${F(N(h), V('d'))}.`, `${V('d')} = ${N(h)} ÷ ${N(t)} ≈ <b>${N(ans)}</b> m.`] };
+        const [place, spot] = rng.pick([['cliff', 'boat'], ['lighthouse', 'sailboat'], ['fire lookout tower', 'campsite'], ['apartment building', 'bike rack'], ['water tower', 'picnic table'], ['hotel rooftop', 'fountain']]);
+        return { prompt: `From the top of a ${N(h)} m ${place}, ${name} sees a ${spot} at an angle of depression of ${N(deg)}°. How far is the ${spot} from the base of the ${place}, to the nearest tenth of a meter? ${hard ? '(Use a calculator in degree mode.)' : `(tan ${N(deg)}° ≈ ${N(t)})`}${sceneFig({ kind: 'down', deg, ang: `${N(deg)}°`, base: '?', height: `${N(h)} m`, what: place, spot })}`, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, h, deg },
+          hints: [`The angle of depression from the top equals the angle of elevation from the ${spot} up to the top: ${N(deg)}°.`, `From the ${spot}, the ${place} (${N(h)} m) is opposite and the distance ${V('d')} is adjacent: tan ${N(deg)}° = ${F(N(h), V('d'))}.`, `${V('d')} = ${N(h)} ÷ ${N(t)} ≈ <b>${N(ans)}</b> m.`] };
       }
       if (kind === 'ramp') {
         const small = rng.int(3, 12), run = rng.int(2, 15), ans = M.round(run * Math.tan(toRad(small)), 2);
-        return { prompt: `A wheelchair ramp makes a ${N(small)}° angle with the ground and covers a horizontal distance of ${N(run)} m. How high does it rise, to the nearest hundredth of a meter? (tan ${N(small)}° ≈ ${N(tan4(small))})`, type: 'number', answer: ans, unit: 'm', tolerance: 0.01, params: { kind, deg: small, d: run, eye: 0 },
+        return { prompt: `A wheelchair ramp makes a ${N(small)}° angle with the ground and covers a horizontal distance of ${N(run)} m. How high does it rise, to the nearest hundredth of a meter? (tan ${N(small)}° ≈ ${N(tan4(small))})${sceneFig({ kind: 'ramp', deg: small, ang: `${N(small)}°`, base: `${N(run)} m`, height: '?' })}`, type: 'number', answer: ans, unit: 'm', tolerance: 0.01, params: { kind, deg: small, d: run, eye: 0 },
           hints: ['The rise is opposite the angle and the horizontal distance is adjacent, so use the tangent.', `rise = ${N(run)} × tan ${N(small)}°.`, `rise ≈ ${N(run)} × ${N(tan4(small))} ≈ <b>${N(ans)}</b> m.`] };
       }
-      const d = rng.int(5, 60), eye = kind === 'eye' ? rng.pick([1.4, 1.5, 1.6, 1.7]) : 0, ans = M.round(d * Math.tan(toRad(deg)) + eye, 1);
-      const prompt = kind === 'shadow' ? `A flagpole casts a shadow ${N(d)} m long when the sun is ${N(deg)}° above the horizon. How tall is the flagpole, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`
-        : kind === 'eye' ? `${name} stands ${N(d)} m from a building and looks up at its top at an angle of elevation of ${N(deg)}°. ${name}'s eyes are ${N(eye)} m above the ground. How tall is the building, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`
-          : `From a point ${N(d)} m from the foot of a tree, the angle of elevation to the top of the tree is ${N(deg)}°. How tall is the tree, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`;
-      const legs = kind === 'shadow' ? 'the shadow is the adjacent leg and the pole is the opposite leg' : `the ground distance is the adjacent leg and the height${kind === 'eye' ? ' above eye level' : ''} is the opposite leg`;
-      return { prompt, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, deg, d, eye },
+      const d = rng.int(5, 60), eye = kind === 'eye' ? rng.pick(hard ? [1.35, 1.45, 1.55, 1.65, 1.75] : [1.4, 1.5, 1.6, 1.7]) : 0, ans = M.round(d * Math.tan(toRad(deg)) + eye, 1);
+      const thing = kind === 'shadow' ? rng.pick(['flagpole', 'lamp post', 'statue', 'bell tower', 'telephone pole']) : kind === 'eye' ? rng.pick(['building', 'clock tower', 'climbing wall', 'museum']) : rng.pick(['tree', 'lighthouse', 'water tower', 'wind turbine', 'radio mast']);
+      const prompt = kind === 'shadow' ? `A ${thing} casts a shadow ${N(d)} m long when the sun is ${N(deg)}° above the horizon. How tall is the ${thing}, to the nearest tenth of a meter? ${hard ? '(Use a calculator in degree mode.)' : `(tan ${N(deg)}° ≈ ${N(t)})`}`
+        : kind === 'eye' ? `${name} stands ${N(d)} m from a ${thing} and looks up at its top at an angle of elevation of ${N(deg)}°. ${name}'s eyes are ${N(eye)} m above the ground. How tall is the ${thing}, to the nearest tenth of a meter? ${hard ? '(Use a calculator in degree mode.)' : `(tan ${N(deg)}° ≈ ${N(t)})`}`
+          : `From a point ${N(d)} m from the base of a ${thing}, the angle of elevation to the top of the ${thing} is ${N(deg)}°. How tall is the ${thing}, to the nearest tenth of a meter? ${hard ? '(Use a calculator in degree mode.)' : `(tan ${N(deg)}° ≈ ${N(t)})`}`;
+      const legs = kind === 'shadow' ? `the shadow is the adjacent leg and the ${thing} is the opposite leg` : `the ground distance is the adjacent leg and the height${kind === 'eye' ? ' above eye level' : ''} is the opposite leg`;
+      const pic = sceneFig({ kind: kind === 'eye' ? 'eye' : 'up', deg, ang: `${N(deg)}°`, base: `${N(d)} m`, height: '?', eye: eye ? `${N(eye)} m` : '', what: thing });
+      return { prompt: prompt + pic, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, deg, d, eye },
         hints: [`Draw the right triangle: ${legs}. Use tan = ${F('opposite', 'adjacent')}.`, `opposite = ${N(d)} × tan ${N(deg)}° ≈ ${N(d)} × ${N(t)} ≈ ${N(M.round(d * Math.tan(toRad(deg)), 2))} m.`,
           kind === 'eye' ? `Add the eye height: ${N(M.round(d * Math.tan(toRad(deg)), 2))} + ${N(eye)} ≈ <b>${N(ans)}</b> m.` : `The height is about <b>${N(ans)}</b> m.`] };
     },
+    challenge(rng) { return A.skills['int2.tangent-applications'].make(rng, true); },
     verify(q) {
       const P = q.params;                                               // rebuild the triangle with the law of sines instead of tan
       if (P.kind === 'angle') return Math.abs(Math.asin(P.h / Math.hypot(P.h, P.d)) * 180 / Math.PI - q.answer) <= 0.5;
