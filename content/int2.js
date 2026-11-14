@@ -327,11 +327,11 @@
       p(`A method that always works is to <b>split the middle term</b>. Find two numbers that multiply to ${V('a')}·${V('c')} and add to ${V('b')}. Use them to write ${V('b')}${X} as two terms, then <b>factor by grouping</b>: take a common factor out of the first pair and out of the second pair, and the same bracket appears twice.`) +
       example('Example 1: all terms positive', `${big(`Factor ${M.poly([2, 7, 3])}`)}${V('a')}·${V('c')} = 2 × 3 = 6. Numbers that multiply to 6 and add to 7: 1 and 6. Split: 2${sq(X)} + ${X} + 6${X} + 3 = ${X}(2${X} + 1) + 3(2${X} + 1) = <b>(2${X} + 1)(${X} + 3)</b>.`) +
       example('Example 2: a negative last term', `${big(`Factor ${M.poly([3, -4, -4])}`)}${V('a')}·${V('c')} = 3 × (−4) = −12. Numbers that multiply to −12 and add to −4: 2 and −6. Split: 3${sq(X)} + 2${X} − 6${X} − 4 = ${X}(3${X} + 2) − 2(3${X} + 2) = <b>(3${X} + 2)(${X} − 2)</b>.`),
-    make(rng) {
+    make(rng, hard) {
       let p1, q1, r, s, a, b, c;
       do {
-        p1 = rng.int(1, 3); q1 = rng.int(1, 3); if (p1 === 1 && q1 === 1) q1 = rng.int(2, 3);
-        r = rng.nz(-5, 5); s = rng.nz(-5, 5);
+        p1 = rng.int(hard ? 2 : 1, hard ? 6 : 3); q1 = rng.int(hard ? 2 : 1, hard ? 5 : 3); if (p1 === 1 && q1 === 1) q1 = rng.int(2, 3);
+        r = rng.nz(hard ? -9 : -5, hard ? 9 : 5); s = rng.nz(hard ? -9 : -5, hard ? 9 : 5);
         a = p1 * q1; b = p1 * s + q1 * r; c = r * s;
       } while (b === 0 || M.gcd(M.gcd(a, b), c) !== 1);
       const answer = factors2(p1, r, q1, s);
@@ -345,6 +345,7 @@
           `Group and factor each pair: ${M.term(p1, 'x')}(${shared})${sgn(r, `${N(Math.abs(r))}(${shared})`)}. Both groups share (${shared}).`,
           `<b>${answer}</b>. Check the middle term: ${N(p1)}·${wrap(s)} + ${N(q1)}·${wrap(r)} = ${N(b)}. ✓`] };
     },
+    challenge(rng) { return A.skills['int2.factor-trinomials-a'].make(rng, true); },
     verify(q) {
       const { a, b, c } = q.params;
       for (let p1 = 1; p1 <= a; p1++) {               // brute force over every p·q = a and r·s = c
@@ -495,10 +496,10 @@
       p(`The part under the square root, ${sq(V('b'))} − 4${V('a')}${V('c')}, is called the <b>discriminant</b>. It tells you how many real solutions there are before you solve: <b>positive → two</b>, <b>zero → exactly one</b> (a repeated root), <b>negative → none</b> (the parabola never touches the ${X}-axis).`) +
       example('Example 1: two solutions', `${big(`${M.poly([2, -3, -4])} = 0`)}${V('a')} = 2, ${V('b')} = −3, ${V('c')} = −4. Discriminant: (−3)² − 4(2)(−4) = 9 + 32 = 41, positive, so two solutions. ${X} = ${F(`3 ± ${R(41)}`, 4)}, so ${X} ≈ <b>2.35</b> or ${X} ≈ <b>−0.85</b>.`) +
       example('Example 2: counting with the discriminant', `${big(`${M.poly([1, 4, 5])} = 0`)}Discriminant: ${sq(4)} − 4(1)(5) = 16 − 20 = −4. It’s negative, so there are <b>no real solutions</b>. For ${M.poly([1, -6, 9])} = 0 it is 36 − 36 = 0: <b>exactly one</b> solution.`),
-    make(rng) {
-      const kind = rng.pick(['root', 'root', 'count', 'disc']);
+    make(rng, hard) {
+      const kind = rng.pick(hard ? ['root', 'root', 'root', 'disc'] : ['root', 'root', 'count', 'disc']);
       let a, b, c, D;
-      do { a = rng.int(1, 3); b = rng.nz(-9, 9); c = rng.nz(-9, 9); D = b * b - 4 * a * c; } while (kind === 'root' && D <= 0);
+      do { a = rng.int(hard ? 2 : 1, hard ? 6 : 3); b = rng.nz(hard ? -15 : -9, hard ? 15 : 9); c = rng.nz(hard ? -15 : -9, hard ? 15 : 9); D = b * b - 4 * a * c; } while (kind === 'root' && D <= 0);
       if (kind === 'count' && rng.chance(0.3)) { const m = rng.nz(-5, 5); a = 1; b = 2 * m; c = m * m; D = 0; }     // a repeated root now and then
       const eqn = `${M.poly([a, b, c])} = 0`;
       const h1 = `Identify ${V('a')} = ${N(a)}, ${V('b')} = ${N(b)}, ${V('c')} = ${N(c)}.`;
@@ -517,6 +518,7 @@
           `${h2} So ${X} = ${F(`${N(-b)} ± ${R(N(D))}`, N(2 * a))}, and ${R(N(D))} ${rt3 === rt ? '=' : '≈'} ${N(rt3)}.`,
           `The ${which ? 'larger' : 'smaller'} solution uses the ${which ? '+' : '−'} sign: ${X} = ${F(`${N(-b)} ${which ? '+' : '−'} ${N(rt3)}`, N(2 * a))} ≈ <b>${N(ans)}</b>.`] };
     },
+    challenge(rng) { return A.skills['int2.quadratic-formula'].make(rng, true); },
     verify(q) {
       const { kind, a, b, c, which } = q.params, f = x => a * x * x + b * x + c;
       const xv = -b / (2 * a), fv = f(xv);                            // the vertex decides everything
@@ -618,16 +620,16 @@
       example('Example 1: the highest point', `${big(`${V('h')}(${V('t')}) = −16${sq(V('t'))} + 64${V('t')} + 5`)}Vertex at ${V('t')} = −64 ÷ (2 · (−16)) = 2 seconds. Maximum height: ${V('h')}(2) = −64 + 128 + 5 = <b>69 feet</b>.`) +
       example('Example 2: when it lands', `${big(`${V('h')}(${V('t')}) = −16${sq(V('t'))} + 32${V('t')} + 48`)}Set ${V('h')} = 0 and take out −16: −16(${sq(V('t'))} − 2${V('t')} − 3) = −16(${V('t')} − 3)(${V('t')} + 1) = 0. So ${V('t')} = 3 or ${V('t')} = −1. Time can’t be negative, so it lands after <b>3 seconds</b>.`) +
       example('Example 3: the largest area', `${big('60 meters of fencing for a rectangular garden')}${V('A')}(${V('w')}) = ${V('w')}(30 − ${V('w')}) = −${sq(V('w'))} + 30${V('w')}. The vertex is at ${V('w')} = −30 ÷ (2 · (−1)) = 15, so the best garden is 15 m by 15 m, with area <b>225 m²</b>.`),
-    make(rng) {
-      const kind = rng.pick(['max', 'tmax', 'ground', 'area']);
+    make(rng, hard) {
+      const kind = rng.pick(hard ? ['max', 'ground', 'ground', 'area'] : ['max', 'tmax', 'ground', 'area']);
       const name = rng.pick(NAMES), T = V('t');
       if (kind === 'area') {
-        const P = rng.pick([40, 48, 60, 80, 100, 120, 160, 200]), w = P / 4, wantArea = rng.bool();
+        const P = rng.pick(hard ? [42, 54, 66, 70, 90, 110, 130, 150, 170] : [40, 48, 60, 80, 100, 120, 160, 200]), w = P / 4, wantArea = rng.bool();
         const thing = rng.pick(['a rectangular garden', 'a dog pen', 'a vegetable patch', 'a chicken run', 'a play area at a community center', 'a goat paddock on a farm', 'a dog run at an animal shelter', 'a seating area at a farmers market', 'a herb bed behind a restaurant kitchen', 'a practice pitch at a summer camp']);
         return { prompt: `${name} has ${N(P)} meters of fencing for ${thing}. If the width is ${V('w')} meters, the area is ${V('A')}(${V('w')}) = ${V('w')}(${N(P / 2)} − ${V('w')}). ${wantArea ? 'What is the largest area possible?' : 'What width gives the largest area?'}`, type: 'number', answer: wantArea ? w * w : w, unit: wantArea ? 'm²' : 'm', params: { kind, P, wantArea },
           hints: [`Expand: ${V('A')} = −${sq(V('w'))} + ${N(P / 2)}${V('w')}. This parabola opens down, so its vertex is the maximum.`, `Vertex at ${V('w')} = ${F(`−${V('b')}`, `2${V('a')}`)} = ${F(N(-P / 2), N(-2))} = ${N(w)}, so the best shape is a ${N(w)} by ${N(w)} square.`, wantArea ? `Largest area: ${N(w)} × ${N(w)} = <b>${N(w * w)}</b> m².` : `The best width is <b>${N(w)}</b> m.`] };
       }
-      const t2 = rng.pick([0.5, 1, 1.5]), t1 = rng.pick([1.5, 2, 2.5, 3, 4, 5].filter(t => t > t2));
+      const t2 = rng.pick(hard ? [0.25, 0.5, 0.75, 1.25] : [0.5, 1, 1.5]), t1 = rng.pick((hard ? [2.25, 2.75, 3.25, 3.5, 4.25, 4.75, 5.5, 6] : [1.5, 2, 2.5, 3, 4, 5]).filter(t => t > t2));
       const v = 16 * (t1 - t2), h0 = 16 * t1 * t2;                    // h(t) = −16(t − t1)(t + t2) = −16t² + vt + h0
       const tmax = v / 32, hmax = h0 + v * v / 64, D = v * v + 64 * h0;
       const scene = rng.pick([`${name} throws a ball straight up from a balcony`, `A model rocket is launched from a platform`, `${name} tosses a stone upward from a bridge`, `A ball is kicked upward from the top of a ramp`,
@@ -641,6 +643,7 @@
       return { prompt: `${intro} What is its maximum height?`, type: 'number', answer: hmax, unit: 'ft', params: { kind, v, h0 },
         hints: hints.concat(`Substitute ${T} = ${N(tmax)}: ${V('h')} = −16(${N(tmax)})² + ${N(v)}(${N(tmax)}) + ${N(h0)} = ${N(-16 * tmax * tmax)} + ${N(v * tmax)} + ${N(h0)}.`, `The maximum height is <b>${N(hmax)}</b> feet.`) };
     },
+    challenge(rng) { return A.skills['int2.quadratic-models'].make(rng, true); },
     verify(q) {
       const P = q.params;
       if (P.kind === 'area') {
@@ -697,8 +700,8 @@
       example('Example 1: simplifying', `${big(`Simplify ${R(50)}`)}The largest perfect square in 50 is 25: ${R(50)} = ${R(25)} · ${R(2)} = <b>5${R(2)}</b>.`) +
       example('Example 2: adding', `${big(`3${R(2)} + ${R(18)}`)}Simplify first: ${R(18)} = ${R(9)} · ${R(2)} = 3${R(2)}. Now they’re like radicals: 3${R(2)} + 3${R(2)} = <b>6${R(2)}</b>.`) +
       example('Example 3: multiplying', `${big(`2${R(3)} · 5${R(6)}`)}Outside: 2 · 5 = 10. Inside: 3 · 6 = 18. So 10${R(18)} = 10 · 3${R(2)} = <b>30${R(2)}</b>.`),
-    make(rng) {
-      const kind = rng.pick(['simplify', 'simplify', 'add', 'mul']);
+    make(rng, hard) {
+      const kind = rng.pick(hard ? ['add', 'add', 'mul'] : ['simplify', 'simplify', 'add', 'mul']);
       const sqf = [2, 3, 5, 6, 7, 10, 11, 13];
       const val = o => o.k * Math.sqrt(o.r);
       const opts = (ans, cands) => {                                // the answer first, then up to three choices that differ in value and in text
@@ -713,16 +716,17 @@
         return finish(`Simplify.${big(R(N(n)))}`, o, { n }, [`Look for the largest perfect square that divides ${N(n)}: ${N(n)} = ${N(k * k)} × ${N(r)}.`, `${R(N(n))} = ${R(N(k * k))} · ${R(N(r))} = ${N(k)} · ${R(N(r))}.`, `<b>${o[0].t}</b>.`]);
       }
       if (kind === 'add') {
-        const r = rng.pick(sqf), a = rng.int(2, 9), b = rng.int(1, 9), sub = rng.bool() && a > b, hidden = rng.chance(0.4) && b > 1 && b < 6;
+        const r = rng.pick(sqf), a = rng.int(2, hard ? 6 : 9), b = rng.int(hard ? 2 : 1, hard ? 6 : 9), sub = rng.bool() && a > b, hidden = hard || (rng.chance(0.4) && b > 1 && b < 6);
         const total = sub ? a - b : a + b, second = hidden ? R(N(b * b * r)) : rad(b, r);
         const o = opts({ k: total, r }, [{ k: sub ? a + b : a - b, r }, { k: a * b, r }, hidden ? { k: sub ? a - b * b : a + b * b, r } : { k: total, r: sqf[(sqf.indexOf(r) + 1) % sqf.length] }, { k: total + 1, r }]);
-        return finish(`Simplify.${big(`${rad(a, r)} ${sub ? '−' : '+'} ${second}`)}`, o, { a, b, r, sub, hidden }, [hidden ? `First simplify ${R(N(b * b * r))}: ${N(b * b * r)} = ${N(b * b)} × ${N(r)}, so ${R(N(b * b * r))} = ${rad(b, r)}.` : `Both terms are multiples of ${R(N(r))}, so they are like radicals.`, `${sub ? 'Subtract' : 'Add'} the numbers in front and keep the radical: ${N(a)} ${sub ? '−' : '+'} ${N(b)} = ${N(total)}.`, `<b>${o[0].t}</b>.`]);
+        return finish(`Simplify.${big(`${hard ? R(N(a * a * r)) : rad(a, r)} ${sub ? '−' : '+'} ${second}`)}`, o, { a, b, r, sub, hidden }, [(hard ? `${R(N(a * a * r))}: ${N(a * a * r)} = ${N(a * a)} × ${N(r)}, so it is ${rad(a, r)}. ` : '') + (hidden ? `First simplify ${R(N(b * b * r))}: ${N(b * b * r)} = ${N(b * b)} × ${N(r)}, so ${R(N(b * b * r))} = ${rad(b, r)}.` : `Both terms are multiples of ${R(N(r))}, so they are like radicals.`), `${sub ? 'Subtract' : 'Add'} the numbers in front and keep the radical: ${N(a)} ${sub ? '−' : '+'} ${N(b)} = ${N(total)}.`, `<b>${o[0].t}</b>.`]);
       }
-      const a = rng.int(2, 6), b = rng.int(2, 6), r = rng.pick(sqf.slice(0, 5)), s = rng.pick(sqf.slice(0, 5));
+      const a = rng.int(2, hard ? 9 : 6), b = rng.int(2, hard ? 9 : 6), r = rng.pick(hard ? [2, 3, 5, 6, 7, 8, 10, 12, 15] : sqf.slice(0, 5)), s = rng.pick(hard ? [2, 3, 5, 6, 8, 10, 12, 14, 18] : sqf.slice(0, 5));
       const [k2, r2] = rootParts(r * s), [k3, r3] = rootParts(r + s);
       const o = opts({ k: a * b * k2, r: r2 }, [{ k: (a + b) * k2, r: r2 }, { k: a * b * k3, r: r3 }, { k: a * b * k2 * k2, r: r2 }, { k: a * b * k2 + 1, r: r2 }]);
       return finish(`Multiply and simplify.${big(`${rad(a, r)} · ${rad(b, s)}`)}`, o, { a, b, r, s }, [`Multiply the numbers in front and the numbers under the roots separately: ${N(a)} · ${N(b)} = ${N(a * b)} and ${R(N(r))} · ${R(N(s))} = ${R(N(r * s))}.`, k2 === 1 ? `${R(N(r * s))} has no perfect-square factor, so it is already simplified.` : `Simplify ${R(N(r * s))}: ${N(r * s)} = ${N(k2 * k2)} × ${N(r2)}, so ${R(N(r * s))} = ${rad(k2, r2)}.`, `<b>${o[0].t}</b>.`]);
     },
+    challenge(rng) { return A.skills['int2.radicals'].make(rng, true); },
     verify(q) {
       const P = q.params, o = P.opts.find(x => x.t === q.answer);
       if (!o || !squareFree(o.r)) return false;                      // must be fully simplified
@@ -782,18 +786,22 @@
       example('Example 1: adding', `${big(`(3 + 2${I}) + (1 − 5${I})`)}Real parts: 3 + 1 = 4. Imaginary parts: 2${I} − 5${I} = −3${I}. The answer is <b>4 − 3${I}</b>.`) +
       example('Example 2: subtracting', `${big(`(5 + 2${I}) − (3 − 4${I})`)}Distribute the minus: 5 + 2${I} − 3 + 4${I}. Collect: <b>2 + 6${I}</b>.`) +
       example('Example 3: multiplying', `${big(`(4 − ${I})(2 + 3${I})`)}FOIL: 8 + 12${I} − 2${I} − 3${sq(I)}. Since ${sq(I)} = −1, −3${sq(I)} = 3. Collect: 8 + 3 + 10${I} = <b>11 + 10${I}</b>.`),
-    make(rng) {
-      const op = rng.pick(['add', 'sub', 'mul', 'mul']);
-      const a = rng.nz(-9, 9), b = rng.nz(-9, 9), c = rng.nz(-9, 9), d = rng.nz(-9, 9);
+    make(rng, hard) {
+      let op = rng.pick(hard ? ['sub', 'mul', 'mul', 'sq'] : ['add', 'sub', 'mul', 'mul']);
+      const lim = hard ? 12 : 9, a = rng.nz(-lim, lim), b = rng.nz(-lim, lim);
+      let c = rng.nz(-lim, lim), d = rng.nz(-lim, lim);
+      const square = op === 'sq';
+      if (square) { op = 'mul'; c = a; d = b; }                          // (a + bi)² is (a + bi)(a + bi)
       const z = (re, im) => `(${cplx(re, im)})`;
       let re, im, cands, expr, hints;
       if (op === 'add') { re = a + c; im = b + d; expr = `${z(a, b)} + ${z(c, d)}`; cands = [[a + c, b - d], [a - c, b + d], [a + c, b * d], [a + c + 1, b + d]]; hints = [`Add the real parts: ${N(a)} + ${wrap(c)} = ${N(re)}.`, `Add the imaginary parts: ${N(b)}${I} + ${wrap(d)}${I} = ${N(im)}${I}.`]; }
       else if (op === 'sub') { re = a - c; im = b - d; expr = `${z(a, b)} − ${z(c, d)}`; cands = [[a - c, b + d], [a + c, b - d], [c - a, d - b], [a - c, b]]; hints = [`Distribute the minus sign: ${cplx(a, b)} − ${wrap(c)} − ${wrap(d)}${I}.`, `Real parts: ${N(a)} − ${wrap(c)} = ${N(re)}. Imaginary parts: ${N(b)}${I} − ${wrap(d)}${I} = ${N(im)}${I}.`]; }
-      else { re = a * c - b * d; im = a * d + b * c; expr = `${z(a, b)}${z(c, d)}`; cands = [[a * c + b * d, im], [a * c, b * d], [re, a * d - b * c], [re, -im]]; hints = [`FOIL: ${N(a)}·${wrap(c)} + ${N(a)}·${wrap(d)}${I} + ${N(b)}${I}·${wrap(c)} + ${N(b)}${I}·${wrap(d)}${I} = ${N(a * c)} ${M.signed(a * d)}${I} ${M.signed(b * c)}${I} ${M.signed(b * d)}${sq(I)}.`, `${sq(I)} = −1, so ${N(b * d)}${sq(I)} = ${N(-b * d)}.`, `Collect: real ${N(a * c)} ${M.signed(-b * d)} = ${N(re)}; imaginary ${N(a * d)}${I} ${M.signed(b * c)}${I} = ${N(im)}${I}.`]; }
+      else { re = a * c - b * d; im = a * d + b * c; expr = square ? `${z(a, b)}<sup>2</sup>` : `${z(a, b)}${z(c, d)}`; cands = [[a * c + b * d, im], [a * c, b * d], [re, a * d - b * c], [re, -im]]; hints = [`FOIL: ${N(a)}·${wrap(c)} + ${N(a)}·${wrap(d)}${I} + ${N(b)}${I}·${wrap(c)} + ${N(b)}${I}·${wrap(d)}${I} = ${N(a * c)} ${M.signed(a * d)}${I} ${M.signed(b * c)}${I} ${M.signed(b * d)}${sq(I)}.`, `${sq(I)} = −1, so ${N(b * d)}${sq(I)} = ${N(-b * d)}.`, `Collect: real ${N(a * c)} ${M.signed(-b * d)} = ${N(re)}; imaginary ${N(a * d)}${I} ${M.signed(b * c)}${I} = ${N(im)}${I}.`]; }
       const opts = [{ t: cplx(re, im), re, im }];
       for (const [r2, i2] of cands) { const t = cplx(r2, i2); if (opts.length < 4 && (r2 !== re || i2 !== im) && !opts.some(o => key(o.t) === key(t))) opts.push({ t, re: r2, im: i2 }); }
-      return { prompt: `${op === 'add' ? 'Add' : op === 'sub' ? 'Subtract' : 'Multiply'}. Write the result in the form ${V('a')} + ${V('b')}${I}.${big(expr)}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { op, a, b, c, d, opts }, hints: hints.concat(`<b>${opts[0].t}</b>.`) };
+      return { prompt: `${op === 'add' ? 'Add' : op === 'sub' ? 'Subtract' : square ? 'Square' : 'Multiply'}. Write the result in the form ${V('a')} + ${V('b')}${I}.${big(expr)}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { op, a, b, c, d, opts }, hints: hints.concat(`<b>${opts[0].t}</b>.`) };
     },
+    challenge(rng) { return A.skills['int2.complex-arithmetic'].make(rng, true); },
     verify(q) {
       const { op, a, b, c, d, opts } = q.params, o = opts.find(x => x.t === q.answer);
       if (!o) return false;
