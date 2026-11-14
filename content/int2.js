@@ -54,7 +54,7 @@
     return A.fixAngles(`<svg class="figure" viewBox="${vb || `0 0 ${w} ${h}`}" width="${w}" height="${h}" role="img" aria-label="${l}"><desc>${l}</desc>${body}</svg>`);
   }
   const f1 = v => (+v).toFixed(1);
-  const txt = (x, y, s, o) => s === '' || s == null ? '' : `<text x="${f1(x)}" y="${f1(y)}" font-size="${(o && o.size) || 13}"${o && o.anchor ? ` text-anchor="${o.anchor}"` : ''}>${s}</text>`;
+  const txt = (x, y, s, o) => s === '' || s == null ? '' : `<text x="${f1(x)}" y="${f1(y)}" font-size="${(o && o.size) || 13}"${o && o.anchor ? ` text-anchor="${o.anchor}"` : ''}${o && o.halo ? ' paint-order="stroke" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round"' : ''}>${s}</text>`;
   const dot = (x, y) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="2.8" fill="currentColor"/>`;
   const seg = (p, q, cls, extra) => `<line class="${cls || 'stroke'}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}"${extra || ''}/>`;
   /** a square corner mark at v, between the directions to a and b (screen coordinates) */
@@ -97,13 +97,13 @@
   }
   /** a 45°-45°-90° (kind '45') or 30°-60°-90° (kind '30') triangle, right angle at C; lab = { AC, BC, AB } as plain text */
   function specFig(kind, lab) {
-    const P = kind === '45' ? { A: [30, 150], C: [170, 150], B: [170, 10] } : { A: [20, 150], C: [220, 150], B: [220, 34.5] };
+    const P = kind === '45' ? { A: [30, 162], C: [168, 162], B: [168, 24] } : { A: [20, 150], C: [220, 150], B: [220, 34.5] };
     const c = [(P.A[0] + P.B[0] + P.C[0]) / 3, (P.A[1] + P.B[1] + P.C[1]) / 3], W = kind === '45' ? 250 : 300;
     let g = `<polygon class="fill" points="${['A', 'B', 'C'].map(k => P[k].map(f1).join(',')).join(' ')}"/>${cornerMark(P.C, P.A, P.B)}`;
     g += txt(P.A[0] + 40, P.A[1] - 7, kind === '45' ? '45°' : '30°') + txt(P.B[0] - 8, P.B[1] + (kind === '45' ? 44 : 36), kind === '45' ? '45°' : '60°', { anchor: 'end' });
     g += ['A', 'B', 'C'].map(k => vLab(P[k], c, k)).join('') + sideLab(P.A, P.C, c, lab.AC || '') + sideLab(P.C, P.B, c, lab.BC || '') + sideLab(P.A, P.B, c, lab.AB || '');
     const sides = sideList([['AC', lab.AC], ['BC', lab.BC], ['AB', lab.AB]]);
-    return figSvg(W, 184, `A ${kind === '45' ? '45°-45°-90°' : '30°-60°-90°'} triangle ABC with the right angle at C${kind === '30' ? ', 30° at A and 60° at B' : ''}${sides ? ': ' + sides : ''}`, g);
+    return figSvg(W, kind === '45' ? 194 : 184, `A ${kind === '45' ? '45°-45°-90°' : '30°-60°-90°'} triangle ABC with the right angle at C${kind === '30' ? ', 30° at A and 60° at B' : ''}${sides ? ': ' + sides : ''}`, g);
   }
   /** two similar triangles ABC and DEF (same shape, not to scale); labels are [AB, BC, AC] and [DE, EF, DF]; bigFirst draws ABC larger */
   function simFig(labABC, labDEF, bigFirst) {
@@ -114,8 +114,8 @@
       return `<polygon class="fill" points="${pts.map(p => p.map(f1).join(',')).join(' ')}"/>` + pts.map((p, i) => vLab(p, c, names[i])).join('') +
         sideLab(pts[0], pts[1], c, labs[0]) + sideLab(pts[1], pts[2], c, labs[1]) + sideLab(pts[0], pts[2], c, labs[2]);
     };
-    const W = 30 + sA + 44 + sD + 30;
-    const g = one(place(sA, 30), ['A', 'B', 'C'], labABC) + one(place(sD, 30 + sA + 44), ['D', 'E', 'F'], labDEF);
+    const W = 30 + sA + 58 + sD + 30;
+    const g = one(place(sA, 30), ['A', 'B', 'C'], labABC) + one(place(sD, 30 + sA + 58), ['D', 'E', 'F'], labDEF);
     const d = (names, labs) => sideList(names.map((n, i) => [n, labs[i]]));
     return figSvg(W, base + 28, `Two similar triangles, ABC and DEF, not to scale. ${d(['AB', 'BC', 'AC'], labABC)}${d(['DE', 'EF', 'DF'], labDEF) ? '; ' + d(['DE', 'EF', 'DF'], labDEF) : ''}`, g);
   }
@@ -141,7 +141,7 @@
     g += seg([px(x0), py(0)], [px(x0 + span), py(0)], 'stroke', ' stroke-width="1.5"') + seg([px(0), py(y0)], [px(0), py(y0 + span)], 'stroke', ' stroke-width="1.5"');
     g += `<text x="${f1(px(x0 + span) - 4)}" y="${f1(py(0) - 6)}" font-size="13" font-style="italic" text-anchor="end">x</text><text x="${f1(px(0) + 6)}" y="${f1(py(y0 + span) + 12)}" font-size="13" font-style="italic">y</text>`;
     g += `<circle cx="${f1(px(h))}" cy="${f1(py(k))}" r="${f1(r * u)}" fill="none" stroke="var(--primary)" stroke-width="2.5"/>`;
-    g += seg([px(h), py(k)], [px(h + r), py(k)], 'stroke', ' stroke-dasharray="5 3"') + dot(px(h), py(k)) + txt(px(h + r / 2), py(k) - 6, N(r), { anchor: 'middle' }) + txt(px(h), py(k) + 17, M.pt(h, k), { anchor: 'middle' });
+    g += seg([px(h), py(k)], [px(h + r), py(k)], 'stroke', ' stroke-dasharray="5 3"') + dot(px(h), py(k)) + txt(px(h + r / 2), py(k) - 6, N(r), { anchor: 'middle', halo: true }) + txt(px(h), py(k) + 17, M.pt(h, k), { anchor: 'middle', halo: true });
     return figSvg(S + 2 * pad, S + 2 * pad, `Coordinate plane with a circle centered at ${plain(M.pt(h, k))} with radius ${N(r)}`, g);
   }
   /** parallelogram, rectangle or rhombus ABCD; its diagonals (AC, BD or both) meet at E */
@@ -152,7 +152,7 @@
     let g = `<polygon class="fill" points="${['A', 'B', 'C', 'D'].map(k => P[k].map(f1).join(',')).join(' ')}"/>`;
     diags.forEach(dg => { g += seg(P[dg[0]], P[dg[1]], 'stroke', ' stroke-width="1.5"'); });
     g += ['A', 'B', 'C', 'D'].map(k => vLab(P[k], E, k)).join('');
-    if (diags.length === 2) g += dot(...E) + txt(E[0] + 10, E[1] + 16, 'E');
+    if (diags.length === 2) g += dot(...E) + txt(E[0], E[1] + 22, 'E', { anchor: 'middle' });
     return figSvg(254, 168, `${cap(shape)} ABCD${diags.length === 2 ? ' with diagonals AC and BD meeting at E' : diags.length ? ` with diagonal ${diags[0]}` : ''}`, g);
   }
   /** triangle ABC with the median from A and the centroid G (kind 'centroid'), or with the incenter I and its angle bisectors (kind 'incenter') */
@@ -162,7 +162,7 @@
     if (kind === 'centroid') {
       const M0 = [(B0[0] + C0[0]) / 2, (B0[1] + C0[1]) / 2], G0 = [A0[0] + 2 / 3 * (M0[0] - A0[0]), A0[1] + 2 / 3 * (M0[1] - A0[1])];
       g += seg(A0, M0) + seg(B0, [(A0[0] + C0[0]) / 2, (A0[1] + C0[1]) / 2], 'stroke light', ' stroke-dasharray="4 3"') + seg(C0, [(A0[0] + B0[0]) / 2, (A0[1] + B0[1]) / 2], 'stroke light', ' stroke-dasharray="4 3"');
-      g += dot(...M0) + txt(M0[0] + 8, M0[1] - 4, 'M') + dot(...G0) + txt(G0[0] - 2, G0[1] + 18, 'G', { anchor: 'middle' });
+      g += dot(...M0) + txt(M0[0] + 8, M0[1] - 4, 'M') + dot(...G0) + txt(G0[0] - 9, G0[1] - 3, 'G', { anchor: 'end' });
       return figSvg(262, 172, 'Triangle ABC with the median AM from A to the midpoint M of BC; the centroid G lies on AM, where the three medians meet', g);
     }
     const a = Math.hypot(B0[0] - C0[0], B0[1] - C0[1]), b = Math.hypot(A0[0] - C0[0], A0[1] - C0[1]), cc = Math.hypot(A0[0] - B0[0], A0[1] - B0[1]);
@@ -193,7 +193,8 @@
     };
     const [ga, wa] = draw(24, sa), [gb, wb] = draw(24 + wa + 46, sb), W = Math.ceil(24 + wa + 46 + wb + 24);
     const g = ga + gb + txt(24 + wa / 2, 176, capA, { anchor: 'middle' }) + txt(24 + wa + 46 + wb / 2, 176, capB, { anchor: 'middle' });
-    return figSvg(Math.max(W, 200), 186, `Two similar ${kind}: the first with ${said(capA)}, the second with ${said(capB)}`, g);
+    const cp = c => plain(c).replace('?', 'unknown');
+    return figSvg(Math.max(W, 200), 150, `Two similar ${kind}${capA ? `: the first with ${cp(capA)}, the second with ${cp(capB)}` : ', drawn side by side'}`, g, `0 36 ${Math.max(W, 200)} 150`);
   }
   /** a number line from 0 to L with the part from c to d highlighted */
   function numLineFig(L, c, d) {
@@ -215,15 +216,18 @@
       g += seg([L, G], T, 'stroke', ' stroke-width="3"') + seg(T, [R + 20, G - rise], 'stroke light', ' stroke-dasharray="5 3"') + seg(T, B0, 'stroke', ' stroke-dasharray="6 4"') + cornerMark([L, G], [R, G], T);
       g += `<path class="stroke" d="M${f1(T[0] + 34)},${f1(T[1])} A34,34 0 0 1 ${f1(T[0] + 34 * Math.cos(Math.atan2(rise, run)))},${f1(T[1] + 34 * Math.sin(Math.atan2(rise, run)))}"/>` + `<path class="fill2" d="M${R - 9},${G - 2} h18 l-4,6 h-10 z"/>`;
       g += lab(T[0] + 44, T[1] + 15, o.ang, 'start') + lab(L - 7, G - rise / 2 + 5, o.height, 'end') + lab((L + R) / 2, G + 20, o.base, 'middle');
-      return figSvg(270, 178, `Right triangle: a ${o.what} ${said(o.height)} tall on the left, a boat ${said(o.base)} away on the ground, and an angle of depression of ${said(o.ang)} from the top`, g, '-20 0 290 178');
+      const y0 = Math.floor(T[1] - 16);
+      return figSvg(290, 178 - y0, `Right triangle: a ${o.what} ${said(o.height)} tall on the left, a boat ${said(o.base)} away on the ground, and an angle of depression of ${said(o.ang)} from the top`, g, `-20 ${y0} 290 ${178 - y0}`);
     }
     const E = [L, G - eyeH], T = [R, G - eyeH - rise];
     if (o.kind === 'ramp') g += `<polygon class="fill" points="${L},${G} ${R},${G} ${f1(T[0])},${f1(T[1])}"/>`;
     else g += seg([R, G], T, 'stroke', ' stroke-width="3"') + seg(E, T, 'stroke', ' stroke-dasharray="6 4"');
     if (eyeH) g += seg([L, G], E, 'stroke', ' stroke-width="3"') + seg(E, [R, E[1]], 'stroke light', ' stroke-dasharray="5 3"') + lab(L - 7, G - eyeH / 2 + 5, o.eye, 'end');
     g += cornerMark([R, E[1]], E, T) + `<path class="stroke" d="M${f1(E[0] + 34)},${f1(E[1])} A34,34 0 0 0 ${f1(E[0] + 34 * Math.cos(Math.atan2(rise, run)))},${f1(E[1] - 34 * Math.sin(Math.atan2(rise, run)))}"/>`;
-    g += lab(E[0] + 42, E[1] - 6, o.ang, 'start') + lab(R + 8, E[1] - rise / 2 + 5, o.height, 'start') + lab((L + R) / 2, G + 20, o.base, 'middle');
-    return figSvg(280, 178, `Right triangle: ${o.kind === 'ramp' ? 'a ramp' : `a ${o.what}`} ${o.height === '?' ? 'of unknown height' : said(o.height) + ' high'}, ${said(o.base)} along the ground, with ${o.kind === 'ramp' ? 'an angle' : 'an angle of elevation'} of ${said(o.ang)}${eyeH ? ` measured from eye level, ${said(o.eye)} above the ground` : ''}`, g, '-8 0 288 178');
+    const th = Math.atan2(rise, run), angPos = th < 0.45 ? [E[0] + 30, E[1] + 15] : [E[0] + 48 * Math.cos(th / 2), E[1] - 48 * Math.sin(th / 2) + 5];
+    g += lab(angPos[0], angPos[1], o.ang, 'start') + lab(R + 8, G - (eyeH + rise) / 2 + 5, o.height, 'start') + lab((L + R) / 2, G + 20, o.base, 'middle');
+    const y0 = Math.floor(T[1] - 16);
+    return figSvg(288, 178 - y0, `Right triangle: ${o.kind === 'ramp' ? 'a ramp' : `a ${o.what}`} ${o.height === '?' ? 'of unknown height' : said(o.height) + ' high'}, ${said(o.base)} along the ground, with ${o.kind === 'ramp' ? 'an angle' : 'an angle of elevation'} of ${said(o.ang)}${eyeH ? ` measured from eye level, ${said(o.eye)} above the ground` : ''}`, g, `-8 ${y0} 288 ${178 - y0}`);
   }
 
   A.course({
@@ -805,7 +809,7 @@
     id: 'int2.similar-triangles', title: 'Solving similar triangles',
     learn: p(`Two triangles are <b>similar</b> when one is a scaled copy of the other. Their <b>corresponding</b> (matching) angles are equal, and <b>corresponding sides are all in the same ratio</b>, called the <b>scale factor</b>. In △ABC ~ △DEF (read “is similar to”), the order of the letters shows which parts match: A ↔ D, B ↔ E, C ↔ F. So side AB matches DE, BC matches EF, and AC matches DF.`) +
       p(`To find a missing side, <b>get the scale factor from a pair of matching sides you know (new ÷ original), then multiply</b>. You can also set up a proportion such as ${F('AB', 'DE')} = ${F('BC', 'EF')} and cross-multiply.`) +
-      example('Example 1: finding a side of the larger triangle', `△ABC ~ △DEF with AB = 6, BC = 9 and DE = 10. The scale factor from ABC to DEF is 10 ÷ 6 = ${F(5, 3)}, so EF = 9 × ${F(5, 3)} = <b>15</b>.`) +
+      example('Example 1: finding a side of the larger triangle', `${simFig(['6', '9', ''], ['10', '?', ''], false)}△ABC ~ △DEF with AB = 6, BC = 9 and DE = 10. The scale factor from ABC to DEF is 10 ÷ 6 = ${F(5, 3)}, so EF = 9 × ${F(5, 3)} = <b>15</b>.`) +
       example('Example 2: finding a side of the smaller triangle', `△ABC ~ △DEF with DF = 21, EF = 28 and AC = 6. Going from DEF back to ABC, the scale factor is 6 ÷ 21 = ${F(2, 7)}, so BC = 28 × ${F(2, 7)} = <b>8</b>.`),
     make(rng) {
       const [k, kTxt] = rng.pick([[2, '2'], [3, '3'], [1.5, '1.5'], [2.5, '2.5'], [0.5, '0.5'], [4, '4']]);
@@ -821,7 +825,10 @@
         : `${names[known][0]} = ${N(small[known])}, ${names[ask][0]} = ${N(small[ask])} and ${names[known][1]} = ${N(large[known])}. Find ${names[ask][1]}.`;
       const kk = reverse ? 1 / k : k;
       const sf = given.img[known] / given.orig[known];
-      return { prompt: `△ABC ~ △DEF. ${sentence}`, type: 'number', answer: ans, params: { a1: given.orig[known], b1: given.img[known], a2: given.orig[ask] },
+      const labS = ['', '', ''], labL = ['', '', ''];
+      if (reverse) { labL[known] = N(large[known]); labL[ask] = N(large[ask]); labS[known] = N(small[known]); labS[ask] = '?'; }
+      else { labS[known] = N(small[known]); labS[ask] = N(small[ask]); labL[known] = N(large[known]); labL[ask] = '?'; }
+      return { prompt: `△ABC ~ △DEF. ${sentence} (The figures are not to scale.)${simFig(labS, labL, k < 1)}`, type: 'number', answer: ans, params: { a1: given.orig[known], b1: given.img[known], a2: given.orig[ask] },
         hints: [`Match the sides by the order of the letters: ${names[known][0]} ↔ ${names[known][1]} and ${names[ask][0]} ↔ ${names[ask][1]}.`,
           `Scale factor: ${N(given.img[known])} ÷ ${N(given.orig[known])} = ${N(M.round(sf, 4))}${Math.abs(kk - sf) < 1e-9 && kk < 1 ? ` (${M.fracText(given.img[known], given.orig[known])})` : ''}.`,
           `Multiply the matching side: ${N(given.orig[ask])} × ${N(M.round(sf, 4))} = <b>${N(ans)}</b>.`] };
@@ -833,14 +840,14 @@
     id: 'int2.pythagorean-theorem', title: 'The Pythagorean theorem',
     learn: p(`In a right triangle, the two sides that form the right angle are the <b>legs</b>, ${V('a')} and ${V('b')}. The longest side, across from the right angle, is the <b>hypotenuse</b>, ${V('c')}. The Pythagorean theorem says <b>${sq(V('a'))} + ${sq(V('b'))} = ${sq(V('c'))}</b>.`) +
       p(`To find the hypotenuse, add the squares of the legs and take the square root. To find a leg, subtract instead: ${sq(V('a'))} = ${sq(V('c'))} − ${sq(V('b'))}. Some whole-number sets, called <b>Pythagorean triples</b>, come up often: 3-4-5, 5-12-13, 8-15-17, 7-24-25, and their multiples such as 6-8-10. Spotting one saves the arithmetic.`) +
-      example('Example 1: finding the hypotenuse', `Legs 9 and 12. ${sq(9)} + ${sq(12)} = 81 + 144 = 225, and ${R(225)} = <b>15</b>. (It is 3-4-5 scaled by 3.)`) +
-      example('Example 2: finding a leg', `A 13-foot ladder leans against a wall with its foot 5 feet from the wall. The ladder is the hypotenuse, so the height is ${R(`${sq(13)} − ${sq(5)}`)} = ${R(`169 − 25`)} = ${R(144)} = <b>12 feet</b>.`),
+      example('Example 1: finding the hypotenuse', `${triFig('9', '12', '?')}Legs 9 and 12. ${sq(9)} + ${sq(12)} = 81 + 144 = 225, and ${R(225)} = <b>15</b>. (It is 3-4-5 scaled by 3.)`) +
+      example('Example 2: finding a leg', `${triFig('5 ft', '?', '13 ft')}A 13-foot ladder leans against a wall with its foot 5 feet from the wall. The ladder is the hypotenuse, so the height is ${R(`${sq(13)} − ${sq(5)}`)} = ${R(`169 − 25`)} = ${R(144)} = <b>12 feet</b>.`),
     make(rng) {
       const t = rng.pick(TRIPLES), m = t[2] > 20 ? 1 : rng.int(1, t[2] > 13 ? 2 : 4);
       const [a, b, c] = t.map(x => x * m), kind = rng.pick(['hyp', 'leg', 'leg', 'word']);
       if (kind === 'word') {
         const name = rng.pick(NAMES);
-        return { prompt: `${name} leans a ${N(c)}-foot ladder against a wall. The foot of the ladder is ${N(a)} feet from the wall. How high up the wall does the ladder reach?`, type: 'number', answer: b, unit: 'ft', params: { a, c, find: 'leg' },
+        return { prompt: `${name} leans a ${N(c)}-foot ladder against a wall. The foot of the ladder is ${N(a)} feet from the wall. How high up the wall does the ladder reach?${triFig(`${N(a)} ft`, '?', `${N(c)} ft`)}`, type: 'number', answer: b, unit: 'ft', params: { a, c, find: 'leg' },
           hints: [`The wall, the ground and the ladder form a right triangle; the ladder is the hypotenuse.`, `${sq(V('h'))} = ${sq(N(c))} − ${sq(N(a))} = ${N(c * c)} − ${N(a * a)} = ${N(b * b)}.`, `${V('h')} = ${R(N(b * b))} = <b>${N(b)}</b> feet.`] };
       }
       if (kind === 'hyp') return { prompt: `A right triangle has legs of length ${N(a)} and ${N(b)}. How long is the hypotenuse?${triFig(N(a), N(b), V('c'))}`, type: 'number', answer: c, params: { a, b, find: 'hyp' },
@@ -855,8 +862,8 @@
     id: 'int2.special-right-triangles', title: 'Special right triangles',
     learn: p(`Two right triangles have side lengths you can find without a calculator. A <b>45°-45°-90°</b> triangle is half a square. Its legs are equal, and <b>the hypotenuse is leg × ${R(2)}</b>.`) +
       p(`A <b>30°-60°-90°</b> triangle is half of an equilateral triangle (one with three equal sides). If the short leg, across from the 30° angle, is ${V('s')}, then <b>the hypotenuse is 2${V('s')} and the long leg, across from 60°, is ${V('s')}${R(3)}</b>. Find the short leg first; everything else follows from it.`) +
-      example('Example 1: a 45°-45°-90° triangle', `Legs of 5 give a hypotenuse of <b>5${R(2)}</b>. Going the other way, a hypotenuse of 8${R(2)} means each leg is 8${R(2)} ÷ ${R(2)} = <b>8</b>.`) +
-      example('Example 2: from the hypotenuse', `A 30°-60°-90° triangle has hypotenuse 14. The short leg is 14 ÷ 2 = 7, and the long leg is <b>7${R(3)}</b>.`) +
+      example('Example 1: a 45°-45°-90° triangle', `${specFig('45', { AC: '5', BC: '5', AB: '5√2' })}Legs of 5 give a hypotenuse of <b>5${R(2)}</b>. Going the other way, a hypotenuse of 8${R(2)} means each leg is 8${R(2)} ÷ ${R(2)} = <b>8</b>.`) +
+      example('Example 2: from the hypotenuse', `${specFig('30', { AB: '14', BC: '7', AC: '7√3' })}A 30°-60°-90° triangle has hypotenuse 14. The short leg is 14 ÷ 2 = 7, and the long leg is <b>7${R(3)}</b>.`) +
       example('Example 3: from the long leg', `The long leg is 4${R(3)}. Since long leg = short leg × ${R(3)}, the short leg is 4, and the hypotenuse is 2 × 4 = <b>8</b>.`),
     make(rng) {
       const s = rng.int(2, 12), kind = rng.pick(['45leg', '45hyp', '30short', '30hyp', '30long']);
@@ -868,7 +875,9 @@
       else { given = `the long leg (opposite 60°) is ${rad(s, 3)}`; ask = 'the hypotenuse'; ans = { k: 2 * s, r: 1 }; cands = [{ k: s, r: 1 }, { k: 2 * s, r: 3 }, { k: s, r: 2 }, { k: 3 * s, r: 1 }]; hints = [`long leg = short leg × ${R(3)}, so the short leg is ${rad(s, 3)} ÷ ${R(3)} = ${N(s)}.`, `The hypotenuse is twice the short leg.`, `2 × ${N(s)} = <b>${N(2 * s)}</b>.`]; }
       const opts = [{ t: rad(ans.k, ans.r), v: ans.k * Math.sqrt(ans.r) }];
       cands.forEach(c => { const t = rad(c.k, c.r), v = c.k * Math.sqrt(c.r); if (opts.length < 4 && Math.abs(v - opts[0].v) > 1e-9 && !opts.some(o => key(o.t) === key(t))) opts.push({ t, v }); });
-      return { prompt: `In a ${kind.startsWith('45') ? '45°-45°-90°' : '30°-60°-90°'} triangle, ${given}. What is ${ask}?`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { kind, s, opts }, hints };
+      const rt = (k, r) => (k === 1 ? '' : String(k)) + '√' + r;      // plain text for the drawing
+      const lab = { '45leg': { AC: String(s), BC: String(s), AB: '?' }, '45hyp': { AC: '?', AB: rt(s, 2) }, '30short': { BC: String(s), AC: '?' }, '30hyp': { AB: String(2 * s), AC: '?' }, '30long': { AC: rt(s, 3), AB: '?' } }[kind];
+      return { prompt: `In a ${kind.startsWith('45') ? '45°-45°-90°' : '30°-60°-90°'} triangle, ${given}. What is ${ask}?${specFig(kind.slice(0, 2), lab)}`, type: 'choice', answer: opts[0].t, choices: rng.shuffle(opts.map(o => o.t)), params: { kind, s, opts }, hints };
     },
     verify(q) {
       const { kind, s, opts } = q.params, o = opts.find(x => x.t === q.answer);
@@ -882,8 +891,9 @@
   A.skill({
     id: 'int2.trig-ratios', title: 'Trigonometric ratios',
     learn: p(`An <b>acute angle</b> is less than 90°. In a right triangle, name the sides from the point of view of one acute angle: the <b>hypotenuse</b> is across from the right angle, the <b>opposite</b> side is across from your angle, and the <b>adjacent</b> side is the leg that touches it. Then remember <b>SOH CAH TOA</b>: sin = ${F('opposite', 'hypotenuse')}, cos = ${F('adjacent', 'hypotenuse')}, tan = ${F('opposite', 'adjacent')}.`) +
+      triFig('adjacent', 'opposite', 'hypotenuse', 'A') +
       p(`The ratios depend only on the angle, not on the size of the triangle, which is why similar triangles give the same values. Switching to the other acute angle swaps opposite and adjacent, so sin A = cos B.`) +
-      example('Example 1: from angle A', `Right triangle ABC has the right angle at C, AC = 15, BC = 8 and AB = 17. From A, the opposite side is BC = 8 and the adjacent side is AC = 15. So sin A = ${F(8, 17)}, cos A = ${F(15, 17)}, and tan A = <b>${F(8, 15)}</b>.`) +
+      example('Example 1: from angle A', `${triFig('15', '8', '17', 'A')}Right triangle ABC has the right angle at C, AC = 15, BC = 8 and AB = 17. From A, the opposite side is BC = 8 and the adjacent side is AC = 15. So sin A = ${F(8, 17)}, cos A = ${F(15, 17)}, and tan A = <b>${F(8, 15)}</b>.`) +
       example('Example 2: from angle B', `In the same triangle, from B the opposite side is AC = 15 and the adjacent side is BC = 8. So tan B = <b>${F(15, 8)}</b>, and sin B = ${F(15, 17)}, which equals cos A.`),
     make(rng) {
       const t = rng.pick(TRIPLES.slice(0, 5)), m = rng.pick([1, 1, 2]);
@@ -909,7 +919,7 @@
     id: 'int2.solve-right-triangles', title: 'Solving right triangles with trigonometry',
     learn: p(`To find a missing <b>side</b>, <b>pick the ratio (sin, cos or tan) that links the angle you know, the side you know, and the side you want.</b> Write it as an equation and solve. If the unknown ends up on top, multiply; if it ends up on the bottom, divide.`) +
       p(`To find a missing <b>angle</b>, write the ratio of two sides you know and use the <b>inverse</b> function on a calculator (sin<sup>−1</sup>, cos<sup>−1</sup> or tan<sup>−1</sup>). It works backwards from a ratio to the angle. Keep the calculator in degree mode.`) +
-      example('Example 1: the unknown on top', `A ramp makes a 20° angle with the ground and is 6 m long. Its height is opposite the 20° angle, and the ramp is the hypotenuse: sin 20° = ${F('height', 6)}, so height = 6 sin 20° ≈ 6 × 0.3420 ≈ <b>2.1 m</b>.`) +
+      example('Example 1: the unknown on top', `${triFig('', 'height', '6 m', 'A', '20°')}A ramp makes a 20° angle with the ground and is 6 m long. Its height is opposite the 20° angle, and the ramp is the hypotenuse: sin 20° = ${F('height', 6)}, so height = 6 sin 20° ≈ 6 × 0.3420 ≈ <b>2.1 m</b>.`) +
       example('Example 2: the unknown on the bottom', `${big(`tan 40° = ${F(9, X)}`)}Multiply both sides by ${X}, then divide by tan 40°: ${X} = 9 ÷ tan 40° ≈ 9 ÷ 0.8391 ≈ <b>10.7</b>.`) +
       example('Example 3: finding an angle', `The legs are 5 (opposite angle A) and 8 (adjacent to A). tan A = ${F(5, 8)} = 0.625, so A = tan<sup>−1</sup>(0.625) ≈ <b>32°</b>.`),
     make(rng) {
@@ -958,13 +968,13 @@
     id: 'int2.arc-sector', title: 'Arc length and sector area',
     learn: p(`A <b>central angle</b> has its vertex at the center of a circle. An <b>arc</b> is the piece of the circle between its sides, and a <b>sector</b> is the pie-slice region they cut off. A central angle of ${V('θ')} degrees is the fraction ${F(V('θ'), 360)} of the whole circle.`) +
       p(`So <b>arc length = ${F(V('θ'), 360)} · 2π${V('r')}</b>, that fraction of the circumference, and <b>sector area = ${F(V('θ'), 360)} · π${sq(V('r'))}</b>, that fraction of the area. Simplify the fraction first: 90° is ${F(1, 4)} of the circle, 120° is ${F(1, 3)}, 45° is ${F(1, 8)}. Arc length is a length (cm); sector area is an area (cm²).`) +
-      example('Example 1: arc length', `Radius 6 cm, central angle 120°. ${F(120, 360, { raw: true })} = ${F(1, 3)}. Arc length = ${F(1, 3)} × 2 × 3.14 × 6 = <b>12.56 cm</b>.`) +
-      example('Example 2: sector area', `Radius 10 cm, central angle 45°. ${F(45, 360, { raw: true })} = ${F(1, 8)}. Sector area = ${F(1, 8)} × 3.14 × ${sq(10)} = ${F(1, 8)} × 314 = <b>39.25 cm²</b>.`),
+      example('Example 1: arc length', `${sectorFig(120, '6 cm', 'arc', '120°')}Radius 6 cm, central angle 120°. ${F(120, 360, { raw: true })} = ${F(1, 3)}. Arc length = ${F(1, 3)} × 2 × 3.14 × 6 = <b>12.56 cm</b>.`) +
+      example('Example 2: sector area', `${sectorFig(45, '10 cm', 'area', '45°')}Radius 10 cm, central angle 45°. ${F(45, 360, { raw: true })} = ${F(1, 8)}. Sector area = ${F(1, 8)} × 3.14 × ${sq(10)} = ${F(1, 8)} × 314 = <b>39.25 cm²</b>.`),
     make(rng) {
       const deg = rng.pick([30, 40, 45, 60, 72, 90, 120, 135, 150, 180, 210, 240, 270, 300]), r = rng.int(2, 15), area = rng.bool();
       const frac = M.simp(deg, 360), whole = area ? 3.14 * r * r : 2 * 3.14 * r;
       const ans = M.round(whole * deg / 360, 2);
-      return { prompt: `A circle has radius ${N(r)} cm. Find the ${area ? 'area of the sector' : 'length of the arc'} cut off by a central angle of ${N(deg)}°. Use 3.14 for π and round to the nearest hundredth.`, type: 'number', answer: ans, unit: area ? 'cm²' : 'cm', tolerance: 0.05, params: { deg, r, area },
+      return { prompt: `A circle has radius ${N(r)} cm. Find the ${area ? 'area of the sector' : 'length of the arc'} cut off by a central angle of ${N(deg)}°. Use 3.14 for π and round to the nearest hundredth.${sectorFig(deg, `${N(r)} cm`, area ? 'area' : 'arc', `${N(deg)}°`)}`, type: 'number', answer: ans, unit: area ? 'cm²' : 'cm', tolerance: 0.05, params: { deg, r, area },
         hints: [`The angle is ${F(deg, 360, { raw: true })} = ${F(frac[0], frac[1])} of the full circle.`,
           area ? `The whole circle's area is π${sq(V('r'))} = 3.14 × ${sq(N(r))} = ${N(M.round(whole, 4))} cm².` : `The whole circumference is 2π${V('r')} = 2 × 3.14 × ${N(r)} = ${N(M.round(whole, 4))} cm.`,
           `${F(frac[0], frac[1])} × ${N(M.round(whole, 4))} ≈ <b>${N(ans)}</b> ${area ? 'cm²' : 'cm'}.`] };
@@ -980,9 +990,9 @@
     id: 'int2.inscribed-angles', title: 'Inscribed angles',
     learn: p(`A <b>central angle</b> has its vertex at the center of the circle, and it has the same measure as the arc it cuts off. An <b>inscribed angle</b> has its vertex on the circle itself. The arc between its sides is its <b>intercepted arc</b>, and <b>an inscribed angle is half the measure of its intercepted arc</b>. So it’s also half the central angle that cuts off the same arc.`) +
       p(`Two results follow. Inscribed angles that cut off the same arc are equal. And an inscribed angle whose sides pass through the ends of a <b>diameter</b> (a chord through the center) cuts off a semicircle of 180°, so it is always 90°.`) +
-      example('Example 1: from a central angle', `Central angle AOB = 110°, and C is on the circle away from arc AB. The inscribed angle ACB cuts off the same arc, so it is 110° ÷ 2 = <b>55°</b>.`) +
+      example('Example 1: from a central angle', `${circleFig({ A: 230, B: 340, C: 105 }, [['O', 'A'], ['O', 'B'], ['C', 'A'], ['C', 'B']], ['A', 'B'])}Central angle AOB = 110°, and C is on the circle away from arc AB. The inscribed angle ACB cuts off the same arc, so it is 110° ÷ 2 = <b>55°</b>.`) +
       example('Example 2: from an inscribed angle', `Inscribed angle ACB = 35°. Its intercepted arc AB is twice as big: <b>70°</b>, and the central angle AOB is also 70°.`) +
-      example('Example 3: a semicircle', `AB is a diameter and C is on the circle, with angle CAB = 25°. Angle ACB is 90°, so angle CBA = 180° − 90° − 25° = <b>65°</b>.`),
+      example('Example 3: a semicircle', `${circleFig({ A: 180, B: 0, C: 50 }, [['A', 'B'], ['A', 'C'], ['C', 'B']], null, 'Circle with diameter AB and point C on the circle, forming triangle ABC')}AB is a diameter and C is on the circle, with angle CAB = 25°. Angle ACB is 90°, so angle CBA = 180° − 90° − 25° = <b>65°</b>.`),
     make(rng) {
       const m = rng.pick([40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160]);
       const kind = rng.pick(['central', 'inscribed', 'arc', 'semi']);
@@ -1018,7 +1028,7 @@
     id: 'int2.circle-equation', title: 'Equation of a circle',
     learn: p(`A circle is every point at the same distance, the <b>radius</b> ${V('r')}, from its center (${V('h')}, ${V('k')}). Writing that distance with the Pythagorean theorem gives the <b>equation of a circle</b>: <b>${sq(`(${X} − ${V('h')})`)} + ${sq(`(${Y} − ${V('k')})`)} = ${sq(V('r'))}</b>.`) +
       p(`Watch two things. The signs inside the parentheses are the opposite of the center’s coordinates: center (−2, 5) gives ${sq(`(${X} + 2)`)} + ${sq(`(${Y} − 5)`)}. And the right side is the radius <i>squared</i>: radius 3 means “= 9”, and “= 49” means the radius is 7.`) +
-      example('Example 1: writing the equation', `Center (4, −1), radius 6. Put ${V('h')} = 4 and ${V('k')} = −1 into the pattern, and square the radius: <b>${sq(`(${X} − 4)`)} + ${sq(`(${Y} + 1)`)} = 36</b>.`) +
+      example('Example 1: writing the equation', `${circleGridFig(4, -1, 6)}Center (4, −1), radius 6. Put ${V('h')} = 4 and ${V('k')} = −1 into the pattern, and square the radius: <b>${sq(`(${X} − 4)`)} + ${sq(`(${Y} + 1)`)} = 36</b>.`) +
       example('Example 2: reading the center and radius', `${big(`${sq(`(${X} + 3)`)} + ${sq(`(${Y} − 2)`)} = 49`)}${X} + 3 = ${X} − (−3), so ${V('h')} = −3, and ${V('k')} = 2. The radius is ${R(49)} = 7. Center <b>(−3, 2)</b>, radius <b>7</b>.`),
     make(rng) {
       const h = rng.int(-8, 8), k = rng.int(-8, 8), r = rng.int(2, 9);
@@ -1030,7 +1040,7 @@
       }
       const answer = eqn(h, k, r * r);
       const choices = rng.shuffle([answer].concat(distinct(answer, [eqn(-h, -k, r * r), eqn(h, k, r), eqn(-h, -k, r), eqn(k, h, r * r), eqn(h, -k, r * r), eqn(h, k, 2 * r)], 3)));
-      return { prompt: `Which is the equation of the circle with center ${M.pt(h, k)} and radius ${N(r)}?`, type: 'choice', answer, choices, params: { kind: 'eq', h, k, r },
+      return { prompt: `Which is the equation of the circle with center ${M.pt(h, k)} and radius ${N(r)}?${circleGridFig(h, k, r)}`, type: 'choice', answer, choices, params: { kind: 'eq', h, k, r },
         hints: [`Use ${sq(`(${X} − ${V('h')})`)} + ${sq(`(${Y} − ${V('k')})`)} = ${sq(V('r'))} with ${V('h')} = ${N(h)}, ${V('k')} = ${N(k)}, ${V('r')} = ${N(r)}.`, `${X} − ${wrap(h)} = ${h === 0 ? X : M.poly([1, -h])} and ${Y} − ${wrap(k)} = ${k === 0 ? Y : M.poly([1, -k], 'y')}; the right side is ${sq(N(r))} = ${N(r * r)}.`, `<b>${answer}</b>.`] };
     },
     verify(q) {
@@ -1723,8 +1733,8 @@
     id: 'int2.quadrilateral-properties', title: 'Properties of parallelograms, rectangles and rhombuses',
     learn: p(`A <b>quadrilateral</b> has four sides, and its <b>diagonals</b> join opposite corners. A <b>parallelogram</b> has both pairs of opposite sides parallel. Its opposite sides are congruent, its opposite angles are congruent, <b>consecutive</b> (neighboring) angles add to 180°, and <b>its diagonals bisect each other</b> (cut each other in half).`) +
       p(`A <b>rectangle</b> is a parallelogram with four right angles, and it adds: <b>its diagonals are congruent</b>. A <b>rhombus</b> is a parallelogram with four congruent sides, and it adds: <b>its diagonals are perpendicular</b>, and each diagonal bisects two angles. A <b>square</b> is both, so it has every property. On a grid, compare sides with the distance formula and check right angles with slopes (perpendicular slopes multiply to −1).`) +
-      example('Example 1: diagonals that bisect each other', `In parallelogram ABCD the diagonals meet at E, with AE = 3${X} + 1 and EC = 5${X} − 7. The diagonals bisect each other, so 3${X} + 1 = 5${X} − 7, giving ${X} = 4. Then AE = 13 and <b>AC = 26</b>.`) +
-      example('Example 2: a rhombus side from its diagonals', `A rhombus has diagonals 12 cm and 16 cm. They cut each other in half at right angles, making four right triangles with legs 6 and 8. Each side is the hypotenuse: ${R(`${sq(6)} + ${sq(8)}`)} = ${R(100)} = <b>10 cm</b>.`) +
+      example('Example 1: diagonals that bisect each other', `${quadFig('parallelogram')}In parallelogram ABCD the diagonals meet at E, with AE = 3${X} + 1 and EC = 5${X} − 7. The diagonals bisect each other, so 3${X} + 1 = 5${X} − 7, giving ${X} = 4. Then AE = 13 and <b>AC = 26</b>.`) +
+      example('Example 2: a rhombus side from its diagonals', `${quadFig('rhombus')}A rhombus has diagonals 12 cm and 16 cm. They cut each other in half at right angles, making four right triangles with legs 6 and 8. Each side is the hypotenuse: ${R(`${sq(6)} + ${sq(8)}`)} = ${R(100)} = <b>10 cm</b>.`) +
       example('Example 3: naming a shape on a grid', `A(1, 1), B(5, 1), C(5, 4), D(1, 4). AB = 4 and AD = 3, so neighboring sides differ: not a rhombus. AB is horizontal and AD is vertical, so the angle at A is a right angle. ABCD is a <b>rectangle</b>.`),
     make(rng) {
       const kind = rng.pick(['which', 'extra', 'algebra', 'algebra', 'grid']);
@@ -1772,28 +1782,28 @@
         const prompt = t === 'bisect' ? `In parallelogram ABCD the diagonals meet at E. AE = ${e1} and EC = ${e2}. ${ask === 'x' ? `Find ${X}.` : 'How long is diagonal AC?'}`
           : `In rectangle ABCD the diagonals meet at E. AE = ${e1} and BD = ${e2}. ${ask === 'x' ? `Find ${X}.` : 'How long is diagonal BD?'}`;
         const eqn = t === 'bisect' ? `${e1} = ${e2}` : `2(${e1}) = ${e2}`;
-        return { prompt, type: 'number', answer: ask === 'x' ? x : 2 * L, params: { kind, t, ask, p1, q1, r1, s1 },
+        return { prompt: prompt + quadFig(t === 'bisect' ? 'parallelogram' : 'rectangle'), type: 'number', answer: ask === 'x' ? x : 2 * L, params: { kind, t, ask, p1, q1, r1, s1 },
           hints: [t === 'bisect' ? 'The diagonals of a parallelogram bisect each other, so AE = EC.' : 'A rectangle\'s diagonals bisect each other, so AC = 2 · AE, and they are congruent, so AC = BD.', `Solve ${eqn}: ${X} = ${N(x)}.`,
             ask === 'x' ? `<b>${X} = ${N(x)}</b>.` : `${t === 'bisect' ? `AE = ${N(L)}, so AC = 2 × ${N(L)}` : `BD = ${N(r1)}(${N(x)})${s1 ? " " + M.signed(s1) : ""}`} = <b>${N(2 * L)}</b>.`] };
       }
       if (t === 'perp') {
         const p1 = rng.int(2, 9), xx = rng.int(Math.ceil(50 / p1), Math.floor(100 / p1)), q1 = 90 - p1 * xx;
-        return { prompt: `In rhombus ABCD the diagonals meet at E, and m∠AEB = (${M.poly([p1, q1])})°. Find ${X}.`, type: 'number', answer: xx, params: { kind, t, p1, q1 },
+        return { prompt: `In rhombus ABCD the diagonals meet at E, and m∠AEB = (${M.poly([p1, q1])})°. Find ${X}.${quadFig('rhombus')}`, type: 'number', answer: xx, params: { kind, t, p1, q1 },
           hints: ['The diagonals of a rhombus are perpendicular, so ∠AEB is a right angle.', `${M.poly([p1, q1])} = 90, so ${N(p1)}${X} = ${N(90 - q1)}.`, `${X} = ${N(90 - q1)} ÷ ${N(p1)} = <b>${N(xx)}</b>.`] };
       }
       if (t === 'side') {
         const tr = rng.pick(TRIPLES.slice(0, 3)), m = rng.int(1, 3), a = tr[0] * m, b = tr[1] * m;
-        return { prompt: `The diagonals of a rhombus are ${N(2 * a)} cm and ${N(2 * b)} cm long. How long is each side?`, type: 'number', answer: tr[2] * m, unit: 'cm', params: { kind, t, d1: 2 * a, d2: 2 * b },
+        return { prompt: `The diagonals of a rhombus are ${N(2 * a)} cm and ${N(2 * b)} cm long. How long is each side?${quadFig('rhombus')}`, type: 'number', answer: tr[2] * m, unit: 'cm', params: { kind, t, d1: 2 * a, d2: 2 * b },
           hints: ['The diagonals of a rhombus bisect each other at right angles, cutting the rhombus into four right triangles.', `Each triangle has legs ${N(2 * a)} ÷ 2 = ${N(a)} and ${N(2 * b)} ÷ 2 = ${N(b)}; the side of the rhombus is the hypotenuse.`, `${sq(N(a))} + ${sq(N(b))} = ${N(a * a + b * b)}, and ${R(N(a * a + b * b))} = <b>${N(tr[2] * m)}</b> cm.`] };
       }
       if (t === 'consec') {
         const Aang = rng.int(11, 26) * 5, Bang = 180 - Aang, p1 = rng.int(1, 4), r1 = rng.int(1, 4), xx = rng.int(5, 20), q1 = Aang - p1 * xx, s1 = Bang - r1 * xx, ask = rng.bool() ? 'x' : 'A';
-        return { prompt: `In parallelogram ABCD, m∠A = (${M.poly([p1, q1])})° and m∠B = (${M.poly([r1, s1])})°. ${ask === 'x' ? `Find ${X}.` : 'Find m∠A.'}`, type: 'number', answer: ask === 'x' ? xx : Aang, unit: ask === 'x' ? undefined : '°', params: { kind, t, ask, p1, q1, r1, s1 },
+        return { prompt: `In parallelogram ABCD, m∠A = (${M.poly([p1, q1])})° and m∠B = (${M.poly([r1, s1])})°. ${ask === 'x' ? `Find ${X}.` : 'Find m∠A.'}${quadFig('parallelogram', [])}`, type: 'number', answer: ask === 'x' ? xx : Aang, unit: ask === 'x' ? undefined : '°', params: { kind, t, ask, p1, q1, r1, s1 },
           hints: ['∠A and ∠B are consecutive angles of a parallelogram, so they are supplementary.', `(${M.poly([p1, q1])}) + (${M.poly([r1, s1])}) = 180, so ${M.poly([p1 + r1, q1 + s1])} = 180 and ${X} = ${N(xx)}.`,
             ask === 'x' ? `<b>${X} = ${N(xx)}</b>.` : `m∠A = ${N(p1)}(${N(xx)}) ${M.signed(q1)} = <b>${N(Aang)}°</b>.`] };
       }
       const th = rng.int(10, 35) * 4;
-      return { prompt: `In rhombus ABCD, m∠ABC = ${N(th)}°. What is m∠ABD, the angle between side BA and diagonal BD?`, type: 'number', answer: th / 2, unit: '°', params: { kind, t, th },
+      return { prompt: `In rhombus ABCD, m∠ABC = ${N(th)}°. What is m∠ABD, the angle between side BA and diagonal BD?${quadFig('rhombus', ['BD'])}`, type: 'number', answer: th / 2, unit: '°', params: { kind, t, th },
         hints: ['Each diagonal of a rhombus bisects the angles at its ends.', `Diagonal BD cuts ∠ABC into two equal parts.`, `${N(th)}° ÷ 2 = <b>${N(th / 2)}°</b>.`] };
     },
     verify(q) {
@@ -1834,7 +1844,7 @@
     id: 'int2.triangle-centers', title: 'Triangle centers',
     learn: p(`Every triangle has several centers, each where three special lines meet. A <b>median</b> joins a vertex to the midpoint of the opposite side, and the three medians meet at the <b>centroid</b>. It is the triangle’s balance point, and it <b>divides each median 2 : 1</b>: the part from the vertex is twice the part to the midpoint. Its coordinates are the averages of the vertices’ coordinates.`) +
       p(`A <b>perpendicular bisector</b> crosses a side at its midpoint at a right angle; the three meet at the <b>circumcenter</b>, which is the <b>same distance from all three vertices</b>. An <b>angle bisector</b> splits an angle in half; the three meet at the <b>incenter</b>, which is the <b>same distance from all three sides</b>. (The <b>orthocenter</b>, where the three altitudes meet, completes the set.)`) +
-      example('Example 1: the centroid on a median', `G is the centroid of △ABC and AM is a median with AM = 18. AG is two thirds of the median and GM one third: <b>AG = 12</b> and GM = 6.`) +
+      example('Example 1: the centroid on a median', `${centerFig('centroid')}G is the centroid of △ABC and AM is a median with AM = 18. AG is two thirds of the median and GM one third: <b>AG = 12</b> and GM = 6.`) +
       example('Example 2: the centroid from coordinates', `Vertices (0, 0), (6, 0) and (3, 9). Average the ${X}-coordinates: (0 + 6 + 3) ÷ 3 = 3. Average the ${Y}-coordinates: (0 + 0 + 9) ÷ 3 = 3. The centroid is <b>(3, 3)</b>.`) +
       example('Example 3: choosing a center', `A bench must be the same distance from three straight paths around a triangular lawn. Equal distances to three <i>sides</i> means the <b>incenter</b>. Equal distances to three <i>corners</i> would mean the circumcenter.`),
     make(rng) {
@@ -1846,7 +1856,7 @@
       }
       if (kind === 'ratio') {
         const g = rng.int(2, 15), vals = { AG: 2 * g, GM: g, AM: 3 * g }, [giv, ask] = rng.sample(['AG', 'GM', 'AM'], 2);
-        return { prompt: `G is the centroid of △ABC, and AM is the median from A. ${giv} = ${N(vals[giv])}. What is ${ask}?`, type: 'number', answer: vals[ask], params: { kind, giv, ask, v: vals[giv] },
+        return { prompt: `G is the centroid of △ABC, and AM is the median from A. ${giv} = ${N(vals[giv])}. What is ${ask}?${centerFig('centroid')}`, type: 'number', answer: vals[ask], params: { kind, giv, ask, v: vals[giv] },
           hints: ['The centroid divides each median 2 : 1, so AG is twice GM, and the whole median AM is three times GM.', `${giv} = ${N(vals[giv])} gives GM = ${N(g)}${giv === 'GM' ? '' : giv === 'AG' ? ` (half of ${N(2 * g)})` : ` (a third of ${N(3 * g)})`}.`, `${ask} = <b>${N(vals[ask])}</b>.`] };
       }
       if (kind === 'coords') {
@@ -1860,7 +1870,7 @@
       }
       if (kind === 'angle') {
         const th = rng.int(15, 60) * 2;
-        return { prompt: `I is the incenter of △ABC, and m∠ABC = ${N(th)}°. What is m∠IBC?`, type: 'number', answer: th / 2, unit: '°', params: { kind, th },
+        return { prompt: `I is the incenter of △ABC, and m∠ABC = ${N(th)}°. What is m∠IBC?${centerFig('incenter')}`, type: 'number', answer: th / 2, unit: '°', params: { kind, th },
           hints: ['The incenter is where the angle bisectors meet, so BI bisects ∠ABC.', `So ∠IBC is half of ∠ABC.`, `${N(th)}° ÷ 2 = <b>${N(th / 2)}°</b>.`] };
       }
       if (kind === 'equal') {
@@ -1928,7 +1938,7 @@
     learn: p(`A <b>regular polygon</b> has all sides equal and all angles equal. One with ${V('n')} sides splits into ${V('n')} matching triangles that meet at its center. The <b>apothem</b> is the distance from the center straight to the middle of a side, so it’s the height of each triangle. Adding up the triangles gives <b>area = ½ × apothem × perimeter</b>.`) +
       p(`If the apothem isn’t given, find it with right-triangle trigonometry. The apothem cuts one triangle in half, making a right triangle with an angle of ${F('180°', V('n'))} at the center. In it, the apothem is the adjacent side, half a side is the opposite side, and the <b>radius</b> (center to a corner) is the hypotenuse.`) +
       example('Example 1: apothem given', `A regular octagon has sides of 6 cm and an apothem of 7.2 cm. Perimeter = 8 × 6 = 48 cm, so area = ½ × 7.2 × 48 = <b>172.8 cm²</b>.`) +
-      example('Example 2: side only', `A regular hexagon has sides of 10 cm. The angle at the center of each half-triangle is 180° ÷ 6 = 30°, so the apothem is 5 ÷ tan 30° ≈ 8.660 cm. Perimeter = 60 cm, so area ≈ ½ × 8.660 × 60 ≈ <b>259.8 cm²</b>.`) +
+      example('Example 2: side only', `${ngonFig(6, { side: '10 cm', apothem: 'a' })}A regular hexagon has sides of 10 cm. The angle at the center of each half-triangle is 180° ÷ 6 = 30°, so the apothem is 5 ÷ tan 30° ≈ 8.660 cm. Perimeter = 60 cm, so area ≈ ½ × 8.660 × 60 ≈ <b>259.8 cm²</b>.`) +
       example('Example 3: radius only', `A regular pentagon has radius 10 cm. The center angle is 180° ÷ 5 = 36°. Apothem = 10 cos 36° ≈ 8.090 cm and half a side = 10 sin 36° ≈ 5.878 cm, so the perimeter ≈ 10 × 5.878 = 58.78 cm. Area ≈ ½ × 8.090 × 58.78 ≈ <b>237.8 cm²</b>.`),
     make(rng) {
       const n = rng.pick([5, 6, 6, 8, 9, 10, 12]), name = POLY_NAMES[n], half = 180 / n, hr = toRad(half), kind = rng.pick(['given', 'side', 'side', 'radius', 'apothem']);
@@ -1973,29 +1983,30 @@
     id: 'int2.similar-solids', title: 'Similar solids',
     learn: p(`Two solids are <b>similar</b> when every length of one is the same multiple ${V('k')} of the matching length of the other. That one <b>scale factor</b> ${V('k')} controls everything: <b>lengths multiply by ${V('k')}, areas (including surface area) by ${sq(V('k'))}, and volumes by ${S(V('k'), 3)}</b>. An area has two dimensions that each grow by ${V('k')}, and a volume has three.`) +
       p(`Work in the order length → area → volume. To go backwards, undo the power: from a ratio of volumes, take the cube root to get ${V('k')}; from a ratio of areas, take the square root.`) +
-      example('Example 1: volume', `Two similar cones have heights 4 cm and 10 cm, so ${V('k')} = ${F(10, 4)} = ${F(5, 2)}. If the small cone holds 16 cm³, the large one holds 16 × ${S(`(${F(5, 2)})`, 3)} = 16 × ${F(125, 8)} = <b>250 cm³</b>.`) +
+      example('Example 1: volume', `${solidsFig('cones', 4, 10, 'height 4 cm', 'height 10 cm')}Two similar cones have heights 4 cm and 10 cm, so ${V('k')} = ${F(10, 4)} = ${F(5, 2)}. If the small cone holds 16 cm³, the large one holds 16 × ${S(`(${F(5, 2)})`, 3)} = 16 × ${F(125, 8)} = <b>250 cm³</b>.`) +
       example('Example 2: surface area', `Two similar boxes have lengths 6 cm and 9 cm, so ${V('k')} = ${F(9, 6)} = ${F(3, 2)}. If the small box has a surface area of 40 cm², the large one has 40 × ${F(9, 4)} = <b>90 cm²</b>.`) +
       example('Example 3: from volumes back to length', `Two similar vases hold 16 cm³ and 54 cm³. The volume ratio is ${F(54, 16)} = ${F(27, 8)}, and its cube root is ${F(3, 2)}. If the small vase is 6 cm tall, the large one is 6 × ${F(3, 2)} = <b>9 cm</b> tall.`),
     make(rng) {
       const [sol, lens] = rng.pick(SOLIDS), [pp, qq] = rng.pick(KPAIRS), kind = rng.pick(['area', 'volume', 'volume', 'fromVolume', 'ratio']);
       const m = rng.int(1, 4), L1 = qq * m, L2 = pp * m, kTxt = F(pp, qq), name = rng.pick(NAMES);
+      const one = { heights: 'height', radii: 'radius', lengths: 'length', edges: 'edge' }[lens], pic = (c1, c2) => solidsFig(sol, L1, L2, c1, c2);
       if (kind === 'ratio') {
         const what = rng.pick(['surface areas', 'volumes']), choices = [`${pp} : ${qq}`, `${pp * pp} : ${qq * qq}`, `${pp ** 3} : ${qq ** 3}`], answer = choices[what === 'volumes' ? 2 : 1];
-        return { prompt: `The ${lens} of two similar ${sol} are in the ratio ${pp} : ${qq}. What is the ratio of their ${what}?`, type: 'choice', answer, choices, keepOrder: true, params: { kind, pp, qq, what },
+        return { prompt: `The ${lens} of two similar ${sol} are in the ratio ${pp} : ${qq}. What is the ratio of their ${what}?${solidsFig(sol, pp, qq, '', '')}`, type: 'choice', answer, choices, keepOrder: true, params: { kind, pp, qq, what },
           hints: [`Lengths compare by the scale factor, ${pp} : ${qq}.`, what === 'volumes' ? 'Volumes have three dimensions, so cube both numbers.' : 'Areas have two dimensions, so square both numbers.', `<b>${answer}</b>.`] };
       }
       if (kind === 'area') {
         const w = rng.int(2, 15), S1 = qq * qq * w, S2 = pp * pp * w;
-        return { prompt: `Two similar ${sol} have ${lens} of ${N(L1)} cm and ${N(L2)} cm. The first has a surface area of ${N(S1)} cm². What is the surface area of the second?`, type: 'number', answer: S2, unit: 'cm²', params: { kind, L1, L2, given: S1, pow: 2 },
+        return { prompt: `Two similar ${sol} have ${lens} of ${N(L1)} cm and ${N(L2)} cm. The first has a surface area of ${N(S1)} cm². What is the surface area of the second?${pic(`${one} ${N(L1)} cm`, `${one} ${N(L2)} cm`)}`, type: 'number', answer: S2, unit: 'cm²', params: { kind, L1, L2, given: S1, pow: 2 },
           hints: [`The scale factor from the first to the second is ${N(L2)} ÷ ${N(L1)} = ${kTxt}.`, `Areas scale by ${sq(V('k'))} = ${F(pp * pp, qq * qq)}.`, `${N(S1)} × ${F(pp * pp, qq * qq)} = <b>${N(S2)}</b> cm².`] };
       }
       if (kind === 'volume') {
         const w = rng.int(1, 8), V1 = qq ** 3 * w, V2 = pp ** 3 * w;
-        return { prompt: `Two similar ${sol} have ${lens} of ${N(L1)} cm and ${N(L2)} cm. The first has a volume of ${N(V1)} cm³. What is the volume of the second?`, type: 'number', answer: V2, unit: 'cm³', params: { kind, L1, L2, given: V1, pow: 3 },
+        return { prompt: `Two similar ${sol} have ${lens} of ${N(L1)} cm and ${N(L2)} cm. The first has a volume of ${N(V1)} cm³. What is the volume of the second?${pic(`${one} ${N(L1)} cm`, `${one} ${N(L2)} cm`)}`, type: 'number', answer: V2, unit: 'cm³', params: { kind, L1, L2, given: V1, pow: 3 },
           hints: [`The scale factor from the first to the second is ${N(L2)} ÷ ${N(L1)} = ${kTxt}.`, `Volumes scale by ${S(V('k'), 3)} = ${F(pp ** 3, qq ** 3)}.`, `${N(V1)} × ${F(pp ** 3, qq ** 3)} = <b>${N(V2)}</b> cm³.`] };
       }
       const w = rng.int(1, 6), V1 = qq ** 3 * w, V2 = pp ** 3 * w;
-      return { prompt: `${name} has two similar ${sol} with volumes ${N(V1)} cm³ and ${N(V2)} cm³. The first has a ${{ heights: 'height', radii: 'radius', lengths: 'length', edges: 'edge' }[lens]} of ${N(L1)} cm. What is the matching length of the second?`, type: 'number', answer: L2, unit: 'cm', params: { kind, V1, V2, L1 },
+      return { prompt: `${name} has two similar ${sol} with volumes ${N(V1)} cm³ and ${N(V2)} cm³. The first has a ${{ heights: 'height', radii: 'radius', lengths: 'length', edges: 'edge' }[lens]} of ${N(L1)} cm. What is the matching length of the second?${pic(`${one} ${N(L1)} cm`, `${one} ?`)}`, type: 'number', answer: L2, unit: 'cm', params: { kind, V1, V2, L1 },
         hints: [`The volume ratio is ${N(V2)} ÷ ${N(V1)} = ${F(V2, V1)} = ${F(pp ** 3, qq ** 3)}.`, `Volumes scale by ${S(V('k'), 3)}, so take the cube root: ${V('k')} = ${kTxt}.`, `${N(L1)} × ${kTxt} = <b>${N(L2)}</b> cm.`] };
     },
     verify(q) {
@@ -2025,7 +2036,7 @@
     learn: p(`<b>Geometric probability</b> uses lengths and areas instead of counting. When a point is chosen at random from a region, every part is equally likely, so the chance of landing in a smaller part is a ratio of sizes: <b>P = ${F('length of the part', 'whole length')}</b> on a segment or a timeline, and <b>P = ${F('area of the part', 'whole area')}</b> on a board or a target.`) +
       p(`Use whatever formula the shapes need: rectangles (length × width), circles (π${sq(V('r'))}), sectors (${F(V('θ'), 360)} of the circle). Often π cancels, so a shaded sector of ${V('θ')}° on a spinner has probability ${F(V('θ'), 360)}, whatever its radius.`) +
       example('Example 1: a length of time', `A bus comes every 12 minutes, and you arrive at a random time. You wait less than 3 minutes if you arrive in the last 3 minutes of the gap: P = ${F(3, 12)} = <b>${F(1, 4)}</b>.`) +
-      example('Example 2: an area', `A target has radius 6 cm, with circles of radius 4 cm and 2 cm inside it. The ring between the inner circles has area 16π − 4π = 12π, and the whole target is 36π. P = ${F('12π', '36π')} = <b>${F(1, 3)}</b>.`) +
+      example('Example 2: an area', `${probFig('target', { R: 6, r1: 2, r2: 4, ring: true })}A target has radius 6 cm, with circles of radius 4 cm and 2 cm inside it. The ring between the inner circles has area 16π − 4π = 12π, and the whole target is 36π. P = ${F('12π', '36π')} = <b>${F(1, 3)}</b>.`) +
       example('Example 3: when π doesn’t cancel', `A circle of radius 3 in is painted on a 10 in square board. P = ${F(`π · ${sq(3)}`, sq(10))} = ${F('9π', 100)} ≈ <b>0.28</b>.`),
     make(rng) {
       const kind = rng.pick(['segment', 'wait', 'target', 'target', 'sector', 'square', 'rect']), name = rng.pick(NAMES);
@@ -2034,7 +2045,7 @@
       if (kind === 'segment') {
         const L = rng.pick([10, 12, 15, 16, 20, 24, 30]), c = rng.int(0, L - 3), d = rng.int(c + 1, Math.min(L, c + Math.ceil(L * 0.7)));
         return frac(d - c, L, { kind, L, c, d }, `A point is chosen at random on a number line from 0 to ${N(L)}. What is the probability that it lies between ${N(c)} and ${N(d)}?`,
-          [`The whole segment has length ${N(L)}; the part from ${N(c)} to ${N(d)} has length ${N(d)} − ${N(c)} = ${N(d - c)}.`]);
+          [`The whole segment has length ${N(L)}; the part from ${N(c)} to ${N(d)} has length ${N(d)} − ${N(c)} = ${N(d - c)}.`], numLineFig(L, c, d));
       }
       if (kind === 'wait') {
         const T = rng.pick([10, 12, 15, 20, 30]), w = rng.int(1, T - 1), less = rng.bool();
@@ -2131,7 +2142,7 @@
     id: 'int2.chords', title: 'Chords and the perpendicular from the center',
     learn: p(`A <b>chord</b> is a segment whose two endpoints are on the circle. The key fact: <b>the perpendicular from the center to a chord bisects the chord</b> (cuts it into two equal halves). The two radii to the ends of the chord make an isosceles triangle, and the perpendicular splits it into two matching right triangles.`) +
       p(`Each right triangle has the <b>radius as its hypotenuse</b>, the distance from the center to the chord as one leg, and <b>half the chord</b> as the other leg. So ${sq(V('r'))} = ${sq(V('d'))} + ${sq(`(${F('chord', 2)})`)}: know any two of radius, distance and chord, and the Pythagorean theorem gives the third.`) +
-      example('Example 1: the length of a chord', `A circle has radius 13, and a chord is 5 units from the center. Half the chord is ${R(`${sq(13)} − ${sq(5)}`)} = ${R(144)} = 12, so the chord is <b>24</b> long.`) +
+      example('Example 1: the length of a chord', `${circFig({ pts: { A: [-12 / 13, -5 / 13], B: [12 / 13, -5 / 13], M: [0, -5 / 13] }, segs: [['A', 'B'], ['O', 'M'], ['O', 'A']], right: [['M', 'O', 'B']], showO: true, off: { M: [0, -0.15] }, segLabels: [['O', 'A', '13', -1], ['O', 'M', '5', -1]], label: 'Circle with center O, chord AB, radius OA of 13, and the perpendicular OM of 5 from the center to the chord' })}A circle has radius 13, and a chord is 5 units from the center. Half the chord is ${R(`${sq(13)} − ${sq(5)}`)} = ${R(144)} = 12, so the chord is <b>24</b> long.`) +
       example('Example 2: the distance from the center', `A circle has radius 10 and a chord of length 16. Half the chord is 8, so the distance is ${R(`${sq(10)} − ${sq(8)}`)} = ${R(36)} = <b>6</b>.`) +
       example('Example 3: the radius', `A chord of length 30 is 8 units from the center. Half the chord is 15, and the radius is the hypotenuse: ${R(`${sq(15)} + ${sq(8)}`)} = ${R(289)} = <b>17</b>.`),
     make(rng) {
@@ -2166,7 +2177,7 @@
     id: 'int2.intersecting-chords', title: 'Angles and segments of intersecting chords',
     learn: p(`When two chords cross at a point E inside a circle, they make two pairs of <b>vertical angles</b> (opposite angles at a crossing, which are equal). <b>Each angle is half the sum of the arcs cut off by it and its vertical angle</b>: if chords AB and CD meet at E, then m∠AEC = ½(arc AC + arc BD). The neighboring angle, such as ∠AED, makes a straight line with it, so the two add to 180°.`) +
       p(`The pieces of the chords follow a product rule: <b>AE · EB = CE · ED</b>. (Triangles AEC and DEB are similar, because inscribed angles on the same arc are equal.)`) +
-      example('Example 1: an angle from two arcs', `Chords AB and CD meet at E. Arc AC = 80° and arc BD = 120°, so m∠AEC = ½(80° + 120°) = <b>100°</b>. The neighboring angle ∠AED is 180° − 100° = 80°.`) +
+      example('Example 1: an angle from two arcs', `${(() => { const A0 = onC(200), C0 = onC(280), B0 = onC(0), D0 = onC(120); return circFig({ pts: { A: A0, B: B0, C: C0, D: D0, E: meet(A0, B0, C0, D0) }, off: { E: [0, 0.17] }, segs: [['A', 'B'], ['C', 'D']], arcs: [['A', 'C', '80°'], ['B', 'D', '120°']], label: 'Chords AB and CD crossing at E inside a circle; arc AC is 80° and arc BD is 120°' }); })()}Chords AB and CD meet at E. Arc AC = 80° and arc BD = 120°, so m∠AEC = ½(80° + 120°) = <b>100°</b>. The neighboring angle ∠AED is 180° − 100° = 80°.`) +
       example('Example 2: an arc from the angle', `m∠AEC = 65° and arc AC = 50°. Then 65 = ½(50 + arc BD), so 50 + arc BD = 130, and arc BD = <b>80°</b>.`) +
       example('Example 3: the pieces of the chords', `AE = 4, EB = 6 and CE = 3. Then 4 · 6 = 3 · ED, so 24 = 3 · ED and <b>ED = 8</b>.`),
     make(rng) {
@@ -2213,7 +2224,7 @@
     id: 'int2.tangent-lines', title: 'Tangent lines to a circle',
     learn: p(`A <b>tangent</b> line touches a circle at exactly one point, the <b>point of tangency</b>. <b>A tangent is perpendicular to the radius drawn to that point.</b> So the radius, the tangent segment and the line from the center to an outside point make a right triangle, with the line to the center as the hypotenuse.`) +
       p(`From a point outside the circle you can draw exactly two tangents, and <b>the two tangent segments are congruent</b>: PA = PB. In the four-sided shape OAPB, the angles at A and B are both 90°, so the angle at P and the central angle AOB add to 180°.`) +
-      example('Example 1: a tangent length', `A circle has radius 5, and P is 13 units from the center O. The tangent PA is perpendicular to radius OA, so PA = ${R(`${sq(13)} − ${sq(5)}`)} = ${R(144)} = <b>12</b>.`) +
+      example('Example 1: a tangent length', `${(() => { const al = Math.acos(5 / 13) * 180 / Math.PI; return circFig({ pts: { A: onC(al), P: [13 / 5, 0] }, showO: true, off: { P: [0.15, 0] }, segs: [['O', 'A'], ['P', 'A'], ['O', 'P']], right: [['A', 'O', 'P']], segLabels: [['O', 'A', '5', 1], ['A', 'P', '?', 1], ['O', 'P', '13', -1]], label: 'Circle with center O and radius OA of 5; PA is tangent at A, and OP is 13' }); })()}A circle has radius 5, and P is 13 units from the center O. The tangent PA is perpendicular to radius OA, so PA = ${R(`${sq(13)} − ${sq(5)}`)} = ${R(144)} = <b>12</b>.`) +
       example('Example 2: two equal tangents', `PA and PB are tangent to a circle, with PA = 3${X} + 2 and PB = 5${X} − 6. Tangents from one point are congruent: 3${X} + 2 = 5${X} − 6, so ${X} = 4 and <b>PB = 14</b>.`) +
       example('Example 3: the angles', `PA and PB are tangents and m∠APB = 50°. The angles at A and B are 90° each, so m∠AOB = 180° − 50° = <b>130°</b>.`),
     make(rng) {
@@ -2261,7 +2272,7 @@
       p(`Lengths follow a product rule measured from P. For a tangent PT and a secant through A and B (A nearer to P): <b>PT² = PA · PB</b>. For two secants: <b>PA · PB = PC · PD</b>. In each product, multiply the outside part by the whole secant, not by the part inside the circle.`) +
       example('Example 1: an angle outside the circle', `Two secants from P cut off a far arc of 140° and a near arc of 40°. m∠P = ½(140° − 40°) = <b>50°</b>.`) +
       example('Example 2: two tangents', `Two tangents from P cut the circle into a minor arc of 110° and a major arc of 360° − 110° = 250°. m∠P = ½(250° − 110°) = <b>70°</b>.`) +
-      example('Example 3: lengths', `A tangent from P touches the circle at T, and a secant cuts it at A and B, with PA = 4 and AB = 5. The whole secant is PB = 9, so PT² = 4 · 9 = 36 and <b>PT = 6</b>. With two secants, PA = 3, AB = 9 and PC = 4: 3 · 12 = 4 · PD, so PD = 9 and <b>CD = 5</b>.`),
+      example('Example 3: lengths', `${(() => { const [A0, B0] = secant([2.4, 1], onC(212)); return circFig({ pts: { T: [0, 1], A: A0, B: B0, P: [2.4, 1] }, off: { P: [0.15, 0], T: [0, 0.16] }, segs: [['P', 'T'], ['P', 'B']], segLabels: [['T', 'P', '?', 1], ['P', 'A', '4', 1], ['A', 'B', '5', 1]], label: 'A tangent from P touching the circle at T, and a secant from P through A and B, with PA = 4 and AB = 5' }); })()}A tangent from P touches the circle at T, and a secant cuts it at A and B, with PA = 4 and AB = 5. The whole secant is PB = 9, so PT² = 4 · 9 = 36 and <b>PT = 6</b>. With two secants, PA = 3, AB = 9 and PC = 4: 3 · 12 = 4 · PD, so PD = 9 and <b>CD = 5</b>.`),
     make(rng) {
       const kind = rng.pick(['secants', 'tanSec', 'tangents', 'tanLen', 'tanLen', 'secLen']);
       const lab = 'lines from an outside point P to a circle';
@@ -2331,7 +2342,7 @@
     id: 'int2.tangent-ratio', title: 'The tangent ratio',
     learn: p(`In a right triangle, pick one of the acute angles. The leg across from it is the <b>opposite</b> side and the leg touching it is the <b>adjacent</b> side. Their ratio is the angle’s <b>tangent</b>: <b>tan = ${F('opposite', 'adjacent')}</b>. It’s the slope ratio of a <b>slope triangle</b> (rise over run), with the angle at the bottom.`) +
       p(`Similar right triangles have the same angles, so every right triangle with a 30° angle has the same ratio, tan 30° ≈ 0.577. That’s why a table, or the calculator’s tan key, can list one value for each angle. To find a missing leg, write tan = ${F('opposite', 'adjacent')} and solve: multiply when the unknown is opposite, divide when it’s adjacent. The tangent grows as the angle grows, and tan 45° = 1.`) +
-      example('Example 1: the ratio from two legs', `Right triangle ABC has the right angle at C, AC = 12 and BC = 5. From A, the opposite leg is BC and the adjacent leg is AC, so tan A = <b>${F(5, 12)}</b>. From B it flips: tan B = ${F(12, 5)}.`) +
+      example('Example 1: the ratio from two legs', `${triFig('12', '5', '', 'A')}Right triangle ABC has the right angle at C, AC = 12 and BC = 5. From A, the opposite leg is BC and the adjacent leg is AC, so tan A = <b>${F(5, 12)}</b>. From B it flips: tan B = ${F(12, 5)}.`) +
       example('Example 2: a missing leg', `A slope triangle has a 35° angle and a run of 12. Rise = 12 × tan 35° ≈ 12 × 0.7002 ≈ <b>8.4</b>. If instead the rise is 9 at a 50° angle, the run is 9 ÷ tan 50° ≈ 9 ÷ 1.1918 ≈ <b>7.6</b>.`) +
       example('Example 3: an angle from a table', `A slope has rise 7 and run 12, so its ratio is 7 ÷ 12 ≈ 0.583. In a table, tan 30° ≈ 0.577 is the closest value, so the angle is about <b>30°</b>.`),
     make(rng) {
@@ -2355,7 +2366,7 @@
       while (guard < 50 && (rise < 1 || Math.abs(Math.atan2(rise, run) * 180 / Math.PI - th) > 2.5));
       const i0 = Math.max(0, Math.min(TAN_TABLE.length - 4, TAN_TABLE.indexOf(th) - rng.int(1, 2))), opts = TAN_TABLE.slice(i0, i0 + 4);
       const table = M.table(['Angle'].concat(opts.map(d => `${d}°`)), [['Slope ratio (tan)'].concat(opts.map(d => N(M.round(Math.tan(toRad(d)), 3))))], { compact: true });
-      return { prompt: `A slope triangle has a rise of ${N(rise)} and a run of ${N(run)}. Use the table to decide which angle the slope makes with the horizontal, to the nearest 10°.${table}`, type: 'choice', answer: `${th}°`, choices: opts.map(d => `${d}°`), keepOrder: true, params: { kind, rise, run, opts },
+      return { prompt: `A slope triangle has a rise of ${N(rise)} and a run of ${N(run)}. Use the table to decide which angle the slope makes with the horizontal, to the nearest 10°.${triFig(`run ${N(run)}`, `rise ${N(rise)}`, '', 'A', '?')}${table}`, type: 'choice', answer: `${th}°`, choices: opts.map(d => `${d}°`), keepOrder: true, params: { kind, rise, run, opts },
         hints: ['The slope ratio is rise ÷ run, the tangent of the angle at the bottom of the slope triangle.', `${N(rise)} ÷ ${N(run)} ≈ ${N(M.round(rise / run, 3))}.`, `The closest value in the table is ${N(M.round(Math.tan(toRad(th)), 3))}, so the angle is about <b>${th}°</b>.`] };
     },
     verify(q) {
@@ -2371,25 +2382,25 @@
     id: 'int2.tangent-applications', title: 'Using the tangent ratio',
     learn: p(`The tangent ratio finds heights and distances you can’t measure directly. The <b>angle of elevation</b> is the angle you look <i>up</i> from the horizontal; the <b>angle of depression</b> is the angle you look <i>down</i> from the horizontal. Draw the right triangle: the horizontal distance and the height are its legs.`) +
       p(`When the angle sits at the end of the horizontal distance, <b>height = distance × tan(angle)</b> and <b>distance = height ÷ tan(angle)</b>. Add any extra height, such as the observer’s eye level, after you find the triangle’s height. An angle of depression from a tower equals the angle of elevation from the ground back up, because the two horizontal lines are parallel.`) +
-      example('Example 1: a height', `${big('A tree casts a 20 m shadow when the sun is 38° above the horizon.')}Height = 20 × tan 38° ≈ 20 × 0.7813 ≈ <b>15.6 m</b>. If someone 30 m from a building looks up at 50° with eyes 1.5 m high, the building is 30 × tan 50° + 1.5 ≈ 35.8 + 1.5 ≈ <b>37.3 m</b>.`) +
-      example('Example 2: a distance from an angle of depression', `From the top of a 40 m cliff, a boat is seen at an angle of depression of 25°. From the boat, the angle of elevation is also 25°, so the distance is 40 ÷ tan 25° ≈ 40 ÷ 0.4663 ≈ <b>85.8 m</b>.`) +
+      example('Example 1: a height', `${big('A tree casts a 20 m shadow when the sun is 38° above the horizon.')}${sceneFig({ kind: 'up', deg: 38, ang: '38°', base: '20 m', height: '?', what: 'tree' })}Height = 20 × tan 38° ≈ 20 × 0.7813 ≈ <b>15.6 m</b>. If someone 30 m from a building looks up at 50° with eyes 1.5 m high, the building is 30 × tan 50° + 1.5 ≈ 35.8 + 1.5 ≈ <b>37.3 m</b>.`) +
+      example('Example 2: a distance from an angle of depression', `${sceneFig({ kind: 'down', deg: 25, ang: '25°', base: '?', height: '40 m', what: 'cliff' })}From the top of a 40 m cliff, a boat is seen at an angle of depression of 25°. From the boat, the angle of elevation is also 25°, so the distance is 40 ÷ tan 25° ≈ 40 ÷ 0.4663 ≈ <b>85.8 m</b>.`) +
       example('Example 3: finding the angle', `A 30 m tower stands 50 m away. tan θ = ${F(30, 50)} = 0.6, so θ = tan<sup>−1</sup>(0.6) ≈ <b>31°</b>.`),
     make(rng) {
       const kind = rng.pick(['elevation', 'eye', 'depression', 'shadow', 'ramp', 'angle']), name = rng.pick(NAMES), deg = rng.int(12, 70), t = tan4(deg);
       const tolOf = v => Math.max(0.05, M.round(v * 0.002, 2));
       if (kind === 'angle') {
         const h = rng.int(5, 60), d = rng.int(5, 80), ans = Math.round(Math.atan2(h, d) * 180 / Math.PI);
-        return { prompt: `${name} stands ${N(d)} m from the base of a ${N(h)} m tower on flat ground. What is the angle of elevation from the ground where ${name} stands to the top of the tower, to the nearest degree?`, type: 'number', answer: ans, unit: '°', params: { kind, h, d },
+        return { prompt: `${name} stands ${N(d)} m from the base of a ${N(h)} m tower on flat ground. What is the angle of elevation from the ground where ${name} stands to the top of the tower, to the nearest degree?${sceneFig({ kind: 'up', deg: Math.atan2(h, d) * 180 / Math.PI, ang: '?', base: `${N(d)} m`, height: `${N(h)} m`, what: 'tower' })}`, type: 'number', answer: ans, unit: '°', params: { kind, h, d },
           hints: ['The height is opposite the angle and the ground distance is adjacent, so use the tangent.', `tan θ = ${F(N(h), N(d))} ≈ ${N(M.round(h / d, 4))}.`, `θ = tan<sup>−1</sup>(${N(M.round(h / d, 4))}) ≈ ${N(M.round(Math.atan2(h, d) * 180 / Math.PI, 2))}°, so about <b>${N(ans)}°</b>.`] };
       }
       if (kind === 'depression') {
         const h = rng.int(20, 120), ans = M.round(h / Math.tan(toRad(deg)), 1);
-        return { prompt: `From the top of a ${N(h)} m cliff, ${name} sees a boat at an angle of depression of ${N(deg)}°. How far is the boat from the foot of the cliff, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, h, deg },
+        return { prompt: `From the top of a ${N(h)} m cliff, ${name} sees a boat at an angle of depression of ${N(deg)}°. How far is the boat from the foot of the cliff, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})${sceneFig({ kind: 'down', deg, ang: `${N(deg)}°`, base: '?', height: `${N(h)} m`, what: 'cliff' })}`, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, h, deg },
           hints: [`The angle of depression from the cliff top equals the angle of elevation from the boat up to the cliff top: ${N(deg)}°.`, `From the boat, the cliff (${N(h)} m) is opposite and the distance ${V('d')} is adjacent: tan ${N(deg)}° = ${F(N(h), V('d'))}.`, `${V('d')} = ${N(h)} ÷ ${N(t)} ≈ <b>${N(ans)}</b> m.`] };
       }
       if (kind === 'ramp') {
         const small = rng.int(3, 12), run = rng.int(2, 15), ans = M.round(run * Math.tan(toRad(small)), 2);
-        return { prompt: `A wheelchair ramp makes a ${N(small)}° angle with the ground and covers a horizontal distance of ${N(run)} m. How high does it rise, to the nearest hundredth of a meter? (tan ${N(small)}° ≈ ${N(tan4(small))})`, type: 'number', answer: ans, unit: 'm', tolerance: 0.01, params: { kind, deg: small, d: run, eye: 0 },
+        return { prompt: `A wheelchair ramp makes a ${N(small)}° angle with the ground and covers a horizontal distance of ${N(run)} m. How high does it rise, to the nearest hundredth of a meter? (tan ${N(small)}° ≈ ${N(tan4(small))})${sceneFig({ kind: 'ramp', deg: small, ang: `${N(small)}°`, base: `${N(run)} m`, height: '?' })}`, type: 'number', answer: ans, unit: 'm', tolerance: 0.01, params: { kind, deg: small, d: run, eye: 0 },
           hints: ['The rise is opposite the angle and the horizontal distance is adjacent, so use the tangent.', `rise = ${N(run)} × tan ${N(small)}°.`, `rise ≈ ${N(run)} × ${N(tan4(small))} ≈ <b>${N(ans)}</b> m.`] };
       }
       const d = rng.int(5, 60), eye = kind === 'eye' ? rng.pick([1.4, 1.5, 1.6, 1.7]) : 0, ans = M.round(d * Math.tan(toRad(deg)) + eye, 1);
@@ -2397,7 +2408,8 @@
         : kind === 'eye' ? `${name} stands ${N(d)} m from a building and looks up at its top at an angle of elevation of ${N(deg)}°. ${name}'s eyes are ${N(eye)} m above the ground. How tall is the building, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`
           : `From a point ${N(d)} m from the foot of a tree, the angle of elevation to the top of the tree is ${N(deg)}°. How tall is the tree, to the nearest tenth of a meter? (tan ${N(deg)}° ≈ ${N(t)})`;
       const legs = kind === 'shadow' ? 'the shadow is the adjacent leg and the pole is the opposite leg' : `the ground distance is the adjacent leg and the height${kind === 'eye' ? ' above eye level' : ''} is the opposite leg`;
-      return { prompt, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, deg, d, eye },
+      const pic = sceneFig({ kind: kind === 'eye' ? 'eye' : 'up', deg, ang: `${N(deg)}°`, base: `${N(d)} m`, height: '?', eye: eye ? `${N(eye)} m` : '', what: kind === 'shadow' ? 'flagpole' : kind === 'eye' ? 'building' : 'tree' });
+      return { prompt: prompt + pic, type: 'number', answer: ans, unit: 'm', tolerance: tolOf(ans), params: { kind, deg, d, eye },
         hints: [`Draw the right triangle: ${legs}. Use tan = ${F('opposite', 'adjacent')}.`, `opposite = ${N(d)} × tan ${N(deg)}° ≈ ${N(d)} × ${N(t)} ≈ ${N(M.round(d * Math.tan(toRad(deg)), 2))} m.`,
           kind === 'eye' ? `Add the eye height: ${N(M.round(d * Math.tan(toRad(deg)), 2))} + ${N(eye)} ≈ <b>${N(ans)}</b> m.` : `The height is about <b>${N(ans)}</b> m.`] };
     },
