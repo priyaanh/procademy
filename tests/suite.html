@@ -901,7 +901,7 @@
   m = await goB('#/calc');
   ok(m.querySelector('#cx-how') && m.querySelector('#cx-how-try'), 'calc page: a first visit shows how to use it');
   m.querySelector('#cx-how-try').click(); await tick(20);
-  ok(!m.querySelector('#cx-how') && m.__calc.shown === '7/12' && m.querySelector('#cx-forms .cx-copy[data-copy="7/12"]') && m.querySelector('#cx-big .cx-copy'), 'calc page: Try an example works one out, with Copy beside each form');
+  ok(!m.querySelector('#cx-how') && m.__calc.shown === '0.5833333333' && m.querySelector('#cx-forms .cx-copy[data-copy="0.5833333333"]') && m.querySelector('#cx-forms .cx-copy[data-copy="7/12"]') && m.querySelector('#cx-big .cx-copy'), 'calc page: Try an example works one out as a decimal, with Copy beside each form (the fraction too)');
   m = await goB('#/calc');
   ok(!m.querySelector('#cx-how'), 'calc page: the first look shows once');
   const cst = JSON.parse(localStorage.getItem('procademy.calc.v1')); cst.ys = ['X²−4', '2X+1', '', '', '', '']; cst.on = [true, true, true, true, true, true]; localStorage.setItem('procademy.calc.v1', JSON.stringify(cst));
@@ -1724,10 +1724,27 @@
   let tm = await go('#/calc');
   const pk = async ks => { for (const k of ks) { tm.querySelector(`[data-k="${k}"]`).click(); await tk(5); } };
   await pk(['1', 'div', '3', 'add', '1', 'div', '4', 'enter']);
-  tm.querySelector('[data-x="fd"]').click(); await tk();
   const asDec = tm.__calc.shown;
-  tm.querySelector('[data-x="fd"]').click(); await tk();
-  ok(asDec === '0.5833333333' && tm.__calc.shown === '7/12', 'calculator: F ◂▸ D shows the answer as a decimal, then as the exact fraction again');
+  tm.querySelector('[data-am="frac"]').click(); await tk();
+  const asFrac = tm.__calc.shown;
+  tm.querySelector('[data-am="dec"]').click(); await tk();
+  ok(asDec === '0.5833333333' && asFrac === '7/12' && tm.__calc.shown === '0.5833333333' && tm.__calc.am === 'dec', 'calculator: answers come out as decimals, and Fraction shows the same answer as 7/12');
+  tm.querySelector('[data-model="evo"]').click(); await tk();
+  const evoKeys = [...tm.querySelectorAll('.cx-keys [data-k]')].map(b => b.dataset.k);
+  await pk(['1', 'nd', '2', 'add', '1', 'nd', '3', 'enter']); const ev1 = tm.__calc.shown;
+  await pk(['fd']); const ev2 = tm.__calc.shown;
+  await pk(['3', '2nd', 'pow', '8', 'enter']); const ev3 = tm.__calc.shown;
+  await pk(['4', '5', 'clear', '2nd', 'clear']); const ev4 = tm.__calc.entry;
+  await pk(['clear']);
+  tm.querySelector('[data-model="ce"]').click(); await tk();
+  ok(evoKeys.includes('nd') && evoKeys.includes('fd') && !evoKeys.includes('apps') && !evoKeys.includes('inv') && ev1 === '0.8333333333' && ev2 === '5/6' && ev3 === '2' && ev4 === '45' && tm.__calc.model === 'ce' && tm.querySelector('[data-k="apps"]'), 'calculator: the TI-84 Evo keypad (fraction key, ◄► switch, xRoot on 2nd x^, undo on 2nd clear), then back to the Plus CE');
+  await pk(['1', 'alpha', 'xt', '4', 'enter']);
+  ok(tm.__calc.shown === '0.25', 'calculator: on the Plus CE, alpha then X,T,θ,n types a fraction bar');
+  { const doc = tm.ownerDocument, slash = el => el.dispatchEvent(new (doc.defaultView.KeyboardEvent)('keydown', { key: '/', bubbles: true, cancelable: true }));
+    slash(tm.querySelector('.cx-calc')); await tk();
+    const typed = tm.__calc.entry, stolen = doc.activeElement === doc.getElementById('search-input');
+    await pk(['clear']);
+    ok(typed === '/' && !stolen, 'calculator: / typed on the calculator divides, and doesn’t jump to the search box'); }
   await pk(['2', '0']); tm.querySelector('[data-x="pct"]').click(); await pk(['5', '0', 'enter']);
   ok(tm.__calc.input === '20% of 50' && tm.__calc.shown === '10' && Cc.calc('12.5% of 80').answer.text === '= 10', 'calculator: the % of key works out a percent of a number exactly');
   await pk(['5', 'sto', 'alpha', 'math', 'enter']);
@@ -2600,7 +2617,7 @@
   // the engine: ways to answer by hand, partial credit, typed powers and roots, a similar question, a set's length
   const qo = find('g6.number-line', q => q.params.kind === 'order').q, ho = E.hands(qo);
   ok(ho && ho.kind === 'order' && ho.items.length === 4 && A.check(qo, ho.value(ho.answer)).correct && !A.check(qo, ho.value(ho.items)).correct && E.parts(qo, ho.value(ho.items)).of === 4, 'by hand: numbers to put in order; only the right order checks, and the places right are counted');
-  const fg = find('int1.transformations', q => { const h = E.hands(q); return h && q.choices.some((c, i) => i !== q.answerIndex && (E.parts(q, i) || {}).right === 1); }), qg = fg.q, hg = E.hands(qg);
+  const fg = find('math8.transformations', q => { const h = E.hands(q); return h && q.choices.some((c, i) => i !== q.answerIndex && (E.parts(q, i) || {}).right === 1); }), qg = fg.q, hg = E.hands(qg);
   ok(hg && hg.kind === 'grid' && A.check(qg, hg.value(hg.answer)).correct && !A.check(qg, hg.value([hg.answer[0] + 1, hg.answer[1]])).correct, 'by hand: a point question is answered on a grid; a point that isn’t one of the choices is simply wrong');
   ok(['math8.point-on-line', 'alg1.linear-inequalities', 'g5.coordinate-plane', 'math7.percent-of'].every(id => [0, 1, 2, 3, 4, 5].every(k => !E.hands(A.question(id, 'h' + k)) || E.hands(A.question(id, 'h' + k)).kind !== 'grid')), 'by hand: no grid where many points would be right, or where the question has its own picture');
   const hl = E.hands(A.question('math7.add-negatives', 'l1'));
@@ -2608,7 +2625,7 @@
   const one = qg.choices.findIndex((c, i) => i !== qg.answerIndex && (E.parts(qg, i) || {}).right === 1);
   ok(E.parts(qg, one).of === 2 && E.parts(qg, one).which.filter(Boolean).length === 1 && E.parts(qg, qg.answerIndex) === null, 'partial credit: one coordinate of a point right is half right');
   S.reset();
-  let sx = E.start('review', { items: [{ skill: 'int1.transformations', seed: fg.seed }] }); E.answer(sx, one); E.reveal(sx); E.next(sx);
+  let sx = E.start('review', { items: [{ skill: 'math8.transformations', seed: fg.seed }] }); E.answer(sx, one); E.reveal(sx); E.next(sx);
   let fx = E.finish(sx);
   ok(fx.right === 0 && fx.pts === Math.floor(E.POINTS.hinted / 2) && sx.results[0].part.right === 1, 'partial credit: a partly right answer earns a few points, never a level');
   ok(Math.abs(E.typedValue('√85') - Math.sqrt(85)) < 1e-9 && Math.abs(E.typedValue('4000 × 0.95^5') - 4000 * Math.pow(0.95, 5)) < 1e-9 && E.typedValue('3√2(2)') === 6 * Math.SQRT2 && E.typedValue('-2^2') === -4 && isNaN(E.typedValue('2 + x')) && isNaN(E.typedValue('(2')), 'powers and roots: typed expressions are worked out by a small reader (no eval)');
@@ -2681,7 +2698,7 @@
   m.querySelector('#check').click(); await tick(10);
   ok(m.querySelector('.feedback.good') && m.querySelector('.nl-mark.ok'), 'number line: checked like a typed answer');
   // a point on a grid: partly right, then right
-  sx = put(m, 'int1.transformations', q => q === qg || (q.prompt === qg.prompt)); await tick(10);
+  sx = put(m, 'math8.transformations', q => q === qg || (q.prompt === qg.prompt)); await tick(10);
   const gp = () => m.querySelector('.grid-pick'), clickAt = p => { const g = gp(), r = g.getBoundingClientRect(), u = Number(g.dataset.u), pd = Number(g.dataset.pad), k = r.width / 320; g.dispatchEvent(new MouseEvent('click', { clientX: r.left + (pd + (p[0] - hg.min) * u) * k, clientY: r.top + (320 - pd - (p[1] - hg.min) * u) * k, bubbles: true })); };
   ok(gp() && m.querySelector('#choices').hidden && m.querySelector('#check').disabled, 'grid: the point is clicked on a grid (the choices wait behind “Choose from a list instead”)');
   clickAt(hg.choices[one]); await tick(10);
@@ -5343,7 +5360,9 @@
   m = await go10('#/calc');
   const pk = ks => ks.forEach(k => m.querySelector(`[data-k="${k}"]`).click());
   pk(['1', 'div', '3', 'add', '1', 'div', '4', 'enter']);
-  ok(m.__calc.shown === '7/12' && m.__calc.text === '= 7/12' && m.querySelector('.cx-a .frac') && /Common denominator 12/.test(text(m.querySelector('#cx-steps'))) && m.__calc.forms.join() === 'Fraction,Decimal,Percent', 'calc page: the keys work out 1 ÷ 3 + 1 ÷ 4 = 7/12, a fraction on the screen, with every form and the steps beside it');
+  ok(m.__calc.shown === '0.5833333333' && m.__calc.am === 'dec' && !m.querySelector('.cx-a .frac'), 'calc page: answers come out as decimals: 1 ÷ 3 + 1 ÷ 4 is 0.5833333333');
+  m.querySelector('[data-am="frac"]').click();
+  ok(m.__calc.shown === '7/12' && m.__calc.text === '= 7/12' && m.querySelector('.cx-a .frac') && /Common denominator 12/.test(text(m.querySelector('#cx-steps'))) && m.__calc.forms.join() === 'Fraction,Decimal,Percent', 'calc page: Fraction shows it as 7/12 on the screen, with every form and the steps beside it');
   pk(['mul', '6', 'enter']);
   ok(m.__calc.input === 'Ans×6' && m.__calc.shown === '7/2' && m.querySelectorAll('.cx-q').length === 2, 'calc page: an operator straight after an answer carries on from it (Ans), and the history stays on the screen');
   pk(['up', 'up', 'enter']);
