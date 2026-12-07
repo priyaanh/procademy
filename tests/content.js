@@ -2,18 +2,20 @@
 /* Checks every course and skill: structure, determinism, variety, answers that round-trip through the
    checker, choice sets without giveaways, and each skill's own verify() where it has one. A skill's challenge()
    maker, where it has one, is run over the same seeds under the same rules, and must pass the same verify().
-     node tests/content.js                     every content file named in index.html
-     node tests/content.js content/int2.js     just that file, while writing it
+     node tests/content.js                     every course file the app loads (src/app-modules.ts)
+     node tests/content.js src/courses/int2.js     just that file, while writing it
      SEEDS=2000 node tests/content.js          more seeds per skill */
 'use strict';
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 global.window = global;
-require('../lib/rng.js'); require('../lib/math.js'); require('../lib/content.js');
+require('../src/core/globals.ts');
 const A = global.ACADEMY;
 const args = process.argv.slice(2);
 const SEEDS = Number(process.env.SEEDS || 300);
-let files = args.length ? args : (fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/content\/[\w-]+\.js/g) || []);
+const appModules = fs.readFileSync(path.join(root, 'src', 'app-modules.ts'), 'utf8');
+let files = args.length ? args : [...appModules.matchAll(/'\.\/(courses\/[\w-]+\.js)'/g)].map(m => 'src/' + m[1]);
+if (!files.length) { console.log('FAIL: no course files found in src/app-modules.ts'); process.exit(1); }
 files = [...new Set(files)];
 let fails = 0, checks = 0;
 const seen = new Set();
@@ -95,4 +97,5 @@ for (const [id, hard] of runs) {
 }
 const skillCount = Object.keys(A.skills).filter(id => A.whereIs(id)).length;
 console.log(`${fails ? 'FAIL' : 'PASS'}: ${checks} questions checked across ${skillCount} skills (${challengeMakers} with challenge questions) in ${A.courses.length} courses; ${fails} problem${fails === 1 ? '' : 's'}`);
+if (!skillCount) { console.log('FAIL: no skills were checked'); process.exit(1); }
 process.exit(fails ? 1 : 0);

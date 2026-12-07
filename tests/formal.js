@@ -6,7 +6,8 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
-const files = ['index.html', 'privacy.html', 'app.css'].concat(...['lib', 'content', 'cpm'].map(d => fs.readdirSync(path.join(root, d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f)));
+const walk = d => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
+const files = ['index.html', 'public/privacy.html'].concat(walk('src').filter(f => /\.(js|ts|tsx|css)$/.test(f)));
 const ALLOWED = new Set(['✓', '✗', '✕', '☐', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅']);
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu;
 let bad = 0;

@@ -1,0 +1,62 @@
+/*
+ * Tailwind for the new (framework) UI, built to live beside app.css until the classic screens are gone:
+ *  - prefix(tw): utilities are written tw:flex, tw:grid… so they can never match app.css's own
+ *    .grid, .block, .fixed, .row, .card… classes, which the classic screens still use.
+ *  - no preflight: Tailwind's reset would restyle every classic page; app.css's base rules stay the base.
+ *  - src/ is scanned for class names, except the classic app's folders.
+ *  - colors, radii, shadows and fonts are app.css's tokens, so light, dark and the text-size setting
+ *    apply to new components the same way they do to the classic ones.
+ * Cascade note: app.css is still loaded unlayered by index.html, and unlayered rules beat layered ones,
+ * so its element rules (h1, p, button, a, input…) win over tw: utilities on the same element. When the
+ * framework shell takes over index.html, load app.css from here with  @import "./app.css" layer(legacy);
+ * so the layer order below puts every tw: utility on top.
+ */
+@layer theme, legacy, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+@source "../";
+@source not "../core";
+@source not "../shell";
+@source not "../views";
+@source not "../account";
+@source not "../tutor";
+@source not "../practice";
+@source not "../tools";
+@source not "../courses";
+@source not "../cpm";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-tint: var(--tint);
+  --color-tint-2: var(--tint-2);
+  --color-ok: var(--ok);
+  --color-ok-ink: var(--ok-ink);
+  --color-ok-soft: var(--ok-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-lvl0: var(--lvl0);
+  --color-lvl1: var(--lvl1);
+  --color-lvl2: var(--lvl2);
+  --color-lvl3: var(--lvl3);
+  --color-lvl4: var(--lvl4);
+  --radius-card: var(--radius);
+  --radius-card-s: var(--radius-s);
+  --shadow-card: var(--shadow);
+  --shadow-card-s: var(--shadow-s);
+  --font-sans: var(--font);
+  --font-mono: var(--mono);
+}

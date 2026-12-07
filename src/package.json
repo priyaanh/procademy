@@ -1,0 +1,4 @@
+{
+  "description": "The app is ES modules (Node reads src/ as modules too, for tests/content.js and tests/cpm.js).",
+  "type": "module"
+}

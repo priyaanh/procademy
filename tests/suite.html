@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Procademy test suite</title>
-<link rel="stylesheet" href="../app.css">
+<link rel="stylesheet" href="../src/styles/app.css">
 </head>
 <body>
 <header class="top"><div class="bar">
@@ -16,105 +16,10 @@
 </div></header>
 <main id="main"></main>
 <div id="root" style="padding:16px"></div>
-<script src="../lib/rng.js"></script>
-<script src="../lib/math.js"></script>
-<script src="../lib/content.js"></script>
-<script src="../lib/store.js"></script>
-<script src="../lib/engine.js"></script>
-<script src="../content/k.js"></script>
-<script src="../content/g1.js"></script>
-<script src="../content/g2.js"></script>
-<script src="../content/g3.js"></script>
-<script src="../content/g4.js"></script>
-<script src="../content/g5.js"></script>
-<script src="../content/g6.js"></script>
-<script src="../content/math7.js"></script>
-<script src="../content/math8.js"></script>
-<script src="../content/alg1.js"></script>
-<script src="../content/geo.js"></script>
-<script src="../content/alg2.js"></script>
-<script src="../content/precalc.js"></script>
-<script src="../content/calc.js"></script>
-<script src="../content/trig.js"></script>
-<script src="../content/stats.js"></script>
-<script src="../content/calcbc.js"></script>
-<script src="../content/sat.js"></script>
-<script src="../content/comp.js"></script>
-<script src="../content/finance.js"></script>
-<script src="../content/logic.js"></script>
-<script src="../content/hindi.js"></script>
-<script src="../content/music.js"></script>
-<script src="../content/science.js"></script>
-<script src="../content/int1.js"></script>
-<script src="../content/int2.js"></script>
-<script src="../content/int3.js"></script>
-<script src="../cpm/cc1.js"></script>
-<script src="../cpm/cc2.js"></script>
-<script src="../cpm/cc3.js"></script>
-<script src="../cpm/int1.js"></script>
-<script src="../cpm/int2.js"></script>
-<script src="../cpm/int3.js"></script>
 <!-- never the real Firebase project: the account checks below bring their own stand-in backend -->
 <script>window.PROCADEMY_FIREBASE = null;</script>
-<script src="../lib/tutor.js"></script>
-<script src="../lib/draw.js"></script>
-<script src="../lib/pictures.js"></script>
-<script src="../lib/files.js"></script>
-<script src="../lib/coach.js"></script>
-<script src="../lib/tutor-ui.js"></script>
-<script src="../lib/icons.js"></script>
-<script src="../lib/prereq.js"></script>
-<script src="../lib/views.js"></script>
-<script src="../lib/cpm-views.js"></script>
-<script src="../lib/tutor-page.js"></script>
-<script src="../lib/worksheet.js"></script>
-<script src="../lib/calc.js"></script>
-<script src="../lib/steps.js"></script>
-<script src="../lib/sprint.js"></script>
-<script src="../lib/prep.js"></script>
-<script src="../lib/badges.js"></script>
-<script src="../lib/challenge.js"></script>
-<script src="../lib/report.js"></script>
-<script src="../lib/account.js"></script>
-<script src="../lib/move.js"></script>
-<script src="../lib/learners.js"></script>
-<script src="../lib/whatsnew.js"></script>
-<script src="../lib/unlimited.js"></script>
-<script src="../lib/topicbank.js"></script>
-<script src="../lib/topics.js"></script>
-<script src="../lib/words.js"></script>
-<script src="../lib/vocab.js"></script>
-<script src="../lib/typing.js"></script>
-<script src="../lib/piano.js"></script>
-<script src="../lib/lab.js"></script>
-<script src="../lib/tracker.js"></script>
-<script src="../lib/calendar.js"></script>
-<script src="../lib/es-questions.js"></script>
-<script src="../lib/setup.js"></script>
-<script src="../lib/tiles.js"></script>
-<script src="../lib/chance.js"></script>
-<script src="../lib/calculator.js"></script>
-<script src="../lib/geometry.js"></script>
-<script src="../lib/measure.js"></script>
-<script src="../lib/numbers.js"></script>
-<script src="../lib/data.js"></script>
-<script src="../lib/shapes.js"></script>
-<script src="../lib/percent.js"></script>
-<script src="../lib/leap.js"></script>
-<script src="../lib/balance.js"></script>
-<script src="../lib/puzzles.js"></script>
-<script src="../lib/trophies.js"></script>
-<script src="../lib/fractions.js"></script>
-<script src="../lib/integers.js"></script>
-<script>STORE.useMemory(true); /* the suite never touches real data */</script>
-<script src="../lib/placement.js"></script>
-<script src="../lib/install.js"></script>
-<script src="../lib/family.js"></script>
-<script src="../lib/quicksearch.js"></script>
-<script src="../lib/help.js"></script>
-<script src="../lib/lang.js"></script>
-<script src="../lib/app.js"></script>
-<script>
+<script type="module" src="./app-entry.ts"></script>
+<script type="module">
 (async function () {
   let pass = 0, fail = 0;
   const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS ' + msg); } else { fail++; console.log('FAIL ' + msg); } };
@@ -3903,7 +3808,7 @@
   const goL = async h => { location.hash = '#/x-look'; await tick(15); return go(h); };
   const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   S.reset(); S.setProfile({ welcomed: true, grade: 7, enrolled: ['math-7'] });
-  ok(APP.LAZY && Object.keys(APP.LAZY).length >= 10 && Object.keys(APP.LAZY).every(g => window[g]) && APP.LAZY.CALC.includes('lib/calculator.js'), 'look: the tools that load when first opened are listed, and the suite has them all');
+  ok(APP.LAZY && Object.keys(APP.LAZY).length >= 10 && Object.keys(APP.LAZY).every(g => window[g]) && Object.values(APP.LAZY).every(list => list.length && list.every(get => typeof get === 'function')) && APP.LAZY.CALC.length === 2 && /calc\.js/.test(String(APP.LAZY.CALC[0])) && /calculator\.js/.test(String(APP.LAZY.CALC[1])), 'look: the tools that load when first opened are listed, and the suite has them all');
   // one blue, four shades, high contrast
   const classic = cssVar('--primary');
   S.setProfile({ blue: 'navy' }); APP.applyPrefs();
@@ -4250,7 +4155,7 @@
   ok(nIn.querySelector('#tn1').inputMode === 'numeric' && nIn.querySelector('#tn2').inputMode === 'decimal' && !nIn.querySelector('#tn3').hasAttribute('inputmode'), 'number keyboards: whole numbers, decimals, and a field that can be negative keeps its minus key');
   nIn.remove();
   // home-screen shortcuts
-  let mf = null; try { const x = new XMLHttpRequest(); x.open('GET', '../manifest.webmanifest', false); x.send(); mf = JSON.parse(x.responseText); } catch (e) { mf = null; }
+  let mf = null; try { const x = new XMLHttpRequest(); x.open('GET', '../public/manifest.webmanifest', false); x.send(); mf = JSON.parse(x.responseText); } catch (e) { mf = null; }
   if (mf) ok(['#/daily', '#/tutor', '#/calc'].every(h => mf.shortcuts.some(s => s.url.endsWith(h) && s.name && s.icons.length)), 'app: home-screen shortcuts to today’s practice, the tutor and the calculator');
   // profile: a favorite subject and an avatar builder
   S.reset(); S.setProfile({ welcomed: true, name: 'Ria' });
@@ -4684,7 +4589,7 @@
   TUt.fetch = realF; TUt.cloud.use = use0; S.reset();
   }
 
-  { // phones: the main pages in a tab bar along the bottom, and More for the rest (shown by app.css below 700 px)
+  { // phones: the main pages in a tab bar along the bottom, and More for the rest (shown by src/styles/app.css below 700 px)
   const tb = document.querySelector('.tabbar'), moreB = document.getElementById('tab-more'), sheet = document.getElementById('more-sheet');
   m = await go('#/unlimited');
   ok(tb && [...tb.querySelectorAll('a')].map(a => text(a)).join(',') === 'Home,Practice,Courses,Tutor' && tb.querySelector('a.active[data-nav="unlimited"][aria-current="page"]'), 'tab bar: Home, Practice, Courses and Tutor, with the current page marked');

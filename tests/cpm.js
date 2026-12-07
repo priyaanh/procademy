@@ -1,19 +1,21 @@
 #!/usr/bin/env node
-/* Checks the CPM book files in cpm/: every chapter and lesson number matches CPM's own homework-help
+/* Checks the CPM book files in src/cpm/: every chapter and lesson number matches CPM's own homework-help
    site (tests/cpm-lessons.json), every lesson has a topic, and every linked skill exists.
-     node tests/cpm.js                 every book named in index.html
-     node tests/cpm.js cpm/int2.js     just that book */
+     node tests/cpm.js                 every book the app loads (src/app-modules.ts)
+     node tests/cpm.js src/cpm/int2.js     just that book */
 'use strict';
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 global.window = global;
-require('../lib/rng.js'); require('../lib/math.js'); require('../lib/content.js');
+require('../src/core/globals.ts');
 const A = global.ACADEMY;
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-(html.match(/content\/[\w-]+\.js/g) || []).forEach(f => require(path.join(root, f)));
+const appModules = fs.readFileSync(path.join(root, 'src', 'app-modules.ts'), 'utf8');
+const listed = dir => [...appModules.matchAll(new RegExp(`'\\./(${dir}/[\\w-]+\\.js)'`, 'g'))].map(m => 'src/' + m[1]);
+listed('courses').forEach(f => require(path.join(root, f)));
 const official = JSON.parse(fs.readFileSync(path.join(__dirname, 'cpm-lessons.json'), 'utf8'));
 const args = process.argv.slice(2);
-const files = args.length ? args : [...new Set(html.match(/cpm\/[\w-]+\.js/g) || [])];
+const files = args.length ? args : listed('cpm');
+if (!files.length) { console.log('FAIL: no CPM books found in src/app-modules.ts'); process.exit(1); }
 let fails = 0;
 const fail = m => { fails++; console.log('FAIL ' + m); };
 for (const f of files) {
@@ -50,4 +52,5 @@ for (const f of files) {
   console.log(`${book.id}: ${book.chapters.length} chapters, ${lessons} lessons, ${titled} titled, ${linked} linked to practice (${Math.round(linked / Math.max(1, lessons) * 100)}%)`);
 }
 console.log(`${fails ? 'FAIL' : 'PASS'}: ${A.cpm.length} CPM book${A.cpm.length === 1 ? '' : 's'}; ${fails} problem${fails === 1 ? '' : 's'}`);
+if (!A.cpm.length) { console.log('FAIL: no CPM books were checked'); process.exit(1); }
 process.exit(fails ? 1 : 0);

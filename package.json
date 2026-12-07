@@ -1,0 +1,25 @@
+{
+  "name": "procademy",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Math for every grade, Kindergarten to Calculus, in the browser.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node tools/check-dist.js",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "check": "node tests/content.js && node tests/formal.js && node tests/cpm.js",
+    "test": "./tests/run.sh",
+    "build:offline": "node tools/build-offline.js"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.6",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

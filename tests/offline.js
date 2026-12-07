@@ -3,7 +3,7 @@
    1. the one-file build (procademy-offline.html), opened from disk with every network lookup blocked:
       pages render, practice works, drawings draw, progress is kept across a reload, and it never
       tries to reach the network or trips its own security policy;
-   2. the website as a phone keeps it: served once over http so the offline helper (sw.js) saves it,
+   2. the website as a phone keeps it: the published build (dist/, from vite build) served once over http so the offline helper (sw.js) saves it,
       then the server is stopped and the site is opened again.
    Usage: node tests/offline.js            (run by tests/run.sh after tools/build-offline.js)
    NB: never pass --user-data-dir to Chrome here; it makes headless Chrome hang on macOS. */
@@ -42,7 +42,7 @@ async function browser(extraFlags) {
 
 (async () => {
   /* 1. the one-file build, from disk, with the network cut off */
-  const file = 'file://' + path.join(ROOT, 'procademy-offline.html');
+  const file = 'file://' + path.join(ROOT, 'public', 'procademy-offline.html');
   const b = await browser(['--host-resolver-rules=MAP * ~NOTFOUND']);
   await b.go(file + '#/');
   ok(await b.js(`return !!window.PROCADEMY_OFFLINE && document.querySelector('main h1') && /Good|Hello|Welcome/.test(document.querySelector('main h1').textContent)`), 'offline file: it opens from disk and shows Home');
@@ -81,14 +81,18 @@ async function browser(extraFlags) {
   // Python's plain server queues only 5 connections, so on a busy computer a page with 75 scripts sometimes lost one;
   // a longer queue and kept-alive connections make the test about the site, not the test server
   const serve = `import http.server as h; h.ThreadingHTTPServer.request_queue_size = 256; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, protocol='HTTP/1.1', port=${port}, bind='127.0.0.1')`;
-  let server = spawn('python3', ['-c', serve], { cwd: ROOT, stdio: 'ignore' });
+  const DIST = path.join(ROOT, 'dist');
+  if (!require('fs').existsSync(path.join(DIST, 'index.html'))) throw new Error('dist/ is missing: run bun run build first');
+  let server = spawn('python3', ['-c', serve], { cwd: DIST, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${port}/index.html`); break; } catch (e) { await wait(100); } }
   const w = await browser();
+  // every file the build told the service worker to keep (sw.js SHELL)
+  const shell = JSON.parse(/const SHELL = (\[[^\]]*\]);/.exec(require('fs').readFileSync(path.join(DIST, 'sw.js'), 'utf8'))[1]);
   await w.go(`http://127.0.0.1:${port}/index.html#/`);
   const saved = await w.js(`
-    for (let i = 0; i < 80; i++) { const keys = (await caches.keys()).filter(k => /^procademy-v/.test(k)); if (keys.length) { const n = (await (await caches.open(keys[0])).keys()).length; if (n >= 40 && navigator.serviceWorker.controller) return n; } await new Promise(r => setTimeout(r, 150)); if (i === 20) location.reload(); }
+    for (let i = 0; i < 80; i++) { const keys = (await caches.keys()).filter(k => /^procademy-b[0-9a-f]+$/.test(k)); if (keys.length) { const n = (await (await caches.open(keys[0])).keys()).length; if (n >= ${shell.length} && navigator.serviceWorker.controller) return n; } await new Promise(r => setTimeout(r, 150)); if (i === 20) location.reload(); }
     return 0`);
-  ok(saved >= 40, `website: the offline helper keeps a copy of the site (${saved} files)`);
+  ok(saved >= shell.length, `website: the offline helper keeps a copy of the site (${saved} of ${shell.length} files)`);
   server.kill(); await wait(400);
   await w.go(`http://127.0.0.1:${port}/?again#/course/math-7`);
   ok(await w.js(`return document.querySelectorAll('main .sm-unit').length >= 10 && /7th grade math/.test(document.querySelector('main h1').textContent)`), 'website: with the server gone it still opens and works');

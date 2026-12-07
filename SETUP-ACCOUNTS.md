@@ -34,7 +34,7 @@ owner sets this up once, in about five minutes; learners never visit Firebase.
    };
    ```
 
-   Copy it into `lib/firebase-config.js` as `window.PROCADEMY_FIREBASE = { apiKey: …, authDomain: …,
+   Copy it into `src/account/firebase-config.js` as `window.PROCADEMY_FIREBASE = { apiKey: …, authDomain: …,
    projectId: …, appId: … };` (or send it to Claude to do). These values are not secret: every Firebase web
    app publishes them. The passwords and the rules are what keep accounts safe.
 8. **If this is your own project** (not `procademy-9d972`): in `index.html`'s security policy, change
@@ -48,7 +48,7 @@ owner sets this up once, in about five minutes; learners never visit Firebase.
 
 ## Optional: GitHub and Facebook buttons
 
-Each button appears once its name is in `signIn` in `lib/firebase-config.js`, for example
+Each button appears once its name is in `signIn` in `src/account/firebase-config.js`, for example
 `signIn: ['google', 'github', 'facebook']`. Switch the service on first (below), then add its name. GitHub
 and Facebook accept only people aged 13 and over, so these buttons are for older learners and parents.
 
@@ -94,6 +94,6 @@ hashed; Procademy never sees them. With Google, GitHub or Facebook there is no p
 service confirms who it is, and Firebase Authentication keeps the email, name and photo it shares, as it
 does for any such sign-in. Procademy shows only the email, on the Profile page, and never saves the name or photo
 with the progress. A learner can delete their account, and everything saved online, from
-the Profile page. [`privacy.html`](privacy.html) says all this for learners and parents.
+the Profile page. [`privacy.html`](public/privacy.html) says all this for learners and parents.
 
 Free-plan limits (50,000 reads and 20,000 writes a day) are far more than a family or a class needs.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Procademy page sweep</title>
-<link rel="stylesheet" href="../app.css">
+<link rel="stylesheet" href="../src/styles/app.css">
 </head>
 <body>
 <header class="top"><div class="bar">
@@ -15,104 +15,10 @@
 </div></header>
 <main id="main"></main>
 <div id="root" style="padding:16px"></div>
-<script src="../lib/rng.js"></script>
-<script src="../lib/math.js"></script>
-<script src="../lib/content.js"></script>
-<script src="../lib/store.js"></script>
-<script src="../lib/engine.js"></script>
-<script src="../content/k.js"></script>
-<script src="../content/g1.js"></script>
-<script src="../content/g2.js"></script>
-<script src="../content/g3.js"></script>
-<script src="../content/g4.js"></script>
-<script src="../content/g5.js"></script>
-<script src="../content/g6.js"></script>
-<script src="../content/math7.js"></script>
-<script src="../content/math8.js"></script>
-<script src="../content/alg1.js"></script>
-<script src="../content/geo.js"></script>
-<script src="../content/alg2.js"></script>
-<script src="../content/precalc.js"></script>
-<script src="../content/calc.js"></script>
-<script src="../content/trig.js"></script>
-<script src="../content/stats.js"></script>
-<script src="../content/calcbc.js"></script>
-<script src="../content/sat.js"></script>
-<script src="../content/comp.js"></script>
-<script src="../content/finance.js"></script>
-<script src="../content/logic.js"></script>
-<script src="../content/hindi.js"></script>
-<script src="../content/music.js"></script>
-<script src="../content/science.js"></script>
-<script src="../content/int1.js"></script>
-<script src="../content/int2.js"></script>
-<script src="../content/int3.js"></script>
-<script src="../cpm/cc1.js"></script>
-<script src="../cpm/cc2.js"></script>
-<script src="../cpm/cc3.js"></script>
-<script src="../cpm/int1.js"></script>
-<script src="../cpm/int2.js"></script>
-<script src="../cpm/int3.js"></script>
-<script src="../lib/firebase-config.js"></script>
-<script src="../lib/tutor.js"></script>
-<script src="../lib/draw.js"></script>
-<script src="../lib/pictures.js"></script>
-<script src="../lib/files.js"></script>
-<script src="../lib/coach.js"></script>
-<script src="../lib/tutor-ui.js"></script>
-<script src="../lib/icons.js"></script>
-<script src="../lib/prereq.js"></script>
-<script src="../lib/views.js"></script>
-<script src="../lib/cpm-views.js"></script>
-<script src="../lib/tutor-page.js"></script>
-<script src="../lib/worksheet.js"></script>
-<script src="../lib/calc.js"></script>
-<script src="../lib/steps.js"></script>
-<script src="../lib/sprint.js"></script>
-<script src="../lib/prep.js"></script>
-<script src="../lib/badges.js"></script>
-<script src="../lib/challenge.js"></script>
-<script src="../lib/report.js"></script>
-<script src="../lib/account.js"></script>
-<script src="../lib/move.js"></script>
-<script src="../lib/learners.js"></script>
-<script src="../lib/whatsnew.js"></script>
-<script src="../lib/unlimited.js"></script>
-<script src="../lib/topicbank.js"></script>
-<script src="../lib/topics.js"></script>
-<script src="../lib/words.js"></script>
-<script src="../lib/vocab.js"></script>
-<script src="../lib/typing.js"></script>
-<script src="../lib/piano.js"></script>
-<script src="../lib/lab.js"></script>
-<script src="../lib/tracker.js"></script>
-<script src="../lib/calendar.js"></script>
-<script src="../lib/es-questions.js"></script>
-<script src="../lib/setup.js"></script>
-<script src="../lib/tiles.js"></script>
-<script src="../lib/chance.js"></script>
-<script src="../lib/calculator.js"></script>
-<script src="../lib/geometry.js"></script>
-<script src="../lib/measure.js"></script>
-<script src="../lib/numbers.js"></script>
-<script src="../lib/data.js"></script>
-<script src="../lib/shapes.js"></script>
-<script src="../lib/percent.js"></script>
-<script src="../lib/leap.js"></script>
-<script src="../lib/balance.js"></script>
-<script src="../lib/puzzles.js"></script>
-<script src="../lib/trophies.js"></script>
-<script src="../lib/fractions.js"></script>
-<script src="../lib/integers.js"></script>
-<script>STORE.useMemory(true); /* the suite never touches real data */</script>
-<script src="../lib/placement.js"></script>
-<script src="../lib/install.js"></script>
-<script src="../lib/family.js"></script>
-<script src="../lib/quicksearch.js"></script>
-<script src="../lib/help.js"></script>
-<script src="../lib/lang.js"></script>
-<script src="../lib/app.js"></script>
-<script>
+<!-- the real account settings, as on the site (the suite leaves them out) -->
+<script type="module">import '../src/account/firebase-config.js';</script>
+<script type="module" src="./app-entry.ts"></script>
+<script type="module">
 /* Visits every page (home, courses, units, skills, CPM books and lessons) and reports script errors,
    leaked "undefined"/"NaN" text, and anything wider than the screen. run.sh opens it at phone width. */
 (async function () {

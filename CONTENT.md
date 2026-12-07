@@ -1,11 +1,18 @@
 # Writing content
 
-One file per course in `content/`, loaded by a `<script>` tag in `index.html`. Plain script, no modules:
-wrap the file in `(function () { 'use strict'; … })();`. Three globals are available: `ACADEMY` (the
-registry), `M` (HTML helpers for math) and `RNG`. The offline file (`procademy-offline.html`) picks up every
-script `index.html` loads by itself; `./tests/run.sh` rebuilds it.
+One file per course in `src/courses/`, an ES module listed in `src/app-modules.ts` (in grade order). It
+imports the registry and the math helpers, then registers its course and skills:
 
-Check a file while writing it with `node tests/content.js content/<file>.js`; it must print `PASS`.
+```js
+import { ACADEMY as A } from '../core/content.ts';
+import { M } from '../core/math.ts';
+```
+
+The shapes it builds (`Course`, `Unit`, `Skill`, `Question`) are typed in `src/core/types.ts`. The website and
+the offline file (`public/procademy-offline.html`) pick up every module the list names; `./tests/run.sh` rebuilds
+the offline file.
+
+Check a file while writing it with `node tests/content.js src/courses/<file>.js`; it must print `PASS`.
 
 ## A course
 
@@ -82,7 +89,7 @@ Everything a learner reads, in lessons, questions, hints, buttons, headings, mes
 these rules.
 
 - **No emojis or pictographs**, anywhere: not as decoration, icons, bullets or pictures. Icons are the line
-  drawings in `lib/icons.js` (`ICONS.svg(name)`); pictures to count or compare are drawn with `M.items`.
+  drawings in `src/shell/icons.js` (`ICONS.svg(name)`); pictures to count or compare are drawn with `M.items`.
   `node tests/formal.js` fails on any emoji.
 - **Symbols that are allowed**, because they are notation: math symbols (+ − × ÷ = < > ≤ ≥ √ π ° ∞),
   arrows in math and navigation ("fraction → decimal", "← Back"), ✓ and ✗ where a step is marked right or

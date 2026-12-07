@@ -7,12 +7,12 @@ service answers once every 30 seconds). With <code>?model=Qwen3-0.6B-q4f16_1-MLC
 on-device model instead. With <code>?unlimited</code> it also checks unlimited mode: the Light model in a worker answering
 while the cloud is busy. Run it with <code>./tests/run.sh --live-tutor</code>, or open it over http in Chrome.</p>
 <pre id="out"></pre>
-<script src="../lib/rng.js"></script>
-<script src="../lib/math.js"></script>
-<script src="../lib/content.js"></script>
-<script src="../lib/store.js"></script>
-<script src="../lib/tutor.js"></script>
-<script>
+<script type="module">
+import '../src/core/globals.ts';
+import '../src/core/store.js';
+import '../src/tutor/tutor.js';
+</script>
+<script type="module">
 (async function () {
   const out = document.getElementById('out');
   const log = s => { out.textContent += s + '\n'; console.log(s); };
