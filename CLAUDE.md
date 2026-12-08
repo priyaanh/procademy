@@ -140,6 +140,9 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
   `docs`, `test`, `refactor`, `chore` make none, and a message without a type is ignored. It writes `CHANGELOG.md`,
   sets `version` in package.json, and commits both as `chore(release): x.y.z [skip ci]`. Don't edit either by
   hand, and pull before working, since the release commit lands on `main` after each push.
+- **Always ask before pushing.** Before every `git push` (any branch, `main` included), say which commits would go
+  out and wait for an explicit yes for that push. A yes covers only that one push: an earlier "commit and push",
+  a skill or workflow that ends in a push, or a two-step push for a `[skip ci]` commit each need their own yes.
 - Work done in steps (a series of UI fixes, one shared component at a time): commit each step as soon as its full
   `bun run verify` passes, one commit per step, without waiting for a separate OK. Design choices still get
   pictures and the owner's pick first, and nothing is pushed without an explicit yes for that push.
