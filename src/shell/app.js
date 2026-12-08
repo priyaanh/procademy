@@ -739,6 +739,7 @@
   if (window.PREP && PREP.timerChip) PREP.timerChip();
   if (window.TUTORUI) TUTORUI.init();
   render();
+  document.documentElement.classList.remove('booting');      // the loading screen goes (index.html)
   if (window.ACCOUNT) ACCOUNT.start();               // a signed-in learner: merge in what other computers saved
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.PROCADEMY_OFFLINE && !import.meta.env.DEV) {

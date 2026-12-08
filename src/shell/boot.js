@@ -1,6 +1,7 @@
 /* Runs before the first paint: set the theme and text size so pages never flash the wrong colours.
    (A file rather than an inline script, so the page's security policy can refuse every inline script.) */
 (function () {
+  document.documentElement.classList.add('booting');      // the loading screen until the first page is drawn (index.html)
   try {
     var s = JSON.parse(localStorage.getItem('procademy.v1') || 'null');
     var p = (s && s.profile) || {};
