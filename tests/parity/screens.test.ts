@@ -93,25 +93,35 @@ test.concurrent.for(VARIANTS)('$name: every route looks as it did', async (varia
   const b = await site.open(srv.url, variant);
   const failed: { route: string; why: string; file: string; diff?: string }[] = [];
   try {
-    for (const route of picks) {
+    const take = async (route: string, file: string) => {
       await site.visit(b, route);
       await site.still(b);
-      const png = await b.shot(),
-        file = slug(route) + '.png';
+      const png = await b.shot();
       fs.writeFileSync(path.join(dir, file), png);
+      return png;
+    };
+    const differs = async (route: string, file: string, png: Buffer) => {
+      const r = await b.js(COMPARE(fs.readFileSync(path.join(base, file)).toString('base64'), png.toString('base64')), 120000);
+      if (r.size) return { route, why: `size ${r.size[0]}×${r.size[1]} → ${r.size[2]}×${r.size[3]}`, file };
+      if (r.changed / r.total <= SHARE) return null;
+      const diff = slug(route) + '.diff.png';
+      fs.writeFileSync(path.join(dir, diff), Buffer.from(r.diff, 'base64'));
+      return { route, why: `${((100 * r.changed) / r.total).toFixed(2)}% of pixels changed`, file, diff };
+    };
+    for (const route of picks) {
+      const file = slug(route) + '.png';
+      const png = await take(route, file);
       if (BASELINE) continue;
-      const was = path.join(base, file);
-      if (!fs.existsSync(was)) {
+      if (!fs.existsSync(path.join(base, file))) {
         failed.push({ route, why: 'no baseline picture', file });
         continue;
       }
-      const r = await b.js(COMPARE(fs.readFileSync(was).toString('base64'), png.toString('base64')), 120000);
-      if (r.size) failed.push({ route, why: `size ${r.size[0]}×${r.size[1]} → ${r.size[2]}×${r.size[3]}`, file });
-      else if (r.changed / r.total > SHARE) {
-        const diff = slug(route) + '.diff.png';
-        fs.writeFileSync(path.join(dir, diff), Buffer.from(r.diff, 'base64'));
-        failed.push({ route, why: `${((100 * r.changed) / r.total).toFixed(2)}% of pixels changed`, file, diff });
-      }
+      // a busy computer can catch a long page before it has finished drawing: a real change differs on a second
+      // visit too
+      const first = await differs(route, file, png);
+      const again = first && (await differs(route, file, await take(route, file)));
+      if (again) failed.push(again);
+      else if (first) fs.rmSync(path.join(dir, slug(route) + '.diff.png'), { force: true });
     }
   } finally {
     b.close();

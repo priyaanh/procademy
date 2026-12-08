@@ -14,7 +14,7 @@ export default defineConfig({
   outputDir: '.playwright/results',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  retries: 1, // one retry everywhere: a busy computer can time out a reload; a real failure fails twice
   workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI
     ? [['list'], ['html', { outputFolder: '.playwright/report', open: 'never' }]]

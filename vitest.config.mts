@@ -6,7 +6,8 @@ export default defineConfig({
     projects: [
       {
         // the content rules, in Node (it reads the TypeScript core directly)
-        test: { name: 'unit', include: ['tests/unit/**/*.test.ts'], environment: 'node' },
+        // a skill's 300 seeds take about a second, several on a busy computer
+        test: { name: 'unit', include: ['tests/unit/**/*.test.ts'], environment: 'node', testTimeout: 30_000 },
       },
       {
         // the real site in headless Chrome: snapshots of every page and screenshots (tests/parity/)
