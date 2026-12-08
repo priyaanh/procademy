@@ -140,6 +140,9 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
   `docs`, `test`, `refactor`, `chore` make none, and a message without a type is ignored. It writes `CHANGELOG.md`,
   sets `version` in package.json, and commits both as `chore(release): x.y.z [skip ci]`. Don't edit either by
   hand, and pull before working, since the release commit lands on `main` after each push.
+- Work done in steps (a series of UI fixes, one shared component at a time): commit each step as soon as its full
+  `bun run verify` passes, one commit per step, without waiting for a separate OK. Design choices still get
+  pictures and the owner's pick first, and nothing is pushed without an explicit yes for that push.
 - Work for a GitHub issue ends the commit's first line with the issue number, for example
   `fix(calculator): keep the function keys off the sidebar #1` (before `[skip ci]` when both apply). One commit
   per issue; work for two issues goes in two commits.
