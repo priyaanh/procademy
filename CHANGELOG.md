@@ -2,6 +2,21 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.2.0](https://github.com/priyaanh/procademy/compare/v1.1.0...v1.2.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **calculator:** keep the function-row keys off the sidebar [#1](https://github.com/priyaanh/procademy/issues/1) ([0933c34](https://github.com/priyaanh/procademy/commit/0933c34c000f34c7702592ce7f3aeb501d859092))
+* **security:** resolve the CodeQL security alerts in the code that ships ([d05e886](https://github.com/priyaanh/procademy/commit/d05e88606642bbd91170574c3dd825b6eb03efeb))
+* **shell:** center the search icon in the search box ([ac5edc8](https://github.com/priyaanh/procademy/commit/ac5edc85335ca30ad2978dda19e22142647c180f))
+* **ui:** give every dropdown the same chevron, set in from the edge ([ad848a2](https://github.com/priyaanh/procademy/commit/ad848a25904e09864080b463fc19548946f6b75a))
+
+
+### Features
+
+* **shell:** fold the sidebar to a rail of icons [#2](https://github.com/priyaanh/procademy/issues/2) ([5a56488](https://github.com/priyaanh/procademy/commit/5a564881f06fd1f06c17b7843ec1d8669d923023))
+
 # [1.1.0](https://github.com/priyaanh/procademy/compare/v1.0.0...v1.1.0) (2026-12-08)
 
 
