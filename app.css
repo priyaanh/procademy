@@ -1636,7 +1636,6 @@ body.calc-kp-open main { padding-bottom: 270px; }
   main .calc-graph { order: 2; position: sticky; top: 84px; }
   main .calc-side { order: 1; }
 }
-}
 
 /* printable worksheets (lib/worksheet.js) */
 .ws-controls { margin-bottom: 16px; }
@@ -5132,6 +5131,7 @@ body.tutor-resizing, .crop-stage { -webkit-user-select: none; }
 .btn.primary { box-shadow: none; }
 @media screen and (min-width: 1000px) {
   html.side-closed .top .side-toggle { display: grid; order: -1; margin-left: -6px; }      /* folded: the same button, first in the bar, brings it back */
+}
 @media screen and (min-width: 1000px) and (max-width: 1240px) { html.side-closed .top .stats { display: none; } }   /* folded, the search keeps its room */
 
 @media screen and (min-width: 1000px) and (min-height: 560px) {
@@ -5195,6 +5195,16 @@ body.tutor-resizing, .crop-stage { -webkit-user-select: none; }
   html:not(.side-closed) main { padding: 28px 28px 56px; }
   @container page (min-width: 820px) { html:not(.side-closed) main .calc-graph { top: 24px; } }
   @container page (min-width: 821px) { html:not(.side-closed) main .ai-page { height: calc(100vh - 60px); } }
+  /* the lesson beside practice and the back-to-top button keep clear of the menu */
+  html:not(.side-closed):not(.side-right) .to-top { left: calc(var(--side-w) + 16px); }
+  html:not(.side-closed) .lesson-dock { top: 0; }
+  html:not(.side-closed):not(.side-right) .lesson-dock { left: var(--side-w); }
+  /* the menu down the right (Settings): the same panel, mirrored; what usually sits at the right edge moves in beside it */
+  html.side-right:not(.side-closed):not(.pc-focus):not(.tool-full) body { padding-left: 0; padding-right: var(--side-w); }
+  html.side-right:not(.side-closed) .top { left: auto; right: 0; border-right: 0; border-left: 1px solid var(--line); }
+  html.side-right:not(.side-closed) .top .qs-panel { left: auto; right: 0; }
+  html.side-right:not(.side-closed) .more-sheet:not([hidden]) { left: auto; right: calc(var(--side-w) + 10px); }
+  html.side-right:not(.side-closed) :is(.tutor-fab, .tutor, .wn-pop, .first-badge) { right: calc(var(--side-w) + 18px); }
 }
 @supports (height: 100dvh) { @media screen and (min-width: 1000px) and (min-height: 560px) { @container page (min-width: 821px) { html:not(.side-closed) main .ai-page { height: calc(100dvh - 60px); } } } }
 

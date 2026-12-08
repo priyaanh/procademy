@@ -252,9 +252,21 @@
     const p0 = S.get().profile.enrolled; S.setProfile({ enrolled: ['math-7'] }); await go('#/progress');
     ok(/7th grade math/.test(text(document.getElementById('side-extra'))) && document.getElementById('avatar-btn').dataset.who, 'sidebar: your saved courses are listed under the menu, and your name at the bottom');
     const tg = document.getElementById('side-toggle'); tg.click(); await tick(20);
-    ok(document.documentElement.classList.contains('side-closed') && getComputedStyle(top).position === 'sticky' && localStorage.getItem('procademy.side.v1') === 'closed' && tg.getAttribute('aria-label') === 'Show the sidebar', 'sidebar: the panel button folds it into the bar along the top, and remembers');
+    ok(document.documentElement.classList.contains('side-closed') && getComputedStyle(top).position === 'sticky' && JSON.parse(localStorage.getItem('procademy.device.v1')).sideTop === true && tg.getAttribute('aria-label') === 'Show the sidebar', 'sidebar: the panel button folds it into the bar along the top, and remembers');
     tg.click(); await tick(20);
-    ok(!document.documentElement.classList.contains('side-closed') && localStorage.getItem('procademy.side.v1') === null && getComputedStyle(top).position === 'fixed', 'sidebar: the same button brings it back');
+    ok(!document.documentElement.classList.contains('side-closed') && JSON.parse(localStorage.getItem('procademy.device.v1')).sideTop === false && getComputedStyle(top).position === 'fixed', 'sidebar: the same button brings it back');
+    // Settings: the menu down the right, or along the top
+    let sm = await go('#/settings');
+    sm.querySelector('#side [data-v="right"]').click(); await tick(20);
+    const r1 = top.getBoundingClientRect(), fab = document.getElementById('tutor-fab');
+    ok(document.documentElement.classList.contains('side-right') && Math.abs(r1.right - innerWidth) < 1 && parseFloat(getComputedStyle(document.body).paddingRight) === r1.width && parseFloat(getComputedStyle(document.body).paddingLeft) === 0 && JSON.parse(localStorage.getItem('procademy.device.v1')).side === 'right', 'sidebar: Settings puts the menu down the right, and the page moves over');
+    ok(!fab || fab.getBoundingClientRect().right <= r1.left, 'sidebar: on the right, the Ask button moves in beside it');
+    tg.click(); await tick(20); tg.click(); await tick(20);
+    ok(APP.sideAt() === 'right' && sm.querySelector('#side [data-v="right"]').getAttribute('aria-checked') === 'true', 'sidebar: folded and back, it returns to the right');
+    sm.querySelector('#side [data-v="top"]').click(); await tick(20);
+    ok(APP.sideAt() === 'top' && getComputedStyle(top).position === 'sticky' && tg.getAttribute('aria-pressed') === 'false', 'sidebar: Settings can put the menu along the top');
+    sm.querySelector('#look-reset').click(); await tick(20);
+    ok(APP.sideAt() === 'left' && !document.documentElement.classList.contains('side-right') && getComputedStyle(top).position === 'fixed', 'sidebar: Reset to defaults puts the menu back on the left');
     S.setProfile({ enrolled: p0 });
   }
   for (const c of A.courses) {
