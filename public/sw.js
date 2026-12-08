@@ -24,6 +24,7 @@ self.addEventListener('fetch', e => {
 });
 // back online (the page tells it): the files given from the kept copy are fetched again, quietly, for next time
 self.addEventListener('message', e => {
+  if (e.origin !== self.location.origin) return;          // only this site's own pages
   if (!e.data || e.data.type !== 'online' || !STALE.size) return;
   const urls = [...STALE]; STALE.clear();
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(urls.map(u => fetch(u).then(res => (res.ok ? c.put(u, res) : null)).catch(() => { STALE.add(u); })))));

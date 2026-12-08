@@ -1096,15 +1096,15 @@
     [/^fin\.stocks/, 'Stock returns show how an investment grew or shrank, counting the dividends it paid along the way.'],
     [/^fin\.inflation/, 'Inflation is why a dollar buys less today than it did 20 years ago, and why savings need to earn interest.'],
     [/savings-plan|annuity|doubling/, 'Saving a little every month, with interest, is how people build up money for college or a car: the interest earns interest too.'],
-    [/^logic\.(truth|ordering|matching|if-then|and-or-not|equivalent|conditionals)|logic-puzzles/, 'Logic is how search engines combine words (cats AND dogs), and how a program decides what to do next.'],
+    [/(?:^logic\.(truth|ordering|matching|if-then|and-or-not|equivalent|conditionals))|(?:logic-puzzles)/, 'Logic is how search engines combine words (cats AND dogs), and how a program decides what to do next.'],
     [/^logic\.(trace|for-loops|while-loops|nested-loops|lists|functions)/, 'Tracing code by hand, one line at a time, is how programmers find a bug before an app or game ships.'],
     [/^logic\.(binary|decimal-to-binary|other-bases|bits)/, 'Every photo, song and message on a phone is stored as bits, 0s and 1s, and colors on web pages are written in base 16.'],
     [/^logic\.(sorting|searching|euclid|follow-steps)/, 'Sorting and searching are how a music app finds one song among millions in a blink.'],
     [/work-rate/, 'Work rates answer questions like how long two friends take to mow a lawn together when each has their own speed.'],
     [/^comp\.(series|algebra-identities)/, 'Shortcuts like these check a long calculation in your head: 1 + 2 + … + 100 is 50 pairs that each make 101, so 5,050.'],
     [/^comp\.(units-digit|remainders|cycles|trailing-zeros|digit-rules)/, 'Remainders and cycles answer calendar questions, like what day of the week it will be 100 days from now.'],
-    [/^comp\.divisors|gcd-lcm|gcf-lcm|factors-primes|gcf-factoring/, 'Factors and multiples help you pack things evenly: 24 cookies fill equal boxes of 2, 3, 4, 6, 8 or 12, but not 5.'],
-    [/^(comp|calc)\.motion|vector-motion/, 'Distance equals rate times time: at 60 miles per hour, a 150-mile trip takes 2.5 hours.'],
+    [/(?:^comp\.divisors)|(?:gcd-lcm|gcf-lcm|factors-primes|gcf-factoring)/, 'Factors and multiples help you pack things evenly: 24 cookies fill equal boxes of 2, 3, 4, 6, 8 or 12, but not 5.'],
+    [/(?:^(comp|calc)\.motion)|(?:vector-motion)/, 'Distance equals rate times time: at 60 miles per hour, a 150-mile trip takes 2.5 hours.'],
     [/integral|riemann|antideriv|area-under|area-between|average-value|net-change|u-substitution|integration-by-parts|partial-fractions|improper/, 'Integrals add up a rate over time: from a car’s speed every second, they give the total distance it went.'],
     [/derivative|power-rule|product-rule|quotient-rule|chain-rule|implicit|calc\.tangent-lines|rates-of-change|related-rates|critical|extrema|concavity|increasing|lhopital|limits|continuity/, 'Derivatives measure how fast something changes: a car’s speedometer shows the derivative of its position.'],
     [/separable|slope-fields|euler|logistic/, 'Differential equations model things whose rate of change depends on the amount, like a population, cooling cocoa, or a loan balance.'],
@@ -1127,7 +1127,7 @@
     [/elevation|trig-ratios|trig\.ratios|missing-side|missing-angle|law-of|ambiguous|triangle-area|solve-right|right-triangles|tangent-ratio|tangent-applications/, 'Trigonometry measures what you can’t reach: the height of a tree from how far away you stand and the angle up to its top.'],
     [/pythag|distance-midpoint|special-right/, 'The Pythagorean theorem gives a TV’s diagonal size, or how long a ladder must be to reach a window.'],
     [/similar|dilation|scale-(drawings|factors)|proportionality/, 'Scale is how maps and models work: on a 1 : 24 model car, 1 inch stands for 2 feet of the real one.'],
-    [/^k\.solid-shapes|sides-corners|shape-names|shape-attributes/, 'Shapes are everywhere in buildings: rectangles in windows, triangles in roofs, and cylinders in cans.'],
+    [/(?:^k\.solid-shapes)|(?:sides-corners|shape-names|shape-attributes)/, 'Shapes are everywhere in buildings: rectangles in windows, triangles in roofs, and cylinders in cans.'],
     [/volume|surface|prism|cylinder|\bcones?\b|sphere|solid|cross-section|cavalieri|box-volume/, 'Volume and surface area tell you how much water fills a fish tank, or how much wrapping paper covers a box.'],
     [/\barea\b|perimeter|lattice/, 'Area and perimeter tell you how much carpet covers a floor, and how much fence goes around a yard.'],
     [/translation|reflection|rotation|rigid|transformation|symmetry|preserved/, 'Slides, flips and turns are how designers repeat a pattern on wallpaper and how video games move characters.'],
@@ -1172,7 +1172,7 @@
     [/^logic\.(trace|for-loops|while-loops|nested-loops|lists|functions)/, 'Off by one in a loop: range(1, 5) stops before 5, so it runs 4 times. And list positions count from 0.'],
     [/^logic\.(binary|decimal-to-binary|other-bases|bits)/, 'Reading place values from the left: in binary, the places are 1, 2, 4, 8, … starting from the right.'],
     [/^logic\.(sorting|searching|euclid|follow-steps)/, 'Skipping a step or doing two at once: follow the steps exactly, and write down the list after each one.'],
-    [/^logic\.(truth|ordering|matching|if-then|and-or-not|equivalent|conditionals)|converses|counterexamples|proof-/, 'Turning “if A, then B” around: “if B, then A” is a different statement, and it may be false.'],
+    [/(?:^logic\.(truth|ordering|matching|if-then|and-or-not|equivalent|conditionals))|(?:converses|counterexamples|proof-)/, 'Turning “if A, then B” around: “if B, then A” is a different statement, and it may be false.'],
     [/sub-negatives|add-sub-rationals/, 'Treating “minus a negative” as minus: 5 − (−3) is 5 + 3 = 8, not 2.'],
     [/add-negatives|integers|negatives/, 'Keeping the wrong sign: with different signs, the answer takes the sign of the number farther from zero.'],
     [/mul-div-negatives|order-ops-negatives/, 'Losing track of the sign: a negative times a negative is positive, and an odd number of negative factors makes the answer negative.'],
@@ -1189,7 +1189,7 @@
     [/percent(?!ile)/, 'Using the percent as a whole number: 15% of 80 is 0.15 × 80 = 12, not 15 × 80.'],
     [/tax-brackets/, 'Taxing all of the income at the top rate: each rate applies only to the dollars inside its own bracket.'],
     [/compound-interest|simple-vs-compound|annuity|savings-plan|^fin\.(loan|credit|amortization)/, 'Using the yearly rate for every month: divide the yearly rate by the number of periods in a year.'],
-    [/^fin\.budget|running-balance/, 'Leaving out the costs that don’t come every month: yearly bills, like insurance, need a monthly share too.'],
+    [/(?:^fin\.budget)|(?:running-balance)/, 'Leaving out the costs that don’t come every month: yearly bills, like insurance, need a monthly share too.'],
     [/ratio-language|ratio-tables|unit-rates?|unit-price|proportional-table|constant-k|ratios-rates|recipe/, 'Flipping the rate: the word after “per” goes on the bottom, so dollars per pound is dollars ÷ pounds.'],
     [/unit-conversion|convert/, 'Multiplying when you should divide: a bigger unit means fewer of them, so 36 inches is 3 feet, not 432.'],
     [/triangle-inequality/, 'Checking only one pair of sides: every two sides together must be longer than the third, so test the two shortest against the longest.'],
@@ -1246,7 +1246,7 @@
     [/round/, 'Rounding from the wrong digit: look one place to the right of the place you’re rounding to.'],
     [/place-value|tens-ones|expanded|hundreds/, 'Reading a digit instead of its value: in 352, the 5 is worth 50.'],
     [/add-sub|subtract|sub-within/, 'Subtracting the smaller digit from the larger in every column: when the top digit is smaller, regroup first.'],
-    [/^k\.count|count-120|count-to/, 'Counting one object twice: touch or move each one as you count it, and say one number for each.'],
+    [/(?:^k\.count)|(?:count-120|count-to)/, 'Counting one object twice: touch or move each one as you count it, and say one number for each.'],
     [/tally|graphs|line-plots|histogram|stem-and-leaf|axis-scales/, 'Reading the scale as counting by ones: check what each line on the axis is worth before reading a value.'],
   ];
   const GENERAL_SLIPS = ['Stopping a step early: after each step, reread the question and check that you’ve answered what it asks.', 'Copying a number wrong from the question: check your answer against a quick estimate.'];
@@ -1738,7 +1738,8 @@
   // sets paused to finish later, by the address they were started from (the newest 6, for 3 days; today's practice for the day)
   const pausedAll = () => S.get().profile.paused || {};
   function setPaused(key, packed) {
-    const all = Object.assign({}, pausedAll());
+    if (typeof key !== 'string' || !key.startsWith('#/')) return;          // the address the set was started from
+    const all = Object.assign(Object.create(null), pausedAll());          // no prototype: an address can't name a built-in
     if (packed) all[key] = packed; else delete all[key];
     S.setProfile({ paused: Object.fromEntries(Object.keys(all).sort((a, b) => all[b].t - all[a].t).slice(0, 6).map(k => [k, all[k]])) });
   }

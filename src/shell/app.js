@@ -1003,7 +1003,7 @@
   function toolTip() {
     const path = location.hash.replace(/^#/, '') || '/', m = /^\/(calc|graph|numbers|data|shapes|geometry|measure|ratios|money|typing|percent|leap|balance|fractions|integers|chance|tiles|setup|steps|sprint|words|timer)(\/|$)/.exec(path);
     const k = m && !/^\/words\/cards/.test(path) ? m[1] : null;
-    if (!k || !TIPS[k] || (S.get().profile.tipsSeen || {})[k]) return;
+    if (!k || !Object.hasOwn(TIPS, k) || (S.get().profile.tipsSeen || {})[k]) return;          // only a tool's own tip (never a name like constructor)
     let n = 0;
     const put = () => {
       if ((location.hash.replace(/^#/, '') || '/') !== path || main.querySelector('.tool-tip')) return;
