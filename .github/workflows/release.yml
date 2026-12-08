@@ -1,0 +1,44 @@
+# A release after every push to main whose checks pass: semantic-release reads the Conventional Commit messages
+# since the last release (fix → patch, feat → minor, a BREAKING CHANGE → major; docs, test, refactor and chore make
+# none), writes CHANGELOG.md, sets the version in package.json, commits both back as
+# "chore(release): x.y.z [skip ci]", tags vx.y.z and publishes a GitHub release. The first release is 1.0.0.
+# Configuration: .releaserc.json. Run by hand from the Actions tab with "Run workflow".
+name: Release
+on:
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write        # the release commit, the tag and the GitHub release
+      issues: write          # notes on issues a release fixes
+      pull-requests: write   # notes on pull requests a release includes
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0       # every commit and tag, to work out the next version
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          npx --yes
+          -p semantic-release@25.0.9
+          -p @semantic-release/changelog@7.0.0
+          -p @semantic-release/git@11.0.1
+          semantic-release

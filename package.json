@@ -1,8 +1,11 @@
 {
   "name": "procademy",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Math for every grade, Kindergarten to Calculus, in the browser.",
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build && node tools/check-dist.js",
@@ -25,8 +28,5 @@
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vitest": "5.1.1"
-  },
-  "engines": {
-    "node": ">=26"
   }
 }

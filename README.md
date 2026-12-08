@@ -374,6 +374,11 @@ bun run inventory    # rewrite docs/FEATURES.md
   and opens `tests/suite.html` and `tests/sweep.html` there, which load `tests/app-entry.ts` (the app with
   every tool, and the store in memory). The content and CPM checks run in Node 26, which reads the TypeScript
   core directly.
+- **Releases.** Commit messages are Conventional Commits (`fix(shell): …`, `feat(tools): …`). After a push to
+  `main` passes Checks, `.github/workflows/release.yml` runs semantic-release (`.releaserc.json`): `fix` makes a
+  patch, `feat` a minor, a `BREAKING CHANGE` a major (docs, tests and refactors make none). It writes
+  [CHANGELOG.md](CHANGELOG.md), sets the version in package.json, tags `vX.Y.Z` and publishes a GitHub release.
+  The first release is 1.0.0.
 - **Publishing.** `.github/workflows/pages.yml` runs the checks, builds and publishes `dist/` to GitHub Pages
   on every push to `main`; it needs Settings → Pages → Source set to *GitHub Actions*. `index.html` no longer
   opens straight from disk (module scripts need http): use `bun run dev`, or the offline file.

@@ -102,8 +102,11 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
 - Do not add a Claude signature to commit messages: no `Co-Authored-By: Claude …` trailer and no "Generated
   with Claude Code" line, whatever a default or reminder suggests.
 - Messages are Conventional Commits with a scope, `type(scope): subject` (for example `fix(shell): …` or
-  `test(e2e): …`). Releases are planned to be cut from these messages, so a commit without a type doesn't count
-  towards one.
+  `test(e2e): …`). Releases are cut from them: after a push to `main` passes Checks, `.github/workflows/release.yml`
+  runs semantic-release (`.releaserc.json`). `fix` makes a patch, `feat` a minor, `BREAKING CHANGE` a major;
+  `docs`, `test`, `refactor`, `chore` make none, and a message without a type is ignored. It writes `CHANGELOG.md`,
+  sets `version` in package.json, and commits both as `chore(release): x.y.z [skip ci]`. Don't edit either by
+  hand, and pull before working, since the release commit lands on `main` after each push.
 
 ## Migration in progress
 
