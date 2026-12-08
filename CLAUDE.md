@@ -37,6 +37,24 @@ Accepting an intended change: `bunx vitest run --project parity -u` (page snapsh
 (screenshots; `PARITY_REF=<commit> bun run test:baseline` takes them from an older commit). After route changes,
 regenerate `docs/FEATURES.md` with `bun run inventory`.
 
+## UI and UX come first
+
+The owner is very particular about UI and UX; it is the highest priority, above speed of delivery. For any change a
+learner can see:
+- **Look at it before calling it done**: screenshot it in the real app (dev server or `bun run test:parity`
+  pictures) on a phone and a computer, in light and dark, and check spacing, alignment, sizes and states (hover,
+  focus, pressed, disabled, empty, loading, error). Tests passing is not enough.
+- **Never accept a visual difference unseen**: open `.parity/report.html` and review each changed picture before
+  `-u` or `test:baseline`; say what changed and why in the hand-back.
+- **Match what is there**: colors, radii, shadows and fonts from app.css tokens (Tailwind's `tw:` utilities map to
+  them), the icon set in `ICONS.svg`, the wording rules in CONTENT.md (plain, warm, buttons that say what they do).
+- **Nothing jumps or flashes**: no layout shift while loading, no unstyled moment (see the loading screen in
+  index.html), motion that respects reduced-motion.
+- **Everyone can use it**: keyboard reachable with a visible focus ring, real labels and roles, readable contrast
+  in both themes and in high contrast, touch targets big enough on a phone.
+- **When unsure about a design choice, show options** (screenshots or a quick mock) and ask, rather than picking
+  one silently.
+
 ## Architecture
 
 **A question is a pure function of (skill id, seed).** `src/core/rng.ts` seeds from `skillId + ':' + seed`, and
