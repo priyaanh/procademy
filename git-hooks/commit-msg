@@ -1,0 +1,30 @@
+#!/bin/sh
+# Commit messages are Conventional Commits with a scope, `type(scope): subject` (semantic-release cuts releases
+# from them), and carry no Claude signature. Turned on by `bun run setup-hooks`.
+
+MSG_FILE=$1
+RED='\033[0;31m'
+NC='\033[0m'
+
+# git's own comment lines don't count
+FIRST=$(grep -v '^#' "$MSG_FILE" | sed '/^[[:space:]]*$/d' | head -1)
+
+# checked first, so no message (a merge or fixup included) can carry one
+if grep -v '^#' "$MSG_FILE" | grep -qiE '^co-authored-by:.*(claude|anthropic)|generated with \[?claude code'; then
+  printf "${RED}Commit messages carry no Claude signature: remove the Co-Authored-By / Generated with line.${NC}\n"
+  exit 1
+fi
+
+# messages git writes itself
+case "$FIRST" in
+  'Merge '* | 'Revert "'* | 'fixup! '* | 'squash! '* | 'amend! '*) exit 0 ;;
+esac
+
+if ! printf '%s\n' "$FIRST" | grep -qE '^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)\([a-z0-9][a-z0-9._/-]*\)!?: [^[:space:]].*$'; then
+  printf "${RED}The commit message needs a type and a scope: type(scope): subject${NC}\n"
+  printf "  for example  fix(shell): keep the sidebar open after a reload\n"
+  printf "  types        build chore ci docs feat fix perf refactor revert style test\n"
+  printf "  got          %s\n" "$FIRST"
+  exit 1
+fi
+exit 0

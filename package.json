@@ -21,9 +21,11 @@
     "test:parity": "vitest run --project parity",
     "test:baseline": "PARITY_BASELINE=1 vitest run --project parity tests/parity/screens.test.ts",
     "test:all": "./tests/run.sh",
+    "verify": "sh tools/verify.sh",
     "inventory": "node tests/parity/inventory.js",
     "test:e2e": "playwright test",
-    "test:live": "playwright test --config playwright.live.config.ts"
+    "test:live": "playwright test --config playwright.live.config.ts",
+    "setup-hooks": "git config core.hooksPath git-hooks && git config blame.ignoreRevsFile .git-blame-ignore-revs && echo \"Git hooks on (git-hooks/): commit-msg, pre-commit, pre-push. Undo: git config --unset core.hooksPath\""
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

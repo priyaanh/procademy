@@ -1,0 +1,9 @@
+#!/bin/sh
+# Everything CI runs, before anything leaves this computer (about 6 minutes). git push --no-verify skips it.
+
+trap 'echo "Push stopped."; exit 1' INT
+
+bun run verify || {
+  printf '\n\033[0;31mbun run verify failed: nothing was pushed.\033[0m\n'
+  exit 1
+}

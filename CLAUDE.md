@@ -22,6 +22,7 @@ bun run test             # Vitest unit project: every skill, challenge set and C
 bun run test:parity      # page snapshot + screenshots (headless Chrome, ~7 min)
 bun run test:e2e         # Playwright journeys: Chrome, Android, Safari (WebKit), iPhone, Firefox
 bun run test:all         # tests/run.sh: everything, as CI runs it (~15 min)
+bun run verify           # tools/verify.sh: install, format, lint, types, then tests/run.sh, with a summary (pre-push)
 ```
 
 Single tests:
@@ -124,6 +125,10 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
 
 ## Commits
 
+- Git hooks live in `git-hooks/`; `bun run setup-hooks` turns them on (it sets `core.hooksPath`, opt-in): `commit-msg`
+  rejects a message without `type(scope): subject` or with a Claude signature, `pre-commit` runs Biome on the
+  staged files, the typecheck and (when content changes) `bun run check`, and `pre-push` runs `bun run verify`.
+  `--no-verify` skips them. Reformat-only commits go in `.git-blame-ignore-revs`.
 - Do not add a Claude signature to commit messages: no `Co-Authored-By: Claude …` trailer and no "Generated
   with Claude Code" line, whatever a default or reminder suggests.
 - Messages are Conventional Commits with a scope, `type(scope): subject` (for example `fix(shell): …` or

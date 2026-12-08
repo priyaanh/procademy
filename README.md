@@ -355,8 +355,15 @@ bun run check        # Vitest and the no-emoji rule: the checks that need no bro
 bun run test:parity  # the page snapshot and the screenshots
 bun run test:e2e     # Playwright journeys in Chrome, Safari and Firefox
 bun run test:all     # everything, as CI runs it (tests/run.sh)
+bun run verify       # install, format, lint, types, then everything, with a summary table (runs before each push)
 bun run inventory    # rewrite docs/FEATURES.md
 ```
+
+- **Git hooks.** `bun run setup-hooks` turns on the hooks in `git-hooks/` (once per clone; they run code from the
+  repo, so they are never turned on for you): `commit-msg` asks for a Conventional Commit
+  with a scope (`fix(shell): …`), `pre-commit` runs Biome on the staged files, the typecheck and, when a course or
+  book changes, the content rules, and `pre-push` runs `bun run verify`. `git commit --no-verify` and
+  `git push --no-verify` skip them.
 
 - **The loading screen.** Until the app has drawn its first page, `index.html` shows only the app icon in the
   middle of the page, styled by a few rules of its own (the stylesheet comes with the app code). `boot.js` marks
