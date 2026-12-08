@@ -336,6 +336,7 @@ a:not([class]):focus-visible {
   border-color: transparent;
 }
 .search .icon {
+  display: grid;
   position: absolute;
   left: 0.85rem;
   top: 50%;
