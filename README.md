@@ -1,8 +1,16 @@
 # Procademy
 
-Math for every grade, Kindergarten to Calculus: a Khan Academy-style practice site in one folder.
-Visit the GitHub Pages site, open the one-file offline copy
-(`public/procademy-offline.html`), or run it locally with `bun install && bun run dev`. Everything is saved in the browser; nothing is sent anywhere.
+Math for every grade, Kindergarten to Calculus, plus companions to the CPM textbooks and a free AI tutor: a
+Khan Academy-style practice site that runs entirely in the browser.
+
+- **Use it:** the GitHub Pages site (https://priyaanh.github.io/procademy/), or the one-file offline copy
+  (Settings, then *Download the offline file*) that opens with a double-click and needs no internet.
+- **Run it locally:** `bun install`, then `bun run dev` and open http://localhost:5173 (Node 26, Bun).
+- **Privacy:** progress is saved in the browser, or in an optional account; only what a learner asks the
+  tutor goes online. [privacy.html](public/privacy.html) explains it for learners and parents.
+- **More:** [CONTENT.md](CONTENT.md) (writing courses and skills), [CPM.md](CPM.md) (the CPM books),
+  [SETUP-ACCOUNTS.md](SETUP-ACCOUNTS.md) (turning on accounts), [docs/FEATURES.md](docs/FEATURES.md) (every
+  page and how it is checked), [CLAUDE.md](CLAUDE.md) (a short guide to the code for AI assistants).
 
 **Courses → units → skills.** Every skill has a short *Learn* article and endless *Practice*: a set of
 seven questions with step-by-step hints, checked on the page. Answers can be typed (numbers, fractions,
@@ -117,12 +125,17 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed).
 | Kindergarten (`k.js`) | 6th grade (`g6.js`) | Algebra 1 (`alg1.js`) |
 | 1st grade (`g1.js`) | 7th grade (`math7.js`) | Geometry (`geo.js`) |
 | 2nd grade (`g2.js`) | 8th grade (`math8.js`) | Algebra 2 (`alg2.js`) |
-| 3rd grade (`g3.js`) | | Precalculus (`precalc.js`) |
-| 4th grade (`g4.js`) | | Integrated Math 1, 2, 3 (`int1.js`, `int2.js`, `int3.js`) |
-| 5th grade (`g5.js`) | | |
+| 3rd grade (`g3.js`) | Competition math (`comp.js`) | Precalculus (`precalc.js`) |
+| 4th grade (`g4.js`) | Coding and logic (`logic.js`) | Calculus (`calc.js`), Calculus BC (`calcbc.js`) |
+| 5th grade (`g5.js`) | Middle school science (`science.js`) | Trigonometry (`trig.js`) |
+| | Music theory for piano (`music.js`) | Statistics and probability (`stats.js`) |
+| | Hindi for beginners (`hindi.js`) | Integrated Math 1, 2, 3 (`int1.js`, `int2.js`, `int3.js`) |
+| | | SAT and ACT style math (`sat.js`), Personal finance math (`finance.js`) |
+
+27 courses and 703 skills in all.
 
 A new learner picks a grade on the home page; a course they add or start then stays on it. Adding a
-course means adding a file and a `<script>` tag (and a line in `public/sw.js`); see [CONTENT.md](CONTENT.md).
+course means adding a file and a line in `src/app-modules.ts` (the build adds it to the offline copy); see [CONTENT.md](CONTENT.md).
 
 **CPM books** (`src/cpm/`, one file per book): Core Connections Courses 1, 2 and 3, and Integrated I, II
 and III, chapter by chapter and lesson by lesson. The lesson numbers are checked against CPM's own
@@ -251,23 +264,26 @@ username and a password with no email needed — progress is saved online and co
 ## Without the internet
 
 - **One file** (`public/procademy-offline.html`, Settings → *Download the offline file*): the whole site in a single
-  7 MB page that opens with a double-click, from a laptop or a USB stick, with no internet and no
+  5.3 MB page that opens with a double-click, from a laptop or a USB stick, with no internet and no
   server. Courses, practice, tests, CPM books, progress and drawings all work; the AI tutor, pictures and
   reading attached photos and PDFs work whenever there is a connection. Its progress is kept apart from
-  the website's; *Save a copy* and *Load a copy* move it across. `tools/build-offline.js` makes it from the
-  files `index.html` loads (each script inline, allowed by the security policy by its SHA-256 hash, so
-  nothing else inline can run), and `tests/run.sh` rebuilds and checks it before every push.
-- **Phones and tablets:** open the website once while online and add it to the home screen; `public/sw.js`
-  keeps a copy, so it then opens and works offline.
+  the website's; *Save a copy* and *Load a copy* move it across. `tools/build-offline.js` runs the app's
+  offline build (one bundle with every asset inside) and puts it in the page, each script allowed by the
+  security policy by its SHA-256 hash, so nothing else inline can run; `tests/run.sh` rebuilds and checks it.
+- **Phones and tablets:** open the website once while online and add it to the home screen. The service worker
+  (`public/sw.js`, given the list of every built file by the build) keeps a copy, so it then opens and works
+  offline.
 
 ## How it is built
 
 | File | What it does |
 | --- | --- |
-| `index.html`, `src/styles/app.css` | the shell and the only stylesheet; light and dark from tokens at the top |
-| `src/core/rng.js` | seeded random numbers: a question is a pure function of (skill id, seed) |
-| `src/core/math.js` | `M.*` helpers that turn numbers into HTML: fractions, powers, roots, polynomials |
-| `src/core/content.js` | the registry (`ACADEMY.course`, `ACADEMY.skill`), question building and validation, answer checking |
+| `index.html`, `src/styles/app.css` | the page (with its loading screen) and the stylesheet; light and dark from tokens at the top |
+| `src/main.ts`, `src/app-modules.ts` | the entry: the stylesheet, then every part of the app in the order it runs, then the router |
+| `src/core/rng.ts` | seeded random numbers: a question is a pure function of (skill id, seed) |
+| `src/core/math.ts` | `M.*` helpers that turn numbers into HTML: fractions, powers, roots, polynomials |
+| `src/core/content.ts`, `src/core/types.ts` | the registry (`ACADEMY.course`, `ACADEMY.skill`), question building and validation, answer checking; the types of courses, skills and questions |
+| `src/core/globals.ts` | puts the typed core on `window` for the parts of the app that still read it there |
 | `src/core/store.js` | one localStorage key, `procademy.v1`; export and import |
 | `src/core/engine.js` | practice sessions and every mastery and points rule |
 | `src/views/views.js` | every screen, including the exercise player |
@@ -284,17 +300,26 @@ username and a password with no email needed — progress is saved online and co
 | `src/practice/words.js`, `src/practice/vocab.js` | math words: the glossary, tap-to-define in lessons, flashcards |
 | `src/practice/setup.js` | word problems → equations |
 | `src/tools/tiles.js`, `src/tools/chance.js` | algebra tiles (equation and comparison mats), the probability simulator |
-| `src/shell/boot.js` | sets the theme before the first paint (a file, so no inline script is needed) |
-| `public/sw.js` | offline support when served over http(s) |
-| `tools/build-offline.js` → `public/procademy-offline.html` | the one-file offline build (made by the tests; edit the sources, not the file) |
+| `src/shell/boot.js` | sets the theme before the first paint and shows the loading screen (a file, so no inline script is needed) |
+| `public/sw.js` | offline support when served over http(s); the build fills in its list of files |
+| `vite.config.mts`, `tools/check-dist.js` | the website build, and the check that runs after it |
+| `tools/build-offline.js` → `public/procademy-offline.html` | the one-file offline build (edit the sources, not the file) |
 
 The name you give in Settings is used in the greeting and stays on the device. No name is written into
 any page.
 
 ## Developing
 
-The site is moving to a framework one stage at a time: Vite and TypeScript (done), ES modules with a typed
-core (done), then React with Tailwind, and later Capacitor for a phone app. Learners see no change.
+The site is moving to a framework one stage at a time, with no change a learner can see:
+
+1. Vite, TypeScript and the `src/` + `public/` layout (done).
+2. ES modules and a typed core (done).
+3. A safety net before any screen is rewritten (done): Vitest, page snapshots, screenshots and Playwright
+   journeys (see Tests).
+4. A React shell, then the screens one at a time, styled with Tailwind (next). A screen is done when its
+   snapshot, pictures and journeys still pass; then its old code goes, and its row in
+   [docs/FEATURES.md](docs/FEATURES.md) is ticked.
+5. Later, Capacitor for a phone app.
 
 ```
 index.html          the page: boot.js in <head>, then the one module entry, src/main.ts
@@ -323,9 +348,17 @@ bun run build        # dist/, the published site; then tools/check-dist.js
 bun run build:offline   # public/procademy-offline.html, the one-file build
 bun run preview      # serve dist/ as GitHub Pages will
 bun run typecheck    # TypeScript (vite.config.mts and src/)
-bun run check        # the checks that need no browser (what CI runs)
+bun run test         # Vitest: every skill and CPM book (see Tests)
+bun run check        # Vitest and the no-emoji rule: the checks that need no browser
+bun run test:parity  # the page snapshot and the screenshots
+bun run test:e2e     # Playwright journeys in Chrome, Safari and Firefox
+bun run test:all     # everything, as CI runs it (tests/run.sh)
+bun run inventory    # rewrite docs/FEATURES.md
 ```
 
+- **The loading screen.** Until the app has drawn its first page, `index.html` shows only the app icon in the
+  middle of the page, styled by a few rules of its own (the stylesheet comes with the app code). `boot.js` marks
+  `<html>` as `booting`; the router clears it.
 - **Modules.** `src/main.ts` loads the app; `src/app-modules.ts` lists every part in the order it must run
   (each still reads the parts before it from `window` until it moves to imports). The core (`rng`, `math`,
   `content`, `types`) is TypeScript; `core/globals.ts` puts it on `window` for the rest. Course and CPM files
@@ -352,25 +385,46 @@ bun run check        # the checks that need no browser (what CI runs)
 ## Tests
 
 ```
-./tests/run.sh
+bun run test          # Vitest: every skill (make, challenge, verify over 300 seeds) and every CPM book, about 12 s
+bun run test:parity   # Vitest + headless Chrome: the page snapshot and the screenshots (below)
+bun run test:e2e      # Playwright: a learner's journeys in Chrome, Safari and Firefox, computer and phone
+bun run test:all      # everything (tests/run.sh), as CI runs it
 ```
 
-runs these in headless Chrome (over http, on a dev server it starts) and node: the page loads without console errors on several routes;
-`index.html`'s security policy is checked (no inline scripts, no `unsafe-inline` or `unsafe-eval`);
-`tests/sweep.html` visits every page (2,024 of them) at phone width for script errors, leaked text and
-anything wider than the screen;
-`tests/suite.html` drives the real app (mastery rules, the exercise player as a learner would use it,
-every route, every skill's article and a question, settings, search, the tutor with a stand-in network,
-drawings, pictures, attached files including ones built to attack the page, resizing and reordering); and `tests/content.js` builds
-hundreds of questions per skill and checks structure, determinism, variety, that each answer passes the
-real checker, that choice questions have no giveaways, and each skill's own `verify()` re-derivation.
-`tests/cpm.js` checks every CPM book against CPM's lesson list. `tests/offline.js` opens the one-file build
-from disk with every network lookup blocked (pages, practice, drawings, saved progress, no network
-requests, no policy violations), and checks the website still opens after its server is stopped. The website build
-(`vite build` and `tools/check-dist.js`) is checked, and the built site is opened over http on several routes. `SEEDS=1500 ./tests/run.sh` checks more
-seeds, and `./tests/run.sh --live-tutor` also asks the real free cloud tutor, starts unlimited mode, and runs
-`tests/live-extras.html`: the real site with its security policy on reads a photo and a PDF, gets a
-picture from the picture AI, and has the cloud tutor draw.
+`tests/run.sh` starts a dev server and runs, in headless Chrome and Node: the page loads without console errors on
+several routes; `index.html`'s security policy (no inline scripts, no `unsafe-inline` or `unsafe-eval`);
+`tests/suite.html` drives the real app in about 1,700 checks (mastery rules, the exercise player as a learner would use it, settings,
+search, the tutor with a stand-in network, drawings, pictures, attached files including ones built to attack the
+page, resizing and reordering); `tests/sweep.html` visits every page in `tests/routes.js` (2,180 of them) at phone
+width for script errors, leaked text and anything wider than the screen; the content rules
+(`tests/lib/checks.js`, through Vitest); the one-file build and the website build; `tests/offline.js` (the one-file
+build from disk with the network cut off, and the website after its server stops); and the parity checks.
+`SEEDS=1500 bun run test` checks more seeds; `./tests/run.sh --live-tutor` also asks the real free cloud tutor,
+starts unlimited mode, and runs `tests/live-extras.html`.
+
+**End-to-end journeys** (`tests/e2e/`, Playwright) run against the built site (`vite build` + `vite preview`) in five
+setups: desktop Chrome, Android Chrome, desktop Safari (WebKit), iPhone Safari and desktop Firefox. They act as a
+learner does, finding things by their role, label and words on screen (so they survive a screen being rebuilt):
+the welcome for a new learner, a practice set to Proficient (kept after a reload), retries, nudges and hints, a unit
+test, Sam's Home, Progress and Review (the fixture learner), search, course filters, saving a course, the class
+lesson, dark mode after a reload, both calculators, the fixture's challenge, move and shared-chat links, the site
+working offline once opened (Chromium), the phone tab bar and the computer header, and the keyboard skip link. Every
+journey runs on a stopped clock with the network beyond this computer cut off. A failure keeps a trace, a
+screenshot and the page's accessibility tree in `.playwright/` (`bunx playwright show-report .playwright/report`).
+
+**Parity checks** (`tests/parity/`), the safety net for moving screens to React. They open the real `index.html` in
+a Chrome made repeatable: a stopped clock, seeded randomness, UTC, reduced motion, no network beyond the local
+server, and a made-up learner's saved progress (`tests/fixtures/learner.json`: three weeks of practice, levels from
+Attempted to Mastered, missed questions, saved courses, a class lesson, and the links this version makes).
+
+- `pages.test.ts` records every page's title, headings, every control a person can reach (with where each link
+  goes) and a fingerprint of its text, plus the shared frame, in a committed Vitest snapshot. Any difference fails;
+  review it, and accept it on purpose with `bun run test:parity -u`.
+- `screens.test.ts` photographs one page for every route, on a phone and a computer, light and dark, and compares
+  pixel by pixel with a baseline kept in `.parity/` (not in git): `bun run test:baseline` takes it from the code
+  as it is, `PARITY_REF=<commit> bun run test:baseline` from any commit. Differences go to `.parity/report.html`.
+- `docs/FEATURES.md` (`bun run inventory`) lists every route, how many of its pages are checked, and the checks
+  only a person can do.
 
 ## History
 

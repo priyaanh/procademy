@@ -1,0 +1,116 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Procademy is a math practice site (Kindergarten to Calculus, plus CPM book companions and an AI tutor) that runs
+entirely in the browser and is published on GitHub Pages. README.md describes every feature; CONTENT.md and CPM.md
+are the authoring guides for course and book files.
+
+## Commands
+
+Bun for packages and scripts, Node 26 (`.node-version`).
+
+```
+bun install
+bun run dev              # Vite dev server, http://localhost:5173 (index.html no longer opens from file://)
+bun run build            # dist/ (the published site), then tools/check-dist.js
+bun run build:offline    # public/procademy-offline.html, the one-file offline build (generated: never edit it)
+bun run typecheck        # tsc over vite.config.mts and src/
+bun run test             # Vitest unit project: every skill, challenge set and CPM book (~12 s)
+bun run test:parity      # page snapshot + screenshots (headless Chrome, ~7 min)
+bun run test:e2e         # Playwright journeys: Chrome, Android, Safari (WebKit), iPhone, Firefox
+bun run test:all         # tests/run.sh: everything, as CI runs it (~15 min)
+```
+
+Single tests:
+
+```
+node tests/content.js src/courses/int2.js                  # one course file while writing it (prints PASS/FAIL)
+node tests/cpm.js src/cpm/int2.js                          # one CPM book
+bunx vitest run --project unit -t "math7.add-negatives"    # one skill
+SEEDS=2000 bun run test                                    # more seeds per skill
+bunx playwright test tests/e2e/practice.spec.ts --project=chromium
+bunx vitest run --project parity tests/parity/pages.test.ts
+```
+
+Accepting an intended change: `bunx vitest run --project parity -u` (page snapshot) and `bun run test:baseline`
+(screenshots; `PARITY_REF=<commit> bun run test:baseline` takes them from an older commit). After route changes,
+regenerate `docs/FEATURES.md` with `bun run inventory`.
+
+## Architecture
+
+**A question is a pure function of (skill id, seed).** `src/core/rng.ts` seeds from `skillId + ':' + seed`, and
+`ACADEMY.question()` (`src/core/content.ts`) rebuilds the question from it. Saved progress keeps only seeds: missed
+questions in Review, challenge links, worksheet set codes and printed sheets all rebuild from them. Editing an
+existing skill's `make()`, or the order of its `rng` calls, changes questions people have already saved or shared.
+
+**Load order and globals.** `index.html` loads one plain script, `src/shell/boot.js` (theme, text size and the
+`booting` class before the first paint), then one module, `src/main.ts`: app.css, the Firebase config,
+`src/app-modules.ts`, then the router `src/shell/app.js`. `app-modules.ts` lists every part in the order it must
+run. Most parts are still classic IIFEs that put one object on `window` (STORE, ENGINE, VIEWS, DRAW, TUTOR…) and
+read earlier parts from there; `src/core/globals.ts` puts the typed core (RNG, M, ACADEMY) on `window` for them.
+Course (`src/courses/`) and CPM (`src/cpm/`) files import the core directly. Shapes are in `src/core/types.ts`.
+
+**Routing** is hash-based: the table at the top of `src/shell/app.js` (`[regex, render, title]`). Tools load on
+first use through `LAZY` (dynamic imports, each its own chunk). Which tools a route needs is found by searching
+the route function's source for the tool's global name (`missingFor`), so a route must name its tool's global,
+e.g. `CALC.page(…)`.
+
+**Saved data** is one localStorage key, `procademy.v1` (shape: `blank()` in `src/core/store.js`), plus a few
+`procademy.*.v1` side keys. Accounts sync the same JSON to Firestore (`firestore.rules`), and move links carry it
+in the URL fragment. `tests/fixtures/learner.json` is a record of today's formats that every later version must
+still read.
+
+**Build and security.**
+- `index.html`'s CSP forbids inline scripts, `unsafe-eval` and inline handlers; inline styles are allowed.
+- `vite.config.mts` keeps `boot.js` a plain copied file and leaves every non-module tag in `index.html` alone.
+- The build writes the file list and version into `public/sw.js` (`[/* build:shell */]`).
+- `tools/check-dist.js` fails the build on an inline script, a missing chunk, or a file sw.js wouldn't cache.
+- `vite build --mode offline` produces one bundle that `tools/build-offline.js` inlines into a single page, each
+  script allowed by its SHA-256 hash.
+- The tutor worker must stay a separate file: the CSP allows workers from `'self'` and `blob:` only.
+- CDN imports (WebLLM, PDF.js, Firebase) use `import(/* @vite-ignore */ url)`.
+
+**Content rules** (CONTENT.md, enforced by the checks): no emoji or pictographs anywhere (`tests/formal.js`;
+icons come from `ICONS.svg`, counting pictures from `M.items`); no HTML tags inside `<svg>`; wrong choices are real
+mistakes, of similar length to the answer; every skill should have a `verify()` that works the answer out a
+second way. Plain, warm wording, American spelling, buttons that say what they do.
+
+## Tests
+
+- **Content rules**: `tests/lib/checks.js`, run by Vitest (`tests/unit/`) and the CLIs `tests/content.js` and
+  `tests/cpm.js`. Course files are found through `src/app-modules.ts`; a check that finds nothing fails.
+- **Browser suite and sweep**: `tests/suite.html` (~1,700 checks driving the real app) and `tests/sweep.html`
+  (every address in `tests/routes.js` at phone width). They load `tests/app-entry.ts`: every tool up front, the
+  store in memory, no Firebase. `tests/run.sh` serves them on a dev server, and `tests/cdp.js` pins the page to
+  light mode, so results don't depend on the computer's appearance.
+- **Parity** (`tests/parity/`), the safety net for the framework migration. It drives the real `index.html` with a
+  frozen clock, seeded randomness, UTC, reduced motion, no network beyond localhost, and the fixture learner.
+  - `pages.test.ts` snapshots every page's headings, controls and text fingerprint.
+  - `screens.test.ts` compares one page per route, phone and computer, light and dark, against a baseline kept
+    in `.parity/` (not in git); differences go to `.parity/report.html`.
+  - New routes need an address in `tests/routes.js`.
+- **E2E** (`tests/e2e/`): Playwright against `vite build` + `vite preview`. Locate by role, label and visible
+  text (`.filter({ visible: true })` where the sidebar duplicates text), so tests survive a screen being rebuilt.
+  The only internal hook is `currentQuestion()` in `fixtures.ts`. `test.use({ learner: 'sam' })` loads the
+  fixture learner.
+- **CI** (`.github/workflows/checks.yml`): Vitest, the build, `tests/run.sh` in Chrome, Playwright.
+  `pages.yml` publishes `dist/`. Actions are pinned to commit SHAs.
+
+## Commits
+
+- Do not add a Claude signature to commit messages: no `Co-Authored-By: Claude …` trailer and no "Generated
+  with Claude Code" line, whatever a default or reminder suggests.
+- Messages are Conventional Commits with a scope, `type(scope): subject` (for example `fix(shell): …` or
+  `test(e2e): …`). Releases are planned to be cut from these messages, so a commit without a type doesn't count
+  towards one.
+
+## Migration in progress
+
+The site is moving to a framework in stages. Done: Vite + TypeScript, the `src/` + `public/` layout, ES modules,
+the typed core, and the safety net above. Next is Stage 2: a React shell (hash router, the page frame), with
+today's screens wrapped, then screens rewritten one at a time. A screen is done when its snapshot, screenshots,
+journeys and the suite still pass without changes; only then is its old code removed and its row ticked in
+`docs/FEATURES.md`. Tailwind (`src/styles/tailwind.css`) is set up for new screens and not loaded yet:
+utilities use the `tw:` prefix (app.css already has `.grid`, `.card`, `.row`…), there is no preflight, and
+colors come from app.css tokens.
