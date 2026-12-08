@@ -23,7 +23,7 @@ const freePort = () => new Promise((res, rej) => { const srv = require('net').cr
 (async () => {
   const port = await freePort();
   chrome = spawn(CHROME, ['--headless=new'].concat(gpu ? [] : ['--disable-gpu'], ['--no-first-run'], NO_THROTTLE).concat([ '--allow-file-access-from-files', '--remote-debugging-port=' + port,
-    '--window-size=1280,1000'].concat((process.env.EXTRA_FLAGS || '').split(' ').filter(Boolean), ['about:blank'])), { stdio: 'ignore' });
+    '--window-size=1280,1000'].concat(process.env.CI ? ['--no-sandbox'] : [], (process.env.EXTRA_FLAGS || '').split(' ').filter(Boolean), ['about:blank'])), { stdio: 'ignore' });
   let version;
   for (let i = 0; i < 120 && !version; i++) {
     try { version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); }
@@ -60,7 +60,8 @@ const freePort = () => new Promise((res, rej) => { const srv = require('net').cr
   await send('Page.enable', {}, sessionId);
   await send('Inspector.enable', {}, sessionId);
   if (process.env.WINDOW) { const [w, h] = process.env.WINDOW.split(',').map(Number); await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true }, sessionId); }
-  if (dark) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }, sessionId);
+  // light unless asked for dark: the checks must not follow this computer's own appearance (a Mac turns dark in the evening)
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] }, sessionId);
   await send('Page.navigate', { url }, sessionId);
   const timer = setTimeout(done, maxMs);
   await finished;

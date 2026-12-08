@@ -1,0 +1,131 @@
+/* The content rules, in one place: Vitest runs them (tests/unit/*.test.ts) and so do the command-line checks
+   authors use while writing a file (node tests/content.js src/courses/<file>.js, node tests/cpm.js …).
+   Each returns the problems it found as sentences; an empty list means it passes. */
+'use strict';
+const fs = require('fs'), path = require('path');
+
+const ROOT = path.join(__dirname, '..', '..');
+
+/** the files the app loads from one folder (courses or cpm), in order, from src/app-modules.ts */
+function listed(dir) {
+  const mods = fs.readFileSync(path.join(ROOT, 'src', 'app-modules.ts'), 'utf8');
+  return [...mods.matchAll(new RegExp(`'\\./(${dir}/[\\w-]+\\.js)'`, 'g'))].map(m => 'src/' + m[1]);
+}
+
+/** the registry with the typed core on the global object, as the course files expect */
+function core() {
+  global.window = global;
+  require(path.join(ROOT, 'src', 'core', 'globals.ts'));
+  return global.ACADEMY;
+}
+
+/** load course or book files; returns [file, error] for each one that threw */
+function load(files) {
+  const broken = [];
+  for (const f of files) { try { require(path.resolve(ROOT, f)); } catch (e) { broken.push([f, e]); } }
+  return broken;
+}
+
+function registryProblems(A) {
+  const out = [];
+  const { unplaced, missing } = A.orphans();
+  unplaced.forEach(id => out.push(`skill ${id} is registered but not in any unit`));
+  missing.forEach(id => out.push(`a unit lists ${id} but no such skill is registered`));
+  for (const c of A.courses) {
+    if (!c.blurb) out.push(`course ${c.id} has no blurb`);
+    if (!c.icon) out.push(`course ${c.id} has no icon`);
+    if (c.hue == null) out.push(`course ${c.id} has no hue`);
+    c.units.forEach(u => { if (u.skills.length < 2) out.push(`unit ${c.id}/${u.id} has fewer than two skills`); });
+  }
+  return out;
+}
+
+// an HTML tag such as <i> or <b> inside <svg> ends the drawing early in a browser ("foreign content breakout")
+const BREAKS_SVG = /<(b|big|blockquote|body|br|center|code|dd|div|dl|dt|em|embed|h[1-6]|head|hr|i|img|li|listing|menu|meta|nobr|ol|p|pre|ruby|s|small|span|strong|strike|sub|sup|table|tt|u|ul|var)[\s>\/]/i;
+
+/** one skill's make() (or its challenge() when hard) over `seeds` seeds; returns { problems, checks } */
+function skillProblems(A, id, hard, seeds) {
+  const def = A.skills[id], out = [];
+  const tag = hard ? `${id} (challenge)` : id;
+  if (!hard && (!def.learn || A.stripTags(def.learn).replace(/\s+/g, ' ').trim().length < 120)) out.push(`${id}: learn article missing or too short`);
+  const prompts = new Set(), answers = new Set();
+  let longest = 0, choiceQs = 0, checks = 0;
+  for (let k = 0; k < seeds; k++) {
+    const seed = hard ? A.challengeSeed('s' + k) : 's' + k;
+    let q;
+    try { q = A.question(id, seed); } catch (e) { out.push(`${tag} seed ${seed}: ${e.message}`); break; }
+    let q2;
+    try { q2 = A.question(id, seed); } catch (e) { q2 = null; }
+    if (!q2 || JSON.stringify(q) !== JSON.stringify(q2)) { out.push(`${tag} seed ${seed}: not deterministic`); break; }
+    prompts.add(A.normText(A.stripTags(q.prompt)) + '|' + (q.type === 'choice' ? q.choices.slice().sort().join('|') : ''));
+    answers.add(String(q.answer));
+    if (q.type === 'number') {
+      if (!A.check(q, String(q.answer)).correct) out.push(`${tag} seed ${seed}: the numeric answer ${q.answer} does not check as correct`);
+      if (q.answerText != null && !A.check(q, String(q.answerText)).correct) out.push(`${tag} seed ${seed}: answerText "${q.answerText}" does not check as the answer ${q.answer}`);
+      if (q.tolerance != null && q.tolerance > Math.max(0.051, Math.abs(q.answer) * 0.011)) out.push(`${tag} seed ${seed}: tolerance ${q.tolerance} is too loose for ${q.answer}`);
+      if (Math.abs(q.answer) > 1e9) out.push(`${tag} seed ${seed}: answer ${q.answer} is absurdly large`);
+    } else if (!A.check(q, q.answer).correct) out.push(`${tag} seed ${seed}: the answer does not check as correct`);
+    if (q.type === 'choice') {
+      choiceQs++;
+      if (q.choices[q.answerIndex] !== q.answer) out.push(`${tag} seed ${seed}: answerIndex points at the wrong choice`);
+      const lens = q.choices.map(c => A.stripTags(c).replace(/\s+/g, ' ').trim().length);
+      const mine = lens[q.answerIndex], others = lens.filter((_, i) => i !== q.answerIndex);
+      if (others.every(l => mine >= l * 1.5 + 4)) longest++;
+      if (q.choices.length > 6) out.push(`${tag} seed ${seed}: ${q.choices.length} choices is too many`);
+    }
+    if (q.type === 'text' && A.normText(q.answer).length > 60) out.push(`${tag} seed ${seed}: text answer is too long to type (${q.answer})`);
+    if (q.hints.length > 8) out.push(`${tag} seed ${seed}: ${q.hints.length} hints is too many`);
+    if (/undefined|NaN|\[object/.test(q.prompt + q.hints.join('') + (q.choices || []).join(''))) out.push(`${tag} seed ${seed}: "undefined"/"NaN" leaked into the text`);
+    for (const html of [q.prompt].concat(q.hints, q.choices || [])) {
+      for (const svg of String(html).match(/<svg[\s\S]*?<\/svg>/g) || []) {
+        const bad = svg.match(BREAKS_SVG);
+        if (bad) out.push(`${tag} seed ${seed}: <${bad[1]}> inside an <svg> breaks the drawing; use SVG attributes (font-style="italic", font-weight="700") instead`);
+      }
+    }
+    if (def.verify) {
+      let v;
+      try { v = def.verify(q); } catch (e) { v = 'threw: ' + e.message; }
+      if (v !== true) out.push(`${tag} seed ${seed}: verify() says ${JSON.stringify(v)} for answer ${JSON.stringify(q.answer)} — ${A.stripTags(q.prompt).replace(/\s+/g, ' ').trim().slice(0, 120)}`);
+    }
+    checks++;
+  }
+  if (checks === seeds) {
+    if (prompts.size < Math.min(8, Math.floor(seeds / 4))) out.push(`${tag}: only ${prompts.size} distinct questions in ${seeds} seeds`);
+    if (answers.size < 2) out.push(`${tag}: every question has the same answer (${[...answers][0]})`);
+    if (choiceQs && longest / choiceQs > 0.5) out.push(`${tag}: the right choice is the longest by far in ${longest} of ${choiceQs} questions — a giveaway`);
+  }
+  return { problems: out, checks };
+}
+
+/** a CPM book against CPM's own lesson list (tests/cpm-lessons.json); returns { problems, lessons, titled, linked } */
+function bookProblems(A, book) {
+  const official = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'cpm-lessons.json'), 'utf8'));
+  const out = [];
+  const want = official[book.id];
+  if (!want) return { problems: [`${book.id}: not one of ${Object.keys(official).join(', ')}`], lessons: 0, titled: 0, linked: 0 };
+  ['title', 'short', 'band', 'homework', 'icon'].forEach(k => { if (!book[k]) out.push(`${book.id}: missing ${k}`); });
+  if (book.hue == null) out.push(`${book.id}: missing hue`);
+  if (book.homework !== want.homework) out.push(`${book.id}: homework should be ${want.homework}`);
+  const gotChapters = book.chapters.map(c => String(c.n));
+  if (gotChapters.join() !== Object.keys(want.chapters).join()) out.push(`${book.id}: chapters ${gotChapters.join(',')} should be ${Object.keys(want.chapters).join(',')}`);
+  let lessons = 0, linked = 0, titled = 0;
+  for (const ch of book.chapters) {
+    if (!ch.title || typeof ch.title !== 'string') out.push(`${book.id} ch ${ch.n}: missing chapter title`);
+    const ids = ch.lessons.map(l => l.id), wantIds = want.chapters[String(ch.n)] || [];
+    if (ids.join() !== wantIds.join()) out.push(`${book.id} ch ${ch.n}: lessons [${ids.join(' ')}] should be [${wantIds.join(' ')}]`);
+    for (const l of ch.lessons) {
+      lessons++;
+      if (l.title) titled++;
+      if (l.title != null && (typeof l.title !== 'string' || !l.title.trim())) out.push(`${book.id} ${l.id}: title must be a string or null`);
+      if (!l.topic || typeof l.topic !== 'string' || l.topic.length < 12) out.push(`${book.id} ${l.id}: topic missing or too short`);
+      if (l.topic && l.topic.length > 160) out.push(`${book.id} ${l.id}: topic over 160 characters`);
+      if (l.skills.length > 4) out.push(`${book.id} ${l.id}: more than 4 skills`);
+      l.skills.forEach(id => { if (!A.skills[id]) out.push(`${book.id} ${l.id}: no such skill ${id}`); });
+      if (new Set(l.skills).size !== l.skills.length) out.push(`${book.id} ${l.id}: a skill is listed twice`);
+      if (l.skills.length) linked++;
+    }
+  }
+  return { problems: out, lessons, titled, linked };
+}
+
+module.exports = { ROOT, listed, core, load, registryProblems, skillProblems, bookProblems };

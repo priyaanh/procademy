@@ -18,7 +18,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 async function browser(extraFlags) {
   const port = 9800 + Math.floor(Math.random() * 150);
-  const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--allow-file-access-from-files', '--remote-debugging-port=' + port, '--window-size=1280,1000'].concat(extraFlags || [], ['about:blank']), { stdio: 'ignore' });
+  const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--allow-file-access-from-files', '--remote-debugging-port=' + port, '--window-size=1280,1000'].concat(process.env.CI ? ['--no-sandbox'] : []).concat(extraFlags || [], ['about:blank']), { stdio: 'ignore' });
   let version;
   for (let i = 0; i < 120 && !version; i++) { try { version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch (e) { await wait(100); } }
   if (!version) throw new Error('Chrome did not start');

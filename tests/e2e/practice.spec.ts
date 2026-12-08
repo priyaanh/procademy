@@ -1,0 +1,45 @@
+// The practice player, as a learner uses it: a set of seven, right and wrong answers, hints, the summary and the
+// level it earns, and that the level is still there after the page is reloaded.
+import { answer, expect, open, test } from './fixtures';
+
+const SKILL = 'math7.add-negatives';
+
+test('a perfect set earns Proficient, and the level is kept', async ({ page }) => {
+  await open(page, `#/practice/${SKILL}`);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Adding negative numbers');
+  for (let i = 0; i < 7; i++) {
+    await answer(page, true);
+    await expect(page.locator('.feedback.good')).toBeVisible();
+    await page.getByRole('button', { name: /^(Next|See results|Finish)/ }).click();
+  }
+  await expect(page.locator('.summary .score')).toHaveText('7 / 7');
+  await expect(page.locator('.summary')).toContainText('Proficient');
+
+  await page.reload();
+  await open(page, `#/skill/${SKILL}`);
+  await expect(page.locator('main')).toContainText('Proficient');
+});
+
+test('a wrong answer can be tried again, and hints lead to the answer', async ({ page }) => {
+  await open(page, `#/practice/${SKILL}`);
+  await answer(page, false);
+  await expect(page.locator('.feedback.bad')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Check/ })).toBeVisible();          // practice allows a retry
+  await answer(page, true);
+  await expect(page.locator('.feedback.good')).toBeVisible();
+  await page.getByRole('button', { name: /^Next/ }).click();
+
+  // the first press is a nudge (a reminder that doesn't count); the next ones show the hints, one step at a time
+  const help = page.locator('#hint');
+  await expect(help).toHaveText(/Nudge/);
+  for (let i = 0; i < 3 && !(await page.locator('.hints .hint').count()); i++) await help.click();
+  await expect(page.locator('.hints .hint').first()).toBeVisible();
+});
+
+test('a unit test has no hints and shows the answer after a miss', async ({ page }) => {
+  await open(page, '#/test/math-7/negatives-add');
+  await expect(page.getByRole('button', { name: /Nudge|hint/i })).toHaveCount(0);
+  await answer(page, false);
+  await expect(page.locator('.feedback.bad')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Check/ })).toHaveCount(0);
+});

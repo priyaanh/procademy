@@ -8,16 +8,23 @@
     "build": "vite build && node tools/check-dist.js",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "check": "node tests/content.js && node tests/formal.js && node tests/cpm.js",
-    "test": "./tests/run.sh",
-    "build:offline": "node tools/build-offline.js"
+    "check": "vitest run --project unit && node tests/formal.js",
+    "test": "vitest run --project unit",
+    "build:offline": "node tools/build-offline.js",
+    "test:parity": "vitest run --project parity",
+    "test:baseline": "PARITY_BASELINE=1 vitest run --project parity tests/parity/screens.test.ts",
+    "test:all": "./tests/run.sh",
+    "inventory": "node tests/parity/inventory.js",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.6",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
   },
   "engines": {
     "node": ">=26"
