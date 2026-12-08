@@ -243,6 +243,20 @@
     const m = await go(h);
     ok(text(m).length > 20, `route ${h} renders (${document.title})`);
   }
+  // a computer: the menu down the left, with the learner's courses; the panel button folds it into the bar along the top
+  if (innerWidth >= 1000 && innerHeight >= 560) {
+    await go('#/courses');
+    const top = document.querySelector('header.top'), r0 = top.getBoundingClientRect();
+    ok(getComputedStyle(top).position === 'fixed' && r0.left === 0 && r0.height >= innerHeight - 1 && r0.width < 400, 'sidebar: on a computer the menu runs down the left');
+    ok(document.querySelector('.nav a[data-nav="courses"]').classList.contains('active') && document.querySelectorAll('.nav a[data-nav] .nav-ic svg').length === document.querySelectorAll('.nav a[data-nav]').length, 'sidebar: every page in the menu has an icon, and the section you are in is lit');
+    const p0 = S.get().profile.enrolled; S.setProfile({ enrolled: ['math-7'] }); await go('#/progress');
+    ok(/7th grade math/.test(text(document.getElementById('side-extra'))) && document.getElementById('avatar-btn').dataset.who, 'sidebar: your saved courses are listed under the menu, and your name at the bottom');
+    const tg = document.getElementById('side-toggle'); tg.click(); await tick(20);
+    ok(document.documentElement.classList.contains('side-closed') && getComputedStyle(top).position === 'sticky' && localStorage.getItem('procademy.side.v1') === 'closed' && tg.getAttribute('aria-label') === 'Show the sidebar', 'sidebar: the panel button folds it into the bar along the top, and remembers');
+    tg.click(); await tick(20);
+    ok(!document.documentElement.classList.contains('side-closed') && localStorage.getItem('procademy.side.v1') === null && getComputedStyle(top).position === 'fixed', 'sidebar: the same button brings it back');
+    S.setProfile({ enrolled: p0 });
+  }
   for (const c of A.courses) {
     const m = await go('#/course/' + c.id);
     const mapUnits = c.units.filter(u => u.skills.some(id => A.skills[id]));
@@ -3204,6 +3218,10 @@
   // three good days in a row
   [-2, -1, 0].forEach(k => { S.get().days[S.dayShift(today, k)] = { q: 25, right: 20, pts: 0 }; }); m = await goHome();
   ok(/on a roll: three good days in a row/.test(text(m.querySelector('.home-hello'))), 'home: a gentle note after three good days');
+  { const o0 = TUTORUI.open, f = m.querySelector('#home-ask'); let asked = null; TUTORUI.open = o => { asked = o && o.ask; };
+    if (f) { f.querySelector('input').value = 'What is a ratio?'; f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); }
+    TUTORUI.open = o0;
+    ok(f && asked === 'What is a ratio?' && f.querySelector('input').value === '', 'home: the box under the greeting asks the tutor'); }
   // what should I do now?
   S.addMissed('math7.circles', 'w1'); S.setProfile({ prep: null }); m = await goHome();
   m.querySelector('#home-now').click();
@@ -4108,7 +4126,7 @@
   // the look, previewed before it is chosen
   const pv = m.querySelector('#look-pv'), pvVar = k => pv.style.getPropertyValue(k).trim(), bg0 = pvVar('--bg');
   m.querySelector('#theme [data-v="dark"]').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-  ok(pvVar('--bg') === '#14161b' && bg0 !== '#14161b' && !document.documentElement.hasAttribute('data-theme') && S.get().profile.theme === 'system', 'look preview: dark shows in the preview first, and the page itself is unchanged');
+  ok(pvVar('--bg') === '#10141c' && bg0 !== '#10141c' && !document.documentElement.hasAttribute('data-theme') && S.get().profile.theme === 'system', 'look preview: dark shows in the preview first, and the page itself is unchanged');
   m.querySelector('#blue [data-v="navy"]').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
   ok(pvVar('--primary') && pvVar('--primary') !== getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() && /Navy blue/.test(text(m.querySelector('#pv-what'))), 'look preview: a blue shade too, named under the preview');
   m.querySelector('#set-look').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));

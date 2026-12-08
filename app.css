@@ -1,11 +1,11 @@
 /* Academy: one stylesheet for the whole site. Light and dark come from the tokens at the top. */
 :root {
-  --bg: #f3f5fa; --surface: #ffffff; --surface-2: #f1f3f6; --ink: #21242c; --muted: #5f6672; --line: #dfe3e8; --line-strong: #c7cdd5;
+  --bg: #f6f8fd; --surface: #ffffff; --surface-2: #eef2f9; --ink: #1c2333; --muted: #5d677c; --line: #dde4ef; --line-strong: #c2ccdb;
   --primary: #1865f2; --primary-ink: #1458d6; --primary-soft: #e8f0fe; --on-primary: #ffffff;
   --ok: #0f9d58; --ok-ink: #0b7a43; --ok-soft: #e3f5ea; --bad: #d93025; --bad-soft: #fde8e6; --warn: #b26a00; --warn-soft: #fff1d6;
   --lvl1: #f08c00; --lvl2: #9c8fe3; --lvl3: #6a4fd8; --lvl4: #3b23a8; --lvl0: #c7cdd5;
-  --shadow: 0 1px 2px rgba(23, 32, 64, .04), 0 8px 24px rgba(23, 32, 64, .07); --shadow-s: 0 1px 2px rgba(23, 32, 64, .05), 0 3px 10px rgba(23, 32, 64, .05);
-  --card-line: transparent; --glass: color-mix(in srgb, var(--surface) 84%, transparent);
+  --shadow: 0 1px 2px rgba(24, 52, 110, .04); --shadow-s: 0 1px 2px rgba(24, 52, 110, .04);   /* flat: cards are drawn by a fine line, not a shadow */
+  --card-line: #e0e7f2; --side: color-mix(in srgb, var(--primary) 5%, #f1f4fa); --side-w: 280px; --glass: color-mix(in srgb, var(--surface) 84%, transparent);
   --radius: 18px; --radius-s: 12px;
   --tint: color-mix(in srgb, var(--primary) 10%, var(--surface)); --tint-2: color-mix(in srgb, var(--primary) 18%, var(--surface));   /* every button is a shade of the one blue */
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -19,24 +19,24 @@
 :root[data-size="xlarge"] { --fs: 22px; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #14161b; --surface: #1d2027; --surface-2: #262a33; --ink: #e8eaf0; --muted: #a2a9b6; --line: #2f343f; --line-strong: #434a58;
+    --bg: #10141c; --surface: #171c26; --surface-2: #202735; --ink: #e6eaf2; --muted: #9ea8ba; --line: #283142; --line-strong: #3a4558;
     --primary: #6ea0ff; --primary-ink: #8db3ff; --primary-soft: #1f2d4a; --on-primary: #0c1324;
     --ok: #3ccf7a; --ok-ink: #3ccf7a; --ok-soft: #173426; --bad: #ff7b72; --bad-soft: #3c1f1f; --warn: #ffc166; --warn-soft: #3a2f16;
     --lvl1: #ffa94d; --lvl2: #a99cf0; --lvl3: #8b73ee; --lvl4: #6a4fd8; --lvl0: #434a58;
     --vz1: #7b9bfc; --vz2: #ef6f63; --vz3: #52e099; --vz4: #d69ce0; --vz5: #fca959; --vz6: #e8eaf0;
     --pc-a: #5a8cf0; --pc-b: #c97a2a;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .25); --shadow-s: 0 1px 2px rgba(0, 0, 0, .3); --card-line: #2b303a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .25); --shadow-s: 0 1px 2px rgba(0, 0, 0, .25); --card-line: #252d3c; --side: color-mix(in srgb, var(--primary) 4%, #0c1017);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #14161b; --surface: #1d2027; --surface-2: #262a33; --ink: #e8eaf0; --muted: #a2a9b6; --line: #2f343f; --line-strong: #434a58;
+  --bg: #10141c; --surface: #171c26; --surface-2: #202735; --ink: #e6eaf2; --muted: #9ea8ba; --line: #283142; --line-strong: #3a4558;
   --primary: #6ea0ff; --primary-ink: #8db3ff; --primary-soft: #1f2d4a; --on-primary: #0c1324;
   --ok: #3ccf7a; --ok-ink: #3ccf7a; --ok-soft: #173426; --bad: #ff7b72; --bad-soft: #3c1f1f; --warn: #ffc166; --warn-soft: #3a2f16;
   --lvl1: #ffa94d; --lvl2: #a99cf0; --lvl3: #8b73ee; --lvl4: #6a4fd8; --lvl0: #434a58;
   --vz1: #7b9bfc; --vz2: #ef6f63; --vz3: #52e099; --vz4: #d69ce0; --vz5: #fca959; --vz6: #e8eaf0;
   --pc-a: #5a8cf0; --pc-b: #c97a2a;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .25); --shadow-s: 0 1px 2px rgba(0, 0, 0, .3); --card-line: #2b303a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .25); --shadow-s: 0 1px 2px rgba(0, 0, 0, .25); --card-line: #252d3c; --side: color-mix(in srgb, var(--primary) 4%, #0c1017);
   color-scheme: dark;
 }
 
@@ -47,7 +47,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 a { color: var(--primary-ink); text-decoration: none; }
 a:hover { text-decoration: underline; }
 h1, h2, h3, h4 { line-height: 1.2; margin: 0 0 .5rem; font-weight: 700; letter-spacing: -.01em; }
-h1 { font-size: 2.05rem; font-weight: 800; letter-spacing: -.025em; } h2 { font-size: 1.35rem; letter-spacing: -.02em; } h3 { font-size: 1.1rem; } h4 { font-size: 1rem; }
+h1 { font-size: 2.05rem; font-weight: 700; letter-spacing: -.025em; } h2 { font-size: 1.35rem; letter-spacing: -.02em; } h3 { font-size: 1.1rem; } h4 { font-size: 1rem; }
 p { margin: 0 0 .8rem; }
 button { font: inherit; cursor: pointer; }
 input, select { font: inherit; color: inherit; }
@@ -5123,3 +5123,93 @@ body.tutor-resizing, .crop-stage { -webkit-user-select: none; }
 .cal-wdpick { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
 .cal-weekly .lab-label { display: block; font-weight: 600; }
 .cal-side > h2 + .field { margin-top: 14px; }
+
+/* ---------- the app look: on a computer the menu runs down the left, like a chat app's ----------
+   From 1000 px wide (and 560 px tall), unless the learner folded it into the bar along the top (html.side-closed,
+   lib/app.js). Flat surfaces in the one blue: a pale blue panel, white cards drawn by a fine line, no glow. */
+:root[data-contrast="high"] { --side: var(--bg); }
+.nav-ic, .top .side-bell, .top .side-toggle, .side-extra { display: none; }
+.btn.primary { box-shadow: none; }
+@media screen and (min-width: 1000px) {
+  html.side-closed .top .side-toggle { display: grid; order: -1; margin-left: -6px; }      /* folded: the same button, first in the bar, brings it back */
+@media screen and (min-width: 1000px) and (max-width: 1240px) { html.side-closed .top .stats { display: none; } }   /* folded, the search keeps its room */
+
+@media screen and (min-width: 1000px) and (min-height: 560px) {
+  html:not(.side-closed):not(.pc-focus):not(.tool-full) body { padding-left: var(--side-w); }
+  html:not(.side-closed) .top { position: fixed; top: 0; left: 0; bottom: 0; width: var(--side-w); z-index: 30; background: var(--side); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 0; border-right: 1px solid var(--line); }
+  html:not(.side-closed) .top .bar { max-width: none; height: 100%; margin: 0; padding: 14px 12px 12px; display: grid; align-items: center; gap: 0 2px;
+    grid-template-columns: minmax(0, 1fr) auto auto auto; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "brand bell more toggle" "search search search search" "nav nav nav nav" "extra extra extra extra" "timer timer timer timer" "stats stats stats stats" "me me me gear"; }
+  html:not(.side-closed) .top .timer-chip { grid-area: timer; justify-self: start; margin: 8px 0 0 6px; }
+  html:not(.side-closed) .top .brand { grid-area: brand; min-width: 0; padding: 4px 4px; font-size: 1.1rem; gap: 9px; }
+  html:not(.side-closed) .top .brand .word { overflow: hidden; text-overflow: ellipsis; }
+  html:not(.side-closed) .top .brand .logo { width: 28px; height: 28px; filter: none; }
+  html:not(.side-closed) .top .side-bell { display: grid; grid-area: bell; }
+  html:not(.side-closed) .top .top-more { grid-area: more; }
+  html:not(.side-closed) .top .side-toggle { display: grid; grid-area: toggle; }
+  html:not(.side-closed) .top .bar > .iconbtn { width: 32px; height: 32px; border-radius: 9px; color: var(--muted); }
+  html:not(.side-closed) .top .bar > .iconbtn:hover, html:not(.side-closed) .top .top-more[aria-expanded="true"] { background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary-ink); }
+  html:not(.side-closed) .top .search-open, html:not(.side-closed) .top .top-title { display: none !important; }
+  /* the search box under the logo; its results open beside the panel, over the page */
+  html:not(.side-closed) .top .search { grid-area: search; display: block; margin: 14px 0 12px; }
+  html:not(.side-closed) .top .search form, html:not(.side-closed) .top.qs-open .search form { max-width: none; }
+  html:not(.side-closed) .top .search input, html:not(.side-closed) .top.qs-open .search input { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: .5rem .8rem .5rem 2.25rem; font-size: .95rem; }
+  html:not(.side-closed) .top .search input:focus { border-color: transparent; }
+  html:not(.side-closed) .top.qs-open .nav { display: flex; }
+  html:not(.side-closed) .top.qs-open .stats { display: flex; }
+  html:not(.side-closed) .top .qs-panel { right: auto; width: min(600px, calc(100vw - var(--side-w) - 48px)); max-height: min(78vh, 660px); }
+  /* the pages, one per line with an icon; the one you're in is a white block */
+  html:not(.side-closed) .top .nav { grid-area: nav; flex-direction: column; align-items: stretch; gap: 2px; }
+  html:not(.side-closed) .top .nav a { display: flex; align-items: center; gap: 11px; padding: 7px 10px; border-radius: 10px; color: var(--ink); font-weight: 500; }
+  html:not(.side-closed) .top .nav a:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+  html:not(.side-closed) .top .nav a.active { background: var(--surface); color: var(--primary-ink); font-weight: 600; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(24, 52, 110, .06); }
+  html:not(.side-closed) .top .nav-ic { display: grid; place-items: center; color: var(--muted); }
+  html:not(.side-closed) .top .nav a:hover .nav-ic, html:not(.side-closed) .top .nav a.active .nav-ic { color: var(--primary); }
+  /* My courses and Recent, under the pages; this part scrolls when the window is short */
+  html:not(.side-closed) .top .side-extra { grid-area: extra; display: block; align-self: stretch; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 18px -6px 0; padding: 0 6px 12px; scrollbar-width: thin; }
+  .sb-sec + .sb-sec { margin-top: 18px; }
+  .sb-h { margin: 0 10px 6px; font-size: .8rem; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+  .sb-link { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 10px; border-radius: 10px; color: var(--ink); font-size: .93rem; line-height: 1.35; }
+  .sb-link > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sb-link:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); text-decoration: none; }
+  .sb-link.on { background: color-mix(in srgb, var(--primary) 11%, transparent); color: var(--primary-ink); }
+  .sb-badge { flex: none; display: grid; place-items: center; min-width: 30px; height: 22px; padding: 0 5px; border-radius: 7px; background: var(--tint-2); color: var(--primary-ink); font-size: .64rem; font-weight: 800; letter-spacing: .02em; }
+  .sb-more { display: inline-block; margin: 4px 10px 0; font-size: .86rem; color: var(--muted); }
+  .sb-more:hover { color: var(--primary-ink); }
+  .sb-none { margin: 0 10px 4px; font-size: .86rem; color: var(--muted); }
+  /* the streak and points, then you, at the bottom */
+  html:not(.side-closed) .top .stats { grid-area: stats; display: flex; justify-content: flex-start; gap: 6px; margin: 10px 0 8px 6px; }
+  html:not(.side-closed) .top .stat-pill { background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: .84rem; font-weight: 600; padding: .22rem .7rem; }
+  html:not(.side-closed) .top .stat-pill.cold { color: var(--muted); }
+  html:not(.side-closed) .top .avatar-btn { grid-area: me; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; min-width: 0; padding: 6px 8px; border-radius: 12px; color: var(--ink); }
+  html:not(.side-closed) .top .avatar-btn > :first-child { grid-column: 1; grid-row: 1 / 3; }
+  html:not(.side-closed) .top .avatar-btn::before { content: attr(data-who); grid-column: 2; grid-row: 1; align-self: end; font-weight: 600; font-size: .93rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html:not(.side-closed) .top .avatar-btn::after { content: attr(data-sub); grid-column: 2; grid-row: 2; align-self: start; font-size: .8rem; line-height: 1.25; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html:not(.side-closed) .top .avatar-btn:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); box-shadow: none; filter: none; }
+  html:not(.side-closed) .top .avatar-btn .av-dot { right: auto; bottom: 5px; left: 33px; border-color: var(--side); }
+  html:not(.side-closed) .top .bar > .iconbtn[href="#/settings"] { grid-area: gear; }
+  /* what sat under the old bar moves up: More opens beside the panel, the tutor's panel and sticky parts start higher */
+  html:not(.side-closed) .more-sheet:not([hidden]) { top: 12px; left: calc(var(--side-w) + 10px); right: auto; max-height: calc(100vh - 24px); }
+  html:not(.side-closed) .tutor { top: 18px; }
+  html:not(.side-closed) .sidebar { top: 24px; }
+  html:not(.side-closed) main { padding: 28px 28px 56px; }
+  @container page (min-width: 820px) { html:not(.side-closed) main .calc-graph { top: 24px; } }
+  @container page (min-width: 821px) { html:not(.side-closed) main .ai-page { height: calc(100vh - 60px); } }
+}
+@supports (height: 100dvh) { @media screen and (min-width: 1000px) and (min-height: 560px) { @container page (min-width: 821px) { html:not(.side-closed) main .ai-page { height: calc(100dvh - 60px); } } } }
+
+/* Home opens like a chat app: a greeting in the middle, a box to ask the tutor, then the day's buttons */
+.home-head { flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; gap: 16px; padding: 22px 0 6px; }
+.home-hello { flex: none; width: 100%; max-width: 760px; }
+.home-hello h1 { font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.45rem); font-weight: 650; letter-spacing: -.03em; margin-bottom: .45rem; }
+.home-hello .switch-learner { font-size: .9rem; font-weight: 600; letter-spacing: 0; vertical-align: middle; }
+.home-ask { position: relative; width: min(100%, 720px); }
+.home-ask input { width: 100%; min-height: 60px; padding: 0 64px 0 22px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 1.02rem; box-shadow: 0 1px 2px rgba(24, 52, 110, .05), 0 6px 20px -8px rgba(24, 52, 110, .12); }
+.home-ask input::placeholder { color: var(--muted); }
+.home-ask input:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: transparent; }
+.home-ask-send { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--primary); color: var(--on-primary); }
+.home-ask-send:hover { filter: brightness(1.08); }
+.home-head .home-acts { justify-content: center; }
+.home-head .home-tip { max-width: 640px; margin: 0 auto; }
+:root.tutor-off .home-ask { display: none; }
+@media (min-width: 701px) { body:has(#home-ask) .tutor-fab { display: none; } }      /* Home's own box asks the tutor */
