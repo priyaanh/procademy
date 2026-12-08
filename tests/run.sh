@@ -17,10 +17,15 @@ CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 [ -x node_modules/.bin/vite ] || { echo "Vite not found: run bun install first"; exit 2; }
 TMP="$(mktemp -d)"
 STARTED=$SECONDS
+# a small machine (CI's runners have 4 CPUs) runs the checks one at a time: side by side they starve each other
+CPUS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
+SERIAL=${SERIAL:-$([ "$CPUS" -lt 8 ] && echo 1 || echo "")}
 free_port() { local p=$1; while lsof -i :"$p" >/dev/null 2>&1; do p=$((p + 1)); done; echo "$p"; }
 DEV_PORT=$(free_port 8780)
 node_modules/.bin/vite --port "$DEV_PORT" --strictPort --host 127.0.0.1 >"$TMP/dev.log" 2>&1 & DEV_PID=$!
-trap 'kill "$DEV_PID" 2>/dev/null; rm -rf "$TMP"' EXIT
+# the full logs of every check are kept in .parity/logs (CI uploads them when something fails)
+keep_logs() { rm -rf .parity/logs; mkdir -p .parity/logs; cp "$TMP"/*.out "$TMP"/*.report .parity/logs/ 2>/dev/null; }
+trap 'kill "$DEV_PID" 2>/dev/null; keep_logs; rm -rf "$TMP"' EXIT
 DEV="http://127.0.0.1:$DEV_PORT"
 for _ in $(seq 1 100); do curl -sf "$DEV/" >/dev/null && break; sleep 0.1; done
 curl -sf "$DEV/" >/dev/null || { echo "the dev server did not start:"; cat "$TMP/dev.log"; exit 2; }
@@ -111,7 +116,7 @@ offline() {
 pages() {
   echo "▶ every page keeps what it offers (Vitest: tests/parity/pages.test.ts)"
   if node_modules/.bin/vitest run --project parity tests/parity/pages.test.ts >"$TMP/pages.out" 2>&1; then echo "  ✓ $(grep -c '^exports\[' tests/parity/__snapshots__/pages.test.ts.snap) snapshot entries: the headings, controls and text of every page, and the shared frame, match"
-  else failed pages; sed -E 's/\x1b\[[0-9;]*m//g' "$TMP/pages.out" | grep -E "mismatched|AssertionError|Error|Tests |hook|timed out|^\s+[-+]\s+\"" | head -30 | sed 's/^/    /'; echo "    review the differences; accept them on purpose with: bun run test:parity -u"; fi
+  else failed pages; sed -E 's/\x1b\[[0-9;]*m//g' "$TMP/pages.out" | grep -E "mismatched|AssertionError|Error|Tests |hook|timed out|^\s+[-+]\s+\"" | head -60 | sed 's/^/    /'; echo "    full log: .parity/logs/pages.out; accept intended changes with: bun run test:parity -u"; fi
 }
 
 screens() {
@@ -130,6 +135,7 @@ e2e() {
 
 # a round: start every check at once, wait for them all, then print their reports in the order given
 round() {
+  if [ -n "$SERIAL" ]; then for c in "$@"; do "$c" >"$TMP/$c.report" 2>&1; cat "$TMP/$c.report"; done; return; fi
   local pids=()
   for c in "$@"; do "$c" >"$TMP/$c.report" 2>&1 & pids+=($!); done
   wait "${pids[@]}"
