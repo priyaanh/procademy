@@ -299,7 +299,7 @@
     const weekly = e.repeat === 'weekly',
       days = e.days && e.days.length ? e.days : [wday(e.date || S.today())];
     const seg = (id, label, list, v) =>
-      `<div class="lab-ctl"><span class="lab-label" id="${id}-l">${label}</span><div class="seg" role="radiogroup" aria-labelledby="${id}-l" id="${id}">${list.map(([k, l]) => `<button type="button" role="radio" data-v="${k}" aria-checked="${k === v}">${l}</button>`).join('')}</div></div>`;
+      `<div class="lab-ctl"><span class="lab-label" id="${id}-l">${label}</span>${H.choice({ id, labelledBy: `${id}-l`, opts: list, cur: v })}</div>`;
     return `<h2>${e.id ? 'Change' : 'Add to'} the calendar</h2>
       <label class="field"><span class="label">What</span><input type="text" id="ce-title" maxlength="80" value="${esc(e.title || '')}" placeholder="For example: Piano lesson" autocomplete="off"></label>
       ${seg('ce-kind', 'Kind', KINDS, e.kind || 'event')}

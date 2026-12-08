@@ -2885,16 +2885,8 @@
     }
 
     /* ---------- the two cards on Settings: Reading and access, and This device ---------- */
-    const seg = (
-      id,
-      label,
-      help,
-      opts,
-      cur,
-    ) => `<div class="set-row"><div class="set-text"><span class="set-label" id="${id}-l">${label}</span>${help ? `<span class="set-help">${help}</span>` : ''}</div>
-      <div class="seg" id="${id}" role="radiogroup" aria-labelledby="${id}-l">${opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${v === cur}" data-v="${v}">${l}</button>`).join('')}</div></div>`;
-    const toggle = (id, label, help, on) =>
-      `<label class="set-row" for="${id}"><span class="set-text"><span class="set-label">${label}</span><span class="set-help">${help}</span></span><input type="checkbox" class="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
+    const seg = V._h.setSeg,
+      toggle = V._h.setToggle;
     function accessHtml() {
       const p = S.get().profile;
       return `<section class="card set-card" id="access-card"><h2>Reading and access</h2>

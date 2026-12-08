@@ -1335,8 +1335,7 @@
   function answerCard() {
     const len = pref().length || 'medium',
       fs = textSize();
-    const seg = (name, list, cur, attr) =>
-      `<div class="seg" role="radiogroup" aria-label="${esc(name)}">${list.map(([v, l]) => `<button type="button" role="radio" class="seg-btn${v === cur ? ' on' : ''}" aria-checked="${v === cur}" ${attr}="${v}">${esc(l)}</button>`).join('')}</div>`;
+    const seg = (name, list, cur, attr) => window.VIEWS._h.choice({ label: name, opts: list.map(([v, l]) => [v, esc(l)]), cur, attr });
     return `<div class="tutor-card tutor-answers"><p style="margin:0 0 8px"><b>Answers</b></p>
       <div class="seg-row"><span class="small">Length</span>${seg('Answer length', LENGTHS, len, 'data-len')}</div>
       <div class="seg-row"><span class="small">Text size</span>${seg('Text size in the tutor', SIZES, fs, 'data-fs')}</div></div>`;

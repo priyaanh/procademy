@@ -47,6 +47,19 @@
     `<div class="search-box${cls ? ` ${cls}` : ''}"${landmark ? ' role="search"' : ''}><span class="icon" aria-hidden="true">${icon('search', 16)}</span>${
       labelled ? `<label class="visually-hidden" for="${id}">${esc(label)}</label>` : ''
     }<input id="${id}" type="search" placeholder="${esc(placeholder)}" value="${esc(value)}" autocomplete="off" spellcheck="false"></div>`;
+  /** one choice from a few: radio buttons in the .seg track, the chosen one filled. opts are [value, label, extra
+      attributes]; labelledBy names the element that labels the group, or label is read out instead */
+  const choice = ({ id, label, labelledBy, opts, cur, attr = 'data-v', cls = '', attrs = '' }) =>
+    `<div class="seg${cls ? ` ${cls}` : ''}"${id ? ` id="${id}"` : ''}${attrs} role="radiogroup" ${labelledBy ? `aria-labelledby="${labelledBy}"` : `aria-label="${esc(label)}"`}>${opts
+      .map(([v, l, extra = '']) => `<button type="button" role="radio" aria-checked="${String(v) === String(cur)}" ${attr}="${v}"${extra}>${l}</button>`)
+      .join('')}</div>`;
+  /** a Settings row with a choice: its name, a line of help, then the choice */
+  const setSeg = (id, label, help, opts, cur, keys) =>
+    `<div class="set-row"${keys ? ` data-k="${keys}"` : ''}><div class="set-text"><span class="set-label" id="${id}-l">${label}</span>${help ? `<span class="set-help" id="${id}-h">${help}</span>` : ''}</div>
+    ${choice({ id, labelledBy: `${id}-l`, opts: opts.map(([v, l, lang, aria]) => [v, l, `${lang ? ` lang="${lang}"` : ''}${aria ? ` aria-label="${aria}"` : ''}`]), cur })}</div>`;
+  /** a Settings row that is on or off, as a switch */
+  const setToggle = (id, label, help, on, keys) =>
+    `<label class="set-row" for="${id}"${keys ? ` data-k="${keys}"` : ''}><span class="set-text"><span class="set-label">${label}</span>${help ? `<span class="set-help">${help}</span>` : ''}</span><input type="checkbox" class="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
   const courseHref = c => `#/course/${c.id}`;
   const unitHref = (c, u) => `#/unit/${c.id}/${u.id}`;
   const skillHref = sid => `#/skill/${encodeURIComponent(sid)}`;
@@ -9797,18 +9810,8 @@
 
   /** a setting with a few choices, as one row of pill buttons (a radio group); keys: more words the settings
       search finds the row by */
-  const seg = (
-    id,
-    label,
-    help,
-    opts,
-    cur,
-    keys,
-  ) => `<div class="set-row"${keys ? ` data-k="${keys}"` : ''}><div class="set-text"><span class="set-label" id="${id}-l">${label}</span>${help ? `<span class="set-help" id="${id}-h">${help}</span>` : ''}</div>
-    <div class="seg" id="${id}" role="radiogroup" aria-labelledby="${id}-l">${opts.map(([v, l, lang, aria]) => `<button type="button" role="radio" aria-checked="${String(v) === String(cur)}" data-v="${v}"${lang ? ` lang="${lang}"` : ''}${aria ? ` aria-label="${aria}"` : ''}>${l}</button>`).join('')}</div></div>`;
-  /** an on/off setting, as a switch */
-  const toggle = (id, label, help, on, keys) =>
-    `<label class="set-row" for="${id}"${keys ? ` data-k="${keys}"` : ''}><span class="set-text"><span class="set-label">${label}</span>${help ? `<span class="set-help">${help}</span>` : ''}</span><input type="checkbox" class="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
+  const seg = setSeg,
+    toggle = setToggle;
 
   /* choices kept on this device only, never with the learner or the account: one-handed mode and data saver
      (src/shell/app.js reads the same key when the site starts) */
@@ -12022,6 +12025,9 @@
       plural,
       fmt,
       searchBox,
+      choice,
+      setSeg,
+      setToggle,
       courseVar,
       mono,
       skillHref,

@@ -436,7 +436,13 @@
   function timer(root) {
     const t = tload() || fresh(25, 5);
     const seg = (id, label, opts, cur) =>
-      `<div class="set-row"><div class="set-text"><span class="set-label" id="${id}-l">${label}</span></div><div class="seg" id="${id}" role="radiogroup" aria-labelledby="${id}-l">${opts.map(n => `<button type="button" role="radio" aria-checked="${n === cur}" data-v="${n}">${n} min</button>`).join('')}</div></div>`;
+      H.setSeg(
+        id,
+        label,
+        '',
+        opts.map(n => [n, `${n} min`]),
+        cur,
+      );
     root.innerHTML = `<div class="timer-page"><h1>Study timer</h1>
       <p class="muted">Work for a while, then rest: short breaks help what you learn stick. The timer keeps going on every page, and the time left shows at the top.</p>
       <div class="card timer-card" id="tm-card"><div class="timer-phase" id="tm-phase"></div><div class="timer-clock" id="tm-clock" role="timer" aria-live="off"></div>

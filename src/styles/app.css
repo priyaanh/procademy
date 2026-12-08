@@ -3664,10 +3664,11 @@ html[data-motion="reduce"] .we-in {
   background: var(--tint);
   text-decoration: none;
 }
-.tab.on {
-  background: var(--primary-soft);
-  color: var(--primary-ink);
-  border-color: var(--primary);
+/* the tab or filter you're on: the same filled pill as a chosen .seg button, without the track */
+.tab.on,
+.tab[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
 }
 .empty-saved p {
   margin-bottom: 8px;
@@ -9795,12 +9796,6 @@ label.set-row {
 .ac-tabs {
   margin: 10px 0 14px;
 }
-.ac-tabs .tab {
-  font: inherit;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
 .ac-form {
   max-width: 420px;
 }
@@ -10270,16 +10265,6 @@ label.set-row {
   gap: 10px;
   align-items: center;
   margin: 14px 0;
-}
-.words-tools .tab {
-  font: inherit;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-.words-tools .tab.on {
-  background: var(--primary-soft);
-  color: var(--primary-ink);
 }
 .words-list,
 .formula-list {

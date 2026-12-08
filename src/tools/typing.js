@@ -63,7 +63,7 @@
   };
   const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const seg = (id, label, list, on) =>
-    `<div class="ty-opt"><span class="ty-label" id="${id}-l">${label}</span><div class="seg" role="radiogroup" aria-labelledby="${id}-l" id="${id}">${list.map(([v, l]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${String(v) === String(on)}">${l}</button>`).join('')}</div></div>`;
+    `<div class="ty-opt"><span class="ty-label" id="${id}-l">${label}</span>${H.choice({ id, labelledBy: `${id}-l`, opts: list, cur: on })}</div>`;
 
   let kind = 'words',
     len = null;

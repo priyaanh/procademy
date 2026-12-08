@@ -88,7 +88,7 @@
   const slider = (id, label, min, max, step, val, unit) =>
     `<div class="lab-ctl"><label for="lab-${id}"><span>${label}</span><b id="lab-${id}-v">${n(val)}${unit ? ' ' + unit : ''}</b></label><input id="lab-${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-k="${id}" data-unit="${unit || ''}"></div>`;
   const seg = (id, label, list, on) =>
-    `<div class="lab-ctl"><span class="lab-label" id="lab-${id}-l">${label}</span><div class="seg" role="radiogroup" aria-labelledby="lab-${id}-l" data-k="${id}">${list.map(([v, l]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${String(v) === String(on)}">${l}</button>`).join('')}</div></div>`;
+    `<div class="lab-ctl"><span class="lab-label" id="lab-${id}-l">${label}</span>${H.choice({ labelledBy: `lab-${id}-l`, attrs: ` data-k="${id}"`, opts: list, cur: on })}</div>`;
   const select = (id, label, list, on) =>
     `<div class="lab-ctl"><label for="lab-${id}"><span>${label}</span></label><select id="lab-${id}" data-k="${id}">${list.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(on) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`;
   const svg = (w, h, body, label, cls) =>

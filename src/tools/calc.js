@@ -501,8 +501,7 @@
       if (belowTab === 'view') {
         const grid = pref().grid || 'normal',
           deg = lines.some(l => /^\s*(?:angles?\s*(?:in|:)?\s*)?deg(?:ree)?s?(?:\s+mode)?\s*$/i.test(l));
-        const seg = (name, opts, on) =>
-          `<div class="seg" role="radiogroup" aria-label="${name}">${opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${v === on}" data-${name.toLowerCase()}="${v}">${l}</button>`).join('')}</div>`;
+        const seg = (name, opts, on) => H.choice({ label: name, opts, cur: on, attr: `data-${name.toLowerCase()}` });
         box.innerHTML = `<div class="calc-view"><div class="calc-view-row"><span class="small"><b>Grid</b></span>${seg(
           'Grid',
           [
