@@ -17,7 +17,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    # by hand only from main; otherwise only when Checks passed on a push to main
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -27,18 +28,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          # exactly the commit Checks passed (a newer push to main gets its own run): if main has moved on since,
+          # semantic-release sees this commit is behind and makes no release from it
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0       # every commit and tag, to work out the next version
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      # semantic-release and its plugins come from bun.lock, every package checksummed
+      - name: Install (exactly the lockfile)
+        run: bun install --frozen-lockfile
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: >-
-          npx --yes
-          -p semantic-release@25.0.9
-          -p @semantic-release/changelog@7.0.0
-          -p @semantic-release/git@11.0.1
-          semantic-release
+        run: npx --no-install semantic-release
