@@ -5,6 +5,7 @@
   --surface-2: #eef2f9;
   --ink: #1c2333;
   --muted: #5d677c;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235d677c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --line: #dde4ef;
   --line-strong: #c2ccdb;
   --primary: #1865f2;
@@ -59,6 +60,7 @@
     --surface-2: #202735;
     --ink: #e6eaf2;
     --muted: #9ea8ba;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ea8ba' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     --line: #283142;
     --line-strong: #3a4558;
     --primary: #6ea0ff;
@@ -98,6 +100,7 @@
   --surface-2: #202735;
   --ink: #e6eaf2;
   --muted: #9ea8ba;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ea8ba' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --line: #283142;
   --line-strong: #3a4558;
   --primary: #6ea0ff;
@@ -15480,6 +15483,7 @@ main:focus {
   --surface-2: #eeeeee;
   --ink: #000000;
   --muted: #2e2e2e;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%232e2e2e' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --line: #6b6b6b;
   --line-strong: #1a1a1a;
   --card-line: #1a1a1a;
@@ -15497,6 +15501,7 @@ main:focus {
     --surface-2: #1b1b1b;
     --ink: #ffffff;
     --muted: #e2e2e2;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23e2e2e2' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     --line: #9a9a9a;
     --line-strong: #e6e6e6;
     --card-line: #e6e6e6;
@@ -15514,6 +15519,7 @@ main:focus {
   --surface-2: #1b1b1b;
   --ink: #ffffff;
   --muted: #e2e2e2;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23e2e2e2' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --line: #9a9a9a;
   --line-strong: #e6e6e6;
   --card-line: #e6e6e6;
@@ -25555,3 +25561,23 @@ body.tutor-resizing,
     display: none;
   }
 } /* Home's own box asks the tutor */
+
+/* every dropdown: one chevron, set in from the edge (the browser's own arrow sits flush against the border). The
+   :where() base gives a select no page has styled a field's look; the rule after it wins over each page's own padding
+   and background so the chevron always has room. The tutor's pill dropdowns draw their own. */
+:where(select:not([multiple], [size])) {
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background-color: var(--surface);
+}
+html select:not([multiple], [size]):not(.ai-pick select) {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.8rem center;
+  background-size: 12px 12px;
+  text-overflow: ellipsis;
+}
