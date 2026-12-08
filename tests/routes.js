@@ -185,11 +185,14 @@ window.PROCADEMY_ROUTES = function () {
   A.courses.forEach(c => routes.push('#/placement/' + c.id));
   routes.push('#/unlimited/find/fractions', '#/unlimited/find/slope', '#/notes', '#/family', '#/family/add/broken');
   routes.push('#/daily', '#/graph', '#/graph/' + DRAW.encode('y = a(x - h)^2 + k\na = 1\nh = 2\nk = -3\nx^2 + y^2 < 16\ntriangle A(1,1) B(4,1) C(1,3)'));
-  A.courses.forEach(c => c.units.forEach(u => routes.push('#/worksheet/unit/' + c.id + '/' + u.id)));
+  // each worksheet with its own set code: a new sheet's code comes from Math.random once the worksheet has loaded,
+  // and whatever else draws a random number while it loads would give a different sheet from run to run
+  const SET = '?set=parity';
+  A.courses.forEach(c => c.units.forEach(u => routes.push('#/worksheet/unit/' + c.id + '/' + u.id + SET)));
   A.cpm.forEach(b =>
     b.chapters.slice(0, 2).forEach(ch =>
       ch.lessons.slice(0, 2).forEach(l => {
-        if (l.skills.some(id => A.skills[id])) routes.push('#/worksheet/lesson/' + b.id + '/' + encodeURIComponent(l.id));
+        if (l.skills.some(id => A.skills[id])) routes.push('#/worksheet/lesson/' + b.id + '/' + encodeURIComponent(l.id) + SET);
       }),
     ),
   );
@@ -204,7 +207,7 @@ window.PROCADEMY_ROUTES = function () {
     const c = A.courseById(cid);
     routes.push('#/quiz/' + cid + '/' + c.units[0].id, '#/boss/' + cid + '/' + c.units[0].id);
   });
-  routes.push('#/speed/math7.add-negatives', '#/worksheet/skill/math7.add-negatives', '#/worksheet/skill/g3.equal-groups');
+  routes.push('#/speed/math7.add-negatives', '#/worksheet/skill/math7.add-negatives' + SET, '#/worksheet/skill/g3.equal-groups' + SET);
   A.cpm.forEach(b => {
     const ch = b.chapters[0],
       l = b.chapters.flatMap(x => x.lessons).find(x => x.skills.some(id => A.skills[id]));
