@@ -47,6 +47,9 @@ learner can see:
 - **Look at it before calling it done**: screenshot it in the real app (dev server or `bun run test:parity`
   pictures) on a phone and a computer, in light and dark, and check spacing, alignment, sizes and states (hover,
   focus, pressed, disabled, empty, loading, error). Tests passing is not enough.
+- **Check fixes in a real browser when needed**: when a fix depends on real interaction (clicking, hover, focus,
+  saved settings, window size) or a report came from a real browser, open `bun run dev` in Claude in Chrome and
+  go through it as a learner would, in addition to the scripted screenshots.
 - **Never accept a visual difference unseen**: open `.parity/report.html` and review each changed picture before
   `-u` or `test:baseline`; say what changed and why in the hand-back.
 - **Match what is there**: colors, radii, shadows and fonts from app.css tokens (Tailwind's `tw:` utilities map to
@@ -137,6 +140,9 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
   `docs`, `test`, `refactor`, `chore` make none, and a message without a type is ignored. It writes `CHANGELOG.md`,
   sets `version` in package.json, and commits both as `chore(release): x.y.z [skip ci]`. Don't edit either by
   hand, and pull before working, since the release commit lands on `main` after each push.
+- Work for a GitHub issue ends the commit's first line with the issue number, for example
+  `fix(calculator): keep the function keys off the sidebar #1` (before `[skip ci]` when both apply). One commit
+  per issue; work for two issues goes in two commits.
 
 ## Migration in progress
 
