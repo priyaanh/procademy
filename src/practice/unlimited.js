@@ -1042,7 +1042,7 @@
   }
   /** Courses: a search over every skill, then every course and CPM book */
   function coursesHtml() {
-    return `<div class="card tight ul-find"><label for="ul-q" class="label">Find any skill</label><input id="ul-q" type="search" autocomplete="off" placeholder="Fractions, slope, area, factoring…"><ul class="ul-skills" id="ul-found"></ul></div>
+    return `<div class="card tight ul-find"><label for="ul-q" class="label">Find any skill</label>${H.searchBox({ id: 'ul-q', label: 'Find any skill', placeholder: 'Fractions, slope, area, factoring…', labelled: false })}<ul class="ul-skills" id="ul-found"></ul></div>
       <div class="ul-tools">${mixHtml()}${A.cpm.length ? chapterHtml() : ''}</div>
       <div class="ul-sec-head"><h2>Every course</h2><span class="muted small">A whole course, a unit or one skill</span></div>
       ${A.courses

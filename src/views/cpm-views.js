@@ -262,7 +262,7 @@
           <a class="btn sm" href="${EBOOK}" target="_blank" rel="noopener">Open the eBook ↗</a></div>
       </div>
       <div class="card tight cpm-tools" style="margin-top:16px">
-        <input id="lesson-find" type="search" placeholder="Filter lessons in ${esc(b.short)}…" aria-label="Filter lessons" autocomplete="off">
+        ${H.searchBox({ id: 'lesson-find', label: 'Filter lessons', placeholder: `Filter lessons in ${b.short}…` })}
         <label class="small"><input type="checkbox" id="only-practice"> Only lessons with practice</label>
         <button class="btn sm ghost" id="expand">Open all chapters</button>
       </div>

@@ -42,6 +42,11 @@
       : `<span class="${cls}" aria-hidden="true">${esc(icon || '')}</span>`;
   };
   const icon = (name, size) => (window.ICONS ? ICONS.svg(name, size) : '');
+  /** a search box: the magnifier, a label screen readers hear (labelled false when the page shows its own), the pill in app.css */
+  const searchBox = ({ id, label, placeholder = label, value = '', labelled = true, landmark = false, cls = '' }) =>
+    `<div class="search-box${cls ? ` ${cls}` : ''}"${landmark ? ' role="search"' : ''}><span class="icon" aria-hidden="true">${icon('search', 16)}</span>${
+      labelled ? `<label class="visually-hidden" for="${id}">${esc(label)}</label>` : ''
+    }<input id="${id}" type="search" placeholder="${esc(placeholder)}" value="${esc(value)}" autocomplete="off" spellcheck="false"></div>`;
   const courseHref = c => `#/course/${c.id}`;
   const unitHref = (c, u) => `#/unit/${c.id}/${u.id}`;
   const skillHref = sid => `#/skill/${encodeURIComponent(sid)}`;
@@ -210,7 +215,7 @@
       ${later.length ? `<section class="card tight study-later"><div class="row between"><h2>Study later</h2><span class="small muted">${plural(later.length, 'skill')} you saved</span></div><div class="sl-chips">${later.map(id => `<span class="sl-item"><a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a><button type="button" class="iconbtn sl-x" data-unlater="${esc(id)}" aria-label="Remove ${esc(plain(A.skills[id].title))} from Study later" title="Remove">✕</button></span>`).join('')}</div></section>` : ''}
       ${
         ids.length
-          ? `<div class="notes-tools"><label class="visually-hidden" for="notes-find">Search your notes</label><input type="search" id="notes-find" placeholder="Search your notes" autocomplete="off"><span class="small muted" id="notes-count" aria-live="polite">${plural(ids.length, 'note')}</span></div>
+          ? `<div class="notes-tools">${searchBox({ id: 'notes-find', label: 'Search your notes' })}<span class="small muted" id="notes-count" aria-live="polite">${plural(ids.length, 'note')}</span></div>
         <div class="notes-list">${ids
           .map(id => {
             const w = A.whereIs(id),
@@ -282,7 +287,7 @@
       .join('');
     return `<div class="card skill-map" ${courseVar(c)}><div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Your skill map</h2>${next ? `<a class="btn sm primary" href="${practiceHref(next)}">Next: ${esc(plain(A.skills[next].title))}</a>` : ''}</div>
       <p class="small muted" style="margin:4px 0 10px">Select a unit for its lessons and unit test, or Practice to mix its skills. Each square is a skill, filled to your level; the ringed one is next${test ? ', and dotted ones are on your coming test' : ''}.</p>
-      <div class="sm-tools"><input type="search" id="sm-find" placeholder="Find a skill in this course" aria-label="Find a skill in this course" autocomplete="off">
+      <div class="sm-tools">${searchBox({ id: 'sm-find', label: 'Find a skill in this course' })}
         ${links.pairs.length ? '<label class="sm-links-label"><input type="checkbox" class="switch" id="sm-links"> Show what builds on what</label>' : ''}</div>
       <ul class="sm-found" id="sm-found" hidden></ul>
       <ol class="sm-units">${rows}</ol>
@@ -1561,7 +1566,7 @@
       <p class="muted">Math for every grade, from Kindergarten to Calculus, plus test prep, competition math, money, coding, science and music, and the CPM books chapter by chapter. Select <b>Save</b> on a course to keep it on your home page.</p>
       <div class="course-tools card tight">
         <div class="tabs" role="tablist" aria-label="Show">${COURSE_TABS.map(([id, label]) => `<a role="tab" class="tab${id === tab ? ' on' : ''}" aria-selected="${id === tab}" href="#/courses${id === 'all' ? '' : '/' + encodeURIComponent(id)}">${label}</a>`).join('')}</div>
-        <input id="course-find" type="search" placeholder="Find a course: “7th”, “algebra”, “geometry”…" aria-label="Find a course" autocomplete="off">
+        ${searchBox({ id: 'course-find', label: 'Find a course', placeholder: 'Find a course: “7th”, “algebra”, “geometry”…' })}
         ${
           areas.length > 1
             ? `<div class="subject-row" role="group" aria-label="Subject"><span class="small muted">Subject</span>${[['all', 'All subjects']]
@@ -8292,7 +8297,7 @@
                 .map(([v, l]) => `<button type="button" role="radio" data-sort="${v}" aria-checked="${sort === v}">${l}</button>`)
                 .join('')}</div></div>
           <p class="muted small" style="margin-top:-2px">Open a question to see what you answered, the right answer and how to get it, and to add a note.</p>
-          ${missed.length >= 4 ? `<div class="rv-find"><input type="search" id="rv-find" placeholder="Search your mistakes" aria-label="Search your mistakes" autocomplete="off"><p class="small muted" id="rv-none" hidden>No mistakes match that.</p></div>` : ''}
+          ${missed.length >= 4 ? `<div class="rv-find">${searchBox({ id: 'rv-find', label: 'Search your mistakes' })}<p class="small muted" id="rv-none" hidden>No mistakes match that.</p></div>` : ''}
           ${listHtml}</div>`
             : ''
         }
@@ -10088,7 +10093,7 @@
       <div class="settings">
       ${meTabs('settings')}
       <div class="set-top"><h1>Settings</h1>
-        <div class="set-find" role="search"><span class="icon" aria-hidden="true">${icon('search', 16)}</span><label class="visually-hidden" for="set-find">Search settings</label><input id="set-find" type="search" placeholder="Search settings" autocomplete="off" spellcheck="false"></div></div>
+        ${searchBox({ id: 'set-find', label: 'Search settings', landmark: true, cls: 'set-find' })}</div>
       ${meLine()}
       <p class="set-none card" id="set-none" role="status" hidden>No setting matches “<b></b>”. <button type="button" class="link-btn" id="set-none-clear">Show every setting</button></p>
       <div class="settings-grid"><div class="set-col">
@@ -11721,7 +11726,7 @@
       qs = window.QUICKSEARCH,
       enc = encodeURIComponent,
       lvlName = id => A.LEVELS[S.skill(id).level];
-    const formHtml = `<form class="srch-form" id="srch-form" role="search"><span class="qs-field srch-field"><span class="icon" aria-hidden="true">${icon('search', 18)}</span><input id="srch-q" type="search" value="${esc(q)}" placeholder="Search skills, lessons, tools, words and help" aria-label="Search" autocomplete="off" enterkeyhint="search"></span><button class="btn primary" type="submit">Search</button></form>`;
+    const formHtml = `<form class="srch-form" id="srch-form" role="search"><span class="qs-field search-box lg"><span class="icon" aria-hidden="true">${icon('search', 18)}</span><input id="srch-q" type="search" value="${esc(q)}" placeholder="Search skills, lessons, tools, words and help" aria-label="Search" autocomplete="off" enterkeyhint="search"></span><button class="btn primary" type="submit">Search</button></form>`;
     if (!q) {
       const pop = popular(),
         rec = qs ? qs.recent() : [];
@@ -12016,6 +12021,7 @@
       exercise,
       plural,
       fmt,
+      searchBox,
       courseVar,
       mono,
       skillHref,

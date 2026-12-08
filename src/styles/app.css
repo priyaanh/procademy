@@ -1938,13 +1938,9 @@ footer {
 .ul-find {
   margin-bottom: 8px;
 }
-.ul-find input {
-  width: 100%;
+.ul-find .search-box {
+  max-width: none;
   margin-top: 6px;
-  padding: 0.6rem 0.9rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--surface);
 }
 .ul-skills {
   list-style: none;
@@ -3648,13 +3644,6 @@ html[data-motion="reduce"] .we-in {
   align-items: center;
   margin: 16px 0 4px;
 }
-.course-tools input[type="search"] {
-  flex: 1 1 240px;
-  padding: 0.55rem 0.9rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--surface);
-}
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -3788,14 +3777,6 @@ html[data-motion="reduce"] .we-in {
   align-items: center;
   gap: 10px 20px;
   margin: 0 0 12px;
-}
-.sm-tools input[type="search"] {
-  flex: 1 1 240px;
-  max-width: 420px;
-  padding: 0.5rem 0.85rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--surface);
 }
 .sm-links-label {
   display: inline-flex;
@@ -4689,14 +4670,6 @@ html[data-motion="reduce"] .we-in {
   gap: 8px 14px;
   margin: 16px 0 12px;
 }
-.notes-tools input[type="search"] {
-  flex: 1 1 260px;
-  max-width: 480px;
-  padding: 0.55rem 0.9rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--surface);
-}
 .note-item mark {
   background: var(--tint-2);
   color: inherit;
@@ -4800,13 +4773,6 @@ html[data-motion="reduce"] .we-in {
 
 /* ---------- CPM books ---------- */
 .cpm-find input,
-.cpm-tools input[type="search"] {
-  width: 100%;
-  padding: 0.6rem 0.9rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--surface);
-}
 .cpm-find {
   margin: 16px 0 4px;
 }
@@ -4815,10 +4781,6 @@ html[data-motion="reduce"] .we-in {
   flex-wrap: wrap;
   gap: 10px 16px;
   align-items: center;
-}
-.cpm-tools input[type="search"] {
-  flex: 1 1 260px;
-  width: auto;
 }
 details.chapter > summary {
   cursor: pointer;
@@ -5973,13 +5935,9 @@ body.on-ai-page footer {
 .ai-pin-mark svg {
   fill: currentColor;
 }
-.ai-find {
-  width: 100%;
-  padding: 0.55rem 0.95rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface-2, var(--surface));
-  color: var(--ink);
+.search-box.ai-find {
+  flex: none;
+  max-width: none;
 }
 .ai-ren-form {
   display: flex;
@@ -10313,15 +10271,6 @@ label.set-row {
   align-items: center;
   margin: 14px 0;
 }
-.words-tools input {
-  flex: 1 1 220px;
-  font: inherit;
-  padding: 0.5rem 0.7rem;
-  border-radius: 10px;
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  color: var(--ink);
-}
 .words-tools .tab {
   font: inherit;
   border: 0;
@@ -11496,16 +11445,6 @@ label.set-row {
   gap: 8px;
   align-items: center;
   margin-bottom: 10px;
-}
-.cx-find-row input {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 0.5rem 0.8rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
 }
 .cx-hist,
 .cx-vars {
@@ -18775,15 +18714,8 @@ mark.key-hl {
 .rv-find {
   margin-bottom: 10px;
 }
-.rv-find input {
-  width: 100%;
+.rv-find .search-box {
   max-width: 420px;
-  min-height: 42px;
-  padding: 0.45rem 0.9rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
 }
 .rv-find p {
   margin: 6px 0 0;
@@ -20708,31 +20640,6 @@ html.tool-full main {
   max-width: 760px;
   margin: 4px 0 12px;
 }
-.srch-field {
-  flex: 1;
-}
-.srch-field input {
-  width: 100%;
-  padding: 0.7rem 1rem 0.7rem 2.6rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 1.02rem;
-}
-.srch-field input:focus {
-  outline: 2px solid var(--primary);
-  border-color: transparent;
-}
-.srch-field .icon {
-  position: absolute;
-  left: 0.95rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--muted);
-  pointer-events: none;
-  display: grid;
-}
 .srch-meta {
   margin: 0 0 6px;
 }
@@ -20877,33 +20784,8 @@ html.tool-full main {
 .set-top h1 {
   margin: 0;
 }
-.set-find {
-  position: relative;
-  flex: 1 1 260px;
+.search-box.set-find {
   max-width: 380px;
-}
-.set-find .icon {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: grid;
-  color: var(--muted);
-  pointer-events: none;
-}
-.set-find input {
-  width: 100%;
-  min-height: 44px;
-  padding: 0.5rem 1rem 0.5rem 2.5rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-}
-.set-find input:focus {
-  outline: 2px solid var(--primary);
-  border-color: transparent;
 }
 .set-none {
   margin: 0 0 16px;
@@ -21094,7 +20976,7 @@ html.tool-full main {
   margin-bottom: 4px;
 }
 @media (max-width: 700px) {
-  .set-find {
+  .search-box.set-find {
     max-width: none;
     flex-basis: 100%;
   }
@@ -25561,6 +25443,60 @@ body.tutor-resizing,
     display: none;
   }
 } /* Home's own box asks the tutor */
+
+/* every search box in a page (V._h.searchBox in src/views/views.js): a pill with the magnifier, one height, one focus
+   ring; .lg is the search page's own. The bar's search in the menu is the frame's and has its own look. */
+.search-box {
+  position: relative;
+  display: block;
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 480px;
+}
+.search-box .icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  color: var(--muted);
+  pointer-events: none;
+}
+.search-box input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 1rem 0.5rem 2.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+}
+.search-box input:focus {
+  outline: 2px solid var(--primary);
+  border-color: transparent;
+}
+:is(.course-tools, .cpm-tools, .words-tools, .cx-find-row) .search-box {
+  max-width: none;
+}
+.sm-tools .search-box {
+  max-width: 420px;
+}
+.search-box.lg {
+  flex: 1;
+  max-width: none;
+}
+.search-box.lg .icon {
+  left: 0.95rem;
+}
+.search-box.lg input {
+  min-height: 50px;
+  padding-left: 2.6rem;
+  font-size: 1.02rem;
+}
 
 /* every dropdown: one chevron, set in from the edge (the browser's own arrow sits flush against the border). The
    :where() base gives a select no page has styled a field's look; the rule after it wins over each page's own padding

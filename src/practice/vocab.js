@@ -303,7 +303,7 @@
     root.innerHTML = `<div class="words-page">
       <div class="row between" style="flex-wrap:wrap;gap:10px;align-items:flex-end"><div><h1 style="margin:0">Formulas</h1><p class="muted" style="margin:4px 0 0">The formulas used in math class, grade by grade, with what each letter means.</p></div><a class="btn primary sm" href="#/words/cards" id="fm-cards">Study them as flashcards</a></div>
       ${wordTabs('formulas')}
-      <div class="card tight words-tools"><input id="fm-q" type="search" placeholder="Find a formula: “area”, “slope”, “interest”…" aria-label="Find a formula" autocomplete="off">
+      <div class="card tight words-tools">${H.searchBox({ id: 'fm-q', label: 'Find a formula', placeholder: 'Find a formula: “area”, “slope”, “interest”…' })}
         <div class="tabs" role="group" aria-label="Grade">${bands.map(([v, l]) => `<button type="button" class="tab" data-band="${v}" aria-pressed="false">${l}</button>`).join('')}</div><span class="small muted" id="fm-count"></span></div>
       <div id="fm-list" class="formula-list"></div></div>`;
     const norm = t => ACADEMY.normText(String(t).replace(/<[^>]+>/g, ' '));
@@ -388,7 +388,7 @@
       <div class="row between" style="flex-wrap:wrap;gap:10px"><div><h1 style="margin:0">Math words</h1><p class="muted" style="margin:4px 0 0">The words used in math class, each defined in plain language with an example. Select the star beside a word to add it to your flashcards.</p></div>
 </div>
       <div class="row between words-head">${wordTabs('words')}<a class="btn primary sm" href="#/words/cards">Study flashcards${known() ? ` · ${known()} known` : ''}</a></div>
-      <div class="card tight words-tools"><input id="wd-q" type="search" placeholder="Find a word: “slope”, “ratio”, “median”…" aria-label="Find a word" autocomplete="off">
+      <div class="card tight words-tools">${H.searchBox({ id: 'wd-q', label: 'Find a word', placeholder: 'Find a word: “slope”, “ratio”, “median”…' })}
         <div class="tabs" role="group" aria-label="Grade">${BANDS.map(([v, l]) => `<button type="button" class="tab" data-band="${v}" aria-pressed="false">${l}</button>`).join('')}</div><span class="small muted" id="wd-count"></span></div>
       <div id="wd-list" class="words-list"></div></div>`;
     root.querySelector('#wd-q').addEventListener('input', ev => {

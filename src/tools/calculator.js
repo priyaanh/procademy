@@ -4149,7 +4149,7 @@
           hits = st.hist.map((h, k) => ({ h, k })).filter(({ h }) => !q || fold(h.e).includes(q) || fold(h.r).includes(q));
         const find = memBody.querySelector('#cx-find');
         if (!find || !!memBody.querySelector('#cx-hist-clear') !== st.hist.length > 0)
-          memBody.innerHTML = `<div class="cx-find-row"><label class="visually-hidden" for="cx-find">Search your history</label><input id="cx-find" type="search" placeholder="Search your history" autocomplete="off" value="${esc(memFind)}">${st.hist.length ? '<button type="button" class="btn sm ghost" id="cx-hist-clear">Clear</button>' : ''}</div><div id="cx-hist-list"></div>`;
+          memBody.innerHTML = `<div class="cx-find-row">${H.searchBox({ id: 'cx-find', label: 'Search your history', value: memFind })}${st.hist.length ? '<button type="button" class="btn sm ghost" id="cx-hist-clear">Clear</button>' : ''}</div><div id="cx-hist-list"></div>`;
         const box = memBody.querySelector('#cx-hist-list');
         box.innerHTML = !st.hist.length
           ? '<p class="small muted" style="margin:0">Nothing worked out yet. Each calculation and its answer is kept here, newest first.</p>'

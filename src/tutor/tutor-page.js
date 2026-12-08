@@ -370,7 +370,7 @@
           <button class="btn primary block" id="ai-new">${ICON('plus', 18)} New chat</button>
           <section class="ai-hist" aria-labelledby="ai-hist-h">
             <div class="ai-hist-head"><h2 id="ai-hist-h">Your chats</h2>${chats.length ? `<span class="ai-count" aria-label="${chats.length} ${chats.length === 1 ? 'chat' : 'chats'}">${chats.length}</span>` : ''}</div>
-            ${chats.length > 3 || chatQuery ? `<label class="visually-hidden" for="ai-find">Search your chats</label><input class="ai-find" id="ai-find" type="search" placeholder="Search your chats" value="${esc(chatQuery)}" autocomplete="off">` : ''}
+            ${chats.length > 3 || chatQuery ? H.searchBox({ id: 'ai-find', label: 'Search your chats', value: chatQuery, cls: 'ai-find' }) : ''}
             <nav class="ai-chats" aria-labelledby="ai-hist-h" id="ai-chats">${chatsHtml(chats, chat)}</nav>
           </section>
           <details class="ai-status" id="ai-status"></details>
