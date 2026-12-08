@@ -4,7 +4,7 @@
    on each other from grade 3 to Algebra 1, and within each of the other courses (Kindergarten to grade 2, high
    school, coding, finance, competition math), where the course's skill map can draw the links. A skill page's "Good to know first" and "Too hard? Go back" use it;
    skills not listed here fall back to the course order (src/views/views.js). tests/suite.html checks every id. */
-'use strict';
+
 (function () {
   const P = {
     // multiplying and dividing whole numbers

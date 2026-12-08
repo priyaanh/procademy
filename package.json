@@ -11,6 +11,10 @@
     "build": "vite build && node tools/check-dist.js",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "lint": "biome lint .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
     "check": "vitest run --project unit && node tests/formal.js",
     "test": "vitest run --project unit",
     "build:offline": "node tools/build-offline.js",
@@ -22,6 +26,7 @@
     "test:live": "playwright test --config playwright.live.config.ts"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.9",
     "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.11",

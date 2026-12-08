@@ -1,11 +1,11 @@
 /* Runs before the first paint: set the theme and text size so pages never flash the wrong colours.
    (A file rather than an inline script, so the page's security policy can refuse every inline script.) */
 (function () {
-  document.documentElement.classList.add('booting');      // the loading screen until the first page is drawn (index.html)
+  document.documentElement.classList.add('booting'); // the loading screen until the first page is drawn (index.html)
   try {
     var s = JSON.parse(localStorage.getItem('procademy.v1') || 'null');
     var p = (s && s.profile) || {};
-    var forced = new URLSearchParams(location.search).get('theme');      // ?theme=dark, for screenshots and tests
+    var forced = new URLSearchParams(location.search).get('theme'); // ?theme=dark, for screenshots and tests
     if (forced) p = { theme: forced, textSize: p.textSize };
     if (p.theme && p.theme !== 'system') document.documentElement.setAttribute('data-theme', p.theme);
     if (p.textSize && p.textSize !== 'normal') document.documentElement.setAttribute('data-size', p.textSize);
@@ -31,13 +31,19 @@
     setTimeout(function () {
       var m = document.getElementById('main');
       if (window.APP || !m) return;
-      var card = document.createElement('div'), h = document.createElement('h1'), p = document.createElement('p');
-      card.className = 'card empty'; card.setAttribute('role', 'alert');
+      var card = document.createElement('div'),
+        h = document.createElement('h1'),
+        p = document.createElement('p');
+      card.className = 'card empty';
+      card.setAttribute('role', 'alert');
       h.textContent = 'Procademy couldn’t start in this browser';
       p.className = 'muted';
-      p.textContent = 'It needs a recent browser: Safari 16.4 or newer on an iPhone or iPad (Settings, then General, then Software Update), or a recent Chrome, Edge or Firefox. If you’re offline, connect to the internet and reload the page.';
-      card.appendChild(h); card.appendChild(p);
-      m.innerHTML = ''; m.appendChild(card);
+      p.textContent =
+        'It needs a recent browser: Safari 16.4 or newer on an iPhone or iPad (Settings, then General, then Software Update), or a recent Chrome, Edge or Firefox. If you’re offline, connect to the internet and reload the page.';
+      card.appendChild(h);
+      card.appendChild(p);
+      m.innerHTML = '';
+      m.appendChild(card);
     }, 0);
   });
 })();

@@ -16,7 +16,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : undefined,
-  reporter: process.env.CI ? [['list'], ['html', { outputFolder: '.playwright/report', open: 'never' }]] : [['list'], ['html', { outputFolder: '.playwright/report', open: 'never' }]],
+  reporter: process.env.CI
+    ? [['list'], ['html', { outputFolder: '.playwright/report', open: 'never' }]]
+    : [['list'], ['html', { outputFolder: '.playwright/report', open: 'never' }]],
   use: {
     baseURL: `http://127.0.0.1:${PORT}/`,
     locale: 'en-US',

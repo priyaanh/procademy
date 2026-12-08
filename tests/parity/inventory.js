@@ -5,7 +5,8 @@
    and the routes nothing checks yet. Then the checks only a person can do.
      node tests/parity/inventory.js            (run after bun run test:parity, and commit the result) */
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'),
+  path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 
 const appSrc = fs.readFileSync(path.join(ROOT, 'src', 'shell', 'app.js'), 'utf8');
@@ -15,7 +16,11 @@ const routes = [...appSrc.matchAll(/^\s+\[\/(\^.*?\$)\/([a-z]*),\s*(.*)\],?\s*$/
 });
 
 const snap = path.join(ROOT, 'tests', 'parity', '__snapshots__', 'pages.test.ts.snap');
-const snapped = fs.existsSync(snap) ? [...fs.readFileSync(snap, 'utf8').matchAll(/^exports\[`every page keeps its headings, controls and text(?: \(part \d+ of \d+\))? > (#\/[^`]*) 1`\]/gm)].map(m => m[1]) : [];
+const snapped = fs.existsSync(snap)
+  ? [...fs.readFileSync(snap, 'utf8').matchAll(/^exports\[`every page keeps its headings, controls and text(?: \(part \d+ of \d+\))? > (#\/[^`]*) 1`\]/gm)].map(
+      m => m[1],
+    )
+  : [];
 const picsFile = path.join(ROOT, '.parity', 'screens', 'baseline-routes.json');
 const pictured = fs.existsSync(picsFile) ? JSON.parse(fs.readFileSync(picsFile, 'utf8')).routes : [];
 
@@ -28,9 +33,10 @@ const rows = routes.map((r, i) => {
   const pic = pictured.find(p => r.re.test(pathOf(p)));
   return { n: i + 1, ...r, pages, pic };
 });
-const covered = rows.filter(r => r.pages.length), gaps = rows.filter(r => !r.pages.length);
+const covered = rows.filter(r => r.pages.length),
+  gaps = rows.filter(r => !r.pages.length);
 const code = s => '`' + s.replace(/`/g, "'").replace(/\|/g, '\\|') + '`';
-const shortRoute = s => s.length > 60 ? s.slice(0, 57) + '…' : s;
+const shortRoute = s => (s.length > 60 ? s.slice(0, 57) + '…' : s);
 
 const out = `# Features and how they are checked
 
@@ -70,4 +76,6 @@ Before each push that changes a screen, on the dev server (\`bun run dev\`) and 
 `;
 fs.mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'docs', 'FEATURES.md'), out);
-console.log(`docs/FEATURES.md: ${routes.length} routes, ${covered.length} with pages (${snapped.length} pages), ${gaps.length} not checked yet${pictured.length ? `, ${rows.filter(r => r.pic).length} photographed` : ''}`);
+console.log(
+  `docs/FEATURES.md: ${routes.length} routes, ${covered.length} with pages (${snapped.length} pages), ${gaps.length} not checked yet${pictured.length ? `, ${rows.filter(r => r.pic).length} photographed` : ''}`,
+);

@@ -348,6 +348,8 @@ bun run build        # dist/, the published site; then tools/check-dist.js
 bun run build:offline   # public/procademy-offline.html, the one-file build
 bun run preview      # serve dist/ as GitHub Pages will
 bun run typecheck    # TypeScript (vite.config.mts and src/)
+bun run lint         # Biome lint; bun run lint:fix applies its safe fixes
+bun run format       # Biome format (biome.json); CI fails on unformatted code
 bun run test         # Vitest: every skill and CPM book (see Tests)
 bun run check        # Vitest and the no-emoji rule: the checks that need no browser
 bun run test:parity  # the page snapshot and the screenshots
@@ -380,7 +382,7 @@ bun run inventory    # rewrite docs/FEATURES.md
   [CHANGELOG.md](CHANGELOG.md), sets the version in package.json, tags `vX.Y.Z` and publishes a GitHub release.
   The first release is 1.0.0.
 - **CI and publishing** (`.github/workflows/ci.yml`): one pipeline. `build` installs once (Bun's cache), runs
-  `bun audit`, the typecheck, Vitest and the no-emoji rule, builds the site and hands `dist/` on; `browser`
+  `bun audit`, Biome (format and lint), the typecheck, Vitest and the no-emoji rule, builds the site and hands `dist/` on; `browser`
   (`tests/run.sh`) and `e2e` (Playwright, its browsers cached, against that same `dist/`) run in parallel; then,
   on `main` and only when all of them passed, `deploy` publishes that `dist/` to GitHub Pages and `verify-live`
   checks the real site (`tests/live`: it serves this build, starts, renders its main pages, has its icons and

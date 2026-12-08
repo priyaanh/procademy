@@ -6,12 +6,16 @@
    - the service worker keeps exactly the built files (sw.js SHELL), under a version named by them.
    Run after `vite build`: node tools/check-dist.js */
 'use strict';
-const fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..'), dist = path.join(root, 'dist');
-if (!fs.existsSync(path.join(dist, 'index.html'))) { console.log('dist/ is missing: run bun run build'); process.exit(1); }
+const fs = require('fs'),
+  path = require('path');
+const root = path.join(__dirname, '..'),
+  dist = path.join(root, 'dist');
+if (!fs.existsSync(path.join(dist, 'index.html'))) {
+  console.log('dist/ is missing: run bun run build');
+  process.exit(1);
+}
 
-const walk = dir => fs.readdirSync(dir, { withFileTypes: true })
-  .flatMap(e => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
+const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 const files = walk(dist).map(f => path.relative(dist, f).split(path.sep).join('/'));
 const read = rel => fs.readFileSync(path.join(dist, rel));
 const problems = [];
@@ -33,7 +37,9 @@ for (const rel of copied) {
 }
 
 for (const rel of files.filter(f => /^assets\/.*\.js$/.test(f))) {
-  for (const [, chunk] of read(rel).toString().matchAll(/import\(`\.\/([\w.-]+\.js)`\)/g)) {
+  for (const [, chunk] of read(rel)
+    .toString()
+    .matchAll(/import\(`\.\/([\w.-]+\.js)`\)/g)) {
     if (!files.includes('assets/' + chunk)) problems.push(`${rel} imports assets/${chunk}, which is missing`);
   }
 }
@@ -44,11 +50,17 @@ const shell = /const SHELL = (\[[^\]]*\]);/.exec(sw);
 if (!version || !/^procademy-b[0-9a-f]{10}$/.test(version[1])) problems.push('sw.js: VERSION was not set by the build');
 if (!shell) problems.push('sw.js: SHELL was not filled in by the build');
 else {
-  const cached = JSON.parse(shell[1]).filter(f => f !== './').map(f => f.replace(/^\.\//, ''));
+  const cached = JSON.parse(shell[1])
+    .filter(f => f !== './')
+    .map(f => f.replace(/^\.\//, ''));
   for (const f of cached) if (!files.includes(f)) problems.push(`sw.js caches ${f}, which is not in dist/`);
   const skipped = /^(sw\.js|procademy-offline\.html|badges\/)/;
   for (const f of files) if (!skipped.test(f) && !cached.includes(f)) problems.push(`${f} is in dist/ but sw.js does not keep it`);
 }
 
-if (problems.length) { console.log(problems.slice(0, 30).join('\n')); console.log(`FAIL: ${problems.length} problem(s)`); process.exit(1); }
+if (problems.length) {
+  console.log(problems.slice(0, 30).join('\n'));
+  console.log(`FAIL: ${problems.length} problem(s)`);
+  process.exit(1);
+}
 console.log(`${files.length} files: one module entry and no inline script; copies identical to their sources; every chunk present; sw.js keeps them all`);

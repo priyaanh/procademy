@@ -24,7 +24,7 @@ test('a wrong answer can be tried again, and hints lead to the answer', async ({
   await open(page, `#/practice/${SKILL}`);
   await answer(page, false);
   await expect(page.locator('.feedback.bad')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Check/ })).toBeVisible();          // practice allows a retry
+  await expect(page.getByRole('button', { name: /^Check/ })).toBeVisible(); // practice allows a retry
   await answer(page, true);
   await expect(page.locator('.feedback.good')).toBeVisible();
   await page.getByRole('button', { name: /^Next/ }).click();

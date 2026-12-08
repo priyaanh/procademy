@@ -16,37 +16,69 @@
    is withheld, so the tutor can guide but cannot give the answer away.
 
    This is the only part of Procademy that needs the network (once, for the library and the model). */
-'use strict';
+
 (function () {
   const LIB = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.85/+esm';
   // the worker is its own file in the build (Vite emits it from this URL);
   // in the one-file offline build it travels inside the page, as text
   const WORKER_URL = (() => {
-    if (window.PROCADEMY_WORKER) { try { return URL.createObjectURL(new Blob([window.PROCADEMY_WORKER], { type: 'text/javascript' })); } catch (e) { /* below */ } }
+    if (window.PROCADEMY_WORKER) {
+      try {
+        return URL.createObjectURL(new Blob([window.PROCADEMY_WORKER], { type: 'text/javascript' }));
+      } catch (e) {
+        /* below */
+      }
+    }
     return new URL('./tutor-worker.js', import.meta.url).href;
   })();
   const MODELS = [
     { id: 'Qwen3-1.7B-q4f16_1-MLC', name: 'Standard', size: 'about 1 GB', note: 'Clear explanations. Right for most laptops and desktops.' },
-    { id: 'Qwen3-0.6B-q4f16_1-MLC', name: 'Light', size: 'about 350 MB', note: 'Quicker and smaller, with simpler answers. For phones, tablets and older computers.' },
+    {
+      id: 'Qwen3-0.6B-q4f16_1-MLC',
+      name: 'Light',
+      size: 'about 350 MB',
+      note: 'Quicker and smaller, with simpler answers. For phones, tablets and older computers.',
+    },
     { id: 'Qwen3-4B-q4f16_1-MLC', name: 'Best', size: 'about 2.3 GB', note: 'The most careful explanations. Needs a recent computer with plenty of memory.' },
   ];
   const BUILTIN = { id: 'builtin', name: 'Built into this browser', size: 'already on this device', note: 'Uses the AI model that ships with this browser.' };
-  const CLOUD = { id: 'cloud', name: 'Free cloud tutor', size: 'no download', note: 'Free AI services (GPT-OSS 20B through LLM7 and Pollinations). Starts at once and gives the strongest explanations. Needs the internet.' };
+  const CLOUD = {
+    id: 'cloud',
+    name: 'Free cloud tutor',
+    size: 'no download',
+    note: 'Free AI services (GPT-OSS 20B through LLM7 and Pollinations). Starts at once and gives the strongest explanations. Needs the internet.',
+  };
   /** the free services, tried in this order; each speaks the OpenAI chat format */
   const PROVIDERS = [
     // LLM7 rejects reasoning_effort for this model (400 "does not support reasoning"), so it gets no extras
-    { id: 'llm7', name: 'LLM7', url: 'https://api.llm7.io/v1/chat/completions', model: 'gpt-oss:20b', token: true, extra: {}, privacy: 'https://llm7.io/privacy' },
-    { id: 'pollinations', name: 'Pollinations', url: 'https://text.pollinations.ai/openai', model: 'openai', token: false, extra: { reasoning_effort: 'low' }, privacy: 'https://pollinations.ai/privacy' },
+    {
+      id: 'llm7',
+      name: 'LLM7',
+      url: 'https://api.llm7.io/v1/chat/completions',
+      model: 'gpt-oss:20b',
+      token: true,
+      extra: {},
+      privacy: 'https://llm7.io/privacy',
+    },
+    {
+      id: 'pollinations',
+      name: 'Pollinations',
+      url: 'https://text.pollinations.ai/openai',
+      model: 'openai',
+      token: false,
+      extra: { reasoning_effort: 'low' },
+      privacy: 'https://pollinations.ai/privacy',
+    },
   ];
   const CLOUD_URL = PROVIDERS[1].url;
-  const CLOUD_WAIT_MAX = 75;         // longest total wait for a free slot before giving up, in seconds
-  const HISTORY = 6;                 // past messages sent with each question (the model's window is small)
-  const CONTEXT_CHARS = 2200;        // longest context block
-  const FILE_CHARS = 3000;           // room for text read from attached files
-  const LANG_OPTS = { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] };   // Chrome's built-in model asks which language
+  const CLOUD_WAIT_MAX = 75; // longest total wait for a free slot before giving up, in seconds
+  const HISTORY = 6; // past messages sent with each question (the model's window is small)
+  const CONTEXT_CHARS = 2200; // longest context block
+  const FILE_CHARS = 3000; // room for text read from attached files
+  const LANG_OPTS = { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] }; // Chrome's built-in model asks which language
 
   /** emojis and pictographs, which never appear in a reply (✓ ✗ ✕ ☐ are notation and stay) */
-  const EMOJI = /(?![\u2713\u2717\u2715\u2610])[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F\u200D\u20E3]/gu;
+  const EMOJI = /(?![\u2713\u2717\u2715\u2610])(?:[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]|\uFE0F|\u200D|\u20E3)/gu;
   const SYSTEM = [
     'You are the Procademy tutor, a patient and knowledgeable teacher for students from kindergarten to 12th grade.',
     'You help with every school subject and any question a curious student has: math, science, reading and writing, history and social studies, geography, languages (such as Spanish or Hindi), computer science and coding, music, art, study skills and general knowledge.',
@@ -83,12 +115,23 @@
     '- If you aren’t sure, say so.',
   ].join('\n');
 
-  let engine = null, engineKind = null, loading = null, controller = null;
+  let engine = null,
+    engineKind = null,
+    loading = null,
+    controller = null;
   /** unlimited mode: a model on this device that answers whenever the free cloud services are busy */
-  let localEngine = null, localKind = null, localLoading = null;
+  let localEngine = null,
+    localKind = null,
+    localLoading = null;
   const listeners = new Set();
   const T = {
-    MODELS, BUILTIN, CLOUD, LIB, SYSTEM, CLOUD_URL, PROVIDERS,
+    MODELS,
+    BUILTIN,
+    CLOUD,
+    LIB,
+    SYSTEM,
+    CLOUD_URL,
+    PROVIDERS,
     /** which providers to use (ids), and a free LLM7 token if there is one; set by the panel */
     cloud: { use: ['llm7', 'pollinations'], tokens: {} },
     /** time limits for a cloud request, in seconds (tests shorten them) */
@@ -99,7 +142,7 @@
     fetch: (...a) => fetch(...a),
     /** waiting for a free cloud slot: { seconds } or null */
     waiting: null,
-    state: 'off',                    // off | loading | ready | error
+    state: 'off', // off | loading | ready | error
     progress: { text: '', fraction: 0 },
     error: '',
     modelId: null,
@@ -108,34 +151,74 @@
     /** tests replace this with a fake: async (modelId, onProgress) => engine */
     engineFactory: null,
 
-    on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
-    _emit() { listeners.forEach(fn => { try { fn(T); } catch (e) { console.error(e); } }); },
+    on(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    _emit() {
+      listeners.forEach(fn => {
+        try {
+          fn(T);
+        } catch (e) {
+          console.error(e);
+        }
+      });
+    },
 
     /** can this browser run the downloaded model? */
-    supported() { return !!(T.engineFactory || (typeof navigator !== 'undefined' && navigator.gpu)); },
+    supported() {
+      return !!(T.engineFactory || (typeof navigator !== 'undefined' && navigator.gpu));
+    },
     /** does this browser ship its own model (Chrome's Prompt API)? */
-    async builtinAvailable() { const a = await T.builtinState(); return a === 'available' || a === 'downloadable' || a === 'downloading'; },
+    async builtinAvailable() {
+      const a = await T.builtinState();
+      return a === 'available' || a === 'downloadable' || a === 'downloading';
+    },
     /** Chrome's own model: available (on the device) | downloadable | downloading | unavailable */
     async builtinState() {
-      try { return typeof LanguageModel === 'undefined' ? 'unavailable' : await LanguageModel.availability(LANG_OPTS); } catch (e) { return 'unavailable'; }
+      try {
+        return typeof LanguageModel === 'undefined' ? 'unavailable' : await LanguageModel.availability(LANG_OPTS);
+      } catch (e) {
+        return 'unavailable';
+      }
     },
-    model(id) { return id === 'cloud' ? CLOUD : id === 'builtin' ? BUILTIN : (MODELS.find(m => m.id === id) || MODELS[0]); },
-    isCloud() { return engineKind === 'cloud'; },
+    model(id) {
+      return id === 'cloud' ? CLOUD : id === 'builtin' ? BUILTIN : MODELS.find(m => m.id === id) || MODELS[0];
+    },
+    isCloud() {
+      return engineKind === 'cloud';
+    },
 
     async isCached(modelId) {
-      try { const lib = await import(/* @vite-ignore */ LIB); return await lib.hasModelInCache(modelId); } catch (e) { return false; }
+      try {
+        const lib = await import(/* @vite-ignore */ LIB);
+        return await lib.hasModelInCache(modelId);
+      } catch (e) {
+        return false;
+      }
     },
     async forget(modelId) {
-      try { if (T.modelId === modelId) await T.unload(); const lib = await import(/* @vite-ignore */ LIB); await lib.deleteModelAllInfoInCache(modelId); return true; } catch (e) { return false; }
+      try {
+        if (T.modelId === modelId) await T.unload();
+        const lib = await import(/* @vite-ignore */ LIB);
+        await lib.deleteModelAllInfoInCache(modelId);
+        return true;
+      } catch (e) {
+        return false;
+      }
     },
 
     /** which on-device model unlimited mode should use here: the browser's own if it has one (nothing to
         download), else Light on phones and tablets, Standard on computers. Null when this device can't. */
     async localChoice() {
       if (T.engineFactory) return 'Qwen3-0.6B-q4f16_1-MLC';
-      if (await T.builtinState() === 'available') return 'builtin';           // only when it is already here: its download needs a click
+      if ((await T.builtinState()) === 'available') return 'builtin'; // only when it is already here: its download needs a click
       if (typeof navigator === 'undefined' || !navigator.gpu) return null;
-      try { if (!(await navigator.gpu.requestAdapter())) return null; } catch (e) { return null; }
+      try {
+        if (!(await navigator.gpu.requestAdapter())) return null;
+      } catch (e) {
+        return null;
+      }
       const small = typeof matchMedia === 'function' && matchMedia('(max-width: 700px), (pointer: coarse)').matches;
       return small ? MODELS[1].id : MODELS[0].id;
     },
@@ -146,28 +229,44 @@
     },
     /** start unlimited mode's on-device model in the background; the cloud tutor keeps answering meanwhile */
     async prepareLocal(modelId) {
-      modelId = modelId || await T.localChoice();
-      if (!modelId) { T.local = Object.assign({}, T.local, { state: 'unsupported' }); T._emit(); return null; }
+      modelId = modelId || (await T.localChoice());
+      if (!modelId) {
+        T.local = Object.assign({}, T.local, { state: 'unsupported' });
+        T._emit();
+        return null;
+      }
       if (T.local.state === 'ready' && T.local.modelId === modelId) return T.local;
       if (localLoading && T.local.modelId === modelId && T.local.state === 'loading') return localLoading;
-      T.local = { state: 'loading', progress: { text: 'Starting…', fraction: 0 }, modelId, error: '' }; T._emit();
-      const onProgress = p => { T.local.progress = { text: p.text || '', fraction: typeof p.progress === 'number' ? p.progress : 0 }; T._emit(); };
+      T.local = { state: 'loading', progress: { text: 'Starting…', fraction: 0 }, modelId, error: '' };
+      T._emit();
+      const onProgress = p => {
+        T.local.progress = { text: p.text || '', fraction: typeof p.progress === 'number' ? p.progress : 0 };
+        T._emit();
+      };
       const job = (async () => {
         try {
           const made = await createEngine(modelId, onProgress);
-          localEngine = made.engine; localKind = made.kind;
-          T.local = Object.assign({}, T.local, { state: 'ready', progress: { text: 'Ready', fraction: 1 } }); T._emit();
+          localEngine = made.engine;
+          localKind = made.kind;
+          T.local = Object.assign({}, T.local, { state: 'ready', progress: { text: 'Ready', fraction: 1 } });
+          T._emit();
           return T.local;
         } catch (e) {
-          localEngine = null; T.local = Object.assign({}, T.local, { state: 'error', error: friendlyError(e) }); T._emit();
+          localEngine = null;
+          T.local = Object.assign({}, T.local, { state: 'error', error: friendlyError(e) });
+          T._emit();
           return null;
         }
       })();
       localLoading = job;
-      job.then(() => { if (localLoading === job) localLoading = null; });
+      job.then(() => {
+        if (localLoading === job) localLoading = null;
+      });
       return job;
     },
-    localReady() { return T.local.state === 'ready' && !!localEngine; },
+    localReady() {
+      return T.local.state === 'ready' && !!localEngine;
+    },
 
     /** load a model (downloads it the first time). Resolves when the tutor is ready. */
     async start(modelId) {
@@ -175,29 +274,62 @@
       if (T.state === 'ready' && T.modelId === modelId) return T;
       if (loading && T.modelId === modelId && T.state === 'loading') return loading;
       if (engine) await T.unload();
-      T.modelId = modelId; T.state = 'loading'; T.error = ''; T.progress = { text: 'Starting…', fraction: 0 }; T._emit();
-      const onProgress = p => { T.progress = { text: p.text || '', fraction: typeof p.progress === 'number' ? p.progress : 0 }; T._emit(); };
+      T.modelId = modelId;
+      T.state = 'loading';
+      T.error = '';
+      T.progress = { text: 'Starting…', fraction: 0 };
+      T._emit();
+      const onProgress = p => {
+        T.progress = { text: p.text || '', fraction: typeof p.progress === 'number' ? p.progress : 0 };
+        T._emit();
+      };
       // the cloud starts synchronously, so clear `loading` only after it has been assigned
       // (a `finally` inside would run first and leave a stale promise behind)
       const job = (async () => {
         try {
-          if (modelId === 'cloud') { engine = { cloud: true }; engineKind = 'cloud'; }
-          else { const made = await createEngine(modelId, onProgress); engine = made.engine; engineKind = made.kind; }
-          T.state = 'ready'; T.progress = { text: 'Ready', fraction: 1 }; T._emit();
+          if (modelId === 'cloud') {
+            engine = { cloud: true };
+            engineKind = 'cloud';
+          } else {
+            const made = await createEngine(modelId, onProgress);
+            engine = made.engine;
+            engineKind = made.kind;
+          }
+          T.state = 'ready';
+          T.progress = { text: 'Ready', fraction: 1 };
+          T._emit();
           return T;
         } catch (e) {
-          engine = null; T.state = 'error'; T.error = friendlyError(e); T._emit();
+          engine = null;
+          T.state = 'error';
+          T.error = friendlyError(e);
+          T._emit();
           throw e;
         }
       })();
       loading = job;
-      job.then(() => { if (loading === job) loading = null; }, () => { if (loading === job) loading = null; });
+      job.then(
+        () => {
+          if (loading === job) loading = null;
+        },
+        () => {
+          if (loading === job) loading = null;
+        },
+      );
       return job;
     },
     async unload() {
       T.stop();
-      try { if (engine && engine.unload) await engine.unload(); else if (engine && engine.destroy) engine.destroy(); } catch (e) { /* already gone */ }
-      engine = null; engineKind = null; T.state = 'off'; T._emit();
+      try {
+        if (engine && engine.unload) await engine.unload();
+        else if (engine && engine.destroy) engine.destroy();
+      } catch (e) {
+        /* already gone */
+      }
+      engine = null;
+      engineKind = null;
+      T.state = 'off';
+      T._emit();
     },
 
     /** build the message list for one question: system, context, recent history, the question */
@@ -215,19 +347,34 @@
       if (c.question) {
         lines.push('Practice question: ' + c.question);
         if (c.choices && c.choices.length) lines.push('Choices: ' + c.choices.join(' | '));
-        if (c.steps && c.steps.length) lines.push((c.answerShown ? 'Checked worked steps:\n' : 'Checked first step (the rest is hidden):\n') + c.steps.map((s, i) => `${i + 1}. ${s}`).join('\n'));
+        if (c.steps && c.steps.length)
+          lines.push(
+            (c.answerShown ? 'Checked worked steps:\n' : 'Checked first step (the rest is hidden):\n') + c.steps.map((s, i) => `${i + 1}. ${s}`).join('\n'),
+          );
         lines.push(c.answerShown ? 'Correct answer (checked): ' + c.answer : 'The answer is hidden: the student has not answered yet. Do not reveal it.');
         if (c.studentAnswer) lines.push('The student answered: ' + c.studentAnswer);
       }
       if (c.notes) lines.push('Lesson notes: ' + c.notes);
       if (c.drawn) lines.push('Procademy has already drawn this for the student, just above your reply: ' + c.drawn);
       if (c.files) lines.push(c.files);
-      if (c.checked) lines.push('Procademy checked these lines of the student’s work with its own calculator (trust these results; explain any that are wrong):\n' + c.checked);
-      if (c.memory) lines.push('What this student has found hard lately, worked out on their device (use it to pitch explanations and choose examples; mention it only when it helps): ' + c.memory);
+      if (c.checked)
+        lines.push(
+          'Procademy checked these lines of the student’s work with its own calculator (trust these results; explain any that are wrong):\n' + c.checked,
+        );
+      if (c.memory)
+        lines.push(
+          'What this student has found hard lately, worked out on their device (use it to pitch explanations and choose examples; mention it only when it helps): ' +
+            c.memory,
+        );
       if (c.classLesson) lines.push('Their class is working on (background only; connect to it when it helps): ' + c.classLesson);
       // how to explain: always kept, even when a long context is cut
-      const how = [c.level && 'Explain at a level for: ' + c.level, c.style && 'How to explain: ' + c.style, c.length && 'Answer length: ' + c.length,
-        c.tuning && 'From this student’s ratings of earlier answers: ' + c.tuning, c.lang && 'Language: ' + c.lang].filter(Boolean);
+      const how = [
+        c.level && 'Explain at a level for: ' + c.level,
+        c.style && 'How to explain: ' + c.style,
+        c.length && 'Answer length: ' + c.length,
+        c.tuning && 'From this student’s ratings of earlier answers: ' + c.tuning,
+        c.lang && 'Language: ' + c.lang,
+      ].filter(Boolean);
       let text = lines.concat(how).join('\n');
       if (text.length > CONTEXT_CHARS + (c.files ? FILE_CHARS : 0)) {
         // a long context is cut, but how to explain and in which language always stay
@@ -249,18 +396,28 @@
       const mine = controller;
       const msgs = T.messages(history, context);
       let text = '';
-      const push = chunk => { text += chunk; if (onDelta) onDelta(T.guard(T.clean(text), context)); };
+      const push = chunk => {
+        text += chunk;
+        if (onDelta) onDelta(T.guard(T.clean(text), context));
+      };
       try {
         if (engineKind === 'cloud') {
           // the cloud gives the strongest answers; when it would make the learner wait, unlimited mode answers instead
           const viaLocal = () => T.localReady();
-          const r = (viaLocal() && (!cloudFreeNow() || !T.online())) ? 'local' : await cloudAsk(msgs, push, mine, onStatus || (() => {}), viaLocal, opts && opts.prefer);
-          if (r === 'local' && !mine.stopped) { text = ''; await deviceAsk(localEngine, localKind, msgs, context, push, mine); T.lastProvider = 'device'; }
+          const r =
+            viaLocal() && (!cloudFreeNow() || !T.online()) ? 'local' : await cloudAsk(msgs, push, mine, onStatus || (() => {}), viaLocal, opts && opts.prefer);
+          if (r === 'local' && !mine.stopped) {
+            text = '';
+            await deviceAsk(localEngine, localKind, msgs, context, push, mine);
+            T.lastProvider = 'device';
+          }
         } else {
           await deviceAsk(engine, engineKind, msgs, context, push, mine);
           T.lastProvider = 'device';
         }
-      } finally { if (controller === mine) controller = null; }
+      } finally {
+        if (controller === mine) controller = null;
+      }
       return T.guard(T.clean(text), context);
     },
 
@@ -275,12 +432,22 @@
       opts = opts || {};
       const mine = opts.ctl || { stopped: false };
       let text = '';
-      const push = chunk => { text += chunk; if (opts.onDelta) opts.onDelta(text); };
+      const push = chunk => {
+        text += chunk;
+        if (opts.onDelta) opts.onDelta(text);
+      };
       const viaLocal = () => opts.local !== false && T.localReady();
       if (opts.noWait && !cloudFreeNow() && !viaLocal()) return '';
-      const onStatus = opts.noWait ? (w => { if (w) mine.stopped = true; }) : (opts.onStatus || (() => {}));
-      const r = (viaLocal() && !cloudFreeNow()) ? 'local' : await cloudAsk(msgs, push, mine, onStatus, viaLocal, opts.prefer);
-      if (r === 'local' && !mine.stopped) { text = ''; await deviceAsk(localEngine, localKind, msgs, null, push, mine); }
+      const onStatus = opts.noWait
+        ? w => {
+            if (w) mine.stopped = true;
+          }
+        : opts.onStatus || (() => {});
+      const r = viaLocal() && !cloudFreeNow() ? 'local' : await cloudAsk(msgs, push, mine, onStatus, viaLocal, opts.prefer);
+      if (r === 'local' && !mine.stopped) {
+        text = '';
+        await deviceAsk(localEngine, localKind, msgs, null, push, mine);
+      }
       return text;
     },
 
@@ -301,51 +468,80 @@
         if (words.length >= 3 && !/^[\d\s./-]+$/.test(ans)) tests.push({ test: t => A_norm(t).includes(words) });
       }
       let removed = false;
-      const lines = String(text || '').split('\n').map(line => {
-        const sentences = line.split(/(?<=[.!?])\s+(?=\S)/);
-        const kept = sentences.filter(sn => {
-          if (echo.test(sn)) return false;                                  // an echo of the instructions: drop quietly
-          const hit = tests.some(x => x.test(sn.replace(/−/g, '-')));
-          if (hit) removed = true;
-          return !hit;
-        });
-        const joined = kept.join(' ');
-        return kept.length < sentences.length && /^\s*(\d+[.)]|[-•*])?\s*$/.test(joined) ? null : joined;   // a list marker left on its own goes too
-      }).filter(l => l !== null);
-      let body = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      const lines = String(text || '')
+        .split('\n')
+        .map(line => {
+          const sentences = line.split(/(?<=[.!?])\s+(?=\S)/);
+          const kept = sentences.filter(sn => {
+            if (echo.test(sn)) return false; // an echo of the instructions: drop quietly
+            const hit = tests.some(x => x.test(sn.replace(/−/g, '-')));
+            if (hit) removed = true;
+            return !hit;
+          });
+          const joined = kept.join(' ');
+          return kept.length < sentences.length && /^\s*(\d+[.)]|[-•*])?\s*$/.test(joined) ? null : joined; // a list marker left on its own goes too
+        })
+        .filter(l => l !== null);
+      let body = lines
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
       if (!removed) return body;
       if (!body.replace(/[^a-z0-9]/gi, '')) body = c.steps && c.steps[0] ? 'Here is how to start: ' + c.steps[0] : 'Think about what the first step should be.';
       return body + '\n\nNow try the last step yourself, then press Check.';
     },
     /** is the browser online? (false only when it says so for sure) */
-    online() { return typeof navigator === 'undefined' || navigator.onLine !== false; },
-    stop() { if (controller) { controller.stopped = true; try { controller.abort && controller.abort.abort(); } catch (e) { /* fine */ } } },
-    busy() { return !!controller; },
+    online() {
+      return typeof navigator === 'undefined' || navigator.onLine !== false;
+    },
+    stop() {
+      if (controller) {
+        controller.stopped = true;
+        try {
+          controller.abort && controller.abort.abort();
+        } catch (e) {
+          /* fine */
+        }
+      }
+    },
+    busy() {
+      return !!controller;
+    },
 
     /** tidy model output: drop thinking blocks, turn stray LaTeX into plain text */
     clean(s) {
       return String(s || '')
         .replace(/<think>[\s\S]*?(<\/think>|$)/g, '')
-        .replace(/(\d)\uFE0F?\u20E3/g, '$1.')                     // keycap numbers (a digit, then U+FE0F U+20E3) become "1."
-        .replace(EMOJI, '')                                        // Procademy is formal: no emojis in replies
+        .replace(/(\d)\uFE0F?\u20E3/g, '$1.') // keycap numbers (a digit, then U+FE0F U+20E3) become "1."
+        .replace(EMOJI, '') // Procademy is formal: no emojis in replies
         .replace(/\\\(|\\\)|\\\[|\\\]/g, '')
         .replace(/\$\$?/g, '')
         .replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
         .replace(/\\sqrt\{([^{}]*)\}/g, '√($1)')
-        .replace(/\\(cdot|times)/g, '×').replace(/\\div/g, '÷').replace(/\\pm/g, '±')
-        .replace(/\\(le|leq)\b/g, '≤').replace(/\\(ge|geq)\b/g, '≥').replace(/\\neq?\b/g, '≠')
-        .replace(/\\pi\b/g, 'π').replace(/\\theta\b/g, 'θ').replace(/\\circ\b/g, '°').replace(/\^\{?\\circ\}?/g, '°')
+        .replace(/\\(cdot|times)/g, '×')
+        .replace(/\\div/g, '÷')
+        .replace(/\\pm/g, '±')
+        .replace(/\\(le|leq)\b/g, '≤')
+        .replace(/\\(ge|geq)\b/g, '≥')
+        .replace(/\\neq?\b/g, '≠')
+        .replace(/\\pi\b/g, 'π')
+        .replace(/\\theta\b/g, 'θ')
+        .replace(/\\circ\b/g, '°')
+        .replace(/\^\{?\\circ\}?/g, '°')
         .replace(/\\(text|mathrm|mathbf)\{([^{}]*)\}/g, '$2')
         .replace(/\^\{([^{}]*)\}/g, (m, e) => (/^\d+$/.test(e) ? '^' + e : '^(' + e + ')'))
         .replace(/_\{([^{}]*)\}/g, '_$1')
-        .replace(/\\left|\\right/g, '').replace(/\\,/g, ' ')
-        .replace(/[ \t]{2,}/g, ' ').replace(/ ([.,;:!?])/g, '$1')
+        .replace(/\\left|\\right/g, '')
+        .replace(/\\,/g, ' ')
+        .replace(/[ \t]{2,}/g, ' ')
+        .replace(/ ([.,;:!?])/g, '$1')
         .replace(/^\s+/, '');
     },
     /** safe HTML for a message: its picture or drawing first (m.pic, m.viz), then the text — escaped, a
         little markdown and tables, and ```graph-style blocks drawn by DRAW */
     render(s, m) {
-      const D = typeof window !== 'undefined' && window.DRAW, P = typeof window !== 'undefined' && window.PICTURES;
+      const D = typeof window !== 'undefined' && window.DRAW,
+        P = typeof window !== 'undefined' && window.PICTURES;
       let out = '';
       if (m && m.pic && P) out += P.html(m.pic);
       if (m && m.viz) out += blocks(m.viz, D);
@@ -359,20 +555,28 @@
   /** text with fenced blocks: drawings where DRAW can draw them (bar models and labeled shapes: PICTURES), code
       otherwise; a block still arriving shows "Drawing…" instead of its raw lines */
   function blocks(s, D) {
-    const out = [], P = typeof window !== 'undefined' && window.PICTURES;
+    const out = [],
+      P = typeof window !== 'undefined' && window.PICTURES;
     const re = /```([\w-]*)[^\n]*\n?([\s\S]*?)(```|$)/g;
-    let at = 0, m;
+    let at = 0,
+      m;
     while ((m = re.exec(s))) {
-      if (m.index === re.lastIndex) { re.lastIndex++; continue; }
+      if (m.index === re.lastIndex) {
+        re.lastIndex++;
+        continue;
+      }
       out.push(markdown(s.slice(at, m.index)));
-      const closed = m[3] === '```', body = m[2].replace(/\n$/, '');
-      out.push(P && P.isDiagram && P.isDiagram(m[1]) ? P.diagram(m[1], body, closed) : D ? D.block(m[1], body, closed) : `<pre class="code">${escHtml(body)}</pre>`);
+      const closed = m[3] === '```',
+        body = m[2].replace(/\n$/, '');
+      out.push(
+        P && P.isDiagram && P.isDiagram(m[1]) ? P.diagram(m[1], body, closed) : D ? D.block(m[1], body, closed) : `<pre class="code">${escHtml(body)}</pre>`,
+      );
       at = re.lastIndex;
     }
     out.push(markdown(s.slice(at)));
     return out.join('');
   }
-  const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   /* ---------- math that reads like math: stacked fractions, raised exponents, square roots ----------
      Only plain cases are stacked: a number (or a number with a letter, like 3x) over a number or a letter, and
@@ -382,16 +586,23 @@
   function mathText(t) {
     return t
       .replace(/(^|[^\w^/.)\]])\(([^()]{1,40})\)\/\(([^()]{1,40})\)(?![\w/])/g, (m, pre, a, b) => pre + FRAC(a.trim(), b.trim()))
-      .replace(/(^|[^\w^/.\\)\]&#])(\d+(?:\.\d+)?[a-zA-Z]?|[a-zA-Z])\/(\d+(?:\.\d+)?|[a-zA-Z])(?![\w/]|\.\d)/g,
-        (m, pre, a, b) => (/\d/.test(a + b) ? pre + FRAC(a, b) : m))
+      .replace(/(^|[^\w^/.\\)\]&#])(\d+(?:\.\d+)?[a-zA-Z]?|[a-zA-Z])\/(\d+(?:\.\d+)?|[a-zA-Z])(?![\w/]|\.\d)/g, (m, pre, a, b) =>
+        /\d/.test(a + b) ? pre + FRAC(a, b) : m,
+      )
       .replace(/(?:sqrt|√)\s*\(([^()]{1,40})\)/g, (m, x) => `<span class="sqrt">√<span class="rad">${x.trim()}</span></span>`)
       .replace(/√(\d+(?:\.\d+)?|[a-zA-Z])(?![\w(])/g, (m, x) => `<span class="sqrt">√<span class="rad">${x}</span></span>`)
       .replace(/\^(-?\d+(?:\.\d+)?|[a-zA-Z]\b|\([^()]*\))/g, (m, e) => '<sup>' + e.replace(/^\(|\)$/g, '') + '</sup>');
   }
   /** bold, italics and code, with math tidied outside code */
   function inline(t) {
-    return t.split(/(`[^`]+`)/).map((part, k) => (k % 2 ? `<code>${part.slice(1, -1)}</code>`
-      : mathText(part.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')))).join('');
+    return t
+      .split(/(`[^`]+`)/)
+      .map((part, k) =>
+        k % 2
+          ? `<code>${part.slice(1, -1)}</code>`
+          : mathText(part.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')),
+      )
+      .join('');
   }
   /** every answer looks the same: "Step 2:" in bold, and a numbered step's first sentence (its key action) in
       bold when the model didn't bold anything itself */
@@ -401,38 +612,58 @@
     const labelled = stepLabel(item);
     if (labelled !== item) return labelled;
     const m = /^(.{3,70}?[.:!?])\s+(?=\S)/.exec(item);
-    return m && item.length > m[0].length + 8 && !/[(\[]/.test(m[1].slice(-3)) ? `**${m[1]}** ${item.slice(m[0].length)}` : item;
+    return m && item.length > m[0].length + 8 && !/[([]/.test(m[1].slice(-3)) ? `**${m[1]}** ${item.slice(m[0].length)}` : item;
   }
   /** escaped first, then a little markdown: headings, bold, italics, code, math, lists, "Try this" and | tables | */
   function markdown(s) {
     if (!s || !s.trim()) return '';
     const esc = escHtml(s);
-    const out = []; let list = null;
+    const out = [];
+    let list = null;
     const lines = esc.split(/\n/);
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (/^\s*\|.*\|\s*$/.test(line)) {
-        if (list) { out.push(`</${list.kind}>`); list = null; }
+        if (list) {
+          out.push(`</${list.kind}>`);
+          list = null;
+        }
         const rows = [];
         while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
         i--;
-        const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+        const cells = r =>
+          r
+            .trim()
+            .replace(/^\||\|$/g, '')
+            .split('|')
+            .map(c => c.trim());
         const body = rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r)).map(cells);
         const head = rows.length > 1 && /^\s*\|[\s:|-]+\|\s*$/.test(rows[1]) ? body.shift() : null;
-        out.push(`<div class="md-table"><table>${head ? `<thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+        out.push(
+          `<div class="md-table"><table>${head ? `<thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+        );
         continue;
       }
-      const bullet = line.match(/^\s*[-•*]\s+(.*)$/), num = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
+      const bullet = line.match(/^\s*[-•*]\s+(.*)$/),
+        num = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
       if (bullet || num) {
         const kind = bullet ? 'ul' : 'ol';
-        if (!list || list.kind !== kind) { if (list) out.push(`</${list.kind}>`); list = { kind }; out.push(`<${kind}${num && num[1] !== '1' ? ` start="${Number(num[1])}"` : ''}>`); }
+        if (!list || list.kind !== kind) {
+          if (list) out.push(`</${list.kind}>`);
+          list = { kind };
+          out.push(`<${kind}${num && num[1] !== '1' ? ` start="${Number(num[1])}"` : ''}>`);
+        }
         out.push(`<li>${inline(bullet ? bullet[1] : keyStep(num[2]))}</li>`);
       } else {
-        if (list) { out.push(`</${list.kind}>`); list = null; }
+        if (list) {
+          out.push(`</${list.kind}>`);
+          list = null;
+        }
         // a heading: "### Why it works", or a line that is all bold ("**Steps**"), but not a bold result like **x = 7**
         const h = line.match(/^\s*#{1,6}\s+(.*?)\s*#*\s*$/) || line.match(/^\s*\*\*([^*=]{2,60})\*\*\s*:?\s*$/);
         if (h) out.push(`<h4 class="md-h">${inline(h[1].replace(/\*\*/g, '').replace(/:$/, ''))}</h4>`);
-        else if (/^\s*(\*\*)?try this\s*:?/i.test(line)) out.push(`<p class="md-try">${inline(line.replace(/^\s*(\*\*)?try this\s*:?\s*(\*\*)?\s*:?\s*/i, '**Try this:** '))}</p>`);
+        else if (/^\s*(\*\*)?try this\s*:?/i.test(line))
+          out.push(`<p class="md-try">${inline(line.replace(/^\s*(\*\*)?try this\s*:?\s*(\*\*)?\s*:?\s*/i, '**Try this:** '))}</p>`);
         else if (line.trim()) out.push(`<p>${inline(stepLabel(line))}</p>`);
       }
     }
@@ -446,14 +677,43 @@
   /** when each service is next free (ms since epoch), learned from Retry-After and Pollinations' 30 s rule.
       A service whose daily allowance is used up is remembered on this device until it resets, so no page load
       spends a request finding that out again. */
-  const nextFree = {}, WAITS = 'procademy.aiwait.v1', LONG = 120, MAX_WAIT = 43200e3;
+  const nextFree = {},
+    WAITS = 'procademy.aiwait.v1',
+    LONG = 120,
+    MAX_WAIT = 43200e3;
   // a wait saved by an earlier visit: only a sensible one (no more than 12 hours ahead, whatever the clock did),
   // and it may be tried once on this visit rather than make the learner count down (another network, a key since)
-  const saved = new Set(), retried = new Set();
-  try { const w = JSON.parse(localStorage.getItem(WAITS) || '{}'); for (const k of Object.keys(w)) { const v = Number(w[k]), now = Date.now(); if (v > now && v <= now + MAX_WAIT) { nextFree[k] = v; saved.add(k); } } } catch (e) { /* none saved */ }
-  const keepWait = (id, until) => { try { const w = JSON.parse(localStorage.getItem(WAITS) || '{}'); if (until) w[id] = until; else delete w[id]; localStorage.setItem(WAITS, JSON.stringify(w)); } catch (e) { /* this page only */ } };
+  const saved = new Set(),
+    retried = new Set();
+  try {
+    const w = JSON.parse(localStorage.getItem(WAITS) || '{}');
+    for (const k of Object.keys(w)) {
+      const v = Number(w[k]),
+        now = Date.now();
+      if (v > now && v <= now + MAX_WAIT) {
+        nextFree[k] = v;
+        saved.add(k);
+      }
+    }
+  } catch (e) {
+    /* none saved */
+  }
+  const keepWait = (id, until) => {
+    try {
+      const w = JSON.parse(localStorage.getItem(WAITS) || '{}');
+      if (until) w[id] = until;
+      else delete w[id];
+      localStorage.setItem(WAITS, JSON.stringify(w));
+    } catch (e) {
+      /* this page only */
+    }
+  };
   /** forget what a service said about waiting (a new key for it, say) */
-  T.clearWait = id => { delete nextFree[id]; saved.delete(id); keepWait(id, 0); };
+  T.clearWait = id => {
+    delete nextFree[id];
+    saved.delete(id);
+    keepWait(id, 0);
+  };
   const POLLINATIONS_GAP = 30;
   /** after a service has failed (an error, an empty reply, a dropped line, no answer in time), the other one is
       asked only if it is free this soon (ms); otherwise the tutor says so at once and helps another way */
@@ -467,78 +727,139 @@
   /** resolves to undefined when the cloud answered, or 'local' when unlimited mode should answer instead */
   async function cloudAsk(msgs, push, mine, onStatus, canUseLocal, prefer) {
     canUseLocal = canUseLocal || (() => false);
-    if (!T.online()) {                  // no internet: don't wait for a request to fail
+    if (!T.online()) {
+      // no internet: don't wait for a request to fail
       if (canUseLocal()) return 'local';
       throw tagged(new Error('You’re offline, and the free tutor needs the internet.'), { offline: true });
     }
-    const rank = p => { const i = (prefer || []).indexOf(p.id); return i < 0 ? 99 : i; };
+    const rank = p => {
+      const i = (prefer || []).indexOf(p.id);
+      return i < 0 ? 99 : i;
+    };
     const order = PROVIDERS.filter(p => (T.cloud.use || []).includes(p.id)).sort((a, b) => rank(a) - rank(b));
-    if (!order.length) { if (canUseLocal()) return 'local'; throw new Error('No free tutor service is switched on. Turn one on in the tutor’s settings.'); }
-    const off = new Set();             // services that cannot answer this time (key needed, unreachable, error)
+    if (!order.length) {
+      if (canUseLocal()) return 'local';
+      throw new Error('No free tutor service is switched on. Turn one on in the tutor’s settings.');
+    }
+    const off = new Set(); // services that cannot answer this time (key needed, unreachable, error)
     const started = Date.now();
-    let lastError = '', failed = null;   // failed: the first service that failed outright on this question
+    let lastError = '',
+      failed = null; // failed: the first service that failed outright on this question
     for (let round = 0; round < 16; round++) {
       if (mine.stopped) return;
       const open = order.filter(p => !off.has(p.id));
-      if (!open.length) { if (canUseLocal()) return 'local'; break; }
+      if (!open.length) {
+        if (canUseLocal()) return 'local';
+        break;
+      }
       // the service that is free soonest; ties go to the order given (LLM7 first, or the one preferred)
       const now = Date.now();
       let p = open.reduce((best, x) => ((nextFree[x.id] || 0) < (nextFree[best.id] || 0) ? x : best), open[0]);
       // rather than count down, try once a service whose wait an earlier visit saved: it may answer now
       const retry = (nextFree[p.id] || 0) > now && open.find(x => saved.has(x.id));
-      if (retry) { saved.delete(retry.id); delete nextFree[retry.id]; retried.add(retry.id); p = retry; }
+      if (retry) {
+        saved.delete(retry.id);
+        delete nextFree[retry.id];
+        retried.add(retry.id);
+        p = retry;
+      }
       // a short wait never lasts more than a minute, even if the clock moved back meanwhile
       if (!saved.has(p.id) && (nextFree[p.id] || 0) - now > 60000 && (nextFree[p.id] || 0) - now < LONG * 1000) nextFree[p.id] = now + 60000;
       const waitMs = Math.max(0, (nextFree[p.id] || 0) - now);
-      if (waitMs > 0 && canUseLocal()) return 'local';                // no waiting: unlimited mode answers now
+      if (waitMs > 0 && canUseLocal()) return 'local'; // no waiting: unlimited mode answers now
       // one service failed and the other is resting: never make the learner wait; say so now, and help another way
-      if (failed && waitMs > QUICK_RETRY) throw tagged(new Error(lastError || 'The free tutor couldn’t answer just now.'), { failed: true, retry: p.id, wait: Math.ceil(waitMs / 1000) });
+      if (failed && waitMs > QUICK_RETRY)
+        throw tagged(new Error(lastError || 'The free tutor couldn’t answer just now.'), { failed: true, retry: p.id, wait: Math.ceil(waitMs / 1000) });
       if (now + waitMs - started > CLOUD_WAIT_MAX * 1000) {
-        if (waitMs >= LONG * 1000) { const h = Math.max(1, Math.round(waitMs / 3600000)); throw new Error(`The free AI service has used up today’s free allowance. It resets in about ${h} hour${h === 1 ? '' : 's'}, or you can turn on the on-device tutor in the tutor’s settings.`); }
+        if (waitMs >= LONG * 1000) {
+          const h = Math.max(1, Math.round(waitMs / 3600000));
+          throw new Error(
+            `The free AI service has used up today’s free allowance. It resets in about ${h} hour${h === 1 ? '' : 's'}, or you can turn on the on-device tutor in the tutor’s settings.`,
+          );
+        }
         throw new Error('The free tutor services are all busy right now. Try again in a minute.');
       }
       if (waitMs > 0) {
         // count down the whole wait, but stop the moment unlimited mode becomes ready
-        const until = Date.now() + waitMs, show = waitMs > 1500;
+        const until = Date.now() + waitMs,
+          show = waitMs > 1500;
         while (!mine.stopped && Date.now() < until) {
-          if (canUseLocal()) { if (show) { T.waiting = null; onStatus(null); } return 'local'; }
-          if (show) { T.waiting = { seconds: Math.ceil((until - Date.now()) / 1000) }; onStatus(T.waiting); }
+          if (canUseLocal()) {
+            if (show) {
+              T.waiting = null;
+              onStatus(null);
+            }
+            return 'local';
+          }
+          if (show) {
+            T.waiting = { seconds: Math.ceil((until - Date.now()) / 1000) };
+            onStatus(T.waiting);
+          }
           await new Promise(r => setTimeout(r, Math.min(500, Math.max(0, until - Date.now()))));
         }
-        if (show) { T.waiting = null; onStatus(null); }
+        if (show) {
+          T.waiting = null;
+          onStatus(null);
+        }
       }
       if (mine.stopped) return;
       const sentAt = Date.now();
       const r = await cloudTry(p, msgs, push, mine);
       if (T.debug) console.log('tutor: ' + p.id + ' → ' + JSON.stringify(r));
       if (p.id === 'pollinations') nextFree[p.id] = sentAt + POLLINATIONS_GAP * 1000;
-      if (r.ok) { T.lastProvider = p.id; if (retried.has(p.id)) keepWait(p.id, 0); return undefined; }     // it answered: the saved wait is over
+      if (r.ok) {
+        T.lastProvider = p.id;
+        if (retried.has(p.id)) keepWait(p.id, 0);
+        return undefined;
+      } // it answered: the saved wait is over
       if (r.stopped) return;
       if (r.wait != null) {
-        nextFree[p.id] = Date.now() + r.wait * 1000; if (r.wait >= LONG) { keepWait(p.id, nextFree[p.id]); saved.delete(p.id); }
-        if (r.timedOut) { failed = failed || p.id; lastError = 'The free tutor took too long to answer.'; }   // the learner has waited already
+        nextFree[p.id] = Date.now() + r.wait * 1000;
+        if (r.wait >= LONG) {
+          keepWait(p.id, nextFree[p.id]);
+          saved.delete(p.id);
+        }
+        if (r.timedOut) {
+          failed = failed || p.id;
+          lastError = 'The free tutor took too long to answer.';
+        } // the learner has waited already
+      } else {
+        off.add(p.id);
+        lastError = r.error || lastError;
+        failed = failed || p.id;
       }
-      else { off.add(p.id); lastError = r.error || lastError; failed = failed || p.id; }
     }
     if (canUseLocal()) return 'local';
-    throw tagged(new Error(lastError || 'The free tutor couldn’t be reached. Check the internet connection, or switch to the on-device tutor in the tutor’s settings.'), { failed: true });
+    throw tagged(
+      new Error(lastError || 'The free tutor couldn’t be reached. Check the internet connection, or switch to the on-device tutor in the tutor’s settings.'),
+      { failed: true },
+    );
   }
-  T._nextFree = nextFree;              // for tests
+  T._nextFree = nextFree; // for tests
   T.cloudFree = cloudFreeNow;
-  T.noEmoji = s => String(s || '').replace(/(\d)\uFE0F?\u20E3/g, '$1.').replace(EMOJI, '').replace(/[ \t]{2,}/g, ' ').trim();
+  T.noEmoji = s =>
+    String(s || '')
+      .replace(/(\d)\uFE0F?\u20E3/g, '$1.')
+      .replace(EMOJI, '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
 
   /** make an on-device engine: a test fake, the browser's own model, or WebLLM (in a worker when it can) */
   async function createEngine(modelId, onProgress) {
     if (T.engineFactory) return { engine: await T.engineFactory(modelId, onProgress), kind: 'fake' };
     if (modelId === 'builtin') {
       if (!(await T.builtinAvailable())) throw new Error('This browser doesn’t offer a built-in model.');
-      const engine = await LanguageModel.create({ ...LANG_OPTS,
+      const engine = await LanguageModel.create({
+        ...LANG_OPTS,
         initialPrompts: [{ role: 'system', content: SYSTEM }],
-        monitor(m) { m.addEventListener('downloadprogress', e => onProgress({ text: 'Downloading the browser’s model…', progress: e.loaded })); },
+        monitor(m) {
+          m.addEventListener('downloadprogress', e => onProgress({ text: 'Downloading the browser’s model…', progress: e.loaded }));
+        },
       });
       return { engine, kind: 'builtin' };
     }
-    if (!navigator.gpu) throw new Error('This browser can’t run the tutor: it needs WebGPU (Chrome or Edge on a computer, or Safari on a recent Mac, iPhone or iPad).');
+    if (!navigator.gpu)
+      throw new Error('This browser can’t run the tutor: it needs WebGPU (Chrome or Edge on a computer, or Safari on a recent Mac, iPhone or iPad).');
     const lib = await import(/* @vite-ignore */ LIB);
     if (/^https?:$/.test(location.protocol) && typeof Worker !== 'undefined' && !T.noWorker) {
       // a worker keeps the page smooth, but if it fails to load or goes silent, run the model on the page instead
@@ -548,18 +869,35 @@
         let lastSign = Date.now();
         const failed = new Promise((res, rej) => {
           worker.addEventListener('error', e => rej(new Error('worker error: ' + (e && e.message))));
-          const watch = setInterval(() => { if (Date.now() - lastSign > 20000) { clearInterval(watch); rej(new Error('worker silent for 20 s')); } }, 1000);
+          const watch = setInterval(() => {
+            if (Date.now() - lastSign > 20000) {
+              clearInterval(watch);
+              rej(new Error('worker silent for 20 s'));
+            }
+          }, 1000);
           worker.__watch = watch;
         });
         const engine = await Promise.race([
-          lib.CreateWebWorkerMLCEngine(worker, modelId, { initProgressCallback: p => { lastSign = Date.now(); onProgress(p); } }),
+          lib.CreateWebWorkerMLCEngine(worker, modelId, {
+            initProgressCallback: p => {
+              lastSign = Date.now();
+              onProgress(p);
+            },
+          }),
           failed,
         ]);
         clearInterval(worker.__watch);
         return { engine, kind: 'webllm' };
       } catch (e) {
         if (typeof console !== 'undefined') console.warn('tutor: worker failed, running on the page: ' + (e && e.message));
-        try { if (worker) { clearInterval(worker.__watch); worker.terminate(); } } catch (x) { /* fine */ }
+        try {
+          if (worker) {
+            clearInterval(worker.__watch);
+            worker.terminate();
+          }
+        } catch (x) {
+          /* fine */
+        }
       }
     }
     return { engine: await lib.CreateMLCEngine(modelId, { initProgressCallback: onProgress }), kind: 'webllm' };
@@ -568,15 +906,34 @@
   async function deviceAsk(eng, kind, msgs, context, push, mine) {
     if (kind === 'builtin') {
       const session = await eng.clone();
-      const prompt = msgs.slice(1).map(m => (m.role === 'user' ? 'Student: ' : 'Tutor: ') + m.content).join('\n\n');
+      const prompt = msgs
+        .slice(1)
+        .map(m => (m.role === 'user' ? 'Student: ' : 'Tutor: ') + m.content)
+        .join('\n\n');
       const stream = session.promptStreaming((context ? T.contextText(context) + '\n\n' : '') + prompt + '\n\nTutor:');
-      for await (const chunk of stream) { if (mine.stopped) break; push(chunk); }
+      for await (const chunk of stream) {
+        if (mine.stopped) break;
+        push(chunk);
+      }
       if (session.destroy) session.destroy();
       return;
     }
-    const stream = await eng.chat.completions.create({ messages: msgs, stream: true, temperature: 0.4, max_tokens: 700, extra_body: { enable_thinking: false } });
+    const stream = await eng.chat.completions.create({
+      messages: msgs,
+      stream: true,
+      temperature: 0.4,
+      max_tokens: 700,
+      extra_body: { enable_thinking: false },
+    });
     for await (const chunk of stream) {
-      if (mine.stopped) { try { if (eng.interruptGenerate) eng.interruptGenerate(); } catch (e) { /* fine */ } break; }
+      if (mine.stopped) {
+        try {
+          if (eng.interruptGenerate) eng.interruptGenerate();
+        } catch (e) {
+          /* fine */
+        }
+        break;
+      }
       const d = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content;
       if (d) push(d);
     }
@@ -588,52 +945,94 @@
     if (token) headers.Authorization = 'Bearer ' + token;
     // this request's own abort, tied to Stop and to the time limits, so a service that hangs cannot stall the tutor
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const onStop = () => { if (ctrl) ctrl.abort(); };
+    const onStop = () => {
+      if (ctrl) ctrl.abort();
+    };
     if (mine.abort) mine.abort.signal.addEventListener('abort', onStop);
-    let timedOut = false, timer = null;
-    const arm = seconds => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; if (ctrl) ctrl.abort(); }, seconds * 1000); };
-    const done = r => { clearTimeout(timer); if (mine.abort) mine.abort.signal.removeEventListener('abort', onStop); return r; };
+    let timedOut = false,
+      timer = null;
+    const arm = seconds => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        timedOut = true;
+        if (ctrl) ctrl.abort();
+      }, seconds * 1000);
+    };
+    const done = r => {
+      clearTimeout(timer);
+      if (mine.abort) mine.abort.signal.removeEventListener('abort', onStop);
+      return r;
+    };
     arm(T.limits.firstByte);
     let res;
     try {
       res = await T.fetch(p.url, {
-        method: 'POST', headers,
+        method: 'POST',
+        headers,
         body: JSON.stringify(Object.assign({ model: p.model, messages: msgs, stream: true }, p.extra || {})),
         signal: ctrl ? ctrl.signal : undefined,
       });
     } catch (e) {
       if (T.debug) console.log('tutor: ' + p.id + ' fetch threw ' + (e && e.message) + (timedOut ? ' (timed out)' : ''));
       if (mine.stopped) return done({ stopped: true });
-      if (timedOut) return done({ wait: 10, timedOut: true });   // no answer in time: busy, try the other service
+      if (timedOut) return done({ wait: 10, timedOut: true }); // no answer in time: busy, try the other service
       return done({ error: 'The free tutor couldn’t be reached. Check the internet connection, or switch to the on-device tutor in the tutor’s settings.' });
     }
     arm(T.limits.idle);
     if (res.status === 402 || res.status === 429 || res.status === 503) {
       let wait = Number(res.headers.get('Retry-After'));
-      if (!wait) { try { const j = await res.clone().json(); wait = Number(j && (j.retry_after || (j.error && j.error.retry_after))); } catch (e) { /* not JSON */ } }
+      if (!wait) {
+        try {
+          const j = await res.clone().json();
+          wait = Number(j && (j.retry_after || (j.error && j.error.retry_after)));
+        } catch (e) {
+          /* not JSON */
+        }
+      }
       // a used-up daily allowance (LLM7 says how long until it resets) is waited out in full, up to 12 hours;
       // anything else is a short busy spell
       let quota = res.status === 402;
-      if (!quota) { try { const j = await res.clone().json(); quota = /quota/i.test(String(j && j.error && (j.error.code || j.error.type))); } catch (e) { /* not JSON */ } }
+      if (!quota) {
+        try {
+          const j = await res.clone().json();
+          quota = /quota/i.test(String(j && j.error && (j.error.code || j.error.type)));
+        } catch (e) {
+          /* not JSON */
+        }
+      }
       return done({ wait: quota && wait > 60 ? Math.min(wait, 43200) : Math.max(1, Math.min(60, wait || (res.status === 429 ? 2 : 30))) });
     }
-    if (res.status === 401 || res.status === 403) return done({ error: `${p.name} now needs a free key. Paste one in the tutor’s settings, or the tutor will use the other service.` });
+    if (res.status === 401 || res.status === 403)
+      return done({ error: `${p.name} now needs a free key. Paste one in the tutor’s settings, or the tutor will use the other service.` });
     if (!res.ok) {
       let why = '';
-      try { const j = await res.json(); why = (j && j.error && (j.error.message || j.error)) || ''; } catch (e) { /* not JSON */ }
-      if (typeof console !== 'undefined') console.warn(`tutor: ${p.name} answered ${res.status}: ${why}`);   // a provider that changed its rules shows up here, not as silence
-      return done({ error: res.status === 400 && /filter|safety|refus|policy/i.test(String(why)) ? 'The free tutor wouldn’t answer that. Try asking it another way.' : `The free tutor had a problem (${p.name} ${res.status}). Try again in a moment.` });
+      try {
+        const j = await res.json();
+        why = (j && j.error && (j.error.message || j.error)) || '';
+      } catch (e) {
+        /* not JSON */
+      }
+      if (typeof console !== 'undefined') console.warn(`tutor: ${p.name} answered ${res.status}: ${why}`); // a provider that changed its rules shows up here, not as silence
+      return done({
+        error:
+          res.status === 400 && /filter|safety|refus|policy/i.test(String(why))
+            ? 'The free tutor wouldn’t answer that. Try asking it another way.'
+            : `The free tutor had a problem (${p.name} ${res.status}). Try again in a moment.`,
+      });
     }
     const ct = res.headers.get('Content-Type') || '';
-    if (!res.body || !/event-stream/.test(ct)) {             // a service that ignores stream: take the whole reply
+    if (!res.body || !/event-stream/.test(ct)) {
+      // a service that ignores stream: take the whole reply
       const j = await res.json().catch(() => null);
       const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
       if (!t) return done(timedOut ? { wait: 10, timedOut: true } : { error: `The free tutor gave an empty reply (${p.name}).` });
       push(t);
       return done({ ok: true });
     }
-    const reader = res.body.getReader(), dec = new TextDecoder();
-    let buf = '', got = false;
+    const reader = res.body.getReader(),
+      dec = new TextDecoder();
+    let buf = '',
+      got = false;
     const line = raw => {
       const l = raw.trim();
       if (!l.startsWith('data:')) return;
@@ -642,28 +1041,52 @@
       try {
         const j = JSON.parse(data);
         const d = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
-        if (d) { push(d); got = true; }
-      } catch (e) { /* a broken line: skip it */ }
+        if (d) {
+          push(d);
+          got = true;
+        }
+      } catch (e) {
+        /* a broken line: skip it */
+      }
     };
     for (;;) {
-      if (mine.stopped) { try { reader.cancel(); } catch (e) { /* fine */ } return done({ stopped: true }); }
+      if (mine.stopped) {
+        try {
+          reader.cancel();
+        } catch (e) {
+          /* fine */
+        }
+        return done({ stopped: true });
+      }
       let chunk;
-      try { chunk = await reader.read(); } catch (e) {
+      try {
+        chunk = await reader.read();
+      } catch (e) {
         if (mine.stopped) return done({ stopped: true });
-        if (got) return done({ ok: true });                       // it went quiet after answering: keep what came
+        if (got) return done({ ok: true }); // it went quiet after answering: keep what came
         return done(timedOut ? { wait: 10, timedOut: true } : { error: 'The connection to the free tutor dropped.' });
       }
       if (chunk.done) break;
       arm(T.limits.idle);
       buf += dec.decode(chunk.value, { stream: true });
       let nl;
-      while ((nl = buf.indexOf('\n')) >= 0) { line(buf.slice(0, nl)); buf = buf.slice(nl + 1); }
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        line(buf.slice(0, nl));
+        buf = buf.slice(nl + 1);
+      }
     }
-    if (buf) line(buf);                                         // a last line without a newline
+    if (buf) line(buf); // a last line without a newline
     return done(got ? { ok: true } : { error: `The free tutor gave an empty reply (${p.name}).` });
   }
 
-  function A_norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function A_norm(t) {
+    return String(t || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
 
   function friendlyError(e) {
     const m = String((e && e.message) || e || '');

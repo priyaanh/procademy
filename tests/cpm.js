@@ -5,28 +5,49 @@
      node tests/cpm.js                     every book the app loads (src/app-modules.ts)
      node tests/cpm.js src/cpm/int2.js     just that book */
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'),
+  path = require('path');
 const { ROOT, listed, core, load, bookProblems } = require('./lib/checks.js');
 
 const A = core();
 load(listed('courses')).forEach(([f, e]) => console.log(`FAIL ${f} threw while loading: ${e.message}`));
 const args = process.argv.slice(2);
 const files = args.length ? args : listed('cpm');
-if (!files.length) { console.log('FAIL: no CPM books found in src/app-modules.ts'); process.exit(1); }
+if (!files.length) {
+  console.log('FAIL: no CPM books found in src/app-modules.ts');
+  process.exit(1);
+}
 
 let fails = 0;
-const fail = m => { fails++; console.log('FAIL ' + m); };
+const fail = m => {
+  fails++;
+  console.log('FAIL ' + m);
+};
 for (const f of files) {
-  if (!fs.existsSync(path.resolve(ROOT, f))) { fail('missing ' + f); continue; }
+  if (!fs.existsSync(path.resolve(ROOT, f))) {
+    fail('missing ' + f);
+    continue;
+  }
   const before = A.cpm.length;
   const broken = load([f]);
-  if (broken.length) { fail(`${f} threw while loading: ${broken[0][1].message}`); continue; }
+  if (broken.length) {
+    fail(`${f} threw while loading: ${broken[0][1].message}`);
+    continue;
+  }
   const book = A.cpm[before];
-  if (!book) { fail(`${f} did not call ACADEMY.cpmBook()`); continue; }
+  if (!book) {
+    fail(`${f} did not call ACADEMY.cpmBook()`);
+    continue;
+  }
   const r = bookProblems(A, book);
   r.problems.forEach(fail);
-  console.log(`${book.id}: ${book.chapters.length} chapters, ${r.lessons} lessons, ${r.titled} titled, ${r.linked} linked to practice (${Math.round(r.linked / Math.max(1, r.lessons) * 100)}%)`);
+  console.log(
+    `${book.id}: ${book.chapters.length} chapters, ${r.lessons} lessons, ${r.titled} titled, ${r.linked} linked to practice (${Math.round((r.linked / Math.max(1, r.lessons)) * 100)}%)`,
+  );
 }
 console.log(`${fails ? 'FAIL' : 'PASS'}: ${A.cpm.length} CPM book${A.cpm.length === 1 ? '' : 's'}; ${fails} problem${fails === 1 ? '' : 's'}`);
-if (!A.cpm.length) { console.log('FAIL: no CPM books were checked'); process.exit(1); }
+if (!A.cpm.length) {
+  console.log('FAIL: no CPM books were checked');
+  process.exit(1);
+}
 process.exit(fails ? 1 : 0);

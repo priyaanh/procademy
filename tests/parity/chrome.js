@@ -43,48 +43,91 @@ function freezeScript(now, data) {
 }
 
 // a port nothing is listening on, so this Chrome can't be mistaken for one left over from a check before it
-const freePort = () => new Promise((res, rej) => {
-  const srv = require('net').createServer();
-  srv.unref(); srv.on('error', rej);
-  srv.listen(0, '127.0.0.1', () => { const { port } = srv.address(); srv.close(() => res(port)); });
-});
+const freePort = () =>
+  new Promise((res, rej) => {
+    const srv = require('net').createServer();
+    srv.unref();
+    srv.on('error', rej);
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address();
+      srv.close(() => res(port));
+    });
+  });
 
 async function launch({ width = 1280, height = 900, data, now = NOW, dark = false } = {}) {
   const port = await freePort();
-  const flags = ['--headless=new', '--disable-gpu', '--no-first-run', '--hide-scrollbars', '--force-color-profile=srgb',
-    '--font-render-hinting=none', '--remote-debugging-port=' + port, `--window-size=${width},${height}`,
+  const flags = [
+    '--headless=new',
+    '--disable-gpu',
+    '--no-first-run',
+    '--hide-scrollbars',
+    '--force-color-profile=srgb',
+    '--font-render-hinting=none',
+    '--remote-debugging-port=' + port,
+    `--window-size=${width},${height}`,
     // nothing outside this computer: no CDN libraries, AI services or sign-in, so a page never depends on the network
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     // a mouse that hovers, on every computer (headless Chrome on Linux reports none, so the practice player showed
     // its touch keypad there). Set at start-up: DevTools' media emulation accepts pointer and hover but ignores them.
-    '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2'];
+    '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2',
+  ];
   if (process.env.CI) flags.push('--no-sandbox');
   const chrome = spawn(CHROME, flags.concat(['about:blank']), { stdio: 'ignore', env: Object.assign({}, process.env, { TZ: 'UTC' }) });
   let version;
-  for (let i = 0; i < 150 && !version; i++) { try { version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); } catch (e) { await wait(100); } }
-  if (!version) { chrome.kill(); throw new Error('Chrome did not start (set CHROME=/path/to/chrome)'); }
+  for (let i = 0; i < 150 && !version; i++) {
+    try {
+      version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+    } catch (e) {
+      await wait(100);
+    }
+  }
+  if (!version) {
+    chrome.kill();
+    throw new Error('Chrome did not start (set CHROME=/path/to/chrome)');
+  }
   const ws = new WebSocket(version.webSocketDebuggerUrl);
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('devtools socket failed')); });
-  let id = 0; const pending = new Map(); const errors = [];
+  await new Promise((res, rej) => {
+    ws.onopen = res;
+    ws.onerror = () => rej(new Error('devtools socket failed'));
+  });
+  let id = 0;
+  const pending = new Map();
+  const errors = [];
   ws.onmessage = ev => {
     const msg = JSON.parse(ev.data);
-    if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg.result || { error: msg.error }); pending.delete(msg.id); return; }
+    if (msg.id && pending.has(msg.id)) {
+      pending.get(msg.id)(msg.result || { error: msg.error });
+      pending.delete(msg.id);
+      return;
+    }
     if (msg.method === 'Runtime.exceptionThrown') errors.push((msg.params.exceptionDetails.exception || {}).description || msg.params.exceptionDetails.text);
     if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
       const { text, url = '' } = msg.params.entry;
-      const outside = /ERR_NAME_NOT_RESOLVED/.test(text) && !url.startsWith('http://127.0.0.1');     // cut off on purpose
+      const outside = /ERR_NAME_NOT_RESOLVED/.test(text) && !url.startsWith('http://127.0.0.1'); // cut off on purpose
       if (!outside && !/favicon/.test(url)) errors.push(text + (url ? ' ' + url : ''));
     }
   };
-  const send = (method, params, sessionId) => new Promise(res => { const m = ++id; pending.set(m, res); ws.send(JSON.stringify({ id: m, method, params, sessionId })); });
+  const send = (method, params, sessionId) =>
+    new Promise(res => {
+      const m = ++id;
+      pending.set(m, res);
+      ws.send(JSON.stringify({ id: m, method, params, sessionId }));
+    });
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   const page = (method, params) => send(method, params, sessionId);
-  await page('Runtime.enable', {}); await page('Page.enable', {}); await page('Log.enable', {});
+  await page('Runtime.enable', {});
+  await page('Page.enable', {});
+  await page('Log.enable', {});
   await page('Emulation.setTimezoneOverride', { timezoneId: 'UTC' });
   await page('Emulation.setLocaleOverride', { locale: 'en-US' });
   // the same computer everywhere (the pointer is set at start-up above; Web Share is taken away in freezeScript)
-  const media = await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] });
+  const media = await page('Emulation.setEmulatedMedia', {
+    features: [
+      { name: 'prefers-reduced-motion', value: 'reduce' },
+      { name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' },
+    ],
+  });
   if (media.error) throw new Error('Chrome refused the media emulation: ' + JSON.stringify(media.error));
   await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
   await page('Page.addScriptToEvaluateOnNewDocument', { source: freezeScript(now, data) });
@@ -98,14 +141,30 @@ async function launch({ width = 1280, height = 900, data, now = NOW, dark = fals
     if (r.exceptionDetails) throw new Error('page script failed: ' + ((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text));
     return r.result ? r.result.value : undefined;
   };
-  const go = async url => { await page('Page.navigate', { url }); await js('await new Promise(r => document.readyState === "complete" ? r() : addEventListener("load", r, { once: true })); return true;'); };
+  const go = async url => {
+    await page('Page.navigate', { url });
+    await js('await new Promise(r => document.readyState === "complete" ? r() : addEventListener("load", r, { once: true })); return true;');
+  };
   const shot = async () => {
     const { contentSize } = await page('Page.getLayoutMetrics', {});
     const h = Math.min(Math.ceil(contentSize.height), 12000);
     const r = await page('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height: h, scale: 1 } });
     return Buffer.from(r.data, 'base64');
   };
-  return { js, go, shot, errors, close: () => { try { ws.close(); } catch (e) { /* gone */ } chrome.kill(); } };
+  return {
+    js,
+    go,
+    shot,
+    errors,
+    close: () => {
+      try {
+        ws.close();
+      } catch (e) {
+        /* gone */
+      }
+      chrome.kill();
+    },
+  };
 }
 
 module.exports = { launch, NOW, CHROME, wait };

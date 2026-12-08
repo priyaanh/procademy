@@ -4,12 +4,13 @@
    probability simulator.
      node tests/formal.js */
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'),
+  path = require('path');
 const root = path.join(__dirname, '..');
 const walk = d => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
 const files = ['index.html', 'public/privacy.html'].concat(walk('src').filter(f => /\.(js|ts|tsx|css)$/.test(f)));
 const ALLOWED = new Set(['✓', '✗', '✕', '☐', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅']);
-const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu;
+const EMOJI = /(?:[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]|\u{FE0F})/gu;
 let bad = 0;
 for (const f of files) {
   const lines = fs.readFileSync(path.join(root, f), 'utf8').split('\n');

@@ -5,36 +5,60 @@ import { RNG } from './rng.ts';
 import type { CheckResult, Course, CpmBook, CpmChapter, CpmLesson, Question, QuestionType, Skill, Unit } from './types.ts';
 
 const LEVELS = ['Not started', 'Attempted', 'Familiar', 'Proficient', 'Mastered'] as const;
-const LEVEL_POINTS = [0, 0, 50, 80, 100] as const;     // mastery points a skill is worth at each level
+const LEVEL_POINTS = [0, 0, 50, 80, 100] as const; // mastery points a skill is worth at each level
 const TYPES: readonly QuestionType[] = ['number', 'choice', 'text'];
 
-interface Placement { course: Course; unit: Unit }
+interface Placement {
+  course: Course;
+  unit: Unit;
+}
 
 /** a "<" followed by a space, or a ">" after one, is an inequality sign, not a tag: make it an entity */
 function fixAngles<T>(html: T): T {
   if (typeof html !== 'string') return html;
   const fixed = html.replace(/<(?=\s)/g, '&lt;').replace(/(?<=\s)>(?=\s|$)/g, '&gt;');
   // inside a drawing, <i>/<b> would end the <svg> early: use the SVG way of saying italic and bold
-  return fixed.replace(/<svg[\s\S]*?<\/svg>/g, svg => svg
-    .replace(/<i>([\s\S]*?)<\/i>/g, '<tspan font-style="italic">$1</tspan>')
-    .replace(/<b>([\s\S]*?)<\/b>/g, '<tspan font-weight="700">$1</tspan>')) as T;
+  return fixed.replace(/<svg[\s\S]*?<\/svg>/g, svg =>
+    svg.replace(/<i>([\s\S]*?)<\/i>/g, '<tspan font-style="italic">$1</tspan>').replace(/<b>([\s\S]*?)<\/b>/g, '<tspan font-weight="700">$1</tspan>'),
+  ) as T;
 }
 
 const stripTags = (html: unknown): string => String(html).replace(/<[^>]*>/g, ' ');
 
 /** lower-case, trimmed, accents and punctuation dropped: "¿Cómo estás?" → "como estas" */
-const normText = (str: unknown): string => String(str || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-  .replace(/[¿¡?!.,;:"“”‘’'()]/g, ' ').replace(/\s+/g, ' ').trim();
+const normText = (str: unknown): string =>
+  String(str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[¿¡?!.,;:"“”‘’'()]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** "1 1/2", "-3/4", "0.75", "75%", "$3.50", "1,250", "−2" → a number, or NaN */
 function parseNumber(str: unknown): number {
   if (typeof str === 'number') return str;
-  const s = String(str || '').trim().replace(/−/g, '-').replace(/,/g, '').replace(/[$%°]/g, '').replace(/\s+/g, ' ');
+  const s = String(str || '')
+    .trim()
+    .replace(/−/g, '-')
+    .replace(/,/g, '')
+    .replace(/[$%°]/g, '')
+    .replace(/\s+/g, ' ');
   if (!s) return NaN;
-  let m = s.match(/^(-?)(\d+) (\d+)\/(\d+)$/);            // mixed number
-  if (m) { const w = Number(m[2]), nu = Number(m[3]), d = Number(m[4]); if (!d) return NaN; return (m[1] ? -1 : 1) * (w + nu / d); }
-  m = s.match(/^(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)$/);  // fraction
-  if (m) { const d = Number(m[2]); if (!d) return NaN; return Number(m[1]) / d; }
+  let m = s.match(/^(-?)(\d+) (\d+)\/(\d+)$/); // mixed number
+  if (m) {
+    const w = Number(m[2]),
+      nu = Number(m[3]),
+      d = Number(m[4]);
+    if (!d) return NaN;
+    return (m[1] ? -1 : 1) * (w + nu / d);
+  }
+  m = s.match(/^(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)$/); // fraction
+  if (m) {
+    const d = Number(m[2]);
+    if (!d) return NaN;
+    return Number(m[1]) / d;
+  }
   if (/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/i.test(s)) return Number(s);
   return NaN;
 }
@@ -42,11 +66,13 @@ function parseNumber(str: unknown): number {
 const CHALLENGE = 'challenge:';
 
 export const ACADEMY = {
-  LEVELS, LEVEL_POINTS, TYPES,
+  LEVELS,
+  LEVEL_POINTS,
+  TYPES,
   courses: [] as Course[],
-  skills: Object.create(null) as Record<string, Skill>,          // id → skill definition (no prototype: an id from a link can't name a built-in)
-  _byId: Object.create(null) as Record<string, Course>,           // course id → course
-  _where: Object.create(null) as Record<string, Placement>,       // skill id → { course, unit }
+  skills: Object.create(null) as Record<string, Skill>, // id → skill definition (no prototype: an id from a link can't name a built-in)
+  _byId: Object.create(null) as Record<string, Course>, // course id → course
+  _where: Object.create(null) as Record<string, Placement>, // skill id → { course, unit }
 
   course<C extends Course>(def: C): C {
     if (!def || !def.id || !def.title || !Array.isArray(def.units)) throw new Error('course needs id, title, units');
@@ -78,32 +104,55 @@ export const ACADEMY = {
     if (A._cpmById[def.id]) throw new Error('duplicate CPM book ' + def.id);
     def.chapters.forEach(ch => {
       if (typeof ch.n !== 'number' || !Array.isArray(ch.lessons)) throw new Error(`${def.id}: chapter needs n and lessons`);
-      ch.lessons.forEach(l => { l.skills = Array.isArray(l.skills) ? l.skills : []; l.chapter = ch.n; });
+      ch.lessons.forEach(l => {
+        l.skills = Array.isArray(l.skills) ? l.skills : [];
+        l.chapter = ch.n;
+      });
     });
     A.cpm.push(def);
     A._cpmById[def.id] = def;
     return def;
   },
-  cpmById(id: string): CpmBook | null { return A._cpmById[id] || null; },
+  cpmById(id: string): CpmBook | null {
+    return A._cpmById[id] || null;
+  },
   cpmLesson(bookId: string, lessonId: string): { book: CpmBook; chapter: CpmChapter; lesson: CpmLesson } | null {
     const b = A.cpmById(bookId);
     if (!b) return null;
-    for (const ch of b.chapters) { const l = ch.lessons.find(x => x.id === lessonId); if (l) return { book: b, chapter: ch, lesson: l }; }
+    for (const ch of b.chapters) {
+      const l = ch.lessons.find(x => x.id === lessonId);
+      if (l) return { book: b, chapter: ch, lesson: l };
+    }
     return null;
   },
   /** the skills a chapter or lesson practises, existing ones only, no repeats */
   cpmSkills(lessons: CpmLesson[]): string[] {
     const out: string[] = [];
-    lessons.forEach(l => l.skills.forEach(id => { if (A.skills[id] && !out.includes(id)) out.push(id); }));
+    lessons.forEach(l =>
+      l.skills.forEach(id => {
+        if (A.skills[id] && !out.includes(id)) out.push(id);
+      }),
+    );
     return out;
   },
-  courseById(id: string): Course | null { return A._byId[id] || null; },
-  unitById(courseId: string, unitId: string): Unit | null { const c = A.courseById(courseId); return c ? c.units.find(u => u.id === unitId) || null : null; },
-  whereIs(skillId: string): Placement | null { return A._where[skillId] || null; },
-  courseSkills(course: Course): string[] { return course.units.flatMap(u => u.skills); },
+  courseById(id: string): Course | null {
+    return A._byId[id] || null;
+  },
+  unitById(courseId: string, unitId: string): Unit | null {
+    const c = A.courseById(courseId);
+    return c ? c.units.find(u => u.id === unitId) || null : null;
+  },
+  whereIs(skillId: string): Placement | null {
+    return A._where[skillId] || null;
+  },
+  courseSkills(course: Course): string[] {
+    return course.units.flatMap(u => u.skills);
+  },
   subjects(): string[] {
     const seen: string[] = [];
-    A.courses.forEach(c => { if (c.subject && !seen.includes(c.subject)) seen.push(c.subject); });
+    A.courses.forEach(c => {
+      if (c.subject && !seen.includes(c.subject)) seen.push(c.subject);
+    });
     return seen;
   },
   /** every skill that is registered but not placed, and every placed skill that is not registered */
@@ -120,9 +169,16 @@ export const ACADEMY = {
       with it (and with make() where a skill has none), so a challenge question rebuilds the same from its seed
       anywhere: in Review, in a printed set, in a mistake shown to a parent. */
   CHALLENGE,
-  challengeSeed(seed: string | number): string { return CHALLENGE + seed; },
-  isChallengeSeed(seed: unknown): boolean { return typeof seed === 'string' && seed.startsWith(CHALLENGE); },
-  hasChallenge(skillId: string): boolean { const def = A.skills[skillId]; return !!def && typeof def.challenge === 'function'; },
+  challengeSeed(seed: string | number): string {
+    return CHALLENGE + seed;
+  },
+  isChallengeSeed(seed: unknown): boolean {
+    return typeof seed === 'string' && seed.startsWith(CHALLENGE);
+  },
+  hasChallenge(skillId: string): boolean {
+    const def = A.skills[skillId];
+    return !!def && typeof def.challenge === 'function';
+  },
 
   /** Build the question for (skill, seed). Throws if the generator returned something malformed. */
   question(skillId: string, seed: string | number): Question {
@@ -138,7 +194,8 @@ export const ACADEMY = {
     if (q.type === 'choice') q.answer = fixAngles(q.answer);
     if (typeof q.prompt !== 'string' || !q.prompt.trim()) throw new Error(skillId + ': prompt missing');
     if (!TYPES.includes(q.type)) throw new Error(skillId + ': bad type ' + q.type);
-    if (!Array.isArray(q.hints) || !q.hints.length || q.hints.some(h => typeof h !== 'string' || !h.trim())) throw new Error(skillId + ': hints must be a non-empty list of strings');
+    if (!Array.isArray(q.hints) || !q.hints.length || q.hints.some(h => typeof h !== 'string' || !h.trim()))
+      throw new Error(skillId + ': hints must be a non-empty list of strings');
     if (q.type === 'number') {
       if (typeof q.answer !== 'number' || !isFinite(q.answer)) throw new Error(skillId + ': number answer must be a finite number');
     } else if (q.type === 'text') {

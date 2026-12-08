@@ -7,11 +7,16 @@ const net = require('net');
 
 const ROOT = path.join(__dirname, '..', '..');
 
-const freePort = () => new Promise((res, rej) => {
-  const srv = net.createServer();
-  srv.unref(); srv.on('error', rej);
-  srv.listen(0, '127.0.0.1', () => { const { port } = srv.address(); srv.close(() => res(port)); });
-});
+const freePort = () =>
+  new Promise((res, rej) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on('error', rej);
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address();
+      srv.close(() => res(port));
+    });
+  });
 
 async function start(dir = ROOT) {
   const port = await freePort();
@@ -19,10 +24,19 @@ async function start(dir = ROOT) {
   // --bypass-lock: the checks run several dev servers side by side on purpose (Vite 8.4 stops a second one by default)
   const proc = spawn(vite, ['--port', String(port), '--strictPort', '--host', '127.0.0.1', '--bypass-lock'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
-  proc.stdout.on('data', d => { log += d; }); proc.stderr.on('data', d => { log += d; });
+  proc.stdout.on('data', d => {
+    log += d;
+  });
+  proc.stderr.on('data', d => {
+    log += d;
+  });
   const url = `http://127.0.0.1:${port}/`;
   for (let i = 0; i < 200; i++) {
-    try { if ((await fetch(url)).ok) return { url, stop: () => proc.kill() }; } catch (e) { /* not yet */ }
+    try {
+      if ((await fetch(url)).ok) return { url, stop: () => proc.kill() };
+    } catch (e) {
+      /* not yet */
+    }
     await new Promise(r => setTimeout(r, 100));
   }
   proc.kill();

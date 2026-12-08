@@ -8,8 +8,9 @@ test('Home greets Sam with the streak, points and saved courses', async ({ page,
   await open(page, '#/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good afternoon, Sam');
   await expect(page.locator('main')).toContainText('3-day streak');
-  if (!isMobile) await expect(page.getByText('5,890 pts').filter({ visible: true }).first()).toBeVisible();      // phones leave points out of the header
-  for (const course of ['7th grade math', 'Algebra 1', 'Core Connections, Course 2']) await expect(page.getByText(course).filter({ visible: true }).first()).toBeVisible();
+  if (!isMobile) await expect(page.getByText('5,890 pts').filter({ visible: true }).first()).toBeVisible(); // phones leave points out of the header
+  for (const course of ['7th grade math', 'Algebra 1', 'Core Connections, Course 2'])
+    await expect(page.getByText(course).filter({ visible: true }).first()).toBeVisible();
 });
 
 test('Progress shows the skills Sam has worked on, up to Mastered', async ({ page }) => {

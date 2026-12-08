@@ -10,7 +10,7 @@ test('the welcome sets up a 7th grader, and Home remembers them after a reload',
   await welcome.getByRole('radio', { name: '7th grade' }).check();
   await welcome.getByRole('textbox', { name: 'Your name (optional)' }).fill('Alex');
   await welcome.getByRole('button', { name: 'Start practicing now' }).click();
-  await expect(page.locator('#ans, #choices').first()).toBeVisible();          // straight into practice
+  await expect(page.locator('#ans, #choices').first()).toBeVisible(); // straight into practice
 
   await open(page, '#/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good afternoon, Alex');
@@ -29,7 +29,7 @@ test('the page has one main heading and a skip link that reaches the content', a
   test.skip(isMobile, 'a keyboard check');
   await open(page, '#/courses');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');      // Safari moves to links with Option+Tab
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari moves to links with Option+Tab
   const skip = page.getByRole('link', { name: 'Skip to content' });
   await expect(skip).toBeFocused();
   await page.keyboard.press('Enter');

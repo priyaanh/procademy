@@ -11,8 +11,12 @@ export default defineConfig({
       {
         // the real site in headless Chrome: snapshots of every page and screenshots (tests/parity/)
         test: {
-          name: 'parity', include: ['tests/parity/**/*.test.ts'], environment: 'node',
-          testTimeout: 30 * 60_000, hookTimeout: 5 * 60_000, fileParallelism: false,
+          name: 'parity',
+          include: ['tests/parity/**/*.test.ts'],
+          environment: 'node',
+          testTimeout: 30 * 60_000,
+          hookTimeout: 5 * 60_000,
+          fileParallelism: false,
         },
       },
     ],

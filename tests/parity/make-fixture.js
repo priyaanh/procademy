@@ -7,7 +7,8 @@
    committed; run this again only to add to it on purpose.
      node tests/parity/make-fixture.js */
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'),
+  path = require('path');
 const { launch, NOW } = require('./chrome.js');
 const { start, ROOT } = require('./server.js');
 
@@ -90,7 +91,9 @@ const JOURNEY = `
   const b = await launch({ data: {} });
   try {
     await b.go(server.url);
-    await b.js('for (let i = 0; i < 200 && !(window.APP && window.ENGINE && window.MOVE); i++) await new Promise(r => setTimeout(r, 50)); if (!window.APP) throw new Error("the app did not start"); return true;');
+    await b.js(
+      'for (let i = 0; i < 200 && !(window.APP && window.ENGINE && window.MOVE); i++) await new Promise(r => setTimeout(r, 50)); if (!window.APP) throw new Error("the app did not start"); return true;',
+    );
     const out = await b.js(JOURNEY, 120000);
     if (b.errors.length) throw new Error('the page reported errors:\n' + b.errors.slice(0, 5).join('\n'));
     const fixture = {
@@ -103,5 +106,11 @@ const JOURNEY = `
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify(fixture, null, 2) + '\n');
     console.log('wrote tests/fixtures/learner.json:', JSON.stringify(out.summary), Object.keys(out.storage).join(', '));
-  } finally { b.close(); server.stop(); }
-})().catch(e => { console.error(e.message || e); process.exit(1); });
+  } finally {
+    b.close();
+    server.stop();
+  }
+})().catch(e => {
+  console.error(e.message || e);
+  process.exit(1);
+});

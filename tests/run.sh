@@ -84,6 +84,12 @@ unit() {
   else failed unit; grep -E "FAIL|×|AssertionError|Expected|Received" "$TMP/unit.out" | head -25 | sed 's/^/    /'; fi
 }
 
+lint() {
+  echo "▶ format and lint (biome ci)"
+  if ./node_modules/.bin/biome ci --diagnostic-level=error . >"$TMP/lint.out" 2>&1; then echo "  ✓ formatted, no lint errors"
+  else failed lint; head -30 "$TMP/lint.out" | sed 's/^/  /'; fi
+}
+
 formal() {
   echo "▶ formal (node tests/formal.js)"
   if node tests/formal.js >"$TMP/formal.out" 2>&1; then echo "  ✓ $(tail -1 "$TMP/formal.out" | sed 's/^PASS: //')"
@@ -143,7 +149,7 @@ round() {
 }
 
 # about a dozen browsers at a time at most: more than that and pages start missing their timeouts
-round smoke policy suite sweep unit formal builds
+round smoke policy suite sweep unit lint formal builds
 if [ -e "$TMP/builds.failed" ]; then echo "  (the checks that need the builds are skipped)"
 else round built_site offline pages; round screens e2e; fi
 

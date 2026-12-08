@@ -13,7 +13,7 @@
    COACH.text(html) turns question HTML into plain math text (3/4, x^2, √(2)) for the tutor and the
    coach; COACH.text(html, true) into words for reading aloud (3 over 4, x squared). COACH.say() reads
    with the browser's own voice, so it works offline and sends nothing anywhere. */
-'use strict';
+
 (function () {
   const A = window.ACADEMY;
 
@@ -22,24 +22,59 @@
   function walk(node, sp) {
     let out = '';
     node.childNodes.forEach(n => {
-      if (n.nodeType === 3) { out += sp ? words(n.nodeValue) : n.nodeValue; return; }
+      if (n.nodeType === 3) {
+        out += sp ? words(n.nodeValue) : n.nodeValue;
+        return;
+      }
       if (n.nodeType !== 1) return;
-      const el = n, tag = el.tagName.toUpperCase(), cls = el.classList;
+      const el = n,
+        tag = el.tagName.toUpperCase(),
+        cls = el.classList;
       if (cls && cls.contains('frac')) {
-        const num = el.querySelector(':scope > .num'), den = el.querySelector(':scope > .den');
-        const a = num ? walk(num, sp) : '', b = den ? walk(den, sp) : '';
+        const num = el.querySelector(':scope > .num'),
+          den = el.querySelector(':scope > .den');
+        const a = num ? walk(num, sp) : '',
+          b = den ? walk(den, sp) : '';
         out += sp ? ` ${a.trim()} over ${b.trim()} ` : `${wrap(a)}/${wrap(b)}`;
         return;
       }
-      if (cls && cls.contains('mixed')) { out += (sp ? ' and ' : ' ') + walk(el, sp); return; }
-      if (cls && cls.contains('sqrt')) { const r = el.querySelector('.rad'); const t = r ? walk(r, sp) : ''; out += sp ? ` the square root of ${t} ` : `√${wrap(t) === t.trim() && t.trim().length === 1 ? t.trim() : '(' + t.trim() + ')'}`; return; }
-      if (tag === 'SUP') { const e = walk(el, sp).trim(); out += sp ? (e === '2' ? ' squared ' : e === '3' ? ' cubed ' : ` to the power ${e} `) : (e.length > 1 ? `^(${e})` : `^${e}`); return; }
+      if (cls && cls.contains('mixed')) {
+        out += (sp ? ' and ' : ' ') + walk(el, sp);
+        return;
+      }
+      if (cls && cls.contains('sqrt')) {
+        const r = el.querySelector('.rad');
+        const t = r ? walk(r, sp) : '';
+        out += sp ? ` the square root of ${t} ` : `√${wrap(t) === t.trim() && t.trim().length === 1 ? t.trim() : '(' + t.trim() + ')'}`;
+        return;
+      }
+      if (tag === 'SUP') {
+        const e = walk(el, sp).trim();
+        out += sp ? (e === '2' ? ' squared ' : e === '3' ? ' cubed ' : ` to the power ${e} `) : e.length > 1 ? `^(${e})` : `^${e}`;
+        return;
+      }
       if (tag === 'SCRIPT' || tag === 'STYLE') return;
-      if (tag === 'SVG' || tag === 'svg') { if (!sp) out += ' ' + walk(el, sp) + ' '; else out += ' (see the picture) '; return; }
-      if (tag === 'TEXT' || tag === 'text') { out += ' ' + walk(el, sp) + ' '; return; }
-      if (/^(BR)$/.test(tag)) { out += sp ? '. ' : ' '; return; }
-      if (/^(P|DIV|LI|TR|H\d|UL|OL|TABLE|FIGURE)$/.test(tag)) { out += ' ' + walk(el, sp) + (sp ? '. ' : ' '); return; }
-      if (tag === 'TD' || tag === 'TH') { out += ' ' + walk(el, sp) + (sp ? ', ' : ' '); return; }
+      if (tag === 'SVG' || tag === 'svg') {
+        if (!sp) out += ' ' + walk(el, sp) + ' ';
+        else out += ' (see the picture) ';
+        return;
+      }
+      if (tag === 'TEXT' || tag === 'text') {
+        out += ' ' + walk(el, sp) + ' ';
+        return;
+      }
+      if (/^(BR)$/.test(tag)) {
+        out += sp ? '. ' : ' ';
+        return;
+      }
+      if (/^(P|DIV|LI|TR|H\d|UL|OL|TABLE|FIGURE)$/.test(tag)) {
+        out += ' ' + walk(el, sp) + (sp ? '. ' : ' ');
+        return;
+      }
+      if (tag === 'TD' || tag === 'TH') {
+        out += ' ' + walk(el, sp) + (sp ? ', ' : ' ');
+        return;
+      }
       out += walk(el, sp);
     });
     return out;
@@ -48,19 +83,37 @@
   function words(t) {
     return String(t)
       .replace(/(^|[\s(=])[−-](?=\d|\.\d|[a-z])/gi, '$1negative ')
-      .replace(/\s*[−]\s*/g, ' minus ').replace(/(\d)\s*-\s*(\d)/g, '$1 minus $2')
-      .replace(/\s*[×·]\s*/g, ' times ').replace(/\s*÷\s*/g, ' divided by ')
-      .replace(/\s*≤\s*/g, ' is less than or equal to ').replace(/\s*≥\s*/g, ' is greater than or equal to ')
-      .replace(/\s*≠\s*/g, ' doesn’t equal ').replace(/\s*<\s*/g, ' is less than ').replace(/\s*>\s*/g, ' is greater than ')
-      .replace(/\s*=\s*/g, ' equals ').replace(/%/g, ' percent').replace(/°/g, ' degrees').replace(/π/g, ' pi ')
-      .replace(/√/g, ' the square root of ').replace(/\|([^|]+)\|/g, ' the absolute value of $1 ').replace(/_{2,}/g, ' blank ');
+      .replace(/\s*[−]\s*/g, ' minus ')
+      .replace(/(\d)\s*-\s*(\d)/g, '$1 minus $2')
+      .replace(/\s*[×·]\s*/g, ' times ')
+      .replace(/\s*÷\s*/g, ' divided by ')
+      .replace(/\s*≤\s*/g, ' is less than or equal to ')
+      .replace(/\s*≥\s*/g, ' is greater than or equal to ')
+      .replace(/\s*≠\s*/g, ' doesn’t equal ')
+      .replace(/\s*<\s*/g, ' is less than ')
+      .replace(/\s*>\s*/g, ' is greater than ')
+      .replace(/\s*=\s*/g, ' equals ')
+      .replace(/%/g, ' percent')
+      .replace(/°/g, ' degrees')
+      .replace(/π/g, ' pi ')
+      .replace(/√/g, ' the square root of ')
+      .replace(/\|([^|]+)\|/g, ' the absolute value of $1 ')
+      .replace(/_{2,}/g, ' blank ');
   }
   /** question HTML as plain text (math kept readable), or as words for a voice */
   function text(html, spoken) {
-    if (typeof document === 'undefined') return String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (typeof document === 'undefined')
+      return String(html || '')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
     const d = document.createElement('div');
     d.innerHTML = String(html || '');
-    return walk(d, !!spoken).replace(/\s+([.,;:!?])/g, '$1').replace(/\s+/g, ' ').replace(/(\. ){2,}/g, '. ').trim();
+    return walk(d, !!spoken)
+      .replace(/\s+([.,;:!?])/g, '$1')
+      .replace(/\s+/g, ' ')
+      .replace(/(\. ){2,}/g, '. ')
+      .trim();
   }
 
   /* ---------- what a wrong answer probably means ---------- */
@@ -77,15 +130,27 @@
     return out;
   }
   const same = (x, y) => Math.abs(x - y) <= Math.max(1e-9, 1e-7 * Math.abs(y));
-  const OPS = [['add', (p, r) => p + r], ['sub', (p, r) => p - r], ['sub', (p, r) => r - p], ['mul', (p, r) => p * r], ['div', (p, r) => p / r], ['div', (p, r) => r / p]];
+  const OPS = [
+    ['add', (p, r) => p + r],
+    ['sub', (p, r) => p - r],
+    ['sub', (p, r) => r - p],
+    ['mul', (p, r) => p * r],
+    ['div', (p, r) => p / r],
+    ['div', (p, r) => r / p],
+  ];
   const DID = { add: 'added', sub: 'subtracted', mul: 'multiplied', div: 'divided' };
   const NEED = { add: 'adding', sub: 'subtracting', mul: 'multiplying', div: 'dividing' };
   /** the operation on two of these numbers that gives v: [name, p, r] or null */
   function opFor(v, nums) {
-    for (let i = 0; i < nums.length; i++) for (let j = i + 1; j < nums.length; j++) {
-      const p = nums[i], r = nums[j];
-      for (const [name, f] of OPS) { const x = f(p, r); if (isFinite(x) && same(x, v)) return [name, p, r]; }
-    }
+    for (let i = 0; i < nums.length; i++)
+      for (let j = i + 1; j < nums.length; j++) {
+        const p = nums[i],
+          r = nums[j];
+        for (const [name, f] of OPS) {
+          const x = f(p, r);
+          if (isFinite(x) && same(x, v)) return [name, p, r];
+        }
+      }
     return null;
   }
   const MSG = {
@@ -119,9 +184,13 @@
   function diagnose(q, input) {
     if (!q) return null;
     let v, a;
-    if (q.type === 'number') { v = A.parseNumber(input); a = q.answer; }
-    else if (q.type === 'choice' && typeof input === 'number' && q.choices[input] != null) { v = choiceNum(q.choices[input]); a = choiceNum(q.choices[q.answerIndex]); }
-    else return null;
+    if (q.type === 'number') {
+      v = A.parseNumber(input);
+      a = q.answer;
+    } else if (q.type === 'choice' && typeof input === 'number' && q.choices[input] != null) {
+      v = choiceNum(q.choices[input]);
+      a = choiceNum(q.choices[q.answerIndex]);
+    } else return null;
     if (!isFinite(v) || !isFinite(a) || same(v, a)) return null;
     const prompt = text(q.prompt);
     const isPct = q.unit === '%' || /percent|%/i.test(prompt);
@@ -136,50 +205,80 @@
     const hs = (q.hints || []).slice(0, -1);
     for (let k = 0; k < hs.length; k++) {
       const found = numbersIn(text(hs[k])).filter(x => !given.some(g => same(g, x)) && !same(x, a));
-      if (found.some(x => same(x, v))) return { kind: 'early', step: k, msg: `Your answer is where step ${k + 1} of the working ends, so you may have stopped early. There’s more to do after that.` };
+      if (found.some(x => same(x, v)))
+        return {
+          kind: 'early',
+          step: k,
+          msg: `Your answer is where step ${k + 1} of the working ends, so you may have stopped early. There’s more to do after that.`,
+        };
     }
-    const used = opFor(v, given), right = opFor(a, given);
+    const used = opFor(v, given),
+      right = opFor(a, given);
     if (used && (!right || right[0] !== used[0])) {
-      return { kind: 'op', msg: `It looks like you ${DID[used[0]]} ${fmt(used[1])} and ${fmt(used[2])}.${right ? ` This one needs ${NEED[right[0]]} instead.` : ' Is that what the question asks for? It may need another step.'}` };
+      return {
+        kind: 'op',
+        msg: `It looks like you ${DID[used[0]]} ${fmt(used[1])} and ${fmt(used[2])}.${right ? ` This one needs ${NEED[right[0]]} instead.` : ' Is that what the question asks for? It may need another step.'}`,
+      };
     }
     if (a !== 0 && (same(v, 2 * a) || same(v, a / 2))) return out('double');
     if (given.some(x => same(x, v))) return out('echo');
-    if (Number.isInteger(a) && Number.isInteger(v) && Math.abs(a) >= 10 && Math.sign(a) === Math.sign(v) && [...String(Math.abs(v))].sort().join('') === [...String(Math.abs(a))].sort().join('')) return out('digits');
+    if (
+      Number.isInteger(a) &&
+      Number.isInteger(v) &&
+      Math.abs(a) >= 10 &&
+      Math.sign(a) === Math.sign(v) &&
+      [...String(Math.abs(v))].sort().join('') === [...String(Math.abs(a))].sort().join('')
+    )
+      return out('digits');
     if (Math.abs(v - a) <= Math.max(0.011 * Math.abs(a), 0.0051) && !Number.isInteger(a)) return { kind: 'round', msg: roundMsg(q, input) };
-    if (Number.isInteger(a) && !Number.isInteger(v) && Math.abs(v - a) < 0.5 && /\bround|nearest|whole number|estimate/i.test(prompt)) return { kind: 'round', msg: 'Very close. Round to the nearest whole number: look at the tenths digit, and round up if it’s 5 or more.' };
+    if (Number.isInteger(a) && !Number.isInteger(v) && Math.abs(v - a) < 0.5 && /\bround|nearest|whole number|estimate/i.test(prompt))
+      return { kind: 'round', msg: 'Very close. Round to the nearest whole number: look at the tenths digit, and round up if it’s 5 or more.' };
     if (Number.isInteger(a) && Number.isInteger(v) && Math.abs(v - a) === 1 && Math.abs(a) >= 3) return out('one');
     return null;
   }
   const fmt = x => (Math.abs(x - Math.round(x)) < 1e-9 ? String(Math.round(x)) : String(Math.round(x * 1000) / 1000)).replace(/^-/, '−');
 
   /** a choice read as a number: "x = 5" is 5 */
-  function choiceNum(html) { return A.parseNumber(text(html).replace(/^[a-z]\s*=\s*/i, '')); }
+  function choiceNum(html) {
+    return A.parseNumber(text(html).replace(/^[a-z]\s*=\s*/i, ''));
+  }
 
   /* units: an answer left in another unit named in the question (meters for centimeters, minutes for hours) */
-  const UNIT_WORDS = /\b(millimet(?:er|re)s?|centimet(?:er|re)s?|kilomet(?:er|re)s?|met(?:er|re)s?|inch(?:es)?|feet|foot|yards?|miles?|milligrams?|kilograms?|grams?|ounces?|pounds?|millilit(?:er|re)s?|lit(?:er|re)s?|gallons?|seconds?|minutes?|hours?|days?|weeks?)\b|\d\s*(mm|cm|km|m|ft|yd|mi|mg|kg|g|oz|lb|ml|L|min|h|s)\b/g;
+  const UNIT_WORDS =
+    /\b(millimet(?:er|re)s?|centimet(?:er|re)s?|kilomet(?:er|re)s?|met(?:er|re)s?|inch(?:es)?|feet|foot|yards?|miles?|milligrams?|kilograms?|grams?|ounces?|pounds?|millilit(?:er|re)s?|lit(?:er|re)s?|gallons?|seconds?|minutes?|hours?|days?|weeks?)\b|\d\s*(mm|cm|km|m|ft|yd|mi|mg|kg|g|oz|lb|ml|L|min|h|s)\b/g;
   const MEASURES = ['length', 'mass', 'volume', 'time'];
   function unitSlip(q, prompt, v, a) {
     if (!window.ENGINE || !ENGINE.unitKey) return null;
-    const ask = /\b(?:in|into|how many) ([a-z]+)/i.exec(prompt), T = q.unit ? ENGINE.unitKey(q.unit) : ask ? ENGINE.unitKey(ask[1]) : null;
+    const ask = /\b(?:in|into|how many) ([a-z]+)/i.exec(prompt),
+      T = q.unit ? ENGINE.unitKey(q.unit) : ask ? ENGINE.unitKey(ask[1]) : null;
     if (!T || !T.known || !MEASURES.includes(String(T.dim).replace(/[²³]/, ''))) return null;
     const seen = new Set();
     for (const m of prompt.matchAll(UNIT_WORDS)) {
       const U = ENGINE.unitKey(m[1] || m[2]);
       if (!U || !U.known || U.dim !== T.dim || U.key === T.key || seen.has(U.key)) continue;
       seen.add(U.key);
-      if (same(v, a * T.f / U.f)) return { kind: 'unit', msg: `Your number fits ${U.name}, but the question asks for ${T.name}. Convert it to ${T.name}.` };
-      if (same(v, a * U.f / T.f)) return { kind: 'unit', msg: `Check the conversion between ${U.name} and ${T.name}: it looks like you multiplied where you needed to divide, or the other way around.` };
+      if (same(v, (a * T.f) / U.f)) return { kind: 'unit', msg: `Your number fits ${U.name}, but the question asks for ${T.name}. Convert it to ${T.name}.` };
+      if (same(v, (a * U.f) / T.f))
+        return {
+          kind: 'unit',
+          msg: `Check the conversion between ${U.name} and ${T.name}: it looks like you multiplied where you needed to divide, or the other way around.`,
+        };
     }
     return null;
   }
   /* rounding said exactly: how many decimal places, or rounding too early */
-  const decimals = t => { const m = /\.(\d+)/.exec(String(t).replace(/[^\d.]/g, '')); return m ? m[1].length : 0; };
+  const decimals = t => {
+    const m = /\.(\d+)/.exec(String(t).replace(/[^\d.]/g, ''));
+    return m ? m[1].length : 0;
+  };
   const PLACES = ['the nearest whole number', 'the nearest tenth', 'the nearest hundredth', 'the nearest thousandth'];
   const dpWords = d => (d === 1 ? 'one decimal place' : d + ' decimal places');
   function roundMsg(q, input) {
     const shown = text(A.answerText(q)).split(' ')[0].replace(/^\$/, '');
     if (!/^[−-]?[\d,]*\.?\d+$/.test(shown)) return MSG.round;
-    const da = decimals(shown), dv = decimals(input), place = PLACES[da] || dpWords(da);
+    const da = decimals(shown),
+      dv = decimals(input),
+      place = PLACES[da] || dpWords(da);
     if (q.tolerance != null && dv >= da) return 'Very close. Keep every decimal place while you work, and round only at the very end.';
     if (dv > da) return `Very close. Round to ${place}${da ? ` (${dpWords(da)})` : ''}.`;
     if (dv < da) return `Very close. Give ${dpWords(da)}, to ${place}, and round only at the very end.`;
@@ -196,14 +295,32 @@
     if (!window.ENGINE || !ENGINE.typedValue) return NaN;
     return ENGINE.typedValue(String(t).replace(/(?<![a-z])([a-z])(?![a-z])/gi, (m, x) => (x.toLowerCase() in vals ? `(${vals[x.toLowerCase()]})` : m)));
   }
-  const CHOICE_SLIP = { sign: 'Right size, wrong sign.', flip: 'This is the fraction upside down.', place: 'The decimal point is in the wrong place.', percent: 'This mixes up a percent and a decimal.', echo: 'This is a number from the question, not the answer to it.', digits: 'The right digits, in the wrong order.', round: 'Close, but rounded differently.', one: 'This is off by one.', double: 'This is double or half the answer.', unit: 'This is in a different unit.', early: 'This is a number partway through the working, not the end of it.' };
+  const CHOICE_SLIP = {
+    sign: 'Right size, wrong sign.',
+    flip: 'This is the fraction upside down.',
+    place: 'The decimal point is in the wrong place.',
+    percent: 'This mixes up a percent and a decimal.',
+    echo: 'This is a number from the question, not the answer to it.',
+    digits: 'The right digits, in the wrong order.',
+    round: 'Close, but rounded differently.',
+    one: 'This is off by one.',
+    double: 'This is double or half the answer.',
+    unit: 'This is in a different unit.',
+    early: 'This is a number partway through the working, not the end of it.',
+  };
   function whyChoice(q, k, safe) {
     if (!q || q.type !== 'choice' || k === q.answerIndex || q.choices[k] == null) return null;
-    const c = q.choices[k], right = q.choices[q.answerIndex];
+    const c = q.choices[k],
+      right = q.choices[q.answerIndex];
     if (q.whyWrong && q.whyWrong[c]) return q.whyWrong[c];
-    const ct = text(c), rt = text(right);
-    const pt = s => { const m = /^\(\s*([−-]?[\d.]+)\s*,\s*([−-]?[\d.]+)\s*\)$/.exec(s); return m ? [num(m[1]), num(m[2])] : null; };
-    const P = pt(ct), R = pt(rt);
+    const ct = text(c),
+      rt = text(right);
+    const pt = s => {
+      const m = /^\(\s*([−-]?[\d.]+)\s*,\s*([−-]?[\d.]+)\s*\)$/.exec(s);
+      return m ? [num(m[1]), num(m[2])] : null;
+    };
+    const P = pt(ct),
+      R = pt(rt);
     if (P && R) {
       if (P[0] === R[1] && P[1] === R[0] && P[0] !== P[1]) return 'The x- and y-coordinates are swapped: the x-coordinate comes first.';
       if (P[0] === R[0] && P[1] === -R[1]) return 'The y-coordinate has the wrong sign.';
@@ -212,31 +329,53 @@
       if (P[1] === R[1]) return 'The y-coordinate is right, but the x-coordinate isn’t.';
       return safe ? null : 'Neither coordinate matches.';
     }
-    const cl = ct.split(/,\s+/), rl = rt.split(/,\s+/);
+    const cl = ct.split(/,\s+/),
+      rl = rt.split(/,\s+/);
     if (cl.length >= 3 && cl.length === rl.length && cl.slice().sort().join('\u0001') === rl.slice().sort().join('\u0001')) {
       const i = rl.findIndex((x, j) => cl[j] !== x);
       return i >= 0 ? `Not in order: ${rl[i]} comes before ${cl[i]}.` : null;
     }
-    const v = choiceNum(c), a = choiceNum(right);
+    const v = choiceNum(c),
+      a = choiceNum(right);
     if (isFinite(v) && isFinite(a)) {
       const d = diagnose(q, k);
-      if (d && d.kind === 'op') { const given = numbersIn(text(q.prompt)).slice(0, 8), used = opFor(v, given), want = opFor(a, given); if (used) return `This is what you get by ${NEED[used[0]]}${want && want[0] !== used[0] ? ` instead of ${NEED[want[0]]}` : ' the numbers in the question'}.`; }
+      if (d && d.kind === 'op') {
+        const given = numbersIn(text(q.prompt)).slice(0, 8),
+          used = opFor(v, given),
+          want = opFor(a, given);
+        if (used)
+          return `This is what you get by ${NEED[used[0]]}${want && want[0] !== used[0] ? ` instead of ${NEED[want[0]]}` : ' the numbers in the question'}.`;
+      }
       if (d && CHOICE_SLIP[d.kind]) return CHOICE_SLIP[d.kind];
       return safe ? null : `This is ${v > a ? 'more' : 'less'} than the answer.`;
     }
     // an expression, or a line written y = …: try numbers for the letters
     const lhs = s => /^([a-z])\s*=\s*(.+)$/i.exec(s);
-    let ce = ct, re = rt, said = '';
-    if (lhs(ct) && lhs(rt) && lhs(ct)[1] === lhs(rt)[1]) { ce = lhs(ct)[2]; re = lhs(rt)[2]; said = lhs(ct)[1] + ' = '; }
+    let ce = ct,
+      re = rt,
+      said = '';
+    if (lhs(ct) && lhs(rt) && lhs(ct)[1] === lhs(rt)[1]) {
+      ce = lhs(ct)[2];
+      re = lhs(rt)[2];
+      said = lhs(ct)[1] + ' = ';
+    }
     const mathy = s => /^[\d\sa-z+\-−×÷*/^().√²³]+$/i.test(s) && !/[a-z]{2,}/i.test(s.replace(/sqrt/gi, ''));
     if (/[a-z]/i.test(ce + re) && mathy(ce) && mathy(re)) {
-      const vars = [...new Set((ce + ' ' + re).match(/(?<![a-z])[a-z](?![a-z])/gi) || [])].map(x => x.toLowerCase()).filter(x => !said || x !== said[0].toLowerCase());
+      const vars = [...new Set((ce + ' ' + re).match(/(?<![a-z])[a-z](?![a-z])/gi) || [])]
+        .map(x => x.toLowerCase())
+        .filter(x => !said || x !== said[0].toLowerCase());
       if (vars.length && vars.length <= 2) {
         const tries = vars.length === 1 ? [{ [vars[0]]: 2 }, { [vars[0]]: 3 }] : [{ [vars[0]]: 2, [vars[1]]: 3 }];
         for (const at of tries) {
-          const x = exprAt(ce, at), y = exprAt(re, at), where = Object.entries(at).map(([n, val]) => `${n} = ${val}`).join(' and ');
+          const x = exprAt(ce, at),
+            y = exprAt(re, at),
+            where = Object.entries(at)
+              .map(([n, val]) => `${n} = ${val}`)
+              .join(' and ');
           if (!isFinite(x) || !isFinite(y) || same(x, y)) continue;
-          return safe ? `When ${where}, your choice gives ${said}${fmt(x)}. Work out the question with ${where} too, and compare.` : `These aren’t equal: when ${where}, this one gives ${said}${fmt(x)}, but the answer gives ${said}${fmt(y)}.`;
+          return safe
+            ? `When ${where}, your choice gives ${said}${fmt(x)}. Work out the question with ${where} too, and compare.`
+            : `These aren’t equal: when ${where}, this one gives ${said}${fmt(x)}, but the answer gives ${said}${fmt(y)}.`;
         }
       }
     }
@@ -249,18 +388,29 @@
   function aboutAnswer(q, input) {
     if (!q || input == null || input === '') return null;
     const hs = q.hints || [];
-    if (q.type === 'choice') { const w = typeof input === 'number' ? whyChoice(q, input, true) : null; return w ? { line: w, step: -1 } : null; }
+    if (q.type === 'choice') {
+      const w = typeof input === 'number' ? whyChoice(q, input, true) : null;
+      return w ? { line: w, step: -1 } : null;
+    }
     if (q.type !== 'number') return null;
     const v = A.parseNumber(input);
     if (!isFinite(v)) return null;
-    const given = numbersIn(text(q.prompt)).slice(0, 8), d = diagnose(q, input);
+    const given = numbersIn(text(q.prompt)).slice(0, 8),
+      d = diagnose(q, input);
     for (let k = 0; k < hs.length - 1 && !(d && d.kind === 'sign'); k++) {
       const found = numbersIn(text(hs[k])).filter(x => !given.some(g => same(g, x)) && !same(x, q.answer));
-      if (found.some(x => same(x, v))) return { line: `That’s where step ${k + 1} ends, so your work is right up to there. The step after it finishes the question.`, step: k };
+      if (found.some(x => same(x, v)))
+        return { line: `That’s where step ${k + 1} ends, so your work is right up to there. The step after it finishes the question.`, step: k };
     }
-    if (d && d.kind === 'sign') { const k = hs.findIndex(h => /\bsigns?\b|negative|positive/i.test(text(h))); return { line: `The size is right, but the sign isn’t.${k >= 0 ? ` Step ${k + 1} decides the sign.` : ''}`, step: k }; }
+    if (d && d.kind === 'sign') {
+      const k = hs.findIndex(h => /\bsigns?\b|negative|positive/i.test(text(h)));
+      return { line: `The size is right, but the sign isn’t.${k >= 0 ? ` Step ${k + 1} decides the sign.` : ''}`, step: k };
+    }
     if (d) return { line: d.msg, step: -1 };
-    return { line: `That’s ${v > q.answer ? 'more' : 'less'} than the answer. Compare each step below with your own work to find where they part ways.`, step: -1 };
+    return {
+      line: `That’s ${v > q.answer ? 'more' : 'less'} than the answer. Compare each step below with your own work to find where they part ways.`,
+      step: -1,
+    };
   }
 
   /* ---------- reading aloud ---------- */
@@ -271,22 +421,35 @@
     if (!canSpeak()) return false;
     const synth = window.speechSynthesis;
     const t = text(html, true);
-    if (speaking && speaking.t === t && (synth.speaking || synth.pending)) { synth.cancel(); speaking = null; if (onEnd) onEnd(); return false; }
+    if (speaking && speaking.t === t && (synth.speaking || synth.pending)) {
+      synth.cancel();
+      speaking = null;
+      if (onEnd) onEnd();
+      return false;
+    }
     synth.cancel();
     const u = new SpeechSynthesisUtterance(t);
     // the language of what's read: Hindi letters, a question shown in Spanish, or English
     const lang = /[\u0900-\u097F]/.test(t) ? 'hi' : /lang=["']es["']/.test(String(html)) ? 'es' : 'en';
-    u.rate = 0.95; u.lang = { hi: 'hi-IN', es: 'es-US', en: 'en-US' }[lang];
-    const vs = synth.getVoices(), by = re => vs.find(v => re.test(v.lang) && v.localService) || vs.find(v => re.test(v.lang));
-    const voice = lang === 'en' ? (vs.find(v => /^en(-|_)US/i.test(v.lang) && v.localService) || by(/^en/i)) : by(new RegExp('^' + lang, 'i'));
+    u.rate = 0.95;
+    u.lang = { hi: 'hi-IN', es: 'es-US', en: 'en-US' }[lang];
+    const vs = synth.getVoices(),
+      by = re => vs.find(v => re.test(v.lang) && v.localService) || vs.find(v => re.test(v.lang));
+    const voice = lang === 'en' ? vs.find(v => /^en(-|_)US/i.test(v.lang) && v.localService) || by(/^en/i) : by(new RegExp('^' + lang, 'i'));
     if (voice) u.voice = voice;
-    u.onend = u.onerror = () => { if (speaking && speaking.u === u) speaking = null; if (onEnd) onEnd(); };
+    u.onend = u.onerror = () => {
+      if (speaking && speaking.u === u) speaking = null;
+      if (onEnd) onEnd();
+    };
     speaking = { t, u };
     synth.speak(u);
     return true;
   }
   /** a "Read aloud" button; data-say holds the HTML to read */
-  const speakBtn = (html, label) => (canSpeak() ? `<button type="button" class="btn ghost sm say-btn" data-say="${String(html).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" aria-label="${label || 'Read aloud'}" title="${label || 'Read aloud'}">Read aloud</button>` : '');
+  const speakBtn = (html, label) =>
+    canSpeak()
+      ? `<button type="button" class="btn ghost sm say-btn" data-say="${String(html).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" aria-label="${label || 'Read aloud'}" title="${label || 'Read aloud'}">Read aloud</button>`
+      : '';
   let wired = false;
   function wire() {
     if (wired || typeof document === 'undefined') return;
@@ -299,16 +462,28 @@
       document.querySelectorAll('.say-btn.on').forEach(x => x.classList.remove('on'));
       b.classList.toggle('on', on);
     });
-    window.addEventListener('hashchange', () => { if (canSpeak()) window.speechSynthesis.cancel(); stopAlong(); });
+    window.addEventListener('hashchange', () => {
+      if (canSpeak()) window.speechSynthesis.cancel();
+      stopAlong();
+    });
     // reading pauses while the page is out of sight (another tab, the phone locked) and carries on when it comes back
     let held = false;
     document.addEventListener('visibilitychange', () => {
       if (!canSpeak()) return;
       const synth = window.speechSynthesis;
       try {
-        if (document.hidden) { if (synth.speaking && !synth.paused) { synth.pause(); held = true; } }
-        else if (held) { held = false; synth.resume(); }
-      } catch (e) { /* a browser without pause: it simply carries on */ }
+        if (document.hidden) {
+          if (synth.speaking && !synth.paused) {
+            synth.pause();
+            held = true;
+          }
+        } else if (held) {
+          held = false;
+          synth.resume();
+        }
+      } catch (e) {
+        /* a browser without pause: it simply carries on */
+      }
     });
   }
 
@@ -319,54 +494,132 @@
      written. Browsers without the Highlight API still read aloud, without the highlight. */
   const canMark = () => typeof CSS !== 'undefined' && CSS.highlights && typeof Highlight !== 'undefined';
   function sentencesOf(el) {
-    const parts = [], walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement && n.parentElement.closest('svg, script, style, .say-btn, button.btn') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    const parts = [],
+      walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+        acceptNode: n =>
+          n.parentElement && n.parentElement.closest('svg, script, style, .say-btn, button.btn') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      });
     let all = '';
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) { parts.push({ n, at: all.length }); all += n.nodeValue; }
-    const pos = i => { let k = parts.length - 1; while (k > 0 && parts[k].at > i) k--; return parts[k] ? { node: parts[k].n, off: Math.min(i - parts[k].at, parts[k].n.nodeValue.length) } : null; };
-    const out = [], re = /[^.?!]*(?:[.?!]+(?=\s|$)|$)/g;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      parts.push({ n, at: all.length });
+      all += n.nodeValue;
+    }
+    const pos = i => {
+      let k = parts.length - 1;
+      while (k > 0 && parts[k].at > i) k--;
+      return parts[k] ? { node: parts[k].n, off: Math.min(i - parts[k].at, parts[k].n.nodeValue.length) } : null;
+    };
+    const out = [],
+      re = /[^.?!]*(?:[.?!]+(?=\s|$)|$)/g;
     let m;
     while ((m = re.exec(all)) && m[0] !== undefined) {
-      if (!m[0]) { re.lastIndex++; if (re.lastIndex > all.length) break; continue; }
-      const lead = m[0].match(/^\s*/)[0].length, body = m[0].trim();
+      if (!m[0]) {
+        re.lastIndex++;
+        if (re.lastIndex > all.length) break;
+        continue;
+      }
+      const lead = m[0].match(/^\s*/)[0].length,
+        body = m[0].trim();
       if (body && /[\p{L}\p{N}]/u.test(body)) {
-        const a = pos(m.index + lead), b = pos(m.index + lead + body.length);
-        if (a && b) { const r = document.createRange(); r.setStart(a.node, a.off); r.setEnd(b.node, b.off); out.push({ range: r, text: body }); }
+        const a = pos(m.index + lead),
+          b = pos(m.index + lead + body.length);
+        if (a && b) {
+          const r = document.createRange();
+          r.setStart(a.node, a.off);
+          r.setEnd(b.node, b.off);
+          out.push({ range: r, text: body });
+        }
       }
     }
     return out;
   }
   let along = null;
-  function stopAlong() { if (along) { along.stopped = true; along = null; } if (canMark()) { CSS.highlights.delete('pc-read'); CSS.highlights.delete('pc-word'); } }
+  function stopAlong() {
+    if (along) {
+      along.stopped = true;
+      along = null;
+    }
+    if (canMark()) {
+      CSS.highlights.delete('pc-read');
+      CSS.highlights.delete('pc-word');
+    }
+  }
   /** read these elements aloud in order, highlighting each sentence (and word, where the voice says) as it goes.
       items: [{ el, before }] (before: words said first, like "Choice 2"). Calling again with the same first
       element stops. Returns true while it reads. */
   function readAlong(items, onEnd) {
     if (!canSpeak()) return false;
-    const synth = window.speechSynthesis, first = items[0] && items[0].el;
-    if (along && along.first === first) { synth.cancel(); stopAlong(); if (onEnd) onEnd(); return false; }
-    synth.cancel(); stopAlong();
+    const synth = window.speechSynthesis,
+      first = items[0] && items[0].el;
+    if (along && along.first === first) {
+      synth.cancel();
+      stopAlong();
+      if (onEnd) onEnd();
+      return false;
+    }
+    synth.cancel();
+    stopAlong();
     const queue = [];
-    items.forEach(it => { if (!it.el) return; const ss = sentencesOf(it.el); ss.forEach((x, k) => queue.push({ range: x.range, text: x.text, before: k === 0 ? it.before : '' })); });
+    items.forEach(it => {
+      if (!it.el) return;
+      const ss = sentencesOf(it.el);
+      ss.forEach((x, k) => queue.push({ range: x.range, text: x.text, before: k === 0 ? it.before : '' }));
+    });
     if (!queue.length) return false;
-    const me = along = { first, stopped: false };
+    const me = (along = { first, stopped: false });
     const voice = synth.getVoices().find(v => /^en(-|_)US/i.test(v.lang) && v.localService) || synth.getVoices().find(v => /^en/i.test(v.lang));
     queue.forEach((x, k) => {
       // a sentence of plain words is read as written, so word boundaries line up with the page; math is read in words
-      const plainWords = /^[\p{L}\s,;:'’“”"()!?.-]+$/u.test(x.text), said = (x.before ? x.before + '. ' : '') + (plainWords ? x.text : text(x.range.cloneContents ? (() => { const d = document.createElement('div'); d.appendChild(x.range.cloneContents()); return d.innerHTML; })() : x.text, true));
+      const plainWords = /^[\p{L}\s,;:'’“”"()!?.-]+$/u.test(x.text),
+        said =
+          (x.before ? x.before + '. ' : '') +
+          (plainWords
+            ? x.text
+            : text(
+                x.range.cloneContents
+                  ? (() => {
+                      const d = document.createElement('div');
+                      d.appendChild(x.range.cloneContents());
+                      return d.innerHTML;
+                    })()
+                  : x.text,
+                true,
+              ));
       const u = new SpeechSynthesisUtterance(said);
-      u.rate = 0.95; u.lang = 'en-US'; if (voice) u.voice = voice;
-      u.onstart = () => { if (me.stopped) return; if (canMark()) { CSS.highlights.set('pc-read', new Highlight(x.range)); CSS.highlights.delete('pc-word'); } };
+      u.rate = 0.95;
+      u.lang = 'en-US';
+      if (voice) u.voice = voice;
+      u.onstart = () => {
+        if (me.stopped) return;
+        if (canMark()) {
+          CSS.highlights.set('pc-read', new Highlight(x.range));
+          CSS.highlights.delete('pc-word');
+        }
+      };
       const skip = x.before ? x.before.length + 2 : 0;
       u.onboundary = ev => {
         if (me.stopped || !plainWords || !canMark() || ev.name !== 'word' || ev.charIndex < skip) return;
-        const i = ev.charIndex - skip, w = (x.text.slice(i).match(/^[\p{L}\p{N}’'-]+/u) || [''])[0];
+        const i = ev.charIndex - skip,
+          w = (x.text.slice(i).match(/^[\p{L}\p{N}’'-]+/u) || [''])[0];
         if (!w) return;
         try {
-          const r = document.createRange(), sc = x.range.startContainer;
-          if (sc === x.range.endContainer) { r.setStart(sc, x.range.startOffset + i); r.setEnd(sc, x.range.startOffset + i + w.length); CSS.highlights.set('pc-word', new Highlight(r)); }
-        } catch (e) { /* a word across two nodes: the sentence stays marked */ }
+          const r = document.createRange(),
+            sc = x.range.startContainer;
+          if (sc === x.range.endContainer) {
+            r.setStart(sc, x.range.startOffset + i);
+            r.setEnd(sc, x.range.startOffset + i + w.length);
+            CSS.highlights.set('pc-word', new Highlight(r));
+          }
+        } catch (e) {
+          /* a word across two nodes: the sentence stays marked */
+        }
       };
-      u.onend = u.onerror = () => { if (k === queue.length - 1 && along === me) { stopAlong(); if (onEnd) onEnd(); } };
+      u.onend = u.onerror = () => {
+        if (k === queue.length - 1 && along === me) {
+          stopAlong();
+          if (onEnd) onEnd();
+        }
+      };
       synth.speak(u);
     });
     return true;

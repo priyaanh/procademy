@@ -2,7 +2,8 @@
    tests/fixtures/learner.json, with every tool loaded so every route can be visited. Shared by the page snapshots
    and the screenshots. */
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'),
+  path = require('path');
 const { launch } = require('./chrome.js');
 const { ROOT } = require('./server.js');
 
@@ -18,17 +19,21 @@ async function routesOf(b) {
 async function open(url, { width = 1280, height = 900, dark = false } = {}) {
   const b = await launch({ width, height, dark, data: fixture.storage });
   await b.go(url);
-  await b.js(`
+  await b.js(
+    `
     for (let i = 0; i < 400 && !(window.APP && APP.LAZY); i++) await new Promise(r => setTimeout(r, 25));
     if (!window.APP) throw new Error('the app did not start');
     for (const list of Object.values(APP.LAZY)) for (const get of list) await get();
-    return true;`, 60000);
+    return true;`,
+    60000,
+  );
   return b;
 }
 
 /** go to a route and wait until the page stops changing (tools and links can render a moment later) */
 async function visit(b, route) {
-  await b.js(`
+  await b.js(
+    `
     const main = document.getElementById('main');
     const changed = new Promise(r => { const t = setTimeout(r, 1000); addEventListener('hashchange', () => { clearTimeout(t); r(); }, { once: true }); });
     if (location.hash === ${JSON.stringify(route)}) { location.hash = '#/__parity'; await new Promise(r => setTimeout(r, 20)); }
@@ -43,13 +48,16 @@ async function visit(b, route) {
       const now = main.innerHTML.length + ':' + document.body.innerHTML.length;
       if (now === last && !main.querySelector('.boot-wait')) same++; else { same = 0; last = now; }
     }
-    return true;`, 30000);
+    return true;`,
+    30000,
+  );
 }
 
 /** wait until nothing on the page has changed for `ms` (some parts redraw a moment later: the sidebar's lists wait
     250 ms after saved data changes, so a quick look could catch them before or after) */
 async function quiet(b, ms = 400) {
-  await b.js(`
+  await b.js(
+    `
     await new Promise(done => {
       let t = setTimeout(finish, ${ms});
       const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(finish, ${ms}); });
@@ -57,7 +65,9 @@ async function quiet(b, ms = 400) {
       function finish() { mo.disconnect(); clearTimeout(t); clearTimeout(stop); done(); }
       mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
     });
-    return true;`, 15000);
+    return true;`,
+    15000,
+  );
 }
 
 /** a page at rest for a picture: every animation run to its end, and two frames drawn after that. Overlays that
@@ -115,7 +125,12 @@ const FRAME = 'body > header, body > nav, body > footer, .tabbar, #tutor-fab';
 async function record(b, part = 'page') {
   const r = await b.js(RECORD(part === 'frame' ? FRAME : PAGE));
   const crypto = require('crypto');
-  return { title: r.title, headings: r.headings, controls: r.controls, text: crypto.createHash('sha256').update(r.text).digest('hex').slice(0, 16) + ` (${r.text.length} chars)` };
+  return {
+    title: r.title,
+    headings: r.headings,
+    controls: r.controls,
+    text: crypto.createHash('sha256').update(r.text).digest('hex').slice(0, 16) + ` (${r.text.length} chars)`,
+  };
 }
 
 module.exports = { fixture, open, visit, quiet, still, record, routesOf };

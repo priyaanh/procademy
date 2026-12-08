@@ -27,7 +27,10 @@ test('a shared tutor chat opens and reads as it was sent', async ({ page }) => {
 test('once opened, the site works with the network off', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'service workers are checked in Chromium');
   await open(page, '#/');
-  await page.evaluate(async () => { await navigator.serviceWorker.ready; for (let i = 0; i < 100 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 100)); });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    for (let i = 0; i < 100 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 100));
+  });
   await page.reload();
   await ready(page);
   await context.setOffline(true);

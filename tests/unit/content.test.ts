@@ -38,12 +38,19 @@ for (const course of A.courses) {
 test('the rules catch a skill whose answer is wrong', () => {
   const id = 'zz.test-only-broken';
   A.skill({
-    id, title: 'Broken on purpose', learn: '<p>' + 'A skill made only to prove the checks fail when they should. '.repeat(3) + '</p>',
-    make: (rng: { int(a: number, b: number): number }) => { const a = rng.int(1, 9); return { prompt: `What is ${a} + 1?`, type: 'number', answer: a, hints: ['Add one.'] }; },
+    id,
+    title: 'Broken on purpose',
+    learn: '<p>' + 'A skill made only to prove the checks fail when they should. '.repeat(3) + '</p>',
+    make: (rng: { int(a: number, b: number): number }) => {
+      const a = rng.int(1, 9);
+      return { prompt: `What is ${a} + 1?`, type: 'number', answer: a, hints: ['Add one.'] };
+    },
     verify: (q: { prompt: string; answer: number }) => Number(/(\d+)/.exec(q.prompt)![1]) + 1 === q.answer,
   });
   try {
     const r = checks.skillProblems(A, id, false, 20);
     expect(r.problems.some((p: string) => /verify\(\) says false/.test(p))).toBe(true);
-  } finally { delete A.skills[id]; }
+  } finally {
+    delete A.skills[id];
+  }
 });

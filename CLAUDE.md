@@ -16,6 +16,8 @@ bun run dev              # Vite dev server, http://localhost:5173 (index.html no
 bun run build            # dist/ (the published site), then tools/check-dist.js
 bun run build:offline    # public/procademy-offline.html, the one-file offline build (generated: never edit it)
 bun run typecheck        # tsc over vite.config.mts and src/
+bun run lint             # Biome lint (bun run lint:fix applies the safe fixes and formats)
+bun run format           # Biome format (biome.json: 2 spaces, single quotes, 160 columns); CI fails on unformatted code
 bun run test             # Vitest unit project: every skill, challenge set and CPM book (~12 s)
 bun run test:parity      # page snapshot + screenshots (headless Chrome, ~7 min)
 bun run test:e2e         # Playwright journeys: Chrome, Android, Safari (WebKit), iPhone, Firefox
@@ -112,7 +114,7 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
   text (`.filter({ visible: true })` where the sidebar duplicates text), so tests survive a screen being rebuilt.
   The only internal hook is `currentQuestion()` in `fixtures.ts`. `test.use({ learner: 'sam' })` loads the
   fixture learner.
-- **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit`, typecheck, Vitest, the
+- **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit`, Biome format and lint, typecheck, Vitest, the
   no-emoji rule, the site build, handed on as an artifact), then `browser` (`tests/run.sh`) and `e2e` (Playwright,
   browsers cached, against that artifact) in parallel, then `deploy` to Pages, `verify-live` (`tests/live`
   against the real site), and `release`, on `main` only and only when everything passed; if the live check fails,

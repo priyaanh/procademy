@@ -31,8 +31,8 @@ function markPlainTags(html: string): string {
   });
 }
 
-const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true })
-  .flatMap(e => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+const walk = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
 
 // kept out of the offline copy: the worker itself, the 7 MB one-file build, and files the site never loads
 const NOT_CACHED = /^(sw\.js|procademy-offline\.html|badges\/)/;
@@ -50,7 +50,11 @@ function plainFiles(): Plugin {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         let path: string;
-        try { path = decodeURIComponent(new URL(req.url ?? '/', 'http://dev').pathname).slice(1); } catch { return next(); }
+        try {
+          path = decodeURIComponent(new URL(req.url ?? '/', 'http://dev').pathname).slice(1);
+        } catch {
+          return next();
+        }
         if (!PLAIN.includes(path)) return next();
         res.setHeader('Content-Type', 'text/javascript');
         res.setHeader('Cache-Control', 'no-cache');
@@ -76,12 +80,15 @@ function offlineShell(): Plugin {
       order: 'post',
       handler() {
         const swPath = join(outDir, 'sw.js');
-        const files = walk(outDir).map(f => relative(outDir, f).split(sep).join('/')).filter(f => !NOT_CACHED.test(f)).sort();
+        const files = walk(outDir)
+          .map(f => relative(outDir, f).split(sep).join('/'))
+          .filter(f => !NOT_CACHED.test(f))
+          .sort();
         const hash = createHash('sha256');
         for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
         const sw = readFileSync(swPath, 'utf8');
-        const marker = '[/* build:shell */]';
-        if (!sw.includes(marker) || !sw.includes("'procademy-dev'")) throw new Error('build: public/sw.js has no build:shell marker or dev VERSION');
+        const marker = /\[\s*\/\* build:shell \*\/\s*\]/; // a formatter may put the comment on its own line
+        if (!marker.test(sw) || !sw.includes("'procademy-dev'")) throw new Error('build: public/sw.js has no build:shell marker or dev VERSION');
         const shell = ['./', ...files.map(f => './' + f)];
         writeFileSync(swPath, sw.replace(marker, JSON.stringify(shell)).replace("'procademy-dev'", `'procademy-b${hash.digest('hex').slice(0, 10)}'`));
       },
@@ -93,7 +100,7 @@ function offlineShell(): Plugin {
 function tidyIgnoredTags(): Plugin {
   return {
     name: 'procademy-tidy-ignored-tags',
-    transformIndexHtml: { order: 'post', handler: html => html.replace(/<(script|link)  (?=\S)/gi, '<$1 ') },
+    transformIndexHtml: { order: 'post', handler: html => html.replace(/<(script|link) {2}(?=\S)/gi, '<$1 ') },
   };
 }
 
@@ -111,11 +118,13 @@ export default defineConfig(({ mode }) => {
       assetsInlineLimit: (file: string) => (file.endsWith('.js') ? false : offline ? true : undefined),
       // the courses are all in the main bundle until they load on demand
       chunkSizeWarningLimit: 5000,
-      ...(offline ? {
-        cssCodeSplit: false,
-        modulePreload: false,
-        rollupOptions: { output: { inlineDynamicImports: true } },
-      } : {}),
+      ...(offline
+        ? {
+            cssCodeSplit: false,
+            modulePreload: false,
+            rollupOptions: { output: { inlineDynamicImports: true } },
+          }
+        : {}),
     },
     // index.html is the only entry; without this the dependency scan also crawls the test pages
     optimizeDeps: { entries: ['index.html'] },

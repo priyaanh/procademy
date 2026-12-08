@@ -10,7 +10,9 @@
    Without the internet the courses, practice, progress and drawings all work; the AI tutor, pictures and
    the readers for attached photos and PDFs need the internet when they are used. */
 'use strict';
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const fs = require('fs'),
+  path = require('path'),
+  crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'public', 'procademy-offline.html');
@@ -29,34 +31,54 @@ const built = f => fs.readFileSync(path.join(BUILD, f), 'utf8');
 const entry = /<script type="module" crossorigin src="\.\/(assets\/[\w.-]+\.js)"><\/script>\n?/.exec(html);
 const style = /<link rel="stylesheet" crossorigin href="\.\/(assets\/[\w.-]+\.css)">\n?/.exec(html);
 if (!entry || !style) throw new Error('the offline build has no module entry or stylesheet in its index.html');
-const bundle = built(entry[1]), css = built(style[1]);
+const bundle = built(entry[1]),
+  css = built(style[1]);
 if (/\bimport\(`\.\//.test(bundle)) throw new Error('the offline bundle still imports separate chunks');
 if (/<\/style/i.test(css)) throw new Error('the stylesheet contains </style');
 if (/url\((?!["']?(data:|#))/.test(css)) throw new Error('the stylesheet still points at a file');
-const boot = read('src/shell/boot.js'), worker = read('src/tutor/tutor-worker.js');
+const boot = read('src/shell/boot.js'),
+  worker = read('src/tutor/tutor-worker.js');
 
 // the build is named by what went into it, so the file only changes when the site does
 const build = crypto.createHash('sha256').update([bundle, css, boot, worker].join('\n')).digest('hex').slice(0, 10);
 
-const inline = [];                                   // the text of every inline script, for the policy
-const tag = (code, type) => { const c = safeJs(code); inline.push(c); return `<script${type ? ` type="${type}"` : ''}>${c}</script>\n`; };
+const inline = []; // the text of every inline script, for the policy
+const tag = (code, type) => {
+  const c = safeJs(code);
+  inline.push(c);
+  return `<script${type ? ` type="${type}"` : ''}>${c}</script>\n`;
+};
 
 // before the app: boot.js (the theme, before the first paint), then what this file needs to know about itself
-html = html.replace(/<script src="src\/shell\/boot\.js"><\/script>\n?/, () =>
-  tag(`/* src/shell/boot.js */\n${boot}`) +
-  tag(`window.PROCADEMY_OFFLINE = ${JSON.stringify({ build })};\nwindow.PROCADEMY_WORKER = ${JSON.stringify(worker)};`));
+html = html.replace(
+  /<script src="src\/shell\/boot\.js"><\/script>\n?/,
+  () =>
+    tag(`/* src/shell/boot.js */\n${boot}`) +
+    tag(`window.PROCADEMY_OFFLINE = ${JSON.stringify({ build })};\nwindow.PROCADEMY_WORKER = ${JSON.stringify(worker)};`),
+);
 if (inline.length !== 2) throw new Error('index.html has no src/shell/boot.js script');
-html = html.replace(entry[0], () => tag(bundle, 'module'))
+html = html
+  .replace(entry[0], () => tag(bundle, 'module'))
   .replace(style[0], () => `<style>\n${css}\n</style>\n`)
-  .replace(/<link rel="icon" href="icon.svg" type="image\/svg\+xml">/, `<link rel="icon" href="data:image/svg+xml;base64,${Buffer.from(read('public/icon.svg')).toString('base64')}" type="image/svg+xml">`)
-  .replace(/<link rel="manifest"[^>]*>\n?/, '').replace(/<link rel="apple-touch-icon"[^>]*>\n?/, '');
+  .replace(
+    /<link rel="icon" href="icon.svg" type="image\/svg\+xml">/,
+    `<link rel="icon" href="data:image/svg+xml;base64,${Buffer.from(read('public/icon.svg')).toString('base64')}" type="image/svg+xml">`,
+  )
+  .replace(/<link rel="manifest"[^>]*>\n?/, '')
+  .replace(/<link rel="apple-touch-icon"[^>]*>\n?/, '');
 
 // the policy: the same as the site's, plus exactly these inline scripts
 const before = html;
 html = html.replace(/(http-equiv="Content-Security-Policy" content="[^"]*?script-src [^;"]*)/, `$1 ${inline.map(hashOf).join(' ')}`);
 if (html === before) throw new Error('index.html has no script-src in its Content-Security-Policy');
-html = html.replace('scripts only from this site and the pinned libraries on jsDelivr, never inline;', 'scripts only from this file (each allowed by its SHA-256 hash) and the pinned libraries on jsDelivr;');
-html = html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<!-- Procademy, the whole site in one file (build ${build}). Made by tools/build-offline.js from the files in the repository; edit those, not this. -->\n<meta name="procademy-build" content="${build}">`);
+html = html.replace(
+  'scripts only from this site and the pinned libraries on jsDelivr, never inline;',
+  'scripts only from this file (each allowed by its SHA-256 hash) and the pinned libraries on jsDelivr;',
+);
+html = html.replace(
+  '<meta charset="utf-8">',
+  `<meta charset="utf-8">\n<!-- Procademy, the whole site in one file (build ${build}). Made by tools/build-offline.js from the files in the repository; edit those, not this. -->\n<meta name="procademy-build" content="${build}">`,
+);
 const markup = html.replace(/<script[^>]*>[\s\S]*?<\/script>/g, '').replace(/<style>[\s\S]*?<\/style>/g, '');
 for (const ref of markup.matchAll(/(?:src|href)="(?!data:|#|https?:|mailto:)([^"]+)"/g)) throw new Error('still points at a file: ' + ref[1]);
 

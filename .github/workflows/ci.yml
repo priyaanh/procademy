@@ -3,8 +3,8 @@
 #   build ──┬── browser ──┬── deploy (main) ── verify-live ──┬── release (verified)
 #           └── e2e ──────┘                                 └── rollback (live check failed)
 #
-# - build: installs once (Bun's cache), checks the packages for known vulnerabilities (bun audit), typechecks, runs
-#   the content rules and the no-emoji rule, builds the site and hands dist/ on as an artifact.
+# - build: installs once (Bun's cache), checks the packages for known vulnerabilities (bun audit), checks formatting and lint
+#   (Biome), typechecks, runs the content rules and the no-emoji rule, builds the site and hands dist/ on as an artifact.
 # - dependencies (pull requests): a new package with a known vulnerability fails the pull request.
 # - browser: tests/run.sh in Chrome (the suite, every page at phone width, the page snapshot, the offline file).
 # - e2e: Playwright in Chrome, Safari and Firefox against that same dist/ (its browsers cached).
@@ -54,6 +54,8 @@ jobs:
         run: bun install --frozen-lockfile
       - name: No known vulnerabilities in the site's packages (bun audit)
         run: bun audit
+      - name: Format and lint (Biome)
+        run: node_modules/.bin/biome ci --reporter=github .
       - name: Types
         run: bun run typecheck
       - name: Every skill, challenge set and CPM book (Vitest) and the no-emoji rule

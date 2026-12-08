@@ -3,7 +3,7 @@ import { expect, open, test } from './fixtures';
 
 test('search suggests skills as you type and opens one', async ({ page, isMobile }) => {
   await open(page, '#/');
-  if (isMobile) await page.getByRole('banner').getByRole('button', { name: 'Search', exact: true }).click();          // phones open search from the header
+  if (isMobile) await page.getByRole('banner').getByRole('button', { name: 'Search', exact: true }).click(); // phones open search from the header
   const box = page.getByRole('combobox', { name: 'Search skills, courses and tools' });
   await box.fill('fraction');
   const first = page.getByRole('option').first();

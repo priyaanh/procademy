@@ -10,7 +10,14 @@ import site from './site.js';
 // The pages are split into PARTS, each checked by its own browser at the same time; a page always falls in the same
 // part (by its address), so adding a route doesn't move the others.
 const PARTS = 4;
-const partOf = (route: string) => { let h = 2166136261; for (let i = 0; i < route.length; i++) { h ^= route.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h % PARTS; };
+const partOf = (route: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < route.length; i++) {
+    h ^= route.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h % PARTS;
+};
 
 let srv: { url: string; stop(): void };
 // PARITY_REF=<commit> records from that commit (served from a git worktree), to see what later code changed
@@ -21,20 +28,38 @@ beforeAll(async () => {
   if (process.env.PARITY_REF) tree = server.worktree(process.env.PARITY_REF);
   srv = await server.start(tree ? tree.dir : undefined);
   const b = await site.open(srv.url);
-  try { routes = await site.routesOf(b); } finally { b.close(); }
+  try {
+    routes = await site.routesOf(b);
+  } finally {
+    b.close();
+  }
 });
-afterAll(() => { srv?.stop(); tree?.remove(); });
+afterAll(() => {
+  srv?.stop();
+  tree?.remove();
+});
 
 // in its own browser, with the learner's settings as saved (some pages change them, such as turning the tutor off)
 test.concurrent('the frame every page shares (header, menu, footer)', async ({ expect }) => {
   const b = await site.open(srv.url);
   try {
-    for (const route of ['#/', '#/courses', '#/course/math-7', '#/skill/math7.add-negatives', '#/practice/math7.add-negatives', '#/progress', '#/tools', '#/tutor']) {
+    for (const route of [
+      '#/',
+      '#/courses',
+      '#/course/math-7',
+      '#/skill/math7.add-negatives',
+      '#/practice/math7.add-negatives',
+      '#/progress',
+      '#/tools',
+      '#/tutor',
+    ]) {
       await site.visit(b, route);
-      await site.quiet(b);          // the sidebar's lists redraw a moment after a visit
+      await site.quiet(b); // the sidebar's lists redraw a moment after a visit
       expect.soft(await site.record(b, 'frame')).toMatchSnapshot('frame ' + route);
     }
-  } finally { b.close(); }
+  } finally {
+    b.close();
+  }
 });
 
 for (let part = 0; part < PARTS; part++) {
@@ -50,7 +75,9 @@ for (let part = 0; part < PARTS; part++) {
         if (b.errors.length > before) broken.push(`${route}: ${b.errors[before]}`);
         expect.soft(await site.record(b)).toMatchSnapshot(route);
       }
-    } finally { b.close(); }
+    } finally {
+      b.close();
+    }
     expect(broken).toEqual([]);
   });
 }

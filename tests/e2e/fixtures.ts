@@ -12,27 +12,34 @@ import { expect, test as base, type Page } from '@playwright/test';
 
 const NOW = new Date('2026-10-14T15:30:00Z');
 const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'learner.json'), 'utf8')) as {
-  storage: Record<string, string>; links: Record<string, string>;
+  storage: Record<string, string>;
+  links: Record<string, string>;
 };
 
 export const links = fixture.links;
 
 export const test = base.extend<{ learner: 'new' | 'sam'; setup: void }>({
   learner: ['new', { option: true }],
-  setup: [async ({ page, context, learner }, use) => {
-    await context.route(url => !['127.0.0.1', 'localhost'].includes(url.hostname), route => route.abort());
-    await page.clock.install({ time: NOW });
-    if (learner === 'sam') {
-      // once per tab, before the app reads it: a reload keeps whatever the test did since
-      await page.addInitScript(data => {
-        if (sessionStorage.getItem('e2e-seeded')) return;
-        localStorage.clear();
-        for (const [k, v] of Object.entries(data)) localStorage.setItem(k, v);
-        sessionStorage.setItem('e2e-seeded', '1');
-      }, fixture.storage);
-    }
-    await use();
-  }, { auto: true }],
+  setup: [
+    async ({ page, context, learner }, use) => {
+      await context.route(
+        url => !['127.0.0.1', 'localhost'].includes(url.hostname),
+        route => route.abort(),
+      );
+      await page.clock.install({ time: NOW });
+      if (learner === 'sam') {
+        // once per tab, before the app reads it: a reload keeps whatever the test did since
+        await page.addInitScript(data => {
+          if (sessionStorage.getItem('e2e-seeded')) return;
+          localStorage.clear();
+          for (const [k, v] of Object.entries(data)) localStorage.setItem(k, v);
+          sessionStorage.setItem('e2e-seeded', '1');
+        }, fixture.storage);
+      }
+      await use();
+    },
+    { auto: true },
+  ],
 });
 
 export { expect };
@@ -48,7 +55,12 @@ export async function ready(page: Page) {
   await expect(page.locator('main .boot-wait')).toHaveCount(0);
 }
 
-export interface Question { type: 'number' | 'choice' | 'text'; answer: number | string; answerIndex?: number; choices?: string[] }
+export interface Question {
+  type: 'number' | 'choice' | 'text';
+  answer: number | string;
+  answerIndex?: number;
+  choices?: string[];
+}
 
 /** the question on screen, from the practice player (the only peek inside the app) */
 export async function currentQuestion(page: Page): Promise<Question> {

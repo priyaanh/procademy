@@ -20,18 +20,25 @@ const VARIANTS = [
   { name: 'desktop-dark', width: 1280, height: 900, dark: true },
 ];
 // a pixel counts as changed when a color channel moves by more than this; a picture fails past 0.1% changed
-const CHANNEL = 24, SHARE = 0.001;
+const CHANNEL = 24,
+  SHARE = 0.001;
 
 /** the route patterns, read from the router's table in src/shell/app.js */
 function patterns(): RegExp[] {
   const src = fs.readFileSync(path.join(server.ROOT, 'src', 'shell', 'app.js'), 'utf8');
   return [...src.matchAll(/^\s+\[\/(\^.*?\$)\/([a-z]*),\s/gm)].map(m => new RegExp(m[1]!, m[2]));
 }
-const slug = (route: string) => (route.replace(/^#\/?/, '').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'home').slice(0, 90);
+const slug = (route: string) =>
+  (
+    route
+      .replace(/^#\/?/, '')
+      .replace(/[^a-z0-9]+/gi, '_')
+      .replace(/^_|_$/g, '') || 'home'
+  ).slice(0, 90);
 
 let srv: { url: string; stop(): void };
 let tree: { dir: string; sha: string; remove(): void } | null = null;
-let picks: string[] = [];
+const picks: string[] = [];
 
 beforeAll(async () => {
   if (BASELINE && process.env.PARITY_REF) tree = server.worktree(process.env.PARITY_REF);
@@ -43,12 +50,18 @@ beforeAll(async () => {
       const hit = all.find(r => re.test(r.replace(/^#/, '') || '/'));
       if (hit && !picks.includes(hit)) picks.push(hit);
     }
-  } finally { b.close(); }
+  } finally {
+    b.close();
+  }
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, `${RUN}-routes.json`), JSON.stringify({ from: tree ? tree.sha : 'working tree', routes: picks }, null, 2));
 });
 const results: Record<string, { route: string; why: string; file: string; diff?: string }[]> = {};
-afterAll(() => { if (!BASELINE && Object.keys(results).length) report(results); srv?.stop(); tree?.remove(); });
+afterAll(() => {
+  if (!BASELINE && Object.keys(results).length) report(results);
+  srv?.stop();
+  tree?.remove();
+});
 
 const COMPARE = (a: string, b: string) => `
   const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'data:image/png;base64,' + src; });
@@ -69,7 +82,8 @@ const COMPARE = (a: string, b: string) => `
 
 // the four variants at the same time, each in its own browser
 test.concurrent.for(VARIANTS)('$name: every route looks as it did', async (variant, { expect }) => {
-  const dir = path.join(OUT, RUN, variant.name), base = path.join(OUT, 'baseline', variant.name);
+  const dir = path.join(OUT, RUN, variant.name),
+    base = path.join(OUT, 'baseline', variant.name);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   if (!BASELINE && !fs.existsSync(base)) {
@@ -82,20 +96,26 @@ test.concurrent.for(VARIANTS)('$name: every route looks as it did', async (varia
     for (const route of picks) {
       await site.visit(b, route);
       await site.still(b);
-      const png = await b.shot(), file = slug(route) + '.png';
+      const png = await b.shot(),
+        file = slug(route) + '.png';
       fs.writeFileSync(path.join(dir, file), png);
       if (BASELINE) continue;
       const was = path.join(base, file);
-      if (!fs.existsSync(was)) { failed.push({ route, why: 'no baseline picture', file }); continue; }
+      if (!fs.existsSync(was)) {
+        failed.push({ route, why: 'no baseline picture', file });
+        continue;
+      }
       const r = await b.js(COMPARE(fs.readFileSync(was).toString('base64'), png.toString('base64')), 120000);
       if (r.size) failed.push({ route, why: `size ${r.size[0]}×${r.size[1]} → ${r.size[2]}×${r.size[3]}`, file });
       else if (r.changed / r.total > SHARE) {
         const diff = slug(route) + '.diff.png';
         fs.writeFileSync(path.join(dir, diff), Buffer.from(r.diff, 'base64'));
-        failed.push({ route, why: `${(100 * r.changed / r.total).toFixed(2)}% of pixels changed`, file, diff });
+        failed.push({ route, why: `${((100 * r.changed) / r.total).toFixed(2)}% of pixels changed`, file, diff });
       }
     }
-  } finally { b.close(); }
+  } finally {
+    b.close();
+  }
   results[variant.name] = failed;
   expect(failed.map(f => `${f.route}: ${f.why}`)).toEqual([]);
 });
@@ -103,12 +123,23 @@ test.concurrent.for(VARIANTS)('$name: every route looks as it did', async (varia
 /** .parity/report.html: before, after and the changed pixels, side by side, for every variant that changed */
 function report(all: typeof results) {
   const file = path.join(server.ROOT, '.parity', 'report.html');
-  const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-  const parts = VARIANTS.filter(v => all[v.name]).map(({ name: variant }) => `<h2>${esc(variant)}</h2>` + (all[variant]!.length ? all[variant]!.map(f => `<section><h3>${esc(f.route)}: ${esc(f.why)}</h3><div class="row">
+  const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const parts = VARIANTS.filter(v => all[v.name]).map(
+    ({ name: variant }) =>
+      `<h2>${esc(variant)}</h2>` +
+      (all[variant]!.length
+        ? all[variant]!.map(
+            f => `<section><h3>${esc(f.route)}: ${esc(f.why)}</h3><div class="row">
     <figure><figcaption>before</figcaption><img src="screens/baseline/${variant}/${f.file}"></figure>
     <figure><figcaption>after</figcaption><img src="screens/current/${variant}/${f.file}"></figure>
-    ${f.diff ? `<figure><figcaption>changed</figcaption><img src="screens/current/${variant}/${f.diff}"></figure>` : ''}</div></section>`).join('\n') : '<p>No differences.</p>'));
-  fs.writeFileSync(file, `<!doctype html><meta charset="utf-8"><title>Parity report</title>
+    ${f.diff ? `<figure><figcaption>changed</figcaption><img src="screens/current/${variant}/${f.diff}"></figure>` : ''}</div></section>`,
+          ).join('\n')
+        : '<p>No differences.</p>'),
+  );
+  fs.writeFileSync(
+    file,
+    `<!doctype html><meta charset="utf-8"><title>Parity report</title>
 <style>body{font:14px system-ui;margin:24px}h2{margin-top:32px}.row{display:flex;gap:12px;align-items:flex-start}figure{margin:0;flex:1}img{width:100%;border:1px solid #ccc}</style>
-<h1>What changed on screen</h1>${parts.join('\n')}`);
+<h1>What changed on screen</h1>${parts.join('\n')}`,
+  );
 }
