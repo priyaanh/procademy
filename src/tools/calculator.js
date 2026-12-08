@@ -1311,11 +1311,11 @@
       where apps was, x^ left of sin with xRoot on 2nd, the arithmetic keys one row up, a ◄► key above enter that
       switches an answer between a fraction and a decimal, distr on alpha stat, matrix on 2nd vars, undo on 2nd clear) */
   const KEYS_CE = [
-    ['yeq', 'y=', 'statplot', 'f1', 'top'],
-    ['window', 'window', 'tblset', 'f2', 'top'],
-    ['zoom', 'zoom', 'format', 'f3', 'top'],
-    ['trace', 'trace', 'calc', 'f4', 'top'],
-    ['graph', 'graph', 'table', 'f5', 'top'],
+    ['yeq', 'y=', 'statplot', 'f1', 'fn-row'],
+    ['window', 'window', 'tblset', 'f2', 'fn-row'],
+    ['zoom', 'zoom', 'format', 'f3', 'fn-row'],
+    ['trace', 'trace', 'calc', 'f4', 'fn-row'],
+    ['graph', 'graph', 'table', 'f5', 'fn-row'],
     ['2nd', '2nd', '', '', 'second'],
     ['mode', 'mode', 'quit', ''],
     ['del', 'del', 'ins', ''],
@@ -1360,11 +1360,11 @@
     ['enter', 'enter', 'entry', 'solve', 'op'],
   ];
   const KEYS_EVO = [
-    ['yeq', 'y=', 'plot', 'f1', 'top'],
-    ['window', 'window', 'tblset', 'f2', 'top'],
-    ['zoom', 'zoom', 'format', 'f3', 'top'],
-    ['trace', 'trace', 'calc', 'f4', 'top'],
-    ['graph', 'graph', 'table', 'f5', 'top'],
+    ['yeq', 'y=', 'plot', 'f1', 'fn-row'],
+    ['window', 'window', 'tblset', 'f2', 'fn-row'],
+    ['zoom', 'zoom', 'format', 'f3', 'fn-row'],
+    ['trace', 'trace', 'calc', 'f4', 'fn-row'],
+    ['graph', 'graph', 'table', 'f5', 'fn-row'],
     ['2nd', '2nd', '', '', 'second'],
     ['mode', 'mode', 'quit', ''],
     ['del', 'del', '|◂▸▮', ''],

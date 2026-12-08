@@ -172,6 +172,8 @@
     ok(APP.sideAt() === 'top' && getComputedStyle(top).position === 'sticky' && tg.getAttribute('aria-pressed') === 'false', 'sidebar: Settings can put the menu along the top');
     sm.querySelector('#look-reset').click(); await tick(20);
     ok(APP.sideAt() === 'left' && !document.documentElement.classList.contains('side-right') && getComputedStyle(top).position === 'fixed', 'sidebar: Reset to defaults puts the menu back on the left');
+    const cm = await go('#/calc'), mid = top.getBoundingClientRect();
+    ok(cm.querySelector('.cx-k') && [...cm.querySelectorAll('.cx-k')].every(k => getComputedStyle(k).position !== 'fixed') && document.elementFromPoint(mid.left + mid.width / 2, innerHeight / 2).closest('header.top'), 'sidebar: the calculator\'s keys stay on the calculator and leave the menu showing');
     S.setProfile({ enrolled: p0 });
   }
   for (const c of A.courses) {

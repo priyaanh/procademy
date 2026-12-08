@@ -11463,7 +11463,7 @@ label.set-row {
   min-height: 58px;
   font-size: clamp(15px, 4.4cqw, 22px);
 }
-.cx-large .cx-k.top {
+.cx-large .cx-k.fn-row {
   min-height: 52px;
 }
 .cx-large .cx-k.num .m,
@@ -12251,7 +12251,7 @@ label.set-row {
   font-size: clamp(17px, 5.2cqw, 22px);
   font-weight: 700;
 }
-.cx-k.top,
+.cx-k.fn-row,
 .cx-k.op {
   background: #d5d8dd;
   border-color: #d5d8dd;
@@ -12264,16 +12264,16 @@ label.set-row {
   font-size: clamp(13px, 3.8cqw, 16px);
 }
 .cx-k.num .s,
-.cx-k.top .s,
+.cx-k.fn-row .s,
 .cx-k.op .s {
   color: #1556ad;
 }
 .cx-k.num .a,
-.cx-k.top .a,
+.cx-k.fn-row .a,
 .cx-k.op .a {
   color: #235f0f;
 }
-.cx-k.top {
+.cx-k.fn-row {
   min-height: 42px;
 }
 .cx-k.second {
@@ -12430,7 +12430,7 @@ label.set-row {
     min-height: 43px;
     border-radius: 8px;
   }
-  main .cx-k.top {
+  main .cx-k.fn-row {
     min-height: 40px;
   }
 }
