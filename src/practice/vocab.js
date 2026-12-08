@@ -165,7 +165,7 @@
     pop.className = 'term-pop';
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-label', w.term);
-    pop.innerHTML = `<div class="row between"><b>${esc(w.term)}</b><button type="button" class="iconbtn sm" data-pop-x aria-label="Close">✕</button></div>
+    pop.innerHTML = `<div class="row between"><b>${esc(w.term)}</b><button type="button" class="iconbtn sm" data-pop-x aria-label="Close">${ICONS.svg('close', 18)}</button></div>
       <p>${esc(w.def)}</p>${w.ex ? `<p class="small muted">${esc(w.ex)}</p>` : ''}
       <div class="btn-row" style="margin:6px 0 0">${window.COACH ? COACH.speakBtn(esc(w.term) + '. ' + esc(w.def), 'Read it aloud') : ''}<a class="btn sm ghost" href="#/words/${w.id}">View the full entry</a></div>`;
     document.body.appendChild(pop);

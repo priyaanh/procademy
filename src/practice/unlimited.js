@@ -535,7 +535,7 @@
       if (head)
         head.insertAdjacentHTML(
           'afterend',
-          `<p class="small muted find-note" id="set-note">${kept ? `From My sets: <b>${esc(kept.name)}</b>, ${H.plural(p.skills.length, 'skill')}.` : `A practice set of ${H.plural(p.skills.length, 'skill')}. <button type="button" class="linklike" id="set-keep">Save it to My sets</button>`}</p>`,
+          `<p class="small muted find-note" id="set-note">${kept ? `From My sets: <b>${esc(kept.name)}</b>, ${H.plural(p.skills.length, 'skill')}.` : `A practice set of ${H.plural(p.skills.length, 'skill')}. <button type="button" class="btn-link" id="set-keep">Save it to My sets</button>`}</p>`,
         );
       const kb = root.querySelector('#set-keep');
       if (kb)
@@ -769,7 +769,7 @@
             return (
               pace.line(sx) +
               `<div class="vs-result ${win ? 'win' : tie ? 'tie' : 'lose'}">You <b>${f.right} / ${f.total}</b> · ${esc(who)} <b>${c.score} / ${c.n}</b>: ${win ? 'you have the higher score.' : tie ? 'the scores are tied.' : `${esc(who)} has the higher score. You can try the same questions again.`}</div>` +
-              (kept ? '' : '<p class="small sum-note"><button type="button" class="linklike" id="vs-keep">Save this set to My sets</button></p>') +
+              (kept ? '' : '<p class="small sum-note"><button type="button" class="btn-link" id="vs-keep">Save this set to My sets</button></p>') +
               shareBox(root, { ids: c.ids, title: c.title, seed: c.seed, n: f.total, score: f.right }, `Challenge ${who === 'A friend' ? 'them' : who} back`)
             );
           },
@@ -952,7 +952,7 @@
       make.querySelector('#set-chosen').innerHTML = chosen
         .map(
           id =>
-            `<span class="set-chip">${title(id)}<button type="button" data-rm="${esc(id)}" aria-label="Take away ${title(id)}" title="Take away">✕</button></span>`,
+            `<span class="set-chip">${title(id)}<button type="button" data-rm="${esc(id)}" aria-label="Take away ${title(id)}" title="Take away">${ICONS.svg('close', 14)}</button></span>`,
         )
         .join('');
       make.querySelectorAll('#set-found [data-add]').forEach(b => {
@@ -977,7 +977,7 @@
               x =>
                 `<li><button type="button" class="set-add" data-add="${esc(x.id)}" aria-pressed="false"><span class="set-add-w">Add</span><span>${A.skills[x.id].title} <span class="muted small">· ${esc(A.whereIs(x.id).course.title)}</span></span></button></li>`,
             )
-            .join('') + (hits.length > 1 ? `<li><button type="button" class="link-btn small" id="set-all">Add all ${hits.length} shown</button></li>` : '')
+            .join('') + (hits.length > 1 ? `<li><button type="button" class="btn-link small" id="set-all">Add all ${hits.length} shown</button></li>` : '')
         : '<li class="muted small">No skill matches. Try fewer or shorter words.</li>';
       drawChosen();
     }
@@ -1109,7 +1109,7 @@
       <div class="ul-tool-row"><label class="visually-hidden" for="cc-book">Book</label><select id="cc-book">${A.cpm.map(b => `<option value="${b.id}"${b === bk ? ' selected' : ''}>${esc(b.short)}</option>`).join('')}</select>
         <label class="visually-hidden" for="cc-ch">Chapter</label><select id="cc-ch">${chs.map(x => `<option value="${x.n}"${x === ch ? ' selected' : ''}>Chapter ${x.n}: ${esc(x.title)}</option>`).join('')}</select></div>
       <div class="ul-lesson-pick" id="cc-lessons" role="group" aria-label="Lessons to include">${ch ? lessonChecks(bk, ch) : ''}</div>
-      <div class="btn-row"><a class="btn sm primary" id="cc-go" href="#/unlimited/chapter/${bk.id}/${ch ? ch.n : 1}">Practice the whole chapter</a><button type="button" class="link-btn small" id="cc-all">Clear all</button></div></section>`;
+      <div class="btn-row"><a class="btn sm primary" id="cc-go" href="#/unlimited/chapter/${bk.id}/${ch ? ch.n : 1}">Practice the whole chapter</a><button type="button" class="btn-link small" id="cc-all">Clear all</button></div></section>`;
   }
   const lessonChecks = (bk, ch) =>
     ch.lessons

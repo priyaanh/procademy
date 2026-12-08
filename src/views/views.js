@@ -225,7 +225,7 @@
     const when = id => Math.max((texts[id] && texts[id].t) || 0, (pics[id] && pics[id].t) || 0);
     ids.sort((x, y) => when(y) - when(x));
     root.innerHTML = `<h1>My notes</h1><p class="muted">What you wrote on each lesson, in your own words. Add a note, or a drawing, at the bottom of any skill page.</p>
-      ${later.length ? `<section class="card tight study-later"><div class="row between"><h2>Study later</h2><span class="small muted">${plural(later.length, 'skill')} you saved</span></div><div class="sl-chips">${later.map(id => `<span class="sl-item"><a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a><button type="button" class="iconbtn sl-x" data-unlater="${esc(id)}" aria-label="Remove ${esc(plain(A.skills[id].title))} from Study later" title="Remove">✕</button></span>`).join('')}</div></section>` : ''}
+      ${later.length ? `<section class="card tight study-later"><div class="row between"><h2>Study later</h2><span class="small muted">${plural(later.length, 'skill')} you saved</span></div><div class="sl-chips">${later.map(id => `<span class="sl-item"><a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a><button type="button" class="iconbtn sm sl-x" data-unlater="${esc(id)}" aria-label="Remove ${esc(plain(A.skills[id].title))} from Study later" title="Remove">${ICONS.svg('close', 18)}</button></span>`).join('')}</div></section>` : ''}
       ${
         ids.length
           ? `<div class="notes-tools">${searchBox({ id: 'notes-find', label: 'Search your notes' })}<span class="small muted" id="notes-count" aria-live="polite">${plural(ids.length, 'note')}</span></div>
@@ -305,7 +305,7 @@
       <ul class="sm-found" id="sm-found" hidden></ul>
       <ol class="sm-units">${rows}</ol>
       <p class="small muted sm-why" id="sm-why" aria-live="polite" hidden></p>
-      <div class="sm-folded"${done.length ? '' : ' hidden'}><span class="small muted" id="sm-folded-n">${plural(done.length, 'unit')} done for now</span><button type="button" class="link-btn small" id="sm-show-folded" aria-expanded="false">Show them</button></div>
+      <div class="sm-folded"${done.length ? '' : ' hidden'}><span class="small muted" id="sm-folded-n">${plural(done.length, 'unit')} done for now</span><button type="button" class="btn-link small" id="sm-show-folded" aria-expanded="false">Show them</button></div>
       ${legend(E.mastery(A.courseSkills(c)).counts)}</div>`;
   }
   /** the skill map's tools: find a skill, the lines of what builds on what, and units folded away */
@@ -1627,7 +1627,7 @@
       none.innerHTML =
         !shown && tab === 'saved' && !words.length && subject === 'all'
           ? 'You haven’t saved any courses yet. Select <b>Save</b> on a course to show it here and on your home page.'
-          : `No courses match${subject !== 'all' ? ` in ${esc(AREAS.find(a => a[0] === subject)[1])}` : ''}.${subject !== 'all' ? ' <button type="button" class="link-btn" data-subject="all">Show all subjects</button>' : ' Try a shorter word, such as “grade” or “algebra”.'}`;
+          : `No courses match${subject !== 'all' ? ` in ${esc(AREAS.find(a => a[0] === subject)[1])}` : ''}.${subject !== 'all' ? ' <button type="button" class="btn-link" data-subject="all">Show all subjects</button>' : ' Try a shorter word, such as “grade” or “algebra”.'}`;
     };
     const pickSubject = id => {
       subject = id;
@@ -1922,7 +1922,7 @@
       <div class="hero" ${courseVar(c)}>
         <div class="row between" style="align-items:flex-start">
           <div class="row">${mono(c.icon, 'icon-big mono')}<div><h1 style="margin:0">${esc(c.title)}</h1><div class="muted">${plural(c.units.length, 'unit')} · ${plural(ids.length, 'skill')}${freshCourse(c) ? ' <span class="chip new-chip">New</span>' : ''}${gone ? ' <span class="chip">Archived</span>' : ''}</div></div></div>
-          <div class="course-keep">${saveBtn(c.id, c.title).replace('class="save-btn', 'id="enroll" class="save-btn big')}${isSaved(c.id) ? '<button type="button" class="link-btn small" id="archive">Archive</button>' : ''}</div>
+          <div class="course-keep">${saveBtn(c.id, c.title).replace('class="save-btn', 'id="enroll" class="save-btn big')}${isSaved(c.id) ? '<button type="button" class="btn-link small" id="archive">Archive</button>' : ''}</div>
         </div>
         <p style="margin-top:12px">${esc(c.blurb || '')}</p>
         <div class="row between"><b>Course mastery: ${m.pct}%</b><span class="muted small">${fmt(m.points)} of ${fmt(m.possible)} mastery points</span></div>
@@ -2045,7 +2045,7 @@
         <div>
           <div class="hero" ${courseVar(c)}>
             <div class="row between" style="align-items:flex-start;gap:8px"><div class="num muted small" style="font-weight:600;text-transform:uppercase;letter-spacing:.04em">Unit ${i + 1} · ${esc(c.title)}</div>
-              <button type="button" class="link-btn small unit-done" id="unit-done" aria-pressed="${folded}">${folded ? 'Bring it back to the skill map' : 'Done for now'}</button></div>
+              <button type="button" class="btn-link small unit-done" id="unit-done" aria-pressed="${folded}">${folded ? 'Bring it back to the skill map' : 'Done for now'}</button></div>
             <h1>${esc(u.title)}</h1>
             ${u.blurb ? `<p>${esc(u.blurb)}</p>` : ''}
             <div class="row between"><b>Unit mastery: ${m.pct}%</b><span class="muted small">${m.points} of ${m.possible} mastery points</span></div>
@@ -2937,7 +2937,7 @@
           <div class="skill-keep"><button type="button" class="chip-btn${later ? ' on' : ''}" id="later" aria-pressed="${later}">${icon('bookmark', 16)}<span>${later ? 'Saved to study later' : 'Study later'}</span></button><button type="button" class="chip-btn" id="share-skill">${icon('send', 16)}<span>Share</span></button></div></div>
         ${bigIdea(sid) ? `<p class="big-idea"><b>The big idea:</b> ${esc(bigIdea(sid))}</p>` : ''}
         <div class="btn-row"><a class="btn primary" href="${practiceHref(sid)}">Practice · ${E.PRACTICE_N} questions</a><a class="btn" href="#/unlimited/skill/${encodeURIComponent(sid)}">Unlimited practice</a>${nxt ? `<a class="btn ghost" href="${skillHref(nxt)}">Next skill: ${A.skills[nxt].title} →</a>` : ''}</div>
-        <p class="skill-pace small">Too easy? <button class="link-btn" type="button" id="testout">Test out with ${E.TESTOUT_N} questions</button> <span aria-hidden="true">·</span> Against the clock? <a href="#/speed/${encodeURIComponent(sid)}">Beat your best</a>${(() => {
+        <p class="skill-pace small">Too easy? <button class="btn-link" type="button" id="testout">Test out with ${E.TESTOUT_N} questions</button> <span aria-hidden="true">·</span> Against the clock? <a href="#/speed/${encodeURIComponent(sid)}">Beat your best</a>${(() => {
           const b = (S.get().profile.best || {})[sid];
           return b ? ` <span class="muted">(best ${clockText(b.ms)}, ${b.right} of ${b.total} right)</span>` : '';
         })()}${prevSkill(sid) ? ` <span aria-hidden="true">·</span> Too hard? <a href="${skillHref(prevSkill(sid))}">Go back to ${A.skills[prevSkill(sid)].title}</a>` : ''}</p>
@@ -3246,7 +3246,7 @@
     const words = [...new Map([...body.querySelectorAll('.term[data-word]')].map(b => [b.dataset.word, b.textContent.trim()])).entries()].slice(0, 8);
     if (sumBox) {
       sumBox.hidden = false;
-      sumBox.innerHTML = `<div class="ls-head"><b>In short</b><span class="small muted">${steps.length} parts · about ${plural(minutes, 'minute')} to read</span><button type="button" class="link-btn small" id="ls-mode">${all ? 'One part at a time' : 'Show it all'}</button></div>
+      sumBox.innerHTML = `<div class="ls-head"><b>In short</b><span class="small muted">${steps.length} parts · about ${plural(minutes, 'minute')} to read</span><button type="button" class="btn-link small" id="ls-mode">${all ? 'One part at a time' : 'Show it all'}</button></div>
         <ol class="ls-list">${steps.map((st, k) => `<li><button type="button" class="ls-go" data-step-to="${k}">${esc(st.sum)}</button></li>`).join('')}</ol>
         ${words.length ? `<div class="ls-words"><span class="small muted">Key words:</span>${words.map(([id, w]) => `<a class="chip-btn" href="#/words/${esc(id)}">${esc(w)}</a>`).join('')}</div>` : ''}`;
       sumBox.querySelector('#ls-mode').addEventListener('click', () => {
@@ -4441,7 +4441,7 @@
         const answered = !done || lastPick === 'hands';
         const sw =
           sp && !done
-            ? `<button type="button" class="link-btn hands-switch" id="hands-switch">${useHands ? 'Choose from a list instead' : sp.kind === 'order' ? 'Drag them into order instead' : 'Click the point on a grid instead'}</button>`
+            ? `<button type="button" class="btn-link hands-switch" id="hands-switch">${useHands ? 'Choose from a list instead' : sp.kind === 'order' ? 'Drag them into order instead' : 'Click the point on a grid instead'}</button>`
             : '';
         const inGrid = useHands && sp.kind === 'grid';
         const widget = useHands
@@ -4462,7 +4462,7 @@
         ${isNum && !done && ink ? '<div id="ink-slot"></div>' : ''}
         ${isNum && !done ? `<div class="ans-pad${mk ? ' has-math' : ''}" id="ans-pad" role="group" aria-label="Number keypad" ${pad ? '' : 'hidden'}>${keys.map(([lab, ins, aria]) => `<button type="button" class="ans-key${ins === 'del' ? ' del' : ''}${ins === 'undo' || ins === 'clear' ? ' wide' : ''}" data-key="${esc(ins || lab)}"${aria ? ` aria-label="${aria}"` : ''}${ins === 'undo' && !undo.length ? ' disabled' : ''}>${lab}</button>`).join('')}</div>` : ''}
         ${line && handsOn('line') ? `<div class="hands hands-line" id="hands">${lineHtml(line, lineValue(line), done, !!(r && r.correct), (root.clientWidth || innerWidth) < 600)}</div>` : ''}
-        ${line && !done ? `<button type="button" class="link-btn hands-switch" id="hands-switch">${handsOn('line') ? 'Hide the number line' : 'Use a number line'}</button>` : ''}
+        ${line && !done ? `<button type="button" class="btn-link hands-switch" id="hands-switch">${handsOn('line') ? 'Hide the number line' : 'Use a number line'}</button>` : ''}
         <div class="help">${isNum ? `Fractions like <b>3/4</b>, mixed numbers like <b>1 1/2</b>, decimals and percents are all fine.${mk ? ' A power or a root works too, like <b>√85</b> or <b>2^5</b>.' : ''}` : q.help || 'Accents and capital letters don’t matter.'}</div>`;
     }
     /** the on-screen keypad: this device's choice, else open on touch screens */
@@ -4496,7 +4496,7 @@
           isEasy = plainer.has(k) && easy !== hh;
         return `<div class="hint${animFrom >= 0 && k >= animFrom ? ' hint-in' : ''}" style="--k:${Math.max(0, k - Math.max(animFrom, 0))}"><div class="hn"><span>${k === q.hints.length - 1 ? 'Last step' : 'Hint ' + (k + 1)}${mine && mine.step === k ? ' <span class="ya-here">Your answer is here</span>' : ''}</span>${hintSay(isEasy ? easy : hh)}</div>
           <div class="hint-body">${isEasy ? easy : hh}</div>
-          ${easy !== hh || src ? `<div class="hint-acts">${easy !== hh ? `<button type="button" class="link-btn" data-plain="${k}" aria-pressed="${isEasy}">${isEasy ? 'Show the original' : 'Say it more simply'}</button>` : ''}${src ? `<button type="button" class="link-btn" data-lesson="${k}" aria-expanded="${fromLesson.has(k)}">From the lesson</button>` : ''}</div>` : ''}
+          ${easy !== hh || src ? `<div class="hint-acts">${easy !== hh ? `<button type="button" class="btn-link" data-plain="${k}" aria-pressed="${isEasy}">${isEasy ? 'Show the original' : 'Say it more simply'}</button>` : ''}${src ? `<button type="button" class="btn-link" data-lesson="${k}" aria-expanded="${fromLesson.has(k)}">From the lesson</button>` : ''}</div>` : ''}
           ${src && fromLesson.has(k) ? `<div class="lesson-bit"><div class="lb-h">From the lesson</div><div class="learn">${src.html}</div><a class="small" href="${skillHref(it.skillId)}" target="_blank" rel="noopener">Open the whole lesson</a></div>` : ''}</div>`;
       };
       return `<div class="hints${relaxed ? ' big' : ''}" id="hints">${nudged ? (rule ? `<div class="hint nudge rule-box${animNudge ? ' hint-in' : ''}"><div class="hn"><span>The rule</span>${hintSay(rule)}</div><div class="rule-body">${rule}</div></div>` : `<div class="hint nudge${animNudge ? ' hint-in' : ''}"><div class="hn"><span>Nudge</span>${hintSay(esc(nudgeOf(it)))}</div>${esc(nudgeOf(it))}</div>`) : ''}
@@ -4646,7 +4646,7 @@
           <div class="answer">${answerArea(q)}</div>
           ${workEq(it) ? `<details class="steps-work" id="work" ${workOpen ? 'open' : ''}><summary>Show your work: each step is checked</summary><div class="steps-box" id="work-box"></div><p class="tiny muted" style="margin:6px 0 0">Each line is checked as you type, by calculation. Checking a finished line (like <b>x = 4</b>) counts as a hint.</p></details>` : ''}
           <div id="feedback" aria-live="polite">${lastFeedback}</div>
-          ${hintsArea(q)}${s.hints ? `<button type="button" class="link-btn side-link" id="side-btn2" aria-expanded="${!!side}">${side ? 'Hide the worked example' : 'See a worked example'}</button>` : ''}${side ? `</div>${side}</div>` : ''}
+          ${hintsArea(q)}${s.hints ? `<button type="button" class="btn-link side-link" id="side-btn2" aria-expanded="${!!side}">${side ? 'Hide the worked example' : 'See a worked example'}</button>` : ''}${side ? `</div>${side}</div>` : ''}
           ${asking ? `<div class="giveup-ask" role="group" aria-labelledby="giveup-h"><p id="giveup-h"><b>See the answer now?</b> <span class="muted">${s.hints ? 'A hint shows just the next step.' : ''}${s.kind === 'spot' ? '' : `${s.hints ? ' ' : ''}A question you don’t know comes back in Review.`}</span></p><div class="btn-row"><button type="button" class="btn sm primary" id="giveup-yes">Show the answer</button><button type="button" class="btn sm" id="giveup-no">Keep trying</button></div></div>` : ''}
           <div class="ex-foot">
             ${s.hints ? `<button class="btn" id="hint" ${canHint ? '' : 'disabled'} title="${!nudged ? 'A gentle reminder first. It doesn’t count as a hint.' : 'Each hint shows one more step'}">${canHint && !nudged ? 'Nudge' : 'Hint'}${canHint && nudged ? ` <span class="muted small">(${q.hints.length - hintsShown} remaining)</span>` : ''}</button>` : ''}
@@ -7593,7 +7593,7 @@
     if (n === items.length) return '';
     return `<div class="first-week" id="first-week"><span class="small fw-h"><b>Your first week</b> <span class="muted">${n} of ${items.length}</span></span>
       <ul>${items.map(([l, done, href]) => `<li class="${done ? 'done' : ''}">${done ? `${icon('check', 14)}<span>${l}<span class="visually-hidden"> (done)</span></span>` : `<i aria-hidden="true"></i><a href="${href}">${l}</a>`}</li>`).join('')}</ul>
-      <button type="button" class="iconbtn sm" id="fw-x" aria-label="Hide the first-week list" title="Hide">✕</button></div>`;
+      <button type="button" class="iconbtn sm" id="fw-x" aria-label="Hide the first-week list" title="Hide">${ICONS.svg('close', 18)}</button></div>`;
   }
   /** today's plan: practice, a challenge that suits the learner's age, and the daily goal; with this week's days */
   function todayCard() {
@@ -7711,7 +7711,7 @@
     // a busy day: today's goal halved with one tap, back to normal tomorrow
     const busy = p.busy && p.busy.day === t;
     const busyBit = busy
-      ? `<span class="small muted busy-note">Busy day: today’s goal is ${g}. <button type="button" class="linkish" id="busy-undo">Undo</button></span>`
+      ? `<span class="small muted busy-note">Busy day: today’s goal is ${g}. <button type="button" class="btn-link" id="busy-undo">Undo</button></span>`
       : q < g && g > 5
         ? `<button type="button" class="btn sm ghost busy-btn" id="busy">Busy day? Lower today’s goal to ${Math.max(5, Math.round(g / 10) * 5)}</button>`
         : '';
@@ -7762,7 +7762,7 @@
       <div class="today-more"><span class="small muted">${all ? 'That’s everything for today. Want more?' : 'Want more?'}</span><a class="btn sm" href="#/unlimited/quick">${icon('timer', 18)} 5 minutes</a><a class="btn sm" href="#/unlimited">${icon('unlimited', 18)} Unlimited practice</a><a class="btn sm" href="#/unlimited/picture">${icon('image', 18)} Questions like a picture</a>${S.get().missed.length ? `<a class="btn sm" href="#/review/five">${icon('review', 18)} 5 mistakes</a>` : ''}</div>
       ${notes.length ? `<ul class="today-notes small">${notes.join('')}</ul>` : ''}
       <div class="today-plan"><span class="small muted">Coming up</span>
-        ${hw ? `<span class="plan-item small">${icon('bookmark', 16)}<span>Homework due <b>${esc(hw.when)}</b>: ${esc(hw.what)}${hw.lesson ? ` · <a href="${hw.lesson}">practice it</a>` : ''} · <button type="button" class="linkish" id="hw-clear">Handed in</button></span></span>` : `<button type="button" class="chip-btn" data-plan="hw" aria-expanded="false">${icon('plus', 14)} Homework due date</button>`}
+        ${hw ? `<span class="plan-item small">${icon('bookmark', 16)}<span>Homework due <b>${esc(hw.when)}</b>: ${esc(hw.what)}${hw.lesson ? ` · <a href="${hw.lesson}">practice it</a>` : ''} · <button type="button" class="btn-link" id="hw-clear">Handed in</button></span></span>` : `<button type="button" class="chip-btn" data-plan="hw" aria-expanded="false">${icon('plus', 14)} Homework due date</button>`}
         ${test ? `<span class="plan-item small">${icon('calendar', 16)}<span><a href="#/prep/${esc(p.prep.book)}/${esc(String(p.prep.ch))}">${esc(test.name)}</a>: <b>${esc(test.when)}</b></span></span>` : `<button type="button" class="chip-btn" data-plan="test" aria-expanded="false">${icon('plus', 14)} Test date</button>`}
       </div>
       <div class="plan-form" id="plan-form" hidden></div>
@@ -8317,7 +8317,7 @@
       </div><aside class="rv-side">
         <div class="card rv-side-card rv-week"><div class="rv-stats"><div><b>${fixedWk}</b><span>fixed this week</span></div><div><b>${missed.length}</b><span>to fix</span></div></div>
           <label class="rv-remind" for="rv-remind"><span class="small"><b>A gentle reminder</b><span class="muted"> once a week, only when there’s something to fix</span></span><select id="rv-remind"><option value="">Off</option>${RV_DAYS.map((d, k) => `<option value="${k}"${remind === String(k) ? ' selected' : ''}>${d}s</option>`).join('')}</select></label>
-          ${remind ? '<button class="link-btn small" type="button" id="rv-ics">Add it to my calendar</button>' : ''}
+          ${remind ? '<button class="btn-link small" type="button" id="rv-ics">Add it to my calendar</button>' : ''}
           ${missed.length ? '<div class="rv-out"><button class="btn sm ghost" type="button" id="rv-print">Print as a worksheet</button><button class="btn sm ghost" type="button" id="rv-share">Share with a parent or tutor</button></div>' : ''}</div>
         ${calendarCard(cal)}
         ${sets.length ? `<div class="card rv-side-card"><h2>Try a whole set again</h2><p class="small muted">Sets you finished with a miss or two. Try every question again, not just the ones you missed.</p><ul class="rv-sets">${sets.map(x => `<li><span class="rv-set-t"><b>${esc(x.title)}</b><span class="small muted">${x.miss} of ${x.n} missed · ${ago(x.t)}</span></span><button class="btn sm" type="button" data-set="${esc(x.seed)}">Try it again</button></li>`).join('')}</ul></div>` : ''}
@@ -8576,7 +8576,7 @@
         ${F.dates === 'custom' ? `<label class="pr-f">From <input type="date" id="pr-from" value="${F.from}" max="${S.today()}"></label><label class="pr-f">To <input type="date" id="pr-to" value="${F.to}" max="${S.today()}"></label>` : ''}
         <button type="button" class="btn sm ghost pr-fold-all" id="pr-fold-all">${Object.values(prPrefs().fold || {}).some(Boolean) ? 'Open all' : 'Fold all'}</button>
       </div>
-      ${F.on ? `<p class="small muted pr-filter-note">Showing ${F.c ? esc(F.c.title) : 'every course'}, ${F.dates === 'all' ? 'all time' : esc(F.label.toLowerCase().replace(/^choose dates…$/, ''))}. This week, time practicing and the month comparison always count everything. <button type="button" class="linklike" id="pr-clear">Show everything</button></p>` : ''}
+      ${F.on ? `<p class="small muted pr-filter-note">Showing ${F.c ? esc(F.c.title) : 'every course'}, ${F.dates === 'all' ? 'all time' : esc(F.label.toLowerCase().replace(/^choose dates…$/, ''))}. This week, time practicing and the month comparison always count everything. <button type="button" class="btn-link" id="pr-clear">Show everything</button></p>` : ''}
       <div id="pr-picbox" class="no-print" hidden></div>
       ${weekCard()}
       ${flaggedSec(F)}
@@ -8978,11 +8978,11 @@
     const helpSkills = [...new Set(s.missed.map(m => m.skill).concat(s.recent || []))].filter(id => A.skills[id] && A.whereIs(id)).slice(0, 12);
     return `<section class="card pr-week" aria-labelledby="pr-week-h"><div class="pr-week-top"><h2 id="pr-week-h">Your week</h2>${lw ? `<div class="tabs pr-week-tabs" role="tablist" aria-label="Which week"><button type="button" role="tab" class="tab on" aria-selected="true" data-wk="now">This week</button><button type="button" role="tab" class="tab" aria-selected="false" data-wk="last">Last week</button></div>` : ''}</div>
       <div data-wk-view="now">${stats(days, goal, mins, q, right, ups.length)}
-      ${ups.length ? upList(ups) : `<p class="muted small" style="margin:10px 0 0">${q ? 'Keep going: a skill moves up a level after a practice set with most answers right.' : 'No practice yet this week. Today’s practice is a good start.'}${fresh ? ' <button type="button" class="linklike" data-wk-go="last">See how last week went</button>' : ''}</p>`}</div>
+      ${ups.length ? upList(ups) : `<p class="muted small" style="margin:10px 0 0">${q ? 'Keep going: a skill moves up a level after a practice set with most answers right.' : 'No practice yet this week. Today’s practice is a good start.'}${fresh ? ' <button type="button" class="btn-link" data-wk-go="last">See how last week went</button>' : ''}</p>`}</div>
       ${last}
       ${p.limit ? `<p class="small muted pr-limit">Daily time limit, set by a parent: ${p.limit} minutes. Today so far: ${plural(today, 'minute')}.</p>` : ''}
       ${window.FAMILY && FAMILY.goalLine ? FAMILY.goalLine() : ''}
-      <div class="pr-help">${help ? `<p class="small pr-help-was"><b>Your note to a parent:</b> “${esc(help.text)}” <span class="muted">· ${help.reply ? `they replied: “${esc(help.reply.text || '')}”` : help.seen ? 'read' : 'not read yet'}</span> <button type="button" class="linklike small" id="pr-help-x">Remove it</button></p>` : ''}
+      <div class="pr-help">${help ? `<p class="small pr-help-was"><b>Your note to a parent:</b> “${esc(help.text)}” <span class="muted">· ${help.reply ? `they replied: “${esc(help.reply.text || '')}”` : help.seen ? 'read' : 'not read yet'}</span> <button type="button" class="btn-link small" id="pr-help-x">Remove it</button></p>` : ''}
         <button type="button" class="btn sm ghost" id="pr-help-btn" aria-expanded="false" aria-controls="pr-help-form">${help ? 'Write a new note to a parent' : 'Stuck? Ask a parent for help'}</button>
         <form class="pr-help-form" id="pr-help-form" hidden><label class="field"><span class="label">What’s it about?</span><select id="pr-help-skill"><option value="">Something else</option>${helpSkills.map(id => `<option value="${esc(id)}">${esc(plain(A.skills[id].title))}</option>`).join('')}</select></label>
           <label class="field"><span class="label">Your note</span><input id="pr-help-text" type="text" maxlength="160" autocomplete="off" placeholder="For example: I don’t get how to divide fractions."></label>
@@ -10098,7 +10098,7 @@
       <div class="set-top"><h1>Settings</h1>
         ${searchBox({ id: 'set-find', label: 'Search settings', landmark: true, cls: 'set-find' })}</div>
       ${meLine()}
-      <p class="set-none card" id="set-none" role="status" hidden>No setting matches “<b></b>”. <button type="button" class="link-btn" id="set-none-clear">Show every setting</button></p>
+      <p class="set-none card" id="set-none" role="status" hidden>No setting matches “<b></b>”. <button type="button" class="btn-link" id="set-none-clear">Show every setting</button></p>
       <div class="settings-grid"><div class="set-col">
         <section class="card set-card" id="set-you"><h2>You</h2>
           <div class="set-row" data-k="first name greeting"><label class="set-text" for="name"><span class="set-label">Your name</span><span class="set-help">For the greeting on Home</span></label><input id="name" class="set-input" type="text" value="${esc(p.name)}" placeholder="Optional" autocomplete="off"></div>

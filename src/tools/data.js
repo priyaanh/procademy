@@ -343,7 +343,7 @@
         ${V.tools && V.tools.how ? V.tools.how('data') : ''}
         <div class="dt-sets">
           <div class="dt-set"><input class="dt-name-in" id="dt-an" maxlength="30" aria-label="Name of the first set" value="${esc(init.an || 'Set A')}"><textarea id="dt-a" rows="3" aria-label="The first set of numbers" spellcheck="false">${esc(init.a)}</textarea></div>
-          <div class="dt-set" id="dt-bbox"${init.b === undefined ? ' hidden' : ''}><div class="row between"><input class="dt-name-in" id="dt-bn" maxlength="30" aria-label="Name of the second set" value="${esc(init.bn || 'Set B')}"><button type="button" class="btn sm ghost" id="dt-drop" aria-label="Remove the second set">✕</button></div><textarea id="dt-b" rows="3" aria-label="The second set of numbers" spellcheck="false">${esc(init.b || '')}</textarea></div>
+          <div class="dt-set" id="dt-bbox"${init.b === undefined ? ' hidden' : ''}><div class="row between"><input class="dt-name-in" id="dt-bn" maxlength="30" aria-label="Name of the second set" value="${esc(init.bn || 'Set B')}"><button type="button" class="iconbtn sm" id="dt-drop" aria-label="Remove the second set">${ICONS.svg('close', 18)}</button></div><textarea id="dt-b" rows="3" aria-label="The second set of numbers" spellcheck="false">${esc(init.b || '')}</textarea></div>
         </div>
         <div class="btn-row" style="margin-top:10px"><button type="button" class="btn sm" id="dt-add"${init.b !== undefined ? ' hidden' : ''}>Compare with a second set</button>
           <label class="small">Example <select id="dt-ex"><option value="">Choose…</option>${EXAMPLES.map(([t], i) => `<option value="${i}">${esc(t)}</option>`).join('')}</select></label></div>

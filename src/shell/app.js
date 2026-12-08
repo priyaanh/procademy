@@ -1319,7 +1319,7 @@
       d.id = 'keys-dialog';
       d.className = 'keys-dialog';
       d.setAttribute('aria-labelledby', 'keys-h');
-      d.innerHTML = `<div class="row between"><h2 id="keys-h" style="margin:0">Keyboard shortcuts</h2><button type="button" class="iconbtn" id="keys-x" aria-label="Close">✕</button></div>
+      d.innerHTML = `<div class="row between"><h2 id="keys-h" style="margin:0">Keyboard shortcuts</h2><button type="button" class="iconbtn sm" id="keys-x" aria-label="Close">${ICONS.svg('close', 18)}</button></div>
         <div class="keys-groups">${rows
           .map(
             ([g, list]) =>
@@ -1399,8 +1399,7 @@
       bar.id = 'update-bar';
       bar.className = 'update-bar';
       bar.setAttribute('role', 'status');
-      bar.innerHTML =
-        '<span>A new version of Procademy is ready.</span><button type="button" class="btn sm primary" id="update-go">Refresh</button><button type="button" class="iconbtn sm" id="update-x" aria-label="Later">✕</button>';
+      bar.innerHTML = `<span>A new version of Procademy is ready.</span><button type="button" class="btn sm primary" id="update-go">Refresh</button><button type="button" class="iconbtn sm" id="update-x" aria-label="Later">${ICONS.svg('close', 18)}</button>`;
       document.body.appendChild(bar);
       bar.querySelector('#update-go').addEventListener('click', () => location.reload());
       bar.querySelector('#update-x').addEventListener('click', () => bar.remove());
@@ -1820,7 +1819,7 @@
     pop.id = 'wn-pop';
     pop.className = 'wn-pop';
     pop.setAttribute('aria-labelledby', 'wn-pop-h');
-    pop.innerHTML = `<div class="row between"><h2 id="wn-pop-h">New in Procademy</h2><button type="button" class="iconbtn sm" id="wn-pop-x" aria-label="Close">✕</button></div>
+    pop.innerHTML = `<div class="row between"><h2 id="wn-pop-h">New in Procademy</h2><button type="button" class="iconbtn sm" id="wn-pop-x" aria-label="Close">${ICONS.svg('close', 18)}</button></div>
       <ul>${items.map(([href, name, what]) => `<li><a href="${esc(href)}"><b>${esc(name)}</b></a><span class="small muted">${esc(what.length > 90 ? what.slice(0, 87) + '…' : what)}</span></li>`).join('')}</ul>
       <div class="btn-row"><a class="btn sm" href="#/new">See everything new</a><button type="button" class="btn sm primary" id="wn-pop-ok">Got it</button></div>`;
     const seen = () => {
@@ -1901,7 +1900,7 @@
       const pop = document.createElement('div');
       pop.className = 'first-badge';
       pop.setAttribute('role', 'status');
-      pop.innerHTML = `<span class="fb-medal">${ICONS.svg('medal', 22)}</span><p><b>Your first badge: First question.</b> <span>A good start. Every answer counts toward today’s goal.</span></p><a class="btn sm" href="#/progress">See badges</a><button type="button" class="iconbtn sm" aria-label="Close">✕</button>`;
+      pop.innerHTML = `<span class="fb-medal">${ICONS.svg('medal', 22)}</span><p><b>Your first badge: First question.</b> <span>A good start. Every answer counts toward today’s goal.</span></p><a class="btn sm" href="#/progress">See badges</a><button type="button" class="iconbtn sm" aria-label="Close">${ICONS.svg('close', 18)}</button>`;
       document.body.appendChild(pop);
       const bye = () => pop.remove();
       pop.querySelector('button').addEventListener('click', bye);

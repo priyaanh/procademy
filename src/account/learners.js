@@ -276,7 +276,7 @@
           };
           if (!t.pin) return go();
           more.innerHTML = `<form class="card tight ln-form" id="ln-unlock"><p><b>${esc(t.name || 'This learner')}</b> has a PIN.</p><div class="row" style="gap:8px"><input id="ln-unlock-pin" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN" placeholder="PIN"><button class="btn sm primary" type="submit">Switch</button><button class="btn sm ghost" type="button" id="ln-cancel">Cancel</button></div><p class="ac-msg" role="alert"></p>
-          <p class="tiny muted">Forgotten the PIN? <button type="button" class="linklike" id="ln-forget">Remove ${esc(t.name || 'this learner')}’s profile</button> (this also removes their progress).</p></form>`;
+          <p class="tiny muted">Forgotten the PIN? <button type="button" class="btn-link" id="ln-forget">Remove ${esc(t.name || 'this learner')}’s profile</button> (this also removes their progress).</p></form>`;
           more.querySelector('#ln-unlock-pin').focus();
           more.querySelector('#ln-cancel').addEventListener('click', () => {
             more.innerHTML = '';

@@ -597,7 +597,7 @@
       { passive: true },
     );
     const hintHtml = (h, i) =>
-      `${esc(h.text)}${h.add ? ` <button type="button" class="btn sm calc-fix" data-fix="${i}" data-add="${h.add.join('')}">Add ${h.add.length > 1 ? 'sliders' : 'a slider'} for ${esc(and(h.add))}</button>` : ''}`;
+      `${esc(h.text)}${h.add ? ` <button type="button" class="btn xs calc-fix" data-fix="${i}" data-add="${h.add.join('')}">Add ${h.add.length > 1 ? 'sliders' : 'a slider'} for ${esc(and(h.add))}</button>` : ''}`;
     function colorsFor(status) {
       let k = 0;
       return status.map(st => (st === 'ok' ? D.COLORS[k++ % D.COLORS.length] : null));
@@ -633,7 +633,7 @@
           return `<div class="calc-row is-${status[i]}" data-i="${i}">
           <span class="calc-sw" ${colors[i] ? `style="background:var(--${colors[i]})"` : ''} aria-hidden="true">${status[i] === 'param' ? '<svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:middle"><line x1="1" y1="6" x2="11" y2="6" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="6" r="2.5" fill="currentColor"/></svg>' : status[i] === 'error' ? '!' : ''}</span>
           <input class="calc-in" value="${esc(l)}" spellcheck="false" autocomplete="off" autocapitalize="off" ${sheet && !native ? 'inputmode="none" ' : ''}aria-label="Line ${i + 1}" placeholder="${i === lines.length - 1 ? 'Type an equation…' : ''}">
-          <button class="iconbtn sm" data-rm="${i}" type="button" aria-label="Remove line ${i + 1}">✕</button>
+          <button class="iconbtn sm" data-rm="${i}" type="button" aria-label="Remove line ${i + 1}">${ICONS.svg('close', 18)}</button>
           ${p ? `<div class="calc-slider"><button type="button" class="calc-play" data-play="${i}" aria-pressed="${playing && playing.i === i}" aria-label="Play ${esc(p.name)}" title="Move ${esc(p.name)} back and forth">${PLAY}</button><span class="tiny muted">${esc(String(p.min))}</span><input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.value}" data-slide="${i}" aria-label="${esc(p.name)}"><span class="tiny muted">${esc(String(p.max))}</span></div>` : ''}
           ${status[i] === 'value' && vals[i] ? `<div class="calc-val" aria-live="polite">${esc(vals[i])}</div>` : ''}
           ${h ? `<div class="calc-err small">${hintHtml(h, i)}</div>` : ''}
@@ -1055,7 +1055,7 @@
                 .filter(l => l.trim())
                 .slice(0, 2)
                 .join('; '),
-            )}</span></button><button type="button" class="iconbtn sm" data-unsave="${k}" aria-label="Delete ${esc(g.name)}">✕</button></li>`,
+            )}</span></button><button type="button" class="iconbtn sm" data-unsave="${k}" aria-label="Delete ${esc(g.name)}">${ICONS.svg('close', 18)}</button></li>`,
         )
         .join('');
     }

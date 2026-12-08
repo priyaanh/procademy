@@ -959,7 +959,7 @@
             ? ''
             : st.flagged
               ? `<div class="feedback note">${ICONS.svg('info')}<span>Thanks for letting us know.${st.flagged === 'out' ? ' This question won’t count toward your score.' : ''} A question can have a mistake, so if you’re unsure, ask the tutor or a teacher.</span></div>`
-              : `<div class="feedback ${good ? 'good' : 'bad'}">${ICONS.svg(good ? 'check' : 'cross')}<span>${good ? 'Correct, well done.' : `Not quite. The answer is <b>${esc(q.choices[q.answer])}</b>.`} ${q.why ? `<span class="tp-why">${esc(q.why)}</span>` : '<button type="button" class="link-btn tp-why" id="tp-explain">Explain this answer</button>'}</span></div>`
+              : `<div class="feedback ${good ? 'good' : 'bad'}">${ICONS.svg(good ? 'check' : 'cross')}<span>${good ? 'Correct, well done.' : `Not quite. The answer is <b>${esc(q.choices[q.answer])}</b>.`} ${q.why ? `<span class="tp-why">${esc(q.why)}</span>` : '<button type="button" class="btn-link tp-why" id="tp-explain">Explain this answer</button>'}</span></div>`
         }</div>
         <div class="ex-foot">
           <button class="btn ghost" id="ask-tutor" type="button">Ask the tutor</button>

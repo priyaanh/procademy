@@ -996,7 +996,7 @@
     const el = document.createElement('div');
     el.className = 'toast undo-toast';
     el.setAttribute('role', 'status');
-    el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="undo-btn">Undo</button>`;
+    el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="btn sm primary undo-btn">Undo</button>`;
     document.body.appendChild(el);
     let done = false;
     const end = () => {
@@ -1410,7 +1410,7 @@
     wrap.setAttribute('role', 'dialog');
     wrap.setAttribute('aria-modal', 'true');
     wrap.setAttribute('aria-labelledby', 'wb-h');
-    wrap.innerHTML = `<div class="wb-board"><div class="wb-top"><h2 id="wb-h">${esc(title || 'Step by step')}</h2><button type="button" class="iconbtn" data-wb="close" aria-label="Close the whiteboard">✕</button></div>
+    wrap.innerHTML = `<div class="wb-board"><div class="wb-top"><h2 id="wb-h">${esc(title || 'Step by step')}</h2><button type="button" class="iconbtn sm" data-wb="close" aria-label="Close the whiteboard">${ICONS.svg('close', 18)}</button></div>
       <ol class="wb-steps" aria-live="polite">${steps.map(h => `<li hidden>${h}</li>`).join('')}</ol>
       <div class="wb-foot"><span class="small wb-count" id="wb-count"></span><span class="spacer"></span>
         ${window.COACH && COACH.canSpeak() ? '<button type="button" class="btn sm ghost" data-wb="say">Read it</button>' : ''}
@@ -1559,7 +1559,7 @@
       <div class="tutor-head"><div><b>Procademy tutor</b><div class="tutor-status small muted" id="tutor-status"></div></div>
         <div class="row" style="gap:2px"><button class="iconbtn" id="tutor-clear" type="button" aria-label="Clear this chat" title="Clear this chat (you can undo it)" hidden>${tsvg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7"/>', 18)}</button><button class="iconbtn" id="tutor-size" aria-label="Change the tutor’s size" title="Size: narrow, medium or wide (or drag the left edge)">⇔</button><button class="iconbtn" id="tutor-expand" aria-label="Open the tutor as a full page" title="Open as a full page">⤢</button>
         <button class="iconbtn" id="tutor-settings" aria-label="Tutor settings" title="Tutor settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
-        <button class="iconbtn" id="tutor-close" aria-label="Close the tutor">✕</button></div></div>
+        <button class="iconbtn sm" id="tutor-close" aria-label="Close the tutor">${ICONS.svg('close', 18)}</button></div></div>
       <div class="tutor-about" id="tutor-about"></div>
       <div class="tutor-body" id="tutor-body" aria-live="polite"></div>
       <div class="tutor-quick" id="tutor-quick"></div>

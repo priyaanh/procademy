@@ -217,7 +217,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/chan
     "2 Experimental probability over time",
     "2 Make a prediction",
   ],
-  "text": "242e9d070d9a4d6a (1757 chars)",
+  "text": "0caa18879002115f (1751 chars)",
   "title": "Probability simulator · Procademy",
 }
 `;
@@ -7068,7 +7068,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/grap
   "headings": [
     "1 Graphing calculator",
   ],
-  "text": "d54a0ef920b4b0ee (1251 chars)",
+  "text": "702f04e1e157e22a (1237 chars)",
   "title": "Graphing calculator · Procademy",
 }
 `;
@@ -34087,7 +34087,7 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/grap
   "headings": [
     "1 Graphing calculator",
   ],
-  "text": "d78dc4b743ef5328 (1091 chars)",
+  "text": "a746085b50a38590 (1087 chars)",
   "title": "Graphing calculator · Procademy",
 }
 `;
@@ -34184,7 +34184,7 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/grap
   "headings": [
     "1 Graphing calculator",
   ],
-  "text": "55434eca66fafdc1 (1196 chars)",
+  "text": "3ff233d436abb078 (1188 chars)",
   "title": "Graphing calculator · Procademy",
 }
 `;
@@ -51549,7 +51549,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/chan
     "2 Experimental probability over time",
     "2 Make a prediction",
   ],
-  "text": "30841d0fb2cb866f (1197 chars)",
+  "text": "8026e8ed5b29bb6e (1191 chars)",
   "title": "Probability simulator · Procademy",
 }
 `;
@@ -58251,7 +58251,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/data
     "2 Summary",
     "2 Comparing the two sets",
   ],
-  "text": "ed6498012694cdaa (1203 chars)",
+  "text": "d63ae85bed2e5275 (1201 chars)",
   "title": "Data and statistics · Procademy",
 }
 `;
@@ -75747,7 +75747,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/chan
     "2 Experimental probability over time",
     "2 Make a prediction",
   ],
-  "text": "2543b2078629eff2 (1267 chars)",
+  "text": "840868e091db8a06 (1261 chars)",
   "title": "Probability simulator · Procademy",
 }
 `;

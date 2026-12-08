@@ -282,7 +282,7 @@
       star.setAttribute('aria-pressed', String(on));
       star.querySelector('span').textContent = on ? 'Kept at the top' : 'Keep at the top';
       sel('#ms-favs').innerHTML = fs.length
-        ? `<span class="tiny muted">Your conversions:</span>${fs.map(([k, a, b], i) => `<span class="ms-fav"><button type="button" class="chip-btn${k === kind && a === from && b === to ? ' on' : ''}" data-fav="${i}">${esc(sym(a))} to ${esc(sym(b))}</button><button type="button" class="iconbtn sm" data-unfav="${i}" aria-label="Remove ${esc(sym(a))} to ${esc(sym(b))}">✕</button></span>`).join('')}`
+        ? `<span class="tiny muted">Your conversions:</span>${fs.map(([k, a, b], i) => `<span class="ms-fav"><button type="button" class="chip-btn${k === kind && a === from && b === to ? ' on' : ''}" data-fav="${i}">${esc(sym(a))} to ${esc(sym(b))}</button><button type="button" class="iconbtn sm" data-unfav="${i}" aria-label="Remove ${esc(sym(a))} to ${esc(sym(b))}">${ICONS.svg('close', 18)}</button></span>`).join('')}`
         : '';
     }
     body.addEventListener('click', ev => {

@@ -1947,7 +1947,7 @@
       </div>
       <div class="cx-calc${st.model === 'evo' ? ' evo' : ''}" tabindex="0" role="group" aria-label="Calculator, ${MODELS[st.model]}" aria-describedby="cx-tips-list">
         <div class="cx-screen"><div class="cx-status"><span class="cx-st"></span><span class="cx-mod"></span>${BATTERY}</div><div class="cx-lcd" role="region" aria-label="Screen"></div><canvas class="cx-plot" hidden aria-label="The graph"></canvas><div class="cx-note" role="status" hidden></div></div>
-        ${st.seenHow ? '' : `<div class="cx-how" id="cx-how" role="note" aria-label="How to use the calculator"><b>New here?</b><ul><li>Press the keys, or type on a keyboard. <b>enter</b> works it out.</li><li><b>y=</b> then <b>graph</b> draws a graph. <b>2nd</b> uses the blue labels.</li><li>The exact answer and every step show next to the calculator (below it on a phone).</li></ul><div class="cx-how-btns"><button type="button" class="cx-how-b" id="cx-how-try">Try an example</button><button type="button" class="cx-how-b" id="cx-how-ok">Got it</button></div></div>`}
+        ${st.seenHow ? '' : `<div class="cx-how" id="cx-how" role="note" aria-label="How to use the calculator"><b>New here?</b><ul><li>Press the keys, or type on a keyboard. <b>enter</b> works it out.</li><li><b>y=</b> then <b>graph</b> draws a graph. <b>2nd</b> uses the blue labels.</li><li>The exact answer and every step show next to the calculator (below it on a phone).</li></ul><div class="cx-how-btns"><button type="button" class="btn sm" id="cx-how-try">Try an example</button><button type="button" class="btn sm primary" id="cx-how-ok">Got it</button></div></div>`}
         <div class="cx-big" id="cx-big" aria-live="polite"></div>
         <div class="cx-keys">${keysHtml(st.model)}</div>
       </div>
@@ -4168,7 +4168,7 @@
       }
       const letters = Object.keys(vars).sort((a, b) => (a === 'θ') - (b === 'θ') || a.localeCompare(b));
       const row = (name, v, del) =>
-        `<li><span class="cx-vn">${name}</span><span class="cx-vv">${valHtml(screenVal(v))}</span><button type="button" class="btn sm" data-use="${name}" aria-label="Use ${name}">Use</button>${del ? `<button type="button" class="iconbtn sm" data-unstore="${name}" aria-label="Forget ${name}">✕</button>` : '<span></span>'}</li>`;
+        `<li><span class="cx-vn">${name}</span><span class="cx-vv">${valHtml(screenVal(v))}</span><button type="button" class="btn sm" data-use="${name}" aria-label="Use ${name}">Use</button>${del ? `<button type="button" class="iconbtn sm" data-unstore="${name}" aria-label="Forget ${name}">${ICONS.svg('close', 18)}</button>` : '<span></span>'}</li>`;
       memBody.innerHTML =
         (letters.length || ans ? `<ul class="cx-vars">${ans ? row('Ans', ans, false) : ''}${letters.map(k => row(k, vars[k], true)).join('')}</ul>` : '') +
         (letters.length

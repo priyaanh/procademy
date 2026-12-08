@@ -543,7 +543,7 @@
         const m = Math.round(MET.played / 60000);
         if (m >= 1)
           $('#mt-log').innerHTML =
-            `You practiced with the metronome for ${plural(m, 'minute')}. <button type="button" class="link-btn" id="mt-add">Add to today’s practice log</button>`;
+            `You practiced with the metronome for ${plural(m, 'minute')}. <button type="button" class="btn-link" id="mt-add">Add to today’s practice log</button>`;
       } else if (!metStart()) {
         $('#mt-log').textContent = 'This browser can’t play sound, so the metronome can’t run here.';
         return;

@@ -175,7 +175,7 @@
         ${bagOf()
           .map(
             (r, i) =>
-              `<div class="ch-row"><span class="ch-swatch" style="background:${tint(r[0], i)}" aria-hidden="true"></span><input class="ch-label" data-row="${i}" value="${esc(r[0])}" maxlength="16" aria-label="Name ${i + 1}"><input class="ch-count" data-row="${i}" type="number" min="1" max="20" value="${r[1]}" aria-label="${e.edit} for ${esc(r[0])}"><span class="small muted">${e.edit}</span>${bagOf().length > 2 ? `<button type="button" class="btn sm ghost" data-del="${i}" aria-label="Remove ${esc(r[0])}">✕</button>` : ''}</div>`,
+              `<div class="ch-row"><span class="ch-swatch" style="background:${tint(r[0], i)}" aria-hidden="true"></span><input class="ch-label" data-row="${i}" value="${esc(r[0])}" maxlength="16" aria-label="Name ${i + 1}"><input class="ch-count" data-row="${i}" type="number" min="1" max="20" value="${r[1]}" aria-label="${e.edit} for ${esc(r[0])}"><span class="small muted">${e.edit}</span>${bagOf().length > 2 ? `<button type="button" class="iconbtn sm" data-del="${i}" aria-label="Remove ${esc(r[0])}">${ICONS.svg('close', 18)}</button>` : ''}</div>`,
           )
           .join('')}
         ${bagOf().length < 6 ? `<button type="button" class="btn sm ghost" id="ch-add">Add ${key === 'spinner' ? 'a section' : 'a color'}</button>` : ''}</div>`;

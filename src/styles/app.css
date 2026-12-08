@@ -473,6 +473,10 @@ a:not([class]):focus-visible {
   place-items: center;
   font-size: 1.2rem;
 }
+.iconbtn.sm {
+  width: 36px;
+  height: 36px;
+}
 .iconbtn:hover {
   background: var(--tint);
 }
@@ -1283,6 +1287,13 @@ footer {
   min-height: 36px;
   padding: 0.35rem 0.8rem;
   font-size: 0.92rem;
+}
+/* the third and smallest size, for tight rows: a word card's buttons, a fix under a calculator line */
+.btn.xs,
+.word .btn-row .btn {
+  min-height: 30px;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.85rem;
 }
 .btn.block {
   width: 100%;
@@ -2946,17 +2957,20 @@ footer {
   margin: 12px 0 0;
   color: var(--muted);
 }
-.link-btn {
+/* a button that reads as a link inside a sentence ("What is saved", "Undo"): underlined, so it never relies on color */
+.btn-link {
   border: 0;
   background: none;
   padding: 0;
   color: var(--primary-ink);
   font: inherit;
   font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
   cursor: pointer;
 }
-.link-btn:hover {
-  text-decoration: underline;
+.btn-link:hover {
+  text-decoration-thickness: 2px;
 }
 /* the player's extras: how hard unlimited questions are, a clock, lives, a nudge, a drill's tip */
 .ul-tally .adapt {
@@ -4394,7 +4408,7 @@ html[data-motion="reduce"] .we-in {
   align-items: baseline;
   gap: 4px 12px;
 }
-.ls-head .link-btn {
+.ls-head .btn-link {
   margin-left: auto;
 }
 .ls-list {
@@ -5612,16 +5626,6 @@ details.ai-verify > p.tiny {
   gap: 14px;
   padding: 0.55rem 0.6rem 0.55rem 1.1rem;
   white-space: nowrap;
-}
-.undo-btn {
-  border: 0;
-  border-radius: 999px;
-  padding: 0.35rem 0.9rem;
-  font: inherit;
-  font-weight: 700;
-  background: var(--primary);
-  color: var(--on-primary);
-  cursor: pointer;
 }
 /* the tutor's settings: answer length and text size */
 .seg-row {
@@ -7762,9 +7766,6 @@ body.sorting-cards {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-}
-.calc-err .btn {
-  min-height: 32px;
 }
 .calc-add {
   margin: -6px 46px 0 36px;
@@ -10122,15 +10123,6 @@ label.set-row {
   background: var(--surface);
   color: var(--ink);
 }
-.linklike {
-  border: 0;
-  background: none;
-  padding: 0;
-  font: inherit;
-  color: var(--primary-ink);
-  cursor: pointer;
-  text-decoration: underline;
-}
 .switch-learner {
   font-size: 0.9rem;
   font-weight: 600;
@@ -10290,11 +10282,6 @@ label.set-row {
 }
 .word .btn-row {
   gap: 4px 6px;
-}
-.word .btn-row .btn {
-  min-height: 32px;
-  padding: 0.3rem 0.7rem;
-  font-size: 0.88rem;
 }
 .word-pic {
   display: block;
@@ -10959,19 +10946,6 @@ label.set-row {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-}
-.cx-how-b {
-  border: 0;
-  border-radius: 999px;
-  padding: 0.45rem 0.95rem;
-  font-weight: 700;
-  background: var(--tint);
-  color: var(--primary-ink);
-  cursor: pointer;
-}
-.cx-how-b:last-child {
-  background: var(--primary);
-  color: var(--on-primary);
 }
 .cx-big {
   display: none;
@@ -14973,6 +14947,8 @@ body {
 /* touch screens: whatever a finger presses is at least 44px */
 @media (pointer: coarse) {
   .btn.sm,
+  .btn.xs,
+  .word .btn-row .btn,
   .save-btn,
   .seg button,
   .tab,
@@ -16969,17 +16945,6 @@ html.pc-focus main {
 .busy-btn {
   min-height: 32px;
 }
-.linkish {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--primary-ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
 .rest-pick {
   display: flex;
   align-items: center;
@@ -17039,9 +17004,6 @@ html.pc-focus main {
   color: var(--ok-ink);
 }
 .first-week .iconbtn {
-  width: 32px;
-  height: 32px;
-  font-size: 0.9rem;
   color: var(--muted);
   margin-left: auto;
   order: 2;
@@ -18587,7 +18549,7 @@ mark.key-hl {
   background: var(--surface);
   color: var(--ink);
 }
-.rv-week .link-btn {
+.rv-week .btn-link {
   margin-top: 8px;
 }
 .rv-cal {
@@ -22481,10 +22443,6 @@ footer {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-.tr-cal-nav .btn {
-  min-height: 34px;
-  padding: 0.2rem 0.7rem;
 }
 .tr-cal-nav .small {
   min-width: 9.5em;

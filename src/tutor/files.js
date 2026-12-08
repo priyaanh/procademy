@@ -416,7 +416,7 @@
         <div class="tray-row">${chip(it.data || { name: it.name, kind: it.kind })}
           <span class="tray-state tiny muted">${it.status === 'reading' ? esc(it.progress || 'Reading…') : ''}</span>
           ${it.status === 'ready' && it.data.kind === 'image' && it.file ? `<button type="button" class="chip-btn" data-crop="${it.id}" title="Read only the part with the question">Crop</button>` : ''}
-          <button type="button" class="iconbtn sm" data-rm="${it.id}" aria-label="Remove ${esc(it.name)}" title="Remove">✕</button></div>
+          <button type="button" class="iconbtn sm" data-rm="${it.id}" aria-label="Remove ${esc(it.name)}" title="Remove">${ICONS.svg('close', 18)}</button></div>
         ${it.status === 'error' ? `<p class="tiny tray-err">${esc(it.error)}</p>` : ''}
         ${it.status === 'ready' && (it.data.kind === 'image' || it.data.kind === 'pdf') ? `<details class="tray-text"><summary class="tiny">${it.data.text ? 'Check what Procademy read' : 'No words were found. Type the question instead.'}</summary><textarea rows="4" aria-label="Text read from ${esc(it.name)}">${esc(it.data.text || '')}</textarea></details>` : ''}</div>`,
         )

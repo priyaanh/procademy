@@ -768,7 +768,7 @@
         <div class="tr-col">
           <section class="card" id="week" aria-labelledby="tr-week"><h2 id="tr-week">This week</h2>${window.BADGES ? BADGES.weekSummary() : ''}</section>
           <section class="card" aria-labelledby="tr-cal"><div class="row between tr-cal-head"><h2 id="tr-cal">Streak calendar</h2>
-              <div class="tr-cal-nav"><button type="button" class="btn sm ghost" id="cal-prev" aria-label="Previous month">‹</button><span class="small" id="cal-m"></span><button type="button" class="btn sm ghost" id="cal-next" aria-label="Next month">›</button></div></div>
+              <div class="tr-cal-nav"><button type="button" class="btn xs ghost" id="cal-prev" aria-label="Previous month">‹</button><span class="small" id="cal-m"></span><button type="button" class="btn xs ghost" id="cal-next" aria-label="Next month">›</button></div></div>
             <p class="small muted" style="margin:0 0 8px">Now ${plural(S.streak().days, 'day')} in a row; your longest is ${plural(longest(st), 'day')}.</p>
             <div id="cal-box"></div>
             <ul class="sc-key small"><li><i class="did"></i>Practiced</li><li><i class="kept"></i>Kept by a streak saver</li><li><i class="rest"></i>Rest day</li></ul></section>

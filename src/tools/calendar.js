@@ -288,12 +288,12 @@
     }
     const row =
       e => `<li class="cal-item"><span class="cal-ev k-${e.kind}">${KINDS.find(x => x[0] === e.kind)[1]}</span><div class="cal-what"><b>${esc(e.title)}</b><span class="small muted">${[time12(e.time) + (e.time && e.dur ? `, ${e.dur} min` : ''), e.repeat === 'weekly' ? `every ${e.days.map(x => WD[x]).join(' and ')}${e.until ? ` until ${fmt(e.until, { month: 'short', day: 'numeric' })}` : ''}` : '', e.who].filter(Boolean).map(esc).join(' · ')}</span>${e.notes ? `<span class="small">${esc(e.notes)}</span>` : ''}
-      <span class="cal-btns"><button type="button" class="link-btn small" data-edit="${e.id}">Edit</button><button type="button" class="link-btn small" data-ics="${e.id}">Add to phone calendar</button>${e.repeat === 'weekly' ? `<button type="button" class="link-btn small" data-skip="${e.id}">Skip this week</button>` : ''}</span></div></li>`;
+      <span class="cal-btns"><button type="button" class="btn-link small" data-edit="${e.id}">Edit</button><button type="button" class="btn-link small" data-ics="${e.id}">Add to phone calendar</button>${e.repeat === 'weekly' ? `<button type="button" class="btn-link small" data-skip="${e.id}">Skip this week</button>` : ''}</span></div></li>`;
     return `<h2>${fmt(d)}</h2>${d === S.today() ? '<p class="small muted cal-sub">Today</p>' : ''}
       ${list.length ? `<ul class="cal-list">${list.map(row).join('')}</ul>` : '<p class="small muted">Nothing on the calendar this day.</p>'}
       ${k.length ? `<ul class="cal-known small">${k.map(x => `<li><i class="m-${x.k === 'badge' ? 'test' : x.k}"></i>${esc(x.text)}</li>`).join('')}</ul>` : ''}
       <div class="btn-row"><button type="button" class="btn sm" data-add-day="${d}">Add to this day</button></div>
-      ${soon.length ? `<h3 class="cal-soon-h">Coming up</h3><ul class="cal-soon small">${soon.map(([dd, e]) => `<li><button type="button" class="link-btn" data-go="${dd}">${fmt(dd, { weekday: 'short', month: 'short', day: 'numeric' })}</button> ${esc(e.title)}${e.time ? ` <span class="muted">${time12(e.time)}</span>` : ''}</li>`).join('')}</ul>` : ''}`;
+      ${soon.length ? `<h3 class="cal-soon-h">Coming up</h3><ul class="cal-soon small">${soon.map(([dd, e]) => `<li><button type="button" class="btn-link" data-go="${dd}">${fmt(dd, { weekday: 'short', month: 'short', day: 'numeric' })}</button> ${esc(e.title)}${e.time ? ` <span class="muted">${time12(e.time)}</span>` : ''}</li>`).join('')}</ul>` : ''}`;
   }
   function form(e) {
     const weekly = e.repeat === 'weekly',
