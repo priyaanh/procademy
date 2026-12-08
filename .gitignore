@@ -4,3 +4,4 @@ node_modules/
 dist/
 .parity/
 .playwright/
+.claude/worktrees/

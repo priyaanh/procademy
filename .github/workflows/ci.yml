@@ -180,6 +180,7 @@ jobs:
       group: pages
       cancel-in-progress: false
     permissions:
+      actions: read          # see when the Pages bundle is listed
       pages: write
       id-token: write
     environment:
@@ -196,8 +197,24 @@ jobs:
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist/
+          name: github-pages-${{ github.job }}-${{ github.run_attempt }}   # a re-run uploads its own, never a second of the same name
+      - name: Wait until GitHub lists the bundle (deploy-pages looks it up at once)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          BUNDLE: github-pages-${{ github.job }}-${{ github.run_attempt }}
+        run: |
+          for i in $(seq 1 30); do
+            n=$(gh api "repos/$REPO/actions/runs/$RUN/artifacts" --jq '[.artifacts[] | select(.name == $ENV.BUNDLE)] | length')
+            [ "$n" = 1 ] && exit 0
+            sleep 2
+          done
+          echo "::error::the Pages bundle never showed up"; exit 1
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.job }}-${{ github.run_attempt }}
 
   verify-live:
     name: Check the live site
@@ -285,8 +302,24 @@ jobs:
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist/
+          name: github-pages-${{ github.job }}-${{ github.run_attempt }}   # a re-run uploads its own, never a second of the same name
+      - name: Wait until GitHub lists the bundle (deploy-pages looks it up at once)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+          BUNDLE: github-pages-${{ github.job }}-${{ github.run_attempt }}
+        run: |
+          for i in $(seq 1 30); do
+            n=$(gh api "repos/$REPO/actions/runs/$RUN/artifacts" --jq '[.artifacts[] | select(.name == $ENV.BUNDLE)] | length')
+            [ "$n" = 1 ] && exit 0
+            sleep 2
+          done
+          echo "::error::the Pages bundle never showed up"; exit 1
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.job }}-${{ github.run_attempt }}
 
   release:
     name: Release (semantic-release)
