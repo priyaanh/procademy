@@ -59610,7 +59610,6 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/sett
     "radio Sky",
     "radio Left",
     "radio Right",
-    "radio Top",
     "input[checkbox] High contrast Black and white with a deep blue, and outlines on everything",
     "radio Small",
     "radio Normal",
@@ -59714,7 +59713,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/sett
     "3 Copies kept on this device",
     "2 About",
   ],
-  "text": "2ab776d7ed28c06c (4868 chars)",
+  "text": "bd906e0e52335911 (4848 chars)",
   "title": "Settings · Procademy",
 }
 `;
@@ -101009,7 +101008,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/ 1`] = `
   "controls": [
     "link Procademy home -> #/",
     "link Updates -> #/new",
-    "button Hide the sidebar",
+    "button Collapse the sidebar",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -101041,7 +101040,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/course/mat
   "controls": [
     "link Procademy home -> #/",
     "link Updates -> #/new",
-    "button Hide the sidebar",
+    "button Collapse the sidebar",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -101074,7 +101073,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/courses 1`
   "controls": [
     "link Procademy home -> #/",
     "link Updates -> #/new",
-    "button Hide the sidebar",
+    "button Collapse the sidebar",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -101107,7 +101106,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/practice/m
   "controls": [
     "link Procademy home -> #/",
     "link Updates -> #/new",
-    "button Hide the sidebar",
+    "button Collapse the sidebar",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -101141,7 +101140,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/progress 1
   "controls": [
     "link Procademy home -> #/",
     "link Updates -> #/new",
-    "button Hide the sidebar",
+    "button Collapse the sidebar",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -101176,7 +101175,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/skill/math
   "controls": [
     "link Procademy home -> #/",
     "link Updates -> #/new",
-    "button Hide the sidebar",
+    "button Collapse the sidebar",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -101211,7 +101210,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/tools 1`] 
   "controls": [
     "link Procademy home -> #/",
     "link Updates -> #/new",
-    "button Hide the sidebar",
+    "button Collapse the sidebar",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -101246,7 +101245,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/tutor 1`] 
   "controls": [
     "link Procademy home -> #/",
     "link Updates -> #/new",
-    "button Hide the sidebar",
+    "button Collapse the sidebar",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",

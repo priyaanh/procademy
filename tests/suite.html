@@ -148,7 +148,7 @@
     const m = await go(h);
     ok(text(m).length > 20, `route ${h} renders (${document.title})`);
   }
-  // a computer: the menu down the left, with the learner's courses; the panel button folds it into the bar along the top
+  // a computer: the menu down the left, with the learner's courses; the panel button folds it to a rail of icons
   if (innerWidth >= 1000 && innerHeight >= 560) {
     await go('#/courses');
     const top = document.querySelector('header.top'), r0 = top.getBoundingClientRect();
@@ -156,10 +156,16 @@
     ok(document.querySelector('.nav a[data-nav="courses"]').classList.contains('active') && document.querySelectorAll('.nav a[data-nav] .nav-ic svg').length === document.querySelectorAll('.nav a[data-nav]').length, 'sidebar: every page in the menu has an icon, and the section you are in is lit');
     const p0 = S.get().profile.enrolled; S.setProfile({ enrolled: ['math-7'] }); await go('#/progress');
     ok(/7th grade math/.test(text(document.getElementById('side-extra'))) && document.getElementById('avatar-btn').dataset.who, 'sidebar: your saved courses are listed under the menu, and your name at the bottom');
-    const tg = document.getElementById('side-toggle'); tg.click(); await tick(20);
-    ok(document.documentElement.classList.contains('side-closed') && getComputedStyle(top).position === 'sticky' && JSON.parse(localStorage.getItem('procademy.device.v1')).sideTop === true && tg.getAttribute('aria-label') === 'Show the sidebar', 'sidebar: the panel button folds it into the bar along the top, and remembers');
+    const tg = document.getElementById('side-toggle'), tr = tg.getBoundingClientRect(), br = document.querySelector('.top .brand').getBoundingClientRect();
+    ok(tr.left > br.left && tr.top < 60, 'sidebar: the app icon leads the menu, and the panel button sits at the top right');
     tg.click(); await tick(20);
-    ok(!document.documentElement.classList.contains('side-closed') && JSON.parse(localStorage.getItem('procademy.device.v1')).sideTop === false && getComputedStyle(top).position === 'fixed', 'sidebar: the same button brings it back');
+    const rr = top.getBoundingClientRect(), courses = document.querySelector('.nav a[data-nav="courses"]');
+    ok(document.documentElement.classList.contains('side-rail') && getComputedStyle(top).position === 'fixed' && rr.width < 80 && parseFloat(getComputedStyle(document.body).paddingLeft) === rr.width && JSON.parse(localStorage.getItem('procademy.device.v1')).sideRail === true && tg.getAttribute('aria-label') === 'Expand the sidebar' && tg.getAttribute('aria-expanded') === 'false', 'sidebar: the panel button folds it to a rail of icons, and remembers');
+    ok(courses.textContent.trim() === 'Courses' && courses.querySelector('.nav-tx').getBoundingClientRect().width <= 1 && getComputedStyle(document.getElementById('side-extra')).display === 'none' && getComputedStyle(document.getElementById('search-open')).display !== 'none', 'sidebar: the rail keeps each page\'s name for screen readers, and search behind an icon');
+    tg.click(); await tick(20);
+    ok(!document.documentElement.classList.contains('side-rail') && JSON.parse(localStorage.getItem('procademy.device.v1')).sideRail === false && top.getBoundingClientRect().width > 200 && tg.getAttribute('aria-expanded') === 'true', 'sidebar: the same button brings it back');
+    tg.click(); await tick(20); document.getElementById('search-open').click(); await tick(20);
+    ok(!document.documentElement.classList.contains('side-rail') && document.activeElement === document.getElementById('search-input'), 'sidebar: search on the rail opens the menu to its full width with the box ready');
     // Settings: the menu down the right, or along the top
     let sm = await go('#/settings');
     sm.querySelector('#side [data-v="right"]').click(); await tick(20);
@@ -168,8 +174,7 @@
     ok(!fab || fab.getBoundingClientRect().right <= r1.left, 'sidebar: on the right, the Ask button moves in beside it');
     tg.click(); await tick(20); tg.click(); await tick(20);
     ok(APP.sideAt() === 'right' && sm.querySelector('#side [data-v="right"]').getAttribute('aria-checked') === 'true', 'sidebar: folded and back, it returns to the right');
-    sm.querySelector('#side [data-v="top"]').click(); await tick(20);
-    ok(APP.sideAt() === 'top' && getComputedStyle(top).position === 'sticky' && tg.getAttribute('aria-pressed') === 'false', 'sidebar: Settings can put the menu along the top');
+    ok(!sm.querySelector('#side [data-v="top"]'), 'sidebar: on a computer the menu stays down the side; there is no bar along the top');
     sm.querySelector('#look-reset').click(); await tick(20);
     ok(APP.sideAt() === 'left' && !document.documentElement.classList.contains('side-right') && getComputedStyle(top).position === 'fixed', 'sidebar: Reset to defaults puts the menu back on the left');
     const cm = await go('#/calc'), mid = top.getBoundingClientRect();

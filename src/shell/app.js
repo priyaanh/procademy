@@ -1007,8 +1007,8 @@
 
   /* ---------- a computer's sidebar (app.css, 1000 px and wider): the menu down the left with an icon for each page,
      the learner's courses and recent pages under it, and the profile at the bottom. Settings puts it on the left or
-     the right, or along the top; the panel button folds it into the bar along the top and back. Kept on this device
-     (procademy.device.v1: side 'right', sideTop true; src/shell/boot.js sets the classes before the first paint). ---------- */
+     the right; the panel button folds it to a rail of icons and back. Kept on this device (procademy.device.v1:
+     side 'right', sideRail true; src/shell/boot.js sets the classes before the first paint). ---------- */
   const SIDE_DEV = 'procademy.device.v1';
   const sideDev = () => {
     try {
@@ -1027,8 +1027,12 @@
   };
   const NAV_IC = { home: 'home', courses: 'book', unlimited: 'unlimited', cpm: 'bookmark', tutor: 'sparkle', tools: 'calc', progress: 'trophy' };
   document.querySelectorAll('header.top .nav a[data-nav]').forEach(a => {
-    if (!a.querySelector('.nav-ic'))
-      a.insertAdjacentHTML('afterbegin', `<span class="nav-ic" aria-hidden="true">${ICONS.svg(NAV_IC[a.dataset.nav] || 'more', 18)}</span>`);
+    if (a.querySelector('.nav-ic')) return;
+    const label = document.createElement('span');
+    label.className = 'nav-tx';
+    label.textContent = a.textContent.trim();
+    a.replaceChildren(label);
+    a.insertAdjacentHTML('afterbegin', `<span class="nav-ic" aria-hidden="true">${ICONS.svg(NAV_IC[a.dataset.nav] || 'more', 18)}</span>`);
   });
   const sideBell = document.createElement('a'),
     sideToggle = document.createElement('button'),
@@ -1064,32 +1068,33 @@
     if (search) search.after(sideExtra);
     else bar.append(sideExtra);
   })();
-  const sideClosed = () => document.documentElement.classList.contains('side-closed');
+  const sideRail = () => document.documentElement.classList.contains('side-rail');
   function sideLabel() {
-    const c = sideClosed();
-    sideToggle.setAttribute('aria-label', c ? 'Show the sidebar' : 'Hide the sidebar');
-    sideToggle.title = c ? 'Show the menu down the side' : 'Put the menu along the top';
-    sideToggle.setAttribute('aria-pressed', String(!c));
+    sideToggle.setAttribute('aria-label', sideRail() ? 'Expand the sidebar' : 'Collapse the sidebar');
+    sideToggle.title = sideRail() ? 'Show the menu with its names' : 'Fold the menu to icons';
+    sideToggle.setAttribute('aria-expanded', String(!sideRail()));
   }
-  /** where the menu is: 'left', 'right' or 'top' */
-  const sideAt = () => (sideClosed() ? 'top' : document.documentElement.classList.contains('side-right') ? 'right' : 'left');
-  function placeSide(at) {
-    const html = document.documentElement;
-    if (at === 'left' || at === 'right') {
-      html.classList.toggle('side-right', at === 'right');
-      sideSave({ side: at, sideTop: false });
-    }
-    html.classList.toggle('side-closed', at === 'top');
-    if (at === 'top') sideSave({ sideTop: true });
+  function railSide(on) {
+    document.documentElement.classList.toggle('side-rail', on);
+    sideSave({ sideRail: on, sideTop: false });
     sideLabel();
+    showMore(false);
+    if (window.TUTORUI && TUTORUI.fit) TUTORUI.fit();
+  }
+  /** where the menu is: 'left' or 'right' */
+  const sideAt = () => (document.documentElement.classList.contains('side-right') ? 'right' : 'left');
+  function placeSide(at) {
+    document.documentElement.classList.toggle('side-right', at === 'right');
+    sideSave({ side: at === 'right' ? 'right' : 'left' });
     showMore(false);
     document.querySelectorAll('#side [data-v]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === at))); // Settings, if it's open
     if (window.TUTORUI && TUTORUI.fit) TUTORUI.fit(); // the tutor's panel keeps clear of the menu
   }
-  sideToggle.addEventListener('click', () => placeSide(sideClosed() ? (document.documentElement.classList.contains('side-right') ? 'right' : 'left') : 'top'));
+  sideToggle.addEventListener('click', () => railSide(!sideRail()));
   sideLabel();
   APP.sideAt = sideAt;
   APP.placeSide = placeSide;
+  APP.railSide = railSide;
   /** the sidebar's lists: the learner's courses and books, and the pages visited lately */
   function drawSide() {
     const esc = V._h.esc,
@@ -1207,7 +1212,11 @@
   };
   if (window.ResizeObserver) new ResizeObserver(fitHint).observe(searchIn);
   const so = document.getElementById('search-open');
-  if (so) so.addEventListener('click', () => document.getElementById('search-input').focus()); // phones: search behind an icon
+  const focusSearch = () => {
+    if (sideRail() && matchMedia('(min-width: 1000px) and (min-height: 560px)').matches) railSide(false); // the rail has no room for the box, so the menu opens to its full width
+    document.getElementById('search-input').focus();
+  };
+  if (so) so.addEventListener('click', focusSearch); // phones and the rail: search behind an icon
   document.getElementById('search-form').addEventListener('submit', ev => {
     ev.preventDefault();
     const q = document.getElementById('search-input').value.trim();
@@ -1227,7 +1236,7 @@
     if (typingIn(ev.target) || typingIn(document.activeElement) || onCalculator() || document.querySelector('dialog[open]')) return;
     if (ev.key === '/') {
       ev.preventDefault();
-      document.getElementById('search-input').focus();
+      focusSearch();
     }
     if (ev.key === '?') {
       ev.preventDefault();

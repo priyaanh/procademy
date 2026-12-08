@@ -18,10 +18,10 @@
     if (p.wordSpace === 'more' || p.wordSpace === 'most') document.documentElement.setAttribute('data-words', p.wordSpace);
     if (p.focusRing) document.documentElement.setAttribute('data-focus', 'strong');
     if (p.calm) document.documentElement.setAttribute('data-clutter', 'less');
-    // the menu on a computer: down the right, or along the top, instead of down the left (src/shell/app.js)
+    // the menu on a computer: down the right instead of the left, or folded to icons (src/shell/app.js); a menu once put along the top folds to icons
     var d = JSON.parse(localStorage.getItem('procademy.device.v1') || 'null') || {};
     if (d.side === 'right') document.documentElement.classList.add('side-right');
-    if (d.sideTop) document.documentElement.classList.add('side-closed');
+    if (d.sideRail || d.sideTop) document.documentElement.classList.add('side-rail');
   } catch (e) {}
 })();
 /* A browser too old for the rest of Procademy (an iPad that can't update past iPadOS 15, say) stops at a script it

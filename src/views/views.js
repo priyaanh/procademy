@@ -10142,14 +10142,13 @@
               ? seg(
                   'side',
                   'Menu on a wide screen',
-                  'Down the left, down the right, or along the top. Kept on this device',
+                  'Down the left or down the right. Kept on this device',
                   [
                     ['left', 'Left'],
                     ['right', 'Right'],
-                    ['top', 'Top'],
                   ],
                   APP.sideAt(),
-                  'sidebar side bar toolbar tool bar navigation menu position left right top',
+                  'sidebar side bar navigation menu position left right collapse icons',
                 )
               : ''
           }
@@ -10336,7 +10335,7 @@
     });
     onSeg('side', v => {
       window.APP.placeSide(v);
-      toast(v === 'top' ? 'The menu runs along the top' : `The menu runs down the ${v} on a wide screen`);
+      toast(`The menu runs down the ${v} on a wide screen`);
     });
     onSeg('read-font', v => {
       S.setProfile({ readFont: v });
@@ -10401,6 +10400,7 @@
       S.setProfile({ theme: 'system', textSize: 'normal', easyRead: false, lang: 'en', blue: 'classic', contrast: null, readFont: 'clear' });
       window.APP.applyPrefs();
       if (window.APP.placeSide) window.APP.placeSide('left');
+      if (window.APP.railSide) window.APP.railSide(false);
       settings(root);
       toast('Colors, text, language and the menu are back to how they started');
     });

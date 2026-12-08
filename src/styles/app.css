@@ -24995,18 +24995,6 @@ body.tutor-resizing,
 .btn.primary {
   box-shadow: none;
 }
-@media screen and (min-width: 1000px) {
-  html.side-closed .top .side-toggle {
-    display: grid;
-    order: -1;
-    margin-left: -6px;
-  } /* folded: the same button, first in the bar, brings it back */
-}
-@media screen and (min-width: 1000px) and (max-width: 1240px) {
-  html.side-closed .top .stats {
-    display: none;
-  }
-} /* folded, the search keeps its room */
 
 @media screen and (min-width: 1000px) and (min-height: 560px) {
   html:not(.side-closed):not(.pc-focus):not(.tool-full) body {
@@ -25367,6 +25355,110 @@ body.tutor-resizing,
   }
   html.side-right:not(.side-closed) :is(.tutor-fab, .tutor, .wn-pop, .first-badge) {
     right: calc(var(--side-w) + 18px);
+  }
+  /* folded to a rail of icons (the panel button): each page's name shows beside it when pointed at or focused */
+  html.side-rail:not(.side-closed) {
+    --side-w: 68px;
+  }
+  html.side-rail:not(.side-closed) .top .bar {
+    padding: 12px 10px;
+    gap: 4px 0;
+    justify-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto auto auto;
+    grid-template-areas: "brand" "toggle" "search" "nav" "extra" "timer" "bell" "more" "gear" "me";
+  }
+  html.side-rail:not(.side-closed) .top .bar > .iconbtn {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+  html.side-rail:not(.side-closed) .top .brand {
+    padding: 6px;
+    margin: 0 0 6px;
+  }
+  html.side-rail:not(.side-closed) .top .brand .logo {
+    width: 30px;
+    height: 30px;
+  }
+  html.side-rail:not(.side-closed) .top :is(.brand-text, .search, .side-extra, .stats) {
+    display: none;
+  }
+  html.side-rail:not(.side-closed) .top .search-open {
+    grid-area: search;
+    display: grid !important;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 6px 0 4px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+  }
+  html.side-rail:not(.side-closed) .top .search-open:hover {
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--primary-ink);
+  }
+  html.side-rail:not(.side-closed) .top .nav {
+    align-items: center;
+    gap: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  html.side-rail:not(.side-closed) .top .nav a {
+    position: relative;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  html.side-rail:not(.side-closed) .top .nav-tx {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html.side-rail:not(.side-closed) .top .nav a:is(:hover, :focus-visible) .nav-tx {
+    z-index: 40;
+    top: 50%;
+    left: calc(100% + 12px);
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    transform: translateY(-50%);
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.85rem;
+    font-weight: 600;
+    pointer-events: none;
+  }
+  html.side-rail.side-right:not(.side-closed) .top .nav a:is(:hover, :focus-visible) .nav-tx {
+    left: auto;
+    right: calc(100% + 12px);
+  }
+  html.side-rail:not(.side-closed) .top .timer-chip {
+    justify-self: center;
+    margin: 0 0 4px;
+    padding: 0.2rem 0.4rem;
+    font-size: 0.74rem;
+  }
+  html.side-rail:not(.side-closed) .top .avatar-btn {
+    grid-template-columns: auto;
+    padding: 4px;
+    margin-top: 4px;
+  }
+  html.side-rail:not(.side-closed) .top .avatar-btn::before,
+  html.side-rail:not(.side-closed) .top .avatar-btn::after {
+    content: none;
+  }
+  html.side-rail:not(.side-closed) .top .avatar-btn .av-dot {
+    left: 29px;
   }
 }
 @supports (height: 100dvh) {
