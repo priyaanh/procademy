@@ -1,0 +1,40 @@
+# Dependabot: security updates as soon as an advisory lands, and a weekly look for newer versions of the site's
+# packages, the release tooling (tools/release) and the pinned GitHub Actions. Minor and patch updates come grouped
+# in one pull request per area; majors come one by one. Every pull request runs the full CI before it can merge.
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      site:
+        update-types: [minor, patch]
+
+  - package-ecosystem: bun
+    directory: /tools/release
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      release-tooling:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci(deps)
+    groups:
+      actions:
+        update-types: [minor, patch]

@@ -375,13 +375,21 @@ bun run inventory    # rewrite docs/FEATURES.md
   every tool, and the store in memory). The content and CPM checks run in Node 26, which reads the TypeScript
   core directly.
 - **Releases.** Commit messages are Conventional Commits (`fix(shell): …`, `feat(tools): …`). After a push to
-  `main` passes Checks, `.github/workflows/release.yml` runs semantic-release (`.releaserc.json`): `fix` makes a
+  `main` passes every CI job and is published, the `release` job in `.github/workflows/ci.yml` runs semantic-release (`.releaserc.json`; the tooling is in `tools/release/`, kept apart from the site's dependencies): `fix` makes a
   patch, `feat` a minor, a `BREAKING CHANGE` a major (docs, tests and refactors make none). It writes
   [CHANGELOG.md](CHANGELOG.md), sets the version in package.json, tags `vX.Y.Z` and publishes a GitHub release.
   The first release is 1.0.0.
-- **Publishing.** `.github/workflows/pages.yml` runs the checks, builds and publishes `dist/` to GitHub Pages
-  on every push to `main`; it needs Settings → Pages → Source set to *GitHub Actions*. `index.html` no longer
-  opens straight from disk (module scripts need http): use `bun run dev`, or the offline file.
+- **CI and publishing** (`.github/workflows/ci.yml`): one pipeline. `build` installs once (Bun's cache), runs
+  `bun audit`, the typecheck, Vitest and the no-emoji rule, builds the site and hands `dist/` on; `browser`
+  (`tests/run.sh`) and `e2e` (Playwright, its browsers cached, against that same `dist/`) run in parallel; then,
+  on `main` and only when all of them passed, `deploy` publishes that `dist/` to GitHub Pages and `release` cuts
+  the release. Pull requests also get a dependency review that fails on a new vulnerable package. Pages needs
+  Settings → Pages → Source set to *GitHub Actions*. `index.html` no longer opens straight from disk (module
+  scripts need http): use `bun run dev`, or the offline file.
+- **Security and quality.** `.github/workflows/codeql.yml` runs CodeQL's security-and-quality queries over the
+  JavaScript/TypeScript and the workflows (results under Security → Code scanning); `.github/dependabot.yml`
+  opens weekly updates for the site's packages, the release tooling and the pinned Actions, and security
+  updates as soon as an advisory lands.
 - **Tailwind** (`src/styles/tailwind.css`) is set up for the new screens and not loaded by any page yet.
   Utilities carry a `tw:` prefix (`tw:flex`, `tw:bg-surface`) so they never meet `app.css`'s own `.grid`,
   `.card`, `.row`…; there is no Tailwind reset; colors, radii, shadows and fonts are `app.css`'s tokens, so

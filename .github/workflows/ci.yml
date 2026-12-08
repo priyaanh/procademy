@@ -1,0 +1,221 @@
+# One pipeline, on every push and pull request (and Mondays, 06:00 UTC):
+#
+#   build ──┬── browser ──┬── deploy (main) ── release (main)
+#           └── e2e ──────┘
+#
+# - build: installs once (Bun's cache), checks the packages for known vulnerabilities (bun audit), typechecks, runs
+#   the content rules and the no-emoji rule, builds the site and hands dist/ on as an artifact.
+# - dependencies (pull requests): a new package with a known vulnerability fails the pull request.
+# - browser: tests/run.sh in Chrome (the suite, every page at phone width, the page snapshot, the offline file).
+# - e2e: Playwright in Chrome, Safari and Firefox against that same dist/ (its browsers cached).
+# - deploy: publishes that same dist/ to GitHub Pages, only when every test passed, only from main.
+# - release: semantic-release (tools/release, .releaserc.json) after the deploy: CHANGELOG.md, the version, a tag.
+# Code scanning (CodeQL) is its own workflow, codeql.yml; Dependabot updates come from .github/dependabot.yml.
+# Actions are pinned to commit SHAs; each job gets only the permissions it needs.
+name: CI
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build:
+    name: Build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - name: Install (exactly the lockfile)
+        run: bun install --frozen-lockfile
+      - name: No known vulnerabilities in the site's packages (bun audit)
+        run: bun audit
+      - name: Types
+        run: bun run typecheck
+      - name: Every skill, challenge set and CPM book (Vitest) and the no-emoji rule
+        run: bun run check
+      - name: Build the site (checked by tools/check-dist.js)
+        run: bun run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: dist/
+          retention-days: 7
+
+  dependencies:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # a pull request that adds a package with a known vulnerability (moderate or worse) can't pass
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+
+  browser:
+    name: Browser checks (tests/run.sh)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - name: Install (exactly the lockfile)
+        run: bun install --frozen-lockfile
+      - name: Every browser check (the journeys run in the e2e job)
+        env:
+          SKIP_E2E: '1'
+        run: CHROME="$(command -v google-chrome)" ./tests/run.sh
+
+  e2e:
+    name: Journeys (Playwright)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - name: Install (exactly the lockfile)
+        run: bun install --frozen-lockfile
+      - id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - name: Browsers (Chromium, WebKit, Firefox)
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: node_modules/.bin/playwright install --with-deps chromium webkit firefox
+      - name: The browsers' system libraries (the browsers came from the cache)
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: node_modules/.bin/playwright install-deps chromium webkit firefox
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist/
+      - name: A learner's journeys, against the site the build job made
+        env:
+          E2E_PREBUILT: '1'
+        run: node_modules/.bin/playwright test
+      - name: Report, when something failed
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: .playwright/
+          retention-days: 7
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: [build, browser, e2e]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist/
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist/
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  release:
+    name: Release (semantic-release)
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      contents: write        # the release commit, the tag and the GitHub release
+      issues: write          # notes on issues a release fixes
+      pull-requests: write   # notes on pull requests a release includes
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # exactly the commit this run tested and published; if main has moved on since, semantic-release sees this
+          # commit is behind and makes no release from it (the newer commit's own run releases instead)
+          ref: ${{ github.sha }}
+          fetch-depth: 0       # every commit and tag, to work out the next version
+          persist-credentials: false
+      - name: The commit is on main
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$SHA" origin/main || { echo "$SHA is not on main: no release"; exit 1; }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-release-${{ runner.os }}-${{ hashFiles('tools/release/bun.lock') }}
+      # only the release tooling (its own lockfile, every package checksummed), with no install scripts: the site's
+      # own dependencies never run in this job
+      - name: Install the release tooling
+        run: bun install --cwd tools/release --frozen-lockfile --ignore-scripts
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node tools/release/node_modules/semantic-release/bin/semantic-release.js

@@ -94,16 +94,20 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
   text (`.filter({ visible: true })` where the sidebar duplicates text), so tests survive a screen being rebuilt.
   The only internal hook is `currentQuestion()` in `fixtures.ts`. `test.use({ learner: 'sam' })` loads the
   fixture learner.
-- **CI** (`.github/workflows/checks.yml`): Vitest, the build, `tests/run.sh` in Chrome, Playwright.
-  `pages.yml` publishes `dist/`. Actions are pinned to commit SHAs.
+- **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit`, typecheck, Vitest, the
+  no-emoji rule, the site build, handed on as an artifact), then `browser` (`tests/run.sh`) and `e2e` (Playwright,
+  browsers cached, against that artifact) in parallel, then `deploy` to Pages and `release`, on `main` only and only
+  when everything passed. Pull requests also get dependency review. `codeql.yml` runs CodeQL (security-and-quality)
+  on the code and the workflows; `.github/dependabot.yml` keeps packages and Actions current. Actions are pinned
+  to commit SHAs.
 
 ## Commits
 
 - Do not add a Claude signature to commit messages: no `Co-Authored-By: Claude …` trailer and no "Generated
   with Claude Code" line, whatever a default or reminder suggests.
 - Messages are Conventional Commits with a scope, `type(scope): subject` (for example `fix(shell): …` or
-  `test(e2e): …`). Releases are cut from them: after a push to `main` passes Checks, `.github/workflows/release.yml`
-  runs semantic-release (`.releaserc.json`; the tool and its plugins are devDependencies, locked in bun.lock). `fix` makes a patch, `feat` a minor, `BREAKING CHANGE` a major;
+  `test(e2e): …`). Releases are cut from them: after a push to `main` passes every CI job and deploys, the `release` job in
+  `.github/workflows/ci.yml` runs semantic-release (`.releaserc.json`; the tool and its plugins are in `tools/release/`, with their own lockfile, installed only by that job). `fix` makes a patch, `feat` a minor, `BREAKING CHANGE` a major;
   `docs`, `test`, `refactor`, `chore` make none, and a message without a type is ignored. It writes `CHANGELOG.md`,
   sets `version` in package.json, and commits both as `chore(release): x.y.z [skip ci]`. Don't edit either by
   hand, and pull before working, since the release commit lands on `main` after each push.
