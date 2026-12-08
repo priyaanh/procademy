@@ -2487,11 +2487,7 @@ import { M } from '../core/math.ts';
         answer: best,
         unit: unit + '²',
         params,
-        hints: [
-          h1,
-          hv,
-          `${V('A')}(${N(xs)}) = ${cxForm(form).replace(new RegExp(X.replace(/[()]/g, '\\$&'), 'g'), `(${N(xs)})`)} = <b>${N(best)} ${unit}²</b>.`,
-        ],
+        hints: [h1, hv, `${V('A')}(${N(xs)}) = ${cxForm(form).replaceAll(X, `(${N(xs)})`)} = <b>${N(best)} ${unit}²</b>.`],
       };
     },
     verify(q) {

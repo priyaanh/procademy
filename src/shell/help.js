@@ -227,7 +227,7 @@
       ],
     ],
   ];
-  const strip = s => s.replace(/<[^>]+>/g, '');
+  const strip = s => M.untag(s, /<[^>]+>/g);
   /** articles that match a search: [{ href, title, line }] */
   function find(q, n) {
     const words = window.ACADEMY

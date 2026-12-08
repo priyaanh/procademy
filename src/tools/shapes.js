@@ -85,7 +85,7 @@
       nx = -nx;
       ny = -ny;
     }
-    const k = off + String(t).replace(/<[^>]+>/g, '').length * 3.4 * Math.abs(nx);
+    const k = off + M.untag(t, /<[^>]+>/g).length * 3.4 * Math.abs(nx);
     return txt([mx + nx * k, my + ny * k + 4.5], t);
   }
   /** the little square in a right angle at p, between the directions to a and b */

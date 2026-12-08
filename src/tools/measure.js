@@ -634,7 +634,7 @@
         last === 'len'
           ? `${nf(S.len)} ${S.du} × ${nf(per)} ${S.ru} per ${S.du} = ${nf(S.real)} ${S.ru}`
           : `${nf(S.real)} ${S.ru} ÷ ${nf(per)} ${S.ru} per ${S.du} = ${nf(S.len)} ${S.du}`;
-      out.innerHTML = `<p class="small"><b>Each ${S.du} on the drawing is ${nf(per)} ${S.ru}.</b> ${esc(work)}.</p>
+      out.innerHTML = `<p class="small"><b>Each ${esc(S.du)} on the drawing is ${nf(per)} ${esc(S.ru)}.</b> ${esc(work)}.</p>
         ${k ? `<p class="small">As one ratio with the same unit, the scale is <b>1 : ${nf(k, 6)}</b>: real life is ${nf(k, 6)} times as large as the drawing (the scale factor from drawing to real life).</p>` : ''}`;
       // the map: a scale bar of 5 drawing units and the measured length beside it
       const bar = 5,
@@ -654,8 +654,8 @@
           A = L * Wd,
           a = dl * dw;
         q('#sc-area').innerHTML =
-          `<p>On the drawing: <b>${nf(dl)} ${S.du} by ${nf(dw)} ${S.du}</b>, an area of ${nf(a)} square ${S.du}. In real life: ${nf(A)} square ${S.ru}.</p>
-          <p class="muted">Lengths scale by ${nf(per)} ${S.ru} per ${S.du}, so areas scale by ${nf(per)}² = ${nf(per * per)} square ${S.ru} per square ${S.du}.${k ? ` With one unit, the area scale factor is ${nf(k, 6)}² = ${nf(k * k, 6)}.` : ''}</p>`;
+          `<p>On the drawing: <b>${nf(dl)} ${esc(S.du)} by ${nf(dw)} ${esc(S.du)}</b>, an area of ${nf(a)} square ${esc(S.du)}. In real life: ${nf(A)} square ${esc(S.ru)}.</p>
+          <p class="muted">Lengths scale by ${nf(per)} ${esc(S.ru)} per ${esc(S.du)}, so areas scale by ${nf(per)}² = ${nf(per * per)} square ${esc(S.ru)} per square ${esc(S.du)}.${k ? ` With one unit, the area scale factor is ${nf(k, 6)}² = ${nf(k * k, 6)}.` : ''}</p>`;
       } else q('#sc-area').innerHTML = '';
       root.__measure = { per, k, len: S.len, real: S.real };
     }

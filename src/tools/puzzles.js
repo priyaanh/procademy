@@ -1817,8 +1817,8 @@
             const done = doneOn(d),
               kinds = Object.keys(KINDS);
             return `<section class="card pz-day${d === today() ? ' today' : ''}" aria-label="${esc(longDate(d))}"><h2>${esc(shortDate(d))}${d === today() ? ' <span class="chip">Today</span>' : ''}</h2>
-          <ul class="pz-day-list">${kinds.map(k => `<li><a href="${KINDS[k].href(d)}">${KINDS[k].name}</a>${done[k] ? `<span class="pz-got" aria-label="solved, ${done[k]} of 3 stars">${icon('check', 14)} ${done[k]}</span>` : ''}</li>`).join('')}
-            <li><a href="#/puzzles/three${d === today() ? '' : '/' + d}">Daily three</a>${done.three != null ? `<span class="pz-got" aria-label="done, ${done.three} of 3 right">${icon('check', 14)} ${done.three}/3</span>` : ''}</li></ul>
+          <ul class="pz-day-list">${kinds.map(k => `<li><a href="${KINDS[k].href(d)}">${KINDS[k].name}</a>${done[k] ? `<span class="pz-got" aria-label="solved, ${esc(done[k])} of 3 stars">${icon('check', 14)} ${esc(done[k])}</span>` : ''}</li>`).join('')}
+            <li><a href="#/puzzles/three${d === today() ? '' : '/' + d}">Daily three</a>${done.three != null ? `<span class="pz-got" aria-label="done, ${esc(done.three)} of 3 right">${icon('check', 14)} ${esc(done.three)}/3</span>` : ''}</li></ul>
           <p class="tiny muted pz-day-n">${Object.keys(done).length ? `${Object.keys(done).length} done` : 'None done yet'}</p></section>`;
           })
           .join('')}</div>

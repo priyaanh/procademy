@@ -287,7 +287,7 @@
             `DTSTART;VALUE=DATE:${d.iso.replace(/-/g, '')}`,
             `DTEND;VALUE=DATE:${S.dayShift(d.iso, 1).replace(/-/g, '')}`,
             `SUMMARY:${d.task === 'warmup' ? `${c.b.short} chapter ${c.ch.n} test today - warm up on Procademy` : `Procademy: chapter ${c.ch.n} ${TASK[d.task].name.toLowerCase()} (${TASK[d.task].mins} min)`}`,
-            `DESCRIPTION:${TASK[d.task].what.replace(/[,;]/g, '\\$&')}. Open Procademy and go to Test prep.`,
+            `DESCRIPTION:${TASK[d.task].what.replace(/[\\,;]/g, '\\$&')}. Open Procademy and go to Test prep.`,
             'END:VEVENT',
           ]),
         )

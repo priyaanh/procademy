@@ -5,6 +5,16 @@
 type Num = number | string;
 
 export const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+/** HTML with its tags removed; repeated until nothing changes, so the result holds no tag */
+export const untag = (html: unknown, tag: RegExp = /<[^>]*>/g): string => {
+  let s = String(html),
+    was: string;
+  do {
+    was = s;
+    s = s.replace(tag, '');
+  } while (s !== was);
+  return s;
+};
 export const gcd = (a: number, b: number): number => {
   a = Math.abs(a);
   b = Math.abs(b);
@@ -300,6 +310,7 @@ export const countItems = (html: unknown, name: string): number => (String(html)
 
 export const M = {
   esc,
+  untag,
   gcd,
   round,
   n,

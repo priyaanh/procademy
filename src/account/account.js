@@ -156,18 +156,21 @@
           computer that happens on (an account made with an email saves only once the email is confirmed) */
       async signUp(email, pw, username) {
         await ready;
-        const c = await U.createUserWithEmailAndPassword(auth, email, pw);
+        // Firebase signs the new user in before this resolves, so auth.currentUser is that user
+        await U.createUserWithEmailAndPassword(auth, email, pw);
+        const u = auth.currentUser;
         try {
-          await U.updateProfile(c.user, { displayName: username });
+          await U.updateProfile(u, { displayName: username });
         } catch (e) {
           /* the email's first part is used instead */
         }
-        return { uid: c.user.uid, email, verified: c.user.emailVerified, name: username };
+        return { uid: u.uid, email, verified: u.emailVerified, name: username };
       },
       async signIn(email, pw) {
         await ready;
-        const c = await U.signInWithEmailAndPassword(auth, email, pw);
-        return { uid: c.user.uid, email: c.user.email, verified: c.user.emailVerified, name: c.user.displayName || '' };
+        await U.signInWithEmailAndPassword(auth, email, pw);
+        const u = auth.currentUser;
+        return { uid: u.uid, email: u.email, verified: u.emailVerified, name: u.displayName || '' };
       },
       /** the email that confirms the address; its link comes back to the Profile page on the website */
       async sendVerification() {

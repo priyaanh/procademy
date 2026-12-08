@@ -424,8 +424,17 @@
       tr = root.querySelector('#fa-try'),
       ws = root.querySelector('#fa-ws');
     const hash = () =>
-      ks.value ? `#/unlimited/skill/${encodeURIComponent(ks.value)}` : us.value ? `#/unlimited/unit/${cs.value}/${us.value}` : `#/unlimited/course/${cs.value}`;
-    const sheet = () => (ks.value ? `#/worksheet/skill/${encodeURIComponent(ks.value)}` : us.value ? `#/worksheet/unit/${cs.value}/${us.value}` : '');
+      ks.value
+        ? `#/unlimited/skill/${encodeURIComponent(ks.value)}`
+        : us.value
+          ? `#/unlimited/unit/${encodeURIComponent(cs.value)}/${encodeURIComponent(us.value)}`
+          : `#/unlimited/course/${encodeURIComponent(cs.value)}`;
+    const sheet = () =>
+      ks.value
+        ? `#/worksheet/skill/${encodeURIComponent(ks.value)}`
+        : us.value
+          ? `#/worksheet/unit/${encodeURIComponent(cs.value)}/${encodeURIComponent(us.value)}`
+          : '';
     const upd = () => {
       tr.href = hash();
       const w = sheet();
@@ -739,10 +748,10 @@
     const out = [],
       n = sum.name || 'them',
       nx = sum.next[0];
-    if (sum.help) out.push({ text: `Talk about the note asking for help${sum.help.skill ? ` with ${H.plain(A.skills[sum.help.skill].title)}` : ''}.` });
+    if (sum.help) out.push({ text: `Talk about the note asking for help${sum.help.skill ? ` with ${esc(H.plain(A.skills[sum.help.skill].title))}` : ''}.` });
     if (nx)
       out.push({
-        text: `Suggest ten minutes on ${H.plain(A.skills[nx].title)}.`,
+        text: `Suggest ten minutes on ${esc(H.plain(A.skills[nx].title))}.`,
         act: local ? `<button type="button" class="btn sm" data-fam-quick="${esc(JSON.stringify([local, nx]))}">Assign it</button>` : '',
       });
     if (sum.slips.length)

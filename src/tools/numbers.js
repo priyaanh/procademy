@@ -493,7 +493,7 @@
         R = sciParts(res.r),
         P = o === '×' ? A.p + B.p : A.p - B.p;
       const c1 = String(Number(raw.c.toPrecision(10))).replace('-', '−');
-      oo.innerHTML = `<ol class="small nm-sci-steps"><li>${o === '×' ? 'Multiply' : 'Divide'} the coefficients: ${A.c} ${o} ${B.c} = ${c1}.</li><li>${o === '×' ? 'Add' : 'Subtract'} the powers of 10: 10<sup>${String(A.p).replace('-', '−')}</sup> ${o} 10<sup>${String(B.p).replace('-', '−')}</sup> = 10<sup>${String(P).replace('-', '−')}</sup>.</li>
+      oo.innerHTML = `<ol class="small nm-sci-steps"><li>${o === '×' ? 'Multiply' : 'Divide'} the coefficients: ${A.c} ${esc(o)} ${B.c} = ${c1}.</li><li>${o === '×' ? 'Add' : 'Subtract'} the powers of 10: 10<sup>${String(A.p).replace('-', '−')}</sup> ${esc(o)} 10<sup>${String(B.p).replace('-', '−')}</sup> = 10<sup>${String(P).replace('-', '−')}</sup>.</li>
         ${R.p !== P ? `<li>${c1} isn’t between 1 and 10, so move its decimal point ${Math.abs(R.p - P)} ${Math.abs(R.p - P) === 1 ? 'place' : 'places'} and change the power to match.</li>` : ''}</ol>
         <p><b>${sciHtml(res.r)}</b> = ${sciPlain(res.r)}${res.exact ? '' : ' (rounded to 10 digits)'}</p>`;
       root.__sciOp = { sci: sciParts(res.r), plain: sciPlain(res.r) };

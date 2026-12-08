@@ -86,9 +86,7 @@ import { M } from '../core/math.ts';
   }
   /** read back a polynomial printed by M.poly, as a function of t (for verify) */
   function readPoly(html) {
-    const s = String(html)
-      .replace(/<sup>([^<]*)<\/sup>/g, '^$1')
-      .replace(/<[^>]*>/g, '')
+    const s = M.untag(String(html).replace(/<sup>([^<]*)<\/sup>/g, '^$1'))
       .replace(/−/g, '-')
       .replace(/\s+/g, '')
       .replace(/(\d),(?=\d{3})/g, '$1');

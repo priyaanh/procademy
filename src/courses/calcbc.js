@@ -517,7 +517,7 @@ import { M } from '../core/math.ts';
       const answer = val == null ? 'Diverges' : CONV(val);
       const pool =
         val == null
-          ? [CONV('0'), CONV('1'), CONV(F(1, 2).replace(/<[^>]+>/g, '') === '' ? '1/2' : '1/2'), CONV('2')]
+          ? [CONV('0'), CONV('1'), CONV('1/2'), CONV('2')]
           : ['Diverges', CONV('0'), CONV(val === '1' ? '2' : '1'), CONV(val === 'π/2' ? 'π' : '∞'.replace('∞', '3'))];
       hints.push(`<b>${answer}</b>.`);
       return { prompt: `Does the integral converge or diverge?${big(prompt)}`, type: 'choice', answer, choices: options(answer, pool), params, hints };
@@ -1436,7 +1436,7 @@ import { M } from '../core/math.ts';
         'over-n': sfrac(`${xa}<sup>${Nn}</sup>`, `${Nn}${cn ? ' · ' + cn : ''}`),
         'over-n2': sfrac(`${xa}<sup>${Nn}</sup>`, `${Nn}²${cn ? ' · ' + cn : ''}`),
         'times-n': sfrac(`${Nn}${xa}<sup>${Nn}</sup>`, cn || '1'),
-      }[fam].replace(/<span class="den">1<\/span>/, '<span class="den">1</span>');
+      }[fam];
       const series = `${sigma(`${Nn}=1`, '∞')} ${c === 1 && (fam === 'plain' || fam === 'times-n') ? (fam === 'plain' ? `${xa}<sup>${Nn}</sup>` : `${Nn}${xa}<sup>${Nn}</sup>`) : body}`;
       if (kind === 'R')
         return {

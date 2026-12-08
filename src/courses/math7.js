@@ -1380,12 +1380,7 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { a, b, c, op, x } = q.params;
       const holds = (lhs, o, rhs) => (o === '<' ? lhs < rhs : o === '>' ? lhs > rhs : o === '≤' ? lhs <= rhs : lhs >= rhs);
-      const ansOp = q.answer
-        .replace(/<[^>]*>/g, '')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .trim()
-        .split(/\s+/)[1];
+      const ansOp = M.untag(q.answer).replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim().split(/\s+/)[1];
       // the answer and the original must agree on every integer near the boundary
       return [x - 2, x - 1, x, x + 1, x + 2].every(t => holds(a * t + b, op, c) === holds(t, ansOp, x));
     },

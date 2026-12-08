@@ -1327,7 +1327,7 @@
       'Dos lados de un triángulo miden $1 cm y $2 cm. ¿Cuál es la <b>mayor</b> cantidad entera de centímetros que podría medir el tercer lado?',
     ],
   ]);
-  const mathOnly = s => (/[A-Za-z]{2,}/.test(s.replace(/<[^>]+>/g, '')) ? null : s);
+  const mathOnly = s => (/[A-Za-z]{2,}/.test(M.untag(s, /<[^>]+>/g)) ? null : s);
   const yList = s => s.replace(/,? and /, ' y ');
   const SPORT = {
     'In soccer, ~ made # of # penalty kicks.': 'En fútbol, $1 anotó $2 de $3 penales.',
@@ -1590,7 +1590,7 @@
     if (!rules) return null;
     const { s, kept } = protect(q.prompt);
     // a drawing (or several) after the words: match the words alone and keep the drawing as it is
-    const tail = s.match(/^([\s\S]*?)((?:\s*(?:<[^>{}]+>)*\{\{\d+\}\}(?:<\/[a-z]+>)*)+)\s*$/i);
+    const tail = s.match(/^([\s\S]*?)(\s*(?:<[^>{}]+>)*\{\{\d+\}\}(?:(?:(?:<\/[a-z]+>)*\s+)?(?:<[^>{}]+>)*\{\{\d+\}\})*(?:<\/[a-z]+>)*)\s*$/i);
     for (const [text, end] of tail && tail[1].trim()
       ? [
           [s, ''],

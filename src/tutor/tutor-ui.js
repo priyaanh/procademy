@@ -402,7 +402,7 @@
       (() => {
         try {
           return STEPS.fromQuestion({
-            prompt: 'Solve: ' + q.replace(/^\s*(please\s+)?((how do i|can you|help me)\s+)?(solve|find)(\s+for\s+[a-z])?\s*:?\s*/i, ''),
+            prompt: 'Solve: ' + esc(q).replace(/^\s*(please\s+)?((how do i|can you|help me)\s+)?(solve|find)(\s+for\s+[a-z])?\s*:?\s*/i, ''),
           });
         } catch (e) {
           return null;
@@ -426,7 +426,7 @@
         title: 'See it drawn, step by step, in the fraction lab',
       });
     } else {
-      const ar = /(?:^|[^\w.])((?:\d+(?:\.\d+)?|\()[\d.\s()]*(?:\s*[-+×*÷^]\s*[\d.()\s]+)+)(?![\w])/.exec(q.replace(/(\d)\s*[xX]\s*(\d)/g, '$1×$2'));
+      const ar = /(?:^|[^\w.])((?:\d|\()[\d.\s()]*(?:[-+×*÷^][\d.()\s]+)+)(?![\w])/.exec(q.replace(/(\d)\s*[xX]\s*(\d)/g, '$1×$2'));
       if (ar && /\d\s*[-+×*÷^]\s*[\d(]/.test(ar[1]) && !/=/.test(q.slice(ar.index, ar.index + ar[0].length + 2)))
         out.push({
           label: 'Calculator',
@@ -1403,11 +1403,7 @@
     document.documentElement.getAttribute('data-motion') === 'reduce' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   /** steps (HTML already made safe: Procademy's own steps, or a rendered answer) on a whiteboard, one at a time */
   function whiteboard(steps, title) {
-    steps = (steps || []).filter(x =>
-      String(x)
-        .replace(/<[^>]*>/g, '')
-        .trim(),
-    );
+    steps = (steps || []).filter(x => M.untag(x).trim());
     if (!steps.length) return null;
     const back = document.activeElement,
       wrap = document.createElement('div');

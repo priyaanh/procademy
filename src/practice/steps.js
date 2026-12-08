@@ -643,7 +643,7 @@
         i++;
         return { p: r.poly, m: r.terms.flatMap(mono) };
       }
-      if (/[a-z]/i.test(c || '')) {
+      if (/^[a-z]$/i.test(c || '')) {
         useLetter(c.toLowerCase());
         i++;
         return { p: [R(0), R(1)], m: [[R(0), R(1)]] };
@@ -744,14 +744,15 @@
   /** markup as plain text for the explanations: x<sup>2</sup> is x² */
   const SUPS = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
   const txt = h =>
-    String(h)
-      .replace(/<sup>(\d+)<\/sup>/g, (m, d) =>
+    M.untag(
+      String(h).replace(/<sup>(\d+)<\/sup>/g, (m, d) =>
         d
           .split('')
           .map(c => SUPS[c])
           .join(''),
-      )
-      .replace(/<[^>]+>/g, '');
+      ),
+      /<[^>]+>/g,
+    );
   const termsHtml = (terms, x) =>
     terms
       .map((q, k) => {

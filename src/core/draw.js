@@ -1191,7 +1191,7 @@
   /* ---------- drawing a graph ---------- */
   let uid = 0;
   const TXT = 'font-size:12.5px;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round';
-  const col = c => `var(--${c || 'vz1'})`;
+  const col = c => `var(--${COLORS.includes(c) ? c : 'vz1'})`;
   function graphSvg(g, v, hidden, opts) {
     opts = opts || {};
     const { x0, x1, y0, y1 } = v;

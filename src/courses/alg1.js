@@ -63,11 +63,7 @@ import { M } from '../core/math.ts';
   const holds = (l, o, r) => (o === '<' ? l < r : o === '>' ? l > r : o === '≤' ? l <= r + 1e-12 : l >= r - 1e-12);
   /** HTML back to plain text with real signs and ASCII minus, for verify() parsers */
   /** HTML as plain words for a drawing's text alternative: tags dropped, nothing else changed */
-  const flat = h =>
-    String(h)
-      .replace(/<[^>]*>/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
+  const flat = h => M.untag(h).replace(/\s+/g, ' ').trim();
   const plain = h =>
     A.stripTags(String(h))
       .replace(/&lt;/g, '<')

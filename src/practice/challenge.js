@@ -204,7 +204,7 @@
       .map(e =>
         e.dir === 'sent'
           ? `<li>${ICONS.svg('flag', 18)}<span>You sent <b>${esc(e.mine)}</b> on ${esc(e.what)}</span></li>`
-          : `<li class="${e.result}">${ICONS.svg(e.result === 'win' ? 'trophy' : e.result === 'tie' ? 'star' : 'target', 18)}<span>You <b>${esc(e.mine)}</b>, ${esc(e.who)} <b>${esc(e.theirs)}</b>: ${e.result === 'win' ? 'you’re ahead' : e.result === 'tie' ? 'a tie' : `${esc(e.who)} is ahead`}</span></li>`,
+          : `<li class="${esc(e.result)}">${ICONS.svg(e.result === 'win' ? 'trophy' : e.result === 'tie' ? 'star' : 'target', 18)}<span>You <b>${esc(e.mine)}</b>, ${esc(e.who)} <b>${esc(e.theirs)}</b>: ${e.result === 'win' ? 'you’re ahead' : e.result === 'tie' ? 'a tie' : `${esc(e.who)} is ahead`}</span></li>`,
       )
       .join('');
     return `<div class="section-title"><h2>Challenge a friend</h2></div>

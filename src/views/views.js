@@ -3509,17 +3509,10 @@
   const pausedAll = () => S.get().profile.paused || {};
   function setPaused(key, packed) {
     if (typeof key !== 'string' || !key.startsWith('#/')) return; // the address the set was started from
-    const all = Object.assign(Object.create(null), pausedAll()); // no prototype: an address can't name a built-in
-    if (packed) all[key] = packed;
-    else delete all[key];
-    S.setProfile({
-      paused: Object.fromEntries(
-        Object.keys(all)
-          .sort((a, b) => all[b].t - all[a].t)
-          .slice(0, 6)
-          .map(k => [k, all[k]]),
-      ),
-    });
+    const all = new Map(Object.entries(pausedAll())); // a Map: an address can't name a built-in
+    if (packed) all.set(key, packed);
+    else all.delete(key);
+    S.setProfile({ paused: Object.fromEntries([...all].sort((a, b) => b[1].t - a[1].t).slice(0, 6)) });
   }
   const stillGood = p => p && Date.now() - p.t < 3 * 864e5 && (p.kind !== 'daily' || S.today(new Date(p.t)) === S.today());
   /** 83 seconds as 1:23 */

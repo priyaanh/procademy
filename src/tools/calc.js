@@ -548,7 +548,7 @@
         step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw0) || mag * 10;
       const xs = [];
       for (let x = Math.ceil(v.view.x0 / step) * step; x <= v.view.x1 + 1e-9 && xs.length < 11; x += step) xs.push(Math.round(x / step) * step);
-      box.innerHTML = `<div class="calc-table-wrap"><table class="calc-table"><thead><tr><th>x</th>${fs.map(f => `<th><span class="calc-sw" style="background:var(--${f.color || 'vz1'})"></span>${esc(f.text || 'y')}</th>`).join('')}</tr></thead>
+      box.innerHTML = `<div class="calc-table-wrap"><table class="calc-table"><thead><tr><th>x</th>${fs.map(f => `<th><span class="calc-sw" style="background:var(--${esc(f.color || 'vz1')})"></span>${esc(f.text || 'y')}</th>`).join('')}</tr></thead>
         <tbody>${xs.map(x => `<tr><td>${num(x)}</td>${fs.map(f => `<td>${f.has(x) ? num(f.f(x)) : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     }
     root.querySelector('#calc-below').addEventListener('click', ev => {
