@@ -54,7 +54,10 @@ async function launch({ width = 1280, height = 900, data, now = NOW, dark = fals
   const flags = ['--headless=new', '--disable-gpu', '--no-first-run', '--hide-scrollbars', '--force-color-profile=srgb',
     '--font-render-hinting=none', '--remote-debugging-port=' + port, `--window-size=${width},${height}`,
     // nothing outside this computer: no CDN libraries, AI services or sign-in, so a page never depends on the network
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'];
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    // a mouse that hovers, on every computer (headless Chrome on Linux reports none, so the practice player showed
+    // its touch keypad there). Set at start-up: DevTools' media emulation accepts pointer and hover but ignores them.
+    '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2'];
   if (process.env.CI) flags.push('--no-sandbox');
   const chrome = spawn(CHROME, flags.concat(['about:blank']), { stdio: 'ignore', env: Object.assign({}, process.env, { TZ: 'UTC' }) });
   let version;
@@ -80,9 +83,8 @@ async function launch({ width = 1280, height = 900, data, now = NOW, dark = fals
   await page('Runtime.enable', {}); await page('Page.enable', {}); await page('Log.enable', {});
   await page('Emulation.setTimezoneOverride', { timezoneId: 'UTC' });
   await page('Emulation.setLocaleOverride', { locale: 'en-US' });
-  // the same computer everywhere: headless Chrome on Linux reports no pointer and no Web Share, on a Mac a mouse and Share
-  const media = await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' },
-    { name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }, { name: 'any-pointer', value: 'fine' }, { name: 'any-hover', value: 'hover' }] });
+  // the same computer everywhere (the pointer is set at start-up above; Web Share is taken away in freezeScript)
+  const media = await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] });
   if (media.error) throw new Error('Chrome refused the media emulation: ' + JSON.stringify(media.error));
   await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
   await page('Page.addScriptToEvaluateOnNewDocument', { source: freezeScript(now, data) });
