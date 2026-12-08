@@ -22,7 +22,11 @@ async function start(dir = ROOT) {
   const port = await freePort();
   const vite = path.join(ROOT, 'node_modules', '.bin', 'vite');
   // --bypass-lock: the checks run several dev servers side by side on purpose (Vite 8.4 stops a second one by default)
-  const proc = spawn(vite, ['--port', String(port), '--strictPort', '--host', '127.0.0.1', '--bypass-lock'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+  const proc = spawn(vite, ['--port', String(port), '--strictPort', '--host', '127.0.0.1', '--bypass-lock'], {
+    cwd: dir,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, APP_VERSION: '0.0.0' }, // the same in every picture, whatever the latest release
+  });
   let log = '';
   proc.stdout.on('data', d => {
     log += d;

@@ -35,9 +35,12 @@ jobs:
     name: Build and unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0       # the tags and commits since the last release, for the version the site shows
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -60,7 +63,12 @@ jobs:
         run: bun run typecheck
       - name: Every skill, challenge set and CPM book (Vitest) and the no-emoji rule
         run: bun run check
+      - name: The version this commit will be released as (shown in the sidebar)
+        id: version
+        run: echo "version=$(node tools/next-version.mjs)" >> "$GITHUB_OUTPUT"
       - name: Build the site (checked by tools/check-dist.js)
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
         run: bun run build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -193,7 +201,7 @@ jobs:
 
   verify-live:
     name: Check the live site
-    needs: deploy
+    needs: [build, deploy]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -231,6 +239,7 @@ jobs:
       - name: The live site serves this build, starts, and renders its main pages
         env:
           LIVE_URL: ${{ needs.deploy.outputs.page_url }}
+          EXPECTED_VERSION: ${{ needs.build.outputs.version }}
         run: |
           EXPECTED_ENTRY="$(grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' dist/index.html | head -1)"
           export EXPECTED_ENTRY

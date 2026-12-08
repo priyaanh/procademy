@@ -33,6 +33,14 @@ test('the files an install needs are there', async ({ request }) => {
   expect(sw).toMatch(/const VERSION = 'procademy-b[0-9a-f]{10}'/); // the build wrote its file list in
 });
 
+test('the sidebar shows the version being released', async ({ page }) => {
+  const version = process.env.EXPECTED_VERSION;
+  test.skip(!version, 'no EXPECTED_VERSION given');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./');
+  await expect(page.getByText(`Version ${version}`, { exact: true })).toBeVisible({ timeout: 30_000 });
+});
+
 for (const [route, heading] of [
   ['#/', /Good (morning|afternoon|evening)/],
   ['#/courses', /^Courses$/],

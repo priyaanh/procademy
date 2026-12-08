@@ -278,6 +278,14 @@ a:not([class]):focus-visible {
 .brand:hover {
   text-decoration: none;
 }
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.brand-version {
+  display: none;
+}
 .brand .logo {
   width: 32px;
   height: 32px;
@@ -25044,6 +25052,17 @@ body.tutor-resizing,
   html:not(.side-closed) .top .brand .word {
     overflow: hidden;
     text-overflow: ellipsis;
+    line-height: 1.2;
+  }
+  html:not(.side-closed) .top .brand-version {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: var(--muted);
   }
   html:not(.side-closed) .top .brand .logo {
     width: 28px;

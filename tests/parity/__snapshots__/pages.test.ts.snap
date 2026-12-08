@@ -101031,7 +101031,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/ 1`] = `
   "headings": [
     "2 My courses",
   ],
-  "text": "1bf933fc4078e26d (271 chars)",
+  "text": "2a756134bb8c7db3 (285 chars)",
   "title": "Procademy",
 }
 `;
@@ -101064,7 +101064,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/course/mat
   "headings": [
     "2 My courses",
   ],
-  "text": "1bf933fc4078e26d (271 chars)",
+  "text": "2a756134bb8c7db3 (285 chars)",
   "title": "7th grade math · Procademy",
 }
 `;
@@ -101097,7 +101097,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/courses 1`
   "headings": [
     "2 My courses",
   ],
-  "text": "1bf933fc4078e26d (271 chars)",
+  "text": "2a756134bb8c7db3 (285 chars)",
   "title": "Courses · Procademy",
 }
 `;
@@ -101131,7 +101131,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/practice/m
     "2 My courses",
     "2 Recent",
   ],
-  "text": "53aa5d0113909280 (302 chars)",
+  "text": "c888015cd80650dd (316 chars)",
   "title": "Practice: Adding negative numbers · Procademy",
 }
 `;
@@ -101166,7 +101166,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/progress 1
     "2 My courses",
     "2 Recent",
   ],
-  "text": "53aa5d0113909280 (302 chars)",
+  "text": "c888015cd80650dd (316 chars)",
   "title": "Progress · Procademy",
 }
 `;
@@ -101201,7 +101201,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/skill/math
     "2 My courses",
     "2 Recent",
   ],
-  "text": "53aa5d0113909280 (302 chars)",
+  "text": "c888015cd80650dd (316 chars)",
   "title": "Adding negative numbers · Procademy",
 }
 `;
@@ -101236,7 +101236,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/tools 1`] 
     "2 My courses",
     "2 Recent",
   ],
-  "text": "53aa5d0113909280 (302 chars)",
+  "text": "c888015cd80650dd (316 chars)",
   "title": "Tools · Procademy",
 }
 `;
@@ -101268,7 +101268,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/tutor 1`] 
     "2 My courses",
     "2 Recent",
   ],
-  "text": "6295a6923627eb21 (196 chars)",
+  "text": "a586ca2b488caa78 (210 chars)",
   "title": "Tutor · Procademy",
 }
 `;

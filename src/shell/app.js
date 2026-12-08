@@ -1049,6 +1049,17 @@
       brand = bar && bar.querySelector('.brand'),
       search = bar && bar.querySelector('.search');
     if (!bar || !brand) return;
+    const word = brand.querySelector('.word');
+    if (word) {
+      // the name with the release under it (shown in the sidebar only, app.css)
+      const text = document.createElement('span');
+      const version = document.createElement('span');
+      text.className = 'brand-text';
+      version.className = 'brand-version';
+      version.textContent = 'Version ' + __APP_VERSION__;
+      word.replaceWith(text);
+      text.append(word, version);
+    }
     brand.after(sideBell, sideToggle);
     if (search) search.after(sideExtra);
     else bar.append(sideExtra);

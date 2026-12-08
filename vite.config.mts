@@ -106,8 +106,12 @@ function tidyIgnoredTags(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const offline = mode === 'offline';
+  // the version shown under the name in the sidebar: CI's build passes the version this commit will be released as
+  // (tools/next-version.mjs); elsewhere it is the last release's, from package.json
+  const version = process.env.APP_VERSION || JSON.parse(readFileSync('package.json', 'utf8')).version;
   return {
     base: './',
+    define: { __APP_VERSION__: JSON.stringify(version) },
     publicDir: offline ? false : 'public',
     plugins: [tailwindcss(), plainFiles(), tidyIgnoredTags(), ...(offline ? [] : [offlineShell()])],
     build: {
