@@ -1,7 +1,7 @@
 # One pipeline, on every push and pull request (and Mondays, 06:00 UTC):
 #
-#   build ──┬── browser ──┬── deploy (main) ── release (main)
-#           └── e2e ──────┘
+#   build ──┬── browser ──┬── deploy (main) ── verify-live ──┬── release (verified)
+#           └── e2e ──────┘                                 └── rollback (live check failed)
 #
 # - build: installs once (Bun's cache), checks the packages for known vulnerabilities (bun audit), typechecks, runs
 #   the content rules and the no-emoji rule, builds the site and hands dist/ on as an artifact.
@@ -9,7 +9,12 @@
 # - browser: tests/run.sh in Chrome (the suite, every page at phone width, the page snapshot, the offline file).
 # - e2e: Playwright in Chrome, Safari and Firefox against that same dist/ (its browsers cached).
 # - deploy: publishes that same dist/ to GitHub Pages, only when every test passed, only from main.
-# - release: semantic-release (tools/release, .releaserc.json) after the deploy: CHANGELOG.md, the version, a tag.
+# - verify-live: opens the published site (tests/live): it serves this build, starts, renders its main pages, and
+#   has the files an install needs.
+# - rollback: if that check fails, publishes the build of the last run that passed it (builds are kept 30 days).
+#   No release is made, and the run shows as failed.
+# - release: semantic-release (tools/release, .releaserc.json) once the live site is verified: CHANGELOG.md, the
+#   version, a tag.
 # Code scanning (CodeQL) is its own workflow, codeql.yml; Dependabot updates come from .github/dependabot.yml.
 # Actions are pinned to commit SHAs; each job gets only the permissions it needs.
 name: CI
@@ -59,7 +64,7 @@ jobs:
         with:
           name: site
           path: dist/
-          retention-days: 7
+          retention-days: 30   # kept a month, so a bad deploy can be rolled back to it
 
   dependencies:
     name: Dependency review
@@ -170,6 +175,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -182,9 +189,97 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
+  verify-live:
+    name: Check the live site
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - name: Install (exactly the lockfile)
+        run: bun install --frozen-lockfile
+      - id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - name: Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Chromium's system libraries (the browser came from the cache)
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: node_modules/.bin/playwright install-deps chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist/
+      - name: The live site serves this build, starts, and renders its main pages
+        env:
+          LIVE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          EXPECTED_ENTRY="$(grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' dist/index.html | head -1)"
+          export EXPECTED_ENTRY
+          node_modules/.bin/playwright test --config playwright.live.config.ts
+
+  rollback:
+    name: Roll the site back to the last good build
+    needs: [deploy, verify-live]
+    # only when this run published a build and the live check then failed
+    if: always() && needs.deploy.result == 'success' && needs.verify-live.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      actions: read          # find the last good run and download its build
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: The last run that published and passed its live check
+        id: good
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          THIS_RUN: ${{ github.run_id }}
+        run: |
+          RUN=$(gh run list --repo "$REPO" --workflow ci.yml --branch main --event push --status success --limit 20 \
+            --json databaseId --jq "[.[] | select(.databaseId != $THIS_RUN)][0].databaseId // empty")
+          if [ -z "$RUN" ]; then echo "::error::no earlier run passed its live check (or its build expired): nothing to roll back to"; exit 1; fi
+          echo "Rolling back to the build of run $RUN"
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist/
+          run-id: ${{ steps.good.outputs.run }}
+          github-token: ${{ github.token }}
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist/
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
   release:
     name: Release (semantic-release)
-    needs: deploy
+    needs: verify-live
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:

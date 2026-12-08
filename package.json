@@ -18,7 +18,8 @@
     "test:baseline": "PARITY_BASELINE=1 vitest run --project parity tests/parity/screens.test.ts",
     "test:all": "./tests/run.sh",
     "inventory": "node tests/parity/inventory.js",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:live": "playwright test --config playwright.live.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

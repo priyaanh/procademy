@@ -114,8 +114,9 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
   fixture learner.
 - **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit`, typecheck, Vitest, the
   no-emoji rule, the site build, handed on as an artifact), then `browser` (`tests/run.sh`) and `e2e` (Playwright,
-  browsers cached, against that artifact) in parallel, then `deploy` to Pages and `release`, on `main` only and only
-  when everything passed. Pull requests also get dependency review. `codeql.yml` runs CodeQL (security-and-quality)
+  browsers cached, against that artifact) in parallel, then `deploy` to Pages, `verify-live` (`tests/live`
+  against the real site), and `release`, on `main` only and only when everything passed; if the live check fails,
+  `rollback` republishes the last run's build that passed it and nothing is released. Pull requests also get dependency review. `codeql.yml` runs CodeQL (security-and-quality)
   on the code and the workflows; `.github/dependabot.yml` keeps packages and Actions current. Actions are pinned
   to commit SHAs.
 

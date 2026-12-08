@@ -382,8 +382,11 @@ bun run inventory    # rewrite docs/FEATURES.md
 - **CI and publishing** (`.github/workflows/ci.yml`): one pipeline. `build` installs once (Bun's cache), runs
   `bun audit`, the typecheck, Vitest and the no-emoji rule, builds the site and hands `dist/` on; `browser`
   (`tests/run.sh`) and `e2e` (Playwright, its browsers cached, against that same `dist/`) run in parallel; then,
-  on `main` and only when all of them passed, `deploy` publishes that `dist/` to GitHub Pages and `release` cuts
-  the release. Pull requests also get a dependency review that fails on a new vulnerable package. Pages needs
+  on `main` and only when all of them passed, `deploy` publishes that `dist/` to GitHub Pages and `verify-live`
+  checks the real site (`tests/live`: it serves this build, starts, renders its main pages, has its icons and
+  manifest). If that check fails, `rollback` publishes the build of the last run that passed it (builds are kept
+  30 days) and no release is made; otherwise `release` cuts the release. `LIVE_URL=… bun run test:live` runs the
+  same check by hand. Pull requests also get a dependency review that fails on a new vulnerable package. Pages needs
   Settings → Pages → Source set to *GitHub Actions*. `index.html` no longer opens straight from disk (module
   scripts need http): use `bun run dev`, or the offline file.
 - **Security and quality.** `.github/workflows/codeql.yml` runs CodeQL's security-and-quality queries over the
