@@ -18,8 +18,21 @@ test('Progress shows the skills Sam has worked on, up to Mastered', async ({ pag
   await expect(page.locator('main')).toContainText('Proficient');
 });
 
+test('after an update, Sam is told what is new, and “Got it” puts it away for good', async ({ page }) => {
+  await open(page, '#/');
+  const news = page.getByRole('complementary', { name: 'New in Procademy' });
+  await expect(news).toBeVisible();
+  await expect(news.getByRole('link', { name: 'A calmer start' })).toBeVisible();
+  await news.getByRole('button', { name: 'Got it' }).click();
+  await expect(news).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('complementary', { name: 'New in Procademy' })).toBeHidden();
+});
+
 test('a missed question put right in Review leaves the list', async ({ page }) => {
   await open(page, '#/review');
+  // what's new is announced first after an update; Sam reads it and puts it away before practicing
+  await page.getByRole('complementary', { name: 'New in Procademy' }).getByRole('button', { name: 'Got it' }).click();
   const before = await page.locator('main').innerText();
   const count = Number((/(\d+)\s+(?:questions?|mistakes?)/i.exec(before) || [])[1] || 0);
   expect(count).toBeGreaterThan(0);

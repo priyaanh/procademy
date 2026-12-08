@@ -31022,6 +31022,8 @@ exports[`every page keeps its headings, controls and text > #/new 1`] = `
     "link Settings -> #/settings",
     "button Favorite",
     "link A new look -> #/",
+    "link A calmer start -> #/",
+    "link A smaller offline file -> #/settings",
     "link Two calculator models -> #/calc",
     "link A tidier tutor page -> #/tutor",
     "link Music theory for piano -> #/course/music-theory",
@@ -31195,7 +31197,7 @@ exports[`every page keeps its headings, controls and text > #/new 1`] = `
     "2 October 24, 2026",
     "2 October 23, 2026",
   ],
-  "text": "50ba648cc17162fa (21774 chars)",
+  "text": "f840150f95056904 (22040 chars)",
   "title": "Updates · Procademy",
 }
 `;

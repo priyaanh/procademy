@@ -8,6 +8,8 @@
   const UPDATES = [
     ['2026-12-07', [
       ['#/', 'A new look', 'On a computer the menu runs down the left, with your courses and recent pages under it and your profile at the bottom. Settings puts it on the left or the right, or along the top, and the panel button beside the logo folds it away. Home opens with a box to ask the tutor, and every page is calmer, in light blue.'],
+      ['#/', 'A calmer start', 'While Procademy loads, the page shows its icon in the middle and nothing else, so nothing flashes on screen before the page is ready.'],
+      ['#/settings', 'A smaller offline file', 'The offline file in Settings is now 5.3 MB instead of 7 MB, so it downloads and opens faster.'],
     ]],
     ['2026-12-06', [
       ['#/calc', 'Two calculator models', 'Choose the TI-84 Plus CE or the TI-84 Evo above the calculator, and its keys are laid out like that model, with the Evo’s fraction key, ◄► key and undo on 2nd clear. Answers come out as decimals; choose Fraction to see them as fractions.'],
