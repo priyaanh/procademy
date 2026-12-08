@@ -6,7 +6,7 @@
 //   bun run test:parity                           compare; differences go to .parity/report.html
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, test } from 'vitest';
 import server from './server.js';
 import site from './site.js';
 
@@ -47,7 +47,8 @@ beforeAll(async () => {
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, `${RUN}-routes.json`), JSON.stringify({ from: tree ? tree.sha : 'working tree', routes: picks }, null, 2));
 });
-afterAll(() => { srv?.stop(); tree?.remove(); });
+const results: Record<string, { route: string; why: string; file: string; diff?: string }[]> = {};
+afterAll(() => { if (!BASELINE && Object.keys(results).length) report(results); srv?.stop(); tree?.remove(); });
 
 const COMPARE = (a: string, b: string) => `
   const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'data:image/png;base64,' + src; });
@@ -66,7 +67,8 @@ const COMPARE = (a: string, b: string) => `
   g.putImageData(q, 0, 0);
   return { changed, total: p.length / 4, diff: changed ? c.toDataURL('image/png').split(',')[1] : null };`;
 
-test.each(VARIANTS)('$name: every route looks as it did', async variant => {
+// the four variants at the same time, each in its own browser
+test.concurrent.for(VARIANTS)('$name: every route looks as it did', async (variant, { expect }) => {
   const dir = path.join(OUT, RUN, variant.name), base = path.join(OUT, 'baseline', variant.name);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -94,22 +96,19 @@ test.each(VARIANTS)('$name: every route looks as it did', async variant => {
       }
     }
   } finally { b.close(); }
-  if (!BASELINE) report(variant.name, failed);
+  results[variant.name] = failed;
   expect(failed.map(f => `${f.route}: ${f.why}`)).toEqual([]);
 });
 
 /** .parity/report.html: before, after and the changed pixels, side by side, for every variant that changed */
-function report(variant: string, failed: { route: string; why: string; file: string; diff?: string }[]) {
+function report(all: typeof results) {
   const file = path.join(server.ROOT, '.parity', 'report.html');
-  const parts: Record<string, string> = fs.existsSync(file + '.json') ? JSON.parse(fs.readFileSync(file + '.json', 'utf8')) : {};
-  const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-  parts[variant] = failed.length ? failed.map(f => `<section><h3>${esc(f.route)}: ${esc(f.why)}</h3><div class="row">
+  const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const parts = VARIANTS.filter(v => all[v.name]).map(({ name: variant }) => `<h2>${esc(variant)}</h2>` + (all[variant]!.length ? all[variant]!.map(f => `<section><h3>${esc(f.route)}: ${esc(f.why)}</h3><div class="row">
     <figure><figcaption>before</figcaption><img src="screens/baseline/${variant}/${f.file}"></figure>
     <figure><figcaption>after</figcaption><img src="screens/current/${variant}/${f.file}"></figure>
-    ${f.diff ? `<figure><figcaption>changed</figcaption><img src="screens/current/${variant}/${f.diff}"></figure>` : ''}</div></section>`).join('\n')
-    : '<p>No differences.</p>';
-  fs.writeFileSync(file + '.json', JSON.stringify(parts));
+    ${f.diff ? `<figure><figcaption>changed</figcaption><img src="screens/current/${variant}/${f.diff}"></figure>` : ''}</div></section>`).join('\n') : '<p>No differences.</p>'));
   fs.writeFileSync(file, `<!doctype html><meta charset="utf-8"><title>Parity report</title>
 <style>body{font:14px system-ui;margin:24px}h2{margin-top:32px}.row{display:flex;gap:12px;align-items:flex-start}figure{margin:0;flex:1}img{width:100%;border:1px solid #ccc}</style>
-<h1>What changed on screen</h1>${Object.entries(parts).map(([v, h]) => `<h2>${esc(v)}</h2>${h}`).join('\n')}`);
+<h1>What changed on screen</h1>${parts.join('\n')}`);
 }

@@ -22,6 +22,7 @@ function freezeScript(now, data) {
     }
     Frozen.parse = Real.parse; Frozen.UTC = Real.UTC;
     globalThis.Date = Frozen;
+    try { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } catch (e) { /* not there */ }
     // how long things take on this computer (the start time Settings shows) reads the same every run
     const startedAt = 480;
     performance.now = () => startedAt;
@@ -79,7 +80,10 @@ async function launch({ width = 1280, height = 900, data, now = NOW, dark = fals
   await page('Runtime.enable', {}); await page('Page.enable', {}); await page('Log.enable', {});
   await page('Emulation.setTimezoneOverride', { timezoneId: 'UTC' });
   await page('Emulation.setLocaleOverride', { locale: 'en-US' });
-  await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] });
+  // the same computer everywhere: headless Chrome on Linux reports no pointer and no Web Share, on a Mac a mouse and Share
+  const media = await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' },
+    { name: 'pointer', value: 'fine' }, { name: 'hover', value: 'hover' }, { name: 'any-pointer', value: 'fine' }, { name: 'any-hover', value: 'hover' }] });
+  if (media.error) throw new Error('Chrome refused the media emulation: ' + JSON.stringify(media.error));
   await page('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
   await page('Page.addScriptToEvaluateOnNewDocument', { source: freezeScript(now, data) });
 

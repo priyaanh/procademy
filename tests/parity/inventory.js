@@ -15,7 +15,7 @@ const routes = [...appSrc.matchAll(/^\s+\[\/(\^.*?\$)\/([a-z]*),\s*(.*)\],?\s*$/
 });
 
 const snap = path.join(ROOT, 'tests', 'parity', '__snapshots__', 'pages.test.ts.snap');
-const snapped = fs.existsSync(snap) ? [...fs.readFileSync(snap, 'utf8').matchAll(/^exports\[`every page keeps its headings, controls and text > (#\/[^`]*) 1`\]/gm)].map(m => m[1]) : [];
+const snapped = fs.existsSync(snap) ? [...fs.readFileSync(snap, 'utf8').matchAll(/^exports\[`every page keeps its headings, controls and text(?: \(part \d+ of \d+\))? > (#\/[^`]*) 1`\]/gm)].map(m => m[1]) : [];
 const picsFile = path.join(ROOT, '.parity', 'screens', 'baseline-routes.json');
 const pictured = fs.existsSync(picsFile) ? JSON.parse(fs.readFileSync(picsFile, 'utf8')).routes : [];
 

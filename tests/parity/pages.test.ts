@@ -3,41 +3,54 @@
 // tests/fixtures/learner.json saved, so old progress and old links (moving progress, a challenge, a graph, worked
 // steps) are read too. A change to any page shows here as a snapshot difference: review it, and accept it on
 // purpose with `bun run test:parity -u`.
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, test } from 'vitest';
 import server from './server.js';
 import site from './site.js';
+
+// The pages are split into PARTS, each checked by its own browser at the same time; a page always falls in the same
+// part (by its address), so adding a route doesn't move the others.
+const PARTS = 4;
+const partOf = (route: string) => { let h = 2166136261; for (let i = 0; i < route.length; i++) { h ^= route.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h % PARTS; };
 
 let srv: { url: string; stop(): void };
 // PARITY_REF=<commit> records from that commit (served from a git worktree), to see what later code changed
 let tree: { dir: string; sha: string; remove(): void } | null = null;
-let b: Awaited<ReturnType<typeof site.open>>;
 let routes: string[] = [];
 
 beforeAll(async () => {
   if (process.env.PARITY_REF) tree = server.worktree(process.env.PARITY_REF);
   srv = await server.start(tree ? tree.dir : undefined);
-  b = await site.open(srv.url);
-  routes = await site.routesOf(b);
+  const b = await site.open(srv.url);
+  try { routes = await site.routesOf(b); } finally { b.close(); }
 });
-afterAll(() => { b?.close(); srv?.stop(); tree?.remove(); });
+afterAll(() => { srv?.stop(); tree?.remove(); });
 
-// first, while the learner's settings are as saved (some pages change them, such as turning the tutor off)
-test('the frame every page shares (header, menu, footer)', async () => {
-  for (const route of ['#/', '#/courses', '#/course/math-7', '#/skill/math7.add-negatives', '#/practice/math7.add-negatives', '#/progress', '#/tools', '#/tutor']) {
-    await site.visit(b, route);
-    await site.quiet(b);          // the sidebar's lists redraw a moment after a visit
-    expect.soft(await site.record(b, 'frame')).toMatchSnapshot('frame ' + route);
-  }
+// in its own browser, with the learner's settings as saved (some pages change them, such as turning the tutor off)
+test.concurrent('the frame every page shares (header, menu, footer)', async ({ expect }) => {
+  const b = await site.open(srv.url);
+  try {
+    for (const route of ['#/', '#/courses', '#/course/math-7', '#/skill/math7.add-negatives', '#/practice/math7.add-negatives', '#/progress', '#/tools', '#/tutor']) {
+      await site.visit(b, route);
+      await site.quiet(b);          // the sidebar's lists redraw a moment after a visit
+      expect.soft(await site.record(b, 'frame')).toMatchSnapshot('frame ' + route);
+    }
+  } finally { b.close(); }
 });
 
-test('every page keeps its headings, controls and text', async () => {
-  expect(routes.length).toBeGreaterThan(2000);
-  const broken: string[] = [];
-  for (const route of routes) {
-    const before = b.errors.length;
-    await site.visit(b, route);
-    if (b.errors.length > before) broken.push(`${route}: ${b.errors[before]}`);
-    expect.soft(await site.record(b)).toMatchSnapshot(route);
-  }
-  expect(broken).toEqual([]);
-});
+for (let part = 0; part < PARTS; part++) {
+  test.concurrent(`every page keeps its headings, controls and text (part ${part + 1} of ${PARTS})`, async ({ expect }) => {
+    expect(routes.length).toBeGreaterThan(2000);
+    const mine = routes.filter(r => partOf(r) === part);
+    const b = await site.open(srv.url);
+    const broken: string[] = [];
+    try {
+      for (const route of mine) {
+        const before = b.errors.length;
+        await site.visit(b, route);
+        if (b.errors.length > before) broken.push(`${route}: ${b.errors[before]}`);
+        expect.soft(await site.record(b)).toMatchSnapshot(route);
+      }
+    } finally { b.close(); }
+    expect(broken).toEqual([]);
+  });
+}

@@ -164,7 +164,7 @@
     let sm = await go('#/settings');
     sm.querySelector('#side [data-v="right"]').click(); await tick(20);
     const r1 = top.getBoundingClientRect(), fab = document.getElementById('tutor-fab');
-    ok(document.documentElement.classList.contains('side-right') && Math.abs(r1.right - innerWidth) < 1 && parseFloat(getComputedStyle(document.body).paddingRight) === r1.width && parseFloat(getComputedStyle(document.body).paddingLeft) === 0 && JSON.parse(localStorage.getItem('procademy.device.v1')).side === 'right', 'sidebar: Settings puts the menu down the right, and the page moves over');
+    ok(document.documentElement.classList.contains('side-right') && Math.abs(r1.right - document.documentElement.clientWidth) < 1 && parseFloat(getComputedStyle(document.body).paddingRight) === r1.width && parseFloat(getComputedStyle(document.body).paddingLeft) === 0 && JSON.parse(localStorage.getItem('procademy.device.v1')).side === 'right', 'sidebar: Settings puts the menu down the right, and the page moves over');
     ok(!fab || fab.getBoundingClientRect().right <= r1.left, 'sidebar: on the right, the Ask button moves in beside it');
     tg.click(); await tick(20); tg.click(); await tick(20);
     ok(APP.sideAt() === 'right' && sm.querySelector('#side [data-v="right"]').getAttribute('aria-checked') === 'true', 'sidebar: folded and back, it returns to the right');
