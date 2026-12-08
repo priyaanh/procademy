@@ -149,6 +149,9 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
 - Work for a GitHub issue ends the commit's first line with the issue number, for example
   `fix(calculator): keep the function keys off the sidebar #1` (before `[skip ci]` when both apply). One commit
   per issue; work for two issues goes in two commits.
+- Once the push carrying an issue's fix has succeeded, close the issue with an implementation comment: the
+  cause, what changed and where (files), the commit hash(es), how it was checked, and anything the reporter
+  should know (behaviour removed or changed, limits, when it goes live). No Claude attribution in the comment.
 
 ## Migration in progress
 
