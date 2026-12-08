@@ -1,6 +1,6 @@
 #!/bin/sh
 # Commit messages are Conventional Commits with a scope, `type(scope): subject` (semantic-release cuts releases
-# from them), and carry no Claude signature. Turned on by `bun run setup-hooks`.
+# from them), and carry no Claude signature. Installed by `bun run setup-hooks`.
 
 MSG_FILE=$1
 RED='\033[0;31m'
@@ -10,7 +10,7 @@ NC='\033[0m'
 FIRST=$(grep -v '^#' "$MSG_FILE" | sed '/^[[:space:]]*$/d' | head -1)
 
 # checked first, so no message (a merge or fixup included) can carry one
-if grep -v '^#' "$MSG_FILE" | grep -qiE '^co-authored-by:.*(claude|anthropic)|generated with \[?claude code'; then
+if grep -v '^#' "$MSG_FILE" | sed 's/^[[:space:]]*//' | grep -qiE '^co-authored-by:.*(claude|anthropic)|anthropic\.com|generated with \[?claude code'; then
   printf "${RED}Commit messages carry no Claude signature: remove the Co-Authored-By / Generated with line.${NC}\n"
   exit 1
 fi

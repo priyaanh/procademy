@@ -125,7 +125,7 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
 
 ## Commits
 
-- Git hooks live in `git-hooks/`; `bun run setup-hooks` turns them on (it sets `core.hooksPath`, opt-in): `commit-msg`
+- Git hooks live in `git-hooks/`; `bun run setup-hooks` copies them into `.git/hooks` (opt-in, so a checkout can't change them): `commit-msg`
   rejects a message without `type(scope): subject` or with a Claude signature, `pre-commit` runs Biome on the
   staged files, the typecheck and (when content changes) `bun run check`, and `pre-push` runs `bun run verify`.
   `--no-verify` skips them. Reformat-only commits go in `.git-blame-ignore-revs`.

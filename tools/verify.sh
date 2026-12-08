@@ -34,7 +34,7 @@ label() {
 
 command_for() {
   case "$1" in
-    install) bun install --frozen-lockfile ;;
+    install) bun install --frozen-lockfile --ignore-scripts ;;
     format) ./node_modules/.bin/biome format . ;;
     lint) ./node_modules/.bin/biome lint . ;;
     types) bun run typecheck ;;

@@ -25,7 +25,7 @@
     "inventory": "node tests/parity/inventory.js",
     "test:e2e": "playwright test",
     "test:live": "playwright test --config playwright.live.config.ts",
-    "setup-hooks": "git config core.hooksPath git-hooks && git config blame.ignoreRevsFile .git-blame-ignore-revs && echo \"Git hooks on (git-hooks/): commit-msg, pre-commit, pre-push. Undo: git config --unset core.hooksPath\""
+    "setup-hooks": "sh tools/setup-hooks.sh"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

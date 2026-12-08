@@ -359,8 +359,8 @@ bun run verify       # install, format, lint, types, then everything, with a sum
 bun run inventory    # rewrite docs/FEATURES.md
 ```
 
-- **Git hooks.** `bun run setup-hooks` turns on the hooks in `git-hooks/` (once per clone; they run code from the
-  repo, so they are never turned on for you): `commit-msg` asks for a Conventional Commit
+- **Git hooks.** `bun run setup-hooks` copies the hooks in `git-hooks/` into `.git/hooks` (opt-in; run it again
+  when they change, and only from a tree you trust): `commit-msg` asks for a Conventional Commit
   with a scope (`fix(shell): …`), `pre-commit` runs Biome on the staged files, the typecheck and, when a course or
   book changes, the content rules, and `pre-push` runs `bun run verify`. `git commit --no-verify` and
   `git push --no-verify` skip them.
