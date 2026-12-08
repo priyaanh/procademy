@@ -33,7 +33,7 @@ export default defineConfig({
   ],
   webServer: {
     // E2E_PREBUILT: dist/ is already built (CI hands it over from the build job; tests/run.sh builds it first)
-    command: `${process.env.E2E_PREBUILT ? '' : 'node_modules/.bin/vite build --logLevel error && '}node_modules/.bin/vite preview --port ${PORT} --strictPort --host 127.0.0.1`,
+    command: `${process.env.E2E_PREBUILT ? '' : 'node_modules/.bin/vite build --logLevel error && '}node_modules/.bin/vite preview --port ${PORT} --strictPort --host 127.0.0.1 --bypass-lock`,
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

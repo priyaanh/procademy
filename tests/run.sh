@@ -22,7 +22,7 @@ CPUS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 SERIAL=${SERIAL:-$([ "$CPUS" -lt 8 ] && echo 1 || echo "")}
 free_port() { local p=$1; while lsof -i :"$p" >/dev/null 2>&1; do p=$((p + 1)); done; echo "$p"; }
 DEV_PORT=$(free_port 8780)
-node_modules/.bin/vite --port "$DEV_PORT" --strictPort --host 127.0.0.1 >"$TMP/dev.log" 2>&1 & DEV_PID=$!
+node_modules/.bin/vite --port "$DEV_PORT" --strictPort --host 127.0.0.1 --bypass-lock >"$TMP/dev.log" 2>&1 & DEV_PID=$!     # other dev servers may be running (Vite 8.4 locks by default)
 # the full logs of every check are kept in .parity/logs (CI uploads them when something fails)
 keep_logs() { rm -rf .parity/logs; mkdir -p .parity/logs; cp "$TMP"/*.out "$TMP"/*.report .parity/logs/ 2>/dev/null; }
 trap 'kill "$DEV_PID" 2>/dev/null; keep_logs; rm -rf "$TMP"' EXIT
@@ -101,7 +101,7 @@ builds() {   # the offline file first: the website build copies it into dist/
 built_site() {
   echo "▶ the built site over http (vite preview)"
   local port; port=$(free_port 8790)
-  node_modules/.bin/vite preview --port "$port" --strictPort --host 127.0.0.1 >/dev/null 2>&1 & local pid=$!
+  node_modules/.bin/vite preview --port "$port" --strictPort --host 127.0.0.1 --bypass-lock >/dev/null 2>&1 & local pid=$!
   for _ in $(seq 1 50); do curl -sf "http://127.0.0.1:$port/" >/dev/null && break; sleep 0.1; done
   loads_page built_site "http://127.0.0.1:$port" "dist/"
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null

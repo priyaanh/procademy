@@ -16,7 +16,8 @@ const freePort = () => new Promise((res, rej) => {
 async function start(dir = ROOT) {
   const port = await freePort();
   const vite = path.join(ROOT, 'node_modules', '.bin', 'vite');
-  const proc = spawn(vite, ['--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
+  // --bypass-lock: the checks run several dev servers side by side on purpose (Vite 8.4 stops a second one by default)
+  const proc = spawn(vite, ['--port', String(port), '--strictPort', '--host', '127.0.0.1', '--bypass-lock'], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   proc.stdout.on('data', d => { log += d; }); proc.stderr.on('data', d => { log += d; });
   const url = `http://127.0.0.1:${port}/`;
