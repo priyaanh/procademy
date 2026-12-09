@@ -1187,8 +1187,31 @@
     sideToggle.title = sideRail() ? 'Show the menu with its names' : 'Fold the menu to icons';
     sideToggle.setAttribute('aria-expanded', String(!sideRail()));
   }
+  /* folding and opening slide (html.side-anim, app.css) where the menu runs down the side, except with reduced
+     motion; the fold itself happens at once, so what reads it (the setting, labels, search) never waits */
+  let sideSlideT = 0;
+  const sideSlideMs = () => {
+    const v = getComputedStyle(document.documentElement).getPropertyValue('--side-slide').trim();
+    return /ms$/.test(v) ? parseFloat(v) : (parseFloat(v) || 0.45) * 1000;
+  };
   function railSide(on) {
-    document.documentElement.classList.toggle('side-rail', on);
+    const html = document.documentElement;
+    const still =
+      html.dataset.motion === 'reduce' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (
+      sideRail() !== on &&
+      !still &&
+      window.matchMedia &&
+      matchMedia('(min-width: 1000px) and (min-height: 560px)').matches
+    ) {
+      html.classList.add('side-anim');
+      clearTimeout(sideSlideT);
+      sideSlideT = setTimeout(() => {
+        html.classList.remove('side-anim');
+        if (window.TUTORUI && TUTORUI.fit) TUTORUI.fit(); // the tutor's panel settles beside the menu's final width
+      }, sideSlideMs() + 50);
+    }
+    html.classList.toggle('side-rail', on);
     sideSave({ sideRail: on, sideTop: false });
     sideLabel();
     showMore(false);

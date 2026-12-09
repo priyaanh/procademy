@@ -158,21 +158,33 @@
     ok(/7th grade math/.test(text(document.getElementById('side-extra'))) && document.getElementById('avatar-btn').dataset.who, 'sidebar: your saved courses are listed under the menu, and your name at the bottom');
     const tg = document.getElementById('side-toggle'), tr = tg.getBoundingClientRect(), br = document.querySelector('.top .brand').getBoundingClientRect();
     ok(tr.left > br.left && tr.top < 60, 'sidebar: the app icon leads the menu, and the panel button sits at the top right');
-    tg.click(); await tick(20);
+    // folding and opening slide (html.side-anim): the fold happens at once, and the menu's width eases there
+    const slides = () => document.getAnimations().filter(x => x.transitionProperty === '--side-w' || /^side-show/.test(x.animationName || ''));
+    const settle = async () => { slides().forEach(x => x.finish()); await tick(560); };
+    tg.click(); top.getBoundingClientRect();
+    ok(document.documentElement.classList.contains('side-rail') && document.documentElement.classList.contains('side-anim') && slides().some(x => x.transitionProperty === '--side-w'), 'sidebar: folding slides the menu to the rail, slowly');
+    await settle();
+    ok(!document.documentElement.classList.contains('side-anim'), 'sidebar: and the slide ends cleanly');
     const rr = top.getBoundingClientRect(), courses = document.querySelector('.nav a[data-nav="courses"]');
     ok(document.documentElement.classList.contains('side-rail') && getComputedStyle(top).position === 'fixed' && rr.width < 80 && parseFloat(getComputedStyle(document.body).paddingLeft) === rr.width && JSON.parse(localStorage.getItem('procademy.device.v1')).sideRail === true && tg.getAttribute('aria-label') === 'Expand the sidebar' && tg.getAttribute('aria-expanded') === 'false', 'sidebar: the panel button folds it to a rail of icons, and remembers');
     ok(courses.textContent.trim() === 'Courses' && courses.querySelector('.nav-tx').getBoundingClientRect().width <= 1 && getComputedStyle(document.getElementById('side-extra')).display === 'none' && getComputedStyle(document.getElementById('search-open')).display !== 'none', 'sidebar: the rail keeps each page\'s name for screen readers, and search behind an icon');
-    tg.click(); await tick(20);
+    tg.click(); top.getBoundingClientRect();
+    ok(slides().some(x => x.transitionProperty === '--side-w'), 'sidebar: opening slides too');
+    await settle();
     ok(!document.documentElement.classList.contains('side-rail') && JSON.parse(localStorage.getItem('procademy.device.v1')).sideRail === false && top.getBoundingClientRect().width > 200 && tg.getAttribute('aria-expanded') === 'true', 'sidebar: the same button brings it back');
-    tg.click(); await tick(20); document.getElementById('search-open').click(); await tick(20);
+    document.documentElement.dataset.motion = 'reduce'; tg.click(); top.getBoundingClientRect();
+    ok(document.documentElement.classList.contains('side-rail') && !document.documentElement.classList.contains('side-anim') && !slides().length && top.getBoundingClientRect().width < 80, 'sidebar: with reduced motion it folds at once, without sliding');
+    delete document.documentElement.dataset.motion;
+    document.getElementById('search-open').click(); await tick(20);
     ok(!document.documentElement.classList.contains('side-rail') && document.activeElement === document.getElementById('search-input'), 'sidebar: search on the rail opens the menu to its full width with the box ready');
+    await settle();
     // Settings: the menu down the right, or along the top
     let sm = await go('#/settings');
     sm.querySelector('#side [data-v="right"]').click(); await tick(20);
     const r1 = top.getBoundingClientRect(), fab = document.getElementById('tutor-fab');
     ok(document.documentElement.classList.contains('side-right') && Math.abs(r1.right - document.documentElement.clientWidth) < 1 && parseFloat(getComputedStyle(document.body).paddingRight) === r1.width && parseFloat(getComputedStyle(document.body).paddingLeft) === 0 && JSON.parse(localStorage.getItem('procademy.device.v1')).side === 'right', 'sidebar: Settings puts the menu down the right, and the page moves over');
     ok(!fab || fab.getBoundingClientRect().right <= r1.left, 'sidebar: on the right, the Ask button moves in beside it');
-    tg.click(); await tick(20); tg.click(); await tick(20);
+    tg.click(); await settle(); tg.click(); await settle();
     ok(APP.sideAt() === 'right' && sm.querySelector('#side [data-v="right"]').getAttribute('aria-checked') === 'true', 'sidebar: folded and back, it returns to the right');
     ok(!sm.querySelector('#side [data-v="top"]'), 'sidebar: on a computer the menu stays down the side; there is no bar along the top');
     sm.querySelector('#look-reset').click(); await tick(20);
