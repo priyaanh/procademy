@@ -2,6 +2,14 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.3.0](https://github.com/priyaanh/procademy/compare/v1.2.2...v1.3.0) (2026-12-09)
+
+
+### Features
+
+* **shell:** slide the sidebar open and closed [#2](https://github.com/priyaanh/procademy/issues/2) ([575a024](https://github.com/priyaanh/procademy/commit/575a0246d7f511d2f69209465a27c42373cf1dc7))
+* **tutor:** a check page that shows what works on this network ([0f70fc0](https://github.com/priyaanh/procademy/commit/0f70fc0e452923da624b1eb3912db5066d70f821))
+
 ## [1.2.2](https://github.com/priyaanh/procademy/compare/v1.2.1...v1.2.2) (2026-12-09)
 
 
