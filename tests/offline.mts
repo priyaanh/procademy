@@ -8,6 +8,7 @@
    Usage: node tests/offline.mts            (run by tests/run.sh after tools/build-offline.mts) */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { chromeProfile } from './chrome-profile.mts';
 
@@ -196,14 +197,19 @@ async function browser(extraFlags?: string[]) {
   ok(!errs.length, 'offline file: no errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await b.close();
 
-  /* 2. the website, kept by the offline helper, then opened with the server gone */
+  /* 2. the website, kept by the offline helper, then opened with the server gone. Laid out as GitHub Pages has it:
+     the site in /procademy/, and the tutor's model beside it in /procademy-models/ on the same address */
   // Python's plain server queues only 5 connections, so on a busy computer a page with 75 scripts sometimes lost one;
   // a longer queue and kept-alive connections make the test about the site, not the test server
   const serve = `import http.server as h; h.ThreadingHTTPServer.request_queue_size = 256; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, protocol='HTTP/1.1', port=0, bind='127.0.0.1')`;
   const DIST = path.join(ROOT, 'dist');
   if (!fs.existsSync(path.join(DIST, 'index.html'))) throw new Error('dist/ is missing: run bun run build first');
+  const SITE = fs.mkdtempSync(path.join(os.tmpdir(), 'procademy-pages-'));
+  fs.symlinkSync(DIST, path.join(SITE, 'procademy'), 'dir');
+  fs.mkdirSync(path.join(SITE, 'procademy-models'));
+  fs.writeFileSync(path.join(SITE, 'procademy-models', 'probe.json'), '{}');
   // port 0: the server takes a port nobody holds and prints it (a random one could be another run's)
-  const server = spawn('python3', ['-u', '-c', serve], { cwd: DIST, stdio: ['ignore', 'pipe', 'ignore'] });
+  const server = spawn('python3', ['-u', '-c', serve], { cwd: SITE, stdio: ['ignore', 'pipe', 'ignore'] });
   let said = '',
     port = 0;
   server.stdout.on('data', (d) => {
@@ -213,7 +219,7 @@ async function browser(extraFlags?: string[]) {
     try {
       port = Number(/port (\d+)/.exec(said)?.[1]) || 0;
       if (!port) throw new Error('not yet');
-      await fetch(`http://127.0.0.1:${port}/index.html`);
+      await fetch(`http://127.0.0.1:${port}/procademy/index.html`);
       break;
     } catch {
       await wait(100);
@@ -225,14 +231,24 @@ async function browser(extraFlags?: string[]) {
   const shell: string[] = JSON.parse(
     /const SHELL = (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8'))![1]!,
   );
-  await w.go(`http://127.0.0.1:${port}/index.html#/`);
+  await w.go(`http://127.0.0.1:${port}/procademy/index.html#/`);
   const saved = await w.js<number>(`
     for (let i = 0; i < 80; i++) { const keys = (await caches.keys()).filter(k => /^procademy-b[0-9a-f]+$/.test(k)); if (keys.length) { const n = (await (await caches.open(keys[0])).keys()).length; if (n >= ${shell.length} && navigator.serviceWorker.controller) return n; } await new Promise(r => setTimeout(r, 150)); if (i === 20) location.reload(); }
     return 0`);
   ok(saved >= shell.length, `website: the offline helper keeps a copy of the site (${saved} of ${shell.length} files)`);
+  const modelKept = await w.js<boolean>(`
+    await (await fetch('/procademy-models/probe.json')).text();
+    await new Promise(r => setTimeout(r, 400));
+    for (const n of (await caches.keys()).filter(k => /^procademy-/.test(k)))
+      if ((await (await caches.open(n)).keys()).some(k => /procademy-models/.test(k.url))) return true;
+    return false`);
+  ok(
+    modelKept === false,
+    'website: the offline helper keeps only the site’s own files, not the tutor’s model beside it (no second copy)',
+  );
   server.kill();
   await wait(400);
-  await w.go(`http://127.0.0.1:${port}/?again#/course/math-7`);
+  await w.go(`http://127.0.0.1:${port}/procademy/?again#/course/math-7`);
   ok(
     await w.js(
       `return document.querySelectorAll('main .sm-unit').length >= 10 && /7th grade math/.test(document.querySelector('main h1').textContent)`,
@@ -240,6 +256,7 @@ async function browser(extraFlags?: string[]) {
     'website: with the server gone it still opens and works',
   );
   await w.close();
+  fs.rmSync(SITE, { recursive: true, force: true }); // the link to dist/, not dist/ itself
 
   console.log(`RESULTS ${fail} failed of ${pass + fail}`);
   process.exit(fail ? 1 : 0);

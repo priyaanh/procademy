@@ -30,7 +30,9 @@ const SLOW = 3000;
 // files answered from the kept copy because the network was down: fetched fresh once the page says it's back online
 const STALE = new Set();
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  // only the site's own files: the tutor's model (procademy-models, on the same address but outside the site's
+  // folder) is kept by the tutor itself, and a second copy here would take its size again
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
   const net = fetch(e.request).then((res) => {
     if (res.ok) {
       const copy = res.clone();
