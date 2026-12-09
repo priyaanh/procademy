@@ -727,6 +727,12 @@
   try { localStorage.removeItem('procademy.secret.v1'); } catch (e) {}
   panel.querySelector('#tutor-llm7-key').value = 'test-key-123'; panel.querySelector('#tutor-key-save').click(); await tick();
   ok(TU.cloud.tokens.llm7 === 'test-key-123' && !S.exportJSON().includes('test-key-123'), 'tutor: a pasted key is used, and never put in a backup');
+  const keyIn = st => { try { return (JSON.parse(st.getItem('procademy.secret.v1') || '{}') || {}).llm7; } catch (e) { return undefined; } };
+  ok(keyIn(sessionStorage) === 'test-key-123' && keyIn(localStorage) === undefined && !panel.querySelector('#tutor-key-remember').checked, 'tutor: a key is kept for this tab only unless Remember is ticked');
+  const remember = panel.querySelector('#tutor-key-remember'); remember.checked = true; remember.dispatchEvent(new Event('change'));
+  const keptOnDevice = keyIn(localStorage) === 'test-key-123' && keyIn(sessionStorage) === undefined;
+  remember.checked = false; remember.dispatchEvent(new Event('change'));
+  ok(keptOnDevice && keyIn(sessionStorage) === 'test-key-123' && keyIn(localStorage) === undefined && TU.cloud.tokens.llm7 === 'test-key-123', 'tutor: Remember keeps the key on the device, and unticking it moves the key back to this tab only');
   const llm7Box = panel.querySelector('.tutor-provider[value="llm7"]'); llm7Box.checked = false; llm7Box.dispatchEvent(new Event('change'));
   ok(TU.cloud.use.join() === 'pollinations', 'tutor: unticking LLM7 leaves only Pollinations');
   llm7Box.checked = true; llm7Box.dispatchEvent(new Event('change'));
@@ -736,7 +742,7 @@
   free(); plan.llm7.push({ status: 429, retry: 30 });
   calls = await askAndWait('Key not for Pollinations');
   ok(calls.length === 2 && calls[1].svc === 'pollinations' && calls[1].auth === '', 'tutor: the key is never sent to Pollinations');
-  try { localStorage.removeItem('procademy.secret.v1'); } catch (e) {}
+  try { localStorage.removeItem('procademy.secret.v1'); sessionStorage.removeItem('procademy.secret.v1'); } catch (e) {}
   UI.showSettings(); await tick();
   panel.querySelector('input[value="Qwen3-0.6B-q4f16_1-MLC"]').checked = true;
   panel.querySelector('#tutor-use').click();

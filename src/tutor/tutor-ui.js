@@ -1605,23 +1605,29 @@
     S.setProfile({ tutor: Object.assign({}, pref(), p) });
     applyCloud();
   }
-  /** keys live in their own storage entry, so they never enter a backup file */
+  /** keys live in their own storage entry, so they never enter a backup file. A key is kept for this tab only
+      (sessionStorage) unless the learner ticks Remember, which keeps it on the device (localStorage) */
   const SECRET_KEY = 'procademy.secret.v1';
-  function secrets() {
+  function secretsIn(store) {
     try {
-      return JSON.parse(localStorage.getItem(SECRET_KEY) || '{}') || {};
+      return JSON.parse(store.getItem(SECRET_KEY) || '{}') || {};
     } catch (e) {
       return {};
     }
   }
-  function setSecret(k, v) {
-    try {
-      const o = secrets();
-      if (v) o[k] = v;
-      else delete o[k];
-      localStorage.setItem(SECRET_KEY, JSON.stringify(o));
-    } catch (e) {
-      /* storage blocked */
+  const secrets = () => Object.assign({}, secretsIn(localStorage), secretsIn(sessionStorage));
+  const remembered = (k) => Object.hasOwn(secretsIn(localStorage), k);
+  function setSecret(k, v, remember) {
+    for (const store of [localStorage, sessionStorage]) {
+      try {
+        const o = secretsIn(store);
+        delete o[k];
+        if (v && store === (remember ? localStorage : sessionStorage)) o[k] = v;
+        if (Object.keys(o).length) store.setItem(SECRET_KEY, JSON.stringify(o));
+        else store.removeItem(SECRET_KEY);
+      } catch (e) {
+        /* storage blocked */
+      }
     }
     if (T.clearWait) T.clearWait(k);
     applyCloud();
@@ -2109,9 +2115,10 @@
       ).join('')}
       <p class="tiny muted" style="margin:4px 0 10px">LLM7’s privacy policy says it isn’t meant for children under 13. Uncheck it to use only Pollinations.</p>
       <label class="small" for="tutor-llm7-key"><b>Free LLM7 key</b> (optional)</label>
-      <div class="row" style="gap:6px;margin-top:4px"><input id="tutor-llm7-key" type="password" autocomplete="off" placeholder="${secrets().llm7 ? 'Saved on this device' : 'Paste a free key from dash.llm7.io'}" style="flex:1;min-width:0;padding:.45rem .6rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink)">
+      <div class="row" style="gap:6px;margin-top:4px"><input id="tutor-llm7-key" type="password" autocomplete="off" placeholder="${secrets().llm7 ? (remembered('llm7') ? 'Saved on this device' : 'Saved for this tab') : 'Paste a free key from dash.llm7.io'}" style="flex:1;min-width:0;padding:.45rem .6rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink)">
         <button class="btn sm" id="tutor-key-save">${secrets().llm7 ? 'Replace' : 'Save'}</button>${secrets().llm7 ? '<button class="btn sm ghost" id="tutor-key-clear">Remove</button>' : ''}</div>
-      <p class="tiny muted" style="margin:6px 0 0">Without a key it works too. A free key secures LLM7’s published free limits (1 a second, 60 a minute, 250 an hour). It stays on this device and is never put in a backup.</p>
+      <label class="tutor-check small" style="margin-top:6px"><input type="checkbox" id="tutor-key-remember" ${remembered('llm7') ? 'checked' : ''}><span>Remember this key on this device</span></label>
+      <p class="tiny muted" style="margin:6px 0 0">Without a key it works too. A free key secures LLM7’s published free limits (1 a second, 60 a minute, 250 an hour). Unless you tick Remember, it’s forgotten when you close this tab. It’s never put in a backup.</p>
       <p class="tiny muted" style="margin:10px 0 0">The cloud tutor sends your question and the problem on screen to these services. It never sends your name or your progress. Don’t type personal details. The on-device models send nothing anywhere.</p></details>`
     );
   }
@@ -2316,14 +2323,20 @@
       }),
     );
     const keySave = body.querySelector('#tutor-key-save'),
-      keyClear = body.querySelector('#tutor-key-clear');
+      keyClear = body.querySelector('#tutor-key-clear'),
+      keyRemember = body.querySelector('#tutor-key-remember');
     if (keySave)
       keySave.addEventListener('click', () => {
         const v = body.querySelector('#tutor-llm7-key').value.trim();
         if (v) {
-          setSecret('llm7', v);
+          setSecret('llm7', v, keyRemember && keyRemember.checked);
           render();
         }
+      });
+    if (keyRemember)
+      keyRemember.addEventListener('change', () => {
+        const v = secrets().llm7; // a key already saved moves to match the box
+        if (v) setSecret('llm7', v, keyRemember.checked);
       });
     if (keyClear)
       keyClear.addEventListener('click', () => {
