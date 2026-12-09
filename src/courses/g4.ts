@@ -2,10 +2,27 @@
    numbers, factors and patterns, fractions and decimals, angles and shapes, area, perimeter and units. */
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
+import type { Rng } from '../core/rng.ts';
+
+type Den = 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12;
+type BigUnit =
+  | 'kilometers'
+  | 'meters'
+  | 'kilograms'
+  | 'liters'
+  | 'hours'
+  | 'minutes'
+  | 'feet'
+  | 'yards'
+  | 'pounds'
+  | 'weeks'
+  | 'days';
+type Unit = BigUnit | 'centimeters' | 'grams' | 'milliliters' | 'seconds' | 'inches' | 'ounces';
+
 (function () {
   const F = M.frac;
   /** M.n, plus a comma in 4-digit whole numbers so 4,000 and 40,000 look alike */
-  const N = (x) => {
+  const N = (x: number) => {
     const t = M.n(x);
     return Number.isInteger(x) && Math.abs(x) >= 1000 && Math.abs(x) < 10000 ? t.replace(/(\d)(\d{3})$/, '$1,$2') : t;
   };
@@ -31,18 +48,19 @@ import { M } from '../core/math.ts';
     'Uma',
     'Zoe',
   ];
-  const p = (s) => `<p>${s}</p>`;
-  const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = (s) => `<div class="big">${s}</div>`;
+  const p = (s: string) => `<p>${s}</p>`;
+  const example = (title: string, body: string) =>
+    `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
+  const big = (s: string) => `<div class="big">${s}</div>`;
   const PLACES = ['ones', 'tens', 'hundreds', 'thousands', 'ten thousands', 'hundred thousands'];
   const SIGNS = ['&lt;', '&gt;', '='];
-  const sign = (a, b) => (a < b ? '&lt;' : a > b ? '&gt;' : '=');
+  const sign = (a: number, b: number) => (a < b ? '&lt;' : a > b ? '&gt;' : '=');
   /** a mixed number exactly as given (no simplifying): 2 4/8 */
-  const mixRaw = (w, n, d) =>
+  const mixRaw = (w: number, n: number, d: number) =>
     w === 0 ? F(n, d, { raw: true }) : n === 0 ? N(w) : `${N(w)}<span class="mixed">${F(n, d, { raw: true })}</span>`;
-  const mixText = (w, n, d) => (w === 0 ? `${n}/${d}` : n === 0 ? `${w}` : `${w} ${n}/${d}`);
+  const mixText = (w: number, n: number, d: number) => (w === 0 ? `${n}/${d}` : n === 0 ? `${w}` : `${w} ${n}/${d}`);
   /** repeated addition: a second opinion on a × b that never uses * */
-  const addUp = (a, b) => {
+  const addUp = (a: number, b: number) => {
     let s = 0;
     for (let i = 0; i < b; i++) s += a;
     return s;
@@ -116,7 +134,7 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 1: Place value, rounding, and adding ---------- */
-  A.skill({
+  A.skill<{ kind: string; num?: number; digit?: number; parts?: number[]; a?: number; b?: number }>({
     id: 'g4.place-value',
     title: 'Place value',
     learn:
@@ -136,7 +154,7 @@ import { M } from '../core/math.ts';
     make(rng) {
       const kind = rng.pick(['digit', 'digit', 'expanded', 'compare']);
       if (kind === 'digit') {
-        let num, pos, digit;
+        let num: number, pos: number, digit: number;
         for (;;) {
           num = rng.int(10000, 999999);
           const s = String(num);
@@ -168,7 +186,7 @@ import { M } from '../core/math.ts';
           answer: num,
           params: { kind, parts },
           hints: [
-            `Each part tells you one digit and its place. ${N(parts[0])} means a ${digits[0]} in the hundred thousands place.`,
+            `Each part tells you one digit and its place. ${N(parts[0]!)} means a ${digits[0]} in the hundred thousands place.`,
             `Places that are missing get a 0: ${digits.map((d, i) => `${d} ${PLACES[5 - i]}`).join(', ')}.`,
             `Put the digits together: <b>${N(num)}</b>.`,
           ],
@@ -179,7 +197,7 @@ import { M } from '../core/math.ts';
       if (!rng.chance(0.12)) {
         const s = String(a).split('');
         const i = rng.int(0, s.length - 1);
-        let d;
+        let d: number;
         do {
           d = rng.int(i === 0 ? 1 : 0, 9);
         } while (d === Number(s[i]));
@@ -202,7 +220,7 @@ import { M } from '../core/math.ts';
           `Both numbers have ${sa.length} digits, so compare them place by place from the left.`,
           k === sa.length
             ? `Every digit is the same, so the numbers are equal.`
-            : `The first place that is different is the ${PLACES[sa.length - 1 - k]} place: ${sa[k]} and ${sb[k]}. ${sa[k] > sb[k] ? `${sa[k]} is bigger, so the first number is bigger.` : `${sa[k]} is smaller, so the first number is smaller.`}`,
+            : `The first place that is different is the ${PLACES[sa.length - 1 - k]} place: ${sa[k]} and ${sb[k]}. ${sa[k]! > sb[k]! ? `${sa[k]} is bigger, so the first number is bigger.` : `${sa[k]} is smaller, so the first number is smaller.`}`,
           `${N(a)} <b>${ans}</b> ${N(b)}.`,
         ],
       };
@@ -212,11 +230,11 @@ import { M } from '../core/math.ts';
       if (p.kind === 'digit') {
         let s = String(p.num),
           v = 1;
-        for (let i = s.length - 1; i >= 0; i--, v *= 10) if (s[i] === String(p.digit)) return q.answer === p.digit * v;
+        for (let i = s.length - 1; i >= 0; i--, v *= 10) if (s[i] === String(p.digit)) return q.answer === p.digit! * v;
         return false;
       }
-      if (p.kind === 'expanded') return q.answer === p.parts.reduce((s, x) => s + x, 0);
-      return q.answer === (p.a - p.b > 0 ? '&gt;' : p.a - p.b < 0 ? '&lt;' : '=');
+      if (p.kind === 'expanded') return q.answer === p.parts!.reduce((s, x) => s + x, 0);
+      return q.answer === (p.a! - p.b! > 0 ? '&gt;' : p.a! - p.b! < 0 ? '&lt;' : '=');
     },
   });
 
@@ -247,10 +265,10 @@ import { M } from '../core/math.ts';
         next = s[at + 1];
       const name = rng.pick(NAMES);
       const what = rng.pick([
-        `Round ${N(num)} to the nearest ${PLACES[e].replace(/s$/, '')}.`,
-        `Round ${N(num)} to the nearest ${PLACES[e].replace(/s$/, '')}.`,
-        `A stadium had ${N(num)} visitors this year. Round that number to the nearest ${PLACES[e].replace(/s$/, '')}.`,
-        `${name}'s class collected ${N(num)} bottle caps. Round to the nearest ${PLACES[e].replace(/s$/, '')}.`,
+        `Round ${N(num)} to the nearest ${PLACES[e]!.replace(/s$/, '')}.`,
+        `Round ${N(num)} to the nearest ${PLACES[e]!.replace(/s$/, '')}.`,
+        `A stadium had ${N(num)} visitors this year. Round that number to the nearest ${PLACES[e]!.replace(/s$/, '')}.`,
+        `${name}'s class collected ${N(num)} bottle caps. Round to the nearest ${PLACES[e]!.replace(/s$/, '')}.`,
       ]);
       return {
         prompt: what,
@@ -297,7 +315,7 @@ import { M } from '../core/math.ts';
         [1000, 9999],
         [10000, 99999],
         [100000, 999999],
-      ]);
+      ] as const);
       let a = rng.int(size[0], size[1]),
         b = rng.int(Math.max(100, Math.floor(size[0] / 10)), size[1]);
       if (sub && b >= a) [a, b] = [b, a];
@@ -316,7 +334,7 @@ import { M } from '../core/math.ts';
               `A library has ${N(a)} books for adults and ${N(b)} books for children. How many books is that in all?`,
               `A farm grew ${N(a)} apples last year and ${N(b)} apples this year. How many apples is that altogether?`,
             ]);
-      const r = (x) => Math.round(x / 1000) * 1000;
+      const r = (x: number) => Math.round(x / 1000) * 1000;
       return {
         prompt,
         type: 'number',
@@ -331,7 +349,7 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { a, b, sub } = q.params;
-      return sub ? q.answer + b === a : q.answer - b === a && q.answer > a;
+      return sub ? (q.answer as number) + b === a : (q.answer as number) - b === a && (q.answer as number) > a;
     },
   });
 
@@ -504,7 +522,7 @@ import { M } from '../core/math.ts';
         return {
           prompt: `Divide.${big(`${N(n)} ÷ ${d}`)}`,
           type: 'choice',
-          answer: opts[0],
+          answer: opts[0]!,
           choices: opts,
           params: { kind, n, d },
           hints: steps.concat(`${N(n)} ÷ ${d} = <b>${q} R ${r}</b>.`),
@@ -557,22 +575,22 @@ import { M } from '../core/math.ts';
       const rem = n - k * d;
       if (kind === 'exact') return rem === 0 && q.answer === k;
       if (kind === 'choice') {
-        const [qq, rr] = q.answer.split(' R ').map(Number);
-        return qq * d + rr === n && rr >= 0 && rr < d;
+        const [qq, rr] = (q.answer as string).split(' R ').map(Number);
+        return qq! * d + rr! === n && rr! >= 0 && rr! < d;
       }
       if (kind === 'full') return q.answer === k;
       if (kind === 'left') return q.answer === rem;
-      return q.answer * d >= n && (q.answer - 1) * d < n;
+      return (q.answer as number) * d >= n && ((q.answer as number) - 1) * d < n;
     },
   });
 
   /* ---------- Unit 3: Factors, multiples, and patterns ---------- */
-  const factorsOf = (n) => {
-    const f = [];
+  const factorsOf = (n: number) => {
+    const f: number[] = [];
     for (let i = 1; i <= n; i++) if (n % i === 0) f.push(i);
     return f;
   };
-  A.skill({
+  A.skill<{ kind: string; n?: number; k?: number }>({
     id: 'g4.factors-primes',
     title: 'Factors, multiples, primes, and composites',
     learn:
@@ -685,15 +703,15 @@ import { M } from '../core/math.ts';
       const p = q.params;
       if (p.kind === 'prime') {
         let c = 0;
-        for (let i = 1; i <= p.n; i++) if (p.n % i === 0) c++;
+        for (let i = 1; i <= p.n!; i++) if (p.n! % i === 0) c++;
         return q.answer === (c === 1 ? 'Neither' : c === 2 ? 'Prime' : 'Composite');
       }
       if (p.kind === 'count') {
         let c = 0;
-        for (let i = 1; i * i <= p.n; i++) if (p.n % i === 0) c += i * i === p.n ? 1 : 2;
+        for (let i = 1; i * i <= p.n!; i++) if (p.n! % i === 0) c += i * i === p.n ? 1 : 2;
         return q.answer === c;
       }
-      const goods = q.choices.filter((c) => (p.kind === 'factor' ? p.n % Number(c) === 0 : Number(c) % p.k === 0));
+      const goods = q.choices!.filter((c) => (p.kind === 'factor' ? p.n! % Number(c) === 0 : Number(c) % p.k! === 0));
       return goods.length === 1 && goods[0] === q.answer;
     },
   });
@@ -715,14 +733,14 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       const kind = rng.pick(['next', 'next', 'missing', 'nth', 'down', 'times']);
-      const show = (terms, blank) =>
+      const show = (terms: number[], blank?: number) =>
         big(terms.map((t, i) => (i === blank ? '___' : N(t))).join(', ') + (blank == null ? ', ___' : ''));
       if (kind === 'times') {
         const m = rng.pick([2, 2, 3]),
           start = rng.int(1, m === 2 ? 9 : 5),
           terms = [start];
-        for (let i = 1; i < 4; i++) terms.push(terms[i - 1] * m);
-        const ans = terms[3] * m;
+        for (let i = 1; i < 4; i++) terms.push(terms[i - 1]! * m);
+        const ans = terms[3]! * m;
         return {
           prompt: `What number comes next in this pattern?${show(terms)}`,
           type: 'number',
@@ -760,17 +778,17 @@ import { M } from '../core/math.ts';
         return {
           prompt: `What number is missing from this pattern?${show(terms, blank)}`,
           type: 'number',
-          answer: terms[blank],
+          answer: terms[blank]!,
           params: { kind, start, step: d, count: blank + 1 },
           hints: [
             `Look at two numbers next to each other that you can see. ${blank === 1 ? `${terms[3]} − ${terms[2]}` : `${terms[1]} − ${terms[0]}`} = ${step}.`,
-            `The rule is "add ${step}". So the missing number is ${N(terms[blank - 1])} + ${step}.`,
-            `The missing number is <b>${N(terms[blank])}</b>.`,
+            `The rule is "add ${step}". So the missing number is ${N(terms[blank - 1]!)} + ${step}.`,
+            `The missing number is <b>${N(terms[blank]!)}</b>.`,
           ],
         };
       }
       const shown = terms.slice(0, 4),
-        ans = terms[4];
+        ans = terms[4]!;
       return {
         prompt: `What number comes next in this pattern?${show(shown)}`,
         type: 'number',
@@ -778,10 +796,10 @@ import { M } from '../core/math.ts';
         params: { kind, start, step: d, count: 5 },
         hints: [
           down
-            ? `Find how much it changes each time: ${N(shown[0])} − ${N(shown[1])} = ${step}, so it goes down by ${step}.`
-            : `Find how much it changes each time: ${N(shown[1])} − ${N(shown[0])} = ${step}, so it goes up by ${step}.`,
+            ? `Find how much it changes each time: ${N(shown[0]!)} − ${N(shown[1]!)} = ${step}, so it goes down by ${step}.`
+            : `Find how much it changes each time: ${N(shown[1]!)} − ${N(shown[0]!)} = ${step}, so it goes up by ${step}.`,
           `The rule is "${down ? 'subtract' : 'add'} ${step}".`,
-          `Next: ${N(shown[3])} ${down ? '−' : '+'} ${step} = <b>${N(ans)}</b>.`,
+          `Next: ${N(shown[3]!)} ${down ? '−' : '+'} ${step} = <b>${N(ans)}</b>.`,
         ],
       };
     },
@@ -795,14 +813,14 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 4: Equivalent fractions and comparing fractions ---------- */
-  const DENS = [2, 3, 4, 5, 6, 8, 10, 12];
-  const coprimeNum = (rng, d) => {
-    const o = [];
+  const DENS: readonly Den[] = [2, 3, 4, 5, 6, 8, 10, 12];
+  const coprimeNum = (rng: Rng, d: number) => {
+    const o: number[] = [];
     for (let k = 1; k < d; k++) if (M.gcd(k, d) === 1) o.push(k);
     return rng.pick(o);
   };
-  const R = (n, d) => F(n, d, { raw: true });
-  const PARTS = {
+  const R = (n: number | string, d: number | string) => F(n, d, { raw: true });
+  const PARTS: Record<Den, string> = {
     2: 'halves',
     3: 'thirds',
     4: 'fourths',
@@ -812,7 +830,16 @@ import { M } from '../core/math.ts';
     10: 'tenths',
     12: 'twelfths',
   };
-  A.skill({
+  A.skill<{
+    kind: string;
+    n?: number;
+    d?: number;
+    ok?: number[];
+    a?: number;
+    b?: number;
+    c?: number | null;
+    e?: number | null;
+  }>({
     id: 'g4.equivalent-fractions',
     title: 'Equivalent fractions',
     learn:
@@ -839,7 +866,7 @@ import { M } from '../core/math.ts';
         return {
           prompt: `Which fraction is equivalent to ${F(n, d)}?`,
           type: 'choice',
-          answer: opts[0],
+          answer: opts[0]!,
           choices: opts,
           params: { kind, n, d, ok: [n * k, d * k] },
           hints: [
@@ -891,19 +918,19 @@ import { M } from '../core/math.ts';
       const p = q.params;
       if (p.kind === 'choice')
         return (
-          p.ok[0] * p.d === p.ok[1] * p.n &&
-          q.choices.filter((c) => {
+          p.ok![0]! * p.d! === p.ok![1]! * p.n! &&
+          q.choices!.filter((c) => {
             const m = A.stripTags(c).trim().split(/\s+/).map(Number);
-            return m[0] * p.d === m[1] * p.n;
+            return m[0]! * p.d! === m[1]! * p.n!;
           }).length === 1
         );
-      const c = p.c == null ? q.answer : p.c,
-        e = p.e == null ? q.answer : p.e;
-      return p.a * e === p.b * c; // cross-multiplying: a/b = c/e
+      const c = p.c == null ? (q.answer as number) : p.c,
+        e = p.e == null ? (q.answer as number) : p.e;
+      return p.a! * e === p.b! * c; // cross-multiplying: a/b = c/e
     },
   });
 
-  A.skill({
+  A.skill<{ n1: number; d1: number; n2: number; d2: number; x?: string; y?: string }>({
     id: 'g4.compare-fractions',
     title: 'Compare fractions',
     learn:
@@ -941,7 +968,7 @@ import { M } from '../core/math.ts';
         `${R(n1, d1)} = ${R(a, L)} and ${R(n2, d2)} = ${R(b, L)}.`,
       ];
       if (rng.chance(0.35)) {
-        const [x, y] = rng.sample(NAMES, 2),
+        const [x, y] = rng.sample(NAMES, 2) as [string, string],
           food = rng.pick(['pizza', 'sandwich', 'pie', 'cake']);
         const opts = [x, y, 'Both the same'],
           right = a > b ? x : a < b ? y : 'Both the same';
@@ -980,7 +1007,7 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 5: Add, subtract, and multiply fractions ---------- */
-  const fracAns = (num, d) => (num % d === 0 ? String(num / d) : `${num}/${d}`);
+  const fracAns = (num: number, d: number) => (num % d === 0 ? String(num / d) : `${num}/${d}`);
   A.skill({
     id: 'g4.add-sub-fractions',
     title: 'Add and subtract fractions with like denominators',
@@ -1003,7 +1030,7 @@ import { M } from '../core/math.ts';
     make(rng) {
       const kind = rng.pick(['add', 'sub', 'add', 'word', 'split']),
         name = rng.pick(NAMES);
-      const d = rng.pick([3, 4, 5, 6, 8, 10, 12]);
+      const d = rng.pick<Den>([3, 4, 5, 6, 8, 10, 12]);
       if (kind === 'split') {
         const total = rng.int(3, d),
           a = rng.int(1, total - 1),
@@ -1047,12 +1074,22 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { kind, a, b, d, sign: sg } = q.params;
-      if (kind === 'split') return Math.abs(a / d + q.answer / d - b / d) < 1e-9;
-      return Math.abs(a / d + (sg * b) / d - q.answer) < 1e-9;
+      if (kind === 'split') return Math.abs(a / d + (q.answer as number) / d - b / d) < 1e-9;
+      return Math.abs(a / d + (sg * b) / d - (q.answer as number)) < 1e-9;
     },
   });
 
-  A.skill({
+  A.skill<{
+    kind: string;
+    d: number;
+    w?: number;
+    n?: number;
+    w1?: number;
+    n1?: number;
+    w2?: number;
+    n2?: number;
+    sub?: boolean;
+  }>({
     id: 'g4.mixed-numbers',
     title: 'Add and subtract mixed numbers',
     learn:
@@ -1072,7 +1109,7 @@ import { M } from '../core/math.ts';
     make(rng) {
       const kind = rng.pick(['add', 'sub', 'word', 'improper']),
         name = rng.pick(NAMES);
-      const d = rng.pick([3, 4, 5, 6, 8, 10]);
+      const d = rng.pick<Den>([3, 4, 5, 6, 8, 10]);
       if (kind === 'improper') {
         const w = rng.int(1, 5),
           n = coprimeNum(rng, d);
@@ -1086,7 +1123,7 @@ import { M } from '../core/math.ts';
         return {
           prompt: `Which fraction is the same as ${mixRaw(w, n, d)}?`,
           type: 'choice',
-          answer: opts[0],
+          answer: opts[0]!,
           choices: opts,
           params: { kind, w, n, d },
           hints: [
@@ -1134,10 +1171,10 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const p = q.params;
-      if (p.kind === 'improper') return A.stripTags(q.answer).trim().split(/\s+/).map(Number)[0] === p.w * p.d + p.n;
-      const v1 = p.w1 + p.n1 / p.d,
-        v2 = p.w2 + p.n2 / p.d;
-      return Math.abs((p.sub ? v1 - v2 : v1 + v2) - q.answer) < 1e-9 && q.answer > 0;
+      if (p.kind === 'improper') return A.stripTags(q.answer).trim().split(/\s+/).map(Number)[0] === p.w! * p.d + p.n!;
+      const v1 = p.w1! + p.n1! / p.d,
+        v2 = p.w2! + p.n2! / p.d;
+      return Math.abs((p.sub ? v1 - v2 : v1 + v2) - (q.answer as number)) < 1e-9 && (q.answer as number) > 0;
     },
   });
 
@@ -1171,7 +1208,7 @@ import { M } from '../core/math.ts';
         return {
           prompt: `Which is equal to this?${big(`${k} × ${R(a, b)}`)}`,
           type: 'choice',
-          answer: opts[0],
+          answer: opts[0]!,
           choices: opts,
           params: { kind, a, b, k },
           hints: [
@@ -1210,15 +1247,24 @@ import { M } from '../core/math.ts';
       for (let i = 0; i < k; i++) s += a / b; // k groups of a/b
       if (kind === 'choice') {
         const m = A.stripTags(q.answer).trim().split(/\s+/).map(Number);
-        return Math.abs(m[0] / m[1] - s) < 1e-9;
+        return Math.abs(m[0]! / m[1]! - s) < 1e-9;
       }
-      return Math.abs(q.answer - s) < 1e-9;
+      return Math.abs((q.answer as number) - s) < 1e-9;
     },
   });
 
   /* ---------- Unit 6: Understand decimals ---------- */
-  const dec = (h) => (h / 100).toFixed(h % 10 === 0 ? 1 : 2); // hundredths → "0.4" or "0.45"
-  A.skill({
+  const dec = (h: number) => (h / 100).toFixed(h % 10 === 0 ? 1 : 2); // hundredths → "0.4" or "0.45"
+  A.skill<{
+    kind: string;
+    w?: number;
+    n?: number;
+    den?: number;
+    s?: string;
+    t?: number;
+    h?: number;
+    which?: string;
+  }>({
     id: 'g4.decimal-fractions',
     title: 'Decimals and fractions',
     learn:
@@ -1326,16 +1372,17 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const p = q.params;
-      if (p.kind === 'f2d') return Math.abs(q.answer * p.den - (p.w * p.den + p.n)) < 1e-6;
-      if (p.kind === 'd2f') return Math.abs(Number(p.s) * 100 - q.answer) < 1e-6;
-      if (p.kind === 'tenths') return q.answer / 100 === p.t / 10 || Math.abs(q.answer / 100 - p.t / 10) < 1e-12;
-      if (p.kind === 'add') return Math.abs(p.t / 10 + p.h / 100 - q.answer / 100) < 1e-12;
-      const frac = p.s.split('.')[1];
+      if (p.kind === 'f2d') return Math.abs((q.answer as number) * p.den! - (p.w! * p.den! + p.n!)) < 1e-6;
+      if (p.kind === 'd2f') return Math.abs(Number(p.s) * 100 - (q.answer as number)) < 1e-6;
+      if (p.kind === 'tenths')
+        return (q.answer as number) / 100 === p.t! / 10 || Math.abs((q.answer as number) / 100 - p.t! / 10) < 1e-12;
+      if (p.kind === 'add') return Math.abs(p.t! / 10 + p.h! / 100 - (q.answer as number) / 100) < 1e-12;
+      const frac = p.s!.split('.')[1]!;
       return q.answer === Number(frac[p.which === 'tenths' ? 0 : 1]);
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; L?: string; R?: string }>({
     id: 'g4.compare-decimals',
     title: 'Compare decimals',
     learn:
@@ -1357,7 +1404,7 @@ import { M } from '../core/math.ts';
       if (kind === 'sign') {
         const w = rng.chance(0.7) ? 0 : rng.int(1, 9);
         let a = rng.int(1, 99),
-          b;
+          b: number;
         const style = rng.pick(['tenth-vs-hundredth', 'same', 'equal', 'random']);
         if (style === 'tenth-vs-hundredth') {
           a = rng.int(1, 9) * 10;
@@ -1394,7 +1441,7 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const vals = new Set();
+      const vals = new Set<number>();
       const base = rng.int(1, 8);
       vals.add(base * 10 + rng.int(1, 9));
       vals.add((base + 1) * 10);
@@ -1423,26 +1470,26 @@ import { M } from '../core/math.ts';
           b = Number(p.R);
         return q.answer === (a > b ? '&gt;' : a < b ? '&lt;' : '=');
       }
-      const nums = q.choices.map(Number),
+      const nums = q.choices!.map(Number),
         target = p.kind === 'most' ? Math.max(...nums) : Math.min(...nums);
       return Number(q.answer) === target && nums.filter((x) => x === target).length === 1;
     },
   });
 
   /* ---------- Unit 7: Plane figures and angles ---------- */
-  const lineSvg = (rng, type) => {
+  const lineSvg = (rng: Rng, type: string) => {
     const t1 = rng.int(0, 17) * 10,
       gap = type === 'parallel' ? 0 : type === 'perpendicular' ? 90 : rng.pick([30, 40, 50, 60, 120, 130, 140, 150]);
     const t2 = t1 + gap,
-      rad = (t) => (t * Math.PI) / 180,
+      rad = (t: number) => (t * Math.PI) / 180,
       cx = 110,
       cy = 70;
-    const seg = (t, ox, oy) => {
+    const seg = (t: number, ox: number, oy: number) => {
       const ux = Math.cos(rad(t)) * 60,
         uy = -Math.sin(rad(t)) * 60;
       return `<line x1="${(cx + ox - ux).toFixed(1)}" y1="${(cy + oy - uy).toFixed(1)}" x2="${(cx + ox + ux).toFixed(1)}" y2="${(cy + oy + uy).toFixed(1)}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`;
     };
-    let body;
+    let body: string;
     if (type === 'parallel') {
       const nx = -Math.sin(rad(t1)) * 22,
         ny = -Math.cos(rad(t1)) * 22;
@@ -1450,8 +1497,8 @@ import { M } from '../core/math.ts';
     } else {
       body = seg(t1, 0, 0) + seg(t2, 0, 0);
       if (type === 'perpendicular') {
-        const u = [Math.cos(rad(t1)) * 10, -Math.sin(rad(t1)) * 10],
-          v = [Math.cos(rad(t2)) * 10, -Math.sin(rad(t2)) * 10];
+        const u: [number, number] = [Math.cos(rad(t1)) * 10, -Math.sin(rad(t1)) * 10],
+          v: [number, number] = [Math.cos(rad(t2)) * 10, -Math.sin(rad(t2)) * 10];
         body += `<polyline points="${(cx + u[0]).toFixed(1)},${(cy + u[1]).toFixed(1)} ${(cx + u[0] + v[0]).toFixed(1)},${(cy + u[1] + v[1]).toFixed(1)} ${(cx + v[0]).toFixed(1)},${(cy + v[1]).toFixed(1)}" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
       }
     }
@@ -1460,7 +1507,7 @@ import { M } from '../core/math.ts';
       gap,
     };
   };
-  const SYM = [
+  const SYM: readonly (readonly [string, number])[] = [
     ['a square', 4],
     ['a rectangle that is not a square', 2],
     ['an equilateral triangle', 3],
@@ -1472,7 +1519,7 @@ import { M } from '../core/math.ts';
     ['a rhombus that is not a square', 2],
     ['a parallelogram that is not a rectangle or a rhombus', 0],
   ];
-  A.skill({
+  A.skill<{ kind: string; s?: number[]; ang?: number[]; gap?: number; shape?: string }>({
     id: 'g4.lines-shapes',
     title: 'Lines, symmetry, and triangles',
     learn:
@@ -1493,7 +1540,7 @@ import { M } from '../core/math.ts';
       const kind = rng.pick(['sides', 'angles', 'lines', 'lines', 'symmetry']);
       if (kind === 'sides') {
         const type = rng.pick(['Equilateral', 'Isosceles', 'Scalene']);
-        let s;
+        let s: number[];
         if (type === 'Equilateral') {
           const a = rng.int(3, 15);
           s = [a, a, a];
@@ -1505,7 +1552,7 @@ import { M } from '../core/math.ts';
         } else {
           for (;;) {
             s = [rng.int(3, 15), rng.int(3, 15), rng.int(3, 15)].sort((x, y) => x - y);
-            if (s[0] !== s[1] && s[1] !== s[2] && s[0] + s[1] > s[2]) break;
+            if (s[0] !== s[1] && s[1] !== s[2] && s[0]! + s[1]! > s[2]!) break;
           }
           s = rng.shuffle(s);
         }
@@ -1530,7 +1577,7 @@ import { M } from '../core/math.ts';
       }
       if (kind === 'angles') {
         const type = rng.pick(['Acute', 'Right', 'Obtuse']);
-        let a, b;
+        let a: number, b: number;
         if (type === 'Right') {
           a = 90;
           b = rng.int(10, 80);
@@ -1544,7 +1591,7 @@ import { M } from '../core/math.ts';
         const ang = rng.shuffle([a, b, 180 - a - b]),
           mx = Math.max(...ang);
         return {
-          prompt: `A triangle has angles of ${M.deg(ang[0])}, ${M.deg(ang[1])} and ${M.deg(ang[2])}. What kind of triangle is it?`,
+          prompt: `A triangle has angles of ${M.deg(ang[0]!)}, ${M.deg(ang[1]!)} and ${M.deg(ang[2]!)}. What kind of triangle is it?`,
           type: 'choice',
           answer: type,
           choices: ['Acute', 'Right', 'Obtuse'],
@@ -1560,7 +1607,7 @@ import { M } from '../core/math.ts';
       if (kind === 'lines') {
         const type = rng.pick(['parallel', 'perpendicular', 'neither']);
         const { svg, gap } = lineSvg(rng, type);
-        const ans = type === 'neither' ? 'Neither' : type[0].toUpperCase() + type.slice(1);
+        const ans = type === 'neither' ? 'Neither' : type[0]!.toUpperCase() + type.slice(1);
         return {
           prompt: `Are these two lines parallel, perpendicular, or neither?${svg}`,
           type: 'choice',
@@ -1590,15 +1637,16 @@ import { M } from '../core/math.ts';
           lines === 0
             ? `No fold makes the two halves match.`
             : `Try folds through corners and through the middles of sides.`,
-          `${shape[0].toUpperCase() + shape.slice(1)} has <b>${lines}</b> line${lines === 1 ? '' : 's'} of symmetry.`,
+          `${shape[0]!.toUpperCase() + shape.slice(1)} has <b>${lines}</b> line${lines === 1 ? '' : 's'} of symmetry.`,
         ],
       };
     },
     verify(q) {
       const p = q.params;
       if (p.kind === 'sides') {
-        const [a, b, c] = p.s;
-        const same = (a === b) + (b === c) + (a === c);
+        const [a, b, c] = p.s! as [number, number, number];
+        const same =
+          ((a === b) as unknown as number) + ((b === c) as unknown as number) + ((a === c) as unknown as number);
         return (
           a + b > c &&
           b + c > a &&
@@ -1608,28 +1656,31 @@ import { M } from '../core/math.ts';
       }
       if (p.kind === 'angles')
         return (
-          p.ang.reduce((s, x) => s + x, 0) === 180 &&
-          p.ang.every((x) => x > 0) &&
-          q.answer === (p.ang.some((x) => x > 90) ? 'Obtuse' : p.ang.includes(90) ? 'Right' : 'Acute')
+          p.ang!.reduce((s, x) => s + x, 0) === 180 &&
+          p.ang!.every((x) => x > 0) &&
+          q.answer === (p.ang!.some((x) => x > 90) ? 'Obtuse' : p.ang!.includes(90) ? 'Right' : 'Acute')
         );
       if (p.kind === 'lines')
-        return q.answer === (p.gap % 180 === 0 ? 'Parallel' : p.gap % 180 === 90 ? 'Perpendicular' : 'Neither');
-      const regular = p.shape.match(/regular \w+ \((\d) equal/),
-        tri = { 'an equilateral triangle': 3, 'a scalene triangle': 0 };
+        return q.answer === (p.gap! % 180 === 0 ? 'Parallel' : p.gap! % 180 === 90 ? 'Perpendicular' : 'Neither');
+      const regular = p.shape!.match(/regular \w+ \((\d) equal/),
+        tri: Record<string, number> = { 'an equilateral triangle': 3, 'a scalene triangle': 0 };
       if (regular) return q.answer === Number(regular[1]); // a regular polygon has as many lines as sides
-      if (p.shape in tri) return q.answer === tri[p.shape];
-      if (/square/.test(p.shape) && !/not a square/.test(p.shape)) return q.answer === 4;
-      if (/rectangle that|rhombus that/.test(p.shape)) return q.answer === 2;
-      if (/isosceles/.test(p.shape)) return q.answer === 1;
+      if (p.shape! in tri) return q.answer === tri[p.shape!];
+      if (/square/.test(p.shape!) && !/not a square/.test(p.shape!)) return q.answer === 4;
+      if (/rectangle that|rhombus that/.test(p.shape!)) return q.answer === 2;
+      if (/isosceles/.test(p.shape!)) return q.answer === 1;
       return q.answer === 0;
     },
   });
 
-  const protractor = (theta) => {
+  const protractor = (theta: number) => {
     const cx = 120,
       cy = 118,
       r = 100,
-      P = (deg, rr) => [cx + rr * Math.cos((deg * Math.PI) / 180), cy - rr * Math.sin((deg * Math.PI) / 180)];
+      P = (deg: number, rr: number): [number, number] => [
+        cx + rr * Math.cos((deg * Math.PI) / 180),
+        cy - rr * Math.sin((deg * Math.PI) / 180),
+      ];
     let s = `<path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/>`;
     for (let d = 0; d <= 180; d += 10) {
       const [x1, y1] = P(d, r),
@@ -1649,7 +1700,17 @@ import { M } from '../core/math.ts';
       dy: +(cy - ey).toFixed(2),
     };
   };
-  A.skill({
+  A.skill<{
+    kind: string;
+    deg?: number;
+    dx?: number;
+    dy?: number;
+    n?: number;
+    d?: number;
+    parts?: number[];
+    whole?: number;
+    a?: number;
+  }>({
     id: 'g4.angles',
     title: 'Angles',
     learn:
@@ -1723,7 +1784,7 @@ import { M } from '../core/math.ts';
           [5, 12],
           [1, 10],
           [1, 5],
-        ]);
+        ] as const);
         const ans = (360 / d) * n;
         return {
           prompt: `A wheel turns through ${F(n, d)} of a full circle. How many degrees is that?`,
@@ -1778,21 +1839,22 @@ import { M } from '../core/math.ts';
       const p = q.params;
       if (p.kind === 'type')
         return (
-          q.answer === ['Acute', 'Right', 'Obtuse', 'Straight'][p.deg < 90 ? 0 : p.deg === 90 ? 1 : p.deg < 180 ? 2 : 3]
+          q.answer ===
+          ['Acute', 'Right', 'Obtuse', 'Straight'][p.deg! < 90 ? 0 : p.deg === 90 ? 1 : p.deg! < 180 ? 2 : 3]
         );
-      if (p.kind === 'protractor') return Math.round((Math.atan2(p.dy, p.dx) * 180) / Math.PI) === q.answer; // the angle of the drawn ray
+      if (p.kind === 'protractor') return Math.round((Math.atan2(p.dy!, p.dx!) * 180) / Math.PI) === q.answer; // the angle of the drawn ray
       if (p.kind === 'turn') {
         let s = 0;
-        for (let i = 0; i < p.n; i++) s += 360 / p.d;
-        return Math.abs(s - q.answer) < 1e-9;
+        for (let i = 0; i < p.n!; i++) s += 360 / p.d!;
+        return Math.abs(s - (q.answer as number)) < 1e-9;
       }
-      if (p.kind === 'add') return q.answer - p.parts[0] === p.parts[1];
-      return q.answer + p.a === p.whole && q.answer > 0;
+      if (p.kind === 'add') return (q.answer as number) - p.parts![0]! === p.parts![1];
+      return (q.answer as number) + p.a! === p.whole && (q.answer as number) > 0;
     },
   });
 
   /* ---------- Unit 8: Area, perimeter, and units ---------- */
-  A.skill({
+  A.skill<{ kind: string; W: number; L?: number; area?: number; per?: number }>({
     id: 'g4.area-perimeter',
     title: 'Area and perimeter',
     learn:
@@ -1899,16 +1961,16 @@ import { M } from '../core/math.ts';
       const p = q.params;
       if (p.kind === 'area' || p.kind === 'word-area') {
         let c = 0;
-        for (let r = 0; r < p.W; r++) for (let k = 0; k < p.L; k++) c++;
+        for (let r = 0; r < p.W; r++) for (let k = 0; k < p.L!; k++) c++;
         return q.answer === c;
       } // count the unit squares
-      if (p.kind === 'perim' || p.kind === 'word-perim') return q.answer === p.L + p.W + p.L + p.W;
-      if (p.kind === 'side-area') return q.answer * p.W === p.area;
-      return q.answer + p.W + q.answer + p.W === p.per;
+      if (p.kind === 'perim' || p.kind === 'word-perim') return q.answer === p.L! + p.W + p.L! + p.W;
+      if (p.kind === 'side-area') return (q.answer as number) * p.W === p.area;
+      return (q.answer as number) + p.W + (q.answer as number) + p.W === p.per;
     },
   });
 
-  const CONV = [
+  const CONV: readonly (readonly [BigUnit, Unit, number])[] = [
     ['kilometers', 'meters', 1000],
     ['meters', 'centimeters', 100],
     ['kilograms', 'grams', 1000],
@@ -1921,7 +1983,7 @@ import { M } from '../core/math.ts';
     ['weeks', 'days', 7],
     ['days', 'hours', 24],
   ];
-  const IN_SMALLEST = {
+  const IN_SMALLEST: Partial<Record<Unit, number>> = {
     kilometers: 100000,
     meters: 100,
     centimeters: 1,
@@ -1939,7 +2001,7 @@ import { M } from '../core/math.ts';
     pounds: 16,
     ounces: 1,
   };
-  const one = (u) =>
+  const one = (u: Unit) =>
     ({
       kilometers: 'kilometer',
       meters: 'meter',
@@ -1959,7 +2021,7 @@ import { M } from '../core/math.ts';
       weeks: 'week',
       days: 'day',
     })[u];
-  A.skill({
+  A.skill<{ kind: string; bigU: BigUnit; small: Unit; k: number; other?: number; extra?: number }>({
     id: 'g4.unit-conversion',
     title: 'Convert units of measurement',
     learn:
@@ -1984,7 +2046,7 @@ import { M } from '../core/math.ts';
         let other = ans + rng.pick([-1, 1]) * rng.int(1, Math.max(2, Math.floor(f / 2))) * (f >= 100 ? 10 : 1);
         if (rng.chance(0.2)) other = ans;
         if (other <= 0) other = ans + f;
-        const opts = [`${k} ${bigU}`, `${N(other)} ${small}`, 'They are the same'];
+        const opts: [string, string, string] = [`${k} ${bigU}`, `${N(other)} ${small}`, 'They are the same'];
         const right = ans > other ? opts[0] : ans < other ? opts[1] : opts[2];
         const word = /meters|feet|yards|inches/.test(bigU)
           ? 'longer'
@@ -2052,25 +2114,25 @@ import { M } from '../core/math.ts';
     verify(q) {
       const p = q.params,
         s = IN_SMALLEST[p.small] || 1 / 60,
-        b = IN_SMALLEST[p.bigU];
+        b = IN_SMALLEST[p.bigU]!;
       const smallVal = p.small === 'seconds' ? 1 / 60 : s;
       const total = Math.round((p.k * b) / smallVal) + (p.extra || 0);
       if (p.kind === 'compare') {
         const r =
-          Math.abs(total - p.other) < 1e-9
+          Math.abs(total - p.other!) < 1e-9
             ? 'They are the same'
-            : total > p.other
+            : total > p.other!
               ? `${p.k} ${p.bigU}`
-              : `${N(p.other)} ${p.small}`;
+              : `${N(p.other!)} ${p.small}`;
         return q.answer === r;
       }
-      return Math.abs(q.answer - total) < 1e-6;
+      return Math.abs((q.answer as number) - total) < 1e-6;
     },
   });
 
   /* ---------- Unit 9: estimation and mental math ---------- */
-  const roundTo = (x, place) => Math.round(x / place) * place;
-  A.skill({
+  const roundTo = (x: number, place: number) => Math.round(x / place) * place;
+  A.skill<{ kind: string; a: number; b: number; sub: boolean; exact?: number; place?: number }>({
     id: 'g4.estimate-sum-diff',
     title: 'Estimating sums and differences',
     learn:
@@ -2109,7 +2171,7 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const place = rng.pick([10, 100, 1000]);
+      const place = rng.pick([10, 100, 1000] as const);
       let a = place === 10 ? rng.int(120, 980) : place === 100 ? rng.int(1200, 9800) : rng.int(12000, 98000),
         b = place === 10 ? rng.int(110, 890) : place === 100 ? rng.int(1100, 8900) : rng.int(11000, 89000);
       if (sub && b > a) [a, b] = [b, a];
@@ -2141,12 +2203,12 @@ import { M } from '../core/math.ts';
       if (P.kind === 'round')
         return (
           q.answer ===
-          (P.sub ? roundTo(P.a, P.place) - roundTo(P.b, P.place) : roundTo(P.a, P.place) + roundTo(P.b, P.place))
+          (P.sub ? roundTo(P.a, P.place!) - roundTo(P.b, P.place!) : roundTo(P.a, P.place!) + roundTo(P.b, P.place!))
         );
-      const val = (c) => Number(A.stripTags(c).replace(/,/g, ''));
-      const d = q.choices.map((c) => Math.abs(val(c) - P.exact));
+      const val = (c: string) => Number(A.stripTags(c).replace(/,/g, ''));
+      const d = q.choices!.map((c) => Math.abs(val(c) - P.exact!));
       return (
-        d.indexOf(Math.min.apply(null, d)) === q.choices.indexOf(q.answer) &&
+        d.indexOf(Math.min.apply(null, d)) === q.choices!.indexOf(q.answer as string) &&
         d.filter((x) => x === Math.min.apply(null, d)).length === 1
       );
     },
@@ -2165,7 +2227,7 @@ import { M } from '../core/math.ts';
       example('Example', `${big('48 × 5')}48 × 10 = 480, and half of 480 is <b>240</b>.`),
     make(rng) {
       const kind = rng.pick(['add', 'sub', 'five', 'quarter', 'fifty']);
-      let a, b, ans, prompt, hints;
+      let a: number, b: number, ans: number, prompt: string, hints: string[];
       if (kind === 'add') {
         b = rng.pick([99, 199, 299, 98, 198]);
         a = rng.int(112, 689);
