@@ -18,22 +18,16 @@
   const WAIT = 20; // seconds a service has to send its first word
   const SLOW = 8000; // a first word later than this (ms) is slow
   const LIGHT = T.MODELS.find((m) => /0\.6B/.test(m.id)) || T.MODELS[0];
-  const HF = (id) => `https://huggingface.co/mlc-ai/${id}/resolve/main/`;
-  const GITHUB = 'https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/README.md';
+  /** Procademy's own copy of the small model (TUTOR.home), which the tutor downloads at school */
+  const OWN = () => T.home + LIGHT.id + '/resolve/main/';
   const host = (u) => new URL(u).host;
 
   /** what is checked, in the order shown */
   const rows = () => [
     ...T.PROVIDERS.map((p) => ({ k: p.id, group: 'cloud', name: p.name, what: host(p.url), addr: true })),
     { k: 'gpu', group: 'device', name: 'Graphics chip', what: 'WebGPU, which runs the tutor on this device' },
-    { k: 'lib', group: 'device', name: 'Model library', what: host(T.LIB), addr: true },
-    {
-      k: 'dl',
-      group: 'device',
-      name: 'Model download',
-      what: 'huggingface.co and raw.githubusercontent.com',
-      addr: true,
-    },
+    { k: 'lib', group: 'device', name: 'Model library', what: 'Procademy’s copy, ' + host(T.LIB), addr: true },
+    { k: 'dl', group: 'device', name: 'Model download', what: 'Procademy’s copy, ' + host(T.home), addr: true },
     { k: 'have', group: 'device', name: 'Downloaded models', what: 'Kept on this device after the first download' },
     { k: 'builtin', group: 'device', name: 'The browser’s own model', what: 'Built into some versions of Chrome' },
   ];
@@ -118,23 +112,23 @@
     }
     lib = r && !r.late ? r : null;
     if (lib) return { tone: 'ok', text: 'Ready', ms: Date.now() - t0 };
+    // the tutor tries Procademy's copy, then jsDelivr's: both failed
+    const hosts = [host(T.LIB), host(T.LIB_CDN)];
     return r && r.late
-      ? { tone: 'bad', text: `No reply within ${WAIT} seconds`, hosts: [host(T.LIB)] }
-      : { tone: 'bad', text: 'Blocked or unreachable from here', hosts: [host(T.LIB)] };
+      ? { tone: 'bad', text: `No reply within ${WAIT} seconds`, hosts }
+      : { tone: 'bad', text: 'Blocked or unreachable from here', hosts };
   }
   async function download() {
     const [config, files, program] = await Promise.all([
-      reach(HF(LIGHT.id) + 'mlc-chat-config.json'),
-      reach(HF(LIGHT.id) + 'params_shard_0.bin', 'HEAD'),
-      reach(GITHUB, 'HEAD'),
+      reach(OWN() + 'mlc-chat-config.json'),
+      reach(OWN() + 'params_shard_0.bin', 'HEAD'),
+      reach(T.home + 'libs/Qwen3-0.6B-q4f16_1_cs1k-webgpu.wasm', 'HEAD'),
     ]);
-    const hosts = [];
-    if (!config.status) hosts.push('huggingface.co');
-    else if (!files.status) hosts.push('*.hf.co (Hugging Face’s download servers)');
-    if (!program.status) hosts.push('raw.githubusercontent.com');
-    if (!config.status && !program.status) return { tone: 'bad', text: 'Blocked or unreachable from here', hosts };
-    if (hosts.length)
-      return { tone: 'bad', text: 'Blocked here: ' + hosts.map((h) => h.replace(/ \(.*/, '')).join(', '), hosts };
+    if (![config, files, program].some((r) => r.status))
+      return { tone: 'bad', text: 'Blocked or unreachable from here', hosts: [host(T.home)] };
+    // a filter that lets the small settings file through but stops the model's large files
+    if ([config, files, program].some((r) => !r.status))
+      return { tone: 'bad', text: 'Its large files are blocked here', hosts: [host(T.home)] };
     const bad = [config, files, program].find((r) => !r.ok);
     if (bad) return { tone: 'warn', text: `Reachable, but a file didn’t come (error ${bad.status})` };
     return { tone: 'ok', text: 'Reachable' };
@@ -178,7 +172,7 @@
       ready = haveAny || own;
     // Unlimited mode (on by default) is what lets this device answer when the cloud can't: say whether it's on
     const on = !!(window.TUTORUI && TUTORUI.unlimitedOn && TUTORUI.unlimitedOn());
-    const size = `${esc(LIGHT.size)} on a phone, about 1 GB on a computer`;
+    const size = `${esc(LIGHT.size)} on a phone or most Chromebooks, about 1 GB on other computers`;
     const deviceTip = deviceNow
       ? ready
         ? on
@@ -397,7 +391,7 @@
     /** tests: async () => 'ok' | 'none' | 'off' for the graphics chip */
     device: null,
     /** the model library (WebLLM), as the tutor loads it */
-    loadLib: () => import(/* @vite-ignore */ T.LIB),
+    loadLib: () => T.loadLib(),
   };
   window.TUTORCHECK = CHECK;
 })();

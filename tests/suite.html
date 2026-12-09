@@ -3630,11 +3630,20 @@
     let said = await runIt();
     ok(/The free cloud tutor works here/.test(said) && m.querySelectorAll('.tc-row[data-tone="ok"]').length === 6 && /Light is on this device/.test(text(m)) && !m.querySelector('.tc-hosts'), 'tutor check: when everything works it says so, row by row');
     // a school network that blocks the AI services and the downloads, on a device that could run the tutor
-    net = { 'api.llm7.io': 'block', 'text.pollinations.ai': 'block', 'huggingface.co': 'block', 'raw.githubusercontent.com': 'block' };
+    net = { 'api.llm7.io': 'block', 'text.pollinations.ai': 'block', 'priyaanh.github.io': 'block' };
     CK.loadLib = () => Promise.reject(new TypeError('blocked'));
+    sent.length = 0;
     said = await runIt();
     const hosts = [...m.querySelectorAll('.tc-hosts code')].map(text);
-    ok(/Set it up at home/.test(said) && ['api.llm7.io', 'text.pollinations.ai', 'cdn.jsdelivr.net', 'huggingface.co', 'raw.githubusercontent.com'].every(h => hosts.includes(h)) && m.querySelector('#tc-settings'), 'tutor check: when a network blocks it all, it says to set up the on-device tutor at home, and lists the blocked addresses for IT');
+    ok(/Set it up at home/.test(said) && ['api.llm7.io', 'text.pollinations.ai', 'priyaanh.github.io', 'cdn.jsdelivr.net'].every(h => hosts.includes(h)) && !hosts.some(h => /huggingface|raw\.githubusercontent/.test(h)) && m.querySelector('#tc-settings'), 'tutor check: when a network blocks it all, it says to set up the on-device tutor at home, and lists the blocked addresses for IT (Procademy’s own copy of the model, not Hugging Face)');
+    ok(sent.filter(x => x.h === 'priyaanh.github.io').length === 3 && !sent.some(x => /huggingface|raw\.githubusercontent/.test(x.h)), 'tutor check: the download row tries the same addresses the tutor downloads from');
+    net = { 'api.llm7.io': 'ok' };
+    const realT = TT.fetch;
+    TT.fetch = (url, init) => /\.(bin|wasm)$/.test(url) ? Promise.reject(new TypeError('Failed to fetch')) : realT(url, init);
+    said = await runIt();
+    TT.fetch = realT;
+    ok(m.querySelector('.tc-row[data-k="dl"][data-tone="bad"]') && /large files are blocked/.test(text(m.querySelector('.tc-row[data-k="dl"]'))), 'tutor check: a filter that stops only the model’s large files is reported as blocking the download');
+    net = { 'api.llm7.io': 'block', 'text.pollinations.ai': 'block', 'priyaanh.github.io': 'block' };
     CK.device = async () => 'none';
     said = await runIt();
     ok(/can’t run on this network/.test(said) && /ask the school’s IT team/.test(text(m)) && !m.querySelector('#tc-settings'), 'tutor check: when this device can’t run the tutor either, it says to ask the school’s IT team');
@@ -3659,6 +3668,92 @@
     clear();
   }
   await go('#/');
+  }
+
+  { // downloading the on-device tutor: from Procademy's own copy, six files at a time, biggest first, resumed and retried
+  const TT = TUTOR, realF = TT.fetch, wait0 = TT.retryWait, state0 = TT.builtinState, LIGHT = 'Qwen3-0.6B-q4f16_1-MLC', STD = 'Qwen3-1.7B-q4f16_1-MLC';
+  const store = { all: {}, async open(n) { const c = this.all[n] = this.all[n] || new Map(); return { match: async u => c.has(u) ? new Response(c.get(u)) : undefined, put: async (u, r) => { c.set(u, await r.arrayBuffer()); } }; } };
+  const base = 'https://m.test/X/resolve/main/', lib = 'https://m.test/libs/x.wasm';
+  const sizes = [3, 9, 1, 7, 5, 8, 2, 6, 4].map(k => k * 200000);
+  const bytes = { [base + 'tokenizer.json']: 30000, [lib]: 50000 };
+  sizes.forEach((n, i) => { bytes[base + 'params_shard_' + i + '.bin'] = n; });
+  const jsons = { [base + 'tensor-cache.json']: { records: sizes.map((n, i) => ({ dataPath: 'params_shard_' + i + '.bin', nbytes: n })) }, [base + 'mlc-chat-config.json']: { tokenizer_files: ['tokenizer.json', 'vocab.json'] } };
+  const cfg = { model_list: [{ model_id: 'X', model: 'https://m.test/X', model_lib: lib }] };
+  let inflight = 0, most = 0, started = [], plan = {}; // url: what its next tries do (block | cut | 404)
+  const stream = (n, cut, end) => { let half = false; return new ReadableStream({ async pull(c) { await tick(3); if (!half) { half = true; c.enqueue(new Uint8Array(Math.ceil(n / 2))); return; } end(); if (cut) c.error(new TypeError('network error')); else { c.enqueue(new Uint8Array(Math.floor(n / 2))); c.close(); } } }); };
+  TT.fetch = async (url) => {
+    const how = (plan[url] || []).shift();
+    started.push(url);
+    if (how === 'block') throw new TypeError('Failed to fetch');
+    if (how === 404) return new Response('Not found', { status: 404 });
+    if (jsons[url]) return new Response(JSON.stringify(jsons[url]), { headers: { 'Content-Type': 'application/json' } });
+    inflight++; most = Math.max(most, inflight);
+    return new Response(stream(bytes[url], how === 'cut', () => inflight--));
+  };
+  TT.cacheStorage = store; TT.retryWait = 1;
+  const steps = [], seen = p => steps.push(p);
+  const forward = () => steps.every((p, i) => !i || p.progress >= steps[i - 1].progress);
+  const stored = (n, u) => store.all[n] && store.all[n].get(u);
+  try {
+    let done = await TT.fetchModel(cfg, 'X', seen);
+    const order = started.filter(u => !jsons[u]), bySize = sizes.map((n, i) => [n, base + 'params_shard_' + i + '.bin']).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+    ok(done === true && most === 6 && order.join() === [base + 'tokenizer.json', lib, ...bySize].join(), 'tutor download: six files at a time, the small files of unknown size first, then the biggest first');
+    ok(Object.keys(bytes).every(u => (stored('webllm/model', u) || stored('webllm/wasm', u) || {}).byteLength === bytes[u]) && stored('webllm/wasm', lib) && stored('webllm/config', base + 'mlc-chat-config.json') && stored('webllm/model', base + 'tensor-cache.json') && !stored('webllm/model', lib), 'tutor download: every file goes, whole, into the storage the library reads (weights and tokenizer, settings, program)');
+    const last = steps[steps.length - 1];
+    ok(forward() && last.progress === 1 && /^Downloading the tutor: 9 of 9 MB$/.test(last.text), 'tutor download: progress is told by the byte, in MB, and reaches the end');
+    started = []; steps.length = 0;
+    done = await TT.fetchModel(cfg, 'X', seen);
+    ok(done === true && !started.length && !steps.length, 'tutor download: a model already here downloads nothing');
+    const lost = [0, 4, 7].map(i => base + 'params_shard_' + i + '.bin');
+    lost.forEach(u => store.all['webllm/model'].delete(u));
+    await TT.fetchModel(cfg, 'X', seen);
+    ok(started.filter(u => !jsons[u]).sort().join() === lost.sort().join() && steps[0].progress >= 0.6, 'tutor download: an interrupted download carries on from where it stopped');
+    // a school Wi-Fi that drops now and then
+    started = []; steps.length = 0; store.all = {};
+    plan = { [base + 'params_shard_1.bin']: ['block'], [base + 'params_shard_5.bin']: ['cut', 'cut'], [base + 'tokenizer.json']: [404] };
+    done = await TT.fetchModel(cfg, 'X', seen);
+    const tries = u => started.filter(x => x === u).length;
+    ok(done === true && tries(base + 'params_shard_1.bin') === 2 && tries(base + 'params_shard_5.bin') === 3 && tries(base + 'tokenizer.json') === 2 && stored('webllm/model', base + 'params_shard_5.bin').byteLength === bytes[base + 'params_shard_5.bin'], 'tutor download: a file that fails, even part way, is tried again');
+    ok(forward() && steps[steps.length - 1].progress === 1, 'tutor download: a retry never moves the progress bar backwards');
+    // a network that blocks the download
+    store.all = {}; started = [];
+    plan = { [base + 'params_shard_2.bin']: ['block', 'block', 'block'] };
+    let err = null;
+    try { await TT.fetchModel(cfg, 'X', seen); } catch (e) { err = e; }
+    for (let k = 0; k < 100 && inflight; k++) await tick(10);
+    ok(err && err.network === true && started.filter(u => u === base + 'params_shard_2.bin').length === 3, 'tutor download: a file that is blocked is tried three times, then reported as a network problem');
+    // Light comes from Procademy's own copy; the larger models stay as the library lists them
+    const hf = { model_id: STD, model: 'https://huggingface.co/mlc-ai/' + STD, model_lib: 'https://raw.githubusercontent.com/x/' + STD + '.wasm' };
+    const fake = { prebuiltAppConfig: { useIndexedDBCache: false, model_list: [{ model_id: LIGHT, model: 'https://huggingface.co/mlc-ai/' + LIGHT, model_lib: 'https://raw.githubusercontent.com/x/Qwen3-0.6B-q4f16_1_cs1k-webgpu.wasm' }, hf] } };
+    const own = TT.appConfig(fake), light = own.model_list[0];
+    ok(TT.home === 'https://priyaanh.github.io/procademy-models/' && light.model === TT.home + LIGHT + '/resolve/main/' && light.model_lib === TT.home + 'libs/Qwen3-0.6B-q4f16_1_cs1k-webgpu.wasm' && own.model_list[1] === hf && /huggingface/.test(fake.prebuiltAppConfig.model_list[0].model) && own.useIndexedDBCache === false, 'tutor download: Light comes from Procademy’s own address, the larger models from Hugging Face');
+    ok(TT.LIB === TT.home + 'lib/web-llm-0.2.85.js' && /cdn\.jsdelivr\.net\/npm\/@mlc-ai\/web-llm@0\.2\.85/.test(TT.LIB_CDN), 'tutor download: the model library comes from Procademy’s own copy too (jsDelivr only if that fails)');
+    // which model: Light on computers with little memory, such as school Chromebooks
+    const nav = (k, v) => Object.defineProperty(navigator, k, { value: v, configurable: true });
+    TT.builtinState = async () => 'unavailable';
+    let small, big;
+    try {
+      nav('gpu', { requestAdapter: async () => ({}) });
+      nav('deviceMemory', 4); small = await TT.localChoice();
+      nav('deviceMemory', 8); big = await TT.localChoice();
+    } finally { delete navigator.gpu; delete navigator.deviceMemory; }
+    const narrow = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+    ok(small === LIGHT && big === (narrow ? LIGHT : STD), 'tutor download: a computer with 4 GB of memory or less gets Light, which downloads three times faster');
+    // a larger model that can't download here: Light instead
+    const tried = [];
+    TT.engineFactory = async id => { tried.push(id); if (id !== LIGHT) throw new TypeError('Failed to fetch'); return { chat: { completions: { create: async () => (async function* () {})() } } }; };
+    TT.local = { state: 'off', progress: { text: '', fraction: 0 }, modelId: null, error: '' };
+    await TT.prepareLocal(STD);
+    ok(tried.join() === STD + ',' + LIGHT && TT.local.state === 'ready' && TT.local.modelId === LIGHT, 'tutor download: when a larger model can’t download, the tutor uses Light instead');
+    tried.length = 0;
+    TT.engineFactory = async id => { tried.push(id); throw new TypeError('Failed to fetch'); };
+    TT.local = { state: 'off', progress: { text: '', fraction: 0 }, modelId: null, error: '' };
+    await TT.prepareLocal(LIGHT);
+    ok(tried.join() === LIGHT && TT.local.state === 'error' && TT.local.error, 'tutor download: when Light can’t download either, it stops and says so');
+  } finally {
+    TT.fetch = realF; TT.cacheStorage = null; TT.retryWait = wait0; TT.builtinState = state0; TT.engineFactory = null;
+    TT.local = { state: 'off', progress: { text: '', fraction: 0 }, modelId: null, error: '' };
+  }
   }
 
   { // questions like a picture, and the grade setting the level of things

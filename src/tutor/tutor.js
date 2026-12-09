@@ -18,7 +18,13 @@
    This is the only part of Procademy that needs the network (once, for the library and the model). */
 
 (function () {
-  const LIB = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.85/+esm';
+  /* Where the on-device tutor comes from. The Light model, its program and the WebLLM library are served from
+     Procademy's own address (github.com/priyaanh/procademy-models, published at priyaanh.github.io, beside the
+     site), so a school network that lets Procademy in lets them in too. The larger models come from Hugging Face,
+     and the library from jsDelivr when Procademy's copy can't be reached. */
+  const HOME = 'https://priyaanh.github.io/procademy-models/';
+  const LIB_CDN = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.85/+esm';
+  const LIGHT_ID = 'Qwen3-0.6B-q4f16_1-MLC';
   // the worker is its own file in the build (Vite emits it from this URL);
   // in the one-file offline build it travels inside the page, as text
   const WORKER_URL = (() => {
@@ -147,7 +153,13 @@
     MODELS,
     BUILTIN,
     CLOUD,
-    LIB,
+    /** Procademy's own copy of the on-device tutor (tests point it at a local folder) */
+    home: HOME,
+    /** the WebLLM library, from Procademy's own copy */
+    get LIB() {
+      return T.home + 'lib/web-llm-0.2.85.js';
+    },
+    LIB_CDN,
     SYSTEM,
     CLOUD_URL,
     PROVIDERS,
@@ -208,10 +220,14 @@
       return engineKind === 'cloud';
     },
 
+    /** is this model on this device already (from Procademy's copy, or from Hugging Face before)? */
     async isCached(modelId) {
       try {
-        const lib = await import(/* @vite-ignore */ LIB);
-        return await lib.hasModelInCache(modelId);
+        const lib = await loadLib();
+        return (
+          (await lib.hasModelInCache(modelId, appConfig(lib))) ||
+          (await lib.hasModelInCache(modelId, lib.prebuiltAppConfig))
+        );
       } catch (e) {
         return false;
       }
@@ -219,8 +235,9 @@
     async forget(modelId) {
       try {
         if (T.modelId === modelId) await T.unload();
-        const lib = await import(/* @vite-ignore */ LIB);
-        await lib.deleteModelAllInfoInCache(modelId);
+        const lib = await loadLib();
+        await lib.deleteModelAllInfoInCache(modelId, appConfig(lib));
+        if (modelId === LIGHT_ID) await lib.deleteModelAllInfoInCache(modelId, lib.prebuiltAppConfig);
         return true;
       } catch (e) {
         return false;
@@ -228,7 +245,9 @@
     },
 
     /** which on-device model unlimited mode should use here: the browser's own if it has one (nothing to
-        download), else Light on phones and tablets, Standard on computers. Null when this device can't. */
+        download), else Light on phones, tablets and computers with 4 GB of memory or less (most school
+        Chromebooks: it downloads three times faster and answers sooner), Standard on other computers.
+        Null when this device can't. */
     async localChoice() {
       if (T.engineFactory) return 'Qwen3-0.6B-q4f16_1-MLC';
       if ((await T.builtinState()) === 'available') return 'builtin'; // only when it is already here: its download needs a click
@@ -238,7 +257,10 @@
       } catch (e) {
         return null;
       }
-      const small = typeof matchMedia === 'function' && matchMedia('(max-width: 700px), (pointer: coarse)').matches;
+      const memory = typeof navigator !== 'undefined' && navigator.deviceMemory;
+      const small =
+        (memory && memory <= 4) ||
+        (typeof matchMedia === 'function' && matchMedia('(max-width: 700px), (pointer: coarse)').matches);
       return small ? MODELS[1].id : MODELS[0].id;
     },
     /** a connection where a quiet download would be unwelcome: Save-Data on, or mobile data */
@@ -264,7 +286,20 @@
       };
       const job = (async () => {
         try {
-          const made = await createEngine(modelId, onProgress);
+          let made;
+          try {
+            made = await createEngine(modelId, onProgress);
+          } catch (e) {
+            // a larger model that couldn't download or start (a school network that blocks Hugging Face, or too
+            // little memory): Light instead, from Procademy's own copy
+            if (modelId === LIGHT_ID || modelId === 'builtin') throw e;
+            if (typeof console !== 'undefined')
+              console.warn('tutor: ' + modelId + ' failed, trying Light: ' + (e && e.message));
+            modelId = LIGHT_ID;
+            T.local = Object.assign({}, T.local, { modelId, progress: { text: 'Starting…', fraction: 0 } });
+            T._emit();
+            made = await createEngine(modelId, onProgress);
+          }
           localEngine = made.engine;
           localKind = made.kind;
           T.local = Object.assign({}, T.local, { state: 'ready', progress: { text: 'Ready', fraction: 1 } });
@@ -1009,12 +1044,21 @@
       throw new Error(
         'This browser can’t run the tutor: it needs WebGPU (Chrome or Edge on a computer, or Safari on a recent Mac, iPhone or iPad).',
       );
-    const lib = await import(/* @vite-ignore */ LIB);
+    const lib = await loadLib();
+    const config = await configFor(lib, modelId);
+    try {
+      await fetchModel(config, modelId, onProgress);
+    } catch (e) {
+      // the network said no: the library's own download would only fail again, more slowly
+      if (e && e.network) throw e;
+      if (typeof console !== 'undefined')
+        console.warn('tutor: the fast download failed, the library will try: ' + (e && e.message));
+    }
     if (/^https?:$/.test(location.protocol) && typeof Worker !== 'undefined' && !T.noWorker) {
       // a worker keeps the page smooth, but if it fails to load or goes silent, run the model on the page instead
       let worker = null;
       try {
-        worker = new Worker(WORKER_URL, { type: 'module' });
+        worker = new Worker(WORKER_URL, { type: 'module', name: libFrom || LIB_CDN }); // which copy of the library to use
         let lastSign = Date.now();
         const failed = new Promise((res, rej) => {
           worker.addEventListener('error', (e) => rej(new Error('worker error: ' + (e && e.message))));
@@ -1028,6 +1072,7 @@
         });
         const engine = await Promise.race([
           lib.CreateWebWorkerMLCEngine(worker, modelId, {
+            appConfig: config,
             initProgressCallback: (p) => {
               lastSign = Date.now();
               onProgress(p);
@@ -1050,8 +1095,179 @@
         }
       }
     }
-    return { engine: await lib.CreateMLCEngine(modelId, { initProgressCallback: onProgress }), kind: 'webllm' };
+    return {
+      engine: await lib.CreateMLCEngine(modelId, { appConfig: config, initProgressCallback: onProgress }),
+      kind: 'webllm',
+    };
   }
+
+  /* ---------- getting the on-device model here, fast ---------- */
+  let libLoad = null,
+    libFrom = null;
+  /** the WebLLM library: Procademy's own copy, else jsDelivr's (remembered, for the worker) */
+  function loadLib() {
+    if (T.libLoader) return T.libLoader(); // tests
+    if (!libLoad)
+      libLoad = (async () => {
+        for (const url of [T.LIB, LIB_CDN]) {
+          try {
+            const lib = await import(/* @vite-ignore */ url);
+            libFrom = url;
+            return lib;
+          } catch (e) {
+            /* the next copy */
+          }
+        }
+        throw Object.assign(new Error('The tutor’s model library couldn’t be downloaded here.'), { network: true });
+      })().catch((e) => {
+        libLoad = null;
+        throw e;
+      });
+    return libLoad;
+  }
+  T.loadLib = loadLib;
+  /** the library's list of models, with Light pointed at Procademy's own copy */
+  function appConfig(lib) {
+    const base = lib.prebuiltAppConfig;
+    return Object.assign({}, base, {
+      model_list: base.model_list.map((m) =>
+        m.model_id === LIGHT_ID
+          ? Object.assign({}, m, {
+              model: T.home + LIGHT_ID + '/resolve/main/',
+              model_lib: T.home + 'libs/Qwen3-0.6B-q4f16_1_cs1k-webgpu.wasm',
+            })
+          : m,
+      ),
+    });
+  }
+  T.appConfig = appConfig;
+  /** where to load a model from: Procademy's copy, unless this device already has Light from Hugging Face */
+  async function configFor(lib, modelId) {
+    const own = appConfig(lib);
+    if (modelId !== LIGHT_ID) return own;
+    try {
+      if (!(await lib.hasModelInCache(modelId, own)) && (await lib.hasModelInCache(modelId, lib.prebuiltAppConfig)))
+        return lib.prebuiltAppConfig;
+    } catch (e) {
+      /* Procademy's copy, then */
+    }
+    return own;
+  }
+
+  const PARALLEL = 6; // files downloaded at once: enough to fill a fast line, few enough for a slow one
+  const TRIES = 3; // tries per file before giving up (a school's Wi-Fi drops now and then)
+  /** download every file a model needs straight into the library's own storage (the caches it reads: the
+      weights and tokenizer in webllm/model, the settings in webllm/config, the program in webllm/wasm), so the
+      library then only loads them. Faster than its own download: six files at a time rather than four fixed
+      lanes, the biggest first so no lane is left with the most, a file that fails is tried again, progress is
+      told by the byte, and anything already here (an earlier, interrupted download) is kept. Each file streams
+      into storage as it arrives, so a computer with little memory never holds the model in memory. */
+  async function fetchModel(config, modelId, onProgress, signal) {
+    const record = config.model_list.find((m) => m.model_id === modelId);
+    const store = T.cacheStorage || (typeof caches !== 'undefined' ? caches : null);
+    if (!record || !store) return false;
+    const base = new URL(
+      /\/resolve\/.+\/$/.test(record.model) ? record.model : record.model.replace(/\/?$/, '/resolve/main/'),
+    ).href;
+    const [model, settings, program] = await Promise.all(
+      ['webllm/model', 'webllm/config', 'webllm/wasm'].map((n) => store.open(n)),
+    );
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    /** one file into a cache, tried up to TRIES times; tell(n) counts its bytes as they arrive (and takes them
+        back when a try fails part way) */
+    const save = async (cache, url, tell) => {
+      for (let attempt = 1; ; attempt++) {
+        let got = 0;
+        try {
+          const res = await T.fetch(url, { signal });
+          if (!res.ok) throw Object.assign(new Error(`${new URL(url).host} answered ${res.status}`), { network: true });
+          const count = (n) => {
+            got += n;
+            if (tell) tell(n);
+          };
+          let body;
+          if (res.body && typeof res.body.pipeThrough === 'function' && typeof TransformStream === 'function') {
+            body = res.body.pipeThrough(
+              new TransformStream({
+                transform(chunk, out) {
+                  count(chunk.byteLength);
+                  out.enqueue(chunk);
+                },
+              }),
+            );
+          } else {
+            body = await res.blob();
+            count(body.size);
+          }
+          const type = res.headers.get('Content-Type') || 'application/octet-stream';
+          await cache.put(url, new Response(body, { headers: { 'Content-Type': type } }));
+          return;
+        } catch (e) {
+          if (tell && got) tell(-got);
+          if ((signal && signal.aborted) || attempt >= TRIES) {
+            if (e && e.name === 'TypeError') e.network = true; // fetch itself refused: blocked or offline
+            throw e;
+          }
+          await sleep(T.retryWait * attempt);
+        }
+      }
+    };
+    const json = async (cache, url) => {
+      if (!(await cache.match(url))) await save(cache, url);
+      return (await cache.match(url)).json();
+    };
+    const [list, chat] = await Promise.all([
+      json(model, base + 'tensor-cache.json'),
+      json(settings, base + 'mlc-chat-config.json'),
+    ]);
+    const files = list.records.map((r) => ({ cache: model, url: new URL(r.dataPath, base).href, bytes: r.nbytes }));
+    if ((chat.tokenizer_files || []).includes('tokenizer.json'))
+      files.push({ cache: model, url: base + 'tokenizer.json', bytes: 0 });
+    if (record.model_lib) files.push({ cache: program, url: record.model_lib, bytes: 0 });
+    const total = files.reduce((n, f) => n + f.bytes, 0) || 1;
+    let done = 0,
+      shown = 0;
+    const mb = (n) => Math.round(n / 1048576);
+    const tell = (n) => {
+      done += n;
+      const fraction = Math.min(1, done / total);
+      if (fraction < shown) return; // a retry takes bytes back: the bar never moves backwards
+      shown = fraction;
+      onProgress({
+        progress: fraction,
+        text: `Downloading the tutor: ${mb(Math.min(done, total))} of ${mb(total)} MB`,
+      });
+    };
+    const missing = [];
+    for (const f of files) {
+      if (await f.cache.match(f.url)) done += f.bytes;
+      else missing.push(f);
+    }
+    if (!missing.length) return true;
+    tell(0);
+    // files of unknown size (the tokenizer, the program) first, while they're small, then the biggest first, so
+    // no lane is left finishing a big file alone at the end
+    const size = (f) => f.bytes || Number.MAX_SAFE_INTEGER;
+    missing.sort((a, b) => size(b) - size(a));
+    let next = 0,
+      failed = false;
+    const lane = async () => {
+      while (!failed && next < missing.length) {
+        const f = missing[next++];
+        try {
+          await save(f.cache, f.url, f.bytes ? tell : null);
+        } catch (e) {
+          failed = true; // the other lanes finish their file and start no more
+          throw e;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(PARALLEL, missing.length) }, lane));
+    return true;
+  }
+  T.fetchModel = fetchModel;
+  T.retryWait = 1000; // ms before a second try (tests shorten it)
+  T.cacheStorage = null; // tests: storage to download into, in place of the browser's caches
   /** ask an on-device engine, streaming */
   async function deviceAsk(eng, kind, msgs, context, push, mine) {
     if (kind === 'builtin') {

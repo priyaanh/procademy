@@ -175,7 +175,11 @@ runs on this device is asked before a topic is sent to the cloud.
   screen, never a name or progress.
 - **Unlimited mode, so there is never a wait.** The first time the tutor is opened, the same kind of free
   AI also sets itself up on the device in the background (Qwen3 through WebLLM, in a worker: about 350 MB
-  on a phone, 1 GB on a computer, once; or the browser's own model in Chrome, with nothing to download).
+  on a phone or a computer with 4 GB of memory or less, 1 GB on other computers, once; or the browser's own model
+  in Chrome, with nothing to download). The small model and the library come from Procademy's own address
+  ([procademy-models](https://github.com/priyaanh/procademy-models), beside the site on GitHub Pages), so a school
+  network that lets Procademy in lets the tutor in too; they download six files at a time, and an interrupted
+  download picks up where it stopped. If a larger model can't download, the small one is used instead.
   From then on, whenever the cloud is busy, the device answers straight away, with no limit and offline
   too; its answers never leave the device. It is on by default, except on mobile data or Data Saver,
   and it can be switched off in the tutor's ⚙ settings. It needs WebGPU (Chrome or Edge on a computer,
