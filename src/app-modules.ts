@@ -13,7 +13,7 @@ import './courses/g1.ts';
 import './courses/g2.ts';
 import './courses/g3.ts';
 import './courses/g4.ts';
-import './courses/g5.js';
+import './courses/g5.ts';
 import './courses/g6.js';
 import './courses/math7.js';
 import './courses/math8.js';
