@@ -8,7 +8,10 @@ import type { Rng } from './rng.ts';
 
 export type QuestionType = 'number' | 'choice' | 'text';
 
-export interface Question {
+export type Params = Record<string, unknown>;
+
+/** P: the shape of params, which a skill's make() fixes and its verify() reads */
+export interface Question<P extends object = Params> {
   prompt: string;
   type: QuestionType;
   /** a number for 'number', the right choice's text for 'choice', the expected words for 'text' */
@@ -24,7 +27,7 @@ export interface Question {
   /** keep the choices in the order given (otherwise they are shuffled) */
   keepOrder?: boolean;
   /** what verify() needs to work the answer out again */
-  params?: Record<string, unknown>;
+  params?: P;
   /** set by ACADEMY.question() */
   answerIndex?: number;
   skillId?: string;
@@ -32,16 +35,16 @@ export interface Question {
   [extra: string]: unknown;
 }
 
-export interface Skill {
+export interface Skill<P extends object = Params> {
   id: string;
   title: string;
   /** the Learn article, as HTML */
   learn?: string;
-  make(rng: Rng): Question;
+  make(rng: Rng): Question<P>;
   /** a harder question with the same shape, which still passes verify() */
-  challenge?(rng: Rng): Question;
+  challenge?(rng: Rng): Question<P>;
   /** works the answer out a second way; the content check runs it on hundreds of seeds */
-  verify?(q: Question): boolean;
+  verify?(q: Question<P> & { params: P }): boolean;
   [extra: string]: unknown;
 }
 

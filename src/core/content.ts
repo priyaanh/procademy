@@ -8,6 +8,7 @@ import type {
   CpmBook,
   CpmChapter,
   CpmLesson,
+  Params,
   Question,
   QuestionType,
   Skill,
@@ -102,7 +103,7 @@ export const ACADEMY = {
     A._byId[def.id] = def;
     return def;
   },
-  skill<S extends Skill>(def: S): S {
+  skill<P extends Params>(def: Skill<P>): Skill<P> {
     if (!def || !def.id || !def.title || typeof def.make !== 'function')
       throw new Error('skill needs id, title, make()');
     if (def.challenge != null && typeof def.challenge !== 'function')
