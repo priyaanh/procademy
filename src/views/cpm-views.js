@@ -1,6 +1,6 @@
 /* The CPM pages: every middle and high school CPM book, chapter by chapter and lesson by lesson.
    Each lesson links to Procademy practice for it, the tutor, and CPM's own homework help.
-   The pages are built from the cpm/<book>.js data, and mastery updates live as skills level up. */
+   The pages are built from the cpm/<book>.ts data, and mastery updates live as skills level up. */
 
 (function () {
   const A = window.ACADEMY,

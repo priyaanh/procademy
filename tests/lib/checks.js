@@ -1,5 +1,5 @@
 /* The content rules, in one place: Vitest runs them (tests/unit/*.test.ts) and so do the command-line checks
-   authors use while writing a file (node tests/content.js src/courses/<file>.js, node tests/cpm.js …).
+   authors use while writing a file (node tests/content.js src/courses/<file>.js, node tests/cpm.js src/cpm/<book>.ts).
    Each returns the problems it found as sentences; an empty list means it passes. */
 'use strict';
 const fs = require('fs'),
@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '..', '..');
 /** the files the app loads from one folder (courses or cpm), in order, from src/app-modules.ts */
 function listed(dir) {
   const mods = fs.readFileSync(path.join(ROOT, 'src', 'app-modules.ts'), 'utf8');
-  return [...mods.matchAll(new RegExp(`'\\./(${dir}/[\\w-]+\\.js)'`, 'g'))].map((m) => 'src/' + m[1]);
+  return [...mods.matchAll(new RegExp(`'\\./(${dir}/[\\w-]+\\.[jt]s)'`, 'g'))].map((m) => 'src/' + m[1]);
 }
 
 /** the registry with the typed core on the global object, as the course files expect */

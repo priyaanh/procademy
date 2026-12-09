@@ -1,6 +1,6 @@
 # CPM books
 
-`src/cpm/<book>.js` lays out one CPM Core Connections book, chapter by chapter and lesson by lesson, and
+`src/cpm/<book>.ts` lays out one CPM Core Connections book, chapter by chapter and lesson by lesson, and
 points each lesson at the Procademy skills that practice it. The chapter and lesson numbers come from
 CPM's public homework-help site and are checked against `tests/cpm-lessons.json`. Nothing from the
 books themselves is copied: titles are a table of contents, topics are our own one-line summaries, and
@@ -30,4 +30,4 @@ ACADEMY.cpmBook({
 - **skills**: 0–4 existing skill ids, the best match first, from any course. Leave it empty rather than
   link a skill that does not practice the lesson.
 
-Check a book with `node tests/cpm.js src/cpm/<book>.js`.
+Check a book with `node tests/cpm.js src/cpm/<book>.ts`.

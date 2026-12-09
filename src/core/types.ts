@@ -67,7 +67,8 @@ export interface Course {
 
 export interface CpmLesson {
   id: string;
-  title?: string;
+  /** null when the book gives the lesson no title of its own */
+  title?: string | null;
   skills: string[];
   /** set by ACADEMY.cpmBook() */
   chapter?: number;

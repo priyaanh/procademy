@@ -3,7 +3,7 @@
    site (tests/cpm-lessons.json), every lesson has a topic, and every linked skill exists.
    The rules are in tests/lib/checks.js (Vitest runs them too: tests/unit/cpm.test.ts).
      node tests/cpm.js                     every book the app loads (src/app-modules.ts)
-     node tests/cpm.js src/cpm/int2.js     just that book */
+     node tests/cpm.js src/cpm/int2.ts     just that book */
 'use strict';
 const fs = require('fs'),
   path = require('path');

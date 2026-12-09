@@ -29,7 +29,7 @@ Single tests:
 
 ```
 node tests/content.js src/courses/int2.js                  # one course file while writing it (prints PASS/FAIL)
-node tests/cpm.js src/cpm/int2.js                          # one CPM book
+node tests/cpm.js src/cpm/int2.ts                          # one CPM book
 bunx vitest run --project unit -t "math7.add-negatives"    # one skill
 SEEDS=2000 bun run test                                    # more seeds per skill
 bunx playwright test tests/e2e/practice.spec.ts --project=chromium
