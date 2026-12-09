@@ -300,7 +300,7 @@
   }
   /** a course at a glance: a row per unit, a square per skill in the color of its level, the next skill ringed and
       the starting point (from a placement check) flagged; every square opens its skill. It also finds a skill by
-      name, shows what builds on what (src/core/prereq.js), and folds away units marked done for now (wireSkillMap). */
+      name, shows what builds on what (src/core/prereq.ts), and folds away units marked done for now (wireSkillMap). */
   function skillMap(c) {
     const order = E.courseOrder(c),
       next = order.find((id) => S.skill(id).level < 3),
@@ -520,7 +520,7 @@
   }
   /** the next skill worth doing after `sid`: later in the unit, then later units; prefers ones below Proficient */
   /** where to go back to for "Too hard? Go back": the first skill it builds on that isn't Proficient yet
-      (src/core/prereq.js), else the skill before it in its course */
+      (src/core/prereq.ts), else the skill before it in its course */
   function prevSkill(sid) {
     const pre = window.PREREQ ? PREREQ.of(sid) : [];
     if (pre.length) return pre.find((id) => S.skill(id).level < 3) || pre[0];
@@ -1839,7 +1839,7 @@
     else delete all[cid];
     S.setProfile({ doneUnits: all });
   }
-  /** what builds on what inside a course (src/core/prereq.js): into[id] = what id builds on (anywhere), out[id] = what in the course builds on it */
+  /** what builds on what inside a course (src/core/prereq.ts): into[id] = what id builds on (anywhere), out[id] = what in the course builds on it */
   function prereqLinks(c) {
     const ids = new Set(A.courseSkills(c)),
       into = {},

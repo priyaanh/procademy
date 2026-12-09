@@ -48,7 +48,7 @@ import './tutor/files.js';
 import './practice/coach.js';
 import './tutor/tutor-ui.js';
 import './shell/icons.js';
-import './core/prereq.js';
+import './core/prereq.ts';
 import './views/views.js';
 import './views/cpm-views.js';
 import './tutor/tutor-page.js';
