@@ -17,8 +17,8 @@
   // a challenge round runs from a seed, so both players get the same facts in the same order
   let rand = Math.random;
   const r = (a, b) => a + Math.floor(rand() * (b - a + 1));
-  const n = x => (x < 0 ? '−' + Math.abs(x) : String(x));
-  const par = x => (x < 0 ? `(${n(x)})` : String(x));
+  const n = (x) => (x < 0 ? '−' + Math.abs(x) : String(x));
+  const par = (x) => (x < 0 ? `(${n(x)})` : String(x));
   const FDP = [
     ['1/2', 0.5],
     ['1/4', 0.25],
@@ -150,7 +150,7 @@
       return DECKS[r(0, DECKS.length - 2)].make();
     },
   });
-  const deckById = id => DECKS.find(d => d.id === id);
+  const deckById = (id) => DECKS.find((d) => d.id === id);
 
   /* ---------- what is kept: best scores, and facts to work on ---------- */
   function load() {
@@ -168,7 +168,7 @@
       /* fine */
     }
   }
-  const deckState = id => {
+  const deckState = (id) => {
     const o = load();
     return o[id] || { best: 0, plays: 0, weak: [] };
   };
@@ -180,8 +180,8 @@
     st.plays += 1;
     st.last = Date.now();
     // facts missed or slow (over 6 s) come back; ones answered fast twice are dropped
-    const weak = new Map((st.weak || []).map(w => [w.key, w]));
-    round.log.forEach(e => {
+    const weak = new Map((st.weak || []).map((w) => [w.key, w]));
+    round.log.forEach((e) => {
       const w = weak.get(e.key);
       if (!e.right || e.ms > 6000) weak.set(e.key, { key: e.key, q: e.q, a: e.a, unit: e.unit, fast: 0 });
       else if (w && e.ms < 3000) {
@@ -200,42 +200,51 @@
   function family() {
     const out = [];
     if (window.LEARNERS && LEARNERS.count() > 1)
-      LEARNERS.list().forEach(l => {
+      LEARNERS.list().forEach((l) => {
         let o = {};
         try {
           o = JSON.parse(LEARNERS.own(l.id, KEY) || '{}') || {};
         } catch (e) {
           o = {};
         }
-        out.push({ name: l.name || 'A learner', me: l.id === LEARNERS.active(), s: Object.fromEntries(DECKS.map(d => [d.id, (o[d.id] || {}).best || 0])) });
+        out.push({
+          name: l.name || 'A learner',
+          me: l.id === LEARNERS.active(),
+          s: Object.fromEntries(DECKS.map((d) => [d.id, (o[d.id] || {}).best || 0])),
+        });
       });
-    else out.push({ name: S.get().profile.name || 'You', me: true, s: Object.fromEntries(DECKS.map(d => [d.id, deckState(d.id).best])) });
+    else
+      out.push({
+        name: S.get().profile.name || 'You',
+        me: true,
+        s: Object.fromEntries(DECKS.map((d) => [d.id, deckState(d.id).best])),
+      });
     if (window.TROPHIES)
-      TROPHIES.sprintRows().forEach(r => {
-        if (!out.some(x => x.name === r.name)) out.push({ name: r.name, me: false, s: r.s, league: true });
+      TROPHIES.sprintRows().forEach((r) => {
+        if (!out.some((x) => x.name === r.name)) out.push({ name: r.name, me: false, s: r.s, league: true });
       });
     return out;
   }
   function standings(deck) {
     const rows = family()
-      .map(x => ({ name: x.name, me: x.me, league: x.league, best: x.s[deck] || 0 }))
+      .map((x) => ({ name: x.name, me: x.me, league: x.league, best: x.s[deck] || 0 }))
       .sort((a, b) => b.best - a.best || a.name.localeCompare(b.name));
     return `<ol class="sp-fam">${rows.map((r, k) => `<li class="${r.me ? 'me' : ''}"><span class="sp-rank">${k + 1}</span><span class="sp-who">${esc(r.name)}${r.me ? ' <span class="chip">You</span>' : ''}${r.league ? ' <span class="tiny muted">league</span>' : ''}</span><b>${r.best || '–'}</b></li>`).join('')}</ol>`;
   }
   function home(root) {
     const fam = family(),
-      played = DECKS.filter(d => fam.some(x => x.s[d.id])),
-      first = (played.find(d => d.id === 'times') || played[0] || DECKS[2]).id;
+      played = DECKS.filter((d) => fam.some((x) => x.s[d.id])),
+      first = (played.find((d) => d.id === 'times') || played[0] || DECKS[2]).id;
     root.innerHTML = `<div class="row between sp-top"><div><h1 style="margin:0">Speed sprints</h1>
       <p class="muted" style="margin:4px 0 0">One-minute rounds of the basic facts. Type each answer; the facts you miss come back more often.</p></div>
       <a class="btn" href="#/sprint/${first}/race">${ICONS.svg('timer', 18)} Race the computer</a></div>
       ${
         fam.length > 1
-          ? `<section class="card sp-fam-card" aria-labelledby="sp-fam-h"><div class="row between"><h2 id="sp-fam-h" style="margin:0">Family standings</h2><label class="small">Deck <select id="sp-fam-deck">${DECKS.map(d => `<option value="${d.id}"${d.id === first ? ' selected' : ''}>${esc(d.title)}</option>`).join('')}</select></label></div>
+          ? `<section class="card sp-fam-card" aria-labelledby="sp-fam-h"><div class="row between"><h2 id="sp-fam-h" style="margin:0">Family standings</h2><label class="small">Deck <select id="sp-fam-deck">${DECKS.map((d) => `<option value="${d.id}"${d.id === first ? ' selected' : ''}>${esc(d.title)}</option>`).join('')}</select></label></div>
         <div id="sp-fam-box">${standings(first)}</div><p class="tiny muted" style="margin:8px 0 0">Best scores of everyone on this device${window.TROPHIES && TROPHIES.sprintRows().length ? ' and in your family league' : ''}.</p></section>`
           : `<p class="small muted sp-fam-none">Compare sprint scores with your family: add learners on your <a href="#/profile">profile</a>, or start a <a href="#/league">family league</a>.</p>`
       }
-      <div class="grid sprint-decks">${DECKS.map(d => {
+      <div class="grid sprint-decks">${DECKS.map((d) => {
         const st = deckState(d.id);
         return `<a class="card sprint-deck" href="#/sprint/${d.id}">
         <span class="sprint-icon" aria-hidden="true" style="background:none;color:var(--primary-ink);font-weight:700">${esc(d.icon)}</span><h3>${esc(d.title)}</h3><p class="muted small">${esc(d.blurb)}</p>
@@ -261,22 +270,22 @@
     const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     const o0 = load(),
       r0 = (o0[id] || {}).race || {};
-    let speed = SPEEDS.some(s => s[0] === r0.last) ? r0.last : 'medium';
+    let speed = SPEEDS.some((s) => s[0] === r0.last) ? r0.last : 'medium';
     function ready() {
       root.innerHTML = `<div class="sprint race">
         <div class="ex-head"><a class="btn sm ghost back" href="#/sprint">← Sprints</a><h1>Race the computer</h1></div>
         <div class="card sprint-ready"><p>The first to <b>${GOAL} right answers</b> wins. Choose the facts and how fast the computer runs.</p>
-          <div class="race-pick"><label class="small">Facts <select id="rc-deck">${DECKS.map(d => `<option value="${d.id}"${d.id === id ? ' selected' : ''}>${esc(d.title)}</option>`).join('')}</select></label>
+          <div class="race-pick"><label class="small">Facts <select id="rc-deck">${DECKS.map((d) => `<option value="${d.id}"${d.id === id ? ' selected' : ''}>${esc(d.title)}</option>`).join('')}</select></label>
             <div class="pz-diff" role="radiogroup" aria-label="Computer speed"><span class="small muted">Computer:</span>${SPEEDS.map(([k, l, ms]) => `<button type="button" role="radio" class="chip-btn${speed === k ? ' on' : ''}" data-speed="${k}" aria-checked="${speed === k}">${l} <span class="sr-sub">(${(ms / 1000).toFixed(1)} s a fact)</span></button>`).join('')}</div></div>
           <p class="muted small">Wins so far: ${SPEEDS.map(([k, l]) => `${l} ${r0[k] || 0}`).join(' · ')}. Press Enter to skip a fact you don’t know.</p>
           <button class="btn primary" id="rc-go">Start the race</button></div></div>`;
-      root.querySelector('#rc-deck').addEventListener('change', ev => {
+      root.querySelector('#rc-deck').addEventListener('change', (ev) => {
         location.hash = `#/sprint/${ev.target.value}/race`;
       });
-      root.querySelectorAll('[data-speed]').forEach(b =>
+      root.querySelectorAll('[data-speed]').forEach((b) =>
         b.addEventListener('click', () => {
           speed = b.dataset.speed;
-          root.querySelectorAll('[data-speed]').forEach(x => {
+          root.querySelectorAll('[data-speed]').forEach((x) => {
             x.classList.toggle('on', x === b);
             x.setAttribute('aria-checked', String(x === b));
           });
@@ -290,7 +299,7 @@
     }
     function go() {
       rand = RNG.make('race:' + id + ':' + Math.random().toString(36).slice(2, 8)).next;
-      const ms = SPEEDS.find(s => s[0] === speed)[2],
+      const ms = SPEEDS.find((s) => s[0] === speed)[2],
         st = { me: 0, cpu: 0, log: [], over: false };
       let cur = null,
         shownAt = 0,
@@ -299,11 +308,11 @@
       root.innerHTML = `<div class="sprint race">
         <div class="ex-head"><a class="btn sm ghost back" href="#/sprint">← Sprints</a><h1>${esc(deck.title)}: race</h1></div>
         <div class="card sprint-play">
-          <div class="race-track" aria-hidden="true">${['me', 'cpu'].map(w => `<div class="race-lane ${w}"><span class="race-name">${w === 'me' ? esc(S.get().profile.name || 'You') : 'Computer'}</span><div class="race-road"><span class="race-runner" id="rc-${w}"><svg viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="10" class="race-dot"/>${w === 'cpu' ? '<rect x="7" y="8" width="10" height="8" rx="2" class="race-face"/>' : '<path d="M8 13a4 4 0 0 0 8 0" class="race-face"/>'}</svg></span><span class="race-flag"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 21V4h12l-2.5 4L17 12H5"/></svg></span></div></div>`).join('')}</div>
+          <div class="race-track" aria-hidden="true">${['me', 'cpu'].map((w) => `<div class="race-lane ${w}"><span class="race-name">${w === 'me' ? esc(S.get().profile.name || 'You') : 'Computer'}</span><div class="race-road"><span class="race-runner" id="rc-${w}"><svg viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="10" class="race-dot"/>${w === 'cpu' ? '<rect x="7" y="8" width="10" height="8" rx="2" class="race-face"/>' : '<path d="M8 13a4 4 0 0 0 8 0" class="race-face"/>'}</svg></span><span class="race-flag"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 21V4h12l-2.5 4L17 12H5"/></svg></span></div></div>`).join('')}</div>
           <p class="race-score" aria-live="polite" id="rc-score">You 0 · Computer 0</p>
           <div class="sprint-q" id="sp-q" aria-live="polite"></div>
           <div class="sprint-a"><input id="sp-in" autocomplete="off" autocapitalize="off" spellcheck="false" ${coarse ? 'inputmode="none" readonly' : 'inputmode="decimal"'} aria-label="Your answer"><span id="sp-unit" class="unit"></span></div>
-          ${coarse ? `<div class="sprint-pad">${['7', '8', '9', '4', '5', '6', '1', '2', '3', '−', '0', '.'].map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}<button type="button" data-k="⌫" aria-label="Delete">⌫</button><button type="button" data-k="↵" class="skip" aria-label="Skip">Skip</button></div>` : ''}
+          ${coarse ? `<div class="sprint-pad">${['7', '8', '9', '4', '5', '6', '1', '2', '3', '−', '0', '.'].map((k) => `<button type="button" data-k="${k}">${k}</button>`).join('')}<button type="button" data-k="⌫" aria-label="Delete">⌫</button><button type="button" data-k="↵" class="skip" aria-label="Skip">Skip</button></div>` : ''}
         </div></div>`;
       const inp = root.querySelector('#sp-in'),
         q = root.querySelector('#sp-q'),
@@ -364,13 +373,13 @@
         }, 900);
       };
       inp.addEventListener('input', typed);
-      inp.addEventListener('keydown', ev => {
+      inp.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter') {
           ev.preventDefault();
           skip();
         }
       });
-      root.querySelectorAll('.sprint-pad button').forEach(b =>
+      root.querySelectorAll('.sprint-pad button').forEach((b) =>
         b.addEventListener('click', () => {
           const k = b.dataset.k;
           if (k === '⌫') inp.value = inp.value.slice(0, -1);
@@ -392,10 +401,17 @@
         save(o);
         const pts = st.me * 2 + (won ? 10 : 0);
         if (pts) S.addPoints(pts);
-        S.logEvent({ kind: 'sprint', title: `Race: ${deck.title}`, right: st.me, total: st.log.length, pts, changes: [] });
+        S.logEvent({
+          kind: 'sprint',
+          title: `Race: ${deck.title}`,
+          right: st.me,
+          total: st.log.length,
+          pts,
+          changes: [],
+        });
         if (won && window.BADGES) BADGES.flag('racer');
         if (window.APP) APP.refreshStats();
-        const lbl = SPEEDS.find(s => s[0] === speed)[1];
+        const lbl = SPEEDS.find((s) => s[0] === speed)[1];
         root.querySelector('.sprint-play').innerHTML = `<div class="summary sprint-summary">
           <div class="muted small" style="text-transform:uppercase;letter-spacing:.05em;font-weight:700">${esc(deck.title)} · ${lbl} computer</div>
           <h1 style="margin-top:6px">${won ? 'You won the race' : 'The computer won this time'}</h1>
@@ -431,7 +447,7 @@
           <p class="muted small">Your best score: <b>${st.best}</b>${(st.weak || []).length ? ` · ${H.plural(st.weak.length, 'fact')} you missed before will appear more often` : ''}. Press Enter to skip a question you don’t know.</p>
           <button class="btn primary" id="sp-go">Start round</button></div></div>`;
       root.querySelector('#sp-secs').value = String(secs);
-      root.querySelector('#sp-secs').addEventListener('change', ev => {
+      root.querySelector('#sp-secs').addEventListener('change', (ev) => {
         secs = Number(ev.target.value);
       });
       root.querySelector('#sp-go').addEventListener('click', go);
@@ -455,7 +471,10 @@
       const next = () => {
         let it;
         for (let k = 0; k < 6; k++) {
-          it = weak.length && Math.random() < 0.35 ? Object.assign({}, weak[Math.floor(Math.random() * weak.length)]) : deck.make();
+          it =
+            weak.length && Math.random() < 0.35
+              ? Object.assign({}, weak[Math.floor(Math.random() * weak.length)])
+              : deck.make();
           if (it.key !== last) break;
         }
         last = it.key;
@@ -478,7 +497,7 @@
           <div class="sprint-q" id="sp-q" aria-live="polite"></div>
           <div class="sprint-a"><input id="sp-in" autocomplete="off" autocapitalize="off" spellcheck="false" ${coarse ? 'inputmode="none" readonly' : 'inputmode="decimal"'} aria-label="Your answer"><span id="sp-unit" class="unit"></span></div>
           <p class="tiny muted sprint-help">${coarse ? 'Tap the keys to enter your answer. Tap Skip to skip a question.' : 'Type the answer; the next question appears when it is correct. Press Enter to skip.'}</p>
-          ${coarse ? `<div class="sprint-pad">${['7', '8', '9', '4', '5', '6', '1', '2', '3', '−', '0', '.'].map(k => `<button type="button" data-k="${k}">${k}</button>`).join('')}<button type="button" data-k="⌫" aria-label="Delete">⌫</button><button type="button" data-k="↵" class="skip" aria-label="Skip">Skip</button></div>` : ''}
+          ${coarse ? `<div class="sprint-pad">${['7', '8', '9', '4', '5', '6', '1', '2', '3', '−', '0', '.'].map((k) => `<button type="button" data-k="${k}">${k}</button>`).join('')}<button type="button" data-k="⌫" aria-label="Delete">⌫</button><button type="button" data-k="↵" class="skip" aria-label="Skip">Skip</button></div>` : ''}
         </div></div>`;
       const inp = root.querySelector('#sp-in'),
         board = root.querySelector('.sprint-play');
@@ -490,7 +509,7 @@
         if (left <= 0) return finish();
         frame = requestAnimationFrame(tick);
       };
-      const mark = right => {
+      const mark = (right) => {
         const ms = performance.now() - shownAt;
         round.log.push({ key: cur.key, q: cur.q, a: cur.a, unit: cur.unit, right, ms });
         S.countAnswer(right);
@@ -529,13 +548,13 @@
         }, 900);
       };
       inp.addEventListener('input', typed);
-      inp.addEventListener('keydown', ev => {
+      inp.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter') {
           ev.preventDefault();
           skip();
         }
       });
-      root.querySelectorAll('.sprint-pad button').forEach(b =>
+      root.querySelectorAll('.sprint-pad button').forEach((b) =>
         b.addEventListener('click', () => {
           const k = b.dataset.k;
           if (k === '⌫') inp.value = inp.value.slice(0, -1);
@@ -552,11 +571,18 @@
           st = deckState(id);
         const pts = round.score * 2;
         if (pts) S.addPoints(pts);
-        S.logEvent({ kind: 'sprint', title: deck.title, right: round.score, total: round.log.length, pts, changes: [] });
+        S.logEvent({
+          kind: 'sprint',
+          title: deck.title,
+          right: round.score,
+          total: round.log.length,
+          pts,
+          changes: [],
+        });
         if (window.APP) APP.refreshStats();
-        const missed = round.log.filter(e => !e.right),
-          slow = round.log.filter(e => e.right && e.ms > 6000);
-        const avg = round.log.filter(e => e.right).reduce((a, e) => a + e.ms, 0) / Math.max(1, round.score);
+        const missed = round.log.filter((e) => !e.right),
+          slow = round.log.filter((e) => e.right && e.ms > 6000);
+        const avg = round.log.filter((e) => e.right).reduce((a, e) => a + e.ms, 0) / Math.max(1, round.score);
         root.querySelector('.sprint-play').innerHTML = `<div class="summary sprint-summary">
           <div class="muted small" style="text-transform:uppercase;letter-spacing:.05em;font-weight:700">${esc(deck.title)} · ${secs < 60 ? secs + ' seconds' : secs / 60 + ' minute' + (secs > 60 ? 's' : '')}</div>
           <h1 style="margin-top:6px">${newBest && st.plays > 1 ? 'New best score' : round.score ? 'Round complete' : 'Time is up'}</h1>
@@ -567,7 +593,10 @@
               ? `<div class="sprint-weak"><b>Facts to work on</b><ul>${missed
                   .concat(slow)
                   .slice(0, 10)
-                  .map(e => `<li>${esc(e.q)} = <b>${n(e.a)}${e.unit || ''}</b>${e.right ? ' <span class="muted small">(slow)</span>' : ''}</li>`)
+                  .map(
+                    (e) =>
+                      `<li>${esc(e.q)} = <b>${n(e.a)}${e.unit || ''}</b>${e.right ? ' <span class="muted small">(slow)</span>' : ''}</li>`,
+                  )
                   .join('')}</ul><p class="tiny muted">These facts will appear more often in later rounds.</p></div>`
               : ''
           }

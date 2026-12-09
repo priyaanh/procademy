@@ -1,6 +1,6 @@
 #!/bin/sh
 # Everything CI checks, on this computer, before a push (the pre-push hook runs it, once `bun run setup-hooks` is on): the lockfile installs,
-# formatting, lint, types, then tests/run.sh (the content rules, the browser suite, every page at phone width, both
+# formatting (Prettier), lint (Biome), types, then tests/run.sh (the content rules, the browser suite, every page at phone width, both
 # builds, the offline file, the page snapshot, the screenshots and the Playwright journeys). It stops at the first
 # step that fails and ends with a table of what passed and how long each step took.
 # Usage: bun run verify
@@ -24,7 +24,7 @@ N=0
 label() {
   case "$1" in
     install) echo 'Install (lockfile)' ;;
-    format) echo 'Formatting (Biome)' ;;
+    format) echo 'Formatting (Prettier)' ;;
     lint) echo 'Lint (Biome)' ;;
     types) echo 'Types (tsc)' ;;
     checks) echo 'Every check (run.sh)' ;;
@@ -35,7 +35,7 @@ label() {
 command_for() {
   case "$1" in
     install) bun install --frozen-lockfile --ignore-scripts ;;
-    format) ./node_modules/.bin/biome format . ;;
+    format) ./node_modules/.bin/prettier --check . ;;
     lint) ./node_modules/.bin/biome lint . ;;
     types) bun run typecheck ;;
     checks) ./tests/run.sh ;;

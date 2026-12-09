@@ -10,33 +10,37 @@ const fs = require('fs'),
 const ROOT = path.join(__dirname, '..', '..');
 
 const appSrc = fs.readFileSync(path.join(ROOT, 'src', 'shell', 'app.js'), 'utf8');
-const routes = [...appSrc.matchAll(/^\s+\[\/(\^.*?\$)\/([a-z]*),\s*(.*)\],?\s*$/gm)].map(m => {
+const routes = [...appSrc.matchAll(/^\s+\[\/(\^.*?\$)\/([a-z]*),\s*(.*)\],?\s*$/gm)].map((m) => {
   const name = /,\s*'([^']+)'\s*$/.exec(m[3]);
   return { source: m[1], re: new RegExp(m[1], m[2]), name: name ? name[1] : 'named by the page' };
 });
 
 const snap = path.join(ROOT, 'tests', 'parity', '__snapshots__', 'pages.test.ts.snap');
 const snapped = fs.existsSync(snap)
-  ? [...fs.readFileSync(snap, 'utf8').matchAll(/^exports\[`every page keeps its headings, controls and text(?: \(part \d+ of \d+\))? > (#\/[^`]*) 1`\]/gm)].map(
-      m => m[1],
-    )
+  ? [
+      ...fs
+        .readFileSync(snap, 'utf8')
+        .matchAll(
+          /^exports\[`every page keeps its headings, controls and text(?: \(part \d+ of \d+\))? > (#\/[^`]*) 1`\]/gm,
+        ),
+    ].map((m) => m[1])
   : [];
 const picsFile = path.join(ROOT, '.parity', 'screens', 'baseline-routes.json');
 const pictured = fs.existsSync(picsFile) ? JSON.parse(fs.readFileSync(picsFile, 'utf8')).routes : [];
 
-const pathOf = r => r.replace(/^#/, '') || '/';
+const pathOf = (r) => r.replace(/^#/, '') || '/';
 const claimed = new Set();
 const rows = routes.map((r, i) => {
   // a page belongs to the first route that matches it, as in the router
-  const pages = snapped.filter(p => !claimed.has(p) && r.re.test(pathOf(p)));
-  pages.forEach(p => claimed.add(p));
-  const pic = pictured.find(p => r.re.test(pathOf(p)));
+  const pages = snapped.filter((p) => !claimed.has(p) && r.re.test(pathOf(p)));
+  pages.forEach((p) => claimed.add(p));
+  const pic = pictured.find((p) => r.re.test(pathOf(p)));
   return { n: i + 1, ...r, pages, pic };
 });
-const covered = rows.filter(r => r.pages.length),
-  gaps = rows.filter(r => !r.pages.length);
-const code = s => '`' + s.replace(/`/g, "'").replace(/\|/g, '\\|') + '`';
-const shortRoute = s => (s.length > 60 ? s.slice(0, 57) + '…' : s);
+const covered = rows.filter((r) => r.pages.length),
+  gaps = rows.filter((r) => !r.pages.length);
+const code = (s) => '`' + s.replace(/`/g, "'").replace(/\|/g, '\\|') + '`';
+const shortRoute = (s) => (s.length > 60 ? s.slice(0, 57) + '…' : s);
 
 const out = `# Features and how they are checked
 
@@ -53,14 +57,14 @@ box ticked.
 
 | # | Route | Page | Pages checked | Example | Picture | React |
 | ---: | --- | --- | ---: | --- | :---: | :---: |
-${rows.map(r => `| ${r.n} | ${code(r.source)} | ${r.name} | ${r.pages.length} | ${r.pages.length ? code(shortRoute(r.pages[0])) : '—'} | ${r.pic ? 'yes' : '—'} | [ ] |`).join('\n')}
+${rows.map((r) => `| ${r.n} | ${code(r.source)} | ${r.name} | ${r.pages.length} | ${r.pages.length ? code(shortRoute(r.pages[0])) : '—'} | ${r.pic ? 'yes' : '—'} | [ ] |`).join('\n')}
 
 ## Routes nothing checks yet
 
 These routes have no address in \`tests/routes.js\`, so neither the snapshot nor the sweep visits them. Add an
 address for each before its screen moves.
 
-${gaps.map(r => `- ${code(r.source)} (${r.name})`).join('\n')}
+${gaps.map((r) => `- ${code(r.source)} (${r.name})`).join('\n')}
 
 ## Checks only a person can do
 
@@ -77,5 +81,5 @@ Before each push that changes a screen, on the dev server (\`bun run dev\`) and 
 fs.mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'docs', 'FEATURES.md'), out);
 console.log(
-  `docs/FEATURES.md: ${routes.length} routes, ${covered.length} with pages (${snapped.length} pages), ${gaps.length} not checked yet${pictured.length ? `, ${rows.filter(r => r.pic).length} photographed` : ''}`,
+  `docs/FEATURES.md: ${routes.length} routes, ${covered.length} with pages (${snapped.length} pages), ${gaps.length} not checked yet${pictured.length ? `, ${rows.filter((r) => r.pic).length} photographed` : ''}`,
 );

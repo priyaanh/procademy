@@ -2,7 +2,17 @@
    question from a seeded RNG. This file also builds and validates questions and checks answers. */
 import { M } from './math.ts';
 import { RNG } from './rng.ts';
-import type { CheckResult, Course, CpmBook, CpmChapter, CpmLesson, Question, QuestionType, Skill, Unit } from './types.ts';
+import type {
+  CheckResult,
+  Course,
+  CpmBook,
+  CpmChapter,
+  CpmLesson,
+  Question,
+  QuestionType,
+  Skill,
+  Unit,
+} from './types.ts';
 
 const LEVELS = ['Not started', 'Attempted', 'Familiar', 'Proficient', 'Mastered'] as const;
 const LEVEL_POINTS = [0, 0, 50, 80, 100] as const; // mastery points a skill is worth at each level
@@ -18,8 +28,10 @@ function fixAngles<T>(html: T): T {
   if (typeof html !== 'string') return html;
   const fixed = html.replace(/<(?=\s)/g, '&lt;').replace(/(?<=\s)>(?=\s|$)/g, '&gt;');
   // inside a drawing, <i>/<b> would end the <svg> early: use the SVG way of saying italic and bold
-  return fixed.replace(/<svg[\s\S]*?<\/svg>/g, svg =>
-    svg.replace(/<i>([\s\S]*?)<\/i>/g, '<tspan font-style="italic">$1</tspan>').replace(/<b>([\s\S]*?)<\/b>/g, '<tspan font-weight="700">$1</tspan>'),
+  return fixed.replace(/<svg[\s\S]*?<\/svg>/g, (svg) =>
+    svg
+      .replace(/<i>([\s\S]*?)<\/i>/g, '<tspan font-style="italic">$1</tspan>')
+      .replace(/<b>([\s\S]*?)<\/b>/g, '<tspan font-weight="700">$1</tspan>'),
   ) as T;
 }
 
@@ -78,9 +90,10 @@ export const ACADEMY = {
     if (!def || !def.id || !def.title || !Array.isArray(def.units)) throw new Error('course needs id, title, units');
     if (A._byId[def.id]) throw new Error('duplicate course id ' + def.id);
     def.subject = def.subject || 'Other';
-    def.units.forEach(u => {
-      if (!u.id || !u.title || !Array.isArray(u.skills) || !u.skills.length) throw new Error(`unit in ${def.id} needs id, title and skills`);
-      u.skills.forEach(sid => {
+    def.units.forEach((u) => {
+      if (!u.id || !u.title || !Array.isArray(u.skills) || !u.skills.length)
+        throw new Error(`unit in ${def.id} needs id, title and skills`);
+      u.skills.forEach((sid) => {
         if (A._where[sid]) throw new Error(`skill ${sid} is in two units`);
         A._where[sid] = { course: def, unit: u };
       });
@@ -90,8 +103,10 @@ export const ACADEMY = {
     return def;
   },
   skill<S extends Skill>(def: S): S {
-    if (!def || !def.id || !def.title || typeof def.make !== 'function') throw new Error('skill needs id, title, make()');
-    if (def.challenge != null && typeof def.challenge !== 'function') throw new Error(def.id + ': challenge must be a function (rng) => question');
+    if (!def || !def.id || !def.title || typeof def.make !== 'function')
+      throw new Error('skill needs id, title, make()');
+    if (def.challenge != null && typeof def.challenge !== 'function')
+      throw new Error(def.id + ': challenge must be a function (rng) => question');
     if (A.skills[def.id]) throw new Error('duplicate skill id ' + def.id);
     A.skills[def.id] = def;
     return def;
@@ -100,11 +115,13 @@ export const ACADEMY = {
   cpm: [] as CpmBook[],
   _cpmById: {} as Record<string, CpmBook>,
   cpmBook<B extends CpmBook>(def: B): B {
-    if (!def || !def.id || !def.title || !Array.isArray(def.chapters)) throw new Error('cpmBook needs id, title, chapters');
+    if (!def || !def.id || !def.title || !Array.isArray(def.chapters))
+      throw new Error('cpmBook needs id, title, chapters');
     if (A._cpmById[def.id]) throw new Error('duplicate CPM book ' + def.id);
-    def.chapters.forEach(ch => {
-      if (typeof ch.n !== 'number' || !Array.isArray(ch.lessons)) throw new Error(`${def.id}: chapter needs n and lessons`);
-      ch.lessons.forEach(l => {
+    def.chapters.forEach((ch) => {
+      if (typeof ch.n !== 'number' || !Array.isArray(ch.lessons))
+        throw new Error(`${def.id}: chapter needs n and lessons`);
+      ch.lessons.forEach((l) => {
         l.skills = Array.isArray(l.skills) ? l.skills : [];
         l.chapter = ch.n;
       });
@@ -120,7 +137,7 @@ export const ACADEMY = {
     const b = A.cpmById(bookId);
     if (!b) return null;
     for (const ch of b.chapters) {
-      const l = ch.lessons.find(x => x.id === lessonId);
+      const l = ch.lessons.find((x) => x.id === lessonId);
       if (l) return { book: b, chapter: ch, lesson: l };
     }
     return null;
@@ -128,8 +145,8 @@ export const ACADEMY = {
   /** the skills a chapter or lesson practises, existing ones only, no repeats */
   cpmSkills(lessons: CpmLesson[]): string[] {
     const out: string[] = [];
-    lessons.forEach(l =>
-      l.skills.forEach(id => {
+    lessons.forEach((l) =>
+      l.skills.forEach((id) => {
         if (A.skills[id] && !out.includes(id)) out.push(id);
       }),
     );
@@ -140,25 +157,25 @@ export const ACADEMY = {
   },
   unitById(courseId: string, unitId: string): Unit | null {
     const c = A.courseById(courseId);
-    return c ? c.units.find(u => u.id === unitId) || null : null;
+    return c ? c.units.find((u) => u.id === unitId) || null : null;
   },
   whereIs(skillId: string): Placement | null {
     return A._where[skillId] || null;
   },
   courseSkills(course: Course): string[] {
-    return course.units.flatMap(u => u.skills);
+    return course.units.flatMap((u) => u.skills);
   },
   subjects(): string[] {
     const seen: string[] = [];
-    A.courses.forEach(c => {
+    A.courses.forEach((c) => {
       if (c.subject && !seen.includes(c.subject)) seen.push(c.subject);
     });
     return seen;
   },
   /** every skill that is registered but not placed, and every placed skill that is not registered */
   orphans(): { unplaced: string[]; missing: string[] } {
-    const unplaced = Object.keys(A.skills).filter(id => !A._where[id]);
-    const missing = Object.keys(A._where).filter(id => !A.skills[id]);
+    const unplaced = Object.keys(A.skills).filter((id) => !A._where[id]);
+    const missing = Object.keys(A._where).filter((id) => !A.skills[id]);
     return { unplaced, missing };
   },
 
@@ -187,27 +204,33 @@ export const ACADEMY = {
     const rng = RNG.make(skillId + ':' + seed);
     const hard = A.isChallengeSeed(seed) && typeof def.challenge === 'function';
     const q = hard ? def.challenge!(rng) : def.make(rng);
-    if (!q || typeof q !== 'object') throw new Error(skillId + (hard ? ': challenge()' : ': make()') + ' returned nothing');
+    if (!q || typeof q !== 'object')
+      throw new Error(skillId + (hard ? ': challenge()' : ': make()') + ' returned nothing');
     q.prompt = fixAngles(q.prompt);
     if (Array.isArray(q.hints)) q.hints = q.hints.map(fixAngles);
     if (Array.isArray(q.choices)) q.choices = q.choices.map(fixAngles);
     if (q.type === 'choice') q.answer = fixAngles(q.answer);
     if (typeof q.prompt !== 'string' || !q.prompt.trim()) throw new Error(skillId + ': prompt missing');
     if (!TYPES.includes(q.type)) throw new Error(skillId + ': bad type ' + q.type);
-    if (!Array.isArray(q.hints) || !q.hints.length || q.hints.some(h => typeof h !== 'string' || !h.trim()))
+    if (!Array.isArray(q.hints) || !q.hints.length || q.hints.some((h) => typeof h !== 'string' || !h.trim()))
       throw new Error(skillId + ': hints must be a non-empty list of strings');
     if (q.type === 'number') {
-      if (typeof q.answer !== 'number' || !isFinite(q.answer)) throw new Error(skillId + ': number answer must be a finite number');
+      if (typeof q.answer !== 'number' || !isFinite(q.answer))
+        throw new Error(skillId + ': number answer must be a finite number');
     } else if (q.type === 'text') {
       if (typeof q.answer !== 'string' || !q.answer.trim()) throw new Error(skillId + ': text answer missing');
       if (q.accept && !Array.isArray(q.accept)) throw new Error(skillId + ': accept must be a list');
     } else {
-      if (!Array.isArray(q.choices) || q.choices.length < 2) throw new Error(skillId + ': choices need at least two options');
-      if (q.choices.some(c => typeof c !== 'string' || !c.trim())) throw new Error(skillId + ': every choice must be a non-empty string');
-      const hits = q.choices.filter(c => c === q.answer).length;
-      if (hits !== 1) throw new Error(skillId + `: the answer must appear exactly once among the choices (found ${hits})`);
-      const keys = q.choices.map(c => normText(stripTags(c)));
-      if (new Set(keys).size !== keys.length) throw new Error(skillId + ': two choices read the same: ' + keys.join(' | '));
+      if (!Array.isArray(q.choices) || q.choices.length < 2)
+        throw new Error(skillId + ': choices need at least two options');
+      if (q.choices.some((c) => typeof c !== 'string' || !c.trim()))
+        throw new Error(skillId + ': every choice must be a non-empty string');
+      const hits = q.choices.filter((c) => c === q.answer).length;
+      if (hits !== 1)
+        throw new Error(skillId + `: the answer must appear exactly once among the choices (found ${hits})`);
+      const keys = q.choices.map((c) => normText(stripTags(c)));
+      if (new Set(keys).size !== keys.length)
+        throw new Error(skillId + ': two choices read the same: ' + keys.join(' | '));
       if (!q.keepOrder) q.choices = rng.shuffle(q.choices);
       q.answerIndex = q.choices.indexOf(q.answer as string);
     }
@@ -231,7 +254,7 @@ export const ACADEMY = {
     }
     if (q.type === 'text') {
       const got = normText(input);
-      const ok = [q.answer].concat(q.accept || []).some(a => normText(a) === got);
+      const ok = [q.answer].concat(q.accept || []).some((a) => normText(a) === got);
       return { correct: ok && got.length > 0, value: got };
     }
     const idx = typeof input === 'number' ? input : (q.choices || []).indexOf(input as string);

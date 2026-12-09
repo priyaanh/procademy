@@ -29,5 +29,8 @@ test('saving a course puts it on Home, and unsaving takes it off', async ({ page
   await expect(page.getByText('Geometry').filter({ visible: true }).first()).toBeVisible();
   await open(page, '#/course/geometry');
   await page.getByRole('button', { name: 'Remove Geometry from your home page' }).first().click();
-  await expect(page.getByRole('button', { name: /Geometry (to|from) your home page/ }).first()).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: /Geometry (to|from) your home page/ }).first()).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
 });

@@ -36,24 +36,24 @@
   }
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   function getChat(id) {
-    return load().chats.find(c => c.id === id) || null;
+    return load().chats.find((c) => c.id === id) || null;
   }
   function putChat(chat) {
     const o = load();
     chat.updated = Date.now();
     chat.messages = chat.messages.slice(-MAX_MESSAGES);
-    o.chats = [chat].concat(o.chats.filter(c => c.id !== chat.id));
+    o.chats = [chat].concat(o.chats.filter((c) => c.id !== chat.id));
     save(o);
   }
   function deleteChat(id) {
     const o = load();
-    o.chats = o.chats.filter(c => c.id !== id);
+    o.chats = o.chats.filter((c) => c.id !== id);
     save(o);
   }
   /** change a saved chat without moving it to the top (rename, pin) */
   function editChat(id, patch) {
     const o = load(),
-      c = o.chats.find(x => x.id === id);
+      c = o.chats.find((x) => x.id === id);
     if (!c) return;
     Object.assign(c, patch);
     save(o);
@@ -62,10 +62,10 @@
   /** the chats in the list: pinned ones first, then the newest; the search matches titles and what was said */
   function listed(chats) {
     const q = chatQuery.trim().toLowerCase();
-    const hit = c =>
+    const hit = (c) =>
       !q ||
       c.title.toLowerCase().includes(q) ||
-      c.messages.some(m =>
+      c.messages.some((m) =>
         String(m.content || '')
           .toLowerCase()
           .includes(q),
@@ -95,10 +95,15 @@
     const d = new Date(t || 0);
     if (group === 'Today' || (group === 'Pinned' && Date.now() - t < 12 * 3600e3)) return ago(t);
     if (group === 'Yesterday') return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    return d.toLocaleDateString('en-US', Date.now() - t > 300 * DAY ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' });
+    return d.toLocaleDateString(
+      'en-US',
+      Date.now() - t > 300 * DAY
+        ? { month: 'short', day: 'numeric', year: 'numeric' }
+        : { month: 'short', day: 'numeric' },
+    );
   }
   const chatRow = (c, on, group) => {
-    const n = c.messages.filter(m => m.role === 'user').length;
+    const n = c.messages.filter((m) => m.role === 'user').length;
     return `<div class="ai-chat${on ? ' on' : ''}${c.pinned ? ' pinned' : ''}" data-chat="${c.id}"><a href="#/tutor/${c.id}" title="${esc(c.title)}"${on ? ' aria-current="page"' : ''}><span class="t">${esc(c.title)}</span><span class="w">${c.pinned ? `<span class="ai-pin-mark" aria-label="Pinned">${ICON('star', 12)}</span>` : ''}${whenLabel(c.updated, group)} · ${n} ${n === 1 ? 'question' : 'questions'}</span></a>
     <span class="ai-acts"><button class="iconbtn sm ai-pin" data-pin="${c.id}" aria-label="${c.pinned ? 'Unpin' : 'Pin'} this chat" aria-pressed="${!!c.pinned}" title="${c.pinned ? 'Unpin' : 'Pin'}">${ICON('star', 15)}</button><button class="iconbtn sm ai-ren" data-ren="${c.id}" aria-label="Rename this chat" title="Rename">${ICON('pencil', 15)}</button><button class="iconbtn sm ai-del" data-del="${c.id}" aria-label="Delete this chat" title="Delete">${ICON('cross', 15)}</button></span></div>`;
   };
@@ -129,8 +134,16 @@
     ['steps', 'Step by step', 'Step by step, saying why each step works.'],
     ['short', 'Short', 'Short and simple: the key idea in a few sentences.'],
     ['example', 'With an example', 'Start from a fully worked example, then explain the idea.'],
-    ['new', 'I am new to this', 'As if the student has never seen it: start from what they already know, avoid jargon.'],
-    ['check', 'Check my work', 'The student will share their working: check each step, say which are right, and explain any mistake kindly.'],
+    [
+      'new',
+      'I am new to this',
+      'As if the student has never seen it: start from what they already know, avoid jargon.',
+    ],
+    [
+      'check',
+      'Check my work',
+      'The student will share their working: check each step, say which are right, and explain any mistake kindly.',
+    ],
     [
       'homework',
       'Homework help: hints only',
@@ -154,23 +167,24 @@
     const out = [{ id: 'general', label: 'Any question, any subject' }];
     const c = S.get().profile.cpm,
       found = c && A.cpmLesson(c.book, c.lesson);
-    if (found) out.push({ id: 'lesson', label: `My class lesson: ${found.book.short} ${CPMVIEWS.lessonName(found.lesson)}` });
+    if (found)
+      out.push({ id: 'lesson', label: `My class lesson: ${found.book.short} ${CPMVIEWS.lessonName(found.lesson)}` });
     const seen = new Set();
     S.get()
       .recent.concat(
         S.get()
-          .profile.enrolled.map(id => A.courseById(id))
+          .profile.enrolled.map((id) => A.courseById(id))
           .filter(Boolean)
-          .map(co => A.courseSkills(co).find(id => S.skill(id).level < 3)),
+          .map((co) => A.courseSkills(co).find((id) => S.skill(id).level < 3)),
       )
-      .filter(id => id && A.skills[id] && !seen.has(id) && seen.add(id))
+      .filter((id) => id && A.skills[id] && !seen.has(id) && seen.add(id))
       .slice(0, 8)
-      .forEach(id => out.push({ id: 'skill:' + id, label: 'Skill: ' + H.plain(A.skills[id].title) }));
+      .forEach((id) => out.push({ id: 'skill:' + id, label: 'Skill: ' + H.plain(A.skills[id].title) }));
     return out;
   }
   /** the context object the engine sends with each question */
   function contextFor(chat) {
-    const st = STYLES.find(x => x[0] === chat.style);
+    const st = STYLES.find((x) => x[0] === chat.style);
     const level = chat.level === 'auto' ? myLevel() : chat.level;
     let ctx = {};
     if (chat.about === 'lesson') {
@@ -184,8 +198,8 @@
             f.lesson.topic +
             ' Skills practiced: ' +
             f.lesson.skills
-              .filter(id => A.skills[id])
-              .map(id => H.plain(A.skills[id].title))
+              .filter((id) => A.skills[id])
+              .map((id) => H.plain(A.skills[id].title))
               .join(', ') +
             '.',
         };
@@ -218,29 +232,29 @@
     if (w.length > 5 && w.endsWith('e')) return w.slice(0, -1);
     return w;
   }
-  const words = t =>
+  const words = (t) =>
     A.normText(t)
       .split(' ')
-      .filter(w => w.length >= 4 && !STOP.has(w))
+      .filter((w) => w.length >= 4 && !STOP.has(w))
       .map(stem);
   let index = null;
   /** for every skill: the words of its title, its unit and its lesson, and how rare each title word is */
   function buildIndex() {
     const docs = [],
       df = {};
-    Object.keys(A.skills).forEach(id => {
+    Object.keys(A.skills).forEach((id) => {
       const w = A.whereIs(id);
       if (!w) return;
       const title = new Set(words(H.plain(A.skills[id].title)));
       const unit = new Set(words(w.unit.title));
       const learn = new Set(words(H.plain(A.skills[id].learn || '')));
-      title.forEach(x => {
+      title.forEach((x) => {
         df[x] = (df[x] || 0) + 1;
       });
       docs.push({ id, title, unit, learn, grade: w.course.grade });
     });
     const n = docs.length;
-    const idf = x => Math.log(1 + n / (1 + (df[x] || 0)));
+    const idf = (x) => Math.log(1 + n / (1 + (df[x] || 0)));
     return { docs, idf };
   }
   /** the Procademy skills that best match a question: title words count most, then the unit, then the lesson
@@ -250,10 +264,10 @@
     if (!q.length) return [];
     index = index || buildIndex();
     const scored = index.docs
-      .map(d => {
+      .map((d) => {
         let sc = 0,
           titleHits = 0;
-        q.forEach(x => {
+        q.forEach((x) => {
           const w = index.idf(x);
           if (d.title.has(x)) {
             sc += 3 * w;
@@ -262,34 +276,47 @@
           if (d.unit.has(x)) sc += 1 * w;
           if (d.learn.has(x)) sc += 0.8 * w;
         });
-        if (grade != null && d.grade != null) sc *= Math.abs(d.grade - grade) <= 1 ? 1.5 : Math.abs(d.grade - grade) <= 3 ? 1 : 0.6;
+        if (grade != null && d.grade != null)
+          sc *= Math.abs(d.grade - grade) <= 1 ? 1.5 : Math.abs(d.grade - grade) <= 3 ? 1 : 0.6;
         return { id: d.id, sc, titleHits };
       })
-      .filter(x => x.titleHits > 0 || x.sc > 6);
+      .filter((x) => x.titleHits > 0 || x.sc > 6);
     return scored
       .sort((a, b) => b.sc - a.sc)
       .slice(0, 3)
-      .map(x => x.id);
+      .map((x) => x.id);
   }
   /** the learner's grade as a number, for ranking related practice */
   function gradeNumber(chat) {
     const lv = chat.level === 'auto' ? myLevel() : chat.level;
     const m = /(\d+)(?:st|nd|rd|th) grade/.exec(lv || '');
-    return m ? Number(m[1]) : /High school|adult/i.test(lv || '') ? 10 : /K–2|Kindergarten/.test(lv || '') ? 1 : /3–5|Elementary/.test(lv || '') ? 4 : null;
+    return m
+      ? Number(m[1])
+      : /High school|adult/i.test(lv || '')
+        ? 10
+        : /K–2|Kindergarten/.test(lv || '')
+          ? 1
+          : /3–5|Elementary/.test(lv || '')
+            ? 4
+            : null;
   }
 
   /* ---------- the page ---------- */
   const ICON = (name, size) => (window.ICONS ? ICONS.svg(name, size) : '');
-  const SVG = d =>
+  const SVG = (d) =>
     `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  const SPEAKER = SVG('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>');
+  const SPEAKER = SVG(
+    '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  );
   const LINK = SVG(
     '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l2.8-2.8a4.5 4.5 0 0 0-6.4-6.4L11.6 6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-2.8 2.8a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>',
   );
-  const PRINTER = SVG('<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/>');
+  const PRINTER = SVG(
+    '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/>',
+  );
   const SIZE_NAMES = ['Normal', 'Large', 'Larger'];
   const narrow = () => window.innerWidth < 520;
-  const placeholder = style =>
+  const placeholder = (style) =>
     style === 'check'
       ? narrow()
         ? 'Paste your working'
@@ -324,8 +351,18 @@
       const h = UI.takeHandoff();
       if (h && h.history && h.history.length) {
         chat.messages = h.history
-          .filter(m => !m.failed && (m.content || m.viz || m.pic))
-          .map(m => ({ role: m.role, content: m.content, via: m.via, viz: m.viz, pic: m.pic, files: m.files, checks: m.checks, rating: m.rating, why: m.why }));
+          .filter((m) => !m.failed && (m.content || m.viz || m.pic))
+          .map((m) => ({
+            role: m.role,
+            content: m.content,
+            via: m.via,
+            viz: m.viz,
+            pic: m.pic,
+            files: m.files,
+            checks: m.checks,
+            rating: m.rating,
+            why: m.why,
+          }));
         if (h.context) {
           chat.about = 'carried';
           chat.carried = h.context;
@@ -353,8 +390,8 @@
       window.addEventListener('offline', again);
     }
   }
-  const titleFrom = msgs => {
-    const u = msgs.find(m => m.role === 'user');
+  const titleFrom = (msgs) => {
+    const u = msgs.find((m) => m.role === 'user');
     const t = u ? u.content.replace(/\s+/g, ' ').trim() : 'New chat';
     return t.length > 52 ? t.slice(0, 49) + '…' : t;
   };
@@ -378,8 +415,8 @@
         <section class="ai-main card">
           <div class="ai-bar">
             <button type="button" class="chip-btn ai-chats-btn" id="ai-chats-btn" aria-expanded="false" aria-controls="ai-side">${ICON('chat', 16)} Chats${chats.length ? ` (${chats.length})` : ''}</button>
-            <label class="ai-pick"><span class="visually-hidden">Ask about</span><select id="ai-about">${abouts.map(o => `<option value="${esc(o.id)}" ${o.id === chat.about ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>
-            <label class="ai-pick"><span class="visually-hidden">Explain for</span><select id="ai-level">${(LEVELS.some(x => x[0] === chat.level) ? LEVELS : LEVELS.concat([[chat.level, chat.level]])).map(([v, l]) => `<option value="${esc(v)}" ${v === chat.level ? 'selected' : ''}>${esc(v === 'auto' && myLevel() ? `My level (${myLevel()})` : l)}</option>`).join('')}</select></label>
+            <label class="ai-pick"><span class="visually-hidden">Ask about</span><select id="ai-about">${abouts.map((o) => `<option value="${esc(o.id)}" ${o.id === chat.about ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>
+            <label class="ai-pick"><span class="visually-hidden">Explain for</span><select id="ai-level">${(LEVELS.some((x) => x[0] === chat.level) ? LEVELS : LEVELS.concat([[chat.level, chat.level]])).map(([v, l]) => `<option value="${esc(v)}" ${v === chat.level ? 'selected' : ''}>${esc(v === 'auto' && myLevel() ? `My level (${myLevel()})` : l)}</option>`).join('')}</select></label>
             <label class="ai-pick"><span class="visually-hidden">How to explain</span><select id="ai-style">${STYLES.map(([v, l]) => `<option value="${v}" ${v === chat.style ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
             <label class="ai-pick"><span class="visually-hidden">Language of explanations</span><select id="ai-lang">${UI.LANGS.map(([v, l]) => `<option value="${v}" lang="${v}" ${v === (chat.lang || 'en') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
             <span class="ai-bar-end">
@@ -408,9 +445,10 @@
     if (!chats.length)
       return `<div class="ai-none"><span class="ai-none-ic">${ICON('chat', 20)}</span><p class="small muted">Your chats show up here, so you can come back to them. They stay on this device.</p></div>`;
     const shown = listed(chats);
-    if (!shown.length) return `<div class="ai-none"><p class="small muted">No chat matches “${esc(chatQuery.trim())}”.</p></div>`;
+    if (!shown.length)
+      return `<div class="ai-none"><p class="small muted">No chat matches “${esc(chatQuery.trim())}”.</p></div>`;
     const groups = [];
-    shown.forEach(c => {
+    shown.forEach((c) => {
       const g = groupOf(c),
         last = groups[groups.length - 1];
       if (last && last.name === g) last.list.push(c);
@@ -418,8 +456,8 @@
     });
     return groups
       .map(
-        g =>
-          `<div class="ai-group"><h3 class="ai-group-h">${g.name}</h3><div class="ai-group-list">${g.list.map(c => chatRow(c, c.id === chat.id, g.name)).join('')}</div></div>`,
+        (g) =>
+          `<div class="ai-group"><h3 class="ai-group-h">${g.name}</h3><div class="ai-group-list">${g.list.map((c) => chatRow(c, c.id === chat.id, g.name)).join('')}</div></div>`,
       )
       .join('');
   }
@@ -438,10 +476,18 @@
       return `<div class="ai-msg bot ai-failed" data-i="${i}"><div class="bubble">${UI.failedHtml(m, m.helpCtx || null, i)}</div></div>`;
     const checked =
       m.checked && m.checked.length
-        ? `<div class="ai-checked"><div class="tiny muted">Procademy checked ${m.checked.length === 1 ? 'this line' : `these ${m.checked.length} lines`} with its own calculator</div><ul>${m.checked.map(x => `<li class="${x.ok ? 'ok' : 'no'}">${ICON(x.ok ? 'check' : 'cross', 16)}<span>${esc(x.line)}${x.ok ? '' : ` <span class="muted">(it’s ${esc(x.right)})</span>`}</span></li>`).join('')}</ul></div>`
+        ? `<div class="ai-checked"><div class="tiny muted">Procademy checked ${m.checked.length === 1 ? 'this line' : `these ${m.checked.length} lines`} with its own calculator</div><ul>${m.checked.map((x) => `<li class="${x.ok ? 'ok' : 'no'}">${ICON(x.ok ? 'check' : 'cross', 16)}<span>${esc(x.line)}${x.ok ? '' : ` <span class="muted">(it’s ${esc(x.right)})</span>`}</span></li>`).join('')}</ul></div>`
         : '';
     const body = m.content || m.viz || m.pic ? T.render(m.content, m) : '';
-    const foot = readOnly ? '' : m.local ? (m.summary ? summaryActions(m, i) : '') : m.content && !m.pending && !m.pic ? actions(m, i) : '';
+    const foot = readOnly
+      ? ''
+      : m.local
+        ? m.summary
+          ? summaryActions(m, i)
+          : ''
+        : m.content && !m.pending && !m.pic
+          ? actions(m, i)
+          : '';
     return `<div class="ai-msg bot${m.local ? ' ai-local' : ''}" data-i="${i}">${checked}<div class="bubble">${body}${m.pending && !m.content ? UI.thinkingHtml(m.t0) : ''}${!m.pending ? UI.checksHtml(m) : ''}</div>${foot}</div>`;
   }
   function actions(m, i) {
@@ -449,28 +495,40 @@
       current.messages
         .slice(0, i)
         .reverse()
-        .find(x => x.role === 'user') || {};
+        .find((x) => x.role === 'user') || {};
     const q =
       (um.content || '') +
       ' ' +
       (um.files || [])
-        .map(f => f.text || '')
+        .map((f) => f.text || '')
         .join(' ')
         .slice(0, 600);
     const seenTitle = new Set();
     const rel = related(
-      q + ' ' + (current.about.startsWith('skill:') ? H.plain(A.skills[current.about.slice(6)] ? A.skills[current.about.slice(6)].title : '') : ''),
+      q +
+        ' ' +
+        (current.about.startsWith('skill:')
+          ? H.plain(A.skills[current.about.slice(6)] ? A.skills[current.about.slice(6)].title : '')
+          : ''),
       gradeNumber(current),
-    ).filter(id => {
+    ).filter((id) => {
       const t = H.plain(A.skills[id].title).toLowerCase();
       return !seenTitle.has(t) && seenTitle.add(t);
     }); // one link per skill name
     const via =
-      m.via === 'device' ? 'This device' : m.via === 'llm7' ? 'Cloud · LLM7' : m.via === 'pollinations' ? 'Cloud · Pollinations' : m.via ? 'Cloud' : '';
+      m.via === 'device'
+        ? 'This device'
+        : m.via === 'llm7'
+          ? 'Cloud · LLM7'
+          : m.via === 'pollinations'
+            ? 'Cloud · Pollinations'
+            : m.via
+              ? 'Cloud'
+              : '';
     const fu = UI.followUps(m, um.content || ''),
       long = String(m.content || '').length > 650;
     return `<div class="ai-actions">
-      ${fu.map(f => `<button type="button" class="chip-btn" data-follow="${esc(f.ask)}">${esc(f.label)}</button>`).join('')}
+      ${fu.map((f) => `<button type="button" class="chip-btn" data-follow="${esc(f.ask)}">${esc(f.label)}</button>`).join('')}
       ${long ? `<button type="button" class="chip-btn" data-short="${i}" title="Ask for a shorter answer">Too long</button>` : ''}
       <button type="button" class="chip-btn" data-practice="${i}" title="A question to try, made and checked by Procademy">Practice question</button>
       <button type="button" class="chip-btn" data-board="${i}" title="See the steps written out, one at a time">Whiteboard</button>
@@ -488,7 +546,7 @@
       ${UI.toolsHtml(um.content || '', m)}
       <span class="ai-end">${via ? `<span class="tiny muted ai-meta">${esc(via)}${m.ms ? ' · ' + (m.ms / 1000).toFixed(1) + ' s' : ''}</span>` : ''}${UI.rateHtml(m, i)}</span>
     </div>${UI.whyHtml(m, i)}
-    ${rel.length ? `<div class="ai-related"><span class="tiny muted">Practice on Procademy:</span>${rel.map(id => `<a class="chip-btn" href="#/practice/${encodeURIComponent(id)}">${H.lvl(S.skill(id).level)} ${A.skills[id].title}</a>`).join('')}</div>` : ''}`;
+    ${rel.length ? `<div class="ai-related"><span class="tiny muted">Practice on Procademy:</span>${rel.map((id) => `<a class="chip-btn" href="#/practice/${encodeURIComponent(id)}">${H.lvl(S.skill(id).level)} ${A.skills[id].title}</a>`).join('')}</div>` : ''}`;
   }
   let subject = 'math';
   /** the empty chat: starter cards (the class lesson, Quiz me, homework help, Teach it back…), then questions to
@@ -538,7 +596,12 @@
         sub: 'Lines and curves, drawn exactly',
         icon: 'graph',
       });
-    items.push({ link: '#/unlimited/picture', label: 'Questions like a picture', sub: 'Practice from a screenshot of homework', icon: 'image' });
+    items.push({
+      link: '#/unlimited/picture',
+      label: 'Questions like a picture',
+      sub: 'Practice from a screenshot of homework',
+      icon: 'image',
+    });
     if (items.length < 6)
       items.push({
         q: 'Draw a bar model: the ratio of boys to girls is 3:5, and there are 40 students in all.',
@@ -555,33 +618,37 @@
   }
   const examplesHtml = () =>
     UI.starters(subject)
-      .map(([label, q]) => `<button type="button" class="chip-btn ai-starter ai-ex" data-q="${esc(q)}" title="${esc(q)}">${esc(label)}</button>`)
+      .map(
+        ([label, q]) =>
+          `<button type="button" class="chip-btn ai-starter ai-ex" data-q="${esc(q)}" title="${esc(q)}">${esc(label)}</button>`,
+      )
       .join('');
 
   /* ---------- a homework plan: a worksheet broken into its problems, to do one at a time and tick off ----------
      Procademy finds the numbered problems itself (in the attached file, or typed one per line), so the plan is
      right there, even when the free AI is busy. "Work on it" asks the tutor for hints only. */
-  const PLAN_RE = /^\s*(plan my homework|make (me )?a (homework )?plan|homework plan|break (this|it|my homework|the worksheet)[^.?!]{0,30}(steps|parts|plan))/i;
-  const minutesFor = t => 3 + (String(t).split(/\s+/).length > 25 ? 3 : String(t).split(/\s+/).length > 12 ? 1 : 0);
+  const PLAN_RE =
+    /^\s*(plan my homework|make (me )?a (homework )?plan|homework plan|break (this|it|my homework|the worksheet)[^.?!]{0,30}(steps|parts|plan))/i;
+  const minutesFor = (t) => 3 + (String(t).split(/\s+/).length > 25 ? 3 : String(t).split(/\s+/).length > 12 ? 1 : 0);
   function planItems(text, files) {
     const typed = String(text || '')
       .replace(PLAN_RE, '')
       .replace(/^\s*[:,-]?\s*/, '');
-    const src = [typed].concat((files || []).map(f => f.text || '')).join('\n');
+    const src = [typed].concat((files || []).map((f) => f.text || '')).join('\n');
     let list = FILES && FILES.problems ? FILES.problems(src) : [];
     if (list.length < 2) {
       // a typed list without numbers: one problem a line
       const lines = typed
         .split('\n')
-        .map(l => l.trim())
-        .filter(l => l.length > 2);
+        .map((l) => l.trim())
+        .filter((l) => l.length > 2);
       if (lines.length >= 2) list = lines.slice(0, 30).map((t, k) => ({ n: k + 1, text: t.slice(0, 300) }));
     }
-    return list.map(p => ({ n: p.n, text: p.text, done: false }));
+    return list.map((p) => ({ n: p.n, text: p.text, done: false }));
   }
   function planHtml(m, i, readOnly) {
     const items = m.hwplan.items || [],
-      done = items.filter(x => x.done).length,
+      done = items.filter((x) => x.done).length,
       mins = items.reduce((a, x) => a + minutesFor(x.text), 0);
     return `<div class="ai-msg bot ai-plan" data-i="${i}"><div class="bubble">
       <div class="ai-plan-head"><b>Your homework plan</b><span class="tiny muted">${items.length} problems · about ${mins} minutes · ${done} done</span></div>
@@ -602,7 +669,8 @@
     if (items.length < 2) return false;
     begin();
     current.messages.push({ role: 'assistant', local: true, content: '', hwplan: { items } });
-    if (current.title === 'New chat' || /^plan my homework/i.test(current.title)) current.title = 'Homework plan: ' + items.length + ' problems';
+    if (current.title === 'New chat' || /^plan my homework/i.test(current.title))
+      current.title = 'Homework plan: ' + items.length + ' problems';
     current.style = 'homework';
     putChat(current);
     if (location.hash !== '#/tutor/' + current.id) history.replaceState(null, '', '#/tutor/' + current.id);
@@ -630,9 +698,18 @@
       cloud = T.isCloud && T.isCloud();
     const pct = Math.round((L.progress.fraction || 0) * 100);
     const model = L.modelId ? T.model(L.modelId) : null;
-    const avg = sessionTimes.length ? (sessionTimes.reduce((a, b) => a + b, 0) / sessionTimes.length / 1000).toFixed(1) : null;
+    const avg = sessionTimes.length
+      ? (sessionTimes.reduce((a, b) => a + b, 0) / sessionTimes.length / 1000).toFixed(1)
+      : null;
     const rows = [];
-    rows.push(['How it runs', cloud ? 'Free cloud AI (GPT-OSS 20B)' : T.state === 'ready' ? T.model(T.modelId).name + ' on this device' : 'Starting…']);
+    rows.push([
+      'How it runs',
+      cloud
+        ? 'Free cloud AI (GPT-OSS 20B)'
+        : T.state === 'ready'
+          ? T.model(T.modelId).name + ' on this device'
+          : 'Starting…',
+    ]);
     if (cloud) {
       const u = UI.unlimitedOn();
       rows.push([
@@ -649,10 +726,18 @@
                   ? 'Couldn’t start'
                   : 'Starts when you ask',
       ]);
-      if (model && u) rows.push(['On-device model', model.id === 'builtin' ? 'The browser’s own' : `${model.name} · ${model.size}`]);
+      if (model && u)
+        rows.push(['On-device model', model.id === 'builtin' ? 'The browser’s own' : `${model.name} · ${model.size}`]);
     }
     if (T.lastProvider)
-      rows.push(['Last answer', T.lastProvider === 'device' ? 'This device' : T.lastProvider === 'llm7' ? 'Cloud · LLM7' : 'Cloud · Pollinations']);
+      rows.push([
+        'Last answer',
+        T.lastProvider === 'device'
+          ? 'This device'
+          : T.lastProvider === 'llm7'
+            ? 'Cloud · LLM7'
+            : 'Cloud · Pollinations',
+      ]);
     if (avg) rows.push(['Average reply', avg + ' s']);
     box.innerHTML = `<summary class="small"><b>Tutor details</b><span class="tiny muted">${esc(rows[0][1])}</span></summary>
       <div class="ai-status-body"><dl class="ai-dl">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
@@ -685,13 +770,13 @@
     root.querySelector('#ai-new').addEventListener('click', () => {
       location.hash = '#/tutor/new';
     });
-    root.querySelector('#ai-chats').addEventListener('click', ev => {
+    root.querySelector('#ai-chats').addEventListener('click', (ev) => {
       const b = ev.target.closest('.ai-del');
       if (!b) return;
       ev.preventDefault();
       // deleted at once, with Undo (no "are you sure?")
       const o = load(),
-        at = o.chats.findIndex(c => c.id === b.dataset.del),
+        at = o.chats.findIndex((c) => c.id === b.dataset.del),
         gone = o.chats[at],
         wasOpen = b.dataset.del === chat.id;
       if (!gone) return;
@@ -700,7 +785,7 @@
       else draw();
       UI.undoToast('Chat deleted', () => {
         const o2 = load();
-        if (o2.chats.some(c => c.id === gone.id)) return;
+        if (o2.chats.some((c) => c.id === gone.id)) return;
         o2.chats.splice(Math.min(at, o2.chats.length), 0, gone);
         save(o2);
         if (wasOpen) location.hash = '#/tutor/' + gone.id;
@@ -717,8 +802,8 @@
       chat.level = level.value;
       if (chat.messages.length) putChat(chat);
     });
-    root.querySelector('#ai-style').addEventListener('change', ev => setStyle(ev.target.value));
-    root.querySelector('#ai-lang').addEventListener('change', ev => {
+    root.querySelector('#ai-style').addEventListener('change', (ev) => setStyle(ev.target.value));
+    root.querySelector('#ai-lang').addEventListener('change', (ev) => {
       chat.lang = ev.target.value;
       UI.setPref({ lang: chat.lang });
       if (chat.messages.length) putChat(chat);
@@ -759,7 +844,7 @@
         chatQuery = find.value;
         root.querySelector('#ai-chats').innerHTML = chatsHtml(load().chats, current);
       });
-    root.querySelector('#ai-chats').addEventListener('click', ev => {
+    root.querySelector('#ai-chats').addEventListener('click', (ev) => {
       const pin = ev.target.closest('[data-pin]'),
         ren = ev.target.closest('[data-ren]');
       if (pin) {
@@ -782,7 +867,7 @@
           inp = row.querySelector('input');
         inp.focus();
         inp.select();
-        const done = keep => {
+        const done = (keep) => {
           const t = inp.value.replace(/\s+/g, ' ').trim();
           if (keep && t) {
             editChat(c.id, { title: t });
@@ -790,11 +875,11 @@
           }
           root.querySelector('#ai-chats').innerHTML = chatsHtml(load().chats, current);
         };
-        f.addEventListener('submit', e => {
+        f.addEventListener('submit', (e) => {
           e.preventDefault();
           done(true);
         });
-        inp.addEventListener('keydown', e => {
+        inp.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             e.preventDefault();
             done(false);
@@ -804,7 +889,7 @@
     });
     const form = root.querySelector('#ai-form'),
       text = root.querySelector('#ai-text');
-    form.addEventListener('submit', ev => {
+    form.addEventListener('submit', (ev) => {
       ev.preventDefault();
       if (busy) {
         T.stop();
@@ -812,7 +897,7 @@
       }
       send(text.value);
     });
-    text.addEventListener('keydown', ev => {
+    text.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter' && !ev.shiftKey) {
         ev.preventDefault();
         form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true }));
@@ -833,7 +918,7 @@
         tray.add(input.files);
         input.value = '';
       });
-      text.addEventListener('paste', ev => {
+      text.addEventListener('paste', (ev) => {
         const f = ev.clipboardData && [...ev.clipboardData.files];
         if (f && f.length) {
           ev.preventDefault();
@@ -844,7 +929,7 @@
       // a screenshot pasted anywhere on the page (not into another box) is attached too
       if (!pasteWired) {
         pasteWired = true;
-        document.addEventListener('paste', ev => {
+        document.addEventListener('paste', (ev) => {
           if (!root || !root.isConnected || !document.body.classList.contains('on-ai-page') || !tray) return;
           const t = ev.target;
           if (t && t.closest && t.closest('input, textarea, [contenteditable]')) return;
@@ -856,16 +941,16 @@
         });
       }
       const main = root.querySelector('.ai-main');
-      main.addEventListener('dragover', ev => {
+      main.addEventListener('dragover', (ev) => {
         if (ev.dataTransfer && [...ev.dataTransfer.types].includes('Files')) {
           ev.preventDefault();
           main.classList.add('dropping');
         }
       });
-      main.addEventListener('dragleave', ev => {
+      main.addEventListener('dragleave', (ev) => {
         if (!main.contains(ev.relatedTarget)) main.classList.remove('dropping');
       });
-      main.addEventListener('drop', ev => {
+      main.addEventListener('drop', (ev) => {
         main.classList.remove('dropping');
         if (ev.dataTransfer && ev.dataTransfer.files.length) {
           ev.preventDefault();
@@ -885,30 +970,32 @@
   }
   function bindThread() {
     const th = root.querySelector('#ai-thread');
-    th.querySelectorAll('.ai-msg.bot[data-i]').forEach(el => {
+    th.querySelectorAll('.ai-msg.bot[data-i]').forEach((el) => {
       const m = current.messages[Number(el.dataset.i)],
         b = el.querySelector('.bubble');
       if (m && !m.pending && !m.quiz && !m.hwplan && !m.failed && !m.local) UI.glossaryLinks(b, 4);
       UI.pace(b, m);
     });
-    th.querySelectorAll('[data-short]').forEach(b =>
+    th.querySelectorAll('[data-short]').forEach((b) =>
       b.addEventListener('click', () => {
         UI.rate(current.messages[Number(b.dataset.short)], 'down', 'long');
         send(UI.SHORTER);
       }),
     );
-    th.querySelectorAll('[data-act="copy-pic"]').forEach(b =>
+    th.querySelectorAll('[data-act="copy-pic"]').forEach((b) =>
       b.addEventListener('click', () => {
         const k = Number(b.dataset.i);
         UI.copyPicture(current.messages[k], UI.questionBefore(current.messages, k));
       }),
     );
-    th.querySelectorAll('[data-retry]').forEach(b => b.addEventListener('click', () => retry(Number(b.dataset.retry))));
+    th.querySelectorAll('[data-retry]').forEach((b) =>
+      b.addEventListener('click', () => retry(Number(b.dataset.retry))),
+    );
     UI.wireRating(th, current.messages, () => {
       editChat(current.id, { messages: current.messages });
       redrawHere();
     });
-    th.querySelectorAll('[data-pdone]').forEach(c =>
+    th.querySelectorAll('[data-pdone]').forEach((c) =>
       c.addEventListener('change', () => {
         const [i, k] = c.dataset.pdone.split(':').map(Number),
           it = current.messages[i] && current.messages[i].hwplan && current.messages[i].hwplan.items[k];
@@ -918,7 +1005,7 @@
         redrawHere();
       }),
     );
-    th.querySelectorAll('[data-pwork]').forEach(b =>
+    th.querySelectorAll('[data-pwork]').forEach((b) =>
       b.addEventListener('click', () => {
         const [i, k] = b.dataset.pwork.split(':').map(Number),
           it = current.messages[i] && current.messages[i].hwplan && current.messages[i].hwplan.items[k];
@@ -929,21 +1016,23 @@
         send(`Help me with problem ${it.n}: ${it.text}`);
       }),
     );
-    th.querySelectorAll('[data-subj]').forEach(b =>
+    th.querySelectorAll('[data-subj]').forEach((b) =>
       b.addEventListener('click', () => {
         subject = b.dataset.subj;
-        th.querySelectorAll('[data-subj]').forEach(x => {
+        th.querySelectorAll('[data-subj]').forEach((x) => {
           x.classList.toggle('on', x === b);
           x.setAttribute('aria-pressed', String(x === b));
         });
         const ex = th.querySelector('#ai-examples');
         ex.innerHTML = examplesHtml();
-        ex.querySelectorAll('.ai-ex').forEach(x => x.addEventListener('click', () => send(x.dataset.q)));
+        ex.querySelectorAll('.ai-ex').forEach((x) => x.addEventListener('click', () => send(x.dataset.q)));
       }),
     );
-    th.querySelectorAll('[data-follow]').forEach(b => b.addEventListener('click', () => send(b.dataset.follow)));
-    th.querySelectorAll('[data-practice]').forEach(b => b.addEventListener('click', () => practiceHere(Number(b.dataset.practice))));
-    th.querySelectorAll('[data-board]').forEach(b => {
+    th.querySelectorAll('[data-follow]').forEach((b) => b.addEventListener('click', () => send(b.dataset.follow)));
+    th.querySelectorAll('[data-practice]').forEach((b) =>
+      b.addEventListener('click', () => practiceHere(Number(b.dataset.practice))),
+    );
+    th.querySelectorAll('[data-board]').forEach((b) => {
       const el = b.closest('.ai-msg'),
         bubble = el && el.querySelector('.bubble');
       if (UI.stepsOf(bubble).length < 2) {
@@ -954,15 +1043,15 @@
         const um = current.messages
           .slice(0, Number(b.dataset.board))
           .reverse()
-          .find(x => x.role === 'user');
+          .find((x) => x.role === 'user');
         UI.whiteboard(UI.stepsOf(bubble), um ? titleFrom([um]) : 'Step by step');
       });
     });
     bindQuiz(th);
-    th.querySelectorAll('[data-picture]').forEach(b =>
+    th.querySelectorAll('[data-picture]').forEach((b) =>
       b.addEventListener('click', () => send(UI.pictureAsk(current.messages.slice(0, Number(b.dataset.picture))))),
     );
-    th.querySelectorAll('.ai-more-btn').forEach(b =>
+    th.querySelectorAll('.ai-more-btn').forEach((b) =>
       b.addEventListener('click', () => {
         const g = b.nextElementSibling,
           on = g.hidden;
@@ -971,17 +1060,17 @@
         b.textContent = on ? 'Less' : 'More';
       }),
     );
-    th.addEventListener('click', ev => {
+    th.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-ask]');
       if (b) {
         ev.preventDefault();
         send(b.dataset.ask);
       }
     });
-    th.querySelectorAll('[data-act="copy"]').forEach(b =>
+    th.querySelectorAll('[data-act="copy"]').forEach((b) =>
       b.addEventListener('click', () => {
         const m = current.messages[Number(b.dataset.i)];
-        UI.copyText(m).then(ok => {
+        UI.copyText(m).then((ok) => {
           if (!ok) {
             V.toast('Couldn’t copy');
             return;
@@ -996,8 +1085,8 @@
     const st = th.querySelector('.ai-empty');
     if (st) {
       const items = JSON.parse(st.dataset.items || '[]');
-      st.querySelectorAll('.ai-ex').forEach(b => b.addEventListener('click', () => send(b.dataset.q)));
-      st.querySelectorAll('.ai-starter:not(.ai-ex)').forEach(b =>
+      st.querySelectorAll('.ai-ex').forEach((b) => b.addEventListener('click', () => send(b.dataset.q)));
+      st.querySelectorAll('.ai-starter:not(.ai-ex)').forEach((b) =>
         b.addEventListener('click', () => {
           const it = items[Number(b.dataset.k)];
           if (it.link) {
@@ -1053,10 +1142,12 @@
     // lines of finished work ("3/4 + 1/6 = 11/12"): Procademy checks them with its calculator first
     const checked =
       /check|homework|right|correct/i.test(text) || chat.style === 'check' || chat.style === 'homework'
-        ? checkWork([text].concat(files.map(f => f.text || '')).join('\n'))
+        ? checkWork([text].concat(files.map((f) => f.text || '')).join('\n'))
         : [];
     if (checked.length)
-      plan.ctx = Object.assign({}, plan.ctx || {}, { checked: checked.map(x => `- ${x.line}: ${x.ok ? 'right' : 'not right; it is ' + x.right}`).join('\n') });
+      plan.ctx = Object.assign({}, plan.ctx || {}, {
+        checked: checked.map((x) => `- ${x.line}: ${x.ok ? 'right' : 'not right; it is ' + x.right}`).join('\n'),
+      });
     const begin = () => {
       chat.messages.push({ role: 'user', content: text, files: files.length ? files.map(FILES.keep) : undefined });
       if (chat.title === 'New chat') chat.title = titleFrom(chat.messages);
@@ -1068,14 +1159,17 @@
     if (PLAN_RE.test(text)) {
       if (makePlan(text, files, begin)) return;
       plan.ctx = Object.assign({}, plan.ctx || {}, {
-        style: 'Homework plan: list each problem on the worksheet as a numbered step, with about how many minutes it takes. Don’t solve any of them.',
+        style:
+          'Homework plan: list each problem on the worksheet as a numbered step, with about how many minutes it takes. Don’t solve any of them.',
       });
     }
     if (plan.pic || plan.refuse) {
       // a picture is made by the picture AI; no tutor reply needed
       begin();
       chat.messages.push(
-        plan.refuse ? { role: 'assistant', content: plan.refuse } : { role: 'assistant', content: `Here is a picture of ${plan.pic.prompt}.`, pic: plan.pic },
+        plan.refuse
+          ? { role: 'assistant', content: plan.refuse }
+          : { role: 'assistant', content: `Here is a picture of ${plan.pic.prompt}.`, pic: plan.pic },
       );
       putChat(chat);
       if (location.hash !== '#/tutor/' + chat.id) history.replaceState(null, '', '#/tutor/' + chat.id);
@@ -1088,7 +1182,14 @@
       return;
     }
     begin();
-    const reply = { role: 'assistant', content: '', pending: true, viz: plan.viz || undefined, checked: checked.length ? checked : undefined, t0: Date.now() };
+    const reply = {
+      role: 'assistant',
+      content: '',
+      pending: true,
+      viz: plan.viz || undefined,
+      checked: checked.length ? checked : undefined,
+      t0: Date.now(),
+    };
     chat.messages.push(reply);
     putChat(chat);
     if (location.hash !== '#/tutor/' + chat.id) history.replaceState(null, '', '#/tutor/' + chat.id);
@@ -1105,7 +1206,7 @@
       const full = await T.ask(
         UI.forModel(modelView(chat.messages.slice(0, -1))),
         plan.ctx,
-        partial => {
+        (partial) => {
           reply.content = partial;
           const last = root.querySelector('#ai-thread .ai-msg.bot:last-child .bubble');
           if (last) {
@@ -1114,7 +1215,7 @@
             scrollDown();
           }
         },
-        w => {
+        (w) => {
           const last = root.querySelector('#ai-thread .ai-msg.bot:last-child .bubble');
           if (last && !reply.content)
             last.innerHTML =
@@ -1125,7 +1226,8 @@
         },
         { prefer: opts && opts.prefer },
       );
-      reply.content = full || reply.content || (reply.viz ? '' : 'Sorry, I couldn’t think of an answer. Try asking another way.');
+      reply.content =
+        full || reply.content || (reply.viz ? '' : 'Sorry, I couldn’t think of an answer. Try asking another way.');
       reply.via = T.lastProvider;
       reply.ms = Math.round(performance.now() - t0);
       sessionTimes.push(reply.ms);
@@ -1139,7 +1241,11 @@
       // the tutor couldn't answer: say so at once, with Procademy's own help and Try again (never a wait)
       reply.failed = { offline: !!(e && e.offline), wait: (e && e.wait) || 0, q: text, retry: (e && e.retry) || null };
       const c = plan.ctx || {};
-      reply.helpCtx = c.question ? { question: c.question, steps: c.steps, answerShown: c.answerShown, skill: c.skill } : c.skill ? { skill: c.skill } : null;
+      reply.helpCtx = c.question
+        ? { question: c.question, steps: c.steps, answerShown: c.answerShown, skill: c.skill }
+        : c.skill
+          ? { skill: c.skill }
+          : null;
     }
     delete reply.pending;
     delete reply.t0;
@@ -1154,7 +1260,9 @@
       u = current.messages[i - 1];
     if (busy || !m || !m.failed || !u || u.role !== 'user') return;
     current.messages.splice(i - 1, 2);
-    send(u.content, null, { prefer: m.failed.retry ? [m.failed.retry] : T.PROVIDERS.map(p => p.id).filter(id => id !== T.lastProvider) });
+    send(u.content, null, {
+      prefer: m.failed.retry ? [m.failed.retry] : T.PROVIDERS.map((p) => p.id).filter((id) => id !== T.lastProvider),
+    });
   }
 
   /* ---------- practice in the chat: Procademy's own questions, checked by Procademy ----------
@@ -1162,7 +1270,7 @@
      check the answer with the same checker as the practice screen (A.check), and count it toward today. A miss is
      saved for Review like any practice question. The tutor never sees the answer before the learner has tried. */
   const QUIZ_N = 5;
-  const quizQ = z => {
+  const quizQ = (z) => {
     try {
       return z && A.skills[z.skill] ? A.question(z.skill, z.seed) : null;
     } catch (e) {
@@ -1170,11 +1278,15 @@
     }
   };
   const newSeed = () => 'chat-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  const quizMsg = (skill, buddy) => ({ role: 'assistant', content: '', quiz: Object.assign({ skill, seed: newSeed(), ok: null }, buddy ? { buddy } : {}) });
+  const quizMsg = (skill, buddy) => ({
+    role: 'assistant',
+    content: '',
+    quiz: Object.assign({ skill, seed: newSeed(), ok: null }, buddy ? { buddy } : {}),
+  });
   function lessonSkills() {
     const c = S.get().profile.cpm,
       f = c && A.cpmLesson(c.book, c.lesson);
-    return f ? f.lesson.skills.filter(id => A.skills[id] && A.whereIs(id)) : [];
+    return f ? f.lesson.skills.filter((id) => A.skills[id] && A.whereIs(id)) : [];
   }
   /** what "Quiz me" practices: the class lesson, else the skills practiced lately, else what's next in a saved course */
   function buddyPlan() {
@@ -1183,30 +1295,33 @@
       ls = lessonSkills();
     if (f && ls.length) return { skills: ls, title: CPMVIEWS.lessonName(f.lesson) };
     const rec = S.get()
-      .recent.filter(id => A.skills[id] && A.whereIs(id))
+      .recent.filter((id) => A.skills[id] && A.whereIs(id))
       .slice(0, 3);
-    if (rec.length) return { skills: rec, title: rec.length === 1 ? H.plain(A.skills[rec[0]].title) : 'what you practiced lately' };
+    if (rec.length)
+      return { skills: rec, title: rec.length === 1 ? H.plain(A.skills[rec[0]].title) : 'what you practiced lately' };
     const co = S.get()
-        .profile.enrolled.map(id => A.courseById(id))
+        .profile.enrolled.map((id) => A.courseById(id))
         .filter(Boolean)[0],
-      nx = co && A.courseSkills(co).find(id => S.skill(id).level < 3);
+      nx = co && A.courseSkills(co).find((id) => S.skill(id).level < 3);
     return nx ? { skills: [nx], title: H.plain(A.skills[nx].title) } : null;
   }
   /** the skill a practice question should come from: the one chosen, else what the question was about, else the lesson */
   function skillFor(chat, text) {
     if (String(chat.about).startsWith('skill:') && A.skills[chat.about.slice(6)]) return chat.about.slice(6);
-    const rel = related(text || '', gradeNumber(chat)).filter(id => A.whereIs(id));
+    const rel = related(text || '', gradeNumber(chat)).filter((id) => A.whereIs(id));
     if (rel.length) return rel[0];
     const ls = lessonSkills();
     if (ls.length) return ls[0];
-    return S.get().recent.find(id => A.skills[id] && A.whereIs(id)) || null;
+    return S.get().recent.find((id) => A.skills[id] && A.whereIs(id)) || null;
   }
-  const saidHtml = (q, z) => (q.type === 'choice' ? q.choices[Number(z.said)] || '' : esc(String(z.said == null ? '' : z.said)));
-  const answerHtml = q => (q.type === 'choice' ? q.answer : esc(A.answerText(q)));
+  const saidHtml = (q, z) =>
+    q.type === 'choice' ? q.choices[Number(z.said)] || '' : esc(String(z.said == null ? '' : z.said));
+  const answerHtml = (q) => (q.type === 'choice' ? q.answer : esc(A.answerText(q)));
   function quizHtml(m, i, readOnly) {
     const z = m.quiz,
       q = quizQ(z);
-    if (!q) return `<div class="ai-msg bot" data-i="${i}"><div class="bubble muted">This practice question can’t be shown here.</div></div>`;
+    if (!q)
+      return `<div class="ai-msg bot" data-i="${i}"><div class="bubble muted">This practice question can’t be shown here.</div></div>`;
     const done = z.ok === true || z.ok === false;
     const input = done
       ? ''
@@ -1226,21 +1341,23 @@
       <div class="ai-quiz-q">${q.prompt}</div>${input}<p class="small ai-quiz-msg" role="alert"></p>${fb}</div>${acts}</div>`;
   }
   function bindQuiz(th) {
-    th.querySelectorAll('[data-qchoice]').forEach(b => b.addEventListener('click', () => answerQuiz(Number(b.dataset.qi), Number(b.dataset.qchoice))));
-    th.querySelectorAll('.ai-quiz-form').forEach(f =>
-      f.addEventListener('submit', ev => {
+    th.querySelectorAll('[data-qchoice]').forEach((b) =>
+      b.addEventListener('click', () => answerQuiz(Number(b.dataset.qi), Number(b.dataset.qchoice))),
+    );
+    th.querySelectorAll('.ai-quiz-form').forEach((f) =>
+      f.addEventListener('submit', (ev) => {
         ev.preventDefault();
         answerQuiz(Number(f.dataset.qi), f.querySelector('input').value);
       }),
     );
-    th.querySelectorAll('[data-qboard]').forEach(b =>
+    th.querySelectorAll('[data-qboard]').forEach((b) =>
       b.addEventListener('click', () => {
         const z = current.messages[Number(b.dataset.qboard)].quiz,
           q = quizQ(z);
         if (q) UI.whiteboard(q.hints, H.plain(A.skills[z.skill].title));
       }),
     );
-    th.querySelectorAll('[data-qask]').forEach(b =>
+    th.querySelectorAll('[data-qask]').forEach((b) =>
       b.addEventListener('click', () => {
         const z = current.messages[Number(b.dataset.qask)].quiz,
           q = quizQ(z);
@@ -1256,13 +1373,13 @@
         });
       }),
     );
-    th.querySelectorAll('[data-qmore]').forEach(b =>
+    th.querySelectorAll('[data-qmore]').forEach((b) =>
       b.addEventListener('click', () => {
         const z = current.messages[Number(b.dataset.qmore)].quiz;
         addQuiz(z.skill);
       }),
     );
-    th.querySelectorAll('[data-again]').forEach(b =>
+    th.querySelectorAll('[data-again]').forEach((b) =>
       b.addEventListener('click', () => {
         const pl = current.buddyRun;
         if (pl) startBuddy(pl.skills, pl.title);
@@ -1284,7 +1401,7 @@
       current.messages
         .slice(0, i)
         .reverse()
-        .find(x => x.role === 'user') || {};
+        .find((x) => x.role === 'user') || {};
     const sid = skillFor(current, um.content || '');
     if (sid) addQuiz(sid);
     else send('Give me one practice question like this. Please don’t tell me the answer until I reply.');
@@ -1297,7 +1414,8 @@
     const r = A.check(q, input),
       msg = root.querySelector(`.ai-quiz[data-i="${i}"] .ai-quiz-msg`);
     if (r.unreadable || (q.type !== 'choice' && !String(input).trim())) {
-      if (msg) msg.textContent = q.type === 'number' ? 'Type a number, like 12, 3/4 or 2.5.' : 'Type your answer first.';
+      if (msg)
+        msg.textContent = q.type === 'number' ? 'Type a number, like 12, 3/4 or 2.5.' : 'Type your answer first.';
       return;
     }
     z.ok = !!r.correct;
@@ -1359,13 +1477,13 @@
   /** the conversation as the tutor should see it: a practice question as its words, never its answer before it's tried */
   function modelView(msgs) {
     return msgs
-      .filter(m => !m.failed)
-      .map(m => {
+      .filter((m) => !m.failed)
+      .map((m) => {
         if (m.hwplan)
           return {
             role: 'assistant',
             content: `[A homework plan Procademy made from the worksheet: ${m.hwplan.items
-              .map(x => `${x.n}. ${x.text}${x.done ? ' (done)' : ''}`)
+              .map((x) => `${x.n}. ${x.text}${x.done ? ' (done)' : ''}`)
               .join(' ')
               .slice(0, 1500)}]`,
           };
@@ -1379,11 +1497,11 @@
           content: `[A practice question from Procademy on ${H.plain(A.skills[z.skill].title)}: ${H.plain(q.prompt)}${q.type === 'choice' ? ' Choices: ' + q.choices.map(H.plain).join(' | ') + '.' : ''} ${done ? `The student answered ${H.plain(saidHtml(q, z))}, which is ${z.ok ? 'right' : 'not right; the checked answer is ' + H.plain(A.answerText(q))}.` : 'The student hasn’t answered it yet.'}]`,
         };
       })
-      .filter(m => m.content || m.viz || m.files);
+      .filter((m) => m.content || m.viz || m.files);
   }
 
   /* ---------- finished work, checked by Procademy's calculator before the tutor reads it ---------- */
-  const numOf = v => (v.q ? Number(v.n) / Number(v.d) : v.v);
+  const numOf = (v) => (v.q ? Number(v.n) / Number(v.d) : v.v);
   /** lines such as "3/4 + 1/6 = 11/12" or "4. 12 × 3 = 36" in what the learner typed or attached */
   function checkWork(text) {
     const C = window.CALCULATOR;
@@ -1391,7 +1509,7 @@
     const out = [];
     String(text || '')
       .split(/\n|;/)
-      .forEach(raw => {
+      .forEach((raw) => {
         if (out.length >= 12) return;
         const line = raw
           .replace(/^\s*(\(?\d+[.)]|[a-z][.)])\s+/i, '')
@@ -1404,7 +1522,12 @@
           .replace(/(\d)\s*[x×*]\s*(\d)/g, '$1×$2')
           .replace(/(\d)\s*[x×*]\s*\(/g, '$1×(')
           .replace(/\)\s*[x×*]\s*(\d)/g, ')×$1');
-        if (!/\d/.test(lhs) || !/[+\-−×÷/^()²√]/.test(lhs.replace(/^-/, '')) || /[a-z]/i.test(lhs.replace(/sqrt/gi, ''))) return;
+        if (
+          !/\d/.test(lhs) ||
+          !/[+\-−×÷/^()²√]/.test(lhs.replace(/^-/, '')) ||
+          /[a-z]/i.test(lhs.replace(/sqrt/gi, ''))
+        )
+          return;
         let a, b;
         try {
           a = C.calc(lhs, { deg: true });
@@ -1416,7 +1539,11 @@
         const va = numOf(a.value),
           vb = numOf(b.value);
         if (!isFinite(va) || !isFinite(vb)) return;
-        out.push({ line, ok: Math.abs(va - vb) <= 1e-9 * Math.max(1, Math.abs(va)), right: a.answer ? a.answer.text.replace(/^[=≈]\s*/, '') : String(va) });
+        out.push({
+          line,
+          ok: Math.abs(va - vb) <= 1e-9 * Math.max(1, Math.abs(va)),
+          right: a.answer ? a.answer.text.replace(/^[=≈]\s*/, '') : String(va),
+        });
       });
     return out;
   }
@@ -1460,18 +1587,18 @@
   const when = () => new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
   /** the whole chat, every step shown, in a copy made for paper */
   function printChat() {
-    document.querySelectorAll('#ai-print-view').forEach(x => x.remove());
+    document.querySelectorAll('#ai-print-view').forEach((x) => x.remove());
     const view = document.createElement('div');
     view.id = 'ai-print-view';
     view.innerHTML = `<h1>${esc(current.title)}</h1><p class="ai-print-sub">A chat with the Procademy tutor · ${esc(when())}</p>
       ${current.messages
-        .filter(m => !m.pending && !m.failed)
+        .filter((m) => !m.pending && !m.failed)
         .map(
-          m =>
+          (m) =>
             `<div class="ai-print-msg ${m.role === 'user' ? 'you' : 'tutor'}"><div class="ai-print-who">${m.role === 'user' ? 'You' : 'Tutor'}</div>${msgHtml(m, -1, true)}</div>`,
         )
         .join('')}`;
-    view.querySelectorAll('[hidden]').forEach(x => x.removeAttribute('hidden'));
+    view.querySelectorAll('[hidden]').forEach((x) => x.removeAttribute('hidden'));
     document.body.appendChild(view);
     document.body.classList.add('print-chat');
     const done = () => {
@@ -1494,10 +1621,15 @@
   function chatText(chat) {
     const out = [`${chat.title}`, `A chat with the Procademy tutor, saved ${when()}`, ''];
     chat.messages
-      .filter(m => !m.pending && !m.failed)
-      .forEach(m => {
+      .filter((m) => !m.pending && !m.failed)
+      .forEach((m) => {
         if (m.role === 'user') {
-          out.push('You: ' + m.content + (m.files && m.files.length ? ` [attached: ${m.files.map(f => f.name).join(', ')}]` : ''), '');
+          out.push(
+            'You: ' +
+              m.content +
+              (m.files && m.files.length ? ` [attached: ${m.files.map((f) => f.name).join(', ')}]` : ''),
+            '',
+          );
           return;
         }
         if (m.quiz) {
@@ -1514,7 +1646,7 @@
         }
         if (m.hwplan) {
           out.push('Homework plan:');
-          m.hwplan.items.forEach(x => out.push(`  [${x.done ? 'x' : ' '}] ${x.n}. ${x.text}`));
+          m.hwplan.items.forEach((x) => out.push(`  [${x.done ? 'x' : ' '}] ${x.n}. ${x.text}`));
           out.push('');
           return;
         }
@@ -1529,16 +1661,18 @@
     const chat = current,
       box = root.querySelector('#ai-share');
     if (!chat.messages.length || !window.MOVE || !box) return;
-    const slim = m => {
+    const slim = (m) => {
       const o = { r: m.role === 'user' ? 'u' : 'a' };
       if (m.content) o.c = String(m.content).slice(0, 4000);
       if (m.viz) o.v = String(m.viz).slice(0, 2000);
       if (m.quiz) o.q = { s: m.quiz.skill, d: m.quiz.seed, ok: m.quiz.ok, a: m.quiz.said, b: m.quiz.buddy };
-      if (m.files && m.files.length) o.f = m.files.slice(0, 3).map(f => String(f.name || 'file').slice(0, 60));
-      if (m.hwplan) o.p = m.hwplan.items.slice(0, 30).map(x => [x.n, String(x.text).slice(0, 200), x.done ? 1 : 0]);
+      if (m.files && m.files.length) o.f = m.files.slice(0, 3).map((f) => String(f.name || 'file').slice(0, 60));
+      if (m.hwplan) o.p = m.hwplan.items.slice(0, 30).map((x) => [x.n, String(x.text).slice(0, 200), x.done ? 1 : 0]);
       return o;
     };
-    let msgs = chat.messages.filter(m => !m.pending && !m.pic && !m.failed && (m.content || m.viz || m.quiz || m.hwplan)).map(slim),
+    let msgs = chat.messages
+        .filter((m) => !m.pending && !m.pic && !m.failed && (m.content || m.viz || m.quiz || m.hwplan))
+        .map(slim),
       code = '',
       cut = false;
     for (;;) {
@@ -1590,8 +1724,11 @@
     }
     const msgs = o.m
       .slice(0, 80)
-      .map(x => {
-        const m = { role: x.r === 'u' ? 'user' : 'assistant', content: typeof x.c === 'string' ? x.c.slice(0, 4000) : '' };
+      .map((x) => {
+        const m = {
+          role: x.r === 'u' ? 'user' : 'assistant',
+          content: typeof x.c === 'string' ? x.c.slice(0, 4000) : '',
+        };
         if (typeof x.v === 'string') m.viz = x.v.slice(0, 2000);
         if (x.q && typeof x.q.s === 'string' && A.skills[x.q.s] && typeof x.q.d === 'string')
           m.quiz = {
@@ -1601,12 +1738,12 @@
             said: typeof x.q.a === 'number' ? x.q.a : typeof x.q.a === 'string' ? x.q.a.slice(0, 60) : null,
             buddy: Number(x.q.b) > 0 ? Math.min(QUIZ_N, Number(x.q.b)) : undefined,
           };
-        if (Array.isArray(x.f)) m.files = x.f.slice(0, 3).map(n => ({ name: String(n).slice(0, 60), kind: 'text' }));
+        if (Array.isArray(x.f)) m.files = x.f.slice(0, 3).map((n) => ({ name: String(n).slice(0, 60), kind: 'text' }));
         if (Array.isArray(x.p)) {
           const items = x.p
             .slice(0, 30)
-            .filter(r => Array.isArray(r))
-            .map(r => ({ n: Number(r[0]) || 0, text: String(r[1] || '').slice(0, 200), done: r[2] === 1 }));
+            .filter((r) => Array.isArray(r))
+            .map((r) => ({ n: Number(r[0]) || 0, text: String(r[1] || '').slice(0, 200), done: r[2] === 1 }));
           if (items.length) {
             m.hwplan = { items };
             m.local = true;
@@ -1614,9 +1751,11 @@
         }
         return m;
       })
-      .filter(m => m.content || m.viz || m.quiz || m.hwplan);
+      .filter((m) => m.content || m.viz || m.quiz || m.hwplan);
     const title = String(o.t || 'A chat').slice(0, 80),
-      when = Number(o.at) ? new Date(Number(o.at)).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+      when = Number(o.at)
+        ? new Date(Number(o.at)).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })
+        : '';
     el.innerHTML = `<div class="ai-shared"><div class="crumbs"><a href="#/tutor">Tutor</a> › <span>A shared chat</span></div>
       <div class="card ai-shared-head"><div><h1>${esc(title)}</h1><p class="small muted" style="margin:0">A chat with the Procademy tutor${when ? `, shared ${esc(when)}` : ''}. You can read it here; nothing in it can be changed.</p></div>
         <button type="button" class="btn primary" id="ai-keep">Save a copy to my chats</button></div>
@@ -1653,7 +1792,7 @@
     buddyPlan,
     planItems,
     chatText,
-    _setCurrent: c => {
+    _setCurrent: (c) => {
       current = c;
     },
   };

@@ -4,7 +4,8 @@
 /** a number, or HTML that is already rendered (it passes through) */
 type Num = number | string;
 
-export const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+export const esc = (s: unknown): string =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 /** HTML with its tags removed; repeated until nothing changes, so the result holds no tag */
 export const untag = (html: unknown, tag: RegExp = /<[^>]*>/g): string => {
   let s = String(html),
@@ -57,12 +58,15 @@ export function simp(num: number, den: number): [number, number] {
 }
 /** a stacked fraction; whole numbers stay whole */
 export function frac(num: Num, den: Num, opts?: { raw?: boolean }): string {
-  if (typeof num !== 'number' || typeof den !== 'number') return `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`; // symbolic, e.g. x over 4
+  if (typeof num !== 'number' || typeof den !== 'number')
+    return `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`; // symbolic, e.g. x over 4
   if (!(opts && opts.raw)) [num, den] = simp(num, den);
   if (den === 1) return n(num);
   const neg = num < 0;
   num = Math.abs(num);
-  return (neg ? '−' : '') + `<span class="frac"><span class="num">${n(num)}</span><span class="den">${n(den)}</span></span>`;
+  return (
+    (neg ? '−' : '') + `<span class="frac"><span class="num">${n(num)}</span><span class="den">${n(den)}</span></span>`
+  );
 }
 /** plain-text fraction "−3/4", for answerText and hints that quote an answer */
 export function fracText(num: number, den: number): string {
@@ -114,17 +118,19 @@ export function poly(coefs: number[], varName?: string): string {
 /** "+ 3" / "− 3" for building expressions piece by piece */
 export const signed = (x: number): string => (x < 0 ? '− ' : '+ ') + n(Math.abs(x));
 export const eq = (l: Num, r: Num): string => `${l} = ${r}`;
-export const money = (x: number): string => (x < 0 ? '−' : '') + '$' + n(Math.abs(x), { places: 2, fixed: Math.abs(x) % 1 !== 0 });
+export const money = (x: number): string =>
+  (x < 0 ? '−' : '') + '$' + n(Math.abs(x), { places: 2, fixed: Math.abs(x) % 1 !== 0 });
 export const pct = (x: Num): string => n(x) + '%';
 export const pt = (x: Num, y: Num): string => `(${n(x)}, ${n(y)})`;
 export const deg = (x: Num): string => n(x) + '°';
 export const units = (x: Num, u: string): string => n(x) + ' ' + u;
 export function table(headers: Num[], rows: Num[][], opts?: { compact?: boolean }): string {
-  const th = headers.map(h => `<th>${h}</th>`).join('');
-  const tr = rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+  const th = headers.map((h) => `<th>${h}</th>`).join('');
+  const tr = rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('');
   return `<table class="mtable${opts && opts.compact ? ' compact' : ''}"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>`;
 }
-export const ordinal = (k: number): string => k + (['th', 'st', 'nd', 'rd'][k % 100 > 10 && k % 100 < 14 ? 0 : Math.min(k % 10, 4) % 4] || 'th');
+export const ordinal = (k: number): string =>
+  k + (['th', 'st', 'nd', 'rd'][k % 100 > 10 && k % 100 < 14 ? 0 : Math.min(k % 10, 4) % 4] || 'th');
 export function list(items: Num[], word?: string): string {
   const w = word || 'and';
   if (items.length <= 1) return items.join('');
@@ -186,7 +192,7 @@ function itemShape(shape: string, cx: number, cy: number, h: number, style: stri
   if (shape === 'heart') {
     const P = (x = 0, y = 0) => `${r1(cx + x * h)} ${r1(cy + y * h)}`;
     const [start = [0, 0], ...curves] = HEART;
-    return `<path ${a} d="M ${P(start[0], start[1])} ${curves.map(c => `C ${P(c[0], c[1])} ${P(c[2], c[3])} ${P(c[4], c[5])}`).join(' ')} Z"/>`;
+    return `<path ${a} d="M ${P(start[0], start[1])} ${curves.map((c) => `C ${P(c[0], c[1])} ${P(c[2], c[3])} ${P(c[4], c[5])}`).join(' ')} Z"/>`;
   }
   throw new Error('M.items: unknown shape ' + shape);
 }
@@ -219,7 +225,12 @@ export interface ItemOptions {
  *   cell) · inline (sits in a line of text or a table cell) · label (aria-label; default "3 red circles and …")
  * Each shape carries data-item="red circle" ("empty circle", "red circle crossed"); M.countItems counts them.
  */
-function itemsImpl(count: number | ItemGroup[], shape?: string | ItemOptions, color?: string, opts?: ItemOptions): string {
+function itemsImpl(
+  count: number | ItemGroup[],
+  shape?: string | ItemOptions,
+  color?: string,
+  opts?: ItemOptions,
+): string {
   let groups: ItemGroup[], o: ItemOptions;
   if (Array.isArray(count)) {
     groups = count;
@@ -237,7 +248,16 @@ function itemsImpl(count: number | ItemGroup[], shape?: string | ItemOptions, co
   let body = '',
     W = 0,
     H = 0;
-  const draw = (x0: number, y0: number, k: number, p: number, sh: string, col: string, extras: ItemGroup[3], start: number) => {
+  const draw = (
+    x0: number,
+    y0: number,
+    k: number,
+    p: number,
+    sh: string,
+    col: string,
+    extras: ItemGroup[3],
+    start: number,
+  ) => {
     // k shapes of one group, from grid slot `start`
     const ex = extras || {};
     for (let i = 0; i < k; i++) {
@@ -247,8 +267,17 @@ function itemsImpl(count: number | ItemGroup[], shape?: string | ItemOptions, co
       const cx = x0 + colX(c, p) + s / 2,
         cy = y0 + row * s + s / 2;
       const crossed = ex.out && i >= k - ex.out;
-      if (ex.hollow) body += itemShape(sh, cx, cy, h * 0.9, 'fill:none;stroke:currentColor;stroke-width:1.5;opacity:.55', `empty ${sh}`);
-      else body += itemShape(sh, cx, cy, h, `fill:${ITEM_PAINT[col] || col}`, `${col} ${sh}${crossed ? ' crossed' : ''}`);
+      if (ex.hollow)
+        body += itemShape(
+          sh,
+          cx,
+          cy,
+          h * 0.9,
+          'fill:none;stroke:currentColor;stroke-width:1.5;opacity:.55',
+          `empty ${sh}`,
+        );
+      else
+        body += itemShape(sh, cx, cy, h, `fill:${ITEM_PAINT[col] || col}`, `${col} ${sh}${crossed ? ' crossed' : ''}`);
       if (crossed)
         body += `<path d="M ${r1(cx - h * 1.1)} ${r1(cy + h * 1.1)} L ${r1(cx + h * 1.1)} ${r1(cy - h * 1.1)}" style="fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round"/>`;
     }
@@ -293,7 +322,9 @@ function itemsImpl(count: number | ItemGroup[], shape?: string | ItemOptions, co
     o.label ||
     list(
       groups.map(([k, sh, col, ex]) =>
-        ex && ex.hollow ? `${k} empty ${shapeWord(k, sh)}` : `${k} ${col} ${shapeWord(k, sh)}${ex && ex.out ? `, ${ex.out} of them crossed out` : ''}`,
+        ex && ex.hollow
+          ? `${k} empty ${shapeWord(k, sh)}`
+          : `${k} ${col} ${shapeWord(k, sh)}${ex && ex.out ? `, ${ex.out} of them crossed out` : ''}`,
       ),
     );
   W = Math.ceil(W + 2 * pad);
@@ -306,7 +337,8 @@ export const items = Object.assign(itemsImpl, {
   colors: Object.keys(ITEM_PAINT),
 });
 /** how many shapes named `name` ("red circle", "empty circle", "red circle crossed") a picture holds */
-export const countItems = (html: unknown, name: string): number => (String(html).match(new RegExp(`data-item="${name}"`, 'g')) || []).length;
+export const countItems = (html: unknown, name: string): number =>
+  (String(html).match(new RegExp(`data-item="${name}"`, 'g')) || []).length;
 
 export const M = {
   esc,

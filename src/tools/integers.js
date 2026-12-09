@@ -13,12 +13,12 @@
     esc = H.esc;
 
   // ---- numbers
-  const sgn = x => (x > 0 ? 1 : x < 0 ? -1 : 0);
-  const show = x => (x < 0 ? '−' : '') + Math.abs(x).toLocaleString('en-US');
-  const par = x => (x < 0 ? `(${show(x)})` : show(x));
-  const s1 = k => (k === 1 ? '' : 's');
+  const sgn = (x) => (x > 0 ? 1 : x < 0 ? -1 : 0);
+  const show = (x) => (x < 0 ? '−' : '') + Math.abs(x).toLocaleString('en-US');
+  const par = (x) => (x < 0 ? `(${show(x)})` : show(x));
+  const s1 = (k) => (k === 1 ? '' : 's');
   const word = (k, s) => `${k.toLocaleString('en-US')} ${s > 0 ? '+' : '−'} tile${s1(k)}`;
-  const left = v => (v ? word(Math.abs(v), sgn(v)) : 'nothing at all, an empty mat');
+  const left = (v) => (v ? word(Math.abs(v), sgn(v)) : 'nothing at all, an empty mat');
   const gcd = (a, b) => {
     a = Math.abs(a);
     b = Math.abs(b);
@@ -31,19 +31,19 @@
   const zeroPairs = (k, pre) =>
     tiles(k, 1, pre + 'p')
       .concat(tiles(k, -1, pre + 'n'))
-      .map(t => Object.assign(t, { mark: 'pair' }));
+      .map((t) => Object.assign(t, { mark: 'pair' }));
   function snap(say, list) {
-    const ts = list.map(t => Object.assign({}, t)),
-      pos = ts.filter(t => t.s > 0).length,
+    const ts = list.map((t) => Object.assign({}, t)),
+      pos = ts.filter((t) => t.s > 0).length,
       neg = ts.length - pos;
     return { say, tiles: ts, pos, neg, value: pos - neg };
   }
-  const plain = list => list.map(t => ({ id: t.id, s: t.s }));
-  const mark = (list, m) => list.map(t => Object.assign({}, t, { mark: m }));
+  const plain = (list) => list.map((t) => ({ id: t.id, s: t.s }));
+  const mark = (list, m) => list.map((t) => Object.assign({}, t, { mark: m }));
   /** the first k tiles of each sign marked as zero pairs */
   function pairUp(list, k) {
     const seen = { 1: 0, '-1': 0 };
-    return list.map(t => (seen[t.s]++ < k ? Object.assign({}, t, { mark: 'pair' }) : Object.assign({}, t)));
+    return list.map((t) => (seen[t.s]++ < k ? Object.assign({}, t, { mark: 'pair' }) : Object.assign({}, t)));
   }
 
   function addSteps(a, b) {
@@ -51,18 +51,32 @@
       B = tiles(Math.abs(b), sgn(b), 'b'),
       ans = a + b,
       eq = `${show(a)} + ${par(b)}`;
-    const steps = [snap(a ? `Put ${show(a)} on the mat: ${word(Math.abs(a), sgn(a))}.` : 'Start with 0: an empty mat.', A)];
+    const steps = [
+      snap(a ? `Put ${show(a)} on the mat: ${word(Math.abs(a), sgn(a))}.` : 'Start with 0: an empty mat.', A),
+    ];
     let mat = A.concat(B);
-    steps.push(snap(b ? `Add ${show(b)}: put ${word(Math.abs(b), sgn(b))} on the mat as well.` : 'Adding 0 puts nothing on the mat.', mat));
+    steps.push(
+      snap(
+        b
+          ? `Add ${show(b)}: put ${word(Math.abs(b), sgn(b))} on the mat as well.`
+          : 'Adding 0 puts nothing on the mat.',
+        mat,
+      ),
+    );
     const m = Math.min(steps[1].pos, steps[1].neg);
     if (m) {
-      steps.push(snap(`A + tile and a − tile make a <b>zero pair</b>, worth 0. Circle them: ${m} zero pair${s1(m)}.`, pairUp(mat, m)));
+      steps.push(
+        snap(
+          `A + tile and a − tile make a <b>zero pair</b>, worth 0. Circle them: ${m} zero pair${s1(m)}.`,
+          pairUp(mat, m),
+        ),
+      );
       const out = new Set(
         pairUp(mat, m)
-          .filter(t => t.mark)
-          .map(t => t.id),
+          .filter((t) => t.mark)
+          .map((t) => t.id),
       );
-      mat = mat.filter(t => !out.has(t.id));
+      mat = mat.filter((t) => !out.has(t.id));
       steps.push(snap(`Take the zero pairs off. Each one is worth 0, so the mat is still worth the same.`, mat));
     }
     steps.push(
@@ -79,10 +93,12 @@
       eq = `${show(a)} − ${par(b)}`,
       sb = sgn(b),
       need = Math.abs(b);
-    const steps = [snap(a ? `Put ${show(a)} on the mat: ${word(Math.abs(a), sgn(a))}.` : 'Start with 0: an empty mat.', A)];
+    const steps = [
+      snap(a ? `Put ${show(a)} on the mat: ${word(Math.abs(a), sgn(a))}.` : 'Start with 0: an empty mat.', A),
+    ];
     let mat = A;
     if (b) {
-      const have = mat.filter(t => t.s === sb).length;
+      const have = mat.filter((t) => t.s === sb).length;
       if (have < need) {
         const z = need - have;
         mat = zeroPairs(z, 'z').concat(mat);
@@ -96,17 +112,17 @@
       }
       // take the last `need` tiles of that sign
       const ids = mat
-          .filter(t => t.s === sb)
+          .filter((t) => t.s === sb)
           .slice(-need)
-          .map(t => t.id),
+          .map((t) => t.id),
         take = new Set(ids);
       steps.push(
         snap(
           `Take away ${show(b)}: that is ${word(need, sb)}.`,
-          mat.map(t => (take.has(t.id) ? Object.assign({}, t, { mark: 'take', g: 0 }) : t)),
+          mat.map((t) => (take.has(t.id) ? Object.assign({}, t, { mark: 'take', g: 0 }) : t)),
         ),
       );
-      mat = mat.filter(t => !take.has(t.id));
+      mat = mat.filter((t) => !take.has(t.id));
     } else steps.push(snap('Taking away 0 takes nothing off.', mat));
     steps.push(snap(`Count the tiles that remain: ${left(ans)}. So ${eq} = <b>${show(ans)}</b>.`, mark(mat, 'count')));
     return steps;
@@ -127,7 +143,7 @@
       ];
     if (a > 0) {
       const G = [];
-      for (let g = 0; g < n; g++) tiles(k, sb, `g${g}_`).forEach(t => G.push(Object.assign(t, { g })));
+      for (let g = 0; g < n; g++) tiles(k, sb, `g${g}_`).forEach((t) => G.push(Object.assign(t, { g })));
       return [
         snap(`Put ${n} group${s1(n)} of ${par(b)} on the mat: ${n} × ${k} = ${word(n * k, sb)}.`, G),
         snap(`Count them: ${left(ans)}. So ${eq} = <b>${show(ans)}</b>.`, mark(plain(G), 'count')),
@@ -135,7 +151,7 @@
     }
     const Z = zeroPairs(n * k, 'z');
     let i = 0;
-    const T = plain(Z).map(t => (t.s === sb ? Object.assign(t, { mark: 'take', g: Math.floor(i++ / k) }) : t));
+    const T = plain(Z).map((t) => (t.s === sb ? Object.assign(t, { mark: 'take', g: Math.floor(i++ / k) }) : t));
     return [
       snap('Start with an empty mat. It is worth 0.', []),
       snap(
@@ -146,7 +162,7 @@
       snap(
         `Count the tiles that remain: ${left(ans)}. So ${eq} = <b>${show(ans)}</b>.`,
         mark(
-          T.filter(t => t.s !== sb),
+          T.filter((t) => t.s !== sb),
           'count',
         ),
       ),
@@ -176,7 +192,7 @@
     const Z = zeroPairs(n, 'z'),
       m = Math.abs(q);
     let i = 0;
-    const T = plain(Z).map(t => (t.s === sb ? Object.assign(t, { mark: 'take', g: Math.floor(i++ / k) }) : t));
+    const T = plain(Z).map((t) => (t.s === sb ? Object.assign(t, { mark: 'take', g: Math.floor(i++ / k) }) : t));
     return [
       snap(
         `${eq} asks: how many groups of ${par(b)} make ${show(a)}? Putting groups of ${par(b)} on only makes ${sb > 0 ? 'positive' : 'negative'} numbers, so this time groups are taken away. Start with an empty mat.`,
@@ -187,7 +203,7 @@
       snap(
         `${show(a)} is left after taking away ${m} group${s1(m)}, and taking away is negative: ${show(q)} groups. So ${eq} = <b>${show(q)}</b>.`,
         mark(
-          T.filter(t => t.s !== sb),
+          T.filter((t) => t.s !== sb),
           'count',
         ),
       ),
@@ -214,7 +230,11 @@
   }
   function rule(op, a, b) {
     if (op === 'add') return addRule(a, b);
-    if (op === 'sub') return ['Subtracting is the same as adding the opposite.', `${show(a)} − ${par(b)} = ${show(a)} + ${par(-b)}`].concat(addRule(a, -b));
+    if (op === 'sub')
+      return [
+        'Subtracting is the same as adding the opposite.',
+        `${show(a)} − ${par(b)} = ${show(a)} + ${par(-b)}`,
+      ].concat(addRule(a, -b));
     const sym = op === 'mul' ? '×' : '÷',
       ans = op === 'mul' ? a * b : a / b;
     if (op === 'mul' && (!a || !b)) return ['Any number times 0 is 0.', `${show(a)} × ${par(b)} = 0`];
@@ -226,7 +246,7 @@
       `so ${show(a)} ${sym} ${par(b)} = ${fmtQ(ans)}`,
     ].concat(op === 'div' && Number.isInteger(ans) ? [`Check: ${par(ans)} × ${par(b)} = ${show(a)} ✓`] : []);
   }
-  const fmtQ = x =>
+  const fmtQ = (x) =>
     Number.isInteger(x)
       ? show(x)
       : (Math.abs(x * 1e4 - Math.round(x * 1e4)) < 1e-9 ? '' : '≈ ') +
@@ -245,13 +265,26 @@
       const d = op === 'add' ? b : -b;
       moves = [
         { from: 0, to: a, cls: 'a', n: 1, label: `start at ${show(a)}` },
-        { from: a, to: a + d, cls: 'b', n: 1, label: op === 'add' ? `+ ${par(b)}` : `− ${par(b)}${b < 0 ? ` is + ${show(-b)}` : ''}` },
+        {
+          from: a,
+          to: a + d,
+          cls: 'b',
+          n: 1,
+          label: op === 'add' ? `+ ${par(b)}` : `− ${par(b)}${b < 0 ? ` is + ${show(-b)}` : ''}`,
+        },
       ];
     } else if (op === 'mul') {
       const n = Math.abs(a),
         st = a >= 0 ? b : -b;
       moves = [
-        { from: 0, to: n * st, cls: 'a', n, label: a >= 0 ? `${n} jump${s1(n)} of ${par(b)}` : `${n} jump${s1(n)} of ${par(-b)}, the opposite of ${par(b)}` },
+        {
+          from: 0,
+          to: n * st,
+          cls: 'a',
+          n,
+          label:
+            a >= 0 ? `${n} jump${s1(n)} of ${par(b)}` : `${n} jump${s1(n)} of ${par(-b)}, the opposite of ${par(b)}`,
+        },
       ];
     } else {
       const n = Math.abs(ans);
@@ -261,12 +294,15 @@
           to: a,
           cls: 'a',
           n,
-          label: ans >= 0 ? `${n} jump${s1(n)} of ${par(b)} reach ${show(a)}` : `${n} jump${s1(n)} of ${par(-b)}, the opposite of ${par(b)}`,
+          label:
+            ans >= 0
+              ? `${n} jump${s1(n)} of ${par(b)} reach ${show(a)}`
+              : `${n} jump${s1(n)} of ${par(-b)}, the opposite of ${par(b)}`,
         },
       ];
     }
     const ends = op === 'div' ? [0, a] : [0, ans],
-      pts = ends.concat(...moves.map(m => [m.from, m.to]));
+      pts = ends.concat(...moves.map((m) => [m.from, m.to]));
     let lo = Math.min(...pts),
       hi = Math.max(...pts);
     const pad = Math.max(1, Math.round((hi - lo) * 0.06));
@@ -281,8 +317,8 @@
       x0 = 22,
       x1 = 338,
       px = (x1 - x0) / (hi - lo),
-      X = v => x0 + (v - lo) * px;
-    const rowY = i => 30 + i * 30,
+      X = (v) => x0 + (v - lo) * px;
+    const rowY = (i) => 30 + i * 30,
       Y = rowY(moves.length - 1) + 30;
     let g = `<line x1="${x0 - 8}" y1="${Y}" x2="${x1 + 8}" y2="${Y}" class="it-axis"/>`;
     const labW = Math.max(String(Math.round(Math.abs(lo))).length, String(Math.round(Math.abs(hi))).length) * 7.5 + 14,
@@ -290,22 +326,23 @@
       special = [
         ...new Set(
           ends.concat(
-            moves.map(m => m.to),
+            moves.map((m) => m.to),
             op === 'mul' || op === 'div' ? [] : [a],
           ),
         ),
       ].sort((p, q) => p - q);
     for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
       g += `<line x1="${X(v).toFixed(1)}" y1="${Y - 5}" x2="${X(v).toFixed(1)}" y2="${Y + 5}" class="it-tick"/>`;
-      if (!special.some(s => Math.abs(X(s) - X(v)) < labW * 0.85))
+      if (!special.some((s) => Math.abs(X(s) - X(v)) < labW * 0.85))
         g += `<text x="${X(v).toFixed(1)}" y="${Y + 20}" text-anchor="middle" class="it-nl-n">${show(v)}</text>`;
     }
     if (step > 1 && px >= 8)
       for (let v = Math.ceil(lo); v <= hi; v++)
-        if (v % step) g += `<line x1="${X(v).toFixed(1)}" y1="${Y - 2.5}" x2="${X(v).toFixed(1)}" y2="${Y + 2.5}" class="it-tick"/>`;
+        if (v % step)
+          g += `<line x1="${X(v).toFixed(1)}" y1="${Y - 2.5}" x2="${X(v).toFixed(1)}" y2="${Y + 2.5}" class="it-tick"/>`;
     let lastX = -1e9,
       low = false;
-    special.forEach(s => {
+    special.forEach((s) => {
       low = X(s) - lastX < 26 ? !low : false;
       lastX = X(s);
       g += `<line x1="${X(s).toFixed(1)}" y1="${Y - 6}" x2="${X(s).toFixed(1)}" y2="${Y + 6}" class="it-tick sp"/><text x="${X(s).toFixed(1)}" y="${Y + 20 + (low ? 14 : 0)}" text-anchor="middle" class="it-nl-n sp">${show(s)}</text>`;
@@ -341,9 +378,9 @@
         arcs = m.n > 1 && m.n <= 20 && seg >= 9;
       g += `<text x="${lx.toFixed(1)}" y="${(y - (arcs ? Math.min(12, seg * 0.45) + 9 : 8)).toFixed(1)}" text-anchor="middle" class="it-nl-lab">${esc(m.label)}</text>`;
     });
-    const top = m => (m.n > 1 ? 30 : 26);
+    const top = (m) => (m.n > 1 ? 30 : 26);
     const y0 = Math.min(...moves.map((m, i) => rowY(i) - top(m))) - 4;
-    return `<svg class="it-nl" viewBox="0 ${Math.min(0, y0)} ${W} ${Y + 44 - Math.min(0, y0)}" role="img" aria-label="${esc(`On a number line: ${moves.map(m => m.label).join(', then ')}, ending at ${show(op === 'div' ? a : ans)}.`)}">${g}</svg>`;
+    return `<svg class="it-nl" viewBox="0 ${Math.min(0, y0)} ${W} ${Y + 44 - Math.min(0, y0)}" role="img" aria-label="${esc(`On a number line: ${moves.map((m) => m.label).join(', then ')}, ending at ${show(op === 'div' ? a : ans)}.`)}">${g}</svg>`;
   }
 
   const OPS = {
@@ -354,7 +391,10 @@
   };
   const NOTES = {
     add: ['Order doesn’t matter in addition: 5 + (−3) and (−3) + 5 are both 2.'],
-    sub: ['Order matters in subtraction: 3 − 5 = −2, but 5 − 3 = 2.', 'Subtracting a negative is like removing a debt: the result is greater.'],
+    sub: [
+      'Order matters in subtraction: 3 − 5 = −2, but 5 − 3 = 2.',
+      'Subtracting a negative is like removing a debt: the result is greater.',
+    ],
     mul: [
       'A negative number of groups means taking groups away.',
       'An even number of negative signs multiplies to a positive answer; an odd number gives a negative one.',
@@ -372,11 +412,19 @@
     const [a, b] = vals;
     for (const v of [a, b]) {
       if (!Number.isFinite(v)) return { error: 'Enter a whole number in each box, such as 7 or −4.' };
-      if (!Number.isInteger(v)) return { error: 'Integer tiles only work with whole numbers (integers). For decimals and fractions, use the calculator.' };
+      if (!Number.isInteger(v))
+        return {
+          error:
+            'Integer tiles only work with whole numbers (integers). For decimals and fractions, use the calculator.',
+        };
       if (Math.abs(v) > 1e6) return { error: 'Use numbers from −1,000,000 to 1,000,000.' };
     }
     if (op === 'div' && b === 0)
-      return { error: a ? `You can’t divide by 0: no number times 0 makes ${show(a)}.` : '0 ÷ 0 has no single answer, so it is undefined.' };
+      return {
+        error: a
+          ? `You can’t divide by 0: no number times 0 makes ${show(a)}.`
+          : '0 ÷ 0 has no single answer, so it is undefined.',
+      };
     const answer = op === 'add' ? a + b : op === 'sub' ? a - b : op === 'mul' ? a * b : a / b;
     const expr = `${show(a)} ${O.sym} ${par(b)}`,
       out = {
@@ -386,9 +434,9 @@
         answer,
         expr,
         rule: rule(op, a, b),
-        notes: ['A + tile and a − tile make a zero pair. It is worth 0, so zero pairs can go on or come off the mat without changing its value.'].concat(
-          NOTES[op],
-        ),
+        notes: [
+          'A + tile and a − tile make a zero pair. It is worth 0, so zero pairs can go on or come off the mat without changing its value.',
+        ].concat(NOTES[op]),
       };
     if (op === 'sub') out.same = `${show(a)} + ${par(-b)}`;
     if (op === 'div' && !Number.isInteger(answer)) {
@@ -434,12 +482,12 @@
   }
   const widthOf = (n, o) => n * (T + G) - G + (o.group ? (Math.ceil(n / o.group) - 1) * o.gap : 0);
   function layout(list, o) {
-    const P = list.filter(t => t.s > 0),
-      N = list.filter(t => t.s < 0),
+    const P = list.filter((t) => t.s > 0),
+      N = list.filter((t) => t.s < 0),
       C = o.cols;
     const bands = Math.max(1, Math.ceil(Math.max(P.length, N.length) / C)),
       rows = [];
-    const colX = c => o.x0 + c * (T + G) + (o.group ? Math.floor(c / o.group) * o.gap : 0);
+    const colX = (c) => o.x0 + c * (T + G) + (o.group ? Math.floor(c / o.group) * o.gap : 0);
     let y = PAD;
     for (let j = 0; j < bands; j++) {
       const hp = P.length > j * C,
@@ -468,7 +516,7 @@
       marks += `<rect x="${p.x - 3}" y="${p.y - 3}" width="${T + 6}" height="${n.y + T - p.y + 6}" rx="8" class="it-pair"/>`;
     }
     const boxes = {};
-    list.forEach(t => {
+    list.forEach((t) => {
       if (t.g === undefined) return;
       const p = at[t.id],
         key = `${t.s}|${p.b}|${t.g}`,
@@ -476,12 +524,12 @@
       bx.x0 = Math.min(bx.x0, p.x);
       bx.x1 = Math.max(bx.x1, p.x);
     });
-    Object.values(boxes).forEach(bx => {
+    Object.values(boxes).forEach((bx) => {
       marks += `<rect x="${bx.x0 - 3}" y="${bx.y - 3}" width="${bx.x1 - bx.x0 + T + 6}" height="${T + 6}" rx="7" class="it-grp${bx.take ? ' take' : ''}"/>`;
     });
     return { at, h, marks };
   }
-  const body = s =>
+  const body = (s) =>
     `<g class="it-body"><rect width="${T}" height="${T}" rx="4" class="it-sq"/><path d="${s > 0 ? `M5 10 H15 M10 5 V15` : 'M5 10 H15'}" class="it-sym"/></g>`;
   /** a mat in `box`; draw(list, opts) moves it to a new set of tiles */
   function Mat(box) {
@@ -500,7 +548,7 @@
       empty.setAttribute('y', L.h / 2 + 5);
       empty.style.display = list.length ? 'none' : '';
       let d = 0;
-      list.forEach(t => {
+      list.forEach((t) => {
         const p = L.at[t.id];
         seen.add(t.id);
         let el = live.get(t.id);
@@ -536,7 +584,7 @@
   const matLabel = (st, extra) =>
     `${st.pos || st.neg ? `The mat has ${st.pos} + tile${s1(st.pos)} and ${st.neg} − tile${s1(st.neg)}, worth ${show(st.value)}` : 'An empty mat, worth 0'}.${extra ? ' ' + extra : ''}`;
 
-  const read = s => {
+  const read = (s) => {
     const t = String(s)
       .replace(/[−–—]/g, '-')
       .replace(/[\s()+,]/g, '');
@@ -556,9 +604,14 @@
       lo = Math.min(-3, Math.max(b, -6)),
       rows = [];
     for (let k = hi; k >= lo; k--) rows.push(k);
-    const drop = a > 0 ? `goes down by ${show(a)}` : a < 0 ? `goes up by ${show(-a)}, because taking away ${par(a)} adds ${show(-a)}` : 'stays 0';
+    const drop =
+      a > 0
+        ? `goes down by ${show(a)}`
+        : a < 0
+          ? `goes up by ${show(-a)}, because taking away ${par(a)} adds ${show(-a)}`
+          : 'stays 0';
     return `<div class="card"><h2>See the pattern</h2><p class="small muted" style="margin:0 0 10px">Keep ${par(a)} and count the other number down past 0. Each time it goes down by 1, the answer ${drop}.</p>
-      <table class="it-pat"><thead><tr><th scope="col">Problem</th><th scope="col">Answer</th></tr></thead><tbody>${rows.map(k => `<tr${k === b ? ' class="on"' : ''}><td>${show(a)} × ${par(k)}</td><td>${show(a * k)}</td></tr>`).join('')}</tbody></table></div>`;
+      <table class="it-pat"><thead><tr><th scope="col">Problem</th><th scope="col">Answer</th></tr></thead><tbody>${rows.map((k) => `<tr${k === b ? ' class="on"' : ''}><td>${show(a)} × ${par(k)}</td><td>${show(a * k)}</td></tr>`).join('')}</tbody></table></div>`;
   }
   function page(root, op, code) {
     const mem = V.tools && V.tools.pref ? V.tools.pref('integers') : {};
@@ -580,13 +633,13 @@
         <h1>Integer tiles</h1>
         <p class="muted small" style="margin:4px 0 10px">Positive and negative numbers as tiles: a + and a − make a zero pair, worth 0. Step through and watch the tiles move.</p>
         ${V.tools && V.tools.how ? V.tools.how('integers') : ''}
-        <div class="sh-kinds">${GROUPS.map(([g, keys]) => `<div class="sh-group"><span class="tiny muted">${g}</span><div class="sh-chips">${keys.map(x => `<button type="button" class="chip-btn${x === o ? ' on' : ''}" data-op="${x}" aria-pressed="${x === o}">${x === 'build' ? 'Build a number' : OPS[x].name}</button>`).join('')}</div></div>`).join('')}</div>
+        <div class="sh-kinds">${GROUPS.map(([g, keys]) => `<div class="sh-group"><span class="tiny muted">${g}</span><div class="sh-chips">${keys.map((x) => `<button type="button" class="chip-btn${x === o ? ' on' : ''}" data-op="${x}" aria-pressed="${x === o}">${x === 'build' ? 'Build a number' : OPS[x].name}</button>`).join('')}</div></div>`).join('')}</div>
       </div>
       <div id="it-body" class="sh-page it-body"></div>
     </div>`;
     const wrap = root.querySelector('.it-page'),
       bodyEl = root.querySelector('#it-body');
-    const q = s => bodyEl.querySelector(s);
+    const q = (s) => bodyEl.querySelector(s);
     let touched = false,
       mat = null,
       r = null,
@@ -605,7 +658,7 @@
     };
 
     function setup() {
-      wrap.querySelectorAll('[data-op]').forEach(x => {
+      wrap.querySelectorAll('[data-op]').forEach((x) => {
         x.classList.toggle('on', x.dataset.op === o);
         x.setAttribute('aria-pressed', String(x.dataset.op === o));
       });
@@ -615,7 +668,7 @@
       }
       bodyEl.innerHTML = `<div class="card">
           <div class="it-ask">
-            ${[0, 1].map(i => `${i ? `<span class="it-opsym" id="it-sym" aria-hidden="true">${OPS[o].sym}</span>` : ''}<div class="sh-field"><label class="small" for="it-f${i}">${i ? 'Second number' : 'First number'}</label><span class="it-numbox"><input id="it-f${i}" type="text" autocomplete="off" spellcheck="false" data-i="${i}" value="${show(vals[i]).replace(/,/g, '')}"><button type="button" class="it-flip" data-flip="${i}" aria-label="Change the sign of the ${i ? 'second' : 'first'} number">±</button></span></div>`).join('')}
+            ${[0, 1].map((i) => `${i ? `<span class="it-opsym" id="it-sym" aria-hidden="true">${OPS[o].sym}</span>` : ''}<div class="sh-field"><label class="small" for="it-f${i}">${i ? 'Second number' : 'First number'}</label><span class="it-numbox"><input id="it-f${i}" type="text" autocomplete="off" spellcheck="false" data-i="${i}" value="${show(vals[i]).replace(/,/g, '')}"><button type="button" class="it-flip" data-flip="${i}" aria-label="Change the sign of the ${i ? 'second' : 'first'} number">±</button></span></div>`).join('')}
             <button type="button" class="btn sm ghost" id="it-rand">Another problem</button>
           </div>
           <div class="it-eq" id="it-eq" aria-live="polite"></div>
@@ -629,7 +682,7 @@
     }
     function opts() {
       const g = grid(r.group),
-        most = Math.max(1, ...r.steps.map(s => Math.max(s.pos, s.neg)));
+        most = Math.max(1, ...r.steps.map((s) => Math.max(s.pos, s.neg)));
       return Object.assign(g, { x0: (VW - widthOf(Math.min(g.cols, most), g)) / 2 });
     }
     function render(fresh) {
@@ -657,13 +710,14 @@
       }
       const res = [['Answer', fmtQ(r.answer), r.expr]];
       if (r.same) res.push(['Same as', r.same, 'adding the opposite']);
-      if (o === 'div' && Number.isInteger(r.answer)) res.push(['Check', `${par(r.answer)} × ${par(r.b)}`, `= ${show(r.a)}`]);
+      if (o === 'div' && Number.isInteger(r.answer))
+        res.push(['Check', `${par(r.answer)} × ${par(r.b)}`, `= ${show(r.a)}`]);
       q('#it-out').innerHTML =
         `<div class="card"><div class="sh-res">${res.map(([l, v, s]) => `<div class="sh-tile"><span class="tiny muted">${l}</span><b>${v}</b>${s ? `<span class="tiny muted">${s}</span>` : ''}</div>`).join('')}</div></div>
         ${r.line ? `<div class="card"><h2>On a number line</h2><div class="it-line">${r.line}</div></div>` : ''}
         ${o === 'mul' ? pattern(r.a, r.b) : ''}
-        <div class="card"><h2>How it is found</h2>${drawn ? `<div class="sh-work"><h3>With the tiles</h3><ol class="it-steps">${r.steps.map((s, i) => `<li><button type="button" class="it-jump" data-step="${i}">${s.say}</button></li>`).join('')}</ol></div>` : ''}<div class="sh-work"><h3>With the rule</h3><div class="sh-lines">${r.rule.map(x => `<div>${esc(x)}</div>`).join('')}</div></div></div>
-        <div class="card"><h2>Key facts</h2><ul class="nm-facts">${r.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+        <div class="card"><h2>How it is found</h2>${drawn ? `<div class="sh-work"><h3>With the tiles</h3><ol class="it-steps">${r.steps.map((s, i) => `<li><button type="button" class="it-jump" data-step="${i}">${s.say}</button></li>`).join('')}</ol></div>` : ''}<div class="sh-work"><h3>With the rule</h3><div class="sh-lines">${r.rule.map((x) => `<div>${esc(x)}</div>`).join('')}</div></div></div>
+        <div class="card"><h2>Key facts</h2><ul class="nm-facts">${r.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
       history.replaceState(null, '', `#/integers/${o}/${vals.join('_')}`);
       if (V.tools && V.tools.pref) V.tools.pref('integers', { op: o, vals: vals.slice(0, 2) });
       H.tutorCtx({
@@ -679,7 +733,7 @@
       q('#it-count').textContent = `Step ${step + 1} of ${r.steps.length}`;
       q('#it-back').disabled = step === 0;
       q('#it-next').disabled = last;
-      bodyEl.querySelectorAll('.it-jump').forEach(b => b.classList.toggle('on', Number(b.dataset.step) === step));
+      bodyEl.querySelectorAll('.it-jump').forEach((b) => b.classList.toggle('on', Number(b.dataset.step) === step));
       hook();
     }
     function hook() {
@@ -715,7 +769,7 @@
         vals = [b * k, b];
       } else if (o === 'mul') vals = [R.nz(-5, 5), R.nz(-6, 6)];
       else vals = [R.nz(-9, 9), R.nz(-9, 9)];
-      [0, 1].forEach(i => {
+      [0, 1].forEach((i) => {
         q('#it-f' + i).value = show(vals[i]);
       });
       render(true);
@@ -756,15 +810,20 @@
       drawBuild('');
     }
     function drawBuild(msg) {
-      const P = bt.filter(x => x.s > 0),
-        N = bt.filter(x => x.s < 0),
+      const P = bt.filter((x) => x.s > 0),
+        N = bt.filter((x) => x.s < 0),
         m = Math.min(P.length, N.length);
       const list = pairUp(bt, m),
         value = P.length - N.length,
         goal = challenge(chal),
         g = grid(0);
-      mat.draw(list, Object.assign(g, { x0: (VW - widthOf(g.cols, g)) / 2 }), matLabel({ pos: P.length, neg: N.length, value }));
-      q('#it-val').innerHTML = `Value: <b>${show(value)}</b> · ${word(P.length, 1)}, ${word(N.length, -1)}${m ? ` · ${m} zero pair${s1(m)}` : ''}`;
+      mat.draw(
+        list,
+        Object.assign(g, { x0: (VW - widthOf(g.cols, g)) / 2 }),
+        matLabel({ pos: P.length, neg: N.length, value }),
+      );
+      q('#it-val').innerHTML =
+        `Value: <b>${show(value)}</b> · ${word(P.length, 1)}, ${word(N.length, -1)}${m ? ` · ${m} zero pair${s1(m)}` : ''}`;
       q('#it-msg').textContent = msg || '';
       q('#it-goal').innerHTML = `Show <b>${show(goal.value)}</b> using exactly <b>${goal.total}</b> tiles.`;
       let gm = '';
@@ -792,16 +851,16 @@
       });
     }
     function act(a) {
-      const P = bt.filter(x => x.s > 0).length,
+      const P = bt.filter((x) => x.s > 0).length,
         N = bt.length - P;
-      const drop = s => {
+      const drop = (s) => {
         for (let i = bt.length - 1; i >= 0; i--)
           if (bt[i].s === s) {
             bt.splice(i, 1);
             return;
           }
       };
-      const full = s => (s > 0 ? P : N) >= 30;
+      const full = (s) => (s > 0 ? P : N) >= 30;
       let msg = '';
       if (a === 'p' || a === 'n') {
         const s = a === 'p' ? 1 : -1;
@@ -813,7 +872,8 @@
       } else if (a === 'tp' || a === 'tn') {
         const s = a === 'tp' ? 1 : -1;
         if (s > 0 ? P : N) drop(s);
-        else msg = `There is no ${s > 0 ? '+' : '−'} tile to remove. Add a zero pair first, then remove its ${s > 0 ? '+' : '−'} tile.`;
+        else
+          msg = `There is no ${s > 0 ? '+' : '−'} tile to remove. Add a zero pair first, then remove its ${s > 0 ? '+' : '−'} tile.`;
       } else if (a === 'rz') {
         if (P && N) {
           drop(1);
@@ -824,7 +884,7 @@
       drawBuild(msg);
     }
 
-    wrap.addEventListener('input', ev => {
+    wrap.addEventListener('input', (ev) => {
       const el = ev.target;
       if (el.dataset.i === undefined || !bodyEl.contains(el)) return;
       touch();
@@ -832,7 +892,7 @@
       clearTimeout(t);
       t = setTimeout(() => render(true), 150);
     });
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b || !wrap.contains(b) || b.disabled) return;
       if (b.dataset.op) {
@@ -882,9 +942,16 @@
         drawBuild('');
       }
     });
-    wrap.addEventListener('keydown', ev => {
+    wrap.addEventListener('keydown', (ev) => {
       if (o === 'build' || !ev.target.classList || !ev.target.classList.contains('it-svg')) return;
-      const k = { ArrowRight: step + 1, ArrowDown: step + 1, ArrowLeft: step - 1, ArrowUp: step - 1, Home: 0, End: 1e9 }[ev.key];
+      const k = {
+        ArrowRight: step + 1,
+        ArrowDown: step + 1,
+        ArrowLeft: step - 1,
+        ArrowUp: step - 1,
+        Home: 0,
+        End: 1e9,
+      }[ev.key];
       if (k === undefined) return;
       ev.preventDefault();
       touch();

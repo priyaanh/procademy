@@ -68,7 +68,12 @@
       ],
       [
         'Why do most leaves look green?',
-        ['Chlorophyll reflects green light', 'Chlorophyll absorbs green light most strongly', 'Leaves contain green water', 'Sunlight is green'],
+        [
+          'Chlorophyll reflects green light',
+          'Chlorophyll absorbs green light most strongly',
+          'Leaves contain green water',
+          'Sunlight is green',
+        ],
         0,
         'Chlorophyll absorbs mostly red and blue light and reflects green light, which is the color we see.',
       ],
@@ -124,11 +129,21 @@
       ],
       [
         'What causes day and night on Earth?',
-        ['Earth spinning on its axis', 'Earth traveling around the Sun', 'The Moon blocking sunlight', 'Changes in the Sun’s brightness'],
+        [
+          'Earth spinning on its axis',
+          'Earth traveling around the Sun',
+          'The Moon blocking sunlight',
+          'Changes in the Sun’s brightness',
+        ],
         0,
         'As Earth rotates once about every 24 hours, each place turns toward the Sun (day) and away from it (night).',
       ],
-      ['Which of these is a dwarf planet?', ['Pluto', 'Neptune', 'Uranus', 'Mars'], 0, 'Pluto is a dwarf planet; Neptune, Uranus and Mars are planets.'],
+      [
+        'Which of these is a dwarf planet?',
+        ['Pluto', 'Neptune', 'Uranus', 'Mars'],
+        0,
+        'Pluto is a dwarf planet; Neptune, Uranus and Mars are planets.',
+      ],
     ],
     'states of matter': [
       [
@@ -254,7 +269,12 @@
       ],
       [
         'What happens to water vapor when it cools high in the atmosphere?',
-        ['It condenses into tiny droplets', 'It evaporates faster', 'It turns into salt water', 'It disappears completely'],
+        [
+          'It condenses into tiny droplets',
+          'It evaporates faster',
+          'It turns into salt water',
+          'It disappears completely',
+        ],
         0,
         'Cooling makes the vapor condense, forming the droplets of clouds.',
       ],
@@ -348,7 +368,12 @@
       ],
       [
         'What did the Boston Tea Party of 1773 protest?',
-        ['A British tax on tea, set without the colonists’ representation', 'The price of coffee', 'A ban on trade with France', 'The building of new roads'],
+        [
+          'A British tax on tea, set without the colonists’ representation',
+          'The price of coffee',
+          'A ban on trade with France',
+          'The building of new roads',
+        ],
         0,
         'Colonists dumped British tea into Boston Harbor to protest taxation without representation.',
       ],
@@ -378,7 +403,12 @@
       ],
       [
         'Which phrase summed up the colonists’ objection to British taxes?',
-        ['“No taxation without representation”', '“Liberty, equality, fraternity”', '“Manifest destiny”', '“Remember the Alamo”'],
+        [
+          '“No taxation without representation”',
+          '“Liberty, equality, fraternity”',
+          '“Manifest destiny”',
+          '“Remember the Alamo”',
+        ],
         0,
         'The colonists objected to taxes passed by a Parliament in which they had no representatives.',
       ],
@@ -422,7 +452,12 @@
       ],
       [
         'Why was the yearly flooding of the Nile important?',
-        ['It left rich soil for farming', 'It kept enemies away', 'It made the river water salty', 'It cooled the desert air'],
+        [
+          'It left rich soil for farming',
+          'It kept enemies away',
+          'It made the river water salty',
+          'It cooled the desert air',
+        ],
         0,
         'The flood left behind a layer of fertile silt in which crops grew well.',
       ],
@@ -446,14 +481,24 @@
       ],
     ],
     'world capitals': [
-      ['What is the capital of France?', ['Paris', 'Lyon', 'Marseille', 'Nice'], 0, 'Paris is the capital and largest city of France.'],
+      [
+        'What is the capital of France?',
+        ['Paris', 'Lyon', 'Marseille', 'Nice'],
+        0,
+        'Paris is the capital and largest city of France.',
+      ],
       [
         'What is the capital of Japan?',
         ['Tokyo', 'Osaka', 'Kyoto', 'Hiroshima'],
         0,
         'Tokyo is the capital of Japan; Kyoto was the imperial capital for over a thousand years before 1869.',
       ],
-      ['What is the capital of India?', ['New Delhi', 'Mumbai', 'Kolkata', 'Bengaluru'], 0, 'New Delhi is the capital; Mumbai is India’s largest city.'],
+      [
+        'What is the capital of India?',
+        ['New Delhi', 'Mumbai', 'Kolkata', 'Bengaluru'],
+        0,
+        'New Delhi is the capital; Mumbai is India’s largest city.',
+      ],
       [
         'What is the capital of Canada?',
         ['Ottawa', 'Toronto', 'Vancouver', 'Montreal'],
@@ -472,17 +517,42 @@
         0,
         'Brasília became the capital in 1960, replacing Rio de Janeiro.',
       ],
-      ['What is the capital of Egypt?', ['Cairo', 'Alexandria', 'Giza', 'Luxor'], 0, 'Cairo, on the Nile, is the capital and largest city of Egypt.'],
-      ['What is the capital of Mexico?', ['Mexico City', 'Guadalajara', 'Cancún', 'Monterrey'], 0, 'Mexico City is the capital and largest city of Mexico.'],
+      [
+        'What is the capital of Egypt?',
+        ['Cairo', 'Alexandria', 'Giza', 'Luxor'],
+        0,
+        'Cairo, on the Nile, is the capital and largest city of Egypt.',
+      ],
+      [
+        'What is the capital of Mexico?',
+        ['Mexico City', 'Guadalajara', 'Cancún', 'Monterrey'],
+        0,
+        'Mexico City is the capital and largest city of Mexico.',
+      ],
       [
         'What is the capital of the United Kingdom?',
         ['London', 'Manchester', 'Liverpool', 'Birmingham'],
         0,
         'London is the capital of the United Kingdom and of England.',
       ],
-      ['What is the capital of China?', ['Beijing', 'Shanghai', 'Hong Kong', 'Guangzhou'], 0, 'Beijing is the capital; Shanghai is China’s largest city.'],
-      ['What is the capital of Germany?', ['Berlin', 'Munich', 'Frankfurt', 'Hamburg'], 0, 'Berlin is the capital and largest city of Germany.'],
-      ['What is the capital of Kenya?', ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru'], 0, 'Nairobi is the capital and largest city of Kenya.'],
+      [
+        'What is the capital of China?',
+        ['Beijing', 'Shanghai', 'Hong Kong', 'Guangzhou'],
+        0,
+        'Beijing is the capital; Shanghai is China’s largest city.',
+      ],
+      [
+        'What is the capital of Germany?',
+        ['Berlin', 'Munich', 'Frankfurt', 'Hamburg'],
+        0,
+        'Berlin is the capital and largest city of Germany.',
+      ],
+      [
+        'What is the capital of Kenya?',
+        ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru'],
+        0,
+        'Nairobi is the capital and largest city of Kenya.',
+      ],
     ],
     'parts of speech': [
       [
@@ -521,8 +591,18 @@
         0,
         'A preposition shows a relationship, such as position; “under” tells where the cat slept.',
       ],
-      ['Which of these words is a conjunction?', ['and', 'apple', 'run', 'green'], 0, 'A conjunction joins words or ideas; “and” is a common conjunction.'],
-      ['Which part of speech describes a noun?', ['An adjective', 'An adverb', 'A verb', 'A preposition'], 0, 'Adjectives describe nouns, as in “a red car.”'],
+      [
+        'Which of these words is a conjunction?',
+        ['and', 'apple', 'run', 'green'],
+        0,
+        'A conjunction joins words or ideas; “and” is a common conjunction.',
+      ],
+      [
+        'Which part of speech describes a noun?',
+        ['An adjective', 'An adverb', 'A verb', 'A preposition'],
+        0,
+        'Adjectives describe nouns, as in “a red car.”',
+      ],
       [
         'Which part of speech usually tells how, when or where something happens?',
         ['An adverb', 'An adjective', 'A noun', 'A pronoun'],
@@ -537,7 +617,12 @@
       ],
     ],
     'spanish greetings': [
-      ['What does “Hola” mean?', ['Hello', 'Goodbye', 'Thank you', 'Please'], 0, '“Hola” is the most common way to say hello in Spanish.'],
+      [
+        'What does “Hola” mean?',
+        ['Hello', 'Goodbye', 'Thank you', 'Please'],
+        0,
+        '“Hola” is the most common way to say hello in Spanish.',
+      ],
       [
         'How do you say “Good morning” in Spanish?',
         ['Buenos días', 'Buenas noches', 'Buenas tardes', 'Hasta luego'],
@@ -568,7 +653,12 @@
         0,
         '“Gracias” means thank you; “muchas gracias” means thank you very much.',
       ],
-      ['What does “Adiós” mean?', ['Goodbye', 'Hello', 'Please', 'Excuse me'], 0, '“Adiós” is a standard way to say goodbye.'],
+      [
+        'What does “Adiós” mean?',
+        ['Goodbye', 'Hello', 'Please', 'Excuse me'],
+        0,
+        '“Adiós” is a standard way to say goodbye.',
+      ],
       [
         'What does “Hasta mañana” mean?',
         ['See you tomorrow', 'See you later', 'Good night', 'Good morning'],
@@ -581,7 +671,12 @@
         0,
         '“De nada” means “you’re welcome” (literally, “it’s nothing”).',
       ],
-      ['How do you say “Please” in Spanish?', ['Por favor', 'Gracias', 'Perdón', 'Bienvenido'], 0, '“Por favor” means please.'],
+      [
+        'How do you say “Please” in Spanish?',
+        ['Por favor', 'Gracias', 'Perdón', 'Bienvenido'],
+        0,
+        '“Por favor” means please.',
+      ],
     ],
     'hindi words': [
       [
@@ -590,7 +685,12 @@
         0,
         '“Namaste” is a respectful greeting, often said with the palms pressed together.',
       ],
-      ['What does “धन्यवाद” (dhanyavaad) mean?', ['Thank you', 'Please', 'Welcome', 'Good night'], 0, '“Dhanyavaad” is a formal way to say thank you.'],
+      [
+        'What does “धन्यवाद” (dhanyavaad) mean?',
+        ['Thank you', 'Please', 'Welcome', 'Good night'],
+        0,
+        '“Dhanyavaad” is a formal way to say thank you.',
+      ],
       ['What does “पानी” (paani) mean?', ['Water', 'Bread', 'Milk', 'Fire'], 0, '“Paani” means water.'],
       ['What does “किताब” (kitaab) mean?', ['Book', 'Table', 'Pen', 'School'], 0, '“Kitaab” means book.'],
       [
@@ -608,7 +708,12 @@
       ],
       ['What does “दोस्त” (dost) mean?', ['Friend', 'Teacher', 'Brother', 'Neighbor'], 0, '“Dost” means friend.'],
       ['What does “हाँ” (haan) mean?', ['Yes', 'No', 'Maybe', 'Later'], 0, '“Haan” means yes; “nahin” (नहीं) means no.'],
-      ['What does “अच्छा” (achchha) mean?', ['Good, or okay', 'Bad', 'Big', 'Fast'], 0, '“Achchha” means good, and is also used to say “okay” or “I see.”'],
+      [
+        'What does “अच्छा” (achchha) mean?',
+        ['Good, or okay', 'Bad', 'Big', 'Fast'],
+        0,
+        '“Achchha” means good, and is also used to say “okay” or “I see.”',
+      ],
     ],
     'how computers work': [
       [
@@ -647,22 +752,42 @@
         0,
         'Computers store everything as patterns of 0s and 1s, called bits.',
       ],
-      ['How many bits are in one byte?', ['8', '2', '10', '16'], 0, 'One byte is 8 bits, enough to store one of 256 different values.'],
+      [
+        'How many bits are in one byte?',
+        ['8', '2', '10', '16'],
+        0,
+        'One byte is 8 bits, enough to store one of 256 different values.',
+      ],
       [
         'What is software?',
-        ['Programs that tell a computer what to do', 'The physical parts of a computer', 'The electricity a computer uses', 'The case around a computer'],
+        [
+          'Programs that tell a computer what to do',
+          'The physical parts of a computer',
+          'The electricity a computer uses',
+          'The case around a computer',
+        ],
         0,
         'Software is the programs; hardware is the physical parts.',
       ],
       [
         'What is an operating system?',
-        ['Software that manages the computer and runs other programs', 'A type of keyboard', 'A computer virus', 'A website'],
+        [
+          'Software that manages the computer and runs other programs',
+          'A type of keyboard',
+          'A computer virus',
+          'A website',
+        ],
         0,
         'Windows, macOS, Linux and Android are operating systems.',
       ],
       [
         'What is an algorithm?',
-        ['A step-by-step set of instructions for solving a problem', 'A type of computer screen', 'A memory chip', 'A storage drive'],
+        [
+          'A step-by-step set of instructions for solving a problem',
+          'A type of computer screen',
+          'A memory chip',
+          'A storage drive',
+        ],
         0,
         'Programs are built from algorithms: precise steps a computer can follow.',
       ],
@@ -750,7 +875,12 @@
       ],
       [
         'Where do most volcanoes form?',
-        ['Along tectonic plate boundaries', 'In the middle of deserts', 'Near large rivers', 'Wherever the ground is flat'],
+        [
+          'Along tectonic plate boundaries',
+          'In the middle of deserts',
+          'Near large rivers',
+          'Wherever the ground is flat',
+        ],
         0,
         'Most volcanoes form where tectonic plates pull apart or where one plate sinks beneath another.',
       ],
@@ -806,13 +936,23 @@
       ],
       [
         'What is climate?',
-        ['Typical weather over many years', 'The weather on one day', 'A sudden shift in the wind', 'Today’s high temperature'],
+        [
+          'Typical weather over many years',
+          'The weather on one day',
+          'A sudden shift in the wind',
+          'Today’s high temperature',
+        ],
         0,
         'Weather is what is happening in the air right now. Climate is the usual pattern of weather in a place over many years.',
       ],
       [
         'What causes the sound of thunder?',
-        ['Air heated suddenly by lightning', 'Clouds bumping into each other', 'Hail hitting the ground', 'Wind rushing inside clouds'],
+        [
+          'Air heated suddenly by lightning',
+          'Clouds bumping into each other',
+          'Hail hitting the ground',
+          'Wind rushing inside clouds',
+        ],
         0,
         'Lightning heats the air around it so quickly that the air expands with a boom, which we hear as thunder.',
       ],
@@ -886,13 +1026,23 @@
       ],
       [
         'In a food chain, what do the arrows show?',
-        ['The direction energy flows', 'Which animal is the largest', 'Where each animal lives', 'Which animal is the fastest'],
+        [
+          'The direction energy flows',
+          'Which animal is the largest',
+          'Where each animal lives',
+          'Which animal is the fastest',
+        ],
         0,
         'Each arrow points from the organism that is eaten to the organism that eats it, showing which way the energy moves.',
       ],
       [
         'What is a food web?',
-        ['Many connected food chains', 'One single food chain', 'A list of an area’s plants', 'The place an animal lives'],
+        [
+          'Many connected food chains',
+          'One single food chain',
+          'A list of an area’s plants',
+          'The place an animal lives',
+        ],
         0,
         'Most animals eat, and are eaten by, more than one kind of organism, so the food chains in an ecosystem connect into a web.',
       ],
@@ -904,7 +1054,12 @@
       ],
       [
         'In the food chain grass → grasshopper → frog → snake, what would most likely happen to the grasshoppers at first if the frogs disappeared?',
-        ['Their numbers would rise', 'Their numbers would fall', 'They would start eating snakes', 'They would stop eating grass'],
+        [
+          'Their numbers would rise',
+          'Their numbers would fall',
+          'They would start eating snakes',
+          'They would stop eating grass',
+        ],
         0,
         'With no frogs eating them, more grasshoppers would survive, so their numbers would rise at first.',
       ],
@@ -928,7 +1083,12 @@
         0,
         'Each hydrogen atom has one proton, so its atomic number is 1. It is the lightest element.',
       ],
-      ['What is the chemical symbol for gold?', ['Au', 'Ag', 'Go', 'Gd'], 0, 'Au comes from aurum, the Latin word for gold. Ag is the symbol for silver.'],
+      [
+        'What is the chemical symbol for gold?',
+        ['Au', 'Ag', 'Go', 'Gd'],
+        0,
+        'Au comes from aurum, the Latin word for gold. Ag is the symbol for silver.',
+      ],
       [
         'What does an element’s atomic number tell you?',
         ['Its number of protons', 'Its number of neutrons', 'Its number of molecules', 'Its year of discovery'],
@@ -1011,13 +1171,23 @@
       ],
       [
         'Why are the outlets in a home wired in parallel?',
-        ['So each device works on its own', 'So all devices share one switch', 'So current has only one path', 'So devices turn off together'],
+        [
+          'So each device works on its own',
+          'So all devices share one switch',
+          'So current has only one path',
+          'So devices turn off together',
+        ],
         0,
         'In a parallel circuit, each device is on its own branch, so one can be turned off without stopping the others.',
       ],
       [
         'After you rub a balloon on your hair, the balloon and your hair attract each other. Why?',
-        ['They have opposite charges', 'They have the same charge', 'The balloon is now a magnet', 'The air between them heats up'],
+        [
+          'They have opposite charges',
+          'They have the same charge',
+          'The balloon is now a magnet',
+          'The air between them heats up',
+        ],
         0,
         'Rubbing moves electrons from your hair to the balloon, so the balloon becomes negative and your hair positive. Opposite charges attract.',
       ],
@@ -1123,7 +1293,12 @@
       ],
       [
         'What is weathering?',
-        ['Breaking rock into smaller pieces', 'Melting rock deep underground', 'Cooling lava into solid rock', 'Pressing sediment into layers'],
+        [
+          'Breaking rock into smaller pieces',
+          'Melting rock deep underground',
+          'Cooling lava into solid rock',
+          'Pressing sediment into layers',
+        ],
         0,
         'Water, ice, wind, plant roots and chemical reactions slowly break rock down into sediment.',
       ],
@@ -1141,7 +1316,12 @@
       ],
       [
         'Why does granite have large crystals?',
-        ['Its magma cooled slowly underground', 'Its lava cooled quickly in the air', 'It formed from pressed sand', 'It formed from seashells'],
+        [
+          'Its magma cooled slowly underground',
+          'Its lava cooled quickly in the air',
+          'It formed from pressed sand',
+          'It formed from seashells',
+        ],
         0,
         'Magma that cools slowly deep underground gives crystals time to grow large. Lava that cools quickly at the surface forms tiny crystals or none.',
       ],
@@ -1153,7 +1333,12 @@
       ],
       [
         'What must happen to a metamorphic rock for it to become an igneous rock?',
-        ['It must melt and then cool', 'It must be weathered into sediment', 'It must be squeezed even harder', 'It must collect fossils'],
+        [
+          'It must melt and then cool',
+          'It must be weathered into sediment',
+          'It must be squeezed even harder',
+          'It must collect fossils',
+        ],
         0,
         'Igneous rock forms only from melted rock, so the metamorphic rock must melt into magma and then cool and harden.',
       ],
@@ -1253,7 +1438,12 @@
       ],
       [
         'What causes the Moon’s phases?',
-        ['How much of its lit side we see', 'Earth’s shadow falling on it', 'Clouds covering part of it', 'The Moon changing its shape'],
+        [
+          'How much of its lit side we see',
+          'Earth’s shadow falling on it',
+          'Clouds covering part of it',
+          'The Moon changing its shape',
+        ],
         0,
         'The Sun always lights half of the Moon. As the Moon orbits Earth, we see different amounts of that lit half.',
       ],
@@ -1265,13 +1455,23 @@
       ],
       [
         'What happens during a lunar eclipse?',
-        ['Earth’s shadow falls on the Moon', 'The Moon’s shadow falls on Earth', 'Clouds cover the Moon for hours', 'The Moon moves behind the Sun'],
+        [
+          'Earth’s shadow falls on the Moon',
+          'The Moon’s shadow falls on Earth',
+          'Clouds cover the Moon for hours',
+          'The Moon moves behind the Sun',
+        ],
         0,
         'A lunar eclipse happens when Earth passes directly between the Sun and the Moon, which can happen only at full moon.',
       ],
       [
         'Why do we always see the same side of the Moon from Earth?',
-        ['Its spin matches its orbit', 'It does not spin at all', 'Earth blocks the far side', 'The far side is always dark'],
+        [
+          'Its spin matches its orbit',
+          'It does not spin at all',
+          'Earth blocks the far side',
+          'The far side is always dark',
+        ],
         0,
         'The Moon spins once on its axis in the same time it takes to orbit Earth, about 27 days, so the same side always faces us.',
       ],
@@ -1333,13 +1533,23 @@
       ],
       [
         'Which earlier plan of government did the Constitution replace?',
-        ['The Articles of Confederation', 'The Declaration of Independence', 'The Mayflower Compact', 'The Magna Carta'],
+        [
+          'The Articles of Confederation',
+          'The Declaration of Independence',
+          'The Mayflower Compact',
+          'The Magna Carta',
+        ],
         0,
         'The Articles of Confederation left the national government too weak, so a new Constitution was written in 1787.',
       ],
       [
         'Which amendment guaranteed women the right to vote?',
-        ['The Nineteenth Amendment', 'The Thirteenth Amendment', 'The Fifteenth Amendment', 'The Twenty-sixth Amendment'],
+        [
+          'The Nineteenth Amendment',
+          'The Thirteenth Amendment',
+          'The Fifteenth Amendment',
+          'The Twenty-sixth Amendment',
+        ],
         0,
         'The Nineteenth Amendment, ratified in 1920, says the right to vote cannot be denied because of sex.',
       ],
@@ -1419,7 +1629,12 @@
         0,
         'The Union was the United States government and the states loyal to it. The Southern states that left formed the Confederacy.',
       ],
-      ['In what year did the Civil War begin?', ['1861', '1776', '1812', '1898'], 0, 'The war began in 1861 and ended in 1865.'],
+      [
+        'In what year did the Civil War begin?',
+        ['1861', '1776', '1812', '1898'],
+        0,
+        'The war began in 1861 and ended in 1865.',
+      ],
       [
         'The Civil War began in April 1861 with an attack on which fort?',
         ['Fort Sumter', 'Fort McHenry', 'Fort Knox', 'Fort Ticonderoga'],
@@ -1593,7 +1808,12 @@
       ],
     ],
     'us states and capitals': [
-      ['How many states are in the United States?', ['50', '48', '52', '13'], 0, 'Alaska and Hawaii became the 49th and 50th states in 1959.'],
+      [
+        'How many states are in the United States?',
+        ['50', '48', '52', '13'],
+        0,
+        'Alaska and Hawaii became the 49th and 50th states in 1959.',
+      ],
       [
         'What is the capital of California?',
         ['Sacramento', 'Los Angeles', 'San Francisco', 'San Diego'],
@@ -1662,7 +1882,12 @@
         0,
         'The Pacific Ocean covers about a third of Earth’s surface, more than all the land combined.',
       ],
-      ['Which is the largest continent?', ['Asia', 'Africa', 'North America', 'Antarctica'], 0, 'Asia is the largest continent by area; Africa is second.'],
+      [
+        'Which is the largest continent?',
+        ['Asia', 'Africa', 'North America', 'Antarctica'],
+        0,
+        'Asia is the largest continent by area; Africa is second.',
+      ],
       [
         'Which continent is almost completely covered by ice?',
         ['Antarctica', 'Europe', 'Australia', 'South America'],
@@ -1727,7 +1952,12 @@
       ],
       [
         'Which sentence uses “it’s” correctly?',
-        ['It’s going to rain today.', 'The dog wagged it’s tail.', 'The bird built it’s nest.', 'The team lost it’s first game.'],
+        [
+          'It’s going to rain today.',
+          'The dog wagged it’s tail.',
+          'The bird built it’s nest.',
+          'The team lost it’s first game.',
+        ],
         0,
         '“It’s” is short for “it is” or “it has.” The possessive form, “its,” has no apostrophe.',
       ],
@@ -1744,7 +1974,12 @@
       ],
       [
         'Which sentence punctuates the quotation correctly?',
-        ['Mom said, “Dinner is ready.”', 'Mom said, “Dinner is ready”.', 'Mom said “, Dinner is ready.”', 'Mom, said “Dinner is ready.”'],
+        [
+          'Mom said, “Dinner is ready.”',
+          'Mom said, “Dinner is ready”.',
+          'Mom said “, Dinner is ready.”',
+          'Mom, said “Dinner is ready.”',
+        ],
         0,
         'A comma follows “said,” and in American English the period goes inside the closing quotation mark.',
       ],
@@ -1827,25 +2062,45 @@
       ],
       [
         'What does the idiom “It’s raining cats and dogs” mean?',
-        ['It’s raining very hard', 'Animals are falling from the sky', 'The rain is about to stop', 'Pets are playing in the rain'],
+        [
+          'It’s raining very hard',
+          'Animals are falling from the sky',
+          'The rain is about to stop',
+          'Pets are playing in the rain',
+        ],
         0,
         'An idiom is a phrase whose meaning is different from the meanings of its words; this one means heavy rain.',
       ],
       [
         'Which sentence contains a simile?',
-        ['He ran like the wind.', 'He was a rocket on the track.', 'The wind howled all night.', 'He won the race by a mile.'],
+        [
+          'He ran like the wind.',
+          'He was a rocket on the track.',
+          'The wind howled all night.',
+          'He won the race by a mile.',
+        ],
         0,
         '“Like the wind” compares his running to the wind using “like,” which makes it a simile.',
       ],
       [
         'In “The classroom was a zoo,” what does the writer mean?',
-        ['The class was loud and wild', 'The class had real animals', 'The class was very neat', 'The class was quiet and still'],
+        [
+          'The class was loud and wild',
+          'The class had real animals',
+          'The class was very neat',
+          'The class was quiet and still',
+        ],
         0,
         'This metaphor compares the classroom to a zoo to show that it was noisy and out of control.',
       ],
       [
         'Which sentence uses literal language, with no figure of speech?',
-        ['The dog barked at the door.', 'The dog was a furry tornado.', 'The dog ran like lightning.', 'The dog laughed at my joke.'],
+        [
+          'The dog barked at the door.',
+          'The dog was a furry tornado.',
+          'The dog ran like lightning.',
+          'The dog laughed at my joke.',
+        ],
         0,
         'Literal language means exactly what it says. The other sentences use a metaphor, a simile and personification.',
       ],
@@ -1933,7 +2188,12 @@
       ],
       [
         'What is a molecule?',
-        ['Two or more atoms bonded together', 'A particle inside an atom’s nucleus', 'One electron moving on its own', 'A mixture of two different liquids'],
+        [
+          'Two or more atoms bonded together',
+          'A particle inside an atom’s nucleus',
+          'One electron moving on its own',
+          'A mixture of two different liquids',
+        ],
         0,
         'When atoms join together by chemical bonds, they form a molecule. A molecule can have just two atoms or many thousands.',
       ],
@@ -2131,7 +2391,12 @@
       ],
       [
         'What does the law of conservation of energy say?',
-        ['Energy is not created or destroyed', 'Energy is used up over time', 'Energy can be made from nothing', 'Energy always turns into light'],
+        [
+          'Energy is not created or destroyed',
+          'Energy is used up over time',
+          'Energy can be made from nothing',
+          'Energy always turns into light',
+        ],
         0,
         'Energy can change from one form to another, but the total amount stays the same.',
       ],
@@ -2205,7 +2470,12 @@
       ],
       [
         'Reptiles are called cold-blooded. What does that mean?',
-        ['They depend on outside heat', 'Their blood is always cold', 'They live only in cold places', 'They never need to eat'],
+        [
+          'They depend on outside heat',
+          'Their blood is always cold',
+          'They live only in cold places',
+          'They never need to eat',
+        ],
         0,
         'A cold-blooded animal’s body temperature changes with its surroundings, so a lizard basks in the sun to warm up.',
       ],
@@ -2367,7 +2637,12 @@
       ],
       [
         'What is a budget?',
-        ['A plan for spending and saving money', 'A loan you get from a bank', 'A list of items that are on sale', 'A tax added to what you buy'],
+        [
+          'A plan for spending and saving money',
+          'A loan you get from a bank',
+          'A list of items that are on sale',
+          'A tax added to what you buy',
+        ],
         0,
         'A budget compares the money you expect to earn with the money you plan to spend and save.',
       ],
@@ -2390,7 +2665,12 @@
       ],
       [
         'What is the interest on a savings account?',
-        ['Money the bank pays you for saving', 'A fee you pay to open the account', 'Money you owe the bank each month', 'A tax on the money you save'],
+        [
+          'Money the bank pays you for saving',
+          'A fee you pay to open the account',
+          'Money you owe the bank each month',
+          'A tax on the money you save',
+        ],
         0,
         'The bank uses the money in savings accounts to make loans, and it pays savers interest in return.',
       ],
@@ -2402,7 +2682,12 @@
       ],
       [
         'What is opportunity cost?',
-        ['The next-best choice you give up', 'The price on an item’s tag', 'The cost of shipping an item', 'The change you get back'],
+        [
+          'The next-best choice you give up',
+          'The price on an item’s tag',
+          'The cost of shipping an item',
+          'The change you get back',
+        ],
         0,
         'If your two best choices are a movie and a concert and you pick the movie, the concert is your opportunity cost.',
       ],
@@ -2446,7 +2731,12 @@
       ],
       [
         'Which of these is a run-on sentence?',
-        ['I like soccer it is fun.', 'I like soccer because it is fun.', 'I like soccer, and it is fun.', 'I like soccer. It is fun.'],
+        [
+          'I like soccer it is fun.',
+          'I like soccer because it is fun.',
+          'I like soccer, and it is fun.',
+          'I like soccer. It is fun.',
+        ],
         0,
         'A run-on joins two complete sentences with no punctuation or joining word between them.',
       ],
@@ -2482,8 +2772,18 @@
         0,
         '“Rojo” means red. It changes to “roja” when it describes a feminine noun, as in “la manzana roja.”',
       ],
-      ['How do you say “five” in Spanish?', ['cinco', 'cuatro', 'seis', 'siete'], 0, '“Cinco” is five; “cuatro” is four, “seis” is six and “siete” is seven.'],
-      ['What does “la hermana” mean?', ['The sister', 'The brother', 'The mother', 'The aunt'], 0, '“Hermana” means sister, and “hermano” means brother.'],
+      [
+        'How do you say “five” in Spanish?',
+        ['cinco', 'cuatro', 'seis', 'siete'],
+        0,
+        '“Cinco” is five; “cuatro” is four, “seis” is six and “siete” is seven.',
+      ],
+      [
+        'What does “la hermana” mean?',
+        ['The sister', 'The brother', 'The mother', 'The aunt'],
+        0,
+        '“Hermana” means sister, and “hermano” means brother.',
+      ],
       [
         'What does “el libro” mean?',
         ['The book', 'The library', 'The pencil', 'The desk'],
@@ -2508,7 +2808,12 @@
         0,
         '“Abuelo” means grandfather, and “abuela” means grandmother. Grandparents together are “los abuelos.”',
       ],
-      ['What does “el lápiz” mean?', ['The pencil', 'The notebook', 'The eraser', 'The ruler'], 0, '“Lápiz” means pencil. The plural is “lápices.”'],
+      [
+        'What does “el lápiz” mean?',
+        ['The pencil', 'The notebook', 'The eraser', 'The ruler'],
+        0,
+        '“Lápiz” means pencil. The plural is “lápices.”',
+      ],
       [
         'Which meal is “el desayuno”?',
         ['Breakfast', 'Lunch', 'Dinner', 'A snack'],
@@ -2531,7 +2836,12 @@
         0,
         '“Behen” means sister. “Beta” means son, “daada” means father’s father and “chaacha” means father’s younger brother.',
       ],
-      ['What does “आँख” (aankh) mean?', ['Eye', 'Ear', 'Nose', 'Hand'], 0, '“Aankh” means eye. Its plural, eyes, is “आँखें” (aankhen).'],
+      [
+        'What does “आँख” (aankh) mean?',
+        ['Eye', 'Ear', 'Nose', 'Hand'],
+        0,
+        '“Aankh” means eye. Its plural, eyes, is “आँखें” (aankhen).',
+      ],
       [
         'What does “नीला” (neela) mean?',
         ['Blue', 'Yellow', 'White', 'Red'],
@@ -2614,19 +2924,34 @@
       ],
       [
         'What is a digital footprint?',
-        ['The record of what you do online', 'A virus that copies your files', 'A kind of very strong password', 'A setting that hides your screen'],
+        [
+          'The record of what you do online',
+          'A virus that copies your files',
+          'A kind of very strong password',
+          'A setting that hides your screen',
+        ],
         0,
         'Your posts, comments, photos and searches can leave a lasting trail. Think before you post, because it can be hard to erase.',
       ],
       [
         'What is two-factor authentication?',
-        ['A second step to prove it’s you', 'Using the same password twice', 'Logging in on two devices', 'Having two email accounts'],
+        [
+          'A second step to prove it’s you',
+          'Using the same password twice',
+          'Logging in on two devices',
+          'Having two email accounts',
+        ],
         0,
         'After you enter your password, you also enter something else, such as a code sent to your phone. A stolen password alone is then not enough to get in.',
       ],
       [
         'What does “https” at the start of a website address tell you?',
-        ['The connection is encrypted', 'The site is always trustworthy', 'The site belongs to a government', 'The site has no ads'],
+        [
+          'The connection is encrypted',
+          'The site is always trustworthy',
+          'The site belongs to a government',
+          'The site has no ads',
+        ],
         0,
         'The “s” stands for secure: data sent between you and the site is scrambled. A scam site can still use https, so it does not prove a site is trustworthy.',
       ],

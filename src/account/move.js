@@ -15,12 +15,12 @@
   const MAX = 3 * 1024 * 1024; // the most a link may unpack to
 
   /* ---------- packing: JSON → deflate → base64url (z…), or plain base64url (j…) where there is no deflate ---------- */
-  const b64 = bytes => {
+  const b64 = (bytes) => {
     let s = '';
     for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   };
-  const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
   const canZip = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
   async function through(bytes, stream) {
     const r = new Response(new Blob([bytes]).stream().pipeThrough(stream));
@@ -50,7 +50,7 @@
       }
       raw = new Uint8Array(n);
       let at = 0;
-      parts.forEach(p => {
+      parts.forEach((p) => {
         raw.set(p, at);
         at += p.length;
       });
@@ -71,7 +71,7 @@
     }
     return { app: 'procademy-move', v: 1, made: Date.now(), state: st, sprints };
   }
-  const snum = v => {
+  const snum = (v) => {
     const x = Number(v);
     return isFinite(x) ? Math.max(-1e9, Math.min(1e9, x)) : 0;
   };
@@ -91,8 +91,12 @@
     out.profile = Object.assign(out.profile, {
       name: str(pr.name, 40),
       theme: ['system', 'light', 'dark'].includes(pr.theme) ? pr.theme : 'system',
-      textSize: ['small', 'normal', 'medium', 'large', 'xlarge', 'xxlarge'].includes(pr.textSize) ? pr.textSize : 'normal',
-      enrolled: Array.isArray(pr.enrolled) ? pr.enrolled.filter(x => typeof x === 'string' && ID.test(x)).slice(0, 50) : [],
+      textSize: ['small', 'normal', 'medium', 'large', 'xlarge', 'xxlarge'].includes(pr.textSize)
+        ? pr.textSize
+        : 'normal',
+      enrolled: Array.isArray(pr.enrolled)
+        ? pr.enrolled.filter((x) => typeof x === 'string' && ID.test(x)).slice(0, 50)
+        : [],
       goal: [10, 20, 30, 50].includes(pr.goal) ? pr.goal : undefined,
       grade: pr.grade == null || pr.grade === '' ? undefined : num(pr.grade, 12),
       avatar:
@@ -100,8 +104,8 @@
           ? Object.assign(
               { emoji: str(pr.avatar.emoji, 8), hue: num(pr.avatar.hue, 360) },
               ...['shape', 'face', 'pattern', 'frame', 'shade']
-                .filter(k => typeof pr.avatar[k] === 'string' && /^[a-z0-9-]{1,20}$/.test(pr.avatar[k]))
-                .map(k => ({ [k]: pr.avatar[k] })),
+                .filter((k) => typeof pr.avatar[k] === 'string' && /^[a-z0-9-]{1,20}$/.test(pr.avatar[k]))
+                .map((k) => ({ [k]: pr.avatar[k] })),
             )
           : undefined,
       banner: typeof pr.banner === 'string' && /^[a-z0-9-]{1,20}$/.test(pr.banner) ? pr.banner : undefined,
@@ -113,7 +117,7 @@
     out.points = num(s.points);
     Object.keys(s.skills || {})
       .slice(0, 2000)
-      .forEach(id => {
+      .forEach((id) => {
         const k = s.skills[id];
         if (!ID.test(id) || !k || typeof k !== 'object') return;
         out.skills[id] = {
@@ -128,7 +132,7 @@
       });
     Object.keys(s.days || {})
       .slice(0, 5000)
-      .forEach(d => {
+      .forEach((d) => {
         const k = s.days[d];
         if (!DAY.test(d) || !k) return;
         out.days[d] = { q: num(k.q), right: num(k.right), pts: num(k.pts) };
@@ -136,8 +140,8 @@
       });
     out.log = (Array.isArray(s.log) ? s.log : [])
       .slice(0, 500)
-      .filter(e => e && typeof e === 'object')
-      .map(e => ({
+      .filter((e) => e && typeof e === 'object')
+      .map((e) => ({
         t: num(e.t),
         kind: str(e.kind, 30),
         course: str(e.course, 80) || null,
@@ -149,48 +153,57 @@
         pts: num(e.pts, 1e6),
         changes: (Array.isArray(e.changes) ? e.changes : [])
           .slice(0, 50)
-          .filter(c => c && ID.test(String(c.skillId)))
-          .map(c => ({ skillId: String(c.skillId), from: num(c.from, 4) | 0, to: num(c.to, 4) | 0 })),
+          .filter((c) => c && ID.test(String(c.skillId)))
+          .map((c) => ({ skillId: String(c.skillId), from: num(c.from, 4) | 0, to: num(c.to, 4) | 0 })),
       }));
     out.missed = (Array.isArray(s.missed) ? s.missed : [])
       .slice(0, 200)
-      .filter(m => m && ID.test(String(m.skill)) && typeof m.seed === 'string')
-      .map(m => ({ skill: String(m.skill), seed: m.seed.slice(0, 60), t: num(m.t) }));
-    out.recent = (Array.isArray(s.recent) ? s.recent : []).filter(x => typeof x === 'string' && ID.test(x)).slice(0, 12);
+      .filter((m) => m && ID.test(String(m.skill)) && typeof m.seed === 'string')
+      .map((m) => ({ skill: String(m.skill), seed: m.seed.slice(0, 60), t: num(m.t) }));
+    out.recent = (Array.isArray(s.recent) ? s.recent : [])
+      .filter((x) => typeof x === 'string' && ID.test(x))
+      .slice(0, 12);
     Object.keys(s.mistakes || {})
       .slice(0, 30)
-      .forEach(k => {
+      .forEach((k) => {
         const m = s.mistakes[k];
         if (!/^[a-z-]{1,20}$/.test(k) || !m) return;
         const sk = {};
         Object.keys(m.skills || {})
           .slice(0, 200)
-          .forEach(id => {
+          .forEach((id) => {
             if (ID.test(id)) sk[id] = num(m.skills[id]);
           });
         out.mistakes[k] = { n: num(m.n), skills: sk };
       });
-    ['badges', 'flags'].forEach(f =>
+    ['badges', 'flags'].forEach((f) =>
       Object.keys(s[f] || {})
         .slice(0, 100)
-        .forEach(k => {
+        .forEach((k) => {
           if (/^[a-z0-9-]{1,30}$/.test(k)) out[f][k] = num(s[f][k]);
         }),
     );
     Object.keys(s.words || {})
       .slice(0, 1000)
-      .forEach(k => {
+      .forEach((k) => {
         const w = s.words[k];
         if (!/^[a-z0-9-]{1,40}$/.test(k) || !w) return;
-        out.words[k] = { ivl: num(w.ivl, 365), due: DAY.test(w.due) ? w.due : S.today(), seen: num(w.seen), right: num(w.right) };
+        out.words[k] = {
+          ivl: num(w.ivl, 365),
+          due: DAY.test(w.due) ? w.due : S.today(),
+          seen: num(w.seen),
+          right: num(w.right),
+        };
       });
     if (Array.isArray(pr.starredWords))
-      out.profile.starredWords = pr.starredWords.filter(x => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x)).slice(0, 300);
+      out.profile.starredWords = pr.starredWords
+        .filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x))
+        .slice(0, 300);
     out.saved = num(s.saved);
     const sprints = {};
     Object.keys(p.sprints || {})
       .slice(0, 30)
-      .forEach(id => {
+      .forEach((id) => {
         const d = p.sprints[id];
         if (!/^[a-z-]{1,20}$/.test(id) || !d) return;
         sprints[id] = {
@@ -199,18 +212,24 @@
           last: num(d.last),
           weak: (Array.isArray(d.weak) ? d.weak : [])
             .slice(0, 30)
-            .filter(w => w && typeof w.q === 'string')
-            .map(w => ({ key: str(w.key, 40), q: str(w.q, 40), a: snum(w.a), unit: str(w.unit, 4) })),
+            .filter((w) => w && typeof w.q === 'string')
+            .map((w) => ({ key: str(w.key, 40), q: str(w.q, 40), a: snum(w.a), unit: str(w.unit, 4) })),
         };
       });
     return { state: out, sprints, made: num(p.made) };
   }
-  const summary = st => {
+  const summary = (st) => {
     const q = Object.values(st.days).reduce((a, d) => a + (d.q || 0), 0),
       practised = Object.keys(st.skills).length;
-    return { name: st.profile.name, q, practised, mastered: Object.values(st.skills).filter(k => k.level === 4).length, badges: Object.keys(st.badges).length };
+    return {
+      name: st.profile.name,
+      q,
+      practised,
+      mastered: Object.values(st.skills).filter((k) => k.level === 4).length,
+      badges: Object.keys(st.badges).length,
+    };
   };
-  const hasProgress = st => Object.values(st.days || {}).some(d => d.q) || Object.keys(st.skills || {}).length > 0;
+  const hasProgress = (st) => Object.values(st.days || {}).some((d) => d.q) || Object.keys(st.skills || {}).length > 0;
 
   /* ---------- QR codes, so a phone can open a link from the screen (qrcode-generator, loaded when asked) ---------- */
   const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js';
@@ -252,7 +271,9 @@
       b.title = 'This link is too long for a QR code. Send it by email instead.';
     }
     b.addEventListener('click', async () => {
-      const box = el.querySelector('.qr-box') || el.appendChild(Object.assign(document.createElement('div'), { className: 'qr-box' }));
+      const box =
+        el.querySelector('.qr-box') ||
+        el.appendChild(Object.assign(document.createElement('div'), { className: 'qr-box' }));
       if (!box.hidden && box.innerHTML) {
         box.hidden = true;
         return;
@@ -271,7 +292,10 @@
     return b;
   }
   /** where links should open: this site, or (from the one-file offline build) the website */
-  const siteBase = () => (/^https?:$/.test(location.protocol) ? location.href.split('#')[0] : 'https://priyaanh.github.io/procademy/index.html');
+  const siteBase = () =>
+    /^https?:$/.test(location.protocol)
+      ? location.href.split('#')[0]
+      : 'https://priyaanh.github.io/procademy/index.html';
   /* ---------- making a link (on Profile and in Settings) ---------- */
   function box() {
     return `<div class="move-box"><p class="muted small" style="margin:0 0 8px">Without an account, you can transfer your progress with a link: create it here, send it to yourself by email or message, and open it on the other computer. No files are needed, and no website stores the link.</p>
@@ -311,8 +335,9 @@
         }
       });
       const sh = out.querySelector('#mv-share');
-      if (sh) sh.addEventListener('click', () => navigator.share({ title: 'My Procademy progress', url }).catch(() => {}));
-      out.querySelector('.mv-url').addEventListener('focus', ev => ev.target.select());
+      if (sh)
+        sh.addEventListener('click', () => navigator.share({ title: 'My Procademy progress', url }).catch(() => {}));
+      out.querySelector('.mv-url').addEventListener('focus', (ev) => ev.target.select());
       out.querySelector('.btn-row').appendChild(qrButton(out, url));
     });
   }
@@ -331,7 +356,13 @@
       here = S.get(),
       mine = hasProgress(here);
     const when = got.made
-      ? new Date(got.made).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+      ? new Date(got.made).toLocaleString(undefined, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        })
       : '';
     root.innerHTML = `<div class="card move-card">
       <h1>Transfer progress to this computer</h1>
@@ -343,7 +374,7 @@
         <p class="tiny muted">Adding keeps the best of both: the higher level of every skill, both histories and every badge.</p>`
           : `<div class="btn-row" style="justify-content:center"><button class="btn primary" id="mv-replace">Use this progress on this computer</button><a class="btn ghost" href="#/">Cancel</a></div>`
       }</div>`;
-    const done = msg => {
+    const done = (msg) => {
       history.replaceState(null, '', '#/');
       if (window.APP) {
         APP.applyPrefs();
@@ -360,7 +391,9 @@
         try {
           localStorage.setItem(
             SPRINTS,
-            window.ACCOUNT ? ACCOUNT.mergeSprints(localStorage.getItem(SPRINTS), JSON.stringify(got.sprints)) : JSON.stringify(got.sprints),
+            window.ACCOUNT
+              ? ACCOUNT.mergeSprints(localStorage.getItem(SPRINTS), JSON.stringify(got.sprints))
+              : JSON.stringify(got.sprints),
           );
         } catch (e) {
           /* fine */

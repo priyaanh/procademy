@@ -13,7 +13,7 @@
       console.log('FAIL ' + m);
     }
   };
-  const tick = ms => new Promise(r => setTimeout(r, ms || 0));
+  const tick = (ms) => new Promise((r) => setTimeout(r, ms || 0));
   const until = async (fn, ms) => {
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
@@ -27,11 +27,11 @@
     return false;
   };
   const frame = document.getElementById('site');
-  await new Promise(r => frame.addEventListener('load', r, { once: true }));
+  await new Promise((r) => frame.addEventListener('load', r, { once: true }));
   const w = frame.contentWindow,
     doc = w.document;
   const violations = [];
-  doc.addEventListener('securitypolicyviolation', e => {
+  doc.addEventListener('securitypolicyviolation', (e) => {
     violations.push(e.violatedDirective + ' ' + e.blockedURI);
     console.log('CSP blocked: ' + e.violatedDirective + ' ' + e.blockedURI);
   });
@@ -52,7 +52,10 @@
   img.innerHTML = '<img src="x" onerror="window.__onerror = 1">';
   doc.body.appendChild(img);
   await tick(300);
-  ok(!w.__inline && evalBlocked && !w.__onerror, 'security: inline scripts, eval and inline event handlers are all refused');
+  ok(
+    !w.__inline && evalBlocked && !w.__onerror,
+    'security: inline scripts, eval and inline event handlers are all refused',
+  );
   violations.length = 0;
 
   // 2. a photo of homework: its words read on this device
@@ -65,9 +68,9 @@
   g.fillStyle = '#111';
   g.font = 'bold 64px Arial';
   g.fillText('Solve 2x + 3 = 11', 40, 150);
-  const png = await new Promise(r => cv.toBlob(r, 'image/png'));
+  const png = await new Promise((r) => cv.toBlob(r, 'image/png'));
   let t0 = performance.now();
-  const photo = await w.FILES.read(new w.File([png], 'homework.png', { type: 'image/png' }), p => {});
+  const photo = await w.FILES.read(new w.File([png], 'homework.png', { type: 'image/png' }), (p) => {});
   ok(
     photo.kind === 'image' && /2x/.test(photo.text) && /11/.test(photo.text),
     `files: a photo's words are read on this device (${((performance.now() - t0) / 1000).toFixed(1)} s): "${(photo.text || photo.error || '').replace(/\s+/g, ' ')}"`,
@@ -91,7 +94,7 @@
   const xref = pdf.length;
   pdf +=
     `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` +
-    offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') +
+    offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('') +
     `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
   t0 = performance.now();
   const doc1 = await w.FILES.read(new w.File([pdf], 'worksheet.pdf', { type: 'application/pdf' }));
@@ -112,7 +115,10 @@
   holder.innerHTML = w.PICTURES.html(pic);
   doc.body.appendChild(holder);
   t0 = performance.now();
-  const got = await until(() => holder.querySelector('img') || (w.PICTURES.state(pic) || {}).status === 'error', 200000);
+  const got = await until(
+    () => holder.querySelector('img') || (w.PICTURES.state(pic) || {}).status === 'error',
+    200000,
+  );
   const st = w.PICTURES.state(pic) || {};
   ok(
     got && st.status === 'ready' && holder.querySelector('img').naturalWidth >= 256,
@@ -127,7 +133,7 @@
     T = w.TUTOR;
   UI.open();
   UI.reset();
-  const ask = async q => {
+  const ask = async (q) => {
     const n = UI.history().length;
     const p = doc.getElementById('tutor');
     p.querySelector('#tutor-text').value = q;
@@ -138,7 +144,10 @@
   t0 = performance.now();
   let r = await ask('Graph y = x^2 - 4 and tell me where it crosses the x-axis.');
   ok(
-    r.viz && /x\^2 - 4/.test(r.viz) && /\b2\b/.test(r.content) && doc.querySelector('#tutor .tmsg.assistant:last-child .viz-graph svg'),
+    r.viz &&
+      /x\^2 - 4/.test(r.viz) &&
+      /\b2\b/.test(r.content) &&
+      doc.querySelector('#tutor .tmsg.assistant:last-child .viz-graph svg'),
     `tutor: draws y = x² − 4 and explains it (${((performance.now() - t0) / 1000).toFixed(1)} s): ${String(r.content).replace(/\s+/g, ' ').slice(0, 160)}`,
   );
   t0 = performance.now();
@@ -148,7 +157,9 @@
     await tick(60000);
     r = await ask('Make a bar graph of how many legs a spider, a dog and a bird have.');
   }
-  const drawn = doc.querySelector('#tutor .tmsg.assistant:last-child .viz-chart svg rect, #tutor .tmsg.assistant:last-child .viz svg');
+  const drawn = doc.querySelector(
+    '#tutor .tmsg.assistant:last-child .viz-chart svg rect, #tutor .tmsg.assistant:last-child .viz svg',
+  );
   ok(
     drawn && !/```/.test(doc.querySelector('#tutor .tmsg.assistant:last-child').textContent),
     `tutor: writes its own drawing block when there is nothing to draw from the question (${((performance.now() - t0) / 1000).toFixed(1)} s)`,
@@ -159,15 +170,22 @@
   if (/unlimited/.test(location.search)) {
     t0 = performance.now();
     await T.prepareLocal();
-    await until(() => T.local.state === 'ready' || T.local.state === 'error' || T.local.state === 'unsupported', 600000);
+    await until(
+      () => T.local.state === 'ready' || T.local.state === 'error' || T.local.state === 'unsupported',
+      600000,
+    );
     ok(
       T.local.state === 'ready',
       `unlimited mode starts with the security policy on (${((performance.now() - t0) / 1000).toFixed(0)} s)${T.local.error ? ': ' + T.local.error : ''}`,
     );
   }
-  ok(!violations.length, 'security: nothing the site needs was blocked by its own policy' + (violations.length ? ': ' + violations.join('; ') : ''));
+  ok(
+    !violations.length,
+    'security: nothing the site needs was blocked by its own policy' +
+      (violations.length ? ': ' + violations.join('; ') : ''),
+  );
   console.log(`RESULTS ${fail} failed of ${pass + fail}`);
-})().catch(e => {
+})().catch((e) => {
   console.log('FAIL live extras threw: ' + (e.stack || e.message));
   console.log('RESULTS 1 failed of 1');
 });

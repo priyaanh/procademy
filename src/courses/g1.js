@@ -4,8 +4,8 @@ import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
 (function () {
   const N = M.n;
-  const T = k => M.plural(k, 'ten'),
-    O = k => M.plural(k, 'one');
+  const T = (k) => M.plural(k, 'ten'),
+    O = (k) => M.plural(k, 'one');
   const NAMES = [
     'Ana',
     'Ben',
@@ -28,9 +28,9 @@ import { M } from '../core/math.ts';
     'Uma',
     'Zoe',
   ];
-  const p = s => `<p>${s}</p>`;
+  const p = (s) => `<p>${s}</p>`;
   const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = s => `<div class="big">${s}</div>`;
+  const big = (s) => `<div class="big">${s}</div>`;
   /** a row of k drawn shapes (in groups of five, so they are easy to count) for a picture graph */
   const pics = (k, sh, col) => M.items(k, sh, col, { per: 0, size: 24, inline: true });
   const LOOKS = [
@@ -40,7 +40,8 @@ import { M } from '../core/math.ts';
     ['star', 'orange'],
     ['heart', 'purple'],
   ];
-  const svg = (w, h, body, label) => `<svg class="figure" viewBox="0 0 ${w} ${h}" width="${w}" role="img" aria-label="${label}">${body}</svg>`;
+  const svg = (w, h, body, label) =>
+    `<svg class="figure" viewBox="0 0 ${w} ${h}" width="${w}" role="img" aria-label="${label}">${body}</svg>`;
 
   /** base-ten blocks: t rods of ten and o single cubes */
   function blocks(t, o) {
@@ -66,7 +67,8 @@ import { M } from '../core/math.ts';
     grade: 1,
     icon: '1',
     hue: 0,
-    blurb: 'Tens and ones, adding and taking away within 20, adding tens, measuring, telling time, picture graphs, and shapes.',
+    blurb:
+      'Tens and ones, adding and taking away within 20, adding tens, measuring, telling time, picture graphs, and shapes.',
     units: [
       {
         id: 'place-value',
@@ -106,14 +108,18 @@ import { M } from '../core/math.ts';
     id: 'g1.count-120',
     title: 'Counting to 120',
     learn:
-      p('When we count, each number is <b>1 more</b> than the number before it. After 29 comes 30. After 99 comes 100. After 109 comes 110.') +
-      p('We can also <b>count by tens</b>: 10, 20, 30, 40 … Each jump adds one more ten. After 100 we keep going: 110, 120.') +
+      p(
+        'When we count, each number is <b>1 more</b> than the number before it. After 29 comes 30. After 99 comes 100. After 109 comes 110.',
+      ) +
+      p(
+        'We can also <b>count by tens</b>: 10, 20, 30, 40 … Each jump adds one more ten. After 100 we keep going: 110, 120.',
+      ) +
       example('Example', `${big('57, 58, 59, ?')}Each number is 1 more. 1 more than 59 is <b>60</b>.`),
     make(rng) {
       const kind = rng.pick(['ones', 'ones', 'tens', 'middle']);
       const step = kind === 'tens' ? 10 : 1;
       const start = kind === 'tens' ? rng.int(0, 8) * 10 + rng.pick([0, 0, rng.int(1, 9)]) : rng.int(1, 116);
-      const seq = [0, 1, 2, 3].map(i => start + i * step);
+      const seq = [0, 1, 2, 3].map((i) => start + i * step);
       const gap = kind === 'middle' ? rng.int(1, 2) : 3;
       const shown = seq.map((x, i) => (i === gap ? '?' : N(x))).join(', ');
       const ans = seq[gap];
@@ -135,7 +141,7 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { seq, step } = q.params;
-      const full = seq.map(x => (x === null ? q.answer : x));
+      const full = seq.map((x) => (x === null ? q.answer : x));
       return full.every((x, i) => i === 0 || x - full[i - 1] === step);
     },
   });
@@ -144,8 +150,12 @@ import { M } from '../core/math.ts';
     id: 'g1.tens-ones',
     title: 'Tens and ones',
     learn:
-      p('A two-digit number is made of <b>tens</b> and <b>ones</b>. In 47, the 4 means 4 tens (40) and the 7 means 7 ones.') +
-      p('A ten is a stick of 10 cubes. A one is a single cube. To find the number, count the sticks for the tens digit and the cubes for the ones digit.') +
+      p(
+        'A two-digit number is made of <b>tens</b> and <b>ones</b>. In 47, the 4 means 4 tens (40) and the 7 means 7 ones.',
+      ) +
+      p(
+        'A ten is a stick of 10 cubes. A one is a single cube. To find the number, count the sticks for the tens digit and the cubes for the ones digit.',
+      ) +
       example('Example', `${blocks(3, 5)}3 sticks of ten and 5 single cubes. 3 tens and 5 ones make <b>35</b>.`),
     make(rng) {
       const kind = rng.pick(['picture', 'picture', 'words', 'how-many-tens', 'how-many-ones']);
@@ -171,7 +181,10 @@ import { M } from '../core/math.ts';
           type: 'number',
           answer: num,
           params: { kind, t, o },
-          hints: [`The tens digit is ${t}, and the ones digit is ${o}.`, `Write the tens digit first, then the ones digit: <b>${N(num)}</b>.`],
+          hints: [
+            `The tens digit is ${t}, and the ones digit is ${o}.`,
+            `Write the tens digit first, then the ones digit: <b>${N(num)}</b>.`,
+          ],
         };
       }
       const tens = kind === 'how-many-tens';
@@ -199,7 +212,9 @@ import { M } from '../core/math.ts';
     id: 'g1.compare-two-digit',
     title: 'Comparing two-digit numbers',
     learn:
-      p('To compare two numbers, <b>look at the tens first</b>. The number with more tens is bigger. If the tens are the same, look at the ones.') +
+      p(
+        'To compare two numbers, <b>look at the tens first</b>. The number with more tens is bigger. If the tens are the same, look at the ones.',
+      ) +
       p(
         'The sign <b>&lt;</b> means "is less than" and <b>&gt;</b> means "is greater than". The open mouth always faces the bigger number. <b>=</b> means "is the same as".',
       ) +
@@ -221,7 +236,7 @@ import { M } from '../core/math.ts';
         if (Math.floor(b / 10) === Math.floor(a / 10)) b = ((b + 30) % 90) + 10;
       }
       const sign = a < b ? '&lt;' : a > b ? '&gt;' : '=';
-      const choices = ['&lt;', '&gt;', '='].map(s => `${N(a)} ${s} ${N(b)}`);
+      const choices = ['&lt;', '&gt;', '='].map((s) => `${N(a)} ${s} ${N(b)}`);
       const ta = Math.floor(a / 10),
         tb = Math.floor(b / 10);
       const hints = [`Look at the tens first. ${N(a)} has ${M.plural(ta, 'ten')}. ${N(b)} has ${M.plural(tb, 'ten')}.`];
@@ -254,9 +269,16 @@ import { M } from '../core/math.ts';
     id: 'g1.add-within-20',
     title: 'Add within 20',
     learn:
-      p('To add, we put two groups together and find how many in all. You can count on from the bigger number: for 9 + 3, say "9 … 10, 11, 12".') +
-      p('A useful strategy is to <b>make a ten</b>. For 8 + 5, take 2 from the 5 to make 8 into 10. Then 10 + 3 = 13. Adding to 10 is simple.') +
-      example('Example', `${big('7 + 6 = ?')}7 needs 3 more to make 10. 6 is 3 and 3. So 7 + 3 = 10, and 10 + 3 = <b>13</b>.`),
+      p(
+        'To add, we put two groups together and find how many in all. You can count on from the bigger number: for 9 + 3, say "9 … 10, 11, 12".',
+      ) +
+      p(
+        'A useful strategy is to <b>make a ten</b>. For 8 + 5, take 2 from the 5 to make 8 into 10. Then 10 + 3 = 13. Adding to 10 is simple.',
+      ) +
+      example(
+        'Example',
+        `${big('7 + 6 = ?')}7 needs 3 more to make 10. 6 is 3 and 3. So 7 + 3 = 10, and 10 + 3 = <b>13</b>.`,
+      ),
     make(rng) {
       const kind = rng.pick(['make-ten', 'make-ten', 'pictures', 'doubles']);
       let a, b;
@@ -283,7 +305,11 @@ import { M } from '../core/math.ts';
       const hints = [];
       if (kind === 'pictures') hints.push(`Count all the ${sh}s. Start at ${hi} and count on ${lo} more.`);
       else if (kind === 'doubles')
-        hints.push(a === b ? `This is a double: ${a} and ${a}.` : `This is a double plus 1: ${lo} + ${lo} = ${N(2 * lo)}, then 1 more.`);
+        hints.push(
+          a === b
+            ? `This is a double: ${a} and ${a}.`
+            : `This is a double plus 1: ${lo} + ${lo} = ${N(2 * lo)}, then 1 more.`,
+        );
       else if (hi + lo > 10)
         hints.push(
           `Make a ten. ${hi} needs ${10 - hi} more to make 10. Break ${lo} into ${10 - hi} and ${lo - (10 - hi)}.`,
@@ -314,7 +340,9 @@ import { M } from '../core/math.ts';
     id: 'g1.sub-within-20',
     title: 'Subtract within 20',
     learn:
-      p('To subtract, we take some away and find how many are left. You can count back: for 12 − 3, say "12 … 11, 10, 9".') +
+      p(
+        'To subtract, we take some away and find how many are left. You can count back: for 12 − 3, say "12 … 11, 10, 9".',
+      ) +
       p(
         'Another strategy is to <b>go back to ten</b>. For 15 − 7, take 5 away to get to 10, then take 2 more: 10 − 2 = 8. You can also <b>think of adding</b>: 7 + 8 = 15, so 15 − 7 = 8.',
       ) +
@@ -335,12 +363,21 @@ import { M } from '../core/math.ts';
       const ans = a - b;
       const hints = [];
       if (kind === 'through-ten')
-        hints.push(`Go back to 10 first. ${a} − ${a - 10} = 10.`, `You still need to take away ${b - (a - 10)} more. 10 − ${b - (a - 10)} = ${ans}.`);
+        hints.push(
+          `Go back to 10 first. ${a} − ${a - 10} = 10.`,
+          `You still need to take away ${b - (a - 10)} more. 10 − ${b - (a - 10)} = ${ans}.`,
+        );
       else if (kind === 'pictures') hints.push(`There are ${a} in all. Cross out ${b} of them and count the rest.`);
       else hints.push(`Only the ones change. ${O(a % 10)} take away ${O(b)} is ${O((a % 10) - b)}, and the ten stays.`);
       hints.push(`Check by adding: ${b} + ${ans} = ${a}.`, `${a} − ${b} = <b>${N(ans)}</b>.`);
       const pic = kind === 'pictures' ? M.items(a, 'circle', 'blue', { out: b, per: 0 }) : '';
-      return { prompt: `Subtract.${pic}${big(`${a} − ${b} = ?`)}`, type: 'number', answer: ans, hints, params: { a, b } };
+      return {
+        prompt: `Subtract.${pic}${big(`${a} − ${b} = ?`)}`,
+        type: 'number',
+        answer: ans,
+        hints,
+        params: { a, b },
+      };
     },
     verify(q) {
       return q.answer + q.params.b === q.params.a && q.answer >= 0;
@@ -355,7 +392,10 @@ import { M } from '../core/math.ts';
       p(
         'For 6 + ☐ = 10, ask: <b>"6 and how many more make 10?"</b> Count up from 6 to 10: 7, 8, 9, 10. That is 4 more. For 12 − ☐ = 8, ask: "12 take away how many leaves 8?" Count back from 12 to 8.',
       ) +
-      example('Example', `${big('8 + ☐ = 13')}Count up from 8: 9, 10, 11, 12, 13. That is 5 counts, so ☐ = <b>5</b>. Check: 8 + 5 = 13.`),
+      example(
+        'Example',
+        `${big('8 + ☐ = 13')}Count up from 8: 9, 10, 11, 12, 13. That is 5 counts, so ☐ = <b>5</b>. Check: 8 + 5 = 13.`,
+      ),
     make(rng) {
       const form = rng.pick(['a+?=c', '?+b=c', 'a-?=c', '?-b=c', 'a+?=c']);
       const x = rng.int(1, 9),
@@ -365,7 +405,10 @@ import { M } from '../core/math.ts';
       if (form === 'a+?=c') {
         shown = `${x} + ☐ = ${total}`;
         ans = y;
-        hints = [`Ask: ${x} and how many more make ${total}?`, `Count up from ${x} to ${total}. Count how many numbers you say.`];
+        hints = [
+          `Ask: ${x} and how many more make ${total}?`,
+          `Count up from ${x} to ${total}. Count how many numbers you say.`,
+        ];
       } else if (form === '?+b=c') {
         shown = `☐ + ${y} = ${total}`;
         ans = x;
@@ -373,14 +416,23 @@ import { M } from '../core/math.ts';
       } else if (form === 'a-?=c') {
         shown = `${total} − ☐ = ${x}`;
         ans = y;
-        hints = [`Ask: ${total} take away how many leaves ${x}?`, `Count back from ${total} to ${x}. Count how many steps you take.`];
+        hints = [
+          `Ask: ${total} take away how many leaves ${x}?`,
+          `Count back from ${total} to ${x}. Count how many steps you take.`,
+        ];
       } else {
         shown = `☐ − ${y} = ${x}`;
         ans = total;
         hints = [`Ask: what number, take away ${y}, leaves ${x}?`, `Put them back together: ${x} + ${y}.`];
       }
       hints.push(`☐ = <b>${ans}</b>. Check: ${shown.replace('☐', ans)}.`);
-      return { prompt: `What number goes in the box?${big(shown)}`, type: 'number', answer: ans, hints, params: { shown } };
+      return {
+        prompt: `What number goes in the box?${big(shown)}`,
+        type: 'number',
+        answer: ans,
+        hints,
+        params: { shown },
+      };
     },
     verify(q) {
       const m = q.params.shown
@@ -397,11 +449,16 @@ import { M } from '../core/math.ts';
     id: 'g1.word-problems-20',
     title: 'Addition and subtraction word problems within 20',
     learn:
-      p('A story problem tells a little story with numbers. Read it and ask: <b>are things being put together, or taken away?</b>') +
+      p(
+        'A story problem tells a little story with numbers. Read it and ask: <b>are things being put together, or taken away?</b>',
+      ) +
       p(
         'Words like "in all" and "altogether" mean <b>add</b>. Words like "left", "gave away" or "how many more" usually mean <b>subtract</b>. Drawing dots for each thing can help.',
       ) +
-      example('Example', `Ana has 9 shells. She finds 4 more. How many shells does she have now?<br>She gets more, so add: 9 + 4 = <b>13</b> shells.`),
+      example(
+        'Example',
+        `Ana has 9 shells. She finds 4 more. How many shells does she have now?<br>She gets more, so add: 9 + 4 = <b>13</b> shells.`,
+      ),
     make(rng) {
       const kind = rng.pick(['join', 'take', 'compare', 'change', 'total']);
       const [n1, n2] = rng.sample(NAMES, 2);
@@ -438,7 +495,13 @@ import { M } from '../core/math.ts';
       for (let x = 0; x <= 20; x++) {
         // brute force: the story's number sentence holds only for the answer
         const ok =
-          kind === 'join' || kind === 'total' ? x - a === b : kind === 'take' ? x + b === a + b : kind === 'compare' ? a + x === a + b : a + x === a + b;
+          kind === 'join' || kind === 'total'
+            ? x - a === b
+            : kind === 'take'
+              ? x + b === a + b
+              : kind === 'compare'
+                ? a + x === a + b
+                : a + x === a + b;
         if (ok) return x === q.answer;
       }
       return false;
@@ -450,9 +513,16 @@ import { M } from '../core/math.ts';
     id: 'g1.ten-more-less',
     title: '10 more and 10 less',
     learn:
-      p('<b>10 more</b> than a number has one more ten. The tens digit goes up by 1 and the ones digit stays the same. 10 more than 34 is 44.') +
-      p('<b>10 less</b> has one less ten. The tens digit goes down by 1. 10 less than 34 is 24. <b>1 more</b> or <b>1 less</b> changes only the ones digit.') +
-      example('Example', `What is 10 more than 58?<br>58 has 5 tens. One more ten makes 6 tens. The ones stay 8. The answer is <b>68</b>.`),
+      p(
+        '<b>10 more</b> than a number has one more ten. The tens digit goes up by 1 and the ones digit stays the same. 10 more than 34 is 44.',
+      ) +
+      p(
+        '<b>10 less</b> has one less ten. The tens digit goes down by 1. 10 less than 34 is 24. <b>1 more</b> or <b>1 less</b> changes only the ones digit.',
+      ) +
+      example(
+        'Example',
+        `What is 10 more than 58?<br>58 has 5 tens. One more ten makes 6 tens. The ones stay 8. The answer is <b>68</b>.`,
+      ),
     make(rng) {
       const kind = rng.pick(['10 more', '10 more', '10 less', '10 less', '1 more', '1 less']);
       const num = kind === '10 more' ? rng.int(10, 89) : kind === '10 less' ? rng.int(20, 99) : rng.int(11, 98);
@@ -486,7 +556,9 @@ import { M } from '../core/math.ts';
     id: 'g1.add-sub-tens',
     title: 'Add and subtract tens',
     learn:
-      p('Numbers like 20, 50 and 80 are made of only tens. 50 is 5 tens. To add or subtract them, <b>add or subtract the tens</b>, just like small numbers.') +
+      p(
+        'Numbers like 20, 50 and 80 are made of only tens. 50 is 5 tens. To add or subtract them, <b>add or subtract the tens</b>, just like small numbers.',
+      ) +
       p('3 + 4 = 7, so 3 tens + 4 tens = 7 tens. That means 30 + 40 = 70. And 8 − 5 = 3, so 80 − 50 = 30.') +
       example('Example', `${big('60 − 20 = ?')}6 tens take away 2 tens is 4 tens. 4 tens is <b>40</b>.`),
     make(rng) {
@@ -502,8 +574,14 @@ import { M } from '../core/math.ts';
       const shown = kind === 'missing' ? `${a * 10} + ☐ = ${(a + b) * 10}` : `${a * 10} ${op} ${b * 10} = ?`;
       const hints =
         kind === 'missing'
-          ? [`${a * 10} is ${T(a)}, and ${(a + b) * 10} is ${T(a + b)}.`, `${T(a)} and how many tens make ${T(a + b)}? ${T(b)}.`]
-          : [`${a * 10} is ${T(a)}, and ${b * 10} is ${T(b)}.`, `${a} ${op} ${b} = ${ansTens}, so the answer is ${T(ansTens)}.`];
+          ? [
+              `${a * 10} is ${T(a)}, and ${(a + b) * 10} is ${T(a + b)}.`,
+              `${T(a)} and how many tens make ${T(a + b)}? ${T(b)}.`,
+            ]
+          : [
+              `${a * 10} is ${T(a)}, and ${b * 10} is ${T(b)}.`,
+              `${a} ${op} ${b} = ${ansTens}, so the answer is ${T(ansTens)}.`,
+            ];
       hints.push(`${M.plural(ansTens, 'ten')} is <b>${ansTens * 10}</b>.`);
       return {
         prompt: `${kind === 'missing' ? 'What number goes in the box?' : kind === 'sub' ? 'Subtract.' : 'Add.'}${big(shown)}`,
@@ -524,11 +602,16 @@ import { M } from '../core/math.ts';
     id: 'g1.add-two-digit',
     title: 'Add a two-digit number and a one-digit number',
     learn:
-      p('To add a one-digit number to a two-digit number, <b>add the ones to the ones</b>. The tens stay the same: 42 + 5 = 47.') +
+      p(
+        'To add a one-digit number to a two-digit number, <b>add the ones to the ones</b>. The tens stay the same: 42 + 5 = 47.',
+      ) +
       p(
         'If the ones add up to 10 or more, you <b>make a new ten</b>. For 38 + 6: 8 + 6 = 14, which is 1 ten and 4 ones. So 3 tens become 4 tens, and the answer is 44. You can also add a ten-number to a two-digit number: 25 + 30 adds 3 tens, so it is 55.',
       ) +
-      example('Example', `${big('27 + 5 = ?')}7 + 5 = 12. That is 1 more ten and 2 ones. 2 tens + 1 ten = 3 tens. The answer is <b>32</b>.`),
+      example(
+        'Example',
+        `${big('27 + 5 = ?')}7 + 5 = 12. That is 1 more ten and 2 ones. 2 tens + 1 ten = 3 tens. The answer is <b>32</b>.`,
+      ),
     make(rng) {
       const kind = rng.pick(['easy', 'regroup', 'regroup', 'tens']);
       let a, b;
@@ -545,10 +628,17 @@ import { M } from '../core/math.ts';
         t = Math.floor(a / 10),
         o = a % 10;
       let hints;
-      if (kind === 'tens') hints = [`${b} is ${T(b / 10)}. Add it to the tens of ${a}.`, `${T(t)} + ${T(b / 10)} = ${T(t + b / 10)}. The ones stay the same.`];
+      if (kind === 'tens')
+        hints = [
+          `${b} is ${T(b / 10)}. Add it to the tens of ${a}.`,
+          `${T(t)} + ${T(b / 10)} = ${T(t + b / 10)}. The ones stay the same.`,
+        ];
       else if (o + b < 10) hints = [`Add the ones: ${o} + ${b} = ${o + b}.`, `The tens stay the same: ${T(t)}.`];
       else
-        hints = [`Add the ones: ${o} + ${b} = ${o + b}. That is 1 ten and ${O(o + b - 10)}.`, `The new ten joins the others: ${T(t)} + 1 ten = ${T(t + 1)}.`];
+        hints = [
+          `Add the ones: ${o} + ${b} = ${o + b}. That is 1 ten and ${O(o + b - 10)}.`,
+          `The new ten joins the others: ${T(t)} + 1 ten = ${T(t + 1)}.`,
+        ];
       hints.push(`${a} + ${b} = <b>${ans}</b>.`);
       return { prompt: `Add.${big(`${a} + ${b} = ?`)}`, type: 'number', answer: ans, hints, params: { a, b } };
     },
@@ -603,7 +693,7 @@ import { M } from '../core/math.ts';
           prompt: `${x}'s ${thing} is longer than ${y}'s. ${y}'s ${thing} is longer than ${z}'s.<br>Whose ${thing} is the <b>${want}</b>?`,
           type: 'choice',
           answer: `${ans}'s ${thing}`,
-          choices: [x, y, z].map(n => `${n}'s ${thing}`),
+          choices: [x, y, z].map((n) => `${n}'s ${thing}`),
           params: { kind, want, order: [x, y, z] },
           hints: [
             `Put them in order. ${x}'s is longer than ${y}'s, and ${y}'s is longer than ${z}'s.`,
@@ -617,9 +707,14 @@ import { M } from '../core/math.ts';
       const list = picked.map((r, i) => [r[0], r[1], lens[i]]);
       const sorted = list.slice().sort((a, b) => a[2] - b[2]);
       if (kind === 'order') {
-        const up = sorted.map(r => r[0]);
+        const up = sorted.map((r) => r[0]);
         const ans = up.join(', ');
-        const choices = [ans, up.slice().reverse().join(', '), [up[1], up[0], up[2]].join(', '), [up[0], up[2], up[1]].join(', ')];
+        const choices = [
+          ans,
+          up.slice().reverse().join(', '),
+          [up[1], up[0], up[2]].join(', '),
+          [up[0], up[2], up[1]].join(', '),
+        ];
         return {
           prompt: `Put the ribbons in order from <b>shortest to longest</b>.${ribbons(list)}`,
           type: 'choice',
@@ -638,11 +733,13 @@ import { M } from '../core/math.ts';
         prompt: `Which ribbon is the <b>${want}</b>?${ribbons(list)}`,
         type: 'choice',
         answer: `the ${ans} ribbon`,
-        choices: list.map(r => `the ${r[0]} ribbon`),
+        choices: list.map((r) => `the ${r[0]} ribbon`),
         params: { kind, want, list },
         hints: [
           'All the ribbons start at the same place. Look at where each one ends.',
-          want === 'longest' ? 'The longest ribbon goes the farthest to the right.' : 'The shortest ribbon stops first.',
+          want === 'longest'
+            ? 'The longest ribbon goes the farthest to the right.'
+            : 'The shortest ribbon stops first.',
           `The ${want} is <b>the ${ans} ribbon</b>.`,
         ],
       };
@@ -651,7 +748,7 @@ import { M } from '../core/math.ts';
       const p = q.params;
       if (p.kind === 'chain') return q.answer.startsWith(p.want === 'longest' ? p.order[0] : p.order[2]);
       const lens = {};
-      p.list.forEach(r => {
+      p.list.forEach((r) => {
         lens[r[0]] = r[2];
       });
       if (p.kind === 'order') {
@@ -671,9 +768,10 @@ import { M } from '../core/math.ts';
     rows.forEach(([label, len], i) => {
       const y = 8 + i * 74;
       body += `<text x="4" y="${y + 16}" font-size="14">${label}</text><rect x="4" y="${y + 24}" width="${len * 24}" height="14" rx="7" fill="#f0b429"/>`;
-      for (let c = 0; c < len; c++) body += `<rect class="fill cube" x="${4 + c * 24}" y="${y + 42}" width="24" height="24"/>`;
+      for (let c = 0; c < len; c++)
+        body += `<rect class="fill cube" x="${4 + c * 24}" y="${y + 42}" width="24" height="24"/>`;
     });
-    return svg(Math.max(...rows.map(r => r[1])) * 24 + 12, rows.length * 74 + 6, body, 'things measured with cubes');
+    return svg(Math.max(...rows.map((r) => r[1])) * 24 + 12, rows.length * 74 + 6, body, 'things measured with cubes');
   }
 
   A.skill({
@@ -701,7 +799,11 @@ import { M } from '../core/math.ts';
           answer: len,
           unit: 'cubes',
           params: { kind },
-          hints: ['Count the cubes under it, one at a time, from left to right.', `There are ${len} cubes.`, `The ${name} is <b>${len}</b> cubes long.`],
+          hints: [
+            'Count the cubes under it, one at a time, from left to right.',
+            `There are ${len} cubes.`,
+            `The ${name} is <b>${len}</b> cubes long.`,
+          ],
         };
       }
       const [o1, o2] = rng.sample(OBJECTS, 2);
@@ -746,7 +848,7 @@ import { M } from '../core/math.ts';
     body += '<circle cx="100" cy="100" r="5" fill="currentColor"/>';
     return svg(200, 200, body, 'a clock face');
   }
-  const wrap12 = h => ((h - 1 + 12) % 12) + 1;
+  const wrap12 = (h) => ((h - 1 + 12) % 12) + 1;
   const digital = (h, m) => `${h}:${m === 0 ? '00' : '30'}`;
   const spoken = (h, m) => (m === 0 ? `${h} o'clock` : `half past ${h}`);
 
@@ -758,7 +860,10 @@ import { M } from '../core/math.ts';
       p(
         "When the long hand points straight up at the 12, it is <b>o'clock</b>: the short hand tells you which hour. When the long hand points straight down at the 6, it is <b>half past</b>. Then the short hand is halfway between two numbers, and the hour is the <b>smaller number it has passed</b>.",
       ) +
-      example('Example', `${clock(4, 30)}The long hand is on the 6, so it is half past. The short hand is between 4 and 5, so it is <b>4:30</b>, half past 4.`),
+      example(
+        'Example',
+        `${clock(4, 30)}The long hand is on the 6, so it is half past. The short hand is between 4 and 5, so it is <b>4:30</b>, half past 4.`,
+      ),
     make(rng) {
       const kind = rng.pick(['read', 'read', 'words', 'hour-hand']);
       const h = rng.int(1, 12),
@@ -778,14 +883,17 @@ import { M } from '../core/math.ts';
           choices,
           params: { kind, h, m },
           hints: [
-            m === 0 ? "At o'clock, the short hand points right at the hour." : 'At half past, the short hand has moved halfway to the next number.',
+            m === 0
+              ? "At o'clock, the short hand points right at the hour."
+              : 'At half past, the short hand has moved halfway to the next number.',
             `<b>${ans[0].toUpperCase() + ans.slice(1)}</b>.`,
           ],
         };
       }
       const fmt = kind === 'words' ? spoken : digital;
       const ans = fmt(h, m);
-      const choices = m === 0 ? [ans, fmt(h, 30), fmt(prev, 30), fmt(next, 0)] : [ans, fmt(next, 30), fmt(h, 0), fmt(next, 0)];
+      const choices =
+        m === 0 ? [ans, fmt(h, 30), fmt(prev, 30), fmt(next, 0)] : [ans, fmt(next, 30), fmt(h, 0), fmt(next, 0)];
       return {
         prompt: `What time does the clock show?${clock(h, m)}`,
         type: 'choice',
@@ -793,8 +901,12 @@ import { M } from '../core/math.ts';
         choices,
         params: { kind, h, m },
         hints: [
-          m === 0 ? "The long hand points to the 12, so it is o'clock." : 'The long hand points to the 6, so it is half past.',
-          m === 0 ? `The short hand points to the ${h}.` : `The short hand is between ${h} and ${next}. It has passed the ${h}.`,
+          m === 0
+            ? "The long hand points to the 12, so it is o'clock."
+            : 'The long hand points to the 6, so it is half past.',
+          m === 0
+            ? `The short hand points to the ${h}.`
+            : `The short hand is between ${h} and ${next}. It has passed the ${h}.`,
           `The time is <b>${ans}</b>.`,
         ],
       };
@@ -806,19 +918,20 @@ import { M } from '../core/math.ts';
         minuteAngle = m * 6;
       const hour = Math.floor(hourAngle / 30) || 12,
         mins = minuteAngle / 6;
-      if (kind === 'hour-hand') return q.answer === (mins === 0 ? `on the ${hour}` : `between ${hour} and ${(hour % 12) + 1}`);
+      if (kind === 'hour-hand')
+        return q.answer === (mins === 0 ? `on the ${hour}` : `between ${hour} and ${(hour % 12) + 1}`);
       if (kind === 'words') return q.answer === (mins === 0 ? `${hour} o'clock` : `half past ${hour}`);
       return q.answer === `${hour}:${String(mins).padStart(2, '0')}`;
     },
   });
 
-  const b_ = x => `<b>${x}</b>`;
+  const b_ = (x) => `<b>${x}</b>`;
   const GRAPHS = [
     {
       title: 'Favorite fruit',
       head: 'Fruit',
       items: [['apple'], ['banana'], ['grapes'], ['orange'], ['strawberry']],
-      count: a => `How many children picked ${b_(a)}?`,
+      count: (a) => `How many children picked ${b_(a)}?`,
       more: (a, c) => `How many more children picked ${b_(a)} than ${b_(c)}?`,
       all: (a, c) => `How many children picked ${b_(a)} or ${b_(c)}?`,
     },
@@ -826,7 +939,7 @@ import { M } from '../core/math.ts';
       title: 'Pets in our class',
       head: 'Pet',
       items: [['dogs'], ['cats'], ['fish'], ['birds'], ['bunnies']],
-      count: a => `How many ${b_(a)} are there?`,
+      count: (a) => `How many ${b_(a)} are there?`,
       more: (a, c) => `How many more ${b_(a)} are there than ${b_(c)}?`,
       all: (a, c) => `How many ${b_(a)} and ${b_(c)} are there in all?`,
     },
@@ -834,7 +947,7 @@ import { M } from '../core/math.ts';
       title: 'Weather this month',
       head: 'Weather',
       items: [['sunny'], ['rainy'], ['cloudy'], ['snowy']],
-      count: a => `How many days were ${b_(a)}?`,
+      count: (a) => `How many days were ${b_(a)}?`,
       more: (a, c) => `How many more days were ${b_(a)} than ${b_(c)}?`,
       all: (a, c) => `How many days were ${b_(a)} or ${b_(c)}?`,
     },
@@ -878,11 +991,14 @@ import { M } from '../core/math.ts';
         style = rng.pick(['picture', 'tally']);
       const items = rng.sample(g.items, 3),
         counts = rng.sample([1, 2, 3, 4, 5, 6, 7, 8], 3);
-      const rows = items.map(([name], i) => [name, style === 'picture' ? pics(counts[i], ...LOOKS[i]) : tally(counts[i])]);
+      const rows = items.map(([name], i) => [
+        name,
+        style === 'picture' ? pics(counts[i], ...LOOKS[i]) : tally(counts[i]),
+      ]);
       const graph = `<div><b>${g.title}</b></div>${M.table([g.head, style === 'picture' ? 'Number' : 'Tally'], rows)}`;
       const kind = rng.pick(['count', 'more', 'all', 'most']);
       let [i, j] = rng.sample([0, 1, 2], 2);
-      const nm = k => items[k][0],
+      const nm = (k) => items[k][0],
         counting = `Count each row: ${items.map((it, k) => `${it[0]} ${counts[k]}`).join(', ')}.`;
       if (kind === 'most') {
         const want = rng.pick(['most', 'fewest']);
@@ -891,22 +1007,32 @@ import { M } from '../core/math.ts';
           prompt: `${graph}Which row has the <b>${want}</b>?`,
           type: 'choice',
           answer: nm(best),
-          choices: items.map(it => it[0]),
-          params: { kind, want, counts, names: items.map(it => it[0]) },
-          hints: [counting, `${want === 'most' ? 'The biggest' : 'The smallest'} number is ${counts[best]}.`, `<b>${nm(best)}</b> has the ${want}.`],
+          choices: items.map((it) => it[0]),
+          params: { kind, want, counts, names: items.map((it) => it[0]) },
+          hints: [
+            counting,
+            `${want === 'most' ? 'The biggest' : 'The smallest'} number is ${counts[best]}.`,
+            `<b>${nm(best)}</b> has the ${want}.`,
+          ],
         };
       }
       let prompt, ans, hints;
       if (kind === 'count') {
         prompt = g.count(nm(i));
         ans = counts[i];
-        hints = [`Find the ${nm(i)} row.`, `Count the ${style === 'picture' ? 'pictures' : 'tally marks'} in that row.`];
+        hints = [
+          `Find the ${nm(i)} row.`,
+          `Count the ${style === 'picture' ? 'pictures' : 'tally marks'} in that row.`,
+        ];
       } else if (kind === 'more') {
         const [hi, lo] = counts[i] > counts[j] ? [i, j] : [j, i];
         [i, j] = [hi, lo];
         prompt = g.more(nm(hi), nm(lo));
         ans = counts[hi] - counts[lo];
-        hints = [`${nm(hi)} has ${counts[hi]}. ${nm(lo)} has ${counts[lo]}.`, `Subtract: ${counts[hi]} − ${counts[lo]}.`];
+        hints = [
+          `${nm(hi)} has ${counts[hi]}. ${nm(lo)} has ${counts[lo]}.`,
+          `Subtract: ${counts[hi]} − ${counts[lo]}.`,
+        ];
       } else {
         prompt = g.all(nm(i), nm(j));
         ans = counts[i] + counts[j];
@@ -932,7 +1058,8 @@ import { M } from '../core/math.ts';
   function shapeSvg(name, turn) {
     let el;
     if (name === 'circle') el = '<circle class="fill" cx="80" cy="70" r="55"/>';
-    else if (name === 'rectangle') el = `<rect class="fill" x="15" y="35" width="130" height="70" transform="rotate(${turn} 80 70)"/>`;
+    else if (name === 'rectangle')
+      el = `<rect class="fill" x="15" y="35" width="130" height="70" transform="rotate(${turn} 80 70)"/>`;
     else {
       const k = { triangle: 3, square: 4, pentagon: 5, hexagon: 6 }[name],
         start = (name === 'square' ? 45 : 0) + turn;
@@ -964,7 +1091,10 @@ import { M } from '../core/math.ts';
       p(
         "<b>Color and size do not change a shape's name.</b> A tiny red triangle and a huge blue triangle that is turned upside down are both triangles, because they both have 3 sides and 3 corners.",
       ) +
-      example('Example', `${shapeSvg('hexagon', 0)}Count the straight sides: 1, 2, 3, 4, 5, 6. It has 6 sides and 6 corners, so it is a <b>hexagon</b>.`),
+      example(
+        'Example',
+        `${shapeSvg('hexagon', 0)}Count the straight sides: 1, 2, 3, 4, 5, 6. It has 6 sides and 6 corners, so it is a <b>hexagon</b>.`,
+      ),
     make(rng) {
       const kind = rng.pick(['sides', 'corners', 'name', 'name', 'describe']);
       const name = rng.pick(Object.keys(SHAPES)),
@@ -977,13 +1107,15 @@ import { M } from '../core/math.ts';
           answer: n,
           params: { kind, name },
           hints: [
-            kind === 'sides' ? 'A side is a straight edge. Put your finger on one and go around.' : 'A corner is where two sides meet. Touch each pointy spot.',
+            kind === 'sides'
+              ? 'A side is a straight edge. Put your finger on one and go around.'
+              : 'A corner is where two sides meet. Touch each pointy spot.',
             name === 'circle' ? 'A circle is round. It has no straight sides and no corners.' : `This is a ${name}.`,
             `It has <b>${n}</b> ${kind}.`,
           ],
         };
       }
-      const others = Object.keys(SHAPES).filter(s => s !== name && !(name === 'square' && s === 'rectangle'));
+      const others = Object.keys(SHAPES).filter((s) => s !== name && !(name === 'square' && s === 'rectangle'));
       const near = others.sort((a, b) => Math.abs(SHAPES[a] - n) - Math.abs(SHAPES[b] - n) || (a < b ? -1 : 1));
       const choices = [name].concat(near.slice(0, 3));
       if (kind === 'describe') {
@@ -995,7 +1127,10 @@ import { M } from '../core/math.ts';
           answer: name,
           choices,
           params: { kind, name },
-          hints: ['The color and the size do not matter. Look at the sides and corners.', `A shape with ${DESCRIBE[name]} is a <b>${name}</b>.`],
+          hints: [
+            'The color and the size do not matter. Look at the sides and corners.',
+            `A shape with ${DESCRIBE[name]} is a <b>${name}</b>.`,
+          ],
         };
       }
       return {
@@ -1025,13 +1160,16 @@ import { M } from '../core/math.ts';
   function cutShape(shape, n, shaded, unequal) {
     // a circle or rectangle cut into n equal parts, the first `shaded` filled
     const parts = [];
-    const cls = i => (i < shaded ? 'fill' : 'stroke');
+    const cls = (i) => (i < shaded ? 'fill' : 'stroke');
     if (shape === 'circle') {
       const cx = 80,
         cy = 70,
         r = 60;
       if (n === 2) {
-        parts.push(`M${cx},${cy - r} A${r},${r} 0 0 1 ${cx},${cy + r} Z`, `M${cx},${cy + r} A${r},${r} 0 0 1 ${cx},${cy - r} Z`);
+        parts.push(
+          `M${cx},${cy - r} A${r},${r} 0 0 1 ${cx},${cy + r} Z`,
+          `M${cx},${cy + r} A${r},${r} 0 0 1 ${cx},${cy - r} Z`,
+        );
       } else {
         const P = [
           [cx, cy - r],
@@ -1062,7 +1200,12 @@ import { M } from '../core/math.ts';
     return svg(
       160,
       140,
-      parts.map((d, i) => `<path class="${cls(i)}"${i < shaded ? ' style="fill:var(--primary);fill-opacity:.6"' : ''} d="${d}"/>`).join(''),
+      parts
+        .map(
+          (d, i) =>
+            `<path class="${cls(i)}"${i < shaded ? ' style="fill:var(--primary);fill-opacity:.6"' : ''} d="${d}"/>`,
+        )
+        .join(''),
       `a shape cut into ${n} parts`,
     );
   }
@@ -1078,7 +1221,10 @@ import { M } from '../core/math.ts';
       p(
         'If the parts are not the same size, they are not halves or fourths. And the more parts you cut, the <b>smaller</b> each part gets: one fourth of a pizza is smaller than one half of the same pizza.',
       ) +
-      example('Example', `${cutShape('circle', 4, 1)}The circle is cut into 4 equal parts. 1 part is shaded. That is <b>one fourth</b> of the circle.`),
+      example(
+        'Example',
+        `${cutShape('circle', 4, 1)}The circle is cut into 4 equal parts. 1 part is shaded. That is <b>one fourth</b> of the circle.`,
+      ),
     make(rng) {
       const kind = rng.pick(['shaded', 'shaded', 'shaded', 'equal', 'bigger', 'how-many']);
       if (kind === 'equal') {
@@ -1088,10 +1234,18 @@ import { M } from '../core/math.ts';
           prompt: `Is this rectangle cut into <b>halves</b>?${cutShape('rect', 2, rng.int(0, 1), unequal)}`,
           type: 'choice',
           answer: ans,
-          choices: ['Yes. The 2 parts are the same size.', 'No. The 2 parts are not the same size.', 'No. Halves need 4 parts.'],
+          choices: [
+            'Yes. The 2 parts are the same size.',
+            'No. The 2 parts are not the same size.',
+            'No. Halves need 4 parts.',
+          ],
           keepOrder: true,
           params: { kind },
-          hints: ['Halves are 2 parts that are exactly the same size.', 'Look at the line. Is it right in the middle?', `<b>${ans}</b>`],
+          hints: [
+            'Halves are 2 parts that are exactly the same size.',
+            'Look at the line. Is it right in the middle?',
+            `<b>${ans}</b>`,
+          ],
         };
       }
       if (kind === 'bigger' || kind === 'how-many') {
@@ -1165,7 +1319,7 @@ import { M } from '../core/math.ts';
       if (p.kind === 'bigger') return q.answer === p.n1; // a half is the bigger piece
       if (p.kind === 'equal') {
         // measure the two widths from the drawing
-        const w = (q.prompt.match(/h(\d+) v/g) || []).slice(0, 2).map(s => Number(s.slice(1, -2)));
+        const w = (q.prompt.match(/h(\d+) v/g) || []).slice(0, 2).map((s) => Number(s.slice(1, -2)));
         return q.answer.startsWith(w[0] === w[1] ? 'Yes' : 'No');
       }
       const shaded = (q.prompt.match(/class="fill"/g) || []).length,

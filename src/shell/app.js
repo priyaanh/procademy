@@ -41,106 +41,146 @@
     LEAP: [load.leap],
   };
   /** the tool modules a route's code names that haven't loaded yet */
-  const missingFor = fn => {
+  const missingFor = (fn) => {
     const code = String(fn);
-    return Object.keys(LAZY).filter(g => !window[g] && new RegExp('\\b' + g + '\\.').test(code));
+    return Object.keys(LAZY).filter((g) => !window[g] && new RegExp('\\b' + g + '\\.').test(code));
   };
-  const need = names => [...new Set([].concat(...names.filter(g => !window[g]).map(g => LAZY[g])))].reduce((p, get) => p.then(() => get()), Promise.resolve());
+  const need = (names) =>
+    [...new Set([].concat(...names.filter((g) => !window[g]).map((g) => LAZY[g])))].reduce(
+      (p, get) => p.then(() => get()),
+      Promise.resolve(),
+    );
 
   const routes = [
     [/^\/?$/, () => V.home(main), 'Home'],
     [/^\/courses\/?$/, () => V.courses(main, lastCourses()), 'Courses'],
-    [/^\/courses\/([^/]+)$/, m => V.courses(main, dec(m[1])), 'Courses'],
-    [/^\/course\/([^/]+)$/, m => V.course(main, m[1]), m => title(ACADEMY.courseById(m[1]))],
-    [/^\/unit\/([^/]+)\/([^/]+)$/, m => V.unit(main, m[1], m[2]), m => title(ACADEMY.unitById(m[1], m[2]))],
-    [/^\/skill\/([^/]+)$/, m => V.skill(main, dec(m[1])), m => title(ACADEMY.skills[dec(m[1])])],
-    [/^\/practice\/([^/]+)$/, m => V.practice(main, dec(m[1])), m => 'Practice: ' + title(ACADEMY.skills[dec(m[1])])],
-    [/^\/test\/([^/]+)\/([^/]+)$/, m => V.unitTest(main, m[1], m[2]), m => 'Unit test: ' + title(ACADEMY.unitById(m[1], m[2]))],
-    [/^\/challenge\/([^/]+)$/, m => V.challenge(main, m[1]), m => 'Course challenge: ' + title(ACADEMY.courseById(m[1]))],
-    [/^\/mastery\/([^/]+)$/, m => V.masteryChallenge(main, m[1]), m => 'Mastery challenge: ' + title(ACADEMY.courseById(m[1]))],
+    [/^\/courses\/([^/]+)$/, (m) => V.courses(main, dec(m[1])), 'Courses'],
+    [/^\/course\/([^/]+)$/, (m) => V.course(main, m[1]), (m) => title(ACADEMY.courseById(m[1]))],
+    [/^\/unit\/([^/]+)\/([^/]+)$/, (m) => V.unit(main, m[1], m[2]), (m) => title(ACADEMY.unitById(m[1], m[2]))],
+    [/^\/skill\/([^/]+)$/, (m) => V.skill(main, dec(m[1])), (m) => title(ACADEMY.skills[dec(m[1])])],
+    [
+      /^\/practice\/([^/]+)$/,
+      (m) => V.practice(main, dec(m[1])),
+      (m) => 'Practice: ' + title(ACADEMY.skills[dec(m[1])]),
+    ],
+    [
+      /^\/test\/([^/]+)\/([^/]+)$/,
+      (m) => V.unitTest(main, m[1], m[2]),
+      (m) => 'Unit test: ' + title(ACADEMY.unitById(m[1], m[2])),
+    ],
+    [
+      /^\/challenge\/([^/]+)$/,
+      (m) => V.challenge(main, m[1]),
+      (m) => 'Course challenge: ' + title(ACADEMY.courseById(m[1])),
+    ],
+    [
+      /^\/mastery\/([^/]+)$/,
+      (m) => V.masteryChallenge(main, m[1]),
+      (m) => 'Mastery challenge: ' + title(ACADEMY.courseById(m[1])),
+    ],
     [/^\/cpm\/?$/, () => CPMVIEWS.cpmHome(main), 'CPM books'],
-    [/^\/cpm\/([^/]+)$/, m => CPMVIEWS.cpmBook(main, m[1]), m => title(ACADEMY.cpmById(m[1]))],
+    [/^\/cpm\/([^/]+)$/, (m) => CPMVIEWS.cpmBook(main, m[1]), (m) => title(ACADEMY.cpmById(m[1]))],
     [
       /^\/cpm\/([^/]+)\/([^/]+)$/,
-      m => CPMVIEWS.cpmLesson(main, m[1], dec(m[2])),
-      m => {
+      (m) => CPMVIEWS.cpmLesson(main, m[1], dec(m[2])),
+      (m) => {
         const f = ACADEMY.cpmLesson(m[1], dec(m[2]));
         return f ? f.book.short + ' ' + CPMVIEWS.lessonName(f.lesson) : 'Not found';
       },
     ],
-    [/^\/cpm-practice\/([^/]+)\/ch\/(\d+)$/, m => CPMVIEWS.cpmChapterPractice(main, m[1], m[2]), m => 'Chapter practice'],
-    [/^\/cpm-practice\/([^/]+)\/([^/]+)$/, m => CPMVIEWS.cpmPractice(main, m[1], dec(m[2])), m => 'Lesson practice ' + dec(m[2])],
+    [
+      /^\/cpm-practice\/([^/]+)\/ch\/(\d+)$/,
+      (m) => CPMVIEWS.cpmChapterPractice(main, m[1], m[2]),
+      (m) => 'Chapter practice',
+    ],
+    [
+      /^\/cpm-practice\/([^/]+)\/([^/]+)$/,
+      (m) => CPMVIEWS.cpmPractice(main, m[1], dec(m[2])),
+      (m) => 'Lesson practice ' + dec(m[2]),
+    ],
     // tutor: a chat shared by link (read-only), then the tutor's own page
-    [/^\/tutor\/shared\/([A-Za-z0-9_-]+)$/, m => TUTORPAGE.shared(main, m[1]), 'A shared chat'],
+    [/^\/tutor\/shared\/([A-Za-z0-9_-]+)$/, (m) => TUTORPAGE.shared(main, m[1]), 'A shared chat'],
     [/^\/tutor\/?$/, () => TUTORPAGE.tutorPage(main, null), 'Tutor'],
-    [/^\/tutor\/([^/]+)$/, m => TUTORPAGE.tutorPage(main, dec(m[1])), 'Tutor'],
+    [/^\/tutor\/([^/]+)$/, (m) => TUTORPAGE.tutorPage(main, dec(m[1])), 'Tutor'],
     [/^\/daily$/, () => V.daily(main), 'Today’s practice'],
-    [/^\/vs\/(.+)$/, m => CHALLENGE.page(main, m[1]), 'A challenge'],
+    [/^\/vs\/(.+)$/, (m) => CHALLENGE.page(main, m[1]), 'A challenge'],
     [/^\/report$/, () => REPORT.page(main), 'Progress report'],
     [/^\/profile$/, () => ACCOUNT.page(main), 'Your profile'],
     [/^\/setup\/?$/, () => SETUP.page(main), 'Word problems → equations'],
     [/^\/tiles\/?$/, () => TILES.page(main, 'solve'), 'Algebra tiles'],
     [/^\/tiles\/compare$/, () => TILES.page(main, 'compare'), 'Algebra tiles: comparison mat'],
-    [/^\/tiles\/(eq|cmp)\/(.+)$/, m => TILES.page(main, m[1] === 'cmp' ? 'compare' : 'solve', m[2]), 'Algebra tiles'],
+    [/^\/tiles\/(eq|cmp)\/(.+)$/, (m) => TILES.page(main, m[1] === 'cmp' ? 'compare' : 'solve', m[2]), 'Algebra tiles'],
     [/^\/chance\/?$/, () => CHANCE.page(main), 'Probability simulator'],
-    [/^\/chance\/([a-z0-9]+)$/, m => CHANCE.page(main, m[1]), 'Probability simulator'],
+    [/^\/chance\/([a-z0-9]+)$/, (m) => CHANCE.page(main, m[1]), 'Probability simulator'],
     [/^\/words\/?$/, () => VOCAB.page(main, null), 'Math words'],
     [/^\/words\/cards$/, () => VOCAB.cards(main), 'Flashcards'],
-    [/^\/words\/([a-z0-9-]+)$/, m => VOCAB.page(main, m[1]), m => (m[1] === 'formulas' ? 'Formulas' : 'Math words')],
+    [
+      /^\/words\/([a-z0-9-]+)$/,
+      (m) => VOCAB.page(main, m[1]),
+      (m) => (m[1] === 'formulas' ? 'Formulas' : 'Math words'),
+    ],
     // languages: Hindi flashcards, and typing practice with math words
     [/^\/words\/cards\/hindi$/, () => VOCAB.cards(main, 'hindi'), 'Hindi flashcards'],
     [/^\/typing\/?$/, () => TYPING.page(main), 'Typing practice'],
     // music, science, family
     [/^\/lab\/?$/, () => LAB.page(main, null), 'Science lab'],
-    [/^\/lab\/([a-z]+)$/, m => LAB.page(main, m[1]), m => ((window.LAB && LAB.LABS.find(l => l[0] === m[1])) || [0, 'Science lab'])[1]],
+    [
+      /^\/lab\/([a-z]+)$/,
+      (m) => LAB.page(main, m[1]),
+      (m) => ((window.LAB && LAB.LABS.find((l) => l[0] === m[1])) || [0, 'Science lab'])[1],
+    ],
     [/^\/piano\/?$/, () => PIANO.page(main), 'Piano practice log'],
     [/^\/piano\/cards$/, () => PIANO.cards(main), 'Note flashcards'],
     [/^\/metronome\/?$/, () => PIANO.metronome(main), 'Metronome'],
     [/^\/scouts\/?$/, () => SCOUTS.page(main, null), 'Merit badge tracker'],
-    [/^\/scouts\/([a-z0-9]+)$/, m => SCOUTS.page(main, m[1]), 'Merit badge tracker'],
+    [/^\/scouts\/([a-z0-9]+)$/, (m) => SCOUTS.page(main, m[1]), 'Merit badge tracker'],
     [/^\/calendar\/?$/, () => CALENDAR.page(main, null), 'Family calendar'],
-    [/^\/calendar\/(\d{4}-\d{2})$/, m => CALENDAR.page(main, m[1]), 'Family calendar'],
-    [/^\/move\/(.+)$/, m => MOVE.page(main, m[1]), 'Move progress'],
+    [/^\/calendar\/(\d{4}-\d{2})$/, (m) => CALENDAR.page(main, m[1]), 'Family calendar'],
+    [/^\/move\/(.+)$/, (m) => MOVE.page(main, m[1]), 'Move progress'],
     [/^\/sprint\/?$/, () => SPRINT.home(main), 'Speed sprints'],
-    [/^\/sprint\/([^/]+)$/, m => SPRINT.play(main, m[1]), 'Speed sprint'],
+    [/^\/sprint\/([^/]+)$/, (m) => SPRINT.play(main, m[1]), 'Speed sprint'],
     [/^\/steps\/?$/, () => STEPS.page(main, null), 'Step checker'],
-    [/^\/steps\/(.+)$/, m => STEPS.page(main, m[1]), 'Step checker'],
-    [/^\/prep\/([^/]+)\/(\d+)$/, m => PREP.page(main, m[1], m[2]), 'Test prep'],
-    [/^\/prep\/([^/]+)\/(\d+)\/(prep|test|warmup)$/, m => PREP.task(main, m[1], m[2], m[3]), 'Test prep'],
+    [/^\/steps\/(.+)$/, (m) => STEPS.page(main, m[1]), 'Step checker'],
+    [/^\/prep\/([^/]+)\/(\d+)$/, (m) => PREP.page(main, m[1], m[2]), 'Test prep'],
+    [/^\/prep\/([^/]+)\/(\d+)\/(prep|test|warmup)$/, (m) => PREP.task(main, m[1], m[2], m[3]), 'Test prep'],
     [/^\/tools\/?$/, () => V.tools(main), 'Tools'],
     [/^\/calc\/?$/, () => CALCULATOR.page(main, null), 'Calculator'],
-    [/^\/calc\/(.+)$/, m => CALCULATOR.page(main, dec(m[1])), 'Calculator'],
+    [/^\/calc\/(.+)$/, (m) => CALCULATOR.page(main, dec(m[1])), 'Calculator'],
     [/^\/numbers\/?$/, () => NUMBERS.page(main, null), 'Number explorer'],
-    [/^\/numbers\/([\d-]+)$/, m => NUMBERS.page(main, m[1]), m => 'Number explorer: ' + m[1].split('-').join(', ')],
+    [/^\/numbers\/([\d-]+)$/, (m) => NUMBERS.page(main, m[1]), (m) => 'Number explorer: ' + m[1].split('-').join(', ')],
     [/^\/data\/?$/, () => DATA.page(main, null), 'Data and statistics'],
-    [/^\/data\/(.+)$/, m => DATA.page(main, m[1]), 'Data and statistics'],
+    [/^\/data\/(.+)$/, (m) => DATA.page(main, m[1]), 'Data and statistics'],
     [/^\/shapes\/?$/, () => SHAPES.page(main, null, null), 'Shapes and space'],
-    [/^\/shapes\/([a-z]+)(?:\/([\w.-]+))?\/?$/, m => SHAPES.page(main, m[1], m[2] || null), m => 'Shapes: ' + ((SHAPES.KINDS[m[1]] || {}).name || 'shapes')],
+    [
+      /^\/shapes\/([a-z]+)(?:\/([\w.-]+))?\/?$/,
+      (m) => SHAPES.page(main, m[1], m[2] || null),
+      (m) => 'Shapes: ' + ((SHAPES.KINDS[m[1]] || {}).name || 'shapes'),
+    ],
     [/^\/percent\/?$/, () => PERCENT.page(main, null, null), 'Percents and money'],
-    [/^\/percent\/([a-z]+)(?:\/([\w.-]+))?\/?$/, m => PERCENT.page(main, m[1], m[2] || null), 'Percents and money'],
+    [/^\/percent\/([a-z]+)(?:\/([\w.-]+))?\/?$/, (m) => PERCENT.page(main, m[1], m[2] || null), 'Percents and money'],
     [/^\/leap\/?$/, () => LEAP.page(main, null), 'Leap'],
-    [/^\/leap\/(daily|\d+)$/, m => LEAP.page(main, m[1]), 'Leap'],
+    [/^\/leap\/(daily|\d+)$/, (m) => LEAP.page(main, m[1]), 'Leap'],
     [/^\/balance\/?$/, () => BALANCE.page(main, null), 'Balance'],
-    [/^\/balance\/(daily|\d+)$/, m => BALANCE.page(main, m[1]), 'Balance'],
+    [/^\/balance\/(daily|\d+)$/, (m) => BALANCE.page(main, m[1]), 'Balance'],
     [/^\/fractions\/?$/, () => FRACTIONS.page(main, null, null), 'Fraction lab'],
     [/^\/integers\/?$/, () => INTEGERS.page(main, null, null), 'Integer tiles'],
-    [/^\/integers\/([a-z]+)(?:\/([\w.-]+))?\/?$/, m => INTEGERS.page(main, m[1], m[2] || null), 'Integer tiles'],
-    [/^\/fractions\/([a-z]+)(?:\/([\w.-]+))?\/?$/, m => FRACTIONS.page(main, m[1], m[2] || null), 'Fraction lab'],
+    [/^\/integers\/([a-z]+)(?:\/([\w.-]+))?\/?$/, (m) => INTEGERS.page(main, m[1], m[2] || null), 'Integer tiles'],
+    [/^\/fractions\/([a-z]+)(?:\/([\w.-]+))?\/?$/, (m) => FRACTIONS.page(main, m[1], m[2] || null), 'Fraction lab'],
     [/^\/graph\/?$/, () => CALC.page(main, null), 'Graphing calculator'],
-    [/^\/graph\/(.+)$/, m => CALC.page(main, m[1]), 'Graphing calculator'],
+    [/^\/graph\/(.+)$/, (m) => CALC.page(main, m[1]), 'Graphing calculator'],
     // tools
-    [/^\/tiles\/factor(?:\/(.+))?$/, m => TILES.page(main, 'factor', m[1] || null), 'Algebra tiles: factoring'],
-    [/^\/ratios(?:\/(.+))?\/?$/, m => PERCENT.ratios(main, m[1] || null), 'Ratio table'],
+    [/^\/tiles\/factor(?:\/(.+))?$/, (m) => TILES.page(main, 'factor', m[1] || null), 'Algebra tiles: factoring'],
+    [/^\/ratios(?:\/(.+))?\/?$/, (m) => PERCENT.ratios(main, m[1] || null), 'Ratio table'],
     [/^\/money\/?$/, () => PERCENT.money(main), 'Counting money'],
-    [/^\/numbers\/blocks(?:\/(\d{1,4}))?$/, m => NUMBERS.blocks(main, m[1] || null), 'Place value blocks'],
+    [/^\/numbers\/blocks(?:\/(\d{1,4}))?$/, (m) => NUMBERS.blocks(main, m[1] || null), 'Place value blocks'],
     [/^\/numbers\/table$/, () => NUMBERS.times(main), 'Multiplication table'],
     [/^\/geometry\/?$/, () => GEOMETRY.page(main, null), 'Geometry lab'],
-    [/^\/geometry\/([a-z]+)$/, m => GEOMETRY.page(main, m[1]), 'Geometry lab'],
+    [/^\/geometry\/([a-z]+)$/, (m) => GEOMETRY.page(main, m[1]), 'Geometry lab'],
     [/^\/measure\/?$/, () => MEASURE.page(main, null), 'Units and scale'],
-    [/^\/measure\/([a-z]+)$/, m => MEASURE.page(main, m[1]), 'Units and scale'],
-    [/^\/worksheet\/skill\/([^/]+)$/, m => WORKSHEET.page(main, 'skill', dec(m[1])), 'Worksheet'],
-    [/^\/worksheet\/unit\/([^/]+)\/([^/]+)$/, m => WORKSHEET.page(main, 'unit', m[1], m[2]), 'Worksheet'],
-    [/^\/worksheet\/lesson\/([^/]+)\/([^/]+)$/, m => WORKSHEET.page(main, 'lesson', m[1], dec(m[2])), 'Worksheet'],
+    [/^\/measure\/([a-z]+)$/, (m) => MEASURE.page(main, m[1]), 'Units and scale'],
+    [/^\/worksheet\/skill\/([^/]+)$/, (m) => WORKSHEET.page(main, 'skill', dec(m[1])), 'Worksheet'],
+    [/^\/worksheet\/unit\/([^/]+)\/([^/]+)$/, (m) => WORKSHEET.page(main, 'unit', m[1], m[2]), 'Worksheet'],
+    [/^\/worksheet\/lesson\/([^/]+)\/([^/]+)$/, (m) => WORKSHEET.page(main, 'lesson', m[1], dec(m[2])), 'Worksheet'],
     [/^\/review$/, () => V.review(main), 'Review'],
     [/^\/review\/five$/, () => V.quickFive(main, '#/'), 'Review'], // a quick round of five mistakes, from Home
     [/^\/progress$/, () => V.progress(main), 'Progress'],
@@ -150,13 +190,13 @@
     [/^\/family\/?$/, () => FAMILY.page(main), 'Family and class'],
     [/^\/family\/start$/, () => FAMILY.page(main, 'guide'), 'Family and class'],
     [/^\/family\/privacy$/, () => FAMILY.page(main, 'privacy'), 'Family and class'],
-    [/^\/family\/add\/(.+)$/, m => FAMILY.addPage(main, m[1]), 'Family and class'],
-    [/^\/placement\/([^/]+)$/, m => PLACEMENT.page(main, m[1]), 'Find your starting point'],
+    [/^\/family\/add\/(.+)$/, (m) => FAMILY.addPage(main, m[1]), 'Family and class'],
+    [/^\/placement\/([^/]+)$/, (m) => PLACEMENT.page(main, m[1]), 'Find your starting point'],
     [/^\/unlimited\/?$/, () => UNLIMITED.page(main), 'Unlimited practice'],
     [
       /^\/unlimited\/([a-z]+)(?:\/([^/]+))?(?:\/([^/]+))?$/,
-      m => UNLIMITED.play(main, m[1], dec(m[2] || ''), dec(m[3] || '')),
-      m =>
+      (m) => UNLIMITED.play(main, m[1], dec(m[2] || ''), dec(m[3] || '')),
+      (m) =>
         ({
           picture: 'Questions like a picture',
           pictures: 'Questions like a picture',
@@ -172,24 +212,24 @@
           topics: 'Practice a topic',
         })[m[1]] || 'Unlimited practice',
     ],
-    [/^\/search\/?(.*)$/, m => V.search(main, dec(m[1])), 'Search'],
+    [/^\/search\/?(.*)$/, (m) => V.search(main, dec(m[1])), 'Search'],
     [/^\/mastered\/?$/, () => V.mastered(main), 'Mastered skills'],
     [/^\/sitemap\/?$/, () => V.sitemap(main), 'All pages'],
     // help: short how-to articles (src/shell/help.js)
     [/^\/help\/?$/, () => HELP.page(main, null), 'Help'],
     [
       /^\/help\/([a-z-]+)$/,
-      m => HELP.page(main, m[1]),
-      m => {
-        const a = HELP.ARTICLES.find(x => x[0] === m[1]);
+      (m) => HELP.page(main, m[1]),
+      (m) => {
+        const a = HELP.ARTICLES.find((x) => x[0] === m[1]);
         return a ? a[1] : 'Not found';
       },
     ],
     [/^\/timer\/?$/, () => PREP.timer(main), 'Study timer'],
     // practice: a timed quiz, beat your best, boss levels, the weekly challenge, a warm-up, a summer plan, ready for high school
-    [/^\/quiz\/([^/]+)\/([^/]+)$/, m => V.quiz(main, m[1], m[2]), 'Timed quiz'],
-    [/^\/boss\/([^/]+)\/([^/]+)$/, m => V.boss(main, m[1], m[2]), 'Boss level'],
-    [/^\/speed\/([^/]+)$/, m => V.speed(main, dec(m[1])), 'Beat your best'],
+    [/^\/quiz\/([^/]+)\/([^/]+)$/, (m) => V.quiz(main, m[1], m[2]), 'Timed quiz'],
+    [/^\/boss\/([^/]+)\/([^/]+)$/, (m) => V.boss(main, m[1], m[2]), 'Boss level'],
+    [/^\/speed\/([^/]+)$/, (m) => V.speed(main, dec(m[1])), 'Beat your best'],
     [/^\/weekly\/?$/, () => V.weekly(main), 'This week’s challenge'],
     [/^\/warmup\/?$/, () => V.warmup(main), 'Mental math warm-up'],
     [/^\/summer\/?$/, () => V.summer(main), 'Summer review'],
@@ -200,19 +240,27 @@
     [/^\/puzzles\/archive$/, () => PUZZLES.archive(main), 'Past puzzles'],
     [
       /^\/puzzles\/(target|cages|cross|three)(?:\/(\d{4}-\d\d-\d\d))?$/,
-      m => PUZZLES[m[1] + 'Page'](main, m[2] || null),
-      m => ({ target: 'Target', cages: 'Cages', cross: 'Cross-number', three: 'Daily three' })[m[1]],
+      (m) => PUZZLES[m[1] + 'Page'](main, m[2] || null),
+      (m) => ({ target: 'Target', cages: 'Cages', cross: 'Cross-number', three: 'Daily three' })[m[1]],
     ],
     [/^\/puzzles\/duel$/, () => PUZZLES.duelPage(main), 'Factor grab'],
-    [/^\/leap\/(negatives|fractions|decimals)(?:\/(\d+))?$/, m => LEAP.page(main, m[2] || null, { pack: m[1] }), 'Leap'],
-    [/^\/leap\/day\/(\d{4}-\d\d-\d\d)$/, m => LEAP.page(main, 'daily', { date: m[1] }), 'Leap'],
-    [/^\/balance\/day\/(\d{4}-\d\d-\d\d)$/, m => BALANCE.page(main, 'daily', { date: m[1] }), 'Balance'],
-    [/^\/sprint\/([^/]+)\/race$/, m => SPRINT.race(main, m[1]), 'Race the computer'],
+    [
+      /^\/leap\/(negatives|fractions|decimals)(?:\/(\d+))?$/,
+      (m) => LEAP.page(main, m[2] || null, { pack: m[1] }),
+      'Leap',
+    ],
+    [/^\/leap\/day\/(\d{4}-\d\d-\d\d)$/, (m) => LEAP.page(main, 'daily', { date: m[1] }), 'Leap'],
+    [/^\/balance\/day\/(\d{4}-\d\d-\d\d)$/, (m) => BALANCE.page(main, 'daily', { date: m[1] }), 'Balance'],
+    [/^\/sprint\/([^/]+)\/race$/, (m) => SPRINT.race(main, m[1]), 'Race the computer'],
     [/^\/trophies\/?$/, () => TROPHIES.page(main), 'Trophy room'],
-    [/^\/certificate\/(unit|course)\/([^/]+)(?:\/([^/]+))?$/, m => TROPHIES.certificate(main, m[1], m[2], m[3] || null), 'Certificate'],
-    [/^\/map(?:\/([^/]+))?\/?$/, m => TROPHIES.map(main, m[1] || null), 'Treasure map'],
+    [
+      /^\/certificate\/(unit|course)\/([^/]+)(?:\/([^/]+))?$/,
+      (m) => TROPHIES.certificate(main, m[1], m[2], m[3] || null),
+      'Certificate',
+    ],
+    [/^\/map(?:\/([^/]+))?\/?$/, (m) => TROPHIES.map(main, m[1] || null), 'Treasure map'],
     [/^\/league\/?$/, () => TROPHIES.league(main, null), 'Family league'],
-    [/^\/league\/(.+)$/, m => TROPHIES.league(main, m[1]), 'Family league'],
+    [/^\/league\/(.+)$/, (m) => TROPHIES.league(main, m[1]), 'Family league'],
   ];
   /* the Courses page opens on the filter last chosen there, unless All was just chosen on it */
   const UI_COURSES = 'procademy.ui.courses';
@@ -239,11 +287,17 @@
   function sectionOf(path) {
     if (path === '/' || path === '' || path === '/daily') return 'home';
     if (/^\/(cpm|cpm-practice|prep)(\/|$)/.test(path) || /^\/worksheet\/lesson\//.test(path)) return 'cpm';
-    if (/^\/(courses|course|unit|skill|practice|test|challenge|mastery|quiz|boss|speed|placement|worksheet)(\/|$)/.test(path)) return 'courses';
+    if (
+      /^\/(courses|course|unit|skill|practice|test|challenge|mastery|quiz|boss|speed|placement|worksheet)(\/|$)/.test(
+        path,
+      )
+    )
+      return 'courses';
     if (/^\/(unlimited|warmup|weekly|summer|ready)(\/|$)/.test(path)) return 'unlimited';
     if (/^\/tutor(\/|$)/.test(path)) return 'tutor';
     if (TOOLS_RE.test(path)) return 'tools';
-    if (/^\/(progress|notes|report|review|mastered|trophies|map|league|certificate)(\/|$)/.test(path)) return 'progress';
+    if (/^\/(progress|notes|report|review|mastered|trophies|map|league|certificate)(\/|$)/.test(path))
+      return 'progress';
     if (/^\/family(\/|$)/.test(path)) return 'family';
     if (/^\/(profile|move)(\/|$)/.test(path)) return 'profile';
     if (/^\/(settings|new)(\/|$)/.test(path)) return 'settings';
@@ -264,14 +318,14 @@
     help: ['#/help', 'Help'],
     sitemap: ['#/sitemap', 'All pages'],
   };
-  const dec = s => {
+  const dec = (s) => {
     try {
       return decodeURIComponent(s);
     } catch (e) {
       return s;
     }
   };
-  const title = o => (o && o.title ? ACADEMY.stripTags(o.title).trim() : 'Not found');
+  const title = (o) => (o && o.title ? ACADEMY.stripTags(o.title).trim() : 'Not found');
 
   /* ---------- going back keeps your place: each visit is marked in the browser's history, and a page you go back to
      (with Back, a swipe, or a link to the page you just came from) opens where it was scrolled to ---------- */
@@ -292,7 +346,10 @@
       navI = st.pi || 1;
       return true;
     }
-    st = Object.assign({}, st && typeof st === 'object' ? st : {}, { pk: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), pi: navI + 1 });
+    st = Object.assign({}, st && typeof st === 'object' ? st : {}, {
+      pk: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      pi: navI + 1,
+    });
     try {
       history.replaceState(st, '');
     } catch (e) {
@@ -329,11 +386,13 @@
       !E ||
       !from ||
       from === to ||
-      !/^\/(practice|daily|test|challenge|mastery|quiz|boss|speed|cpm-practice|review|warmup|weekly|summer|ready)(\/|$)/.test(from) ||
+      !/^\/(practice|daily|test|challenge|mastery|quiz|boss|speed|cpm-practice|review|warmup|weekly|summer|ready)(\/|$)/.test(
+        from,
+      ) ||
       !main.querySelector('.ex') ||
       ['endless', 'placement', 'testout'].includes(s.kind) ||
       E.isDone(s) ||
-      !(s.results || []).some(r => r && r.done)
+      !(s.results || []).some((r) => r && r.done)
     )
       return;
     if ((S.get().profile.paused || {})[key]) return; // paused on purpose: it waits on Home
@@ -378,7 +437,8 @@
         const missing = missingFor(fn);
         if (missing.length) {
           // a tool's code comes first, the first time it opens
-          main.innerHTML = '<div class="boot-wait" role="status"><span class="boot-dot" aria-hidden="true"></span>Loading…</div>';
+          main.innerHTML =
+            '<div class="boot-wait" role="status"><span class="boot-dot" aria-hidden="true"></span>Loading…</div>';
           need(missing).then(
             () => {
               if ((location.hash.replace(/^#/, '') || '/') === path) render();
@@ -404,7 +464,8 @@
           main.innerHTML = `<div class="card empty"><h1>Something went wrong</h1><p class="muted">${M.esc(e.message)}</p><div class="btn-row" style="justify-content:center"><a class="btn primary" href="#/">Home</a></div></div>`;
         }
         const t = typeof name === 'function' ? name(m) : name;
-        document.title = (t && t !== 'Home' ? t + ' · ' : '') + V.brand() + (window.PROCADEMY_OFFLINE ? ' (offline)' : '');
+        document.title =
+          (t && t !== 'Home' ? t + ' · ' : '') + V.brand() + (window.PROCADEMY_OFFLINE ? ' (offline)' : '');
         here = { path, title: t || '' };
         placeCrumbs();
         wordTabs();
@@ -428,7 +489,7 @@
     drawSide();
     // the menu item, tab or More for the page's section is lit, on every page inside it too (a skill lights Courses)
     const sec = sectionOf(path);
-    document.querySelectorAll('[data-nav]').forEach(a => {
+    document.querySelectorAll('[data-nav]').forEach((a) => {
       const on = a.dataset.nav === sec;
       a.classList.toggle('active', on);
       if (on) a.setAttribute('aria-current', 'page');
@@ -448,9 +509,9 @@
      line also holds Back to course (units and skills), Copy link (tools) and the favorite star. A page that draws
      itself again (a filter, a tab) gets its line back at once. */
   let here = { path: '', title: '' };
-  const STAR = on =>
+  const STAR = (on) =>
     `<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z"/></svg>`;
-  const LINE_IC = d =>
+  const LINE_IC = (d) =>
     `<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
   const FULL_IC = LINE_IC('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
     CLOSE_IC = LINE_IC('<path d="M6 6l12 12M18 6 6 18"/>');
@@ -460,7 +521,10 @@
     );
   /** no breadcrumbs on Home, in a practice set or flashcards (their own Back is in the same spot), on the tutor's full-height page, or while a page loads */
   const noCrumbs = () =>
-    here.none || sectionOf(here.path) === 'home' || !!main.querySelector('.ex-head, .boot-wait') || document.body.classList.contains('on-ai-page');
+    here.none ||
+    sectionOf(here.path) === 'home' ||
+    !!main.querySelector('.ex-head, .boot-wait') ||
+    document.body.classList.contains('on-ai-page');
   /** the course a unit or skill page belongs to */
   function courseOfPage(path) {
     let m = /^\/unit\/([^/]+)\//.exec(path);
@@ -479,31 +543,33 @@
     const own = [...main.querySelectorAll('.crumbs:not([data-app])')];
     if (mine && mine.dataset.path === path && main.firstElementChild === mine && !own.length) return; // already in place
     const now = Date.now();
-    here.times = (here.times || []).filter(t => now - t < 1000).concat(now);
+    here.times = (here.times || []).filter((t) => now - t < 1000).concat(now);
     if (here.times.length > 6) return; // never a tug of war with a page
     const esc = V._h.esc;
     let items;
     if (own.length) {
       // the page's own trail, from Home
       items = [...own[0].children]
-        .filter(e => /^(A|SPAN|B|STRONG)$/.test(e.tagName))
-        .map(e => ({ href: e.tagName === 'A' ? e.getAttribute('href') : null, text: e.textContent.trim() }))
-        .filter(x => x.text);
+        .filter((e) => /^(A|SPAN|B|STRONG)$/.test(e.tagName))
+        .map((e) => ({ href: e.tagName === 'A' ? e.getAttribute('href') : null, text: e.textContent.trim() }))
+        .filter((x) => x.text);
       if (!items.length || items[0].href !== '#/') items.unshift({ href: '#/', text: 'Home' });
       const top = SECTION_HOME[sectionOf(path)]; // and through its section: a skill's trail goes by Courses
-      if (top && !items.some(x => x.href === top[0]) && '#' + path !== top[0]) items.splice(1, 0, { href: top[0], text: top[1] });
+      if (top && !items.some((x) => x.href === top[0]) && '#' + path !== top[0])
+        items.splice(1, 0, { href: top[0], text: top[1] });
     } else {
       const top = SECTION_HOME[sectionOf(path)],
         t = here.title || '';
       items = [{ href: '#/', text: 'Home' }];
-      if (top && top[1] !== t && '#' + path !== top[0] && '#' + path + '/' !== top[0]) items.push({ href: top[0], text: top[1] });
+      if (top && top[1] !== t && '#' + path !== top[0] && '#' + path + '/' !== top[0])
+        items.push({ href: top[0], text: top[1] });
       if (t) items.push({ href: null, text: t });
     }
     if (items.length < 2) {
       if (mine) mine.remove();
       return;
     }
-    own.forEach(el => el.remove());
+    own.forEach((el) => el.remove());
     const last = items.length - 1,
       course = courseOfPage(path),
       fav = isFav(location.hash);
@@ -522,35 +588,39 @@
     main.prepend(nav);
   }
   /* ---------- tabbed pages open on the tab last chosen: the tab is remembered when the learner picks it (profile.uiTabs) ---------- */
-  const ROUTE_TABS = { '/tiles': ['/tiles', '/tiles/compare', '/tiles/factor'], '/words': ['/words', '/words/formulas', '/words/cards'] };
+  const ROUTE_TABS = {
+    '/tiles': ['/tiles', '/tiles/compare', '/tiles/factor'],
+    '/words': ['/words', '/words/formulas', '/words/cards'],
+  };
   const SKIP_TABS = '.ac-tabs, .words-tabs, .me-tabs';
   const uiTabs = () => {
     const t = S.get().profile.uiTabs;
     return t && typeof t === 'object' && !Array.isArray(t) ? t : {};
   };
-  const tabKeyOf = b => {
+  const tabKeyOf = (b) => {
     for (const a of b.attributes) if (/^data-/.test(a.name)) return a.name + '=' + a.value;
     return 'text=' + b.textContent.trim();
   };
-  const tabListKey = list => here.path.split('/').slice(0, 2).join('/') + '|' + (list.getAttribute('aria-label') || list.className);
+  const tabListKey = (list) =>
+    here.path.split('/').slice(0, 2).join('/') + '|' + (list.getAttribute('aria-label') || list.className);
   /** opening Words or Algebra tiles from elsewhere: the tab last chosen there, or null */
   function rememberedTab(path) {
     const tabs = ROUTE_TABS[path.replace(/\/$/, '')],
       want = tabs && uiTabs()[path.replace(/\/$/, '')];
-    if (!tabs || !want || want === path || !tabs.includes(want) || tabs.some(t => lastPath === t)) return null;
+    if (!tabs || !want || want === path || !tabs.includes(want) || tabs.some((t) => lastPath === t)) return null;
     return want;
   }
   /** a page whose tabs are buttons (a tool's views, Progress's days and weeks) opens on the one last chosen */
   function restoreTabs() {
     const mem = uiTabs();
-    main.querySelectorAll('[role="tablist"]').forEach(list => {
+    main.querySelectorAll('[role="tablist"]').forEach((list) => {
       if (list.matches(SKIP_TABS)) return;
       const want = mem[tabListKey(list)],
-        b = want && [...list.querySelectorAll('button[role="tab"]')].find(x => tabKeyOf(x) === want);
+        b = want && [...list.querySelectorAll('button[role="tab"]')].find((x) => tabKeyOf(x) === want);
       if (b && b.getAttribute('aria-selected') !== 'true' && !b.classList.contains('on')) b.click();
     });
   }
-  main.addEventListener('click', ev => {
+  main.addEventListener('click', (ev) => {
     const b = ev.target.closest && ev.target.closest('[role="tablist"] [role="tab"]');
     if (!b || !ev.isTrusted) return; // the learner's own choice, not one put back here
     const list = b.closest('[role="tablist"]'),
@@ -558,7 +628,7 @@
     if (list.matches(SKIP_TABS) && !list.matches('.words-tabs')) return;
     if (b.tagName === 'A') {
       const to = (b.getAttribute('href') || '').replace(/^#/, ''),
-        group = Object.keys(ROUTE_TABS).find(g => ROUTE_TABS[g].includes(to));
+        group = Object.keys(ROUTE_TABS).find((g) => ROUTE_TABS[g].includes(to));
       if (!group) return;
       patch[group] = to;
     } else patch[tabListKey(list)] = tabKeyOf(b);
@@ -600,8 +670,12 @@
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement && document.documentElement.classList.contains('tool-full')) toolFull(false);
   });
-  document.addEventListener('keydown', ev => {
-    if (ev.key === 'Escape' && document.documentElement.classList.contains('tool-full') && !document.querySelector('dialog[open], .wb-wrap, .crop-wrap'))
+  document.addEventListener('keydown', (ev) => {
+    if (
+      ev.key === 'Escape' &&
+      document.documentElement.classList.contains('tool-full') &&
+      !document.querySelector('dialog[open], .wb-wrap, .crop-wrap')
+    )
       toolFull(false);
   });
   window.addEventListener('hashchange', () => toolFull(false));
@@ -631,7 +705,10 @@
         ['#/words/formulas', 'Formulas'],
         ['#/words/cards', 'Flashcards'],
       ]
-        .map(([h, l]) => `<a class="tab${h === '#/words/cards' ? ' on' : ''}" role="tab" aria-selected="${h === '#/words/cards'}" href="${h}">${l}</a>`)
+        .map(
+          ([h, l]) =>
+            `<a class="tab${h === '#/words/cards' ? ' on' : ''}" role="tab" aria-selected="${h === '#/words/cards'}" href="${h}">${l}</a>`,
+        )
         .join('')}</div>`,
     );
   }
@@ -654,7 +731,7 @@
       else html.removeAttribute('data-blue');
       if (p.contrast === 'high') html.setAttribute('data-contrast', 'high');
       else html.removeAttribute('data-contrast');
-      document.querySelectorAll('[data-brand]').forEach(el => {
+      document.querySelectorAll('[data-brand]').forEach((el) => {
         el.textContent = V.brand();
       });
       // the menus' language: from English it changes in place; any other change (to English, between two
@@ -684,7 +761,11 @@
 
   /* ---------- a 30-second tour: four stops, each pointing at the page it names (the phone's tab bar, or the menu) ---------- */
   const TOUR = [
-    [['.today-card', '#welcome', 'main h1'], 'Home', 'Your plan for today: practice, a puzzle and one problem, with your streak and courses below.'],
+    [
+      ['.today-card', '#welcome', 'main h1'],
+      'Home',
+      'Your plan for today: practice, a puzzle and one problem, with your streak and courses below.',
+    ],
     [
       ['.nav a[data-nav="unlimited"]', '.tabbar a[data-nav="unlimited"]', '#tab-more'],
       'Practice',
@@ -695,9 +776,13 @@
       'Tutor',
       'Ask about any question. The tutor explains step by step, and never gives away a practice answer.',
     ],
-    [['.top a[href="#/settings"]', '#tab-more', '#top-more'], 'Settings', 'Colors, text size, your grade and your goals. On a phone, Settings is under More.'],
+    [
+      ['.top a[href="#/settings"]', '#tab-more', '#top-more'],
+      'Settings',
+      'Colors, text size, your grade and your goals. On a phone, Settings is under More.',
+    ],
   ];
-  const visible = el => {
+  const visible = (el) => {
     if (!el) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -718,7 +803,12 @@
       if (!target) return;
       const r = target.getBoundingClientRect(),
         pad = 6;
-      Object.assign(spot.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+      Object.assign(spot.style, {
+        left: r.left - pad + 'px',
+        top: r.top - pad + 'px',
+        width: r.width + pad * 2 + 'px',
+        height: r.height + pad * 2 + 'px',
+      });
       const cw = Math.min(340, window.innerWidth - 32),
         below = r.bottom + 14 + card.offsetHeight < window.innerHeight;
       card.style.width = cw + 'px';
@@ -732,7 +822,7 @@
       document.removeEventListener('keydown', onKey);
       window.removeEventListener('hashchange', end);
     };
-    const onKey = ev => {
+    const onKey = (ev) => {
       if (ev.key === 'Escape') end();
     };
     const show = () => {
@@ -741,7 +831,7 @@
         return;
       }
       const [sels, h, p] = TOUR[k];
-      target = sels.map(x => document.querySelector(x)).find(visible) || null;
+      target = sels.map((x) => document.querySelector(x)).find(visible) || null;
       if (!target) {
         k++;
         show();
@@ -787,7 +877,7 @@
     DEFAULT_TABS = ['unlimited', 'courses', 'tutor'];
   const tabsChosen = () => {
     const t = S.get().profile.tabs;
-    return Array.isArray(t) && t.length === 3 && t.every(k => CHOOSABLE.includes(k)) ? t : DEFAULT_TABS;
+    return Array.isArray(t) && t.length === 3 && t.every((k) => CHOOSABLE.includes(k)) ? t : DEFAULT_TABS;
   };
   const isPhone = () => (window.matchMedia ? matchMedia('(max-width: 700px)').matches : window.innerWidth <= 700);
   const tabbar = document.createElement('nav'),
@@ -820,17 +910,18 @@
   })();
 
   /* favorites (profile.favs, per learner, kept with the account) and recent pages (this device, per learner) */
-  const favKey = h => String(h || '').replace(/\/+$/, '') || '#';
+  const favKey = (h) => String(h || '').replace(/\/+$/, '') || '#';
   const favs = () => {
     const f = S.get().profile.favs;
-    return Array.isArray(f) ? f.filter(x => x && typeof x.h === 'string' && typeof x.t === 'string') : [];
+    return Array.isArray(f) ? f.filter((x) => x && typeof x.h === 'string' && typeof x.t === 'string') : [];
   };
-  const isFav = h => favs().some(x => favKey(x.h) === favKey(h));
-  const RECENT_PAGES = () => 'procademy.recentpages.v1' + (window.LEARNERS && LEARNERS.active ? '.' + LEARNERS.active() : '');
+  const isFav = (h) => favs().some((x) => favKey(x.h) === favKey(h));
+  const RECENT_PAGES = () =>
+    'procademy.recentpages.v1' + (window.LEARNERS && LEARNERS.active ? '.' + LEARNERS.active() : '');
   function recentPages() {
     try {
       const v = JSON.parse(localStorage.getItem(RECENT_PAGES()) || '[]');
-      return Array.isArray(v) ? v.filter(x => x && typeof x.h === 'string' && typeof x.t === 'string') : [];
+      return Array.isArray(v) ? v.filter((x) => x && typeof x.h === 'string' && typeof x.t === 'string') : [];
     } catch (e) {
       return [];
     }
@@ -844,7 +935,7 @@
   function notePage() {
     if (noCrumbs() || !here.title || /^\/(search\/?$|sitemap|move|vs|family\/add)/.test(here.path)) return;
     const h = location.hash.length > 300 ? '#' + here.path.split('/').slice(0, 2).join('/') : location.hash;
-    const list = [{ h, t: pageName() }].concat(recentPages().filter(x => favKey(x.h) !== favKey(h))).slice(0, 8);
+    const list = [{ h, t: pageName() }].concat(recentPages().filter((x) => favKey(x.h) !== favKey(h))).slice(0, 8);
     try {
       localStorage.setItem(RECENT_PAGES(), JSON.stringify(list));
     } catch (e) {
@@ -855,7 +946,9 @@
     const h = location.hash || '#/',
       on = isFav(h),
       list = favs();
-    S.setProfile({ favs: on ? list.filter(x => favKey(x.h) !== favKey(h)) : [{ h, t: pageName() }].concat(list).slice(0, 12) });
+    S.setProfile({
+      favs: on ? list.filter((x) => favKey(x.h) !== favKey(h)) : [{ h, t: pageName() }].concat(list).slice(0, 12),
+    });
     if (btn) {
       btn.classList.toggle('on', !on);
       btn.setAttribute('aria-pressed', String(!on));
@@ -869,8 +962,11 @@
     const tabs = tabsChosen();
     tabbar.innerHTML =
       [['home', '#/', 'Home', 'home']]
-        .concat(tabs.map(k => [k, PAGES[k][0], PAGES[k][1], PAGES[k][2]]))
-        .map(([k, href, name, ic]) => `<a href="${href}" data-nav="${k}"><span class="tab-ic">${ICONS.svg(ic, 22)}</span>${name}</a>`)
+        .concat(tabs.map((k) => [k, PAGES[k][0], PAGES[k][1], PAGES[k][2]]))
+        .map(
+          ([k, href, name, ic]) =>
+            `<a href="${href}" data-nav="${k}"><span class="tab-ic">${ICONS.svg(ic, 22)}</span>${name}</a>`,
+        )
         .join('') +
       `<button type="button" id="tab-more" aria-expanded="false" aria-controls="more-sheet"><span class="tab-ic">${ICONS.svg('more', 22)}</span>More</button>`;
     moreBtn = tabbar.querySelector('#tab-more');
@@ -885,40 +981,46 @@
       hereKey = favKey(location.hash || '#/');
     const keys = (
       phone
-        ? ['cpm', 'tools', 'progress', 'unlimited', 'courses', 'tutor', 'family', 'profile', 'settings'].filter(k => !tabs.includes(k))
+        ? ['cpm', 'tools', 'progress', 'unlimited', 'courses', 'tutor', 'family', 'profile', 'settings'].filter(
+            (k) => !tabs.includes(k),
+          )
         : ['family', 'profile', 'settings']
     ).concat('help', 'sitemap');
-    const chips = list =>
+    const chips = (list) =>
       `<ul class="more-links">${list.map(([h, t, star]) => `<li><a href="${esc(h)}"${favKey(h) === hereKey ? ' aria-current="page"' : ''}>${star ? `<span class="more-star">${STAR(true)}</span>` : ''}${esc(t)}</a></li>`).join('')}</ul>`;
-    const sec = (name, body, cls) => `<section class="more-sec${cls ? ' ' + cls : ''}"><h3 class="more-h">${esc(name)}</h3>${body}</section>`;
+    const sec = (name, body, cls) =>
+      `<section class="more-sec${cls ? ' ' + cls : ''}"><h3 class="more-h">${esc(name)}</h3>${body}</section>`;
     const fav = favs(),
       rec = recentPages()
-        .filter(r => favKey(r.h) !== hereKey && !fav.some(f => favKey(f.h) === favKey(r.h)))
+        .filter((r) => favKey(r.h) !== hereKey && !fav.some((f) => favKey(f.h) === favKey(r.h)))
         .slice(0, 4);
     const g = V.sitemap && V.sitemap.groups ? V.sitemap.groups() : null,
       shown = new Set(
         keys
-          .map(k => PAGES[k][0])
+          .map((k) => PAGES[k][0])
           .concat(
-            tabs.map(k => PAGES[k][0]),
+            tabs.map((k) => PAGES[k][0]),
             '#/',
           ),
       );
-    const rest = list => list.filter(([h]) => !shown.has(h));
+    const rest = (list) => list.filter(([h]) => !shown.has(h));
     const a =
-      `<div class="more-pages">${keys.map(k => `<a class="more-page" href="${PAGES[k][0]}" data-nav="${k}"><span class="more-ic">${ICONS.svg(PAGES[k][2], 20)}</span><span><b>${PAGES[k][1]}</b><small>${PAGES[k][3]}</small></span></a>`).join('')}</div>` +
-      (fav.length ? sec('Favorites', chips(fav.map(x => [x.h, x.t, true]))) : '') +
-      (rec.length ? sec('Recent', chips(rec.map(x => [x.h, x.t])), 'more-recent') : '') +
+      `<div class="more-pages">${keys.map((k) => `<a class="more-page" href="${PAGES[k][0]}" data-nav="${k}"><span class="more-ic">${ICONS.svg(PAGES[k][2], 20)}</span><span><b>${PAGES[k][1]}</b><small>${PAGES[k][3]}</small></span></a>`).join('')}</div>` +
+      (fav.length ? sec('Favorites', chips(fav.map((x) => [x.h, x.t, true]))) : '') +
+      (rec.length ? sec('Recent', chips(rec.map((x) => [x.h, x.t])), 'more-recent') : '') +
       (g ? [g.day, g.practice].map(([n, list]) => sec(n, chips(rest(list)))).join('') : '');
     const b = g
-      ? sec('Tools by subject', g.tools.map(([n, list]) => `<h4 class="more-sub">${esc(n)}</h4>${chips(list)}`).join(''), 'more-tools') +
-        [g.help, g.you, g.courses].map(([n, list]) => (rest(list).length ? sec(n, chips(rest(list))) : '')).join('')
+      ? sec(
+          'Tools by subject',
+          g.tools.map(([n, list]) => `<h4 class="more-sub">${esc(n)}</h4>${chips(list)}`).join(''),
+          'more-tools',
+        ) + [g.help, g.you, g.courses].map(([n, list]) => (rest(list).length ? sec(n, chips(rest(list))) : '')).join('')
       : '';
     moreSheet.innerHTML = `<div class="more-a">${a}</div><div class="more-b">${b}</div>${phone ? '<div class="more-foot"><button type="button" class="btn sm ghost more-choose" id="tabs-choose" aria-expanded="false">Choose the tabs at the bottom</button><div class="tab-pick" id="tab-pick" hidden></div></div>' : ''}`;
     const tc = moreSheet.querySelector('#tabs-choose');
     if (tc) tc.addEventListener('click', chooseTabs);
     const sec2 = sectionOf(location.hash.replace(/^#/, '') || '/');
-    moreSheet.querySelectorAll('[data-nav]').forEach(x => {
+    moreSheet.querySelectorAll('[data-nav]').forEach((x) => {
       const on = x.dataset.nav === sec2;
       x.classList.toggle('active', on);
       if (on) x.setAttribute('aria-current', 'page');
@@ -934,7 +1036,7 @@
       return;
     }
     const on = tabsChosen();
-    box.innerHTML = `<p class="small muted" style="margin:0 0 6px">Choose three. Home and More always stay.</p>${CHOOSABLE.map(k => `<label class="tab-opt"><input type="checkbox" value="${k}" ${on.includes(k) ? 'checked' : ''}> ${PAGES[k][1]}</label>`).join('')}
+    box.innerHTML = `<p class="small muted" style="margin:0 0 6px">Choose three. Home and More always stay.</p>${CHOOSABLE.map((k) => `<label class="tab-opt"><input type="checkbox" value="${k}" ${on.includes(k) ? 'checked' : ''}> ${PAGES[k][1]}</label>`).join('')}
       <div class="btn-row" style="margin-top:8px"><button type="button" class="btn sm primary" id="tabs-save">Save</button></div>`;
     box.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
@@ -942,16 +1044,16 @@
     const boxes = [...box.querySelectorAll('input')],
       save = box.querySelector('#tabs-save');
     const sync = () => {
-      const n = boxes.filter(b => b.checked).length;
+      const n = boxes.filter((b) => b.checked).length;
       save.disabled = n !== 3;
-      boxes.forEach(b => {
+      boxes.forEach((b) => {
         b.disabled = !b.checked && n >= 3;
       });
     };
-    boxes.forEach(b => b.addEventListener('change', sync));
+    boxes.forEach((b) => b.addEventListener('change', sync));
     sync();
     save.addEventListener('click', () => {
-      S.setProfile({ tabs: CHOOSABLE.filter(k => boxes.find(b => b.value === k).checked) });
+      S.setProfile({ tabs: CHOOSABLE.filter((k) => boxes.find((b) => b.value === k).checked) });
       drawTabs();
       render();
       V.toast('Tabs saved');
@@ -965,7 +1067,7 @@
     } // from the tab bar: a phone's More
     moreSheet.hidden = backdrop.hidden = !on;
     document.body.classList.toggle('more-open', on);
-    [moreBtn, topMore].forEach(b => b.setAttribute('aria-expanded', String(on && b === moreFrom)));
+    [moreBtn, topMore].forEach((b) => b.setAttribute('aria-expanded', String(on && b === moreFrom)));
     if (on) {
       moreSheet.scrollTop = 0;
       const first = moreSheet.querySelector('a');
@@ -975,13 +1077,13 @@
   drawTabs();
   topMore.addEventListener('click', () => showMore(moreSheet.hidden, topMore));
   backdrop.addEventListener('click', () => showMore(false));
-  moreSheet.addEventListener('click', ev => {
+  moreSheet.addEventListener('click', (ev) => {
     if (ev.target.closest('a')) showMore(false);
   }); // also when it's the page already open
-  tabbar.addEventListener('click', ev => {
+  tabbar.addEventListener('click', (ev) => {
     if (ev.target.closest('a')) showMore(false);
   });
-  document.addEventListener('keydown', ev => {
+  document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && !moreSheet.hidden) {
       const back = moreFrom;
       showMore(false);
@@ -989,7 +1091,7 @@
     }
   });
   // the menu says a little more about each page when pointed at
-  document.querySelectorAll('.nav a[data-nav]').forEach(a => {
+  document.querySelectorAll('.nav a[data-nav]').forEach((a) => {
     const pg = PAGES[a.dataset.nav];
     if (pg) a.title = pg[3];
     else if (a.dataset.nav === 'home') a.title = 'Today’s plan, your streak and your courses';
@@ -1018,21 +1120,32 @@
       return {};
     }
   };
-  const sideSave = patch => {
+  const sideSave = (patch) => {
     try {
       localStorage.setItem(SIDE_DEV, JSON.stringify(Object.assign(sideDev(), patch)));
     } catch (e) {
       /* this visit only */
     }
   };
-  const NAV_IC = { home: 'home', courses: 'book', unlimited: 'unlimited', cpm: 'bookmark', tutor: 'sparkle', tools: 'calc', progress: 'trophy' };
-  document.querySelectorAll('header.top .nav a[data-nav]').forEach(a => {
+  const NAV_IC = {
+    home: 'home',
+    courses: 'book',
+    unlimited: 'unlimited',
+    cpm: 'bookmark',
+    tutor: 'sparkle',
+    tools: 'calc',
+    progress: 'trophy',
+  };
+  document.querySelectorAll('header.top .nav a[data-nav]').forEach((a) => {
     if (a.querySelector('.nav-ic')) return;
     const label = document.createElement('span');
     label.className = 'nav-tx';
     label.textContent = a.textContent.trim();
     a.replaceChildren(label);
-    a.insertAdjacentHTML('afterbegin', `<span class="nav-ic" aria-hidden="true">${ICONS.svg(NAV_IC[a.dataset.nav] || 'more', 18)}</span>`);
+    a.insertAdjacentHTML(
+      'afterbegin',
+      `<span class="nav-ic" aria-hidden="true">${ICONS.svg(NAV_IC[a.dataset.nav] || 'more', 18)}</span>`,
+    );
   });
   const sideBell = document.createElement('a'),
     sideToggle = document.createElement('button'),
@@ -1087,7 +1200,9 @@
     document.documentElement.classList.toggle('side-right', at === 'right');
     sideSave({ side: at === 'right' ? 'right' : 'left' });
     showMore(false);
-    document.querySelectorAll('#side [data-v]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === at))); // Settings, if it's open
+    document
+      .querySelectorAll('#side [data-v]')
+      .forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === at))); // Settings, if it's open
     if (window.TUTORUI && TUTORUI.fit) TUTORUI.fit(); // the tutor's panel keeps clear of the menu
   }
   sideToggle.addEventListener('click', () => railSide(!sideRail()));
@@ -1102,7 +1217,7 @@
       p = S.get().profile,
       hereKey = favKey(location.hash || '#/');
     const mine = (p.enrolled || [])
-      .map(id => {
+      .map((id) => {
         if (id.startsWith('cpm:')) {
           const b = A.cpmById && A.cpmById(id.slice(4));
           return b && { h: '#/cpm/' + b.id, t: b.title, c: b };
@@ -1113,23 +1228,31 @@
       .filter(Boolean)
       .slice(0, 6);
     const known = new Set(
-      mine.map(x => favKey(x.h)).concat([...document.querySelectorAll('header.top .nav a[href]')].map(a => favKey(a.getAttribute('href')))),
+      mine
+        .map((x) => favKey(x.h))
+        .concat([...document.querySelectorAll('header.top .nav a[href]')].map((a) => favKey(a.getAttribute('href')))),
     ); // the menu has these already
     const rec = recentPages()
-      .filter(r => !known.has(favKey(r.h)))
+      .filter((r) => !known.has(favKey(r.h)))
       .slice(0, 6);
     const row = (x, badge) =>
       `<a class="sb-link${favKey(x.h) === hereKey ? ' on' : ''}" href="${esc(x.h)}"${favKey(x.h) === hereKey ? ' aria-current="page"' : ''}>${badge || ''}<span>${esc(x.t)}</span></a>`;
     sideExtra.innerHTML =
-      `<section class="sb-sec" aria-labelledby="sb-h-courses"><h2 class="sb-h" id="sb-h-courses">My courses</h2>${mine.length ? mine.map(x => row(x, `<span class="sb-badge" ${V._h.courseVar(x.c)}>${esc(String(x.c.icon || '').slice(0, 4))}</span>`)).join('') : '<p class="sb-none">Save a course and it shows up here.</p>'}<a class="sb-more" href="#/courses">See all courses</a></section>` +
+      `<section class="sb-sec" aria-labelledby="sb-h-courses"><h2 class="sb-h" id="sb-h-courses">My courses</h2>${mine.length ? mine.map((x) => row(x, `<span class="sb-badge" ${V._h.courseVar(x.c)}>${esc(String(x.c.icon || '').slice(0, 4))}</span>`)).join('') : '<p class="sb-none">Save a course and it shows up here.</p>'}<a class="sb-more" href="#/courses">See all courses</a></section>` +
       (rec.length
-        ? `<section class="sb-sec" aria-labelledby="sb-h-recent"><h2 class="sb-h" id="sb-h-recent">Recent</h2>${rec.map(x => row(x)).join('')}</section>`
+        ? `<section class="sb-sec" aria-labelledby="sb-h-recent"><h2 class="sb-h" id="sb-h-recent">Recent</h2>${rec.map((x) => row(x)).join('')}</section>`
         : '');
     const av = document.getElementById('avatar-btn'),
       name = (p.name || '').trim();
     if (av) {
       av.dataset.who = name || 'Your profile';
-      av.dataset.sub = p.adult ? 'Learning for fun' : p.grade != null ? (p.grade === 0 ? 'Kindergarten' : 'Grade ' + p.grade) : 'Set your grade';
+      av.dataset.sub = p.adult
+        ? 'Learning for fun'
+        : p.grade != null
+          ? p.grade === 0
+            ? 'Kindergarten'
+            : 'Grade ' + p.grade
+          : 'Set your grade';
     }
   }
   S.onChange(() => {
@@ -1141,7 +1264,7 @@
   // itself it goes back to the top
   const brandLink = document.querySelector('header.top .brand');
   if (brandLink)
-    brandLink.addEventListener('click', ev => {
+    brandLink.addEventListener('click', (ev) => {
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button) return; // a new tab stays a new tab
       showMore(false);
       if (window.QUICKSEARCH && QUICKSEARCH.isOpen()) QUICKSEARCH.close();
@@ -1154,7 +1277,7 @@
       }
     });
   // the breadcrumbs' buttons: the favorite star, and Copy link on a tool
-  main.addEventListener('click', ev => {
+  main.addEventListener('click', (ev) => {
     const fav = ev.target.closest('.crumb-fav'),
       share = ev.target.closest('.crumb-share'),
       full = ev.target.closest('.crumb-full');
@@ -1175,22 +1298,28 @@
       const enc = window.DRAW && DRAW.encode,
         base = location.href.split('#')[0];
       if (enc && /^\/steps(\/|$)/.test(here.path)) {
-        const ls = [...main.querySelectorAll('#steps-box .step-in')].map(x => x.value.trim()).filter(Boolean);
+        const ls = [...main.querySelectorAll('#steps-box .step-in')].map((x) => x.value.trim()).filter(Boolean);
         if (ls.length) url = base + '#/steps/' + enc(ls.join('\n') + '\n');
       }
       if (enc && /^\/tiles(\/compare)?\/?$/.test(here.path)) {
         const e = main.querySelector('#tl-eq');
-        if (e && e.value.trim()) url = base + '#/tiles/' + (/compare/.test(here.path) ? 'cmp/' : 'eq/') + enc(e.value.trim());
+        if (e && e.value.trim())
+          url = base + '#/tiles/' + (/compare/.test(here.path) ? 'cmp/' : 'eq/') + enc(e.value.trim());
       }
     } catch (e) {
       /* the plain address */
     }
-    const kept = url !== location.href || /^\/(shapes|percent|fractions|integers|numbers|data|chance|leap|balance|geometry|measure)\/./.test(here.path);
-    const done = () => V.toast(kept ? 'Link copied. It opens this tool just as it is now.' : 'Link copied. It opens this tool.');
+    const kept =
+      url !== location.href ||
+      /^\/(shapes|percent|fractions|integers|numbers|data|chance|leap|balance|geometry|measure)\/./.test(here.path);
+    const done = () =>
+      V.toast(kept ? 'Link copied. It opens this tool just as it is now.' : 'Link copied. It opens this tool.');
     if (shareSheet(url, here.title)) return; // phones: the share sheet (see phones, below)
     try {
       if (navigator.clipboard && navigator.clipboard.writeText)
-        navigator.clipboard.writeText(url).then(done, () => V.toast('The link couldn’t be copied. Copy it from the address bar.'));
+        navigator.clipboard
+          .writeText(url)
+          .then(done, () => V.toast('The link couldn’t be copied. Copy it from the address bar.'));
       else V.toast('Copy the link from the address bar.');
     } catch (e) {
       V.toast('Copy the link from the address bar.');
@@ -1200,14 +1329,16 @@
   // the search box's hint: all of it when it fits, else just "Search"
   const searchIn = document.getElementById('search-input'),
     hintPen = document.createElement('canvas').getContext('2d');
-  const hint = t => (window.LANG && LANG.tr(t)) || t;
+  const hint = (t) => (window.LANG && LANG.tr(t)) || t;
   const fitHint = () => {
     const cs = getComputedStyle(searchIn),
       full = hint('Search skills, courses and tools');
     hintPen.font = cs.font;
     searchIn.setAttribute(
       'placeholder',
-      hintPen.measureText(full).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= searchIn.clientWidth ? full : hint('Search'),
+      hintPen.measureText(full).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= searchIn.clientWidth
+        ? full
+        : hint('Search'),
     );
   };
   if (window.ResizeObserver) new ResizeObserver(fitHint).observe(searchIn);
@@ -1217,13 +1348,13 @@
     document.getElementById('search-input').focus();
   };
   if (so) so.addEventListener('click', focusSearch); // phones and the rail: search behind an icon
-  document.getElementById('search-form').addEventListener('submit', ev => {
+  document.getElementById('search-form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     const q = document.getElementById('search-input').value.trim();
     location.hash = '#/search/' + encodeURIComponent(q);
   });
   // typing: a text box, or a calculator's keys (/ there is divide, ? a letter); both calculators' pages keep every key
-  const typingIn = el =>
+  const typingIn = (el) =>
     !!(
       el &&
       (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ||
@@ -1231,9 +1362,15 @@
         (el.closest && el.closest('[contenteditable], .cx-calc, .calc, .calc-kp, [role="application"]')))
     );
   const onCalculator = () => /^#\/(calc|graph)(\/|$)/.test(location.hash);
-  document.addEventListener('keydown', ev => {
+  document.addEventListener('keydown', (ev) => {
     if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return; // a calculator or a box already used the key
-    if (typingIn(ev.target) || typingIn(document.activeElement) || onCalculator() || document.querySelector('dialog[open]')) return;
+    if (
+      typingIn(ev.target) ||
+      typingIn(document.activeElement) ||
+      onCalculator() ||
+      document.querySelector('dialog[open]')
+    )
+      return;
     if (ev.key === '/') {
       ev.preventDefault();
       focusSearch();
@@ -1249,9 +1386,13 @@
   let gAt = 0;
   window.addEventListener(
     'keydown',
-    ev => {
+    (ev) => {
       if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat || !ev.key) return;
-      if (typingIn(ev.target) || typingIn(document.activeElement) || document.querySelector('dialog[open], .wb-wrap, .crop-wrap')) {
+      if (
+        typingIn(ev.target) ||
+        typingIn(document.activeElement) ||
+        document.querySelector('dialog[open], .wb-wrap, .crop-wrap')
+      ) {
         gAt = 0;
         return;
       }
@@ -1328,10 +1469,10 @@
                   ([k, w]) =>
                     `<dt>${k
                       .split(' then ')
-                      .map(y =>
+                      .map((y) =>
                         y
                           .split(' + ')
-                          .map(x => `<kbd>${x}</kbd>`)
+                          .map((x) => `<kbd>${x}</kbd>`)
                           .join(' + '),
                       )
                       .join(' then ')}</dt><dd>${w}</dd>`,
@@ -1343,7 +1484,7 @@
       document.body.appendChild(d);
       d.querySelector('#keys-guide').addEventListener('click', () => d.close());
       d.querySelector('#keys-x').addEventListener('click', () => d.close());
-      d.addEventListener('click', ev => {
+      d.addEventListener('click', (ev) => {
         if (ev.target === d) d.close();
       }); // a click outside the panel closes it
     }
@@ -1354,7 +1495,7 @@
   let tablesQueued = false;
   const markWideTables = () => {
     tablesQueued = false;
-    main.querySelectorAll('.mtable').forEach(t => {
+    main.querySelectorAll('.mtable').forEach((t) => {
       if (t.scrollWidth > t.clientWidth + 1) t.setAttribute('tabindex', '0');
       else t.removeAttribute('tabindex');
     });
@@ -1375,11 +1516,16 @@
   document.documentElement.classList.remove('booting'); // the loading screen goes (index.html)
   if (window.ACCOUNT) ACCOUNT.start(); // a signed-in learner: merge in what other computers saved
 
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.PROCADEMY_OFFLINE && !import.meta.env.DEV) {
+  if (
+    'serviceWorker' in navigator &&
+    /^https?:$/.test(location.protocol) &&
+    !window.PROCADEMY_OFFLINE &&
+    !import.meta.env.DEV
+  ) {
     const hadOne = !!navigator.serviceWorker.controller;
     navigator.serviceWorker
       .register('sw.js')
-      .then(reg => {
+      .then((reg) => {
         // look for a new version when the learner comes back to the tab
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') reg.update().catch(() => {});
@@ -1391,7 +1537,7 @@
     // a new version took over: say so, with one tap to see it (a first visit has nothing to refresh)
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadOne || document.getElementById('update-bar')) return;
-      (APP.whenFree || (fn => fn()))(updateBar); // never in the middle of a practice set: it waits for the set to end
+      (APP.whenFree || ((fn) => fn()))(updateBar); // never in the middle of a practice set: it waits for the set to end
     });
     const updateBar = () => {
       if (document.getElementById('update-bar')) return;
@@ -1426,7 +1572,9 @@
     else document.documentElement.removeAttribute('data-motion');
   };
   APP.applyPrefs();
-  const calm = () => document.documentElement.dataset.motion === 'reduce' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const calm = () =>
+    document.documentElement.dataset.motion === 'reduce' ||
+    (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // back to top, once a page is more than a screen and a half long
   const toTop = document.createElement('button');
@@ -1505,7 +1653,7 @@
     swipeOk = false;
   main.addEventListener(
     'touchstart',
-    ev => {
+    (ev) => {
       const t = ev.touches[0];
       swipeOk =
         ev.touches.length === 1 &&
@@ -1519,13 +1667,13 @@
   );
   main.addEventListener(
     'touchend',
-    ev => {
+    (ev) => {
       if (!swipeOk) return;
       const t = ev.changedTouches[0],
         dx = t.clientX - sx,
         dy = t.clientY - sy;
       if (Date.now() - st > 600 || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.5) return;
-      const pick = sel => [...main.querySelectorAll(sel)].find(b => b.offsetParent && !b.disabled);
+      const pick = (sel) => [...main.querySelectorAll(sel)].find((b) => b.offsetParent && !b.disabled);
       const b = dx < 0 ? pick('#next, [data-swipe="next"]') : pick('#prev, [data-swipe="prev"]');
       if (b) b.click();
     },
@@ -1535,15 +1683,17 @@
   // phones: a swipe in from the left edge goes back (to the page before, or else up the breadcrumbs), with an arrow
   // that follows the thumb. Safari on an iPhone has its own edge swipe, so this is for the app on the home screen there.
   const EDGE = 22;
-  const appleBrowser = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  const appleBrowser =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone =
+    navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   const edgeCue = document.createElement('div');
   edgeCue.className = 'edge-back';
   edgeCue.setAttribute('aria-hidden', 'true');
   edgeCue.innerHTML = BACK_IC;
   document.body.appendChild(edgeCue);
   let edge = null;
-  const cue = dx => {
+  const cue = (dx) => {
     const p = Math.max(0, Math.min(1, dx / 80));
     edgeCue.style.transform = `translate(${Math.round(p * 64)}px, -50%)`;
     edgeCue.style.opacity = String(p);
@@ -1560,7 +1710,7 @@
   APP.goBack = goBack;
   document.addEventListener(
     'touchstart',
-    ev => {
+    (ev) => {
       edge = null;
       if (ev.touches.length !== 1 || !isPhone() || (appleBrowser && !standalone)) return;
       const t = ev.touches[0];
@@ -1579,14 +1729,14 @@
   );
   document.addEventListener(
     'touchmove',
-    ev => {
+    (ev) => {
       if (edge) cue(ev.touches[0].clientX - edge.x);
     },
     { passive: true },
   );
   document.addEventListener(
     'touchend',
-    ev => {
+    (ev) => {
       if (!edge) return;
       const t = ev.changedTouches[0],
         dx = t.clientX - edge.x,
@@ -1678,9 +1828,9 @@
   live.setAttribute('role', 'status');
   live.setAttribute('aria-live', 'polite');
   document.body.appendChild(live);
-  new MutationObserver(ms =>
-    ms.forEach(m =>
-      m.addedNodes.forEach(n => {
+  new MutationObserver((ms) =>
+    ms.forEach((m) =>
+      m.addedNodes.forEach((n) => {
         if (n.nodeType === 1 && n.classList.contains('toast')) {
           live.textContent = '';
           setTimeout(() => {
@@ -1693,7 +1843,11 @@
   // after a page is chosen from the menu, the tab bar or More, focus moves to the new page (a screen reader reads it next)
   window.addEventListener('hashchange', () => {
     const a = document.activeElement;
-    if (!a || a === document.body || (a.closest && a.closest('.nav, .tabbar, .more-sheet') && !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))
+    if (
+      !a ||
+      a === document.body ||
+      (a.closest && a.closest('.nav, .tabbar, .more-sheet') && !/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))
+    )
       main.focus({ preventScroll: true });
   });
 
@@ -1703,12 +1857,25 @@
   const warmReader = () => {
     const c = navigator.connection || {},
       here = () => /^#\/(unlimited|tutor)(\/|$)/.test(location.hash);
-    if (warmed || !here() || !window.FILES || !FILES.warm || !/^https:$/.test(location.protocol) || window.PROCADEMY_OFFLINE) return;
-    if (c.saveData || (c.effectiveType && c.effectiveType !== '4g') || (navigator.deviceMemory && navigator.deviceMemory < 4)) return;
+    if (
+      warmed ||
+      !here() ||
+      !window.FILES ||
+      !FILES.warm ||
+      !/^https:$/.test(location.protocol) ||
+      window.PROCADEMY_OFFLINE
+    )
+      return;
+    if (
+      c.saveData ||
+      (c.effectiveType && c.effectiveType !== '4g') ||
+      (navigator.deviceMemory && navigator.deviceMemory < 4)
+    )
+      return;
     setTimeout(() => {
       if (here() && !warmed) {
         warmed = true;
-        (window.requestIdleCallback || (fn => fn()))(() => FILES.warm());
+        (window.requestIdleCallback || ((fn) => fn()))(() => FILES.warm());
       }
     }, 4000);
   };
@@ -1723,7 +1890,7 @@
     if (avBtn) avBtn.removeAttribute('aria-expanded');
   };
   if (avBtn)
-    avBtn.addEventListener('click', ev => {
+    avBtn.addEventListener('click', (ev) => {
       if (!window.LEARNERS || LEARNERS.count() < 2 || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
       ev.preventDefault();
       if (document.getElementById('learner-menu')) {
@@ -1740,7 +1907,7 @@
       m.innerHTML =
         '<p class="tiny muted">Who is practicing?</p>' +
         LEARNERS.list()
-          .map(x => {
+          .map((x) => {
             const a = x.avatar || {},
               first = x.name && x.name.trim() ? esc(Array.from(x.name.trim())[0].toUpperCase()) : '?';
             return `<button type="button" role="menuitemradio" aria-checked="${x.id === act}" data-switch="${esc(x.id)}"><span class="avatar" style="--av:${a.hue == null ? 215 : Number(a.hue) || 0}" aria-hidden="true">${first}</span><span class="lm-name">${esc(x.name || 'Unnamed learner')}</span>${x.id === act ? '<span class="tiny muted">now</span>' : x.pin ? '<span class="tiny muted">PIN</span>' : ''}</button>`;
@@ -1753,7 +1920,7 @@
       m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
       avBtn.setAttribute('aria-expanded', 'true');
       m.querySelector('[aria-checked="true"], button').focus();
-      m.addEventListener('click', async e => {
+      m.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-switch]');
         if (e.target.closest('a')) {
           closeLearnerMenu();
@@ -1761,7 +1928,7 @@
         }
         if (!b) return;
         const id = b.dataset.switch,
-          who = LEARNERS.list().find(x => x.id === id);
+          who = LEARNERS.list().find((x) => x.id === id);
         if (id === LEARNERS.active()) {
           closeLearnerMenu();
           return;
@@ -1788,11 +1955,11 @@
         }
       });
     });
-  document.addEventListener('click', ev => {
+  document.addEventListener('click', (ev) => {
     const m = document.getElementById('learner-menu');
     if (m && !m.contains(ev.target) && ev.target !== avBtn && !(avBtn && avBtn.contains(ev.target))) closeLearnerMenu();
   });
-  document.addEventListener('keydown', ev => {
+  document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && document.getElementById('learner-menu')) {
       closeLearnerMenu();
       if (avBtn) avBtn.focus();
@@ -1807,7 +1974,7 @@
     if (!latest || window.PROCADEMY_OFFLINE) return;
     const st = S.get(),
       p = st.profile,
-      returning = Object.values(st.days).some(d => d.q) || Object.keys(st.skills).length;
+      returning = Object.values(st.days).some((d) => d.q) || Object.keys(st.skills).length;
     if (p.seenUpdate === latest[0]) return;
     if (!returning) {
       S.setProfile({ seenUpdate: latest[0] });
@@ -1829,7 +1996,7 @@
     document.body.appendChild(pop);
     pop.querySelector('#wn-pop-ok').addEventListener('click', seen);
     pop.querySelector('#wn-pop-x').addEventListener('click', seen);
-    pop.querySelectorAll('a').forEach(a => a.addEventListener('click', seen));
+    pop.querySelectorAll('a').forEach((a) => a.addEventListener('click', seen));
   })();
   // home: a short tip the first time each tool opens (profile.tipsSeen), a warm word for the very first badge, and the tour again
   const TIPS = {
@@ -1838,12 +2005,15 @@
     numbers: 'Try a number from your homework. Two or three numbers, like 12, 18, give their GCF and LCM.',
     data: 'Paste the numbers from your homework, separated by spaces or commas, to see every statistic at once.',
     shapes: 'Choose a shape, then type its measurements. It’s drawn to scale, with each step of the working.',
-    geometry: 'Three tools in one: a sketch pad, constructions with a compass and straightedge, and transformations on a grid.',
+    geometry:
+      'Three tools in one: a sketch pad, constructions with a compass and straightedge, and transformations on a grid.',
     measure: 'Every conversion shows its steps, so you can use the same method in your homework.',
-    percent: 'Each answer is drawn on a percent ruler, so you can see how the part, the whole and the percent fit together.',
+    percent:
+      'Each answer is drawn on a percent ruler, so you can see how the part, the whole and the percent fit together.',
     fractions: 'Choose what to do, type the fractions, and the drawing shows why each step works.',
     integers: 'A + tile and a − tile make a zero pair. Step through slowly and watch the pairs cancel.',
-    chance: 'Run an experiment a few times, then 1,000 times. The more trials, the closer it gets to the theoretical probability.',
+    chance:
+      'Run an experiment a few times, then 1,000 times. The more trials, the closer it gets to the theoretical probability.',
     tiles: 'Like the mat in class: only legal moves are allowed, so whatever you do to one side, do to the other.',
     setup: 'Write the equation first, then solve it. Every step is checked as you go.',
     steps: 'Write one step per line. Each line is checked, and a slip is named so you can fix it.',
@@ -1884,7 +2054,7 @@
   toolTip();
   // the very first answer earns the first badge: said with a small card instead of a passing note
   let checking = false;
-  S.onChange(st => {
+  S.onChange((st) => {
     if (checking || !window.BADGES || (st.badges && st.badges.first)) return;
     const q = Object.values(st.days).reduce((a, d) => a + (d.q || 0), 0);
     if (q < 1 || q > 12) return; // answers are counted as a set ends: a first set is 7 to 10
@@ -1895,7 +2065,7 @@
     } finally {
       checking = false;
     } // earned now, quietly, so no passing note says it first
-    if (!got.some(b => b.id === 'first')) return;
+    if (!got.some((b) => b.id === 'first')) return;
     setTimeout(() => {
       const pop = document.createElement('div');
       pop.className = 'first-badge';
@@ -1920,7 +2090,7 @@
     }, 0);
   });
   // Take the tour again (Settings, All pages): back to Home, where it starts
-  document.addEventListener('click', ev => {
+  document.addEventListener('click', (ev) => {
     if (!(ev.target.closest && ev.target.closest('[data-tour-again]'))) return;
     S.setProfile({ tourNext: true });
     if ((location.hash.replace(/^#\/?/, '') || '') === '') render();
@@ -1957,7 +2127,11 @@
   try {
     const nc = navigator.connection,
       own = nc && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(nc), 'saveData');
-    if (nc) Object.defineProperty(nc, 'saveData', { configurable: true, get: () => !!devSet().dataSaver || !!(own && own.get && own.get.call(nc)) });
+    if (nc)
+      Object.defineProperty(nc, 'saveData', {
+        configurable: true,
+        get: () => !!devSet().dataSaver || !!(own && own.get && own.get.call(nc)),
+      });
     else
       Object.defineProperty(navigator, 'connection', {
         configurable: true,
@@ -1973,7 +2147,7 @@
   /** a link through the phone's share sheet (true), or false to copy it as on a computer */
   function shareSheet(url, title) {
     if (!navigator.share || !coarse()) return false;
-    navigator.share({ title: (title ? title + ' · ' : '') + 'Procademy', url }).catch(e => {
+    navigator.share({ title: (title ? title + ' · ' : '') + 'Procademy', url }).catch((e) => {
       if (!e || e.name !== 'AbortError') V.toast('The link couldn’t be shared. Copy it from the address bar.');
     });
     return true;
@@ -2011,7 +2185,7 @@
   APP.refreshHome = refreshHome;
   document.addEventListener(
     'touchstart',
-    ev => {
+    (ev) => {
       pulled = null;
       if (
         ev.touches.length !== 1 ||
@@ -2022,14 +2196,15 @@
         document.querySelector('dialog[open], .tour, #learner-menu')
       )
         return;
-      if (ev.target.closest && ev.target.closest('input, textarea, select, canvas, [data-noswipe], .drag-handle')) return;
+      if (ev.target.closest && ev.target.closest('input, textarea, select, canvas, [data-noswipe], .drag-handle'))
+        return;
       pulled = { x: ev.touches[0].clientX, y: ev.touches[0].clientY, d: 0 };
     },
     { passive: true },
   );
   document.addEventListener(
     'touchmove',
-    ev => {
+    (ev) => {
       if (!pulled) return;
       const t = ev.touches[0],
         dy = t.clientY - pulled.y;
@@ -2079,7 +2254,7 @@
   let sheet = null;
   document.addEventListener(
     'touchstart',
-    ev => {
+    (ev) => {
       sheet = null;
       const el = isPhone() && ev.touches.length === 1 && ev.target.closest ? ev.target.closest(SHEETS) : null;
       if (!el || el.scrollTop > 0 || ev.target.closest('input, textarea, select, button, a, canvas')) return;
@@ -2091,7 +2266,7 @@
   );
   document.addEventListener(
     'touchmove',
-    ev => {
+    (ev) => {
       if (!sheet) return;
       sheet.d = Math.max(0, ev.touches[0].clientY - sheet.y);
       sheet.el.style.transform = `translateY(${Math.round(sheet.d)}px)`;
@@ -2134,12 +2309,13 @@
   }
   // number fields bring up the number keyboard (fields that can hold a negative keep the one with a minus key)
   function numberKeys() {
-    main.querySelectorAll('input[type="number"]:not([inputmode])').forEach(el => {
+    main.querySelectorAll('input[type="number"]:not([inputmode])').forEach((el) => {
       const min = el.getAttribute('min'),
         step = el.getAttribute('step');
-      if (min != null && Number(min) >= 0) el.inputMode = !step || (step !== 'any' && Number.isInteger(Number(step))) ? 'numeric' : 'decimal';
+      if (min != null && Number(min) >= 0)
+        el.inputMode = !step || (step !== 'any' && Number.isInteger(Number(step))) ? 'numeric' : 'decimal';
     });
-    main.querySelectorAll('input[pattern]:not([inputmode])').forEach(el => {
+    main.querySelectorAll('input[pattern]:not([inputmode])').forEach((el) => {
       if (/^(\[0-9\]|\\d)/.test(el.getAttribute('pattern'))) el.inputMode = 'numeric';
     });
   }
@@ -2161,14 +2337,14 @@
   // is in use, a palm resting on the screen draws nothing
   let penAt = 0,
     pen = null;
-  const padOf = t => (t && t.closest ? t.closest('.scratch canvas') : null);
+  const padOf = (t) => (t && t.closest ? t.closest('.scratch canvas') : null);
   const penPoint = (cv, ev) => {
     const r = cv.getBoundingClientRect();
     return [((ev.clientX - r.left) * cv.width) / r.width, ((ev.clientY - r.top) * cv.height) / r.height, ev.pressure];
   };
   document.addEventListener(
     'pointerdown',
-    ev => {
+    (ev) => {
       const cv = padOf(ev.target);
       if (!cv) return;
       if (ev.pointerType === 'touch' && Date.now() - penAt < 1500) {
@@ -2198,7 +2374,7 @@
   );
   document.addEventListener(
     'pointermove',
-    ev => {
+    (ev) => {
       if (pen && ev.pointerType === 'touch' && padOf(ev.target)) {
         ev.stopImmediatePropagation();
         return;
@@ -2207,7 +2383,7 @@
       ev.stopImmediatePropagation();
       const dpr = window.devicePixelRatio || 1,
         { ctx } = pen;
-      (ev.getCoalescedEvents ? ev.getCoalescedEvents() : []).concat(ev).forEach(e => {
+      (ev.getCoalescedEvents ? ev.getCoalescedEvents() : []).concat(ev).forEach((e) => {
         const p = penPoint(pen.cv, e),
           w = pen.erase ? 18 : 1 + 3.2 * (p[2] > 0 ? p[2] : 0.5);
         ctx.save();
@@ -2227,10 +2403,10 @@
     },
     true,
   );
-  ['pointerup', 'pointercancel'].forEach(t =>
+  ['pointerup', 'pointercancel'].forEach((t) =>
     document.addEventListener(
       t,
-      ev => {
+      (ev) => {
         if (pen && ev.pointerType === 'pen') {
           ev.stopImmediatePropagation();
           pen = null;
@@ -2345,14 +2521,15 @@
         V.toast('The file couldn’t be saved on this device.');
       }
     }
-    const copyText = text =>
+    const copyText = (text) =>
       navigator.clipboard && navigator.clipboard.writeText
         ? navigator.clipboard.writeText(text).then(
             () => true,
             () => false,
           )
         : Promise.resolve(false);
-    const kb = n => (n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1000 ? Math.round(n / 1000) + ' KB' : n + ' bytes');
+    const kb = (n) =>
+      n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n >= 1000 ? Math.round(n / 1000) + ' KB' : n + ' bytes';
 
     /* ---------- a message that stays until it's put away: a timer that ended, storage that's full ----------
        APP.notice(text, { id, icon, ok, actions: [[label, fn(bar)]], quiet }) */
@@ -2367,7 +2544,7 @@
       bar.className = 'app-notice';
       bar.setAttribute('role', opts.quiet ? 'status' : 'alert');
       bar.innerHTML = `<span class="an-ic" aria-hidden="true">${svg(opts.icon || 'info')}</span><p>${esc(text)}</p><span class="an-acts">${acts.map(([l], k) => `<button type="button" class="btn sm${k ? '' : ' primary'}" data-act="${k}">${esc(l)}</button>`).join('')}<button type="button" class="btn sm${acts.length ? ' ghost' : ' primary'}" data-ok>${esc(opts.ok || 'OK')}</button></span>`;
-      bar.addEventListener('click', ev => {
+      bar.addEventListener('click', (ev) => {
         const b = ev.target.closest('button');
         if (!b) return;
         if (b.hasAttribute('data-ok')) {
@@ -2410,7 +2587,7 @@
     /** what a screen reader should hear for some feedback: the verdict, then the rest, with math in words */
     function spoken(el) {
       const c = el.cloneNode(true);
-      c.querySelectorAll('svg, button, .vd-ic, [aria-hidden="true"]').forEach(x => x.remove());
+      c.querySelectorAll('svg, button, .vd-ic, [aria-hidden="true"]').forEach((x) => x.remove());
       const t = c.querySelector('.vd-title');
       if (t) t.textContent = t.textContent.trim().replace(/[.!]?$/, '. ');
       const words = window.COACH && COACH.text ? COACH.text(c.innerHTML, true) : c.textContent;
@@ -2421,15 +2598,15 @@
       lastErr = '',
       lastSaid = '';
     let timeUpSaid = false;
-    new MutationObserver(ms => {
+    new MutationObserver((ms) => {
       const added = [];
-      ms.forEach(m =>
-        m.addedNodes.forEach(n => {
+      ms.forEach((m) =>
+        m.addedNodes.forEach((n) => {
           if (n.nodeType === 1) added.push(n);
         }),
       );
       // a timed quiz running out mid-question says so on its clock: heard at once too (S 352)
-      const clock = ms.find(m => m.target && m.target.id === 'ex-clock');
+      const clock = ms.find((m) => m.target && m.target.id === 'ex-clock');
       if (clock) {
         if (!/^Time’s up/.test(clock.target.textContent)) timeUpSaid = false;
         else if (!timeUpSaid) {
@@ -2438,16 +2615,18 @@
         }
       }
       if (!added.length) return;
-      const fresh = el => added.some(a => a === el || a.contains(el));
-      const all = sel => [...new Set(added.flatMap(a => (a.matches(sel) ? [a] : []).concat([...a.querySelectorAll(sel)])))];
-      const upEnd = !timeUpSaid && all('.sum-extra').find(e => /^Time’s up/.test(e.textContent.trim()));
+      const fresh = (el) => added.some((a) => a === el || a.contains(el));
+      const all = (sel) => [
+        ...new Set(added.flatMap((a) => (a.matches(sel) ? [a] : []).concat([...a.querySelectorAll(sel)]))),
+      ];
+      const upEnd = !timeUpSaid && all('.sum-extra').find((e) => /^Time’s up/.test(e.textContent.trim()));
       if (upEnd) {
         timeUpSaid = true;
         announce(upEnd.textContent, true);
       }
       if (Date.now() - routeAt > 400) {
         const said = [];
-        all('.feedback').forEach(f => {
+        all('.feedback').forEach((f) => {
           if (!f.textContent.trim() || f.closest('aside, #we-body, .sample-ans, .worked, [hidden]')) return;
           const region = f.parentElement && f.parentElement.closest(LIVE);
           if (region && !fresh(region) && !region.hasAttribute('data-said-here')) return;
@@ -2467,11 +2646,11 @@
           announce(said.join(' '));
         }
       }
-      const errs = all('.cx-err').filter(e => !e.closest(LIVE));
+      const errs = all('.cx-err').filter((e) => !e.closest(LIVE));
       if (errs.length) {
         clearTimeout(errTimer);
         errTimer = setTimeout(() => {
-          const e = errs.filter(x => x.isConnected).pop(),
+          const e = errs.filter((x) => x.isConnected).pop(),
             t = e ? e.textContent.trim() : '';
           if (t && t !== lastErr) {
             lastErr = t;
@@ -2509,20 +2688,20 @@
         ...main.querySelectorAll(
           '#ans, #sp-in, .ans-input, #choices:not([hidden]) button, #hands button, #hands [tabindex="0"], input[aria-label="Your answer"]',
         ),
-      ].find(el => !el.disabled && !el.closest('[hidden]'));
+      ].find((el) => !el.disabled && !el.closest('[hidden]'));
     const placeSkip = () => {
       skipAns.hidden = !answerBox();
     };
     if (skip) {
       skip.after(skipAns);
       // the routes live in the address after #, so "#main" would open a page called main: the link moves focus instead
-      skip.addEventListener('click', ev => {
+      skip.addEventListener('click', (ev) => {
         ev.preventDefault();
         main.focus();
       });
       skip.addEventListener('focus', placeSkip);
     }
-    skipAns.addEventListener('click', ev => {
+    skipAns.addEventListener('click', (ev) => {
       ev.preventDefault();
       const t = answerBox();
       if (t) {
@@ -2533,8 +2712,9 @@
 
     /* ---------- S 344, 346, 349, 350, 345: line and word spacing, fewer extras, a bigger focus outline, a reading ruler ---------- */
     let rulerEl = null;
-    const placeRuler = y => {
-      if (rulerEl) rulerEl.style.transform = `translateY(${Math.round(Math.max(0, Math.min(innerHeight, y)) - rulerEl.offsetHeight / 2)}px)`;
+    const placeRuler = (y) => {
+      if (rulerEl)
+        rulerEl.style.transform = `translateY(${Math.round(Math.max(0, Math.min(innerHeight, y)) - rulerEl.offsetHeight / 2)}px)`;
     };
     function ruler(on) {
       if (!on) {
@@ -2551,12 +2731,12 @@
     }
     document.addEventListener(
       'pointermove',
-      ev => {
+      (ev) => {
         if (rulerEl && ev.pointerType !== 'touch') placeRuler(ev.clientY);
       },
       { passive: true },
     );
-    document.addEventListener('focusin', ev => {
+    document.addEventListener('focusin', (ev) => {
       // with the keyboard, it follows what has focus
       if (!rulerEl || !ev.target.getBoundingClientRect || ev.target === main) return;
       const r = ev.target.getBoundingClientRect();
@@ -2591,7 +2771,7 @@
           if (cap && !synth.speaking && !synth.pending) cap.hidden = true;
         }, 350);
       };
-      const showCap = text => {
+      const showCap = (text) => {
         if (!cap) {
           cap = document.createElement('div');
           cap.className = 'speak-cap';
@@ -2620,7 +2800,8 @@
           try {
             if (u && u.addEventListener) {
               u.addEventListener('start', () => {
-                const marked = typeof CSS !== 'undefined' && CSS.highlights && CSS.highlights.has && CSS.highlights.has('pc-read');
+                const marked =
+                  typeof CSS !== 'undefined' && CSS.highlights && CSS.highlights.has && CSS.highlights.has('pc-read');
                 if (marked) {
                   if (cap) cap.hidden = true;
                 } else showCap(u.text);
@@ -2647,14 +2828,16 @@
     const problems = () => {
       try {
         const v = JSON.parse(localStorage.getItem(PROBLEMS) || '[]');
-        return Array.isArray(v) ? v.filter(x => x && x.t) : [];
+        return Array.isArray(v) ? v.filter((x) => x && x.t) : [];
       } catch (e) {
         return [];
       }
     };
     /** the page, without what was typed into it (a search, a shared link's data) */
     const pageOf = () =>
-      (location.hash || '#/').replace(/^#\/(search|vs|move|family\/add|tutor\/shared|calc|graph|steps|tiles\/(?:eq|cmp))\/.+$/, '#/$1/…').slice(0, 100);
+      (location.hash || '#/')
+        .replace(/^#\/(search|vs|move|family\/add|tutor\/shared|calc|graph|steps|tiles\/(?:eq|cmp))\/.+$/, '#/$1/…')
+        .slice(0, 100);
     function logProblem(kind, msg, where) {
       msg = String(msg || '')
         .replace(/\s+/g, ' ')
@@ -2676,7 +2859,7 @@
     APP.logProblem = logProblem;
     window.addEventListener(
       'error',
-      ev => {
+      (ev) => {
         if (ev.message) {
           logProblem(
             'error',
@@ -2701,7 +2884,7 @@
       },
       true,
     );
-    window.addEventListener('unhandledrejection', ev => {
+    window.addEventListener('unhandledrejection', (ev) => {
       const r = ev.reason;
       if (r != null) logProblem('error', r.message ? r.message : String(r));
     });
@@ -2709,7 +2892,7 @@
     console.error = function () {
       try {
         const a = [...arguments];
-        logProblem('error', a.map(x => (x && x.message) || (typeof x === 'string' ? x : '')).join(' '));
+        logProblem('error', a.map((x) => (x && x.message) || (typeof x === 'string' ? x : '')).join(' '));
       } catch (e) {
         /* fine */
       }
@@ -2717,8 +2900,9 @@
     };
     function problemText() {
       const list = problems(),
-        when = t => new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
-      const standalone = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+        when = (t) => new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+      const standalone =
+        navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
       return (
         [
           'Procademy problem log',
@@ -2730,7 +2914,8 @@
           .concat(
             list.length
               ? list.map(
-                  (p, k) => `${k + 1}. ${when(p.t)} · ${p.kind}${p.n > 1 ? ` (${p.n} times)` : ''} · ${p.page}\n   ${p.msg}${p.where ? ` (${p.where})` : ''}`,
+                  (p, k) =>
+                    `${k + 1}. ${when(p.t)} · ${p.kind}${p.n > 1 ? ` (${p.n} times)` : ''} · ${p.page}\n   ${p.msg}${p.where ? ` (${p.where})` : ''}`,
                 )
               : ['No problems noticed.'],
           )
@@ -2759,25 +2944,26 @@
       }
     };
     let startMs = 0;
-    const afterPaint = fn => requestAnimationFrame(() => setTimeout(fn, 0));
+    const afterPaint = (fn) => requestAnimationFrame(() => setTimeout(fn, 0));
     afterPaint(() => {
       startMs = performance.now();
       if (!document.hidden && startMs < 30000) speedPut('starts', startMs);
     }); // a tab opened out of sight isn't a start time
-    window.addEventListener('hashchange', ev => {
+    window.addEventListener('hashchange', (ev) => {
       const t0 = ev.timeStamp || performance.now();
       afterPaint(() => {
         const ms = performance.now() - t0;
         if (ms > 0 && ms < 20000) speedPut('pages', ms);
       });
     });
-    const median = l => {
+    const median = (l) => {
       const s = l.slice().sort((a, b) => a - b);
       return s.length ? s[Math.floor(s.length / 2)] : 0;
     };
     function speedText() {
       const v = speedGet(),
-        secs = ms => (ms / 1000).toFixed(1).replace(/\.0$/, '') + (Math.round(ms / 100) === 10 ? ' second' : ' seconds');
+        secs = (ms) =>
+          (ms / 1000).toFixed(1).replace(/\.0$/, '') + (Math.round(ms / 100) === 10 ? ' second' : ' seconds');
       const now = startMs || v.starts[0],
         usual = median(v.starts.slice(1)),
         page = median(v.pages);
@@ -2791,8 +2977,15 @@
     }
     const rec = S.recovered && S.recovered();
     if (rec) {
-      const when = rec.from ? new Date(rec.from).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : '';
-      logProblem('storage', rec.from ? `Progress couldn’t be read; went back to the copy from ${when}` : 'Progress couldn’t be read and there was no copy');
+      const when = rec.from
+        ? new Date(rec.from).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+        : '';
+      logProblem(
+        'storage',
+        rec.from
+          ? `Progress couldn’t be read; went back to the copy from ${when}`
+          : 'Progress couldn’t be read and there was no copy',
+      );
       APP.notice(
         rec.from
           ? `Your progress on this device couldn’t be read, so Procademy went back to the copy kept on ${when}. Anything after that may be missing.`
@@ -2802,7 +2995,7 @@
           actions: [
             [
               'Open Settings',
-              bar => {
+              (bar) => {
                 bar.remove();
                 location.hash = '#/settings';
               },
@@ -2829,7 +3022,7 @@
           actions: [
             [
               'Free up space',
-              bar => {
+              (bar) => {
                 S.freeUp();
                 if (S.isFull()) {
                   bar.remove();
@@ -2868,10 +3061,10 @@
     async function oldOffline() {
       if (!window.caches || !caches.keys) return 0;
       try {
-        const v = (await caches.keys()).map(k => /^procademy-v(\d+)$/.exec(k)).filter(Boolean),
-          top = Math.max(0, ...v.map(m => Number(m[1])));
-        const old = v.filter(m => Number(m[1]) < top).map(m => m[0]);
-        await Promise.all(old.map(k => caches.delete(k)));
+        const v = (await caches.keys()).map((k) => /^procademy-v(\d+)$/.exec(k)).filter(Boolean),
+          top = Math.max(0, ...v.map((m) => Number(m[1])));
+        const old = v.filter((m) => Number(m[1]) < top).map((m) => m[0]);
+        await Promise.all(old.map((k) => caches.delete(k)));
         return old.length;
       } catch (e) {
         return 0;
@@ -2880,7 +3073,11 @@
     function storeText() {
       const u = S.usage ? S.usage() : [],
         total = u.reduce((a, x) => a + x.size, 0);
-      return { total, line: `Procademy keeps ${kb(total)} here.`, list: u.map(x => `<li><span>${esc(x.label)}</span><b>${kb(x.size)}</b></li>`).join('') };
+      return {
+        total,
+        line: `Procademy keeps ${kb(total)} here.`,
+        list: u.map((x) => `<li><span>${esc(x.label)}</span><b>${kb(x.size)}</b></li>`).join(''),
+      };
     }
 
     /* ---------- the two cards on Settings: Reading and access, and This device ---------- */
@@ -2945,20 +3142,20 @@
     function wireAccess(card) {
       const onSeg = (id, fn) => {
         const g = card.querySelector('#' + id);
-        g.addEventListener('click', ev => {
+        g.addEventListener('click', (ev) => {
           const b = ev.target.closest('[data-v]');
           if (!b) return;
-          g.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+          g.querySelectorAll('[data-v]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
           fn(b.dataset.v);
         });
       };
-      const set = patch => {
+      const set = (patch) => {
         S.setProfile(patch);
         APP.applyPrefs();
       };
-      onSeg('ac-lines', v => set({ lineSpace: v === 'normal' ? null : v }));
-      onSeg('ac-words', v => set({ wordSpace: v === 'normal' ? null : v }));
-      onSeg('ac-time', v => {
+      onSeg('ac-lines', (v) => set({ lineSpace: v === 'normal' ? null : v }));
+      onSeg('ac-words', (v) => set({ wordSpace: v === 'normal' ? null : v }));
+      onSeg('ac-time', (v) => {
         set({ timeLimits: v === 'normal' ? null : v });
         V.toast(
           v === 'off'
@@ -2973,7 +3170,9 @@
         ['ac-simple', 'simpleWords'],
         ['ac-calm', 'calm'],
         ['ac-focus', 'focusRing'],
-      ].forEach(([id, k]) => card.querySelector('#' + id).addEventListener('change', ev => set({ [k]: ev.target.checked || null })));
+      ].forEach(([id, k]) =>
+        card.querySelector('#' + id).addEventListener('change', (ev) => set({ [k]: ev.target.checked || null })),
+      );
     }
     function wireDevice(card) {
       const redraw = () => {
@@ -3003,8 +3202,12 @@
       if (ls) ls.addEventListener('click', () => saveFile(`procademy-problems-${S.today()}.txt`, problemText()));
       if (lc)
         lc.addEventListener('click', () =>
-          copyText(problemText()).then(ok =>
-            V.toast(ok ? 'The problem log is copied. Paste it into a message.' : 'It couldn’t be copied here. Use Save as a file instead.'),
+          copyText(problemText()).then((ok) =>
+            V.toast(
+              ok
+                ? 'The problem log is copied. Paste it into a message.'
+                : 'It couldn’t be copied here. Use Save as a file instead.',
+            ),
           ),
         );
       if (lx)
@@ -3023,10 +3226,11 @@
           const d = S.damaged();
           if (d) saveFile(`procademy-unreadable-${S.today()}.txt`, d.text);
         });
-      allStorage().then(n => {
+      allStorage().then((n) => {
         const st = storeText(),
           el = card.querySelector('#dv-store');
-        if (el && el.isConnected && n > st.total * 1.5 && n > 1e6) el.textContent = `${st.line} With the offline copy of the site, about ${kb(n)} in all.`;
+        if (el && el.isConnected && n > st.total * 1.5 && n > 1e6)
+          el.textContent = `${st.line} With the offline copy of the site, about ${kb(n)} in all.`;
       });
     }
     /** Settings draws itself again now and then (a reading font, a copy loaded): the cards come back each time */
@@ -3071,7 +3275,7 @@
     }
     const flushFree = () => {
       if (waiting.length && !inSet())
-        waiting.splice(0).forEach(fn => {
+        waiting.splice(0).forEach((fn) => {
           try {
             fn();
           } catch (e) {
@@ -3105,7 +3309,7 @@
       if (r) need(missingFor(r[1])).catch(() => tried.delete(href));
     }
     APP.fetchAhead = fetchAhead;
-    const linkAt = ev => {
+    const linkAt = (ev) => {
       const a = ev.target && ev.target.closest && ev.target.closest('a[href^="#/"]');
       if (a) fetchAhead(a.getAttribute('href'));
     };
@@ -3114,7 +3318,9 @@
     document.addEventListener('focusin', linkAt);
     /** after a page draws: its main buttons are where the learner most likely goes next */
     const aheadOnPage = () =>
-      [...main.querySelectorAll('a.btn.primary[href^="#/"], .tool[href^="#/"]')].slice(0, 4).forEach(a => fetchAhead(a.getAttribute('href')));
+      [...main.querySelectorAll('a.btn.primary[href^="#/"], .tool[href^="#/"]')]
+        .slice(0, 4)
+        .forEach((a) => fetchAhead(a.getAttribute('href')));
 
     /* ---------- T 358: back online, progress saved to an account catches up, and the offline copy is refreshed ---------- */
     window.addEventListener('online', () => {
@@ -3125,7 +3331,8 @@
         /* fine */
       }
       setTimeout(() => {
-        if (window.ACCOUNT && ACCOUNT.user && ACCOUNT.user() && !ACCOUNT.user().waiting && ACCOUNT.pull) ACCOUNT.pull(true);
+        if (window.ACCOUNT && ACCOUNT.user && ACCOUNT.user() && !ACCOUNT.user().waiting && ACCOUNT.pull)
+          ACCOUNT.pull(true);
       }, 2500);
     });
     if (window.ACCOUNT && ACCOUNT.on && ACCOUNT.push) {
@@ -3149,14 +3356,15 @@
     }
 
     /* ---------- T 357: the tutor's answer to a question asked before is kept, for when it can't reach the internet ---------- */
-    const TCACHE = () => 'procademy.tutorcache.v1' + (window.LEARNERS && LEARNERS.active ? '.' + LEARNERS.active() : '');
-    const norm = t =>
+    const TCACHE = () =>
+      'procademy.tutorcache.v1' + (window.LEARNERS && LEARNERS.active ? '.' + LEARNERS.active() : '');
+    const norm = (t) =>
       String(t || '')
         .toLowerCase()
         .replace(/\s+/g, ' ')
         .replace(/[^\p{L}\p{N} ]/gu, '')
         .trim();
-    const hash = t => {
+    const hash = (t) => {
       let h = 5381;
       for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0;
       return (h >>> 0).toString(36) + t.length.toString(36);
@@ -3189,7 +3397,8 @@
         /* no room: not kept */
       }
     }
-    const SAVED_NOTE = '\n\n*You asked this before, so this is the answer saved then. Ask again once you’re online for a fresh one.*';
+    const SAVED_NOTE =
+      '\n\n*You asked this before, so this is the answer saved then. Ask again once you’re online for a fresh one.*';
     if (window.TUTOR && typeof TUTOR.ask === 'function' && !TUTOR.ask.__kept) {
       const ask0 = TUTOR.ask;
       TUTOR.ask = async function (history, context, onDelta) {

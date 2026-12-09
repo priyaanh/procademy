@@ -6,7 +6,7 @@
 const { spawn } = require('child_process');
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Wednesday 14 October 2026, 15:30 UTC: an afternoon in term time */
 const NOW = Date.UTC(2026, 9, 14, 15, 30);
@@ -72,7 +72,10 @@ async function launch({ width = 1280, height = 900, data, now = NOW, dark = fals
     '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2',
   ];
   if (process.env.CI) flags.push('--no-sandbox');
-  const chrome = spawn(CHROME, flags.concat(['about:blank']), { stdio: 'ignore', env: Object.assign({}, process.env, { TZ: 'UTC' }) });
+  const chrome = spawn(CHROME, flags.concat(['about:blank']), {
+    stdio: 'ignore',
+    env: Object.assign({}, process.env, { TZ: 'UTC' }),
+  });
   let version;
   for (let i = 0; i < 150 && !version; i++) {
     try {
@@ -93,14 +96,15 @@ async function launch({ width = 1280, height = 900, data, now = NOW, dark = fals
   let id = 0;
   const pending = new Map();
   const errors = [];
-  ws.onmessage = ev => {
+  ws.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
     if (msg.id && pending.has(msg.id)) {
       pending.get(msg.id)(msg.result || { error: msg.error });
       pending.delete(msg.id);
       return;
     }
-    if (msg.method === 'Runtime.exceptionThrown') errors.push((msg.params.exceptionDetails.exception || {}).description || msg.params.exceptionDetails.text);
+    if (msg.method === 'Runtime.exceptionThrown')
+      errors.push((msg.params.exceptionDetails.exception || {}).description || msg.params.exceptionDetails.text);
     if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
       const { text, url = '' } = msg.params.entry;
       const outside = /ERR_NAME_NOT_RESOLVED/.test(text) && !url.startsWith('http://127.0.0.1'); // cut off on purpose
@@ -108,7 +112,7 @@ async function launch({ width = 1280, height = 900, data, now = NOW, dark = fals
     }
   };
   const send = (method, params, sessionId) =>
-    new Promise(res => {
+    new Promise((res) => {
       const m = ++id;
       pending.set(m, res);
       ws.send(JSON.stringify({ id: m, method, params, sessionId }));
@@ -138,17 +142,26 @@ async function launch({ width = 1280, height = 900, data, now = NOW, dark = fals
       wait(timeout).then(() => ({ timedOut: true })),
     ]);
     if (r.timedOut) throw new Error('page script timed out: ' + expr.slice(0, 80));
-    if (r.exceptionDetails) throw new Error('page script failed: ' + ((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text));
+    if (r.exceptionDetails)
+      throw new Error(
+        'page script failed: ' + ((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text),
+      );
     return r.result ? r.result.value : undefined;
   };
-  const go = async url => {
+  const go = async (url) => {
     await page('Page.navigate', { url });
-    await js('await new Promise(r => document.readyState === "complete" ? r() : addEventListener("load", r, { once: true })); return true;');
+    await js(
+      'await new Promise(r => document.readyState === "complete" ? r() : addEventListener("load", r, { once: true })); return true;',
+    );
   };
   const shot = async () => {
     const { contentSize } = await page('Page.getLayoutMetrics', {});
     const h = Math.min(Math.ceil(contentSize.height), 12000);
-    const r = await page('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height: h, scale: 1 } });
+    const r = await page('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width, height: h, scale: 1 },
+    });
     return Buffer.from(r.data, 'base64');
   };
   return {

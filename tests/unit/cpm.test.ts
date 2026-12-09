@@ -13,7 +13,7 @@ test('every CPM book the app lists loads', () => {
   expect(A.cpm.length).toBe(6);
 });
 
-test.each(['cc1', 'cc2', 'cc3', 'int1', 'int2', 'int3'])('%s matches CPM and links every lesson to practice', id => {
+test.each(['cc1', 'cc2', 'cc3', 'int1', 'int2', 'int3'])('%s matches CPM and links every lesson to practice', (id) => {
   const book = A.cpmById(id);
   expect(book).toBeTruthy();
   const r = checks.bookProblems(A, book);

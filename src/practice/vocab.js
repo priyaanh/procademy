@@ -28,23 +28,32 @@
     ['hs', 'High school'],
   ];
   const inBand = (w, b) =>
-    b === 'all' || (b === 'k2' && w.grade <= 2) || (b === '35' && w.grade >= 3 && w.grade <= 5) || (b === 'hs' && w.grade >= 9) || String(w.grade) === b;
+    b === 'all' ||
+    (b === 'k2' && w.grade <= 2) ||
+    (b === '35' && w.grade >= 3 && w.grade <= 5) ||
+    (b === 'hs' && w.grade >= 9) ||
+    String(w.grade) === b;
   /** the learner's grade: from Profile, else the class book, else the first saved course */
   function myGrade() {
     const p = S.get().profile;
     if (p.grade != null && p.grade !== '') return Number(p.grade);
     const c = p.cpm && ACADEMY.cpmById(p.cpm.book);
     if (c && c.grade != null) return c.grade;
-    const co = p.enrolled.map(id => ACADEMY.courseById(id)).filter(Boolean)[0];
+    const co = p.enrolled.map((id) => ACADEMY.courseById(id)).filter(Boolean)[0];
     return co && co.grade != null ? co.grade : null;
   }
-  const state = id => (S.get().words || {})[id] || null;
-  const known = () => Object.keys(S.get().words || {}).filter(k => !k.startsWith('f-') && !k.startsWith('h-') && S.get().words[k].ivl >= 3).length;
-  const hindiKnown = () => Object.keys(S.get().words || {}).filter(k => k.startsWith('h-') && S.get().words[k].ivl >= 3).length;
+  const state = (id) => (S.get().words || {})[id] || null;
+  const known = () =>
+    Object.keys(S.get().words || {}).filter(
+      (k) => !k.startsWith('f-') && !k.startsWith('h-') && S.get().words[k].ivl >= 3,
+    ).length;
+  const hindiKnown = () =>
+    Object.keys(S.get().words || {}).filter((k) => k.startsWith('h-') && S.get().words[k].ivl >= 3).length;
   /** the star on a word's card: drawn, filled when the word is starred (its color comes from .star / .star.on) */
-  const starIcon = on =>
+  const starIcon = (on) =>
     `<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true" style="vertical-align:middle"><polygon points="10,1.5 12.6,7.2 18.8,7.8 14.1,12 15.5,18.2 10,15 4.5,18.2 5.9,12 1.2,7.8 7.4,7.2" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
-  const practiceFor = w => (window.TUTORPAGE ? TUTORPAGE.related(w.term + ' ' + w.also.join(' '), myGrade()) : []).slice(0, 2);
+  const practiceFor = (w) =>
+    (window.TUTORPAGE ? TUTORPAGE.related(w.term + ' ' + w.also.join(' '), myGrade()) : []).slice(0, 2);
 
   /* ---------- tap to define ---------- */
   /** basic words that are underlined only in a lesson about them (the rest of words.js's NO_LINK stay everyday words) */
@@ -79,16 +88,21 @@
     const key = (extra || []).slice().sort().join(',');
     if (matchers.has(key)) return matchers.get(key);
     const names = [];
-    WD.LIST.filter(w => w.link || (extra || []).includes(w.id)).forEach(w => [w.term].concat(w.also).forEach(n => names.push([n, w.id])));
+    WD.LIST.filter((w) => w.link || (extra || []).includes(w.id)).forEach((w) =>
+      [w.term].concat(w.also).forEach((n) => names.push([n, w.id])),
+    );
     names.sort((a, b) => b[0].length - a[0].length);
-    const re = new RegExp(`(^|[^A-Za-z0-9-])(${names.map(([n]) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![A-Za-z0-9-])`, 'i');
+    const re = new RegExp(
+      `(^|[^A-Za-z0-9-])(${names.map(([n]) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![A-Za-z0-9-])`,
+      'i',
+    );
     const lookup = new Map(names.map(([n, id]) => [n.toLowerCase(), id]));
     const m = { re, lookup };
     if (matchers.size < 60) matchers.set(key, m);
     return m;
   }
   /** the basic words a lesson's topic names: "Area of triangles" → area, triangle */
-  const topicWords = topic => {
+  const topicWords = (topic) => {
     const t =
       ' ' +
       String(topic || '')
@@ -96,8 +110,10 @@
         .replace(/<[^>]*>/g, ' ')
         .replace(/[^a-z]+/g, ' ') +
       ' ';
-    return [...BASIC].filter(id =>
-      [WD.byId[id].term].concat(WD.byId[id].also).some(n => t.includes(' ' + n.toLowerCase() + ' ') || t.includes(' ' + n.toLowerCase() + 's ')),
+    return [...BASIC].filter((id) =>
+      [WD.byId[id].term]
+        .concat(WD.byId[id].also)
+        .some((n) => t.includes(' ' + n.toLowerCase() + ' ') || t.includes(' ' + n.toLowerCase() + 's ')),
     );
   };
   const SKIP = /^(A|BUTTON|SVG|CODE|PRE|SUP|SUB|INPUT|TEXTAREA|SELECT|LABEL|H1|H2|H3)$/i;
@@ -109,7 +125,12 @@
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
         for (let p = n.parentElement; p && p !== el; p = p.parentElement) {
-          if (SKIP.test(p.tagName) || p.classList.contains('frac') || p.classList.contains('sqrt') || p.namespaceURI === 'http://www.w3.org/2000/svg')
+          if (
+            SKIP.test(p.tagName) ||
+            p.classList.contains('frac') ||
+            p.classList.contains('sqrt') ||
+            p.namespaceURI === 'http://www.w3.org/2000/svg'
+          )
             return NodeFilter.FILTER_REJECT;
         }
         return n.nodeValue.trim().length > 2 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
@@ -118,7 +139,7 @@
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     let count = 0;
-    nodes.forEach(node => {
+    nodes.forEach((node) => {
       let cur = node;
       while (cur) {
         const m = re.exec(cur.nodeValue);
@@ -155,7 +176,7 @@
       pop.remove();
       pop = null;
     }
-    document.querySelectorAll('.term[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    document.querySelectorAll('.term[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
   }
   function openPop(b) {
     closePop();
@@ -181,7 +202,7 @@
   function wire() {
     if (wired || typeof document === 'undefined') return;
     wired = true;
-    document.addEventListener('click', ev => {
+    document.addEventListener('click', (ev) => {
       const b = ev.target.closest && ev.target.closest('.term[data-word]');
       if (b) {
         ev.preventDefault();
@@ -191,7 +212,7 @@
       }
       if (pop && !pop.contains(ev.target)) closePop();
     });
-    document.addEventListener('keydown', ev => {
+    document.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape') closePop();
     });
     window.addEventListener('hashchange', closePop);
@@ -222,14 +243,15 @@
     histogram: `<path d="M12 62H110" ${AX}/><rect x="20" y="44" width="16" height="18" ${FI}/><rect x="36" y="28" width="16" height="34" ${FI}/><rect x="52" y="16" width="16" height="46" ${FI}/><rect x="68" y="34" width="16" height="28" ${FI}/><rect x="84" y="50" width="16" height="12" ${FI}/>`,
     'box-plot': `<path d="M10 60H110" ${AX}/><path d="M18 30H40M80 30H102M18 22V38M102 22V38" stroke="var(--primary)" stroke-width="2"/><rect x="40" y="18" width="40" height="24" ${FI}/><path d="M56 18V42" stroke="var(--primary)" stroke-width="3"/>`,
     'absolute-value': `<path d="M8 50H112" ${AX}/><path d="M30 46V54M60 44V56M90 46V54" stroke="var(--muted)" stroke-width="1.4"/><path d="M30 40Q45 22 60 40" ${PS}/><text x="25" y="66" ${TX}>−3</text><text x="57" y="66" ${TX}>0</text><text x="42" y="24" ${TX}>3</text>`,
-    integer: `<path d="M8 40H112" ${AX}/>${[-3, -2, -1, 0, 1, 2, 3].map(k => `<circle cx="${60 + k * 14}" cy="40" r="3.4" fill="var(--primary)"/><text x="${57 + k * 14 - (k < 0 ? 3 : 0)}" y="58" ${TX}>${k < 0 ? '−' + -k : k}</text>`).join('')}`,
+    integer: `<path d="M8 40H112" ${AX}/>${[-3, -2, -1, 0, 1, 2, 3].map((k) => `<circle cx="${60 + k * 14}" cy="40" r="3.4" fill="var(--primary)"/><text x="${57 + k * 14 - (k < 0 ? 3 : 0)}" y="58" ${TX}>${k < 0 ? '−' + -k : k}</text>`).join('')}`,
     hypotenuse: `<path d="M20 60H100M20 60V14" stroke="var(--muted)" stroke-width="2.4" fill="none"/><path d="M20 14 100 60" ${PS}/><path d="M20 50H30V60" stroke="var(--muted)" stroke-width="1.4" fill="none"/><text x="64" y="32" ${TX}>hypotenuse</text>`,
     volume: `<path d="M30 30 54 18 94 18 70 30Z" fill="var(--tint)" stroke="var(--primary)" stroke-width="2"/><path d="M70 30V62H30V30Z" ${FI}/><path d="M70 62 94 50V18" fill="var(--tint-2)" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round"/>`,
     triangle: `<path d="M18 62H102L54 12Z" ${FI}/>`,
     rectangle: `<rect x="22" y="16" width="76" height="44" ${FI}/><path d="M22 26H32V16M88 16V26H98M98 50H88V60M32 60V50H22" stroke="var(--primary)" stroke-width="1.4" fill="none"/>`,
     quadrilateral: `<path d="M16 58 34 14 96 20 106 60Z" ${FI}/>`,
   };
-  const pic = id => (PICS[id] ? `<svg class="word-pic" viewBox="0 0 120 72" aria-hidden="true">${PICS[id]}</svg>` : '');
+  const pic = (id) =>
+    PICS[id] ? `<svg class="word-pic" viewBox="0 0 120 72" aria-hidden="true">${PICS[id]}</svg>` : '';
 
   /* ---------- the formula sheet (#/words/formulas): grade by grade, with what each letter means ---------- */
   const FORMULAS = [
@@ -239,7 +261,12 @@
     ['35', 'Volume of a rectangular prism', 'V = l × w × h', 'Length times width times height, in cubic units.'],
     ['6', 'Area of a triangle', 'A = ½ b h', 'b is the base and h the height, at a right angle to the base.'],
     ['6', 'Area of a parallelogram', 'A = b h', 'Base times height (not the slanted side).'],
-    ['6', 'Area of a trapezoid', 'A = ½ (b<sub>1</sub> + b<sub>2</sub>) h', 'b₁ and b₂ are the two parallel sides; h is the height.'],
+    [
+      '6',
+      'Area of a trapezoid',
+      'A = ½ (b<sub>1</sub> + b<sub>2</sub>) h',
+      'b₁ and b₂ are the two parallel sides; h is the height.',
+    ],
     ['6', 'Mean (average)', 'mean = sum ÷ count', 'Add the values, then divide by how many there are.'],
     ['6', 'Unit rate', 'rate = amount ÷ units', 'How much for one: dollars per pound, miles per hour.'],
     ['6', 'Percent of a number', 'part = percent × whole', 'Write the percent as a decimal first: 15% = 0.15.'],
@@ -247,10 +274,30 @@
     ['7', 'Area of a circle', 'A = πr<sup>2</sup>', 'r is the radius.'],
     ['7', 'Proportional relationship', 'y = kx', 'k is the constant of proportionality (the unit rate).'],
     ['7', 'Simple interest', 'I = P r t', 'P is the starting amount, r the rate as a decimal, t the time in years.'],
-    ['7', 'Percent change', 'change = (new − old) ÷ old', 'Times 100 for a percent. Positive is an increase, negative a decrease.'],
-    ['7', 'Probability', 'P(event) = favorable ÷ total', 'The number of ways it can happen over all equally likely outcomes.'],
-    ['8', 'Pythagorean theorem', 'a<sup>2</sup> + b<sup>2</sup> = c<sup>2</sup>', 'a and b are the legs of a right triangle; c is the hypotenuse.'],
-    ['8', 'Slope', 'm = (y<sub>2</sub> − y<sub>1</sub>) ÷ (x<sub>2</sub> − x<sub>1</sub>)', 'Rise over run between two points (x₁, y₁) and (x₂, y₂).'],
+    [
+      '7',
+      'Percent change',
+      'change = (new − old) ÷ old',
+      'Times 100 for a percent. Positive is an increase, negative a decrease.',
+    ],
+    [
+      '7',
+      'Probability',
+      'P(event) = favorable ÷ total',
+      'The number of ways it can happen over all equally likely outcomes.',
+    ],
+    [
+      '8',
+      'Pythagorean theorem',
+      'a<sup>2</sup> + b<sup>2</sup> = c<sup>2</sup>',
+      'a and b are the legs of a right triangle; c is the hypotenuse.',
+    ],
+    [
+      '8',
+      'Slope',
+      'm = (y<sub>2</sub> − y<sub>1</sub>) ÷ (x<sub>2</sub> − x<sub>1</sub>)',
+      'Rise over run between two points (x₁, y₁) and (x₂, y₂).',
+    ],
     ['8', 'Slope-intercept form', 'y = mx + b', 'm is the slope; b is where the line crosses the y-axis.'],
     ['8', 'Volume of a cylinder', 'V = πr<sup>2</sup>h', 'The area of the circle times the height.'],
     ['8', 'Volume of a cone', 'V = ⅓πr<sup>2</sup>h', 'A third of the cylinder with the same base and height.'],
@@ -262,7 +309,12 @@
       'Multiplying powers of the same base adds the exponents.',
     ],
     ['8', 'Scientific notation', 'a × 10<sup>n</sup>', 'a is at least 1 and less than 10; n is a whole number.'],
-    ['hs', 'Point-slope form', 'y − y<sub>1</sub> = m(x − x<sub>1</sub>)', 'A line with slope m through the point (x₁, y₁).'],
+    [
+      'hs',
+      'Point-slope form',
+      'y − y<sub>1</sub> = m(x − x<sub>1</sub>)',
+      'A line with slope m through the point (x₁, y₁).',
+    ],
     ['hs', 'Standard form of a line', 'Ax + By = C', 'A, B and C are whole numbers.'],
     ['hs', 'Quadratic formula', 'x = (−b ± √(b<sup>2</sup> − 4ac)) ÷ 2a', 'The solutions of ax² + bx + c = 0.'],
     ['hs', 'Vertex form', 'y = a(x − h)<sup>2</sup> + k', 'The vertex is (h, k).'],
@@ -272,21 +324,44 @@
       'd = √((x<sub>2</sub> − x<sub>1</sub>)<sup>2</sup> + (y<sub>2</sub> − y<sub>1</sub>)<sup>2</sup>)',
       'The Pythagorean theorem on the coordinate plane.',
     ],
-    ['hs', 'Midpoint', 'M = ((x<sub>1</sub> + x<sub>2</sub>) ÷ 2, (y<sub>1</sub> + y<sub>2</sub>) ÷ 2)', 'The average of the x values and of the y values.'],
-    ['hs', 'Equation of a circle', '(x − h)<sup>2</sup> + (y − k)<sup>2</sup> = r<sup>2</sup>', 'Center (h, k), radius r.'],
+    [
+      'hs',
+      'Midpoint',
+      'M = ((x<sub>1</sub> + x<sub>2</sub>) ÷ 2, (y<sub>1</sub> + y<sub>2</sub>) ÷ 2)',
+      'The average of the x values and of the y values.',
+    ],
+    [
+      'hs',
+      'Equation of a circle',
+      '(x − h)<sup>2</sup> + (y − k)<sup>2</sup> = r<sup>2</sup>',
+      'Center (h, k), radius r.',
+    ],
     ['hs', 'Arithmetic sequence', 'a<sub>n</sub> = a<sub>1</sub> + (n − 1)d', 'd is the amount added each time.'],
-    ['hs', 'Geometric sequence', 'a<sub>n</sub> = a<sub>1</sub> · r<sup>n − 1</sup>', 'r is the amount multiplied each time.'],
+    [
+      'hs',
+      'Geometric sequence',
+      'a<sub>n</sub> = a<sub>1</sub> · r<sup>n − 1</sup>',
+      'r is the amount multiplied each time.',
+    ],
     ['hs', 'Compound interest', 'A = P(1 + r ÷ n)<sup>nt</sup>', 'n is how many times a year interest is added.'],
-    ['hs', 'Trigonometric ratios', 'sin = opp ÷ hyp, cos = adj ÷ hyp, tan = opp ÷ adj', 'In a right triangle, from one of the acute angles (SOH CAH TOA).'],
+    [
+      'hs',
+      'Trigonometric ratios',
+      'sin = opp ÷ hyp, cos = adj ÷ hyp, tan = opp ÷ adj',
+      'In a right triangle, from one of the acute angles (SOH CAH TOA).',
+    ],
   ];
   const BAND_NAME = { 35: 'Grades 3–5', 6: '6th grade', 7: '7th grade', 8: '8th grade', hs: 'High school' };
-  const wordTabs = on =>
+  const wordTabs = (on) =>
     `<div class="tabs words-tabs" role="tablist" aria-label="Math words">${[
       ['words', '#/words', 'Words'],
       ['formulas', '#/words/formulas', 'Formulas'],
       ['cards', '#/words/cards', 'Flashcards'],
     ]
-      .map(([k, h, l]) => `<a class="tab${k === on ? ' on' : ''}" role="tab" aria-selected="${k === on}" href="${h}">${l}</a>`)
+      .map(
+        ([k, h, l]) =>
+          `<a class="tab${k === on ? ' on' : ''}" role="tab" aria-selected="${k === on}" href="${h}">${l}</a>`,
+      )
       .join('')}</div>`;
   function formulas(root) {
     const g = myGrade();
@@ -306,9 +381,11 @@
       <div class="card tight words-tools">${H.searchBox({ id: 'fm-q', label: 'Find a formula', placeholder: 'Find a formula: “area”, “slope”, “interest”…' })}
         <div class="tabs" role="group" aria-label="Grade">${bands.map(([v, l]) => `<button type="button" class="tab" data-band="${v}" aria-pressed="false">${l}</button>`).join('')}</div><span class="small muted" id="fm-count"></span></div>
       <div id="fm-list" class="formula-list"></div></div>`;
-    const norm = t => ACADEMY.normText(String(t).replace(/<[^>]+>/g, ' '));
+    const norm = (t) => ACADEMY.normText(String(t).replace(/<[^>]+>/g, ' '));
     const draw = () => {
-      const list = FORMULAS.filter(f => (band === 'all' || f[0] === band) && (!q || norm(f[1] + ' ' + f[2] + ' ' + f[3]).includes(norm(q))));
+      const list = FORMULAS.filter(
+        (f) => (band === 'all' || f[0] === band) && (!q || norm(f[1] + ' ' + f[2] + ' ' + f[3]).includes(norm(q))),
+      );
       root.querySelector('#fm-list').innerHTML = list.length
         ? list
             .map(
@@ -318,12 +395,12 @@
             .join('')
         : '<div class="card empty">No formula matches. Try a shorter search.</div>';
       root.querySelector('#fm-count').textContent = `${list.length} of ${FORMULAS.length} formulas`;
-      root.querySelectorAll('[data-band]').forEach(b => {
+      root.querySelectorAll('[data-band]').forEach((b) => {
         b.classList.toggle('on', b.dataset.band === band);
         b.setAttribute('aria-pressed', String(b.dataset.band === band));
       });
     };
-    root.querySelector('#fm-q').addEventListener('input', ev => {
+    root.querySelector('#fm-q').addEventListener('input', (ev) => {
       q = ev.target.value.trim();
       if (q) band = 'all';
       draw();
@@ -331,7 +408,7 @@
     root.querySelector('#fm-cards').addEventListener('click', () => {
       wantDeck = 'formulas';
     });
-    root.querySelectorAll('[data-band]').forEach(b =>
+    root.querySelectorAll('[data-band]').forEach((b) =>
       b.addEventListener('click', () => {
         band = b.dataset.band;
         draw();
@@ -349,12 +426,12 @@
     let band = 'all',
       q = '';
     const draw = () => {
-      const words = WD.LIST.filter(w => inBand(w, band) && (!q || A_norm(w.term + ' ' + w.also.join(' ') + ' ' + w.def).includes(A_norm(q)))).sort((a, b) =>
-        a.term.localeCompare(b.term),
-      );
+      const words = WD.LIST.filter(
+        (w) => inBand(w, band) && (!q || A_norm(w.term + ' ' + w.also.join(' ') + ' ' + w.def).includes(A_norm(q))),
+      ).sort((a, b) => a.term.localeCompare(b.term));
       root.querySelector('#wd-list').innerHTML = words.length
         ? words
-            .map(w => {
+            .map((w) => {
               const st = state(w.id),
                 on = starred().includes(w.id),
                 prac = practiceFor(w);
@@ -364,26 +441,26 @@
           ${pic(w.id)}<p>${esc(w.def)}</p>${w.ex ? `<p class="small muted word-ex">${esc(w.ex)}</p>` : ''}
           ${w.also.length ? `<p class="tiny muted">Also: ${w.also.map(esc).join(', ')}</p>` : ''}
           <div class="btn-row" style="margin:6px 0 0">${window.COACH ? COACH.speakBtn(esc(w.term) + '. ' + esc(w.def) + ' ' + esc(w.ex || ''), 'Read it aloud') : ''}
-            ${prac.map(id => `<a class="btn sm ghost" href="#/practice/${encodeURIComponent(id)}">Practice: ${ACADEMY.skills[id].title}</a>`).join('')}</div></article>`;
+            ${prac.map((id) => `<a class="btn sm ghost" href="#/practice/${encodeURIComponent(id)}">Practice: ${ACADEMY.skills[id].title}</a>`).join('')}</div></article>`;
             })
             .join('')
         : '<div class="card empty">No words match. Try a shorter search.</div>';
       root.querySelector('#wd-count').textContent = `${words.length} of ${WD.LIST.length} words`;
-      root.querySelectorAll('[data-band]').forEach(b => {
+      root.querySelectorAll('[data-band]').forEach((b) => {
         b.classList.toggle('on', b.dataset.band === band);
         b.setAttribute('aria-pressed', String(b.dataset.band === band));
       });
-      root.querySelectorAll('[data-star]').forEach(b =>
+      root.querySelectorAll('[data-star]').forEach((b) =>
         b.addEventListener('click', () => {
           const id = b.dataset.star,
             list = starred(),
             on = list.includes(id);
-          S.setProfile({ starredWords: on ? list.filter(x => x !== id) : list.concat(id) });
+          S.setProfile({ starredWords: on ? list.filter((x) => x !== id) : list.concat(id) });
           draw();
         }),
       );
     };
-    const A_norm = t => ACADEMY.normText(t);
+    const A_norm = (t) => ACADEMY.normText(t);
     root.innerHTML = `<div class="words-page">
       <div class="row between" style="flex-wrap:wrap;gap:10px"><div><h1 style="margin:0">Math words</h1><p class="muted" style="margin:4px 0 0">The words used in math class, each defined in plain language with an example. Select the star beside a word to add it to your flashcards.</p></div>
 </div>
@@ -391,11 +468,11 @@
       <div class="card tight words-tools">${H.searchBox({ id: 'wd-q', label: 'Find a word', placeholder: 'Find a word: “slope”, “ratio”, “median”…' })}
         <div class="tabs" role="group" aria-label="Grade">${BANDS.map(([v, l]) => `<button type="button" class="tab" data-band="${v}" aria-pressed="false">${l}</button>`).join('')}</div><span class="small muted" id="wd-count"></span></div>
       <div id="wd-list" class="words-list"></div></div>`;
-    root.querySelector('#wd-q').addEventListener('input', ev => {
+    root.querySelector('#wd-q').addEventListener('input', (ev) => {
       q = ev.target.value.trim();
       draw();
     });
-    root.querySelectorAll('[data-band]').forEach(b =>
+    root.querySelectorAll('[data-band]').forEach((b) =>
       b.addEventListener('click', () => {
         band = b.dataset.band;
         draw();
@@ -424,7 +501,7 @@
       grade: band === '35' ? 4 : band === 'hs' ? 9 : Number(band),
       formula: true,
     }));
-  const bandOf = g => (g == null ? null : g <= 5 ? '35' : g >= 9 ? 'hs' : String(g));
+  const bandOf = (g) => (g == null ? null : g <= 5 ? '35' : g >= 9 ? 'hs' : String(g));
   let wantDeck = null; // a deck to open with, from the formula sheet's button
   /** the Hindi course's words as cards, in the course's order: Devanagari on the front */
   const hindiCards = () =>
@@ -445,30 +522,33 @@
     if (kind === 'formulas') {
       const b = bandOf(g),
         all = formulaCards();
-      const mine = b ? all.filter(f => f.band === b || (b !== '35' && f.band === '35' && g <= 7)) : all;
+      const mine = b ? all.filter((f) => f.band === b || (b !== '35' && f.band === '35' && g <= 7)) : all;
       return mine.length ? mine : all;
     }
-    if (kind === 'starred') return WD.LIST.filter(w => st.includes(w.id));
+    if (kind === 'starred') return WD.LIST.filter((w) => st.includes(w.id));
     if (kind === 'all') return WD.LIST.slice();
     const lo = g == null ? 0 : Math.max(0, g - 1),
       hi = g == null ? 8 : g + 1;
-    return WD.LIST.filter(w => w.grade >= lo && w.grade <= hi);
+    return WD.LIST.filter((w) => w.grade >= lo && w.grade <= hi);
   }
   /** a set of up to n cards: words due first, then new ones (earlier grades first) */
   function pickSet(kind, n) {
     const today = S.today(),
       deck = deckOf(kind);
     const due = deck
-      .filter(w => {
+      .filter((w) => {
         const s = state(w.id);
         return s && s.due <= today;
       })
       .sort((a, b) => state(a.id).due.localeCompare(state(b.id).due));
-    const fresh = deck.filter(w => !state(w.id)).sort((a, b) => a.grade - b.grade || (a.n != null && b.n != null ? a.n - b.n : a.term.localeCompare(b.term)));
+    const fresh = deck
+      .filter((w) => !state(w.id))
+      .sort((a, b) => a.grade - b.grade || (a.n != null && b.n != null ? a.n - b.n : a.term.localeCompare(b.term)));
     return due.concat(fresh).slice(0, n);
   }
   function cards(root, deck) {
-    let kind = deck || wantDeck || (S.get().profile.starredWords && S.get().profile.starredWords.length ? 'starred' : 'grade');
+    let kind =
+      deck || wantDeck || (S.get().profile.starredWords && S.get().profile.starredWords.length ? 'starred' : 'grade');
     wantDeck = null;
     const back =
       deck === 'hindi'
@@ -485,7 +565,10 @@
       root.innerHTML = `<div class="cards-page"><div class="ex-head">${back}<h1>Flashcards</h1></div>
         <div class="card"><p>Read the word and state its meaning, aloud or silently. Then flip the card and record honestly whether you knew it. Words you know return less and less often; the others return soon.</p>
           <div class="deck-pick" role="radiogroup" aria-label="Which words">${[
-            ['grade', `Words for your grade${myGrade() != null ? ` (${myGrade() === 0 ? 'K' : myGrade() >= 9 ? 'high school' : myGrade() + 'th'})` : ''}`],
+            [
+              'grade',
+              `Words for your grade${myGrade() != null ? ` (${myGrade() === 0 ? 'K' : myGrade() >= 9 ? 'high school' : myGrade() + 'th'})` : ''}`,
+            ],
             ['starred', 'Your starred words'],
             ['all', 'All words'],
             ['formulas', 'Formulas for your grade'],
@@ -498,7 +581,7 @@
             .join('')}</div>
           <p class="small muted">${known()} of ${WD.LIST.length} math words known so far${hindiKnown() ? `, and ${hindiKnown()} of ${hindiCards().length} Hindi words` : ''}.</p>
           <button class="btn primary" id="cd-go">Start a set of 12 cards</button></div></div>`;
-      root.querySelectorAll('input[name="deck"]').forEach(r =>
+      root.querySelectorAll('input[name="deck"]').forEach((r) =>
         r.addEventListener('change', () => {
           kind = r.value;
         }),
@@ -555,14 +638,14 @@
         }
         if (no) no.addEventListener('click', () => answer(false));
       };
-      const answer = good => {
+      const answer = (good) => {
         const w = queue.shift(),
           st = state(w.id) || { ivl: 0, seen: 0, right: 0 };
         if (results.again.has(w.id)) {
           if (good) results.knew += 0;
         } // a second look in the same set changes nothing more
         else {
-          const ivl = good ? GAPS.find(x => x > (st.ivl || 0)) || 90 : 1;
+          const ivl = good ? GAPS.find((x) => x > (st.ivl || 0)) || 90 : 1;
           S.setWord(w.id, {
             ivl: good ? ivl : 1,
             due: S.dayShift(S.today(), good ? ivl : 1),
@@ -594,18 +677,18 @@
         if (window.APP) APP.refreshStats();
         root.innerHTML = `<div class="cards-page"><div class="card summary"><div class="muted small" style="text-transform:uppercase;letter-spacing:.05em;font-weight:700">Flashcards</div>
           <h1 style="margin-top:6px">${results.notyet ? 'Session complete' : isF ? 'All formulas known' : 'All words known'}</h1><div class="score">${results.knew} / ${results.knew + results.notyet}</div>
-          <div class="what">${results.notyet ? `${H.plural(results.notyet, isF ? 'formula' : 'word')} will return tomorrow.` : `These ${isF ? 'formulas' : 'words'} will return in a few days for review.`} ${isF ? `${Object.keys(S.get().words || {}).filter(k => k.startsWith('f-') && S.get().words[k].ivl >= 3).length} of ${FORMULAS.length} formulas known.` : isH ? `${hindiKnown()} of ${hindiCards().length} Hindi words known.` : `${known()} of ${WD.LIST.length} words known.`}</div>
+          <div class="what">${results.notyet ? `${H.plural(results.notyet, isF ? 'formula' : 'word')} will return tomorrow.` : `These ${isF ? 'formulas' : 'words'} will return in a few days for review.`} ${isF ? `${Object.keys(S.get().words || {}).filter((k) => k.startsWith('f-') && S.get().words[k].ivl >= 3).length} of ${FORMULAS.length} formulas known.` : isH ? `${hindiKnown()} of ${hindiCards().length} Hindi words known.` : `${known()} of ${WD.LIST.length} words known.`}</div>
           <div class="chip" style="font-size:1rem">+${results.knew * 2} points</div>
           <div class="btn-row"><a class="btn primary" href="#/words/cards" id="cd-more">Study more cards</a>${isH ? '<a class="btn" href="#/course/hindi">Back to the Hindi course</a>' : '<a class="btn" href="#/words">View all words</a>'}</div></div></div>`;
         root.__cards = results;
         const more = root.querySelector('#cd-more');
-        more.addEventListener('click', ev => {
+        more.addEventListener('click', (ev) => {
           ev.preventDefault();
           chooser();
         });
       };
       if (root.__cardKeys) document.removeEventListener('keydown', root.__cardKeys);
-      root.__cardKeys = ev => {
+      root.__cardKeys = (ev) => {
         if (!root.isConnected || !root.querySelector('#fc')) return;
         if (ev.key === ' ' && !root.querySelector('#fc-yes')) {
           ev.preventDefault();

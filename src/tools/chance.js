@@ -37,8 +37,8 @@
     const g = gcd(n, d) || 1;
     return d / g === 1 ? String(n / g) : `${n / g}/${d / g}`;
   };
-  const pct = x => (Math.round(x * 1000) / 10).toLocaleString() + '%';
-  const nf = n => n.toLocaleString();
+  const pct = (x) => (Math.round(x * 1000) / 10).toLocaleString() + '%';
+  const nf = (n) => n.toLocaleString();
 
   const EXPS = {
     coin: {
@@ -56,8 +56,11 @@
         ['2 tails', 1],
       ],
     },
-    die: { name: 'Roll a number cube', fixed: [1, 2, 3, 4, 5, 6].map(n => [String(n), 1]) },
-    dice: { name: 'Roll two number cubes (find the sum)', fixed: Array.from({ length: 11 }, (_, k) => [String(k + 2), 6 - Math.abs(k + 2 - 7)]) },
+    die: { name: 'Roll a number cube', fixed: [1, 2, 3, 4, 5, 6].map((n) => [String(n), 1]) },
+    dice: {
+      name: 'Roll two number cubes (find the sum)',
+      fixed: Array.from({ length: 11 }, (_, k) => [String(k + 2), 6 - Math.abs(k + 2 - 7)]),
+    },
     spinner: {
       name: 'Spin a spinner',
       edit: 'parts',
@@ -76,11 +79,17 @@
         ['Green', 5],
       ],
     },
-    coindie: { name: 'Flip a coin and roll a number cube', fixed: ['Heads', 'Tails'].flatMap(c => [1, 2, 3, 4, 5, 6].map(n => [`${c[0]}, ${n}`, 1])) },
+    coindie: {
+      name: 'Flip a coin and roll a number cube',
+      fixed: ['Heads', 'Tails'].flatMap((c) => [1, 2, 3, 4, 5, 6].map((n) => [`${c[0]}, ${n}`, 1])),
+    },
     draw2: { name: 'Draw two marbles (without putting the first back)', edit: 'marbles' },
   };
   /** every ordered pair of colors for two draws without replacement, weighted by how many ways it can happen */
-  const pairsOf = bag => bag.flatMap(([a, na]) => bag.map(([b, nb]) => [`${a} then ${b}`, a === b ? na * (na - 1) : na * nb])).filter(r => r[1] > 0);
+  const pairsOf = (bag) =>
+    bag
+      .flatMap(([a, na]) => bag.map(([b, nb]) => [`${a} then ${b}`, a === b ? na * (na - 1) : na * nb]))
+      .filter((r) => r[1] > 0);
   /** one trial: { i (which outcome), show (what it looked like) } */
   function trial(key, rows, rand) {
     if (key === 'dice') {
@@ -111,7 +120,7 @@
   function page(root, startKey) {
     const mem = V.tools && V.tools.pref ? V.tools.pref('chance') : {};
     let key = EXPS[startKey] ? startKey : EXPS[mem.key] ? mem.key : 'spinner'; // opens on the experiment last used
-    const own = { spinner: EXPS.spinner.start.map(r => r.slice()), bag: EXPS.bag.start.map(r => r.slice()) };
+    const own = { spinner: EXPS.spinner.start.map((r) => r.slice()), bag: EXPS.bag.start.map((r) => r.slice()) };
     let counts,
       n,
       seq,
@@ -119,19 +128,23 @@
       watch = 0,
       predicted = null;
     const bagOf = () => (key === 'draw2' ? own.bag : own[key]); // the second draw uses the same bag
-    const rows = () => EXPS[key].fixed || (key === 'draw2' ? (pairsOf(own.bag).length ? pairsOf(own.bag) : [['Add another marble', 1]]) : own[key]);
+    const rows = () =>
+      EXPS[key].fixed ||
+      (key === 'draw2' ? (pairsOf(own.bag).length ? pairsOf(own.bag) : [['Add another marble', 1]]) : own[key]);
     const total = () => rows().reduce((s, r) => s + r[1], 0);
     root.innerHTML = `<div class="chance-page">
       <div class="card">
         <h1>Probability simulator</h1>
         <p class="muted small" style="margin:4px 0 12px">Run an experiment many times. Compare what happens (the <b>experimental</b> probability) with what should happen (the <b>theoretical</b> probability).</p>
         ${V.tools && V.tools.how ? V.tools.how('chance') : ''}
-        <div class="ch-pick"><label for="ch-exp" class="small"><b>Experiment</b></label> <select id="ch-exp">${Object.entries(EXPS)
+        <div class="ch-pick"><label for="ch-exp" class="small"><b>Experiment</b></label> <select id="ch-exp">${Object.entries(
+          EXPS,
+        )
           .map(([k, e]) => `<option value="${k}"${k === key ? ' selected' : ''}>${e.name}</option>`)
           .join('')}</select></div>
         <div id="ch-edit"></div>
         <div class="ch-stage" id="ch-stage" aria-live="polite"></div>
-        <div class="btn-row ch-run"><span class="small muted">Run the experiment:</span>${[1, 10, 100, 1000, 10000].map(k => `<button type="button" class="btn sm${k === 1 ? ' primary' : ''}" data-run="${k}">${k === 1 ? 'Once' : nf(k) + ' times'}</button>`).join('')}<button type="button" class="btn sm ghost" id="ch-reset">Reset</button></div>
+        <div class="btn-row ch-run"><span class="small muted">Run the experiment:</span>${[1, 10, 100, 1000, 10000].map((k) => `<button type="button" class="btn sm${k === 1 ? ' primary' : ''}" data-run="${k}">${k === 1 ? 'Once' : nf(k) + ' times'}</button>`).join('')}<button type="button" class="btn sm ghost" id="ch-reset">Reset</button></div>
       </div>
       <div class="card"><h2>Results</h2><div id="ch-results"></div></div>
       <div class="card" id="ch-space-card"><h2>Every possible outcome</h2><div id="ch-space"></div></div>
@@ -187,7 +200,10 @@
       if (key === 'spinner') {
         let a0 = -90,
           paths = '';
-        const pt = (deg, r) => [100 + r * Math.cos((deg * Math.PI) / 180), 100 + r * Math.sin((deg * Math.PI) / 180)].map(v => v.toFixed(2)).join(' ');
+        const pt = (deg, r) =>
+          [100 + r * Math.cos((deg * Math.PI) / 180), 100 + r * Math.sin((deg * Math.PI) / 180)]
+            .map((v) => v.toFixed(2))
+            .join(' ');
         R.forEach((r, i) => {
           const a1 = a0 + (360 * r[1]) / tot;
           paths +=
@@ -212,11 +228,17 @@
         const lit = last ? R[last.i][0].split(' then ') : null;
         pic = `<div class="ch-bag" role="img" aria-label="A bag of ${own.bag.reduce((t, r) => t + r[1], 0)} marbles">${own.bag.map((r, i) => Array.from({ length: r[1] }, (_, k) => `<span class="ch-marble${lit && ((lit[0] === r[0] && k === 0) || (lit[1] === r[0] && k === (lit[0] === r[0] ? 1 : 0))) ? ' lit' : ''}" style="background:${tint(r[0], i)}"></span>`).join('')).join('')}</div>`;
       } else if (key === 'coin' || key === 'coins2') {
-        const faces = !last ? (key === 'coin' ? ['?'] : ['?', '?']) : key === 'coin' ? [last.i === 0 ? 'H' : 'T'] : last.show;
-        pic = `<div class="ch-coins">${faces.map(f => `<span class="ch-coin${f === 'T' ? ' tails' : ''}">${f}</span>`).join('')}</div>`;
+        const faces = !last
+          ? key === 'coin'
+            ? ['?']
+            : ['?', '?']
+          : key === 'coin'
+            ? [last.i === 0 ? 'H' : 'T']
+            : last.show;
+        pic = `<div class="ch-coins">${faces.map((f) => `<span class="ch-coin${f === 'T' ? ' tails' : ''}">${f}</span>`).join('')}</div>`;
       } else {
         const faces = !last ? (key === 'die' ? [null] : [null, null]) : key === 'die' ? [last.i + 1] : last.show;
-        pic = `<div class="ch-dice">${faces.map(f => `<span class="ch-die" aria-label="${f || 'not rolled yet'}">${f ? DIE[f - 1] : '?'}</span>`).join(key === 'dice' ? '<span class="ch-plus">+</span>' : '')}</div>`;
+        pic = `<div class="ch-dice">${faces.map((f) => `<span class="ch-die" aria-label="${f || 'not rolled yet'}">${f ? DIE[f - 1] : '?'}</span>`).join(key === 'dice' ? '<span class="ch-plus">+</span>' : '')}</div>`;
       }
       const said = !last
         ? 'The experiment hasn’t been run yet.'
@@ -226,12 +248,15 @@
     function results() {
       const R = rows(),
         tot = total();
-      const top = Math.min(1, Math.ceil(Math.max(...R.map((r, i) => Math.max(r[1] / tot, n ? counts[i] / n : 0))) * 10 + 0.5) / 10);
+      const top = Math.min(
+        1,
+        Math.ceil(Math.max(...R.map((r, i) => Math.max(r[1] / tot, n ? counts[i] / n : 0))) * 10 + 0.5) / 10,
+      );
       const W = Math.max(320, R.length * 56),
         Hh = 170,
         slot = (W - 40) / R.length,
         bw = Math.min(34, slot * 0.6);
-      const y = p => 10 + (Hh - 40) * (1 - p / top);
+      const y = (p) => 10 + (Hh - 40) * (1 - p / top);
       const bars = R.map((r, i) => {
         const x = 40 + slot * i + (slot - bw) / 2,
           e = n ? counts[i] / n : 0,
@@ -242,7 +267,7 @@
       }).join('');
       const grid = [0, top / 2, top]
         .map(
-          p =>
+          (p) =>
             `<line x1="34" x2="${W}" y1="${y(p).toFixed(1)}" y2="${y(p).toFixed(1)}" class="ch-grid"/><text x="30" y="${(y(p) + 4).toFixed(1)}" class="ch-tick" text-anchor="end">${pct(p)}</text>`,
         )
         .join('');
@@ -257,7 +282,9 @@
       const R = rows(),
         tot = total(),
         sel = root.querySelector('#ch-watch');
-      sel.innerHTML = R.map((r, i) => `<option value="${i}"${i === watch ? ' selected' : ''}>${esc(r[0])}</option>`).join('');
+      sel.innerHTML = R.map(
+        (r, i) => `<option value="${i}"${i === watch ? ' selected' : ''}>${esc(r[0])}</option>`,
+      ).join('');
       const th = R[watch][1] / tot,
         box = root.querySelector('#ch-settle');
       if (seq.length < 2) {
@@ -274,10 +301,10 @@
         if (v === watch) hits++;
         if ((t + 1) % step === 0 || t === seq.length - 1) pts.push([t + 1, hits / (t + 1)]);
       });
-      const X = t => 36 + ((W - 44) * (t - 1)) / Math.max(1, seq.length - 1),
-        Y = p => 10 + (Hh - 34) * (1 - p);
+      const X = (t) => 36 + ((W - 44) * (t - 1)) / Math.max(1, seq.length - 1),
+        Y = (p) => 10 + (Hh - 34) * (1 - p);
       box.innerHTML = `<svg class="ch-line" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="The experimental probability of ${esc(R[watch][0])} after each trial">
-          ${[0, 0.5, 1].map(p => `<line x1="34" x2="${W - 6}" y1="${Y(p)}" y2="${Y(p)}" class="ch-grid"/><text x="30" y="${Y(p) + 4}" class="ch-tick" text-anchor="end">${pct(p)}</text>`).join('')}
+          ${[0, 0.5, 1].map((p) => `<line x1="34" x2="${W - 6}" y1="${Y(p)}" y2="${Y(p)}" class="ch-grid"/><text x="30" y="${Y(p) + 4}" class="ch-tick" text-anchor="end">${pct(p)}</text>`).join('')}
           <line x1="34" x2="${W - 6}" y1="${Y(th).toFixed(1)}" y2="${Y(th).toFixed(1)}" class="ch-theory dashed"/>
           <polyline points="${pts.map(([t, p]) => `${X(t).toFixed(1)},${Y(p).toFixed(1)}`).join(' ')}" class="ch-path"/>
           <text x="36" y="${Hh - 4}" class="ch-tick">1</text><text x="${W - 6}" y="${Hh - 4}" class="ch-tick" text-anchor="end">${nf(seq.length)} trials</text></svg>
@@ -300,15 +327,15 @@
         w = R[watch] ? R[watch][0] : '';
       if (key === 'dice') {
         box.innerHTML = `<p class="small muted">36 equally likely rolls. The sums equal to <b>${esc(w)}</b> are shaded: ${R[watch][1]} of 36 = ${frac(R[watch][1], 36)}.</p>
-          <div class="table-wrap"><table class="ch-table ch-space"><thead><tr><th>+</th>${[1, 2, 3, 4, 5, 6].map(b => `<th>${b}</th>`).join('')}</tr></thead><tbody>${[1, 2, 3, 4, 5, 6].map(a => `<tr><th>${a}</th>${[1, 2, 3, 4, 5, 6].map(b => `<td class="${String(a + b) === w ? 'on' : ''}">${a + b}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+          <div class="table-wrap"><table class="ch-table ch-space"><thead><tr><th>+</th>${[1, 2, 3, 4, 5, 6].map((b) => `<th>${b}</th>`).join('')}</tr></thead><tbody>${[1, 2, 3, 4, 5, 6].map((a) => `<tr><th>${a}</th>${[1, 2, 3, 4, 5, 6].map((b) => `<td class="${String(a + b) === w ? 'on' : ''}">${a + b}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
       } else if (key === 'coindie') {
         box.innerHTML = `<p class="small muted">A tree: 2 ways for the coin × 6 for the cube = 12 equally likely outcomes, each 1/12.</p>
-          <div class="ch-tree">${['Heads', 'Tails'].map(c => `<div class="ch-branch"><b>${c}</b><span class="tiny muted">1/2</span><div class="ch-leaves">${[1, 2, 3, 4, 5, 6].map(n => `<span class="${`${c[0]}, ${n}` === w ? 'on' : ''}">${c[0]}, ${n}</span>`).join('')}</div></div>`).join('')}</div>`;
+          <div class="ch-tree">${['Heads', 'Tails'].map((c) => `<div class="ch-branch"><b>${c}</b><span class="tiny muted">1/2</span><div class="ch-leaves">${[1, 2, 3, 4, 5, 6].map((n) => `<span class="${`${c[0]}, ${n}` === w ? 'on' : ''}">${c[0]}, ${n}</span>`).join('')}</div></div>`).join('')}</div>`;
       } else if (key === 'draw2') {
         const T = own.bag.reduce((t, r) => t + r[1], 0),
           [a, b] = w.split(' then '),
-          na = (own.bag.find(r => r[0] === a) || [0, 0])[1],
-          nb = (own.bag.find(r => r[0] === b) || [0, 0])[1],
+          na = (own.bag.find((r) => r[0] === a) || [0, 0])[1],
+          nb = (own.bag.find((r) => r[0] === b) || [0, 0])[1],
           nb2 = a === b ? nb - 1 : nb;
         box.innerHTML = `<p class="small">For <b>${esc(w)}</b>: the first draw is ${esc(a)} with probability ${na}/${T}. That marble stays out, so ${T - 1} are left and ${nb2} of them are ${esc(b)}: ${nb2}/${T - 1}.</p>
           <p class="small">Multiply: ${na}/${T} × ${nb2}/${T - 1} = ${na * nb2}/${T * (T - 1)} = ${frac(na * nb2, T * (T - 1))}. The second draw depends on the first: these are <b>dependent events</b>.</p>`;
@@ -325,10 +352,10 @@
       settle();
       predict();
       space();
-      root.__chance = { key, counts: counts.slice(), n, rows: rows().map(r => r.slice()), watch, predicted };
+      root.__chance = { key, counts: counts.slice(), n, rows: rows().map((r) => r.slice()), watch, predicted };
     }
 
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b || !wrap.contains(b)) return;
       if (b.dataset.run) return run(Number(b.dataset.run));
@@ -337,7 +364,10 @@
         return reset();
       }
       if (b.id === 'ch-add') {
-        bagOf().push([['Yellow', 'Purple', 'Orange', 'Pink'].find(c => !bagOf().some(r => r[0] === c)) || 'New', 1]);
+        bagOf().push([
+          ['Yellow', 'Purple', 'Orange', 'Pink'].find((c) => !bagOf().some((r) => r[0] === c)) || 'New',
+          1,
+        ]);
         return reset();
       }
       if (b.id === 'ch-reset') return reset();
@@ -348,11 +378,11 @@
           return;
         }
         const hit = run(100, true);
-        predicted = { guess: g, got: hit.filter(i => i === watch).length };
+        predicted = { guess: g, got: hit.filter((i) => i === watch).length };
         return drawAll();
       }
     });
-    wrap.addEventListener('change', ev => {
+    wrap.addEventListener('change', (ev) => {
       const t = ev.target;
       if (t.id === 'ch-exp') {
         key = t.value;

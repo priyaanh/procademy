@@ -181,13 +181,16 @@
       'Practice today to start a streak · earn a streak saver with 7 days in a row':
         'Practica hoy para empezar una racha · gana un salvavidas de racha con 7 días seguidos',
       'earn a streak saver with 7 days in a row': 'gana un salvavidas de racha con 7 días seguidos',
-      'Today’s Balance puzzle: place every weight so the seesaw is level.': 'El acertijo Balance de hoy: coloca cada pesa para que el balancín quede nivelado.',
-      'Today’s Leap puzzle: reach the flag using every card once.': 'El acertijo Leap de hoy: llega a la bandera usando cada tarjeta una vez.',
+      'Today’s Balance puzzle: place every weight so the seesaw is level.':
+        'El acertijo Balance de hoy: coloca cada pesa para que el balancín quede nivelado.',
+      'Today’s Leap puzzle: reach the flag using every card once.':
+        'El acertijo Leap de hoy: llega a la bandera usando cada tarjeta una vez.',
       'One minute of addition facts. Try to beat your best.': 'Un minuto de sumas. Intenta superar tu mejor marca.',
       Look: 'Aspecto',
       Goals: 'Metas',
       'For the greeting on Home': 'Para el saludo en Inicio',
-      'Sets the puzzle of the day, the tutor and topic practice to your level': 'Ajusta el acertijo del día, el tutor y la práctica de temas a tu nivel',
+      'Sets the puzzle of the day, the tutor and topic practice to your level':
+        'Ajusta el acertijo del día, el tutor y la práctica de temas a tu nivel',
       'Not set': 'Sin elegir',
       'Adult learner': 'Estudiante adulto',
       'Read questions aloud': 'Leer las preguntas en voz alta',
@@ -215,7 +218,8 @@
       Find: 'Buscar',
       'What grade are you in?': '¿En qué grado estás?',
       'Choose your grade': 'Elige tu grado',
-      'Puzzles, practice and the tutor start at your level.': 'Los acertijos, la práctica y el tutor empiezan en tu nivel.',
+      'Puzzles, practice and the tutor start at your level.':
+        'Los acertijos, la práctica y el tutor empiezan en tu nivel.',
       'Erases every level, point and streak, here and in your account. A copy you saved isn’t touched.':
         'Borra cada nivel, punto y racha, aquí y en tu cuenta. Una copia que hayas guardado no se toca.',
       'Load this copy?': '¿Cargar esta copia?',
@@ -458,14 +462,16 @@
       'Review now': 'Repasar ahora',
       'Recent activity': 'Actividad reciente',
       'Nothing yet. Your practice will show up here.': 'Nada todavía. Tu práctica aparecerá aquí.',
-      'Not signed in. Your progress is saved on this device.': 'Sin iniciar sesión. Tu progreso se guarda en este dispositivo.',
+      'Not signed in. Your progress is saved on this device.':
+        'Sin iniciar sesión. Tu progreso se guarda en este dispositivo.',
       Blue: 'Azul',
       Classic: 'Clásico',
       Ocean: 'Océano',
       Navy: 'Marino',
       Sky: 'Cielo',
       'High contrast': 'Alto contraste',
-      'Black and white with a deep blue, and outlines on everything': 'Blanco y negro con un azul intenso, y bordes en todo',
+      'Black and white with a deep blue, and outlines on everything':
+        'Blanco y negro con un azul intenso, y bordes en todo',
       'Reading font': 'Letra para leer',
       Clearer: 'Más clara',
       'OpenDyslexic is made for readers with dyslexia': 'OpenDyslexic está hecha para lectores con dislexia',
@@ -553,7 +559,8 @@
       'That’s it.': 'Eso es.',
       'You got there with a hint.': 'Lo lograste con una pista.',
       'Right on your second try.': 'Bien en tu segundo intento.',
-      'Fix your answer and try again, or see how it’s done.': 'Corrige tu respuesta y vuelve a intentarlo, o mira cómo se hace.',
+      'Fix your answer and try again, or see how it’s done.':
+        'Corrige tu respuesta y vuelve a intentarlo, o mira cómo se hace.',
       'That’s okay: tricky ones often take a few tries. A hint shows just the next step.':
         'No pasa nada: las difíciles a menudo necesitan varios intentos. Una pista muestra solo el siguiente paso.',
       'This one’s tricky, and that’s okay. Show me how walks you through it, one step at a time.':
@@ -562,26 +569,34 @@
         'Varias seguidas han sido difíciles, y eso es parte de aprender. Pide una pista cuando quieras.',
       'Each question is a fresh start.': 'Cada pregunta es un nuevo comienzo.',
       'That was your last life.': 'Esa era tu última vida.',
-      'Partly right: the x-coordinate is right. Check the y-coordinate.': 'En parte bien: la coordenada x es correcta. Revisa la coordenada y.',
-      'Partly right: the y-coordinate is right. Check the x-coordinate.': 'En parte bien: la coordenada y es correcta. Revisa la coordenada x.',
-      'The unit is already beside the box, so the number on its own is fine.': 'La unidad ya está junto a la casilla, así que basta con el número.',
+      'Partly right: the x-coordinate is right. Check the y-coordinate.':
+        'En parte bien: la coordenada x es correcta. Revisa la coordenada y.',
+      'Partly right: the y-coordinate is right. Check the x-coordinate.':
+        'En parte bien: la coordenada y es correcta. Revisa la coordenada x.',
+      'The unit is already beside the box, so the number on its own is fine.':
+        'La unidad ya está junto a la casilla, así que basta con el número.',
       'Work it out to one number first, like <b>12</b>. The box takes a single number.':
         'Primero calcúlalo hasta tener un solo número, como <b>12</b>. La casilla acepta un solo número.',
       'That’s the last step. Read it through, then move on; this question will come back in Review.':
         'Ese es el último paso. Léelo con calma y sigue adelante; esta pregunta volverá en Repaso.',
-      'That’s the last step. Read it through, then move on.': 'Ese es el último paso. Léelo con calma y sigue adelante.',
+      'That’s the last step. Read it through, then move on.':
+        'Ese es el último paso. Léelo con calma y sigue adelante.',
       'Here is how it’s done. Read it through, then move on; this question comes back in Review.':
         'Así se hace. Léelo con calma y sigue adelante; esta pregunta vuelve en Repaso.',
       'Here is how it’s done. Read it through, then move on.': 'Así se hace. Léelo con calma y sigue adelante.',
-      'Here are the steps up to the last one. Finish it yourself, then check.': 'Aquí están los pasos hasta el último. Termínalo tú y luego comprueba.',
+      'Here are the steps up to the last one. Finish it yourself, then check.':
+        'Aquí están los pasos hasta el último. Termínalo tú y luego comprueba.',
       'Here is how it’s done. This question comes back in Review.': 'Así se hace. Esta pregunta vuelve en Repaso.',
       'Here is how it’s done.': 'Así se hace.',
       'This question will come back in Review.': 'Esta pregunta volverá en Repaso.',
-      'Type the number with digits, like <b>7</b>, not in words.': 'Escribe el número con cifras, como <b>7</b>, no con palabras.',
-      'Type just the number, without an equals or inequality sign.': 'Escribe solo el número, sin signo de igual ni de desigualdad.',
+      'Type the number with digits, like <b>7</b>, not in words.':
+        'Escribe el número con cifras, como <b>7</b>, no con palabras.',
+      'Type just the number, without an equals or inequality sign.':
+        'Escribe solo el número, sin signo de igual ni de desigualdad.',
       'Use one slash for a fraction, like <b>3/4</b>, or a mixed number like <b>1 1/2</b>.':
         'Usa una sola barra para una fracción, como <b>3/4</b>, o un número mixto como <b>1 1/2</b>.',
-      'A fraction needs a top and a bottom number, like <b>3/4</b>.': 'Una fracción necesita un número arriba y otro abajo, como <b>3/4</b>.',
+      'A fraction needs a top and a bottom number, like <b>3/4</b>.':
+        'Una fracción necesita un número arriba y otro abajo, como <b>3/4</b>.',
       'Write a ratio as a fraction, like <b>3/4</b>, or work it out to one number.':
         'Escribe una razón como fracción, como <b>3/4</b>, o calcúlala hasta un solo número.',
       'There’s a space between two numbers. Write one number, like <b>34</b>, or a mixed number with a slash, like <b>3 1/4</b>.':
@@ -625,8 +640,10 @@
       'This is off by one.': 'Esta difiere en uno.',
       'This is double or half the answer.': 'Esta es el doble o la mitad de la respuesta.',
       'This is in a different unit.': 'Esta está en otra unidad.',
-      'This is a number partway through the working, not the end of it.': 'Este es un número a mitad del proceso, no el final.',
-      'The x- and y-coordinates are swapped: the x-coordinate comes first.': 'Las coordenadas x e y están intercambiadas: la coordenada x va primero.',
+      'This is a number partway through the working, not the end of it.':
+        'Este es un número a mitad del proceso, no el final.',
+      'The x- and y-coordinates are swapped: the x-coordinate comes first.':
+        'Las coordenadas x e y están intercambiadas: la coordenada x va primero.',
       'The y-coordinate has the wrong sign.': 'La coordenada y tiene el signo equivocado.',
       'The x-coordinate has the wrong sign.': 'La coordenada x tiene el signo equivocado.',
       'The x-coordinate is right, but the y-coordinate isn’t.': 'La coordenada x es correcta, pero la coordenada y no.',
@@ -807,15 +824,19 @@
       'On this device': 'इस डिवाइस पर',
       'Shared with you': 'आपके साथ साझा',
       'Full report →': 'पूरी रिपोर्ट →',
-      'Practice today to start a streak · earn a streak saver with 7 days in a row': 'लगातार दिनों की शुरुआत के लिए आज अभ्यास करें · लगातार 7 दिन पर एक बचाव मिलेगा',
+      'Practice today to start a streak · earn a streak saver with 7 days in a row':
+        'लगातार दिनों की शुरुआत के लिए आज अभ्यास करें · लगातार 7 दिन पर एक बचाव मिलेगा',
       'earn a streak saver with 7 days in a row': 'लगातार 7 दिन पर एक बचाव मिलेगा',
-      'Today’s Balance puzzle: place every weight so the seesaw is level.': 'आज की Balance पहेली: हर वज़न ऐसे रखें कि झूला बराबर हो जाए।',
-      'Today’s Leap puzzle: reach the flag using every card once.': 'आज की Leap पहेली: हर कार्ड एक बार इस्तेमाल करके झंडे तक पहुँचें।',
+      'Today’s Balance puzzle: place every weight so the seesaw is level.':
+        'आज की Balance पहेली: हर वज़न ऐसे रखें कि झूला बराबर हो जाए।',
+      'Today’s Leap puzzle: reach the flag using every card once.':
+        'आज की Leap पहेली: हर कार्ड एक बार इस्तेमाल करके झंडे तक पहुँचें।',
       'One minute of addition facts. Try to beat your best.': 'जोड़ का एक मिनट का अभ्यास। अपना सबसे अच्छा स्कोर तोड़ें।',
       Look: 'रूप',
       Goals: 'लक्ष्य',
       'For the greeting on Home': 'होम पर अभिवादन के लिए',
-      'Sets the puzzle of the day, the tutor and topic practice to your level': 'आज की पहेली, ट्यूटर और विषय अभ्यास को आपके स्तर पर रखता है',
+      'Sets the puzzle of the day, the tutor and topic practice to your level':
+        'आज की पहेली, ट्यूटर और विषय अभ्यास को आपके स्तर पर रखता है',
       'Not set': 'चुना नहीं गया',
       'Adult learner': 'वयस्क शिक्षार्थी',
       'Read questions aloud': 'प्रश्न ज़ोर से पढ़ें',
@@ -1181,7 +1202,8 @@
       'That’s it.': 'बिलकुल सही।',
       'You got there with a hint.': 'आपने एक संकेत की मदद से सही किया।',
       'Right on your second try.': 'दूसरी कोशिश में सही।',
-      'Fix your answer and try again, or see how it’s done.': 'अपना उत्तर ठीक करके फिर से कोशिश करें, या देखें कि यह कैसे होता है।',
+      'Fix your answer and try again, or see how it’s done.':
+        'अपना उत्तर ठीक करके फिर से कोशिश करें, या देखें कि यह कैसे होता है।',
       'That’s okay: tricky ones often take a few tries. A hint shows just the next step.':
         'कोई बात नहीं: कठिन प्रश्नों में अक्सर कुछ कोशिशें लगती हैं। एक संकेत बस अगला चरण दिखाता है।',
       'This one’s tricky, and that’s okay. Show me how walks you through it, one step at a time.':
@@ -1190,17 +1212,22 @@
         'लगातार कुछ प्रश्न कठिन रहे हैं, और यह सीखने का हिस्सा है। जब चाहें संकेत लें।',
       'Each question is a fresh start.': 'हर प्रश्न एक नई शुरुआत है।',
       'That was your last life.': 'वह आपकी आखिरी जान थी।',
-      'Partly right: the x-coordinate is right. Check the y-coordinate.': 'आंशिक रूप से सही: x-निर्देशांक सही है। y-निर्देशांक जाँचें।',
-      'Partly right: the y-coordinate is right. Check the x-coordinate.': 'आंशिक रूप से सही: y-निर्देशांक सही है। x-निर्देशांक जाँचें।',
-      'The unit is already beside the box, so the number on its own is fine.': 'इकाई पहले से बॉक्स के पास लिखी है, इसलिए केवल संख्या लिखना ठीक है।',
-      'Work it out to one number first, like <b>12</b>. The box takes a single number.': 'पहले इसे हल करके एक संख्या बनाएँ, जैसे <b>12</b>। बॉक्स में केवल एक संख्या आती है।',
+      'Partly right: the x-coordinate is right. Check the y-coordinate.':
+        'आंशिक रूप से सही: x-निर्देशांक सही है। y-निर्देशांक जाँचें।',
+      'Partly right: the y-coordinate is right. Check the x-coordinate.':
+        'आंशिक रूप से सही: y-निर्देशांक सही है। x-निर्देशांक जाँचें।',
+      'The unit is already beside the box, so the number on its own is fine.':
+        'इकाई पहले से बॉक्स के पास लिखी है, इसलिए केवल संख्या लिखना ठीक है।',
+      'Work it out to one number first, like <b>12</b>. The box takes a single number.':
+        'पहले इसे हल करके एक संख्या बनाएँ, जैसे <b>12</b>। बॉक्स में केवल एक संख्या आती है।',
       'That’s the last step. Read it through, then move on; this question will come back in Review.':
         'यह आखिरी चरण है। इसे पूरा पढ़ें, फिर आगे बढ़ें; यह प्रश्न दोहराने में फिर आएगा।',
       'That’s the last step. Read it through, then move on.': 'यह आखिरी चरण है। इसे पूरा पढ़ें, फिर आगे बढ़ें।',
       'Here is how it’s done. Read it through, then move on; this question comes back in Review.':
         'यह ऐसे होता है। इसे पूरा पढ़ें, फिर आगे बढ़ें; यह प्रश्न दोहराने में फिर आएगा।',
       'Here is how it’s done. Read it through, then move on.': 'यह ऐसे होता है। इसे पूरा पढ़ें, फिर आगे बढ़ें।',
-      'Here are the steps up to the last one. Finish it yourself, then check.': 'आखिरी चरण से पहले तक के चरण ये हैं। इसे खुद पूरा करें, फिर जाँचें।',
+      'Here are the steps up to the last one. Finish it yourself, then check.':
+        'आखिरी चरण से पहले तक के चरण ये हैं। इसे खुद पूरा करें, फिर जाँचें।',
       'Here is how it’s done. This question comes back in Review.': 'यह ऐसे होता है। यह प्रश्न दोहराने में फिर आएगा।',
       'Here is how it’s done.': 'यह ऐसे होता है।',
       'This question will come back in Review.': 'यह प्रश्न दोहराने में फिर आएगा।',
@@ -1208,8 +1235,10 @@
       'Type just the number, without an equals or inequality sign.': 'केवल संख्या लिखें, बराबर या असमानता के चिह्न के बिना।',
       'Use one slash for a fraction, like <b>3/4</b>, or a mixed number like <b>1 1/2</b>.':
         'भिन्न के लिए एक ही स्लैश लगाएँ, जैसे <b>3/4</b>, या मिश्रित संख्या जैसे <b>1 1/2</b>।',
-      'A fraction needs a top and a bottom number, like <b>3/4</b>.': 'भिन्न में ऊपर और नीचे दोनों संख्याएँ चाहिए, जैसे <b>3/4</b>।',
-      'Write a ratio as a fraction, like <b>3/4</b>, or work it out to one number.': 'अनुपात को भिन्न की तरह लिखें, जैसे <b>3/4</b>, या हल करके एक संख्या बनाएँ।',
+      'A fraction needs a top and a bottom number, like <b>3/4</b>.':
+        'भिन्न में ऊपर और नीचे दोनों संख्याएँ चाहिए, जैसे <b>3/4</b>।',
+      'Write a ratio as a fraction, like <b>3/4</b>, or work it out to one number.':
+        'अनुपात को भिन्न की तरह लिखें, जैसे <b>3/4</b>, या हल करके एक संख्या बनाएँ।',
       'There’s a space between two numbers. Write one number, like <b>34</b>, or a mixed number with a slash, like <b>3 1/4</b>.':
         'दो संख्याओं के बीच जगह है। एक संख्या लिखें, जैसे <b>34</b>, या स्लैश के साथ मिश्रित संख्या, जैसे <b>3 1/4</b>।',
       'Type just the number, without letters or words.': 'केवल संख्या लिखें, अक्षरों या शब्दों के बिना।',
@@ -1217,16 +1246,20 @@
         'यह संख्या जैसा नहीं लगता। कुछ ऐसा लिखें: <b>12</b>, <b>−3</b>, <b>3/4</b> या <b>0.5</b>।',
       'The size is correct, but the sign isn’t. Check whether the answer should be positive or negative.':
         'आकार सही है, पर चिह्न नहीं। जाँचें कि उत्तर धनात्मक होना चाहिए या ऋणात्मक।',
-      'That answer is inverted. Check which number belongs on top of the fraction.': 'यह उत्तर उलटा है। जाँचें कि भिन्न में ऊपर कौन सी संख्या आती है।',
-      'The digits appear correct, but the decimal point is in the wrong place. Check the place value.': 'अंक सही लगते हैं, पर दशमलव बिंदु गलत जगह है। स्थानीय मान जाँचें।',
+      'That answer is inverted. Check which number belongs on top of the fraction.':
+        'यह उत्तर उलटा है। जाँचें कि भिन्न में ऊपर कौन सी संख्या आती है।',
+      'The digits appear correct, but the decimal point is in the wrong place. Check the place value.':
+        'अंक सही लगते हैं, पर दशमलव बिंदु गलत जगह है। स्थानीय मान जाँचें।',
       'A percent and a decimal may have been confused. 25% is 0.25 as a decimal: the decimal point moves two places.':
         'शायद प्रतिशत और दशमलव में गड़बड़ हुई। 25% दशमलव में 0.25 है: दशमलव बिंदु दो स्थान खिसकता है।',
-      'That number is already in the question. Determine what the question is asking for.': 'यह संख्या पहले से प्रश्न में है। देखें कि प्रश्न क्या पूछ रहा है।',
+      'That number is already in the question. Determine what the question is asking for.':
+        'यह संख्या पहले से प्रश्न में है। देखें कि प्रश्न क्या पूछ रहा है।',
       'The digits are correct but in a different order. Check that you wrote them in the correct order.':
         'अंक सही हैं, पर क्रम अलग है। जाँचें कि आपने उन्हें सही क्रम में लिखा है।',
       'Very close. Check your rounding, or the number of decimal places the question requires.':
         'बहुत करीब। अपना पूर्णांकन जाँचें, या प्रश्न में माँगे गए दशमलव स्थानों की संख्या।',
-      'The answer is off by one. Check your counting, or the last step of the arithmetic.': 'उत्तर में एक का अंतर है। अपनी गिनती जाँचें, या हिसाब का आखिरी चरण।',
+      'The answer is off by one. Check your counting, or the last step of the arithmetic.':
+        'उत्तर में एक का अंतर है। अपनी गिनती जाँचें, या हिसाब का आखिरी चरण।',
       'That is exactly double or half the answer. Look for a ½ in the formula, or a radius mixed up with a diameter.':
         'यह उत्तर का ठीक दोगुना या आधा है। सूत्र में ½ देखें, या कहीं त्रिज्या और व्यास में गड़बड़ तो नहीं।',
       'Check the units: your number fits a different unit from the one the question asks for. Convert it first.':
@@ -1248,7 +1281,8 @@
       'This is double or half the answer.': 'यह उत्तर का दोगुना या आधा है।',
       'This is in a different unit.': 'यह किसी दूसरी इकाई में है।',
       'This is a number partway through the working, not the end of it.': 'यह हल के बीच की संख्या है, अंत की नहीं।',
-      'The x- and y-coordinates are swapped: the x-coordinate comes first.': 'x और y निर्देशांक आपस में बदल गए हैं: x-निर्देशांक पहले आता है।',
+      'The x- and y-coordinates are swapped: the x-coordinate comes first.':
+        'x और y निर्देशांक आपस में बदल गए हैं: x-निर्देशांक पहले आता है।',
       'The y-coordinate has the wrong sign.': 'y-निर्देशांक का चिह्न गलत है।',
       'The x-coordinate has the wrong sign.': 'x-निर्देशांक का चिह्न गलत है।',
       'The x-coordinate is right, but the y-coordinate isn’t.': 'x-निर्देशांक सही है, पर y-निर्देशांक नहीं।',
@@ -1267,7 +1301,10 @@
     [/^(\d+) units? · (\d+) skills?$/, { es: '$1 unidades · $2 habilidades', hi: '$1 इकाइयाँ · $2 कौशल' }],
     [/^Course mastery: (\d+)%$/, { es: 'Dominio del curso: $1 %', hi: 'पाठ्यक्रम में महारत: $1%' }],
     [/^(\d+)% mastered$/, { es: '$1 % dominado', hi: '$1% महारत' }],
-    [/^(\d+) of (\d+) questions answered today$/, { es: '$1 de $2 preguntas respondidas hoy', hi: 'आज $2 में से $1 प्रश्न हल किए' }],
+    [
+      /^(\d+) of (\d+) questions answered today$/,
+      { es: '$1 de $2 preguntas respondidas hoy', hi: 'आज $2 में से $1 प्रश्न हल किए' },
+    ],
     [/^This week: (\d+) of (\d+) days$/, { es: 'Esta semana: $1 de $2 días', hi: 'इस सप्ताह: $2 में से $1 दिन' }],
     [/^Continue: (.+)$/, { es: 'Continuar: $1', hi: 'जारी रखें: $1' }],
     [/^Next: (.+)$/, { es: 'Siguiente: $1', hi: 'अगला: $1' }],
@@ -1276,7 +1313,10 @@
     [/^Badges to earn \((\d+)\)$/, { es: 'Insignias por ganar ($1)', hi: 'मिलने बाकी बैज ($1)' }],
     [/^(\d+) questions a day$/, { es: '$1 preguntas al día', hi: 'रोज़ $1 प्रश्न' }],
     [/^(\d+) days a week$/, { es: '$1 días por semana', hi: 'सप्ताह में $1 दिन' }],
-    [/^(\d+) questions a day, about (\d+) minutes$/, { es: '$1 preguntas al día, unos $2 minutos', hi: 'रोज़ $1 प्रश्न, लगभग $2 मिनट' }],
+    [
+      /^(\d+) questions a day, about (\d+) minutes$/,
+      { es: '$1 preguntas al día, unos $2 minutos', hi: 'रोज़ $1 प्रश्न, लगभग $2 मिनट' },
+    ],
     [/^\((\d+) remaining\)$/, { es: '(quedan $1)', hi: '($1 बाकी)' }],
     [/^(\d+)-day streak( ·)?$/, { es: 'Racha de $1 días$2', hi: 'लगातार $1 दिन$2' }],
     [/^(\d+) questions · about (\d+) minutes$/, { es: '$1 preguntas · unos $2 minutos', hi: '$1 प्रश्न · लगभग $2 मिनट' }],
@@ -1289,13 +1329,22 @@
     [/^Grade (\d+)$/, { es: 'Grado $1', hi: 'कक्षा $1' }],
     [/^(\d+) left$/, { es: 'Quedan $1', hi: '$1 बाकी' }],
     [/^Chapter (\d+)$/, { es: 'Capítulo $1', hi: 'अध्याय $1' }],
-    [/^(\d+) lessons? · (\d+) of (\d+) practiced · (\d+)%$/, { es: '$1 lecciones · $2 de $3 practicadas · $4 %', hi: '$1 पाठ · $3 में से $2 का अभ्यास · $4%' }],
+    [
+      /^(\d+) lessons? · (\d+) of (\d+) practiced · (\d+)%$/,
+      { es: '$1 lecciones · $2 de $3 practicadas · $4 %', hi: '$1 पाठ · $3 में से $2 का अभ्यास · $4%' },
+    ],
     [/^Math words in chapter (\d+)$/, { es: 'Palabras de matemáticas del capítulo $1', hi: 'अध्याय $1 के गणित शब्द' }],
     [/^(\d+) skills$/, { es: '$1 habilidades', hi: '$1 कौशल' }],
     [/^(\d+) questions$/, { es: '$1 preguntas', hi: '$1 प्रश्न' }],
     [/^Lesson ([\d.]+) · (.+)$/, { es: 'Lección $1 · $2', hi: 'पाठ $1 · $2' }],
-    [/^Practice this lesson · (\d+) questions$/, { es: 'Practicar esta lección · $1 preguntas', hi: 'यह पाठ अभ्यास करें · $1 प्रश्न' }],
-    [/^today’s goal · about (\d+) min left$/, { es: 'meta de hoy · quedan unos $1 min', hi: 'आज का लक्ष्य · लगभग $1 मिनट बाकी' }],
+    [
+      /^Practice this lesson · (\d+) questions$/,
+      { es: 'Practicar esta lección · $1 preguntas', hi: 'यह पाठ अभ्यास करें · $1 प्रश्न' },
+    ],
+    [
+      /^today’s goal · about (\d+) min left$/,
+      { es: 'meta de hoy · quedan unos $1 min', hi: 'आज का लक्ष्य · लगभग $1 मिनट बाकी' },
+    ],
     [/^Earned (.+)$/, { es: 'Ganada: $1', hi: 'मिली: $1' }],
     [/^Also: (.+)$/, { es: 'También: $1', hi: 'यह भी: $1' }],
     [/^(\d+) of (\d+) words$/, { es: '$1 de $2 palabras', hi: '$2 में से $1 शब्द' }],
@@ -1307,7 +1356,10 @@
       /^(\d+) chapters · (\d+) lessons · practice for (\d+) of them$/,
       { es: '$1 capítulos · $2 lecciones · práctica para $3', hi: '$1 अध्याय · $2 पाठ · $3 का अभ्यास' },
     ],
-    [/^Prepare for the chapter (\d+) test$/, { es: 'Prepararse para el examen del capítulo $1', hi: 'अध्याय $1 की परीक्षा की तैयारी' }],
+    [
+      /^Prepare for the chapter (\d+) test$/,
+      { es: 'Prepararse para el examen del capítulo $1', hi: 'अध्याय $1 की परीक्षा की तैयारी' },
+    ],
     [
       /^(\d+) lessons left in chapter (\d+), then the chapter test$/,
       { es: 'Quedan $1 lecciones del capítulo $2 y luego el examen', hi: 'अध्याय $2 में $1 पाठ बाकी, फिर परीक्षा' },
@@ -1325,11 +1377,17 @@
       /^Here is step (\d+)\. Carry on from there, then check\.$/,
       { es: 'Aquí está el paso $1. Sigue desde ahí y luego comprueba.', hi: 'यह चरण $1 है। वहाँ से आगे बढ़ें, फिर जाँचें।' },
     ],
-    [/^Here’s the answer: (.+)\. The steps are below\.$/, { es: 'Aquí está la respuesta: $1. Los pasos están abajo.', hi: 'उत्तर यह है: $1। चरण नीचे हैं।' }],
+    [
+      /^Here’s the answer: (.+)\. The steps are below\.$/,
+      { es: 'Aquí está la respuesta: $1. Los pasos están abajo.', hi: 'उत्तर यह है: $1। चरण नीचे हैं।' },
+    ],
     [/^Here’s the answer: (.+)\.$/, { es: 'Aquí está la respuesta: $1.', hi: 'उत्तर यह है: $1।' }],
     [
       /^Type just the number\. The unit, (<b>.+<\/b>), is already beside the box\.$/,
-      { es: 'Escribe solo el número. La unidad, $1, ya está junto a la casilla.', hi: 'केवल संख्या लिखें। इकाई, $1, पहले से बॉक्स के पास है।' },
+      {
+        es: 'Escribe solo el número. La unidad, $1, ya está junto a la casilla.',
+        hi: 'केवल संख्या लिखें। इकाई, $1, पहले से बॉक्स के पास है।',
+      },
     ],
     [
       /^Use a point for a decimal: (<b>.+<\/b>), not (.+)\. A comma only groups thousands, like 1,250\.$/,
@@ -1393,7 +1451,7 @@
     if (root.nodeType !== 1 || root.closest(KEEP)) return;
     fixAttrs(root);
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
-      acceptNode: n => (n.nodeType === 1 && n.matches(KEEP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      acceptNode: (n) => (n.nodeType === 1 && n.matches(KEEP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     const texts = [];
     while (w.nextNode()) {
@@ -1411,7 +1469,7 @@
       watching = null;
     }
     if (lang === 'en' || typeof MutationObserver === 'undefined') return;
-    watching = new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(apply)));
+    watching = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(apply)));
     watching.observe(document.body, { childList: true, subtree: true });
     apply(document.body);
   }

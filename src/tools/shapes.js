@@ -13,20 +13,20 @@
   const MAX = 1e6;
 
   // ---- numbers
-  const clean = x => Math.round(x * 1e9) / 1e9;
-  const nf = x => clean(x).toLocaleString('en-US', { maximumFractionDigits: 3 });
-  const nf2 = x => x.toLocaleString('en-US', { maximumFractionDigits: 2 });
-  const nf1 = x => x.toLocaleString('en-US', { maximumFractionDigits: 1 });
-  const raw = x => String(clean(x));
-  const exact = x => {
+  const clean = (x) => Math.round(x * 1e9) / 1e9;
+  const nf = (x) => clean(x).toLocaleString('en-US', { maximumFractionDigits: 3 });
+  const nf2 = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const nf1 = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const raw = (x) => String(clean(x));
+  const exact = (x) => {
     const c = clean(x);
     return Math.abs(Number(c.toFixed(3)) - c) < 1e-9;
   };
-  const whole = x => Math.abs(x - Math.round(x)) < 1e-9;
+  const whole = (x) => Math.abs(x - Math.round(x)) < 1e-9;
   const same = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, a, b);
-  const num = x => (exact(x) ? nf(x) : '≈ ' + nf2(x));
-  const is = x => (exact(x) ? '= ' + nf(x) : '≈ ' + nf2(x));
-  const sq = x => `${nf(x)}²`;
+  const num = (x) => (exact(x) ? nf(x) : '≈ ' + nf2(x));
+  const is = (x) => (exact(x) ? '= ' + nf(x) : '≈ ' + nf2(x));
+  const sq = (x) => `${nf(x)}²`;
   const frac = (n, d) => `<span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span>`;
   const HALF = frac(1, 2),
     THIRD = frac(1, 3);
@@ -42,26 +42,33 @@
     return '≈ ' + nf2(c) + 'π';
   }
   const piNote = (k, u) => `≈ ${nf2(k * PI)}${u} · with 3.14: ${nf2(k * 3.14)}${u}`;
-  const U = { len: u => (u ? ' ' + u : ' units'), area: u => (u ? ` ${u}²` : ' square units'), vol: u => (u ? ` ${u}³` : ' cubic units') };
+  const U = {
+    len: (u) => (u ? ' ' + u : ' units'),
+    area: (u) => (u ? ` ${u}²` : ' square units'),
+    vol: (u) => (u ? ` ${u}³` : ' cubic units'),
+  };
   const L = (x, u) => `${nf(x)}${u ? ' ' + u : ''}`; // a label on a drawing
 
   // ---- drawing
   const W = 360,
     HH = 250,
     PAD = 38;
-  const r1 = x => Math.round(x * 10) / 10;
-  const pt = p => `${r1(p[0])},${r1(p[1])}`;
+  const r1 = (x) => Math.round(x * 10) / 10;
+  const pt = (p) => `${r1(p[0])},${r1(p[1])}`;
   const pg = (ps, cls) => `<polygon points="${ps.map(pt).join(' ')}" class="${cls}"/>`;
-  const seg = (a, b, cls) => `<line x1="${r1(a[0])}" y1="${r1(a[1])}" x2="${r1(b[0])}" y2="${r1(b[1])}" class="${cls}"/>`;
-  const txt = (p, t, cls) => `<text x="${r1(p[0])}" y="${r1(p[1])}" text-anchor="middle" class="${cls || 'sh-lab'}">${t}</text>`;
-  const svg = (body, label, w, h) => `<svg class="sh-svg" viewBox="0 0 ${w || W} ${h || HH}" role="img" aria-label="${esc(label)}">${body}</svg>`;
+  const seg = (a, b, cls) =>
+    `<line x1="${r1(a[0])}" y1="${r1(a[1])}" x2="${r1(b[0])}" y2="${r1(b[1])}" class="${cls}"/>`;
+  const txt = (p, t, cls) =>
+    `<text x="${r1(p[0])}" y="${r1(p[1])}" text-anchor="middle" class="${cls || 'sh-lab'}">${t}</text>`;
+  const svg = (body, label, w, h) =>
+    `<svg class="sh-svg" viewBox="0 0 ${w || W} ${h || HH}" role="img" aria-label="${esc(label)}">${body}</svg>`;
   /** fit points (math coordinates, y up) into the picture; P maps a point to the screen */
   function frame(pts, w, h, pad) {
     w = w || W;
     h = h || HH;
     pad = pad === undefined ? PAD : pad;
-    const xs = pts.map(p => p[0]),
-      ys = pts.map(p => p[1]);
+    const xs = pts.map((p) => p[0]),
+      ys = pts.map((p) => p[1]);
     const x0 = Math.min(...xs),
       x1 = Math.max(...xs),
       y0 = Math.min(...ys),
@@ -69,7 +76,7 @@
     const s = Math.min((w - 2 * pad) / (x1 - x0 || 1), (h - 2 * pad) / (y1 - y0 || 1));
     const ox = (w - (x1 - x0) * s) / 2,
       oy = (h - (y1 - y0) * s) / 2;
-    return { s, P: p => [ox + (p[0] - x0) * s, h - oy - (p[1] - y0) * s] };
+    return { s, P: (p) => [ox + (p[0] - x0) * s, h - oy - (p[1] - y0) * s] };
   }
   /** a label beside the side a–b (screen points), on the side away from c */
   function side(a, b, t, c, off) {
@@ -104,13 +111,13 @@
       const t = a0 + ((a1 - a0) * i) / n;
       return [cx + r * Math.cos(t), cy + r * Math.sin(t)];
     });
-  const centre = ps => [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length];
+  const centre = (ps) => [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length];
   /** a prism: the front face (math coordinates, counter-clockwise) pushed back along D; hidden edges are dashed */
   const DEPTH = [0.46, 0.3];
   function prism(front, d, extra) {
     const D = [d * DEPTH[0], d * DEPTH[1]],
       n = front.length;
-    const back = front.map(p => [p[0] + D[0], p[1] + D[1]]);
+    const back = front.map((p) => [p[0] + D[0], p[1] + D[1]]);
     const fr = frame(front.concat(back, extra || [])),
       P = fr.P;
     const vis = front.map((p, i) => {
@@ -125,7 +132,9 @@
       (vis[i] ? shown : hid).push([back[i], back[j]]);
       (vis[i] || vis[(i - 1 + n) % n] ? shown : hid).push([front[i], back[i]]);
     }
-    const faces = front.map((p, i) => (vis[i] ? pg([p, front[(i + 1) % n], back[(i + 1) % n], back[i]].map(P), 'sh-face side') : '')).join('');
+    const faces = front
+      .map((p, i) => (vis[i] ? pg([p, front[(i + 1) % n], back[(i + 1) % n], back[i]].map(P), 'sh-face side') : ''))
+      .join('');
     const body =
       faces +
       pg(front.map(P), 'sh-face') +
@@ -136,17 +145,17 @@
   /** a net: faces [{pts, cls, t (dimensions), a (area)}] */
   function netSvg(faces, label, extra) {
     const fr = frame(
-        faces.flatMap(f => f.pts),
+        faces.flatMap((f) => f.pts),
         W,
         270,
         14,
       ),
       P = fr.P;
     const body = faces
-      .map(f => {
+      .map((f) => {
         const ps = f.pts.map(P),
-          xs = ps.map(p => p[0]),
-          ys = ps.map(p => p[1]);
+          xs = ps.map((p) => p[0]),
+          ys = ps.map((p) => p[1]);
         const c = f.at ? P(f.at) : centre(ps),
           w = Math.max(...xs) - Math.min(...xs),
           h = Math.max(...ys) - Math.min(...ys);
@@ -154,7 +163,11 @@
           small = w > 30 && h > 18;
         return (
           pg(ps, 'sh-net ' + f.cls) +
-          (room ? txt([c[0], c[1] - 2], f.a, 'sh-lab b') + txt([c[0], c[1] + 13], f.t, 'sh-lab s') : small ? txt([c[0], c[1] + 4], f.a, 'sh-lab s') : '')
+          (room
+            ? txt([c[0], c[1] - 2], f.a, 'sh-lab b') + txt([c[0], c[1] + 13], f.t, 'sh-lab s')
+            : small
+              ? txt([c[0], c[1] + 4], f.a, 'sh-lab s')
+              : '')
         );
       })
       .join('');
@@ -170,8 +183,8 @@
   /* ---------- a net folding up into its solid ----------
      Each face of the net turns about the edge it shares with its parent face (the hinge), by its fold angle times t
      (0 flat, 1 folded). Faces are drawn back to front from a view above and to one side. */
-  const mm = (A, B) => A.map(r => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
-  const mv = (A, v) => A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  const mm = (A, B) => A.map((r) => [0, 1, 2].map((j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+  const mv = (A, v) => A.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
   /** turning by angle a about the unit direction d (Rodrigues' formula) */
   function turn(d, a) {
     const c = Math.cos(a),
@@ -187,7 +200,7 @@
   /** the faces in space, folded t of the way: [{cls, pts: [[x, y, z]]}] */
   function folded(spec, t) {
     const M = [];
-    const get = i => {
+    const get = (i) => {
       if (M[i]) return M[i];
       const f = spec[i];
       if (f.parent < 0)
@@ -216,7 +229,7 @@
       const T = get(i);
       return {
         cls: f.cls,
-        pts: f.pts.map(p => {
+        pts: f.pts.map((p) => {
           const q = mv(T.R, [p[0], p[1], 0]);
           return [q[0] + T.o[0], q[1] + T.o[1], q[2] + T.o[2]];
         }),
@@ -234,33 +247,33 @@
   };
   /** the net folded t of the way, as a picture; the frame fits both the flat net and the solid, so it doesn't jump */
   function foldSvg(spec, t, label) {
-    const c = centre(spec.flatMap(f => f.pts)),
-      all = [0, 0.5, 1].flatMap(k => folded(spec, k).flatMap(f => f.pts.map(p => view(p, c))));
+    const c = centre(spec.flatMap((f) => f.pts)),
+      all = [0, 0.5, 1].flatMap((k) => folded(spec, k).flatMap((f) => f.pts.map((p) => view(p, c))));
     const fr = frame(
-      all.map(q => [q[0], q[1]]),
+      all.map((q) => [q[0], q[1]]),
       W,
       270,
       16,
     );
     const faces = folded(spec, t)
-      .map(f => {
-        const q = f.pts.map(p => view(p, c));
+      .map((f) => {
+        const q = f.pts.map((p) => view(p, c));
         return { cls: f.cls, q, depth: q.reduce((s2, v) => s2 + v[2], 0) / q.length };
       })
       .sort((a, b) => b.depth - a.depth);
     // the same size all the way through, kept in the middle of the picture as it folds
-    const sc = faces.flatMap(f => f.q.map(v => fr.P([v[0], v[1]]))),
-      mx = (Math.min(...sc.map(p => p[0])) + Math.max(...sc.map(p => p[0]))) / 2,
-      my = (Math.min(...sc.map(p => p[1])) + Math.max(...sc.map(p => p[1]))) / 2;
-    const P = v => {
+    const sc = faces.flatMap((f) => f.q.map((v) => fr.P([v[0], v[1]]))),
+      mx = (Math.min(...sc.map((p) => p[0])) + Math.max(...sc.map((p) => p[0]))) / 2,
+      my = (Math.min(...sc.map((p) => p[1])) + Math.max(...sc.map((p) => p[1]))) / 2;
+    const P = (v) => {
       const q = fr.P(v);
       return [q[0] + W / 2 - mx, q[1] + 135 - my];
     };
     return svg(
       faces
-        .map(f =>
+        .map((f) =>
           pg(
-            f.q.map(v => P([v[0], v[1]])),
+            f.q.map((v) => P([v[0], v[1]])),
             'sh-net sh-fold-face ' + f.cls,
           ),
         )
@@ -287,7 +300,12 @@
     }
     return {
       fig: svg(
-        pg(S, 'sh-face') + grid + pg(S, 'sh-edge') + corner(S[0], S[1], S[3]) + side(S[0], S[1], L(l, u), c) + side(S[3], S[0], L(w, u), c),
+        pg(S, 'sh-face') +
+          grid +
+          pg(S, 'sh-edge') +
+          corner(S[0], S[1], S[3]) +
+          side(S[0], S[1], L(l, u), c) +
+          side(S[3], S[0], L(w, u), c),
         `A rectangle ${nf(l)} by ${nf(w)}`,
       ),
       res: [
@@ -296,11 +314,21 @@
       ],
       work: [
         ['Area', ['A = length × width', `= ${nf(l)} × ${nf(w)}`, done(A, U.area(u))]],
-        ['Perimeter', ['P = 2 × length + 2 × width', `= 2 × ${nf(l)} + 2 × ${nf(w)}`, `= ${nf(2 * l)} + ${nf(2 * w)}`, done(P, U.len(u))]],
+        [
+          'Perimeter',
+          [
+            'P = 2 × length + 2 × width',
+            `= 2 × ${nf(l)} + 2 × ${nf(w)}`,
+            `= ${nf(2 * l)} + ${nf(2 * w)}`,
+            done(P, U.len(u)),
+          ],
+        ],
       ],
       notes: [
         same(l, w) ? `The length and width are equal, so this is a <b>square</b>: A = side² = ${sq(l)}.` : '',
-        grid ? `Count the squares: ${nf(w)} rows of ${nf(l)} is ${nf(A)} squares. That is why area is length × width.` : '',
+        grid
+          ? `Count the squares: ${nf(w)} rows of ${nf(l)} is ${nf(A)} squares. That is why area is length × width.`
+          : '',
         'Area is how much flat space is inside (square units). Perimeter is the distance around the edge (plain units).',
       ],
       hook: { area: A, perimeter: P },
@@ -356,7 +384,9 @@
       notes: [
         'Slide the top corner: the base and the height stay the same, so the <b>area stays the same</b>. The perimeter changes.',
         `A triangle is half of a parallelogram with the same base and height: ${nf(b)} × ${nf(h)} = ${nf(b * h)}, and half of that is ${nf(A)}.`,
-        out ? 'When the top corner is past the end of the base, the height falls outside the triangle. Measure it to the base line, made longer (dashed).' : '',
+        out
+          ? 'When the top corner is past the end of the base, the height falls outside the triangle. Measure it to the base line, made longer (dashed).'
+          : '',
         rightAt ? 'This is a <b>right triangle</b>: one side is the height.' : '',
       ],
       hook: { area: A, perimeter: Pm },
@@ -398,7 +428,9 @@
           'Perimeter',
           [
             'P = 2 × base + 2 × slanted side',
-            cut ? `The slanted side: √(${sq(o)} + ${sq(h)}) ${is(sl)}` : 'With no slant, the slanted side is the height.',
+            cut
+              ? `The slanted side: √(${sq(o)} + ${sq(h)}) ${is(sl)}`
+              : 'With no slant, the slanted side is the height.',
             `P ${is(Pm).slice(0, 1)} 2 × ${nf(b)} + 2 × ${num(sl).replace('≈ ', '')}`,
             done(Pm, U.len(u)),
           ],
@@ -447,7 +479,12 @@
       work: [
         [
           'Area',
-          [`A = ${HALF} × (top + bottom) × height`, `= ${HALF} × (${nf(a)} + ${nf(b)}) × ${nf(h)}`, `= ${HALF} × ${nf(a + b)} × ${nf(h)}`, done(A, U.area(u))],
+          [
+            `A = ${HALF} × (top + bottom) × height`,
+            `= ${HALF} × (${nf(a)} + ${nf(b)}) × ${nf(h)}`,
+            `= ${HALF} × ${nf(a + b)} × ${nf(h)}`,
+            done(A, U.area(u)),
+          ],
         ],
         [
           'Perimeter',
@@ -490,8 +527,20 @@
         ['Circumference', piK(2 * r) + U.len(u), piNote(2 * r, U.len(u))],
       ],
       work: [
-        ['Area', ['A = π × radius²', `= π × ${sq(r)}`, `= π × ${nf(r * r)}`, `= ${piK(r * r)}${U.area(u)}`, piNote(r * r, U.area(u))]],
-        ['Circumference', ['C = π × diameter', `= π × ${nf(2 * r)}`, `= ${piK(2 * r)}${U.len(u)}`, piNote(2 * r, U.len(u))]],
+        [
+          'Area',
+          [
+            'A = π × radius²',
+            `= π × ${sq(r)}`,
+            `= π × ${nf(r * r)}`,
+            `= ${piK(r * r)}${U.area(u)}`,
+            piNote(r * r, U.area(u)),
+          ],
+        ],
+        [
+          'Circumference',
+          ['C = π × diameter', `= π × ${nf(2 * r)}`, `= ${piK(2 * r)}${U.len(u)}`, piNote(2 * r, U.len(u))],
+        ],
       ],
       notes: [
         'For every circle, circumference ÷ diameter is the same number, <b>π ≈ 3.14159…</b>. That is what π means.',
@@ -531,13 +580,22 @@
         `A rectangle ${nf(l)} by ${nf(w)} with a half circle on the end`,
       ),
       res: [
-        ['Area', `${nf(A)} + ${piK(k)}${U.area(u)}`, `≈ ${nf2(A + k * PI)}${U.area(u)} · with 3.14: ${nf2(A + k * 3.14)}`],
+        [
+          'Area',
+          `${nf(A)} + ${piK(k)}${U.area(u)}`,
+          `≈ ${nf2(A + k * PI)}${U.area(u)} · with 3.14: ${nf2(A + k * 3.14)}`,
+        ],
         ['Perimeter', `${nf(Pp)} + ${piK(pk)}${U.len(u)}`, `≈ ${nf2(Pp + pk * PI)}${U.len(u)}`],
       ],
       work: [
         [
           'Area',
-          ['A = rectangle + half circle', `= ${nf(l)} × ${nf(w)} + ${HALF} × π × ${sq(r)}`, `= ${nf(A)} + ${piK(k)}`, `≈ ${nf2(A + k * PI)}${U.area(u)}`],
+          [
+            'A = rectangle + half circle',
+            `= ${nf(l)} × ${nf(w)} + ${HALF} × π × ${sq(r)}`,
+            `= ${nf(A)} + ${piK(k)}`,
+            `≈ ${nf2(A + k * PI)}${U.area(u)}`,
+          ],
         ],
         [
           'Perimeter',
@@ -582,16 +640,34 @@
       ),
       res: [
         ['Area', num(A) + U.area(u)],
-        ['Border width', even ? num(x) + U.len(u) : `${num(x)} and ${num(y)}${U.len(u)}`, even ? 'all the way round' : 'sides and ends'],
+        [
+          'Border width',
+          even ? num(x) + U.len(u) : `${num(x)} and ${num(y)}${U.len(u)}`,
+          even ? 'all the way round' : 'sides and ends',
+        ],
       ],
       work: [
         [
           'Area',
-          ['A = outer rectangle − inner rectangle', `= ${nf(Lo)} × ${nf(Wo)} − ${nf(li)} × ${nf(wi)}`, `= ${nf(Lo * Wo)} − ${nf(li * wi)}`, done(A, U.area(u))],
+          [
+            'A = outer rectangle − inner rectangle',
+            `= ${nf(Lo)} × ${nf(Wo)} − ${nf(li)} × ${nf(wi)}`,
+            `= ${nf(Lo * Wo)} − ${nf(li * wi)}`,
+            done(A, U.area(u)),
+          ],
         ],
-        ['Border width', ['Each side gets half of the difference:', `(${nf(Lo)} − ${nf(li)}) ÷ 2 ${is(x)}`, `(${nf(Wo)} − ${nf(wi)}) ÷ 2 ${is(y)}`]],
+        [
+          'Border width',
+          [
+            'Each side gets half of the difference:',
+            `(${nf(Lo)} − ${nf(li)}) ÷ 2 ${is(x)}`,
+            `(${nf(Wo)} − ${nf(wi)}) ÷ 2 ${is(y)}`,
+          ],
+        ],
       ],
-      notes: ['This is how to find the area of a path around a garden or the mat around a picture: the whole shape minus the part cut out.'],
+      notes: [
+        'This is how to find the area of a path around a garden or the mat around a picture: the whole shape minus the part cut out.',
+      ],
       hook: { area: A },
     };
   }
@@ -604,11 +680,14 @@
       B = l * w,
       SA = 2 * (l * w + l * h + w * h);
     let grid = '';
-    if ([l, w, h].every(x => whole(x) && x <= 12)) {
+    if ([l, w, h].every((x) => whole(x) && x <= 12)) {
       const at = (x, y, z) => P([x + (z / w) * D[0], y + (z / w) * D[1]]);
-      for (let i = 1; i < l; i++) grid += seg(at(i, 0, 0), at(i, h, 0), 'sh-grid') + seg(at(i, h, 0), at(i, h, w), 'sh-grid');
-      for (let j = 1; j < h; j++) grid += seg(at(0, j, 0), at(l, j, 0), 'sh-grid') + seg(at(l, j, 0), at(l, j, w), 'sh-grid');
-      for (let k = 1; k < w; k++) grid += seg(at(0, h, k), at(l, h, k), 'sh-grid') + seg(at(l, 0, k), at(l, h, k), 'sh-grid');
+      for (let i = 1; i < l; i++)
+        grid += seg(at(i, 0, 0), at(i, h, 0), 'sh-grid') + seg(at(i, h, 0), at(i, h, w), 'sh-grid');
+      for (let j = 1; j < h; j++)
+        grid += seg(at(0, j, 0), at(l, j, 0), 'sh-grid') + seg(at(l, j, 0), at(l, j, w), 'sh-grid');
+      for (let k = 1; k < w; k++)
+        grid += seg(at(0, h, k), at(l, h, k), 'sh-grid') + seg(at(l, 0, k), at(l, h, k), 'sh-grid');
     }
     const cube = same(l, w) && same(w, h);
     const net = [
@@ -633,7 +712,15 @@
         ['Surface area', num(SA) + U.area(u)],
       ],
       work: [
-        ['Volume', ['V = area of the base × height', `The base is ${nf(l)} × ${nf(w)} = ${nf(B)}`, `V = ${nf(B)} × ${nf(h)}`, done(V0, U.vol(u))]],
+        [
+          'Volume',
+          [
+            'V = area of the base × height',
+            `The base is ${nf(l)} × ${nf(w)} = ${nf(B)}`,
+            `V = ${nf(B)} × ${nf(h)}`,
+            done(V0, U.vol(u)),
+          ],
+        ],
         [
           'Surface area',
           [
@@ -693,7 +780,9 @@
         grid
           ? `Volume counts the cubes that fill it: each layer has ${nf(l)} × ${nf(w)} = ${nf(B)} cubes, and there are ${nf(h)} layers, so ${nf(V0)} cubes.`
           : 'Volume is the number of unit cubes that would fill it. Surface area is the amount of paper needed to cover it: the area of its net.',
-        cube ? `All the edges are equal, so it is a <b>cube</b>: V = side³ = ${nf(l)}³ and SA = 6 × side² = 6 × ${sq(l)}.` : '',
+        cube
+          ? `All the edges are equal, so it is a <b>cube</b>: V = side³ = ${nf(l)}³ and SA = 6 × side² = 6 × ${sq(l)}.`
+          : '',
         'Faces come in matching pairs, so the net has three colors.',
       ],
       hook: { volume: V0, surface: SA },
@@ -749,7 +838,9 @@
           (t ? '' : seg(top, foot, 'sh-dash') + corner(foot, top, P([b, 0]), 8)) +
           (t ? corner(P([0, 0]), P([b, 0]), top) : '') +
           side(P([0, 0]), P([b, 0]), L(b, u), pr.c) +
-          (t ? side(top, P([0, 0]), L(h, u), pr.c) : txt([(top[0] + foot[0]) / 2 + 22, (top[1] + foot[1]) / 2 + 4], 'h = ' + L(h, u), 'sh-lab s')) +
+          (t
+            ? side(top, P([0, 0]), L(h, u), pr.c)
+            : txt([(top[0] + foot[0]) / 2 + 22, (top[1] + foot[1]) / 2 + 4], 'h = ' + L(h, u), 'sh-lab s')) +
           side(P([b, 0]), P([b + D[0], D[1]]), L(l, u), pr.c),
         `A triangular prism: triangle base ${nf(b)}, height ${nf(h)}, length ${nf(l)}`,
       ),
@@ -760,7 +851,12 @@
       work: [
         [
           'Volume',
-          ['V = area of the base × length', `The base is a triangle: ${HALF} × ${nf(b)} × ${nf(h)} = ${nf(B)}`, `V = ${nf(B)} × ${nf(l)}`, done(V0, U.vol(u))],
+          [
+            'V = area of the base × length',
+            `The base is a triangle: ${HALF} × ${nf(b)} × ${nf(h)} = ${nf(B)}`,
+            `V = ${nf(B)} × ${nf(l)}`,
+            done(V0, U.vol(u)),
+          ],
         ],
         [
           'Surface area',
@@ -916,9 +1012,22 @@
       work: [
         [
           'Volume',
-          [`V = ${THIRD} × area of the base × height`, `= ${THIRD} × ${sq(s)} × ${nf(h)}`, `= ${THIRD} × ${nf(s * s)} × ${nf(h)}`, done(V0, U.vol(u))],
+          [
+            `V = ${THIRD} × area of the base × height`,
+            `= ${THIRD} × ${sq(s)} × ${nf(h)}`,
+            `= ${THIRD} × ${nf(s * s)} × ${nf(h)}`,
+            done(V0, U.vol(u)),
+          ],
         ],
-        ['Slant height', ['ℓ = √(height² + (half the side)²)', `= √(${sq(h)} + ${sq(s / 2)})`, `= √${nf(h * h + (s * s) / 4)}`, done(sl, U.len(u))]],
+        [
+          'Slant height',
+          [
+            'ℓ = √(height² + (half the side)²)',
+            `= √(${sq(h)} + ${sq(s / 2)})`,
+            `= √${nf(h * h + (s * s) / 4)}`,
+            done(sl, U.len(u)),
+          ],
+        ],
         [
           'Surface area',
           [
@@ -960,7 +1069,13 @@
             [sl + s, sl + s],
           ],
         ],
-      ].map(([parent, hinge], i) => ({ pts: net[i].pts, cls: net[i].cls, parent, hinge, angle: 180 - (Math.atan2(h, s / 2) * 180) / PI })),
+      ].map(([parent, hinge], i) => ({
+        pts: net[i].pts,
+        cls: net[i].cls,
+        parent,
+        hinge,
+        angle: 180 - (Math.atan2(h, s / 2) * 180) / PI,
+      })),
       faces: [
         ['The square base', 1, `${nf(s)} × ${nf(s)}`, s * s],
         ['Triangles', 4, `${HALF} × ${nf(s)} × ${num(sl)}`, (s * sl) / 2],
@@ -1006,14 +1121,16 @@
         [C2 / 2, 2 * r + h + r],
         [C2 / 2, r],
       ]
-        .map(c => {
+        .map((c) => {
           const q = P2(c);
           return `<circle cx="${r1(q[0])}" cy="${r1(q[1])}" r="${r1(r * s2)}" class="sh-net a"/>${r * s2 > 22 ? txt([q[0], q[1] + 4], piK(r * r, true), 'sh-lab b') : ''}`;
         })
         .join('');
     return {
       fig: svg(
-        body + txt([T[0] + rx / 2, T[1] - 7], 'r = ' + L(r, u), 'sh-lab s') + side([B[0] + rx, B[1]], [T[0] + rx, T[1]], L(h, u), B),
+        body +
+          txt([T[0] + rx / 2, T[1] - 7], 'r = ' + L(r, u), 'sh-lab s') +
+          side([B[0] + rx, B[1]], [T[0] + rx, T[1]], L(h, u), B),
         `A cylinder with radius ${nf(r)} and height ${nf(h)}`,
       ),
       res: [
@@ -1021,7 +1138,15 @@
         ['Surface area', piK(sa) + U.area(u), piNote(sa, U.area(u))],
       ],
       work: [
-        ['Volume', ['V = area of the base × height = πr² × h', `= π × ${sq(r)} × ${nf(h)}`, `= ${piK(k)}${U.vol(u)}`, piNote(k, U.vol(u))]],
+        [
+          'Volume',
+          [
+            'V = area of the base × height = πr² × h',
+            `= π × ${sq(r)} × ${nf(h)}`,
+            `= ${piK(k)}${U.vol(u)}`,
+            piNote(k, U.vol(u)),
+          ],
+        ],
         [
           'Surface area',
           [
@@ -1087,7 +1212,15 @@
         ['Slant height ℓ', num(sl) + U.len(u)],
       ],
       work: [
-        ['Volume', [`V = ${THIRD} × πr² × h`, `= ${THIRD} × π × ${sq(r)} × ${nf(h)}`, `= ${piK(k)}${U.vol(u)}`, piNote(k, U.vol(u))]],
+        [
+          'Volume',
+          [
+            `V = ${THIRD} × πr² × h`,
+            `= ${THIRD} × π × ${sq(r)} × ${nf(h)}`,
+            `= ${piK(k)}${U.vol(u)}`,
+            piNote(k, U.vol(u)),
+          ],
+        ],
         ['Slant height', ['ℓ = √(r² + h²)', `= √(${sq(r)} + ${sq(h)})`, done(sl, U.len(u))]],
         [
           'Surface area',
@@ -1223,8 +1356,18 @@
     res.push(['The rest of a full turn', nf1(360 - a) + '°', 'together they make 360°']);
     const work = [];
     if (a < 90) work.push(['Complement', ['Complementary angles add to 90°.', `90° − ${nf1(a)}° = ${nf1(90 - a)}°`]]);
-    if (a < 180) work.push(['Supplement', ['Supplementary angles add to 180°: two angles that make a straight line.', `180° − ${nf1(a)}° = ${nf1(180 - a)}°`]]);
-    work.push(['Around a point', ['All the angles around a point add to 360°.', `360° − ${nf1(a)}° = ${nf1(360 - a)}°`]]);
+    if (a < 180)
+      work.push([
+        'Supplement',
+        [
+          'Supplementary angles add to 180°: two angles that make a straight line.',
+          `180° − ${nf1(a)}° = ${nf1(180 - a)}°`,
+        ],
+      ]);
+    work.push([
+      'Around a point',
+      ['All the angles around a point add to 360°.', `360° − ${nf1(a)}° = ${nf1(360 - a)}°`],
+    ]);
     return {
       fig: fig1,
       fig2,
@@ -1269,7 +1412,9 @@
         (gap > 1e-9 ? txt(P([s[0] + gap / 2, y - s[2] * 0.06]), 'gap', 'sh-lab bad') : '');
       return {
         fig: svg(body, `Sides ${nf(s[0])} and ${nf(s[1])} laid along a side of ${nf(s[2])}: they can’t meet`, 360, 160),
-        res: [['A triangle?', 'No', same(sum, s[2]) ? 'the sides only meet lying flat' : 'the two short sides can’t reach']],
+        res: [
+          ['A triangle?', 'No', same(sum, s[2]) ? 'the sides only meet lying flat' : 'the two short sides can’t reach'],
+        ],
         work: [
           [
             'The triangle inequality',
@@ -1283,7 +1428,9 @@
             ],
           ],
         ],
-        notes: [`To form a triangle, make the longest side shorter than ${nf(sum)}, or a short side longer than ${nf(s[2] - s[0])}.`],
+        notes: [
+          `To form a triangle, make the longest side shorter than ${nf(sum)}, or a short side longer than ${nf(s[2] - s[0])}.`,
+        ],
         hook: { triangle: false },
       };
     }
@@ -1297,12 +1444,13 @@
       fr = frame(pts),
       S = pts.map(fr.P),
       cc = centre(S);
-    const deg = v => (Math.acos(Math.max(-1, Math.min(1, v))) * 180) / PI;
+    const deg = (v) => (Math.acos(Math.max(-1, Math.min(1, v))) * 180) / PI;
     const angP = deg((b * b + c * c - a * a) / (2 * b * c)),
       angQ = deg((a * a + c * c - b * b) / (2 * a * c)),
       angR = 180 - angP - angQ;
     const angs = [angP, angQ, angR];
-    const by = same(a, b) && same(b, c) ? 'equilateral' : same(a, b) || same(b, c) || same(a, c) ? 'isosceles' : 'scalene';
+    const by =
+      same(a, b) && same(b, c) ? 'equilateral' : same(a, b) || same(b, c) || same(a, c) ? 'isosceles' : 'scalene';
     const d = s[0] * s[0] + s[1] * s[1] - s[2] * s[2],
       kind = Math.abs(d) <= 1e-9 * s[2] * s[2] ? 'right' : d < 0 ? 'obtuse' : 'acute';
     const area = (c * y) / 2,
@@ -1312,7 +1460,7 @@
         l = Math.hypot(...q) || 1;
       return txt([p[0] + (q[0] / l) * 30, p[1] + (q[1] / l) * 30 + 4], nf1(angs[i]) + '°', 'sh-lab s');
     }).join('');
-    const ri = kind === 'right' ? angs.findIndex(t => Math.abs(t - 90) < 1e-6) : -1;
+    const ri = kind === 'right' ? angs.findIndex((t) => Math.abs(t - 90) < 1e-6) : -1;
     return {
       fig: svg(
         pg(S, 'sh-face') +
@@ -1330,7 +1478,13 @@
         ['Area', num(area) + U.area(u)],
       ],
       work: [
-        ['The triangle inequality', ['Any two sides must add to more than the third.', `${nf(s[0])} + ${nf(s[1])} = ${nf(sum)}, more than ${nf(s[2])} ✓`]],
+        [
+          'The triangle inequality',
+          [
+            'Any two sides must add to more than the third.',
+            `${nf(s[0])} + ${nf(s[1])} = ${nf(sum)}, more than ${nf(s[2])} ✓`,
+          ],
+        ],
         [
           'By its sides',
           [
@@ -1347,12 +1501,20 @@
             `Compare the two shorter sides squared with the longest side squared: ${sq(s[0])} + ${sq(s[1])} = ${nf(s[0] * s[0] + s[1] * s[1])} and ${sq(s[2])} = ${nf(s[2] * s[2])}.`,
             {
               right: 'They are equal, so the Pythagorean theorem holds: a <b>right</b> triangle.',
-              acute: 'The shorter sides give the greater total, so the largest angle is less than 90°: an <b>acute</b> triangle.',
-              obtuse: 'The longest side gives the greater total, so the largest angle is more than 90°: an <b>obtuse</b> triangle.',
+              acute:
+                'The shorter sides give the greater total, so the largest angle is less than 90°: an <b>acute</b> triangle.',
+              obtuse:
+                'The longest side gives the greater total, so the largest angle is more than 90°: an <b>obtuse</b> triangle.',
             }[kind],
           ],
         ],
-        ['The angles', [`${angs.map(t => nf1(t) + '°').join(' + ')} = 180°`, 'The largest angle is always opposite the longest side.']],
+        [
+          'The angles',
+          [
+            `${angs.map((t) => nf1(t) + '°').join(' + ')} = 180°`,
+            'The largest angle is always opposite the longest side.',
+          ],
+        ],
         [
           'Area',
           [
@@ -1363,7 +1525,9 @@
           ],
         ],
       ],
-      notes: ['Three side lengths make only one triangle shape. That is why builders use triangles to make things rigid.'],
+      notes: [
+        'Three side lengths make only one triangle shape. That is why builders use triangles to make things rigid.',
+      ],
       hook: { triangle: true, bySides: by, byAngles: kind, angles: angs, area, perimeter: per },
     };
   }
@@ -1422,7 +1586,7 @@
         ['Inner width', 5],
       ],
       calc: frameShape,
-      check: v => (v[2] < v[0] && v[3] < v[1] ? '' : 'The inner rectangle must be smaller than the outer one.'),
+      check: (v) => (v[2] < v[0] && v[3] < v[1] ? '' : 'The inner rectangle must be smaller than the outer one.'),
     },
     box: {
       name: 'Rectangular prism',
@@ -1481,7 +1645,7 @@
       name: 'Angle pairs',
       f: [['Angle', 50, { slider: [1, 359, 1], deg: true }]],
       calc: angle,
-      check: v => (v[0] > 0 && v[0] < 360 ? '' : 'Use an angle between 0° and 360°.'),
+      check: (v) => (v[0] > 0 && v[0] < 360 ? '' : 'Use an angle between 0° and 360°.'),
     },
     sides: {
       name: 'Triangle builder',
@@ -1524,7 +1688,7 @@
     }
     let k = KINDS[kind] ? kind : 'rect',
       unit = '';
-    const defaults = key => KINDS[key].f.map(x => x[1]);
+    const defaults = (key) => KINDS[key].f.map((x) => x[1]);
     let vals = defaults(k);
     if (code) {
       const parts = String(code).split('_');
@@ -1539,7 +1703,7 @@
         <h1>Shapes and space</h1>
         <p class="muted small" style="margin:4px 0 10px">Area, perimeter, volume, surface area and angles. Every shape is drawn to scale from your numbers, with each step shown.</p>
         ${V.tools && V.tools.how ? V.tools.how('shapes') : ''}
-        <div class="sh-kinds">${GROUPS.map(([g, keys]) => `<div class="sh-group"><span class="tiny muted">${g}</span><div class="sh-chips">${keys.map(x => `<button type="button" class="chip-btn${x === k ? ' on' : ''}" data-kind="${x}" aria-pressed="${x === k}">${KINDS[x].name}</button>`).join('')}</div></div>`).join('')}</div>
+        <div class="sh-kinds">${GROUPS.map(([g, keys]) => `<div class="sh-group"><span class="tiny muted">${g}</span><div class="sh-chips">${keys.map((x) => `<button type="button" class="chip-btn${x === k ? ' on' : ''}" data-kind="${x}" aria-pressed="${x === k}">${KINDS[x].name}</button>`).join('')}</div></div>`).join('')}</div>
       </div>
       <div class="card sh-main"><div id="sh-in"></div><div id="sh-fig" class="sh-fig"></div></div>
       <div id="sh-out" class="sh-out"></div>
@@ -1552,14 +1716,16 @@
 
     function drawInputs() {
       const K = KINDS[k],
-        deg = K.f.some(x => (x[2] || {}).deg);
+        deg = K.f.some((x) => (x[2] || {}).deg);
       inBox.innerHTML = `<h2 style="margin:0 0 8px">${K.name}</h2><div class="sh-fields">${K.f
         .map(([label, , o], i) => {
           o = o || {};
           const id = `sh-f${i}`;
           if (o.choice)
             return `<div class="sh-field"><label class="small" for="${id}">${label}</label><select id="${id}" data-i="${i}">${o.choice.map(([cv, cl]) => `<option value="${cv}"${cv === vals[i] ? ' selected' : ''}>${cl}</option>`).join('')}</select></div>`;
-          const box = o.only ? '' : `<input id="${id}" type="text" inputmode="decimal" autocomplete="off" data-i="${i}" value="${raw(vals[i])}">`;
+          const box = o.only
+            ? ''
+            : `<input id="${id}" type="text" inputmode="decimal" autocomplete="off" data-i="${i}" value="${raw(vals[i])}">`;
           const sl = o.slider
             ? `<input type="range" ${o.only ? `id="${id}" ` : `aria-label="${label}" `}data-i="${i}" data-r="1" min="${o.slider[0]}" max="${o.slider[1]}" step="${o.slider[2]}" value="${vals[i]}">`
             : '';
@@ -1568,7 +1734,7 @@
         .join(
           '',
         )}${k === 'circle' ? `<div class="sh-field"><label class="small" for="sh-d">Diameter</label><input id="sh-d" type="text" inputmode="decimal" autocomplete="off" value="${raw(vals[0] * 2)}"></div>` : ''}
-        ${deg ? '' : `<div class="sh-field"><label class="small" for="sh-u">Units</label><select id="sh-u">${UNITS.map(x => `<option value="${x}"${x === unit ? ' selected' : ''}>${x || 'none'}</option>`).join('')}</select></div>`}</div>`;
+        ${deg ? '' : `<div class="sh-field"><label class="small" for="sh-u">Units</label><select id="sh-u">${UNITS.map((x) => `<option value="${x}"${x === unit ? ' selected' : ''}>${x || 'none'}</option>`).join('')}</select></div>`}</div>`;
     }
     function render() {
       const r = solve(k, vals, unit),
@@ -1585,7 +1751,7 @@
         : '';
       out.innerHTML = `<div class="card"><div class="sh-res">${r.res.map(([l, v, s]) => `<div class="sh-tile"><span class="tiny muted">${l}</span><b>${v}</b>${s ? `<span class="tiny muted">${s}</span>` : ''}</div>`).join('')}</div></div>
         ${r.fig2 ? `<div class="card"><h2>${r.fig2Title}</h2><div class="sh-fig">${r.fig2}</div></div>` : ''}
-        <div class="card"><h2>How it is found</h2>${r.work.map(([t, lines]) => `<div class="sh-work"><h3>${t}</h3><div class="sh-lines">${lines.map(x => `<div>${x}</div>`).join('')}</div></div>`).join('')}</div>
+        <div class="card"><h2>How it is found</h2>${r.work.map(([t, lines]) => `<div class="sh-work"><h3>${t}</h3><div class="sh-lines">${lines.map((x) => `<div>${x}</div>`).join('')}</div></div>`).join('')}</div>
         ${
           r.net
             ? `<div class="card"><h2>The net</h2><p class="small muted" style="margin:0 0 6px">Cut along the edges and unfold it flat. Its area is the surface area.${r.fold ? ' Press Fold it up to see it close into the solid.' : ''}</p><div class="sh-fig" id="sh-net-fig">${r.net}</div>
@@ -1596,7 +1762,7 @@
           r.notes.filter(Boolean).length
             ? `<div class="card"><h2>Key facts</h2><ul class="nm-facts">${r.notes
                 .filter(Boolean)
-                .map(t => `<li>${t}</li>`)
+                .map((t) => `<li>${t}</li>`)
                 .join('')}</ul></div>`
             : ''
         }`;
@@ -1606,14 +1772,14 @@
       history.replaceState(null, '', `#/shapes/${k}/${vals.map(raw).join('_')}${unit ? '_' + unit : ''}`);
       if (V.tools && V.tools.pref) V.tools.pref('shapes', { kind: k, vals: vals.slice(), unit });
       H.tutorCtx({
-        notes: `The student is on the shapes tool: a ${K.name.toLowerCase()} with ${K.f.map(([l], i) => `${l.toLowerCase()} ${(K.f[i][2] || {}).choice ? (K.f[i][2].choice.find(c => c[0] === vals[i]) || [])[1] : raw(vals[i])}`).join(', ')}${unit ? ` (${unit})` : ''}. ${r.res.map(([l, v, s]) => `${l}: ${H.plain(v)}${s ? ` (${H.plain(s)})` : ''}`).join('; ')}.`,
+        notes: `The student is on the shapes tool: a ${K.name.toLowerCase()} with ${K.f.map(([l], i) => `${l.toLowerCase()} ${(K.f[i][2] || {}).choice ? (K.f[i][2].choice.find((c) => c[0] === vals[i]) || [])[1] : raw(vals[i])}`).join(', ')}${unit ? ` (${unit})` : ''}. ${r.res.map(([l, v, s]) => `${l}: ${H.plain(v)}${s ? ` (${H.plain(s)})` : ''}`).join('; ')}.`,
       });
       if (touched && window.BADGES) BADGES.flag('shapes');
     }
     function pick(x) {
       k = x;
       vals = defaults(k);
-      wrap.querySelectorAll('[data-kind]').forEach(b => {
+      wrap.querySelectorAll('[data-kind]').forEach((b) => {
         b.classList.toggle('on', b.dataset.kind === k);
         b.setAttribute('aria-pressed', String(b.dataset.kind === k));
       });
@@ -1621,7 +1787,7 @@
       render();
     }
     let t = null;
-    wrap.addEventListener('input', ev => {
+    wrap.addEventListener('input', (ev) => {
       const el = ev.target;
       if (!inBox.contains(el)) return;
       touched = true;
@@ -1634,8 +1800,9 @@
       } else if (el.dataset.i !== undefined && el.tagName === 'INPUT') {
         const i = Number(el.dataset.i);
         vals[i] = ok ? n : NaN;
-        inBox.querySelectorAll(`input[data-i="${i}"]`).forEach(o => {
-          if (o !== el && ok) o.value = el.dataset.r ? raw(n) : String(Math.min(Number(o.max), Math.max(Number(o.min), n)));
+        inBox.querySelectorAll(`input[data-i="${i}"]`).forEach((o) => {
+          if (o !== el && ok)
+            o.value = el.dataset.r ? raw(n) : String(Math.min(Number(o.max), Math.max(Number(o.min), n)));
         });
         if (k === 'circle' && i === 0 && ok) {
           const d = inBox.querySelector('#sh-d');
@@ -1645,7 +1812,7 @@
       clearTimeout(t);
       t = setTimeout(render, el.type === 'range' ? 0 : 150);
     });
-    wrap.addEventListener('change', ev => {
+    wrap.addEventListener('change', (ev) => {
       const el = ev.target;
       if (el.id === 'sh-u') {
         unit = el.value;
@@ -1657,7 +1824,7 @@
         render();
       }
     });
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b || !wrap.contains(b)) return;
       if (b.dataset.kind && b.dataset.kind !== k) pick(b.dataset.kind);
@@ -1673,7 +1840,14 @@
         rg = wrap.querySelector('#sh-fold-t'),
         go = wrap.querySelector('#sh-fold-go');
       if (!fig || !cur || !cur.fold) return;
-      fig.innerHTML = t <= 0 ? cur.net : foldSvg(cur.fold, t, t >= 1 ? `The net folded up into the ${KINDS[k].name.toLowerCase()}` : 'The net, partly folded');
+      fig.innerHTML =
+        t <= 0
+          ? cur.net
+          : foldSvg(
+              cur.fold,
+              t,
+              t >= 1 ? `The net folded up into the ${KINDS[k].name.toLowerCase()}` : 'The net, partly folded',
+            );
       if (rg) rg.value = String(Math.round(t * 100));
       if (go) go.textContent = t >= 0.5 ? 'Unfold it' : 'Fold it up';
       root.__fold = t;
@@ -1684,7 +1858,7 @@
         still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (still) return showFold(target);
       let t0 = 0;
-      const step = ts => {
+      const step = (ts) => {
         if (!wrap.isConnected) return;
         if (!t0) t0 = ts;
         const k2 = Math.min(1, (ts - t0) / 1600),
@@ -1694,7 +1868,7 @@
       };
       foldRaf = requestAnimationFrame(step);
     }
-    wrap.addEventListener('input', ev => {
+    wrap.addEventListener('input', (ev) => {
       if (ev.target.id === 'sh-fold-t') {
         cancelAnimationFrame(foldRaf);
         showFold(Number(ev.target.value) / 100);

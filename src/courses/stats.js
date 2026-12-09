@@ -30,24 +30,24 @@ import { M } from '../core/math.ts';
     'Uma',
     'Zoe',
   ];
-  const p = s => `<p>${s}</p>`;
+  const p = (s) => `<p>${s}</p>`;
   const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = s => `<div class="big">${s}</div>`;
-  const key = s => A.normText(A.stripTags(s));
+  const big = (s) => `<div class="big">${s}</div>`;
+  const key = (s) => A.normText(A.stripTags(s));
   const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol);
-  const r1 = x => M.round(x, 1),
-    r2 = x => M.round(x, 2),
-    r3 = x => M.round(x, 3),
-    r4 = x => M.round(x, 4);
+  const r1 = (x) => M.round(x, 1),
+    r2 = (x) => M.round(x, 2),
+    r3 = (x) => M.round(x, 3),
+    r4 = (x) => M.round(x, 4);
   const XB = `${V('x')}̄`,
     PH = `${V('p')}̂`,
     MU = 'μ',
     SG = 'σ',
     H0 = 'H<sub>0</sub>',
     HA = 'H<sub>a</sub>';
-  const sum = a => a.reduce((s, x) => s + x, 0);
-  const mean = a => sum(a) / a.length;
-  const sorted = a => a.slice().sort((x, y) => x - y);
+  const sum = (a) => a.reduce((s, x) => s + x, 0);
+  const mean = (a) => sum(a) / a.length;
+  const sorted = (a) => a.slice().sort((x, y) => x - y);
   function median(a) {
     const s = sorted(a),
       n = s.length;
@@ -61,12 +61,16 @@ import { M } from '../core/math.ts';
   }
   const sdev = (a, sample) => {
     const m = mean(a);
-    return Math.sqrt(sum(a.map(x => (x - m) ** 2)) / (a.length - (sample ? 1 : 0)));
+    return Math.sqrt(sum(a.map((x) => (x - m) ** 2)) / (a.length - (sample ? 1 : 0)));
   };
   /** the standard normal cumulative area, accurate to about 1e-7 */
   function Phi(z) {
     const t = 1 / (1 + (0.3275911 * Math.abs(z)) / Math.SQRT2),
-      y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp((-z * z) / 2);
+      y =
+        1 -
+        ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) *
+          t *
+          Math.exp((-z * z) / 2);
     return z >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
   }
   const choose = (n, k) => {
@@ -90,8 +94,8 @@ import { M } from '../core/math.ts';
     }
     return out;
   }
-  const list = a => a.map(x => N(x)).join(', ');
-  const pc = x => `${N(x)}%`;
+  const list = (a) => a.map((x) => N(x)).join(', ');
+  const pc = (x) => `${N(x)}%`;
 
   A.course({
     id: 'statistics',
@@ -108,7 +112,13 @@ import { M } from '../core/math.ts';
         id: 'one-variable',
         title: 'Exploring one-variable data',
         blurb: 'Center and spread, outliers, standard deviation, z-scores, and the shape of a distribution.',
-        skills: ['stat.center-spread', 'stat.outliers', 'stat.standard-deviation', 'stat.z-scores', 'stat.distribution-shape'],
+        skills: [
+          'stat.center-spread',
+          'stat.outliers',
+          'stat.standard-deviation',
+          'stat.z-scores',
+          'stat.distribution-shape',
+        ],
       },
       {
         id: 'normal',
@@ -144,7 +154,13 @@ import { M } from '../core/math.ts';
         id: 'inference',
         title: 'Sampling distributions and inference',
         blurb: 'Standard error, confidence intervals, test statistics, P-values, and the two kinds of error.',
-        skills: ['stat.standard-error', 'stat.confidence-interval', 'stat.test-statistic', 'stat.p-value-decision', 'stat.errors'],
+        skills: [
+          'stat.standard-error',
+          'stat.confidence-interval',
+          'stat.test-statistic',
+          'stat.p-value-decision',
+          'stat.errors',
+        ],
       },
     ],
   });
@@ -171,7 +187,12 @@ import { M } from '../core/math.ts';
       const s = sorted(data),
         [q1, med, q3] = quartiles(data);
       const ans = { mean: r2(mean(data)), median: med, range: s[n - 1] - s[0], iqr: q3 - q1 }[kind];
-      const what = { mean: 'mean (to the nearest hundredth)', median: 'median', range: 'range', iqr: 'interquartile range (IQR)' }[kind];
+      const what = {
+        mean: 'mean (to the nearest hundredth)',
+        median: 'median',
+        range: 'range',
+        iqr: 'interquartile range (IQR)',
+      }[kind];
       const hints =
         kind === 'mean'
           ? [`Add the values: the sum is ${sum(data)}.`, `Divide by ${n}: ${sum(data)} ÷ ${n} ≈ <b>${N(ans)}</b>.`]
@@ -202,7 +223,7 @@ import { M } from '../core/math.ts';
         s = sorted(data),
         n = s.length;
       // a second way: the median and quartiles by position rule (n+1)/2 on each half
-      const mid = a => (a[Math.floor((a.length - 1) / 2)] + a[Math.ceil((a.length - 1) / 2)]) / 2,
+      const mid = (a) => (a[Math.floor((a.length - 1) / 2)] + a[Math.ceil((a.length - 1) / 2)]) / 2,
         h = Math.floor(n / 2);
       const got = {
         mean: data.reduce((x, y) => x + y) / n,
@@ -221,7 +242,9 @@ import { M } from '../core/math.ts';
       p(
         `A common rule calls a value an <b>outlier</b> if it is more than 1.5 × IQR below Q1 or above Q3. The cutoffs are the <b>fences</b>: <b>lower fence = Q1 − 1.5 × IQR</b> and <b>upper fence = Q3 + 1.5 × IQR</b>.`,
       ) +
-      p(`Find Q1 and Q3 first (medians of the lower and upper halves), then the IQR, then the fences. Any value outside the fences is an outlier.`) +
+      p(
+        `Find Q1 and Q3 first (medians of the lower and upper halves), then the IQR, then the fences. Any value outside the fences is an outlier.`,
+      ) +
       example(
         'Example',
         `Q1 = 10 and Q3 = 18, so IQR = 8 and 1.5 × IQR = 12. The fences are 10 − 12 = −2 and 18 + 12 = 30, so a value of 34 is an outlier but 29 is not.`,
@@ -236,10 +259,14 @@ import { M } from '../core/math.ts';
         lo = q1 - 1.5 * iqr,
         hi = q3 + 1.5 * iqr;
       const kind = rng.pick(['upper', 'lower', 'count']);
-      const out = sh.filter(x => x < lo || x > hi).length;
+      const out = sh.filter((x) => x < lo || x > hi).length;
       const ans = kind === 'upper' ? hi : kind === 'lower' ? lo : out;
       const what =
-        kind === 'upper' ? 'upper fence (Q3 + 1.5 × IQR)' : kind === 'lower' ? 'lower fence (Q1 − 1.5 × IQR)' : 'number of outliers, using the 1.5 × IQR rule';
+        kind === 'upper'
+          ? 'upper fence (Q3 + 1.5 × IQR)'
+          : kind === 'lower'
+            ? 'lower fence (Q1 − 1.5 × IQR)'
+            : 'number of outliers, using the 1.5 × IQR rule';
       return {
         prompt: `Find the ${what} for the data.${big(list(sh))}`,
         type: 'number',
@@ -249,7 +276,7 @@ import { M } from '../core/math.ts';
           `In order: ${list(sorted(sh))}. Q1 = ${N(q1)}, Q3 = ${N(q3)}, IQR = ${N(iqr)}.`,
           `1.5 × IQR = ${N(1.5 * iqr)}. Fences: ${N(q1)} − ${N(1.5 * iqr)} = ${N(lo)} and ${N(q3)} + ${N(1.5 * iqr)} = ${N(hi)}.`,
           kind === 'count'
-            ? `Values below ${N(lo)} or above ${N(hi)}: ${out ? list(sh.filter(x => x < lo || x > hi)) : 'none'}, so <b>${out}</b>.`
+            ? `Values below ${N(lo)} or above ${N(hi)}: ${out ? list(sh.filter((x) => x < lo || x > hi)) : 'none'}, so <b>${out}</b>.`
             : `The ${kind} fence is <b>${N(ans)}</b>.`,
         ],
       };
@@ -259,12 +286,12 @@ import { M } from '../core/math.ts';
         s = sorted(data),
         n = s.length,
         h = Math.floor(n / 2);
-      const md = a => (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2);
+      const md = (a) => (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2);
       const q1 = md(s.slice(0, h)),
         q3 = md(s.slice(n - h)),
         lo = q1 - 1.5 * (q3 - q1),
         hi = q3 + 1.5 * (q3 - q1);
-      return near({ upper: hi, lower: lo, count: s.filter(x => x < lo || x > hi).length }[kind], q.answer);
+      return near({ upper: hi, lower: lo, count: s.filter((x) => x < lo || x > hi).length }[kind], q.answer);
     },
   });
 
@@ -293,9 +320,9 @@ import { M } from '../core/math.ts';
           [-4, -1, -1, 2, 4],
           [-8, -3, 2, 4, 5],
         ]);
-      const data = rng.shuffle(devs.map(d => m + d)),
+      const data = rng.shuffle(devs.map((d) => m + d)),
         sample = rng.bool();
-      const ss = sum(devs.map(d => d * d)),
+      const ss = sum(devs.map((d) => d * d)),
         ans = r2(Math.sqrt(ss / (5 - (sample ? 1 : 0))));
       return {
         prompt: `Find the ${sample ? 'sample' : 'population'} standard deviation of the data, to the nearest hundredth.${big(list(data))}`,
@@ -305,7 +332,7 @@ import { M } from '../core/math.ts';
         params: { data, sample },
         hints: [
           `The mean is ${sum(data)} ÷ 5 = ${m}.`,
-          `The deviations are ${list(data.map(x => x - m))}; their squares add to ${ss}.`,
+          `The deviations are ${list(data.map((x) => x - m))}; their squares add to ${ss}.`,
           `${sample ? `Divide by ${V('n')} − 1 = 4` : `Divide by ${V('n')} = 5`}: √(${ss} ÷ ${sample ? 4 : 5}) ≈ <b>${N(ans)}</b>.`,
         ],
       };
@@ -373,7 +400,10 @@ import { M } from '../core/math.ts';
           answer: z,
           tolerance: 0.01,
           params: { kind, x, mu, sg },
-          hints: [`${V('z')} = (${V('x')} − ${MU}) ÷ ${SG} = (${x} − ${mu}) ÷ ${sg}.`, `${N(x - mu)} ÷ ${sg} ≈ <b>${N(z)}</b>.`],
+          hints: [
+            `${V('z')} = (${V('x')} − ${MU}) ÷ ${SG} = (${x} − ${mu}) ÷ ${sg}.`,
+            `${N(x - mu)} ÷ ${sg} ≈ <b>${N(z)}</b>.`,
+          ],
         };
       }
       const z = rng.pick([-2.5, -2, -1.5, -1.25, -1, -0.75, -0.5, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5]),
@@ -383,7 +413,10 @@ import { M } from '../core/math.ts';
         type: 'number',
         answer: x,
         params: { kind, z, mu, sg },
-        hints: [`${V('x')} = ${MU} + ${V('z')}${SG} = ${mu} + (${N(z)})(${sg}).`, `= ${mu} ${z < 0 ? '−' : '+'} ${N(Math.abs(z * sg))} = <b>${N(x)}</b>.`],
+        hints: [
+          `${V('x')} = ${MU} + ${V('z')}${SG} = ${mu} + (${N(z)})(${sg}).`,
+          `= ${mu} ${z < 0 ? '−' : '+'} ${N(Math.abs(z * sg))} = <b>${N(x)}</b>.`,
+        ],
       };
     },
     verify(q) {
@@ -395,7 +428,11 @@ import { M } from '../core/math.ts';
   });
 
   const SHAPES = ['Skewed left', 'Roughly symmetric', 'Skewed right'],
-    MEANMED = ['The mean is less than the median', 'The mean is about equal to the median', 'The mean is greater than the median'];
+    MEANMED = [
+      'The mean is less than the median',
+      'The mean is about equal to the median',
+      'The mean is greater than the median',
+    ];
   function histPic(counts, lo, w) {
     const W = 320,
       H = 170,
@@ -403,7 +440,7 @@ import { M } from '../core/math.ts';
       B = 26,
       bw = (W - L - 10) / counts.length,
       top = Math.max(...counts);
-    const py = c => H - B - (c / top) * (H - B - 12);
+    const py = (c) => H - B - (c / top) * (H - B - 12);
     let g = '';
     for (let c = 0; c <= top; c += Math.max(1, Math.ceil(top / 5)))
       g += `<line class="light" x1="${L}" y1="${py(c)}" x2="${W - 10}" y2="${py(c)}" stroke-width="1"/><text x="${L - 5}" y="${py(c) + 4}" font-size="10" text-anchor="end">${c}</text>`;
@@ -433,9 +470,11 @@ import { M } from '../core/math.ts';
       const s = rng.int(0, 2),
         k = 9;
       // a symmetric one is an exact mirror image; a skewed one has a long tail on one side
-      const half = [1, 3, 6, 10].map(c => Math.max(1, c + rng.int(-1, 1)));
+      const half = [1, 3, 6, 10].map((c) => Math.max(1, c + rng.int(-1, 1)));
       let counts =
-        s === 1 ? half.concat([12 + rng.int(-1, 1)], half.slice().reverse()) : [12, 15, 11, 7, 5, 3, 2, 1, 1].map(c => Math.max(1, c + rng.int(-1, 1)));
+        s === 1
+          ? half.concat([12 + rng.int(-1, 1)], half.slice().reverse())
+          : [12, 15, 11, 7, 5, 3, 2, 1, 1].map((c) => Math.max(1, c + rng.int(-1, 1)));
       if (s === 0) counts = counts.reverse();
       const lo = rng.pick([0, 10, 20, 40, 100]),
         w = rng.pick([2, 5, 10]);
@@ -467,7 +506,7 @@ import { M } from '../core/math.ts';
         m = mean(mids),
         md = median(mids),
         sd = sdev(mids);
-      const skew = sum(mids.map(x => ((x - m) / sd) ** 3)) / mids.length;
+      const skew = sum(mids.map((x) => ((x - m) / sd) ** 3)) / mids.length;
       const s = skew > 0.4 ? 2 : skew < -0.4 ? 0 : Math.abs(skew) < 0.2 ? 1 : -1;
       if (s < 0) return 'unclear skew';
       return q.answer === (ask === 'shape' ? SHAPES : MEANMED)[s];
@@ -496,10 +535,16 @@ import { M } from '../core/math.ts';
       let a = rng.int(-4, 3),
         b = rng.int(a + 1, 4);
       if (a === -4 && b === 4) b = 3;
-      const lab = k => (k === -4 ? null : k === 4 ? null : mu + k * sg);
+      const lab = (k) => (k === -4 ? null : k === 4 ? null : mu + k * sg);
       const pct = r2(sum(BANDS.slice(a + 4, b + 4)));
-      const desc = a === -4 ? `below ${N(lab(b))}` : b === 4 ? `above ${N(lab(a))}` : `between ${N(lab(a))} and ${N(lab(b))}`;
-      const ctx = rng.pick(['Test scores', 'Battery lives (in hours)', 'Heights of a kind of plant (in cm)', 'Commute times (in minutes)']);
+      const desc =
+        a === -4 ? `below ${N(lab(b))}` : b === 4 ? `above ${N(lab(a))}` : `between ${N(lab(a))} and ${N(lab(b))}`;
+      const ctx = rng.pick([
+        'Test scores',
+        'Battery lives (in hours)',
+        'Heights of a kind of plant (in cm)',
+        'Commute times (in minutes)',
+      ]);
       return {
         prompt: `${ctx} are normally distributed with mean ${mu} and standard deviation ${sg}. About what percent of them are ${desc}?`,
         type: 'number',
@@ -549,7 +594,12 @@ import { M } from '../core/math.ts';
         b = z2 == null ? null : mu + z2 * sg;
       const ans = r4(kind === 'less' ? t1 : kind === 'more' ? 1 - t1 : t2 - t1);
       const use = `Use: the area to the left of ${V('z')} = ${N(z1)} is ${t1.toFixed(4)}${z2 == null ? '' : `, and to the left of ${V('z')} = ${N(z2)} it is ${t2.toFixed(4)}`}.`;
-      const ask = kind === 'less' ? `less than ${N(a)}` : kind === 'more' ? `greater than ${N(a)}` : `between ${N(a)} and ${N(b)}`;
+      const ask =
+        kind === 'less'
+          ? `less than ${N(a)}`
+          : kind === 'more'
+            ? `greater than ${N(a)}`
+            : `between ${N(a)} and ${N(b)}`;
       return {
         prompt: `${V('X')} is normally distributed with mean ${mu} and standard deviation ${sg}. Find the probability that ${V('X')} is ${ask}. Give 4 decimal places.${big(use)}`,
         type: 'number',
@@ -571,7 +621,7 @@ import { M } from '../core/math.ts';
     verify(q) {
       // integrate the normal density numerically instead of using Phi
       const { mu, sg, kind, a, b } = q.params,
-        f = x => Math.exp(-(((x - mu) / sg) ** 2) / 2) / (sg * Math.sqrt(2 * Math.PI));
+        f = (x) => Math.exp(-(((x - mu) / sg) ** 2) / 2) / (sg * Math.sqrt(2 * Math.PI));
       const simp = (lo, hi) => {
         const n = 4000,
           h = (hi - lo) / n;
@@ -608,8 +658,13 @@ import { M } from '../core/math.ts';
       p(
         `The <b>${V('k')}th percentile</b> is the value with ${V('k')}% of the distribution below it. To find it, look up the z-score with that area to its left, then turn the z-score back into a value: <b>${V('x')} = ${MU} + ${V('z')}${SG}</b>.`,
       ) +
-      p(`Percentiles below the 50th have negative z-scores, so they land below the mean. The "top 10%" starts at the 90th percentile.`) +
-      example('Example', `IQ scores have mean 100 and SD 15. The 90th percentile has ${V('z')} ≈ 1.28, so it is 100 + 1.28 × 15 = <b>119.2</b>.`),
+      p(
+        `Percentiles below the 50th have negative z-scores, so they land below the mean. The "top 10%" starts at the 90th percentile.`,
+      ) +
+      example(
+        'Example',
+        `IQ scores have mean 100 and SD 15. The 90th percentile has ${V('z')} ≈ 1.28, so it is 100 + 1.28 × 15 = <b>119.2</b>.`,
+      ),
     make(rng) {
       const [pct, z] = rng.pick(PCT),
         mu = rng.int(40, 600),
@@ -667,8 +722,8 @@ import { M } from '../core/math.ts';
       hx = Math.max(...xs),
       ly = Math.min(...ys),
       hy = Math.max(...ys);
-    const px = x => L + 8 + ((x - lx) / (hx - lx || 1)) * (W - L - 24),
-      py = y => H - B - 8 - ((y - ly) / (hy - ly || 1)) * (H - B - 24);
+    const px = (x) => L + 8 + ((x - lx) / (hx - lx || 1)) * (W - L - 24),
+      py = (y) => H - B - 8 - ((y - ly) / (hy - ly || 1)) * (H - B - 24);
     let g = `<line class="stroke" x1="${L}" y1="${H - B}" x2="${W - 6}" y2="${H - B}" stroke-width="1.4"/><line class="stroke" x1="${L}" y1="8" x2="${L}" y2="${H - B}" stroke-width="1.4"/>`;
     g += `<text x="${W - 10}" y="${H - 6}" font-size="12" text-anchor="end" font-style="italic">x</text><text x="${L - 8}" y="16" font-size="12" font-style="italic">y</text>`;
     xs.forEach((x, i) => {
@@ -708,7 +763,7 @@ import { M } from '../core/math.ts';
       }
       const r = corr(xs, ys);
       const answer = `${V('r')} = ${N(RS.reduce((b, c) => (Math.abs(c - r) < Math.abs(b - r) ? c : b)))}`;
-      const far = RS.filter(c => Math.abs(c - r) > 0.32).map(c => `${V('r')} = ${N(c)}`);
+      const far = RS.filter((c) => Math.abs(c - r) > 0.32).map((c) => `${V('r')} = ${N(c)}`);
       return {
         prompt: `Which value is closest to the correlation for this scatterplot?${scatterPic(xs, ys)}`,
         type: 'choice',
@@ -723,7 +778,7 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const r = corr(q.params.xs, q.params.ys),
-        vals = q.choices.map(c =>
+        vals = q.choices.map((c) =>
           Number(
             A.stripTags(c)
               .replace(/[^0-9.−-]/g, '')
@@ -731,7 +786,7 @@ import { M } from '../core/math.ts';
           ),
         );
       const best = vals.reduce((b, v, i) => (Math.abs(v - r) < Math.abs(vals[b] - r) ? i : b), 0);
-      return q.choices[best] === q.answer && vals.filter((v, i) => i !== best).every(v => Math.abs(v - r) > 0.3);
+      return q.choices[best] === q.answer && vals.filter((v, i) => i !== best).every((v) => Math.abs(v - r) > 0.3);
     },
   });
 
@@ -742,7 +797,9 @@ import { M } from '../core/math.ts';
       p(
         `The least-squares regression line ${V('ŷ')} = ${V('a')} + ${V('b')}${V('x')} is the line that makes the squared vertical distances to the points as small as possible. From summary statistics: <b>slope ${V('b')} = ${V('r')} · ${V('s')}<sub>${V('y')}</sub> ÷ ${V('s')}<sub>${V('x')}</sub></b>, and the line always passes through (${XB}, ${V('ȳ')}), so <b>${V('a')} = ${V('ȳ')} − ${V('b')}${XB}</b>.`,
       ) +
-      p(`The slope is the predicted change in ${V('y')} for each 1-unit increase in ${V('x')}. To predict, put an ${V('x')}-value into the equation.`) +
+      p(
+        `The slope is the predicted change in ${V('y')} for each 1-unit increase in ${V('x')}. To predict, put an ${V('x')}-value into the equation.`,
+      ) +
       example(
         'Example',
         `${XB} = 10, ${V('ȳ')} = 50, ${V('s')}<sub>${V('x')}</sub> = 4, ${V('s')}<sub>${V('y')}</sub> = 12, ${V('r')} = 0.75. Slope = 0.75 × 12 ÷ 4 = 2.25; intercept = 50 − 2.25 × 10 = 27.5.`,
@@ -838,7 +895,8 @@ import { M } from '../core/math.ts';
         kind = rng.bool() ? 'value' : 'side';
       const eq = `${V('ŷ')} = ${N(a)} ${b < 0 ? '−' : '+'} ${N(Math.abs(b))}${V('x')}`;
       if (kind === 'side') {
-        const answer = res > 0 ? 'Above the line: the line underestimates it' : 'Below the line: the line overestimates it';
+        const answer =
+          res > 0 ? 'Above the line: the line underestimates it' : 'Below the line: the line overestimates it';
         return {
           prompt: `The regression line is ${eq}. Where is the data point (${x}, ${N(y)}), and what does that mean?`,
           type: 'choice',
@@ -867,7 +925,9 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { a, b, x, y, kind } = q.params,
         res = y - (b * x + a);
-      return kind === 'value' ? near(res, q.answer, 0.0051) : q.answer.startsWith(res > 0 ? 'Above' : 'Below') && Math.abs(res) > 1e-9;
+      return kind === 'value'
+        ? near(res, q.answer, 0.0051)
+        : q.answer.startsWith(res > 0 ? 'Above' : 'Below') && Math.abs(res) > 1e-9;
     },
   });
 
@@ -878,7 +938,9 @@ import { M } from '../core/math.ts';
       p(
         `<b>${V('r')}² is the fraction of the variation in ${V('y')} that the regression line explains</b> using ${V('x')}. As a percent: "${V('r')}² = 0.64 means 64% of the variation in ${V('y')} is explained by the linear relationship with ${V('x')}."`,
       ) +
-      p(`To get ${V('r')} back from ${V('r')}², take the square root and <b>give it the sign of the slope</b>: a downward trend means ${V('r')} is negative.`) +
+      p(
+        `To get ${V('r')} back from ${V('r')}², take the square root and <b>give it the sign of the slope</b>: a downward trend means ${V('r')} is negative.`,
+      ) +
       example(
         'Example',
         `${V('r')} = −0.8 gives ${V('r')}² = 0.64: 64% of the variation explained. If ${V('r')}² = 0.49 and the slope is negative, ${V('r')} = −0.7.`,
@@ -903,7 +965,10 @@ import { M } from '../core/math.ts';
         type: 'number',
         answer: r,
         params: { kind: 'r', r2v, neg: r < 0 },
-        hints: [`√${N(r2v)} = ${N(Math.abs(r))}.`, `The slope is ${r < 0 ? 'negative' : 'positive'}, so ${V('r')} = <b>${N(r)}</b>.`],
+        hints: [
+          `√${N(r2v)} = ${N(Math.abs(r))}.`,
+          `The slope is ${r < 0 ? 'negative' : 'positive'}, so ${V('r')} = <b>${N(r)}</b>.`,
+        ],
       };
     },
     verify(q) {
@@ -961,12 +1026,12 @@ import { M } from '../core/math.ts';
     },
   ];
   const DO = [
-    c => `gives every ${c.one} a number and uses a random number generator to choose 60 of them`,
-    c => `splits the ${c.pop} by ${c.strata} and randomly chooses 15 from each ${c.strata}`,
-    c => `randomly chooses 4 of the ${c.clusters} and asks every one of the ${c.pop} in them`,
-    c => `picks a random starting name near the top of ${c.list}, then every 20th name after it`,
-    c => `asks the first 60 ${c.pop} who walk past ${c.place}`,
-    c => `posts a link to the survey online and counts whichever ${c.pop} choose to answer`,
+    (c) => `gives every ${c.one} a number and uses a random number generator to choose 60 of them`,
+    (c) => `splits the ${c.pop} by ${c.strata} and randomly chooses 15 from each ${c.strata}`,
+    (c) => `randomly chooses 4 of the ${c.clusters} and asks every one of the ${c.pop} in them`,
+    (c) => `picks a random starting name near the top of ${c.list}, then every 20th name after it`,
+    (c) => `asks the first 60 ${c.pop} who walk past ${c.place}`,
+    (c) => `posts a link to the survey online and counts whichever ${c.pop} choose to answer`,
   ];
   A.skill({
     id: 'stat.sampling-methods',
@@ -1009,7 +1074,10 @@ import { M } from '../core/math.ts';
       };
     },
     verify(q) {
-      return q.answer === METHODS[q.params.m] && q.prompt.includes(DO[q.params.m](CTX.find(c => q.prompt.startsWith(c.org))));
+      return (
+        q.answer === METHODS[q.params.m] &&
+        q.prompt.includes(DO[q.params.m](CTX.find((c) => q.prompt.startsWith(c.org))))
+      );
     },
   });
 
@@ -1058,7 +1126,9 @@ import { M } from '../core/math.ts';
         choices: DESIGN.slice(),
         params: { exp, text },
         hints: [
-          exp ? 'The researchers assigned the treatments at random.' : 'Nobody was assigned to a group: the subjects or their circumstances decided.',
+          exp
+            ? 'The researchers assigned the treatments at random.'
+            : 'Nobody was assigned to a group: the subjects or their circumstances decided.',
           `So it is <b>${answer.charAt(0).toLowerCase() + answer.slice(1)}</b>.`,
         ],
       };
@@ -1105,7 +1175,10 @@ import { M } from '../core/math.ts';
       p(
         `<b>Voluntary response bias</b>: people choose themselves to take part, and those with strong (often negative) opinions answer most. A bigger sample doesn't fix any of these; only a better design does.`,
       ) +
-      example('Example', `Asking "Do you support the unfair new parking fee?" is response bias: the word "unfair" leads people to say no.`),
+      example(
+        'Example',
+        `Asking "Do you support the unfair new parking fee?" is response bias: the word "unfair" leads people to say no.`,
+      ),
     make(rng) {
       const b = rng.int(0, 3),
         text = rng.pick(BIAS_EX[b]),
@@ -1138,11 +1211,16 @@ import { M } from '../core/math.ts';
     id: 'stat.addition-rule',
     title: 'The addition rule',
     learn:
-      p(`<b>P(A or B) = P(A) + P(B) − P(A and B).</b> You subtract the overlap because adding P(A) and P(B) counts the outcomes in both events twice.`) +
+      p(
+        `<b>P(A or B) = P(A) + P(B) − P(A and B).</b> You subtract the overlap because adding P(A) and P(B) counts the outcomes in both events twice.`,
+      ) +
       p(
         `If A and B are <b>mutually exclusive</b> (they can't happen together), P(A and B) = 0 and the rule is just P(A) + P(B). The rule also works backward to find the overlap.`,
       ) +
-      example('Example', `40% of students play a sport, 30% play an instrument, and 12% do both. P(sport or instrument) = 0.40 + 0.30 − 0.12 = <b>0.58</b>.`),
+      example(
+        'Example',
+        `40% of students play a sport, 30% play an instrument, and 12% do both. P(sport or instrument) = 0.40 + 0.30 − 0.12 = <b>0.58</b>.`,
+      ),
     make(rng) {
       const pa = rng.int(15, 60),
         pb = rng.int(10, 50),
@@ -1155,7 +1233,7 @@ import { M } from '../core/math.ts';
           ['like math', 'like science'],
           ['ride the bus', 'buy lunch'],
         ]);
-      const d = k => N(k / 100);
+      const d = (k) => N(k / 100);
       if (kind === 'or')
         return {
           prompt: `At a school, P(${x}) = ${d(pa)}, P(${y}) = ${d(pb)} and P(${x} and ${y}) = ${d(pab)}. Find P(${x} or ${y}).`,
@@ -1169,7 +1247,10 @@ import { M } from '../core/math.ts';
         type: 'number',
         answer: pab / 100,
         params: { kind, pa, pb, por },
-        hints: [`Rearrange the addition rule: P(A and B) = P(A) + P(B) − P(A or B).`, `${d(pa)} + ${d(pb)} − ${d(por)} = <b>${d(pab)}</b>.`],
+        hints: [
+          `Rearrange the addition rule: P(A and B) = P(A) + P(B) − P(A or B).`,
+          `${d(pa)} + ${d(pb)} − ${d(por)} = <b>${d(pab)}</b>.`,
+        ],
       };
     },
     verify(q) {
@@ -1179,7 +1260,9 @@ import { M } from '../core/math.ts';
         onlyA = P.pa - both,
         onlyB = P.pb - both;
       if (onlyA < 0 || onlyB < 0) return 'impossible overlap';
-      return P.kind === 'or' ? near((onlyA + onlyB + both) / 100, q.answer, 1e-9) : near(onlyA + onlyB + both, P.por, 1e-9);
+      return P.kind === 'or'
+        ? near((onlyA + onlyB + both) / 100, q.answer, 1e-9)
+        : near(onlyA + onlyB + both, P.por, 1e-9);
     },
   });
 
@@ -1191,7 +1274,7 @@ import { M } from '../core/math.ts';
         .map((r, i) => [r].concat(cells[i].map(N), [N(sum(cells[i]))]))
         .concat([
           ['Total'].concat(
-            cols.map((_, j) => N(sum(cells.map(row => row[j])))),
+            cols.map((_, j) => N(sum(cells.map((row) => row[j])))),
             [N(sum(cells.flat()))],
           ),
         ]),
@@ -1232,10 +1315,19 @@ import { M } from '../core/math.ts';
         kind = rng.pick(['rowGivenCol', 'colGivenRow', 'and']);
       const total = sum(cells.flat()),
         rowT = sum(cells[i]),
-        colT = sum(cells.map(r => r[j]));
-      const [num, den] = kind === 'rowGivenCol' ? [cells[i][j], colT] : kind === 'colGivenRow' ? [cells[i][j], rowT] : [cells[i][j], total];
+        colT = sum(cells.map((r) => r[j]));
+      const [num, den] =
+        kind === 'rowGivenCol'
+          ? [cells[i][j], colT]
+          : kind === 'colGivenRow'
+            ? [cells[i][j], rowT]
+            : [cells[i][j], total];
       const ask =
-        kind === 'rowGivenCol' ? `P(${rows[i]} | ${cols[j]})` : kind === 'colGivenRow' ? `P(${cols[j]} | ${rows[i]})` : `P(${rows[i]} and ${cols[j]})`;
+        kind === 'rowGivenCol'
+          ? `P(${rows[i]} | ${cols[j]})`
+          : kind === 'colGivenRow'
+            ? `P(${cols[j]} | ${rows[i]})`
+            : `P(${rows[i]} and ${cols[j]})`;
       return {
         prompt: `Find ${ask} as a fraction.${twoWay(rows, cols, cells)}`,
         type: 'number',
@@ -1276,7 +1368,7 @@ import { M } from '../core/math.ts';
         `If 60 of 200 people are left-handed (0.3), and 18 of the 60 who play guitar are left-handed (also 0.3), then being left-handed and playing guitar are independent.`,
       ),
     make(rng) {
-      const [rows, cols] = rng.pick(TW.filter(t => t[1].length === 2)),
+      const [rows, cols] = rng.pick(TW.filter((t) => t[1].length === 2)),
         indep = rng.bool();
       const r0 = rng.pick([20, 40, 60, 80]),
         r1n = rng.pick([20, 40, 60, 100]),
@@ -1284,7 +1376,7 @@ import { M } from '../core/math.ts';
       let cells = [
         [r0 * share, r0 * (1 - share)],
         [r1n * share, r1n * (1 - share)],
-      ].map(r => r.map(Math.round));
+      ].map((r) => r.map(Math.round));
       if (!indep) {
         const k = rng.int(3, 8);
         cells = [
@@ -1332,21 +1424,29 @@ import { M } from '../core/math.ts';
       p(
         `For a game, use the net gain for each outcome (what you win minus what you paid). A negative expected value means you lose money on average, even if you sometimes win.`,
       ) +
-      example('Example', `${V('x')}: 0, 1, 2 with probabilities 0.5, 0.3, 0.2. E(${V('X')}) = 0(0.5) + 1(0.3) + 2(0.2) = <b>0.7</b>.`),
+      example(
+        'Example',
+        `${V('x')}: 0, 1, 2 with probabilities 0.5, 0.3, 0.2. E(${V('X')}) = 0(0.5) + 1(0.3) + 2(0.2) = <b>0.7</b>.`,
+      ),
     make(rng) {
       if (rng.bool()) {
         const n = rng.int(3, 5),
           xs = Array.from({ length: n }, (_, i) => i + rng.int(0, 1) * (i ? 1 : 0)),
-          cuts = rng.sample([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95], n - 1).sort((a, b) => a - b);
+          cuts = rng
+            .sample([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95], n - 1)
+            .sort((a, b) => a - b);
         const ps = cuts.map((c, i) => c - (i ? cuts[i - 1] : 0)).concat([100 - cuts[n - 2]]),
           vals = [...new Set(xs)].length === n ? xs : xs.map((_, i) => i);
         const ev = sum(vals.map((x, i) => x * ps[i])) / 100;
         return {
-          prompt: `Find the expected value of ${V('X')}.${M.table([V('x')].concat(vals.map(N)), [['P(' + V('x') + ')'].concat(ps.map(q => N(q / 100)))], { compact: true })}`,
+          prompt: `Find the expected value of ${V('X')}.${M.table([V('x')].concat(vals.map(N)), [['P(' + V('x') + ')'].concat(ps.map((q) => N(q / 100)))], { compact: true })}`,
           type: 'number',
           answer: ev,
           params: { kind: 'table', vals, ps },
-          hints: [`Multiply each value by its probability: ${vals.map((x, i) => `${x}(${N(ps[i] / 100)})`).join(' + ')}.`, `The sum is <b>${N(ev)}</b>.`],
+          hints: [
+            `Multiply each value by its probability: ${vals.map((x, i) => `${x}(${N(ps[i] / 100)})`).join(' + ')}.`,
+            `The sum is <b>${N(ev)}</b>.`,
+          ],
         };
       }
       const cost = rng.pick([1, 2, 5]),
@@ -1366,8 +1466,12 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      if (P.kind === 'game') return near((P.prize - P.cost) / P.oneIn - (P.cost * (P.oneIn - 1)) / P.oneIn, q.answer, 0.0051);
-      return near(P.ps.reduce((s, pp, i) => s + pp * P.vals[i], 0) / P.ps.reduce((a, b) => a + b), q.answer, 1e-9) && P.ps.reduce((a, b) => a + b) === 100;
+      if (P.kind === 'game')
+        return near((P.prize - P.cost) / P.oneIn - (P.cost * (P.oneIn - 1)) / P.oneIn, q.answer, 0.0051);
+      return (
+        near(P.ps.reduce((s, pp, i) => s + pp * P.vals[i], 0) / P.ps.reduce((a, b) => a + b), q.answer, 1e-9) &&
+        P.ps.reduce((a, b) => a + b) === 100
+      );
     },
   });
 
@@ -1410,7 +1514,10 @@ import { M } from '../core/math.ts';
                 `Binomial with ${V('n')} = ${n}, ${V('p')} = ${N(pp)}: P(${V('X')} = ${k}) = C(${n}, ${k})(${N(pp)})<sup>${k}</sup>(${N(r2(1 - pp))})<sup>${n - k}</sup>.`,
                 `C(${n}, ${k}) = ${choose(n, k)}, so the probability is about <b>${ans.toFixed(4)}</b>.`,
               ]
-            : [`P(at least one) = 1 − P(none) = 1 − (${N(r2(1 - pp))})<sup>${n}</sup>.`, `= 1 − ${N(r4((1 - pp) ** n))} ≈ <b>${ans.toFixed(4)}</b>.`],
+            : [
+                `P(at least one) = 1 − P(none) = 1 − (${N(r2(1 - pp))})<sup>${n}</sup>.`,
+                `= 1 − ${N(r4((1 - pp) ** n))} ≈ <b>${ans.toFixed(4)}</b>.`,
+              ],
       };
     },
     verify(q) {
@@ -1442,7 +1549,10 @@ import { M } from '../core/math.ts';
       p(
         `The mean is the number of successes you'd expect on average; the standard deviation is how much the count typically varies from that from one set of ${V('n')} trials to another.`,
       ) +
-      example('Example', `Flip a fair coin 100 times: ${MU} = 100 × 0.5 = 50 heads, and ${SG} = √(100 × 0.5 × 0.5) = 5.`),
+      example(
+        'Example',
+        `Flip a fair coin 100 times: ${MU} = 100 × 0.5 = 50 heads, and ${SG} = √(100 × 0.5 × 0.5) = 5.`,
+      ),
     make(rng) {
       const n = rng.pick([20, 25, 40, 50, 60, 80, 100, 150, 200]),
         pp = rng.pick([0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9]),
@@ -1507,7 +1617,10 @@ import { M } from '../core/math.ts';
         params: { pp, k, kind },
         hints:
           kind === 'first'
-            ? [`That's ${k - 1} failure${k === 2 ? '' : 's'} and then a success: (1 − ${N(pp)})<sup>${k - 1}</sup> × ${N(pp)}.`, `= <b>${ans.toFixed(4)}</b>.`]
+            ? [
+                `That's ${k - 1} failure${k === 2 ? '' : 's'} and then a success: (1 − ${N(pp)})<sup>${k - 1}</sup> × ${N(pp)}.`,
+                `= <b>${ans.toFixed(4)}</b>.`,
+              ]
             : [`The mean of a geometric count is 1/${V('p')}.`, `1 ÷ ${N(pp)} = <b>${N(ans)}</b>.`],
       };
     },
@@ -1605,7 +1718,12 @@ import { M } from '../core/math.ts';
       const ph = x / n,
         moe = zs * Math.sqrt((ph * (1 - ph)) / n),
         ans = r3(kind === 'moe' ? moe : kind === 'lower' ? ph - moe : ph + moe);
-      const what = kind === 'moe' ? 'the margin of error' : kind === 'lower' ? 'the lower end of the interval' : 'the upper end of the interval';
+      const what =
+        kind === 'moe'
+          ? 'the margin of error'
+          : kind === 'lower'
+            ? 'the lower end of the interval'
+            : 'the upper end of the interval';
       return {
         prompt: `In a random sample of ${n} people, ${x} said they would vote for a new park. For a ${lvl}% confidence interval for the population proportion (${V('z')}* = ${zs}), find ${what}, to 3 decimal places.`,
         type: 'number',
@@ -1615,7 +1733,9 @@ import { M } from '../core/math.ts';
         hints: [
           `${PH} = ${x} ÷ ${n} = ${N(r4(ph))}.`,
           `Margin of error = ${zs} × √(${N(r4(ph))} × ${N(r4(1 - ph))} ÷ ${n}) ≈ ${N(r4(moe))}.`,
-          kind === 'moe' ? `So it's about <b>${ans.toFixed(3)}</b>.` : `${N(r4(ph))} ${kind === 'lower' ? '−' : '+'} ${N(r4(moe))} ≈ <b>${ans.toFixed(3)}</b>.`,
+          kind === 'moe'
+            ? `So it's about <b>${ans.toFixed(3)}</b>.`
+            : `${N(r4(ph))} ${kind === 'lower' ? '−' : '+'} ${N(r4(moe))} ≈ <b>${ans.toFixed(3)}</b>.`,
         ],
       };
     },
@@ -1638,14 +1758,22 @@ import { M } from '../core/math.ts';
       p(
         `Note that the standard error uses ${V('p')}<sub>0</sub>, the value in the null hypothesis, not ${PH}. A ${V('z')} far from 0 (beyond about ±2) is evidence against ${H0}.`,
       ) +
-      example('Example', `${H0}: ${V('p')} = 0.5, and 62 of 100 flips land heads. ${V('z')} = (0.62 − 0.5) ÷ √(0.25 ÷ 100) = 0.12 ÷ 0.05 = <b>2.4</b>.`),
+      example(
+        'Example',
+        `${H0}: ${V('p')} = 0.5, and 62 of 100 flips land heads. ${V('z')} = (0.62 − 0.5) ÷ √(0.25 ÷ 100) = 0.12 ÷ 0.05 = <b>2.4</b>.`,
+      ),
     make(rng) {
       const p0 = rng.pick([0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75]),
         n = rng.pick([100, 150, 200, 300, 400, 500]),
         x = Math.round(n * (p0 + rng.int(-12, 12) / 100)) || 1;
       const ph = x / n,
         z = r2((ph - p0) / Math.sqrt((p0 * (1 - p0)) / n));
-      const claim = rng.pick(['of customers use a coupon', 'of students walk to school', 'of seeds sprout', 'of voters support the plan']);
+      const claim = rng.pick([
+        'of customers use a coupon',
+        'of students walk to school',
+        'of seeds sprout',
+        'of voters support the plan',
+      ]);
       return {
         prompt: `A company claims that ${N(p0 * 100)}% ${claim}. In a random sample of ${n}, ${x} did. Find the test statistic ${V('z')} for ${H0}: ${V('p')} = ${N(p0)}, to the nearest hundredth.`,
         type: 'number',
@@ -1710,7 +1838,12 @@ import { M } from '../core/math.ts';
       };
     },
     verify(q) {
-      return q.answer === q.choices.find(c => c.startsWith(q.params.pv < q.params.alpha ? `Reject ${H0}. There is convincing` : 'Fail to reject'));
+      return (
+        q.answer ===
+        q.choices.find((c) =>
+          c.startsWith(q.params.pv < q.params.alpha ? `Reject ${H0}. There is convincing` : 'Fail to reject'),
+        )
+      );
     },
   });
 
@@ -1745,7 +1878,9 @@ import { M } from '../core/math.ts';
         choices: opts,
         params: { t1 },
         hints: [
-          t1 ? `A Type I error rejects ${H0} (concludes ${HA}) when ${H0} is really true.` : `A Type II error fails to reject ${H0} when ${HA} is really true.`,
+          t1
+            ? `A Type I error rejects ${H0} (concludes ${HA}) when ${H0} is really true.`
+            : `A Type II error fails to reject ${H0} when ${HA} is really true.`,
           `So: <b>${answer}</b> (The other two choices are correct decisions, not errors.)`,
         ],
       };
@@ -1754,7 +1889,7 @@ import { M } from '../core/math.ts';
       return (
         q.answer ===
         q.choices.find(
-          c =>
+          (c) =>
             (q.params.t1 ? c.startsWith('Concluding') : c.startsWith('Not concluding')) &&
             (q.params.t1 ? !c.endsWith('it is true.') : c.endsWith('it is true.')),
         )

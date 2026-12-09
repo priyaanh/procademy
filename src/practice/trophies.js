@@ -20,8 +20,8 @@
     esc = H.esc;
   const icon = (n, s) => (window.ICONS ? ICONS.svg(n, s) : '');
   const plural = H.plural;
-  const mondayOf = iso => S.dayShift(iso, -((new Date(iso + 'T12:00').getDay() + 6) % 7));
-  const strip = t => A.stripTags(String(t || '')).trim();
+  const mondayOf = (iso) => S.dayShift(iso, -((new Date(iso + 'T12:00').getDay() + 6) % 7));
+  const strip = (t) => A.stripTags(String(t || '')).trim();
   const name = () => (S.get().profile.name || '').trim();
 
   /* ---------- streaks: the longest ever, and the calendar ---------- */
@@ -29,11 +29,11 @@
     st = st || S.get();
     const used = (st.savers && st.savers.used) || {},
       days = Object.keys(st.days)
-        .filter(d => st.days[d].q)
+        .filter((d) => st.days[d].q)
         .sort();
     if (!days.length) return 0;
     const r = st.profile.restDay,
-      rest = d => r != null && r !== '' && !isNaN(Number(r)) && new Date(d + 'T12:00').getDay() === Number(r);
+      rest = (d) => r != null && r !== '' && !isNaN(Number(r)) && new Date(d + 'T12:00').getDay() === Number(r);
     let best = 0,
       run = 0,
       d = days[0];
@@ -64,7 +64,13 @@
         day = st.days[iso],
         did = !!(day && day.q),
         kept = !did && !!used[iso];
-      const isRest = !did && !kept && rest != null && rest !== '' && new Date(iso + 'T12:00').getDay() === Number(rest) && iso <= S.today();
+      const isRest =
+        !did &&
+        !kept &&
+        rest != null &&
+        rest !== '' &&
+        new Date(iso + 'T12:00').getDay() === Number(rest) &&
+        iso <= S.today();
       const cls = did ? 'did' : kept ? 'kept' : isRest ? 'rest' : '';
       const say = did
         ? `practiced, ${plural(day.q, 'question')}`
@@ -84,7 +90,8 @@
     for (let k = 0; k < cells.length; k += 7) rows.push(`<tr>${cells.slice(k, k + 7).join('')}</tr>`);
     return `<table class="sc-cal"><caption class="visually-hidden">${esc(first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }))}</caption><thead><tr>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x, k) => `<th scope="col"><abbr title="${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][k]}">${x}</abbr></th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
   }
-  const monthName = ym => new Date(ym + '-15T12:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const monthName = (ym) =>
+    new Date(ym + '-15T12:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   const shiftMonth = (ym, k) => {
     const [y, m] = ym.split('-').map(Number),
       d = new Date(y, m - 1 + k, 1);
@@ -94,14 +101,17 @@
   /* ---------- stickers: drawn marks for milestones (no pictures of things, just shapes in the one blue) ---------- */
   const puzzleTotal = () => {
     if (!window.PUZZLES) return 0;
-    return PUZZLES.solvedDays().reduce((a, d) => a + Object.keys(PUZZLES.doneOn(d)).filter(k => k !== 'three').length, 0);
+    return PUZZLES.solvedDays().reduce(
+      (a, d) => a + Object.keys(PUZZLES.doneOn(d)).filter((k) => k !== 'three').length,
+      0,
+    );
   };
-  const kindCount = k => {
+  const kindCount = (k) => {
     if (!window.PUZZLES) return 0;
     const o = PUZZLES.load();
-    return Object.values(o.done).filter(d => d && d[k]).length;
+    return Object.values(o.done).filter((d) => d && d[k]).length;
   };
-  const seasonDone = sea => !!window.PUZZLES && PUZZLES.solvedDays().some(d => PUZZLES.season(d) === sea);
+  const seasonDone = (sea) => !!window.PUZZLES && PUZZLES.solvedDays().some((d) => PUZZLES.season(d) === sea);
   const leapLevel = () => {
     try {
       const v = JSON.parse(localStorage.getItem('procademy.leap.v1') || 'null');
@@ -118,18 +128,18 @@
       return 0;
     }
   };
-  const totalQ = st => Object.values(st.days).reduce((a, d) => a + (d.q || 0), 0);
-  const mastered = st => Object.values(st.skills).filter(x => x.level >= 4).length;
-  const unitsDone = () => finished().filter(f => f.kind === 'unit').length;
+  const totalQ = (st) => Object.values(st.days).reduce((a, d) => a + (d.q || 0), 0);
+  const mastered = (st) => Object.values(st.skills).filter((x) => x.level >= 4).length;
+  const unitsDone = () => finished().filter((f) => f.kind === 'unit').length;
   const STICKERS = [
-    ['q50', 'circle', '50', '50 questions', 'Answer 50 questions.', st => totalQ(st) >= 50],
-    ['q500', 'hex', '500', '500 questions', 'Answer 500 questions.', st => totalQ(st) >= 500],
-    ['q2000', 'burst', '2K', '2,000 questions', 'Answer 2,000 questions.', st => totalQ(st) >= 2000],
-    ['run5', 'circle', '5', 'Five days running', 'Practice 5 days in a row.', st => longest(st) >= 5],
-    ['run14', 'shield', '14', 'Two weeks running', 'Practice 14 days in a row.', st => longest(st) >= 14],
-    ['run50', 'burst', '50', 'Fifty days running', 'Practice 50 days in a row.', st => longest(st) >= 50],
-    ['m1', 'star', '1', 'First mastered skill', 'Master a skill.', st => mastered(st) >= 1],
-    ['m25', 'shield', '25', 'Twenty-five mastered', 'Master 25 skills.', st => mastered(st) >= 25],
+    ['q50', 'circle', '50', '50 questions', 'Answer 50 questions.', (st) => totalQ(st) >= 50],
+    ['q500', 'hex', '500', '500 questions', 'Answer 500 questions.', (st) => totalQ(st) >= 500],
+    ['q2000', 'burst', '2K', '2,000 questions', 'Answer 2,000 questions.', (st) => totalQ(st) >= 2000],
+    ['run5', 'circle', '5', 'Five days running', 'Practice 5 days in a row.', (st) => longest(st) >= 5],
+    ['run14', 'shield', '14', 'Two weeks running', 'Practice 14 days in a row.', (st) => longest(st) >= 14],
+    ['run50', 'burst', '50', 'Fifty days running', 'Practice 50 days in a row.', (st) => longest(st) >= 50],
+    ['m1', 'star', '1', 'First mastered skill', 'Master a skill.', (st) => mastered(st) >= 1],
+    ['m25', 'shield', '25', 'Twenty-five mastered', 'Master 25 skills.', (st) => mastered(st) >= 25],
     ['unit', 'ribbon', 'U', 'A whole unit', 'Reach Proficient in every skill of a unit.', () => unitsDone() >= 1],
     ['pz1', 'diamond', '1', 'First daily puzzle', 'Solve a puzzle of the day.', () => puzzleTotal() >= 1],
     ['pz30', 'hex', '30', 'Thirty puzzles', 'Solve 30 puzzles of the day.', () => puzzleTotal() >= 30],
@@ -139,7 +149,14 @@
     ['race', 'star', '1', 'Quickest runner', 'Beat the computer at its fastest speed.', () => raceWins() >= 1],
     ['fall', 'season', 'leaf', 'Fall puzzler', 'Solve a puzzle of the day in fall.', () => seasonDone('fall')],
     ['winter', 'season', 'snow', 'Winter puzzler', 'Solve a puzzle of the day in winter.', () => seasonDone('winter')],
-    ['spring', 'season', 'flower', 'Spring puzzler', 'Solve a puzzle of the day in spring.', () => seasonDone('spring')],
+    [
+      'spring',
+      'season',
+      'flower',
+      'Spring puzzler',
+      'Solve a puzzle of the day in spring.',
+      () => seasonDone('spring'),
+    ],
     ['summer', 'season', 'sun', 'Summer puzzler', 'Solve a puzzle of the day in summer.', () => seasonDone('summer')],
   ].map(([id, shape, mark, nm, how, test]) => ({ id, shape, mark, name: nm, how, test }));
   const SHAPES = {
@@ -170,12 +187,15 @@
   /** a sticker's drawing: its shape with a white rim, and its number or seasonal picture */
   function stickerSvg(s, got, size) {
     const sz = size || 64,
-      art = s.shape === 'season' && window.PUZZLES ? PUZZLES.seasonArt(s.id, 40).replace('<svg ', '<svg x="20" y="20" ') : '';
+      art =
+        s.shape === 'season' && window.PUZZLES
+          ? PUZZLES.seasonArt(s.id, 40).replace('<svg ', '<svg x="20" y="20" ')
+          : '';
     return `<svg viewBox="0 0 80 80" width="${sz}" height="${sz}" class="stk-svg${got ? ' got' : ''}" aria-hidden="true" focusable="false"><g class="stk-shape">${SHAPES[s.shape]}</g>${art || `<text x="40" y="${s.shape === 'star' ? 49 : 47}" text-anchor="middle" class="stk-mark${s.mark.length > 2 ? ' sm' : ''}">${esc(s.mark)}</text>`}</svg>`;
   }
   function stickers() {
     const st = S.get();
-    return STICKERS.map(s => {
+    return STICKERS.map((s) => {
       let got = false;
       try {
         got = !!s.test(st);
@@ -187,24 +207,26 @@
   }
 
   /* ---------- certificates: units and courses finished (every skill Proficient or Mastered) ---------- */
-  const doneSkills = ids => ids.filter(id => S.skill(id).level >= 3).length;
+  const doneSkills = (ids) => ids.filter((id) => S.skill(id).level >= 3).length;
   /** the courses worth looking at: saved ones first, then any practiced */
   function myCourses() {
     const st = S.get(),
       saved = st.profile.enrolled
-        .filter(id => !id.startsWith('cpm:'))
-        .map(id => A.courseById(id))
+        .filter((id) => !id.startsWith('cpm:'))
+        .map((id) => A.courseById(id))
         .filter(Boolean);
-    const practiced = A.courses.filter(c => !saved.includes(c) && A.courseSkills(c).some(id => S.skill(id).level > 0));
+    const practiced = A.courses.filter(
+      (c) => !saved.includes(c) && A.courseSkills(c).some((id) => S.skill(id).level > 0),
+    );
     return saved.concat(practiced);
   }
   /** everything finished: [{ kind: 'unit' | 'course', course, unit, href }] */
   function finished() {
     const out = [];
-    myCourses().forEach(c => {
-      const units = c.units.filter(u => u.skills.length && doneSkills(u.skills) === u.skills.length);
-      units.forEach(u => out.push({ kind: 'unit', course: c, unit: u, href: `#/certificate/unit/${c.id}/${u.id}` }));
-      if (units.length === c.units.filter(u => u.skills.length).length && units.length)
+    myCourses().forEach((c) => {
+      const units = c.units.filter((u) => u.skills.length && doneSkills(u.skills) === u.skills.length);
+      units.forEach((u) => out.push({ kind: 'unit', course: c, unit: u, href: `#/certificate/unit/${c.id}/${u.id}` }));
+      if (units.length === c.units.filter((u) => u.skills.length).length && units.length)
         out.push({ kind: 'course', course: c, href: `#/certificate/course/${c.id}` });
     });
     return out;
@@ -212,8 +234,8 @@
   /** the unit closest to finished, for "what's next" */
   function closestUnit() {
     let best = null;
-    myCourses().forEach(c =>
-      c.units.forEach(u => {
+    myCourses().forEach((c) =>
+      c.units.forEach((u) => {
         const n = doneSkills(u.skills),
           left = u.skills.length - n;
         if (left > 0 && n > 0 && (!best || left < best.left)) best = { c, u, n, left };
@@ -229,7 +251,10 @@
       [40, 520, 1, -1],
       [760, 520, -1, -1],
     ]
-      .map(([x, y, a, b]) => `<path d="M${x} ${y + 40 * b}V${y}H${x + 40 * a}M${x + 10 * a} ${y + 26 * b}V${y + 10 * b}H${x + 26 * a}" class="cb-3"/>`)
+      .map(
+        ([x, y, a, b]) =>
+          `<path d="M${x} ${y + 40 * b}V${y}H${x + 40 * a}M${x + 10 * a} ${y + 26 * b}V${y + 10 * b}H${x + 26 * a}" class="cb-3"/>`,
+      )
       .join('') +
     '</svg>';
   function certificate(root, kind, cid, uid) {
@@ -240,11 +265,11 @@
       n = doneSkills(ids);
     const what = u ? strip(u.title) : strip(c.title);
     if (n < ids.length) {
-      const left = ids.filter(id => S.skill(id).level < 3);
+      const left = ids.filter((id) => S.skill(id).level < 3);
       root.innerHTML = `<div class="card empty cert-wait"><h1>Not quite finished</h1><p class="muted">The certificate for <b>${esc(what)}</b> is ready once every skill is Proficient or Mastered: ${n} of ${ids.length} so far.</p>
         <ul class="cert-left">${left
           .slice(0, 6)
-          .map(id => `<li><a href="${H.skillHref(id)}">${A.skills[id].title}</a></li>`)
+          .map((id) => `<li><a href="${H.skillHref(id)}">${A.skills[id].title}</a></li>`)
           .join('')}${left.length > 6 ? `<li class="muted">and ${left.length - 6} more</li>` : ''}</ul>
         <div class="btn-row" style="justify-content:center"><a class="btn primary" href="${u ? H.unitHref(c, u) : H.courseHref(c)}">Go to ${u ? 'the unit' : 'the course'}</a><a class="btn" href="#/trophies">Trophy room</a></div></div>`;
       return;
@@ -261,7 +286,7 @@
           <p class="cert-small">has completed ${u ? 'the unit' : 'the course'}</p>
           <h2 class="cert-what">${esc(what)}</h2>
           ${u ? `<p class="cert-small">in ${esc(strip(c.title))}</p>` : ''}
-          <p class="cert-detail">${plural(ids.length, 'skill')} at Proficient or Mastered${ids.filter(id => S.skill(id).level >= 4).length ? `, ${ids.filter(id => S.skill(id).level >= 4).length} of them Mastered` : ''}</p>
+          <p class="cert-detail">${plural(ids.length, 'skill')} at Proficient or Mastered${ids.filter((id) => S.skill(id).level >= 4).length ? `, ${ids.filter((id) => S.skill(id).level >= 4).length} of them Mastered` : ''}</p>
           <div class="cert-foot"><span><b>${esc(when)}</b><small>Date</small></span><svg viewBox="0 0 24 24" width="54" height="54" class="cert-medal" aria-hidden="true">${((window.BADGES && BADGES.MEDAL) || '').replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg><span><b>Procademy</b><small>Practice, one skill at a time</small></span></div></div></article></div>`;
     const inp = root.querySelector('#cert-name');
     inp.addEventListener('input', () => {
@@ -280,36 +305,48 @@
       list[0] ||
       A.courseById(
         p.grade != null
-          ? ['math-k', 'math-1', 'math-2', 'math-3', 'math-4', 'math-5', 'math-6', 'math-7', 'math-8', 'algebra-1', 'geometry', 'algebra-2', 'precalculus'][
-              p.grade
-            ]
+          ? [
+              'math-k',
+              'math-1',
+              'math-2',
+              'math-3',
+              'math-4',
+              'math-5',
+              'math-6',
+              'math-7',
+              'math-8',
+              'algebra-1',
+              'geometry',
+              'algebra-2',
+              'precalculus',
+            ][p.grade]
           : 'math-7',
       ) ||
       A.courses[0];
-    const units = c.units.filter(u => u.skills.length);
-    const info = units.map(u => {
+    const units = c.units.filter((u) => u.skills.length);
+    const info = units.map((u) => {
       const m = E.mastery(u.skills);
       return { u, pct: m.pct, done: doneSkills(u.skills) === u.skills.length, n: doneSkills(u.skills) };
     });
-    const all = info.every(x => x.done),
-      doneN = info.filter(x => x.done).length;
+    const all = info.every((x) => x.done),
+      doneN = info.filter((x) => x.done).length;
     root.innerHTML = `<div class="tm-page">
       <div class="card pz-head"><div><h1>Treasure map</h1><p class="muted small">${esc(strip(c.title))}: each island is a unit. Its ring fills in as you master its skills, and a finished unit is marked with an X. Finish them all to open the treasure.</p></div>
-        ${list.length > 1 ? `<label class="small tm-pick">Course <select id="tm-course">${list.map(x => `<option value="${x.id}"${x === c ? ' selected' : ''}>${esc(strip(x.title))}</option>`).join('')}</select></label>` : ''}</div>
+        ${list.length > 1 ? `<label class="small tm-pick">Course <select id="tm-course">${list.map((x) => `<option value="${x.id}"${x === c ? ' selected' : ''}>${esc(strip(x.title))}</option>`).join('')}</select></label>` : ''}</div>
       <div class="card tm-card"><p class="small tm-sum"><b>${doneN} of ${units.length}</b> units finished · ${E.mastery(A.courseSkills(c)).pct}% of the course mastered</p>
         <div class="tm-wide">${mapSvg(c, info, all, false)}</div><div class="tm-narrow">${mapSvg(c, info, all, true)}</div></div>
-      <details class="card tm-list"><summary>The units as a list</summary><ol>${info.map(x => `<li><a href="${H.unitHref(c, x.u)}">${esc(strip(x.u.title))}</a><span class="pbar" role="img" aria-label="${x.pct}% mastered"><span style="width:${x.pct}%"></span></span><span class="small muted">${x.n} of ${x.u.skills.length} Proficient</span></li>`).join('')}</ol></details></div>`;
+      <details class="card tm-list"><summary>The units as a list</summary><ol>${info.map((x) => `<li><a href="${H.unitHref(c, x.u)}">${esc(strip(x.u.title))}</a><span class="pbar" role="img" aria-label="${x.pct}% mastered"><span style="width:${x.pct}%"></span></span><span class="small muted">${x.n} of ${x.u.skills.length} Proficient</span></li>`).join('')}</ol></details></div>`;
     const sel = root.querySelector('#tm-course');
     if (sel)
       sel.addEventListener('change', () => {
         location.hash = '#/map/' + sel.value;
       });
-    root.__map = { course: c.id, units: info.map(x => ({ id: x.u.id, pct: x.pct, done: x.done })), all };
+    root.__map = { course: c.id, units: info.map((x) => ({ id: x.u.id, pct: x.pct, done: x.done })), all };
     H.tutorCtx(null);
   }
   /** the map drawn for a wide screen (four islands a row) or a narrow one (two a row) */
   function mapSvg(c, info, all, narrow) {
-    const units = info.map(x => x.u);
+    const units = info.map((x) => x.u);
     const cols = narrow ? 2 : 4,
       W = narrow ? 420 : 1000,
       gapX = W / cols,
@@ -370,15 +407,25 @@
   const int = (v, max) => (Number.isInteger(v) && v >= 0 && v <= max ? v : null);
   const newId = () => Math.random().toString(36).slice(2, 12).padEnd(8, '0');
   const ISO = /^\d{4}-\d\d-\d\d$/;
-  const DECKS = () => (window.SPRINT ? SPRINT.DECKS.map(d => d.id) : []);
+  const DECKS = () => (window.SPRINT ? SPRINT.DECKS.map((d) => d.id) : []);
   /** a row (one member's week), checked */
   function checkRow(r) {
     if (!r || typeof r !== 'object' || !SEED.test(String(r.m || '')) || !ISO.test(String(r.w || ''))) return null;
-    const out = { m: r.m, n: clean(r.n, 24) || 'A player', w: r.w, p: int(r.p, 1e6), d: int(r.d, 7), q: int(r.q, 1e5), z: int(r.z, 100), t: Number(r.t) };
-    if ([out.p, out.d, out.q, out.z].includes(null) || !(out.t > Date.UTC(2026, 0, 1) && out.t < Date.now() + 864e5)) return null;
+    const out = {
+      m: r.m,
+      n: clean(r.n, 24) || 'A player',
+      w: r.w,
+      p: int(r.p, 1e6),
+      d: int(r.d, 7),
+      q: int(r.q, 1e5),
+      z: int(r.z, 100),
+      t: Number(r.t),
+    };
+    if ([out.p, out.d, out.q, out.z].includes(null) || !(out.t > Date.UTC(2026, 0, 1) && out.t < Date.now() + 864e5))
+      return null;
     const sp = {};
     if (r.s && typeof r.s === 'object')
-      DECKS().forEach(k => {
+      DECKS().forEach((k) => {
         const v = int(r.s[k], 999);
         if (v) sp[k] = v;
       });
@@ -421,7 +468,7 @@
     }
     const sp = {};
     if (window.SPRINT)
-      SPRINT.DECKS.forEach(dk => {
+      SPRINT.DECKS.forEach((dk) => {
         const b = SPRINT.deckState(dk.id).best;
         if (b) sp[dk.id] = b;
       });
@@ -443,7 +490,7 @@
     if (!l) return false;
     const mon = mondayOf(S.today());
     if (l.week === mon) return false;
-    const rows = Object.values(l.rows || {}).filter(r => r.w === l.week);
+    const rows = Object.values(l.rows || {}).filter((r) => r.w === l.week);
     const last = l.week ? { week: l.week, rows: rows.sort((a, b) => b.p - a.p).slice(0, 12) } : l.last || null;
     S.setProfile({ league: Object.assign({}, l, { week: mon, rows: {}, last, remind: !!l.week }) });
     return true;
@@ -455,7 +502,7 @@
     const rows = Object.assign({}, l.rows || {}),
       mon = mondayOf(S.today());
     let n = 0;
-    info.rows.forEach(r => {
+    info.rows.forEach((r) => {
       if (r.m === l.me || r.w !== mon) return;
       const had = rows[r.m];
       if (!had || had.t < r.t) {
@@ -473,13 +520,13 @@
     const mon = mondayOf(S.today()),
       mine = myRow(l);
     return Object.values(l.rows || {})
-      .filter(r => r.w === mon && r.m !== l.me)
+      .filter((r) => r.w === mon && r.m !== l.me)
       .concat([mine])
       .sort((a, b) => b.p - a.p || b.d - a.d || a.n.localeCompare(b.n));
   }
   function linkFor() {
     const l = league();
-    const rows = table().map(r => ({ m: r.m, n: r.n, w: r.w, p: r.p, d: r.d, q: r.q, z: r.z, s: r.s, t: r.t }));
+    const rows = table().map((r) => ({ m: r.m, n: r.n, w: r.w, p: r.p, d: r.d, q: r.q, z: r.z, s: r.s, t: r.t }));
     const base = window.MOVE ? MOVE.siteBase() : location.href.split('#')[0];
     return base + '#/league/' + D.encode(JSON.stringify({ v: 1, k: 'lg', id: l.id, name: l.name, from: l.me, rows }));
   }
@@ -488,8 +535,8 @@
     const l = league();
     if (!l) return [];
     return table()
-      .filter(r => r.m !== l.me)
-      .map(r => ({ name: r.n, s: r.s || {} }));
+      .filter((r) => r.m !== l.me)
+      .map((r) => ({ name: r.n, s: r.s || {} }));
   }
   const rowsHtml = (
     rows,
@@ -513,17 +560,27 @@
     }
     if (info) {
       const mon = mondayOf(S.today()),
-        rows = info.rows.filter(r => r.w === mon).sort((a, b) => b.p - a.p);
+        rows = info.rows.filter((r) => r.w === mon).sort((a, b) => b.p - a.p);
       root.innerHTML = `<div class="lg-page"><div class="card lg-join"><h1>Join ${esc(info.name)}?</h1>
         <p class="muted">A family league: everyone’s points, days and puzzles for the week, shared by sending links. Nothing goes to a server.</p>
         ${l ? `<p class="small">You’re in <b>${esc(l.name)}</b> now. Joining this one leaves it.</p>` : ''}
         <form id="lg-join" class="lg-form" novalidate><label class="field"><span class="label">Your name in the league</span><input id="lg-me" type="text" maxlength="24" autocomplete="off" value="${esc(name())}" placeholder="Your first name"></label>
           <div class="btn-row"><button class="btn primary" type="submit">Join the league</button><a class="btn ghost" href="#/">Not now</a></div></form></div>
         ${rows.length ? `<div class="section-title"><h2>This week so far</h2></div><div class="card">${rowsHtml(rows, null)}</div>` : '<p class="muted small">Nobody has scores for this week in the link yet.</p>'}</div>`;
-      root.querySelector('#lg-join').addEventListener('submit', ev => {
+      root.querySelector('#lg-join').addEventListener('submit', (ev) => {
         ev.preventDefault();
         const me = clean(root.querySelector('#lg-me').value, 24) || name() || 'Me';
-        S.setProfile({ league: { id: info.id, name: info.name, me: newId(), myName: me, week: mondayOf(S.today()), rows: {}, joined: Date.now() } });
+        S.setProfile({
+          league: {
+            id: info.id,
+            name: info.name,
+            me: newId(),
+            myName: me,
+            week: mondayOf(S.today()),
+            rows: {},
+            joined: Date.now(),
+          },
+        });
         merge(info);
         if (window.BADGES) BADGES.flag('league');
         history.replaceState(null, '', '#/league');
@@ -543,11 +600,21 @@
           <li>When they open it, they join and send their own link back. Each link carries everyone’s numbers for the week, so the table fills in as links go around.</li>
           <li>A new week starts every Monday, and last week’s table is kept.</li>
           <li>Got a league link from someone? Just open it, and it asks whether to join.</li></ul></aside></div></div>`;
-      root.querySelector('#lg-new').addEventListener('submit', ev => {
+      root.querySelector('#lg-new').addEventListener('submit', (ev) => {
         ev.preventDefault();
         const nm = clean(root.querySelector('#lg-name').value, 40) || 'Our family',
           me = clean(root.querySelector('#lg-me').value, 24) || name() || 'Me';
-        S.setProfile({ league: { id: newId(), name: nm, me: newId(), myName: me, week: mondayOf(S.today()), rows: {}, joined: Date.now() } });
+        S.setProfile({
+          league: {
+            id: newId(),
+            name: nm,
+            me: newId(),
+            myName: me,
+            week: mondayOf(S.today()),
+            rows: {},
+            joined: Date.now(),
+          },
+        });
         if (window.BADGES) BADGES.flag('league');
         leaguePage(root, null);
       });
@@ -556,7 +623,10 @@
     const rows = table(),
       last = l.last && l.last.rows && l.last.rows.length ? l.last : null,
       mon = mondayOf(S.today());
-    const sun = new Date(S.dayShift(mon, 6) + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const sun = new Date(S.dayShift(mon, 6) + 'T12:00').toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+    });
     root.innerHTML = `<div class="lg-page">
       ${l.remind ? `<div class="card lg-remind" role="status">${icon('calendar', 22)}<div><b>A new league week has started.</b> ${last ? `Last week, ${esc(last.rows[0].n)} came first with ${last.rows[0].p.toLocaleString()} points.` : ''} Send your new link so everyone sees this week’s table.</div><button type="button" class="btn sm ghost" id="lg-seen">Got it</button></div>` : ''}
       <div class="card lg-head"><div><h1>${esc(l.name)}</h1><p class="muted small">This week: Monday to ${esc(sun)}. Points come from practice and puzzles; the table updates when someone’s link arrives.</p></div>
@@ -584,8 +654,12 @@
     };
     root.querySelector('#lg-copy').addEventListener('click', copy);
     const sh = root.querySelector('#lg-share');
-    if (sh) sh.addEventListener('click', () => navigator.share({ title: l.name, text: 'This week’s family league', url: linkFor() }).catch(() => {}));
-    if (window.MOVE && MOVE.qrButton) root.querySelector('.lg-head .btn-row').appendChild(MOVE.qrButton(root.querySelector('#lg-qr'), linkFor));
+    if (sh)
+      sh.addEventListener('click', () =>
+        navigator.share({ title: l.name, text: 'This week’s family league', url: linkFor() }).catch(() => {}),
+      );
+    if (window.MOVE && MOVE.qrButton)
+      root.querySelector('.lg-head .btn-row').appendChild(MOVE.qrButton(root.querySelector('#lg-qr'), linkFor));
     const seen = root.querySelector('#lg-seen');
     if (seen)
       seen.addEventListener('click', () => {
@@ -597,14 +671,15 @@
       V.toast('You left the league.');
       leaguePage(root, null);
     });
-    root.__league = { id: l.id, rows: rows.map(r => ({ n: r.n, p: r.p, m: r.m })), last };
+    root.__league = { id: l.id, rows: rows.map((r) => ({ n: r.n, p: r.p, m: r.m })), last };
     H.tutorCtx(null);
   }
   /** once a session: when a league's week has turned over, say so */
   function remindLater() {
     setTimeout(() => {
       try {
-        if (rollWeek() && !S.quietNow() && window.VIEWS) V.toast('A new family league week has started. Open Family league to send your new link.');
+        if (rollWeek() && !S.quietNow() && window.VIEWS)
+          V.toast('A new family league week has started. Open Family league to send your new link.');
       } catch (e) {
         /* fine */
       }
@@ -644,10 +719,14 @@
     g.fillText(`${name() || 'My'}${name() ? '’s' : ''} progress`, 64, 150);
     g.fillStyle = muted;
     g.font = font(500, 26);
-    g.fillText(new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }), 64, 192);
+    g.fillText(
+      new Date().toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+      64,
+      192,
+    );
     const badges = window.BADGES
       ? BADGES.all()
-          .filter(b => b.at)
+          .filter((b) => b.at)
           .sort((a, b) => b.at - a.at)
       : [];
     const stats = [
@@ -729,16 +808,16 @@
     const st = S.get(),
       p = st.profile,
       list = window.BADGES ? BADGES.all() : [],
-      got = list.filter(b => b.at).sort((a, b) => b.at - a.at);
+      got = list.filter((b) => b.at).sort((a, b) => b.at - a.at);
     const near = window.BADGES ? BADGES.nearest(3) : [],
       stk = stickers(),
-      stkN = stk.filter(s => s.got).length,
+      stkN = stk.filter((s) => s.got).length,
       fin = finished(),
       close = closestUnit();
     let ym = S.today().slice(0, 7);
     const firstYm = (
       Object.keys(st.days)
-        .filter(d => st.days[d].q)
+        .filter((d) => st.days[d].q)
         .sort()[0] || S.today()
     ).slice(0, 7);
     root.innerHTML = `<div class="tr-page">
@@ -755,15 +834,17 @@
                 ? `<ul class="tr-medals">${got
                     .slice(0, 12)
                     .map(
-                      b =>
+                      (b) =>
                         `<li title="${esc(b.how)}"><span class="tr-medal" aria-hidden="true">${BADGES.MEDAL.replace('width="28" height="28"', 'width="44" height="44"')}</span><b>${esc(b.name)}</b><span class="tiny muted">${new Date(b.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></li>`,
                     )
-                    .join('')}</ul>${got.length > 12 ? `<p class="small muted">And ${got.length - 12} more on Progress.</p>` : ''}`
+                    .join(
+                      '',
+                    )}</ul>${got.length > 12 ? `<p class="small muted">And ${got.length - 12} more on Progress.</p>` : ''}`
                 : '<p class="muted">Your first badge comes with your first answer.</p>'
             }
-            ${near.length ? `<h3 class="tr-sub">Closest to earning</h3><ul class="tr-near">${near.map(b => `<li><span><b>${esc(b.name)}</b><span class="small muted">${esc(b.how)}</span></span><span class="pbar" role="img" aria-label="${b.prog.now} of ${b.prog.need}"><span style="width:${b.prog.pct}%"></span></span><span class="small muted tr-n">${b.prog.now.toLocaleString()} of ${b.prog.need.toLocaleString()}</span></li>`).join('')}</ul>` : ''}</section>
+            ${near.length ? `<h3 class="tr-sub">Closest to earning</h3><ul class="tr-near">${near.map((b) => `<li><span><b>${esc(b.name)}</b><span class="small muted">${esc(b.how)}</span></span><span class="pbar" role="img" aria-label="${b.prog.now} of ${b.prog.need}"><span style="width:${b.prog.pct}%"></span></span><span class="small muted tr-n">${b.prog.now.toLocaleString()} of ${b.prog.need.toLocaleString()}</span></li>`).join('')}</ul>` : ''}</section>
           <section class="card" aria-labelledby="tr-stk"><div class="row between"><h2 id="tr-stk">Stickers</h2><span class="small muted">${stkN} of ${stk.length} collected</span></div>
-            <ul class="tr-stickers">${stk.map(s => `<li class="${s.got ? 'got' : ''}" title="${esc(s.how)}">${stickerSvg(s, s.got)}<b>${esc(s.name)}</b><span class="tiny muted">${s.got ? 'Collected' : esc(s.how)}</span></li>`).join('')}</ul></section>
+            <ul class="tr-stickers">${stk.map((s) => `<li class="${s.got ? 'got' : ''}" title="${esc(s.how)}">${stickerSvg(s, s.got)}<b>${esc(s.name)}</b><span class="tiny muted">${s.got ? 'Collected' : esc(s.how)}</span></li>`).join('')}</ul></section>
         </div>
         <div class="tr-col">
           <section class="card" id="week" aria-labelledby="tr-week"><h2 id="tr-week">This week</h2>${window.BADGES ? BADGES.weekSummary() : ''}</section>
@@ -778,7 +859,7 @@
                 ? `<ul class="tr-certs">${fin
                     .slice(0, 8)
                     .map(
-                      f =>
+                      (f) =>
                         `<li>${icon('bookmark', 18)}<span><a href="${f.href}">${esc(f.kind === 'course' ? strip(f.course.title) : strip(f.unit.title))}</a><span class="tiny muted">${f.kind === 'course' ? 'Whole course' : esc(strip(f.course.title))}</span></span></li>`,
                     )
                     .join('')}</ul>`
@@ -816,9 +897,10 @@
       const sh = out.querySelector('#pic-share');
       if (sh)
         sh.addEventListener('click', () =>
-          cv.toBlob(b => {
+          cv.toBlob((b) => {
             const f = new File([b], file, { type: 'image/png' });
-            if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: 'My Procademy progress' }).catch(() => {});
+            if (navigator.canShare({ files: [f] }))
+              navigator.share({ files: [f], title: 'My Procademy progress' }).catch(() => {});
             else V.toast('This device can’t share pictures. Save it instead.');
           }),
         );
@@ -837,7 +919,12 @@
           { once: true },
         ),
       );
-    root.__trophies = { badges: got.length, stickers: stk.filter(s => s.got).map(s => s.id), certificates: fin.map(f => f.href), longest: longest(st) };
+    root.__trophies = {
+      badges: got.length,
+      stickers: stk.filter((s) => s.got).map((s) => s.id),
+      certificates: fin.map((f) => f.href),
+      longest: longest(st),
+    };
     H.tutorCtx(null);
   }
 

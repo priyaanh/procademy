@@ -17,22 +17,26 @@
       return {};
     }
   };
-  const put = patch => {
+  const put = (patch) => {
     try {
       localStorage.setItem(KEY, JSON.stringify(Object.assign(state(), patch)));
     } catch (e) {
       /* this visit only */
     }
   };
-  const standalone = () => !!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true);
-  const ios = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = () =>
+    !!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true);
+  const ios = () =>
+    /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const installed = () => standalone() || !!state().done;
   /** can this device install Procademy right now? */
   const can = () => !window.PROCADEMY_OFFLINE && !installed() && (!!prompt || ios());
   const homeWanted = () => {
     const st = S.get(),
       later = state().later;
-    return can() && Object.keys(st.days).filter(d => st.days[d].q).length >= 2 && !(later && Date.now() - later < LATER);
+    return (
+      can() && Object.keys(st.days).filter((d) => st.days[d].q).length >= 2 && !(later && Date.now() - later < LATER)
+    );
   };
 
   const steps = `<ol class="install-steps"><li>Tap the <b>Share</b> button (the square with an arrow) in Safari’s toolbar.</li><li>Scroll down and choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Procademy then opens from its own icon.</li></ol>`;
@@ -58,9 +62,9 @@
         <div class="install-how" hidden>${steps}</div></div></div>`;
   }
   /** a place on a page for the offer; it fills in (or empties) as the browser's answer arrives */
-  const slot = where => `<div class="install-slot" data-install="${where}">${inner(where)}</div>`;
+  const slot = (where) => `<div class="install-slot" data-install="${where}">${inner(where)}</div>`;
   function refresh() {
-    document.querySelectorAll('[data-install]').forEach(el => {
+    document.querySelectorAll('[data-install]').forEach((el) => {
       el.innerHTML = inner(el.dataset.install);
     });
   }
@@ -78,7 +82,7 @@
     }
     refresh();
   }
-  document.addEventListener('click', ev => {
+  document.addEventListener('click', (ev) => {
     const b = ev.target.closest && ev.target.closest('[data-install-act]');
     if (!b) return;
     const what = b.dataset.installAct;
@@ -92,7 +96,7 @@
       b.setAttribute('aria-expanded', String(!how.hidden));
     }
   });
-  window.addEventListener('beforeinstallprompt', ev => {
+  window.addEventListener('beforeinstallprompt', (ev) => {
     ev.preventDefault();
     prompt = ev;
     refresh();
@@ -141,7 +145,7 @@
     can,
     installed,
     startPage,
-    _setPrompt: p => {
+    _setPrompt: (p) => {
       prompt = p;
       refresh();
     },

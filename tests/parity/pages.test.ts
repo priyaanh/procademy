@@ -63,21 +63,24 @@ test.concurrent('the frame every page shares (header, menu, footer)', async ({ e
 });
 
 for (let part = 0; part < PARTS; part++) {
-  test.concurrent(`every page keeps its headings, controls and text (part ${part + 1} of ${PARTS})`, async ({ expect }) => {
-    expect(routes.length).toBeGreaterThan(2000);
-    const mine = routes.filter(r => partOf(r) === part);
-    const b = await site.open(srv.url);
-    const broken: string[] = [];
-    try {
-      for (const route of mine) {
-        const before = b.errors.length;
-        await site.visit(b, route);
-        if (b.errors.length > before) broken.push(`${route}: ${b.errors[before]}`);
-        expect.soft(await site.record(b)).toMatchSnapshot(route);
+  test.concurrent(
+    `every page keeps its headings, controls and text (part ${part + 1} of ${PARTS})`,
+    async ({ expect }) => {
+      expect(routes.length).toBeGreaterThan(2000);
+      const mine = routes.filter((r) => partOf(r) === part);
+      const b = await site.open(srv.url);
+      const broken: string[] = [];
+      try {
+        for (const route of mine) {
+          const before = b.errors.length;
+          await site.visit(b, route);
+          if (b.errors.length > before) broken.push(`${route}: ${b.errors[before]}`);
+          expect.soft(await site.record(b)).toMatchSnapshot(route);
+        }
+      } finally {
+        b.close();
       }
-    } finally {
-      b.close();
-    }
-    expect(broken).toEqual([]);
-  });
+      expect(broken).toEqual([]);
+    },
+  );
 }

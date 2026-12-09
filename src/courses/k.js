@@ -26,9 +26,9 @@ import { M } from '../core/math.ts';
     'Uma',
     'Zoe',
   ];
-  const p = s => `<p>${s}</p>`;
+  const p = (s) => `<p>${s}</p>`;
   const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = s => `<div class="big">${s}</div>`;
+  const big = (s) => `<div class="big">${s}</div>`;
   const countUp = (from, to) => {
     const out = [];
     for (let i = from; i <= to; i++) out.push(i);
@@ -38,9 +38,9 @@ import { M } from '../core/math.ts';
   // pictures are drawn shapes (M.items), named in words: "red circles"; verify() counts them with M.countItems
   const SHAPES = ['circle', 'square', 'triangle', 'star', 'heart'];
   const COLORS = ['red', 'blue', 'green', 'orange', 'purple'];
-  const look = rng => [rng.pick(SHAPES), rng.pick(COLORS)];
+  const look = (rng) => [rng.pick(SHAPES), rng.pick(COLORS)];
   const many = (k, sh) => (k === 1 ? sh : sh + 's');
-  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
   // things in story problems, singular and plural
   const THINGS = [
     ['apple', 'apples'],
@@ -65,7 +65,8 @@ import { M } from '../core/math.ts';
     grade: 0,
     icon: 'K',
     hue: 40,
-    blurb: 'Counting to 100, comparing groups, adding and taking away within 10, teen numbers, longer and heavier, and shapes.',
+    blurb:
+      'Counting to 100, comparing groups, adding and taking away within 10, teen numbers, longer and heavier, and shapes.',
     units: [
       {
         id: 'counting',
@@ -79,7 +80,12 @@ import { M } from '../core/math.ts';
         blurb: 'Put together and take away, within 10.',
         skills: ['k.add-within-10', 'k.sub-within-10', 'k.make-10', 'k.decompose'],
       },
-      { id: 'measurement', title: 'Measurement and data', blurb: 'Longer, taller, heavier, lighter.', skills: ['k.compare-length', 'k.compare-weight'] },
+      {
+        id: 'measurement',
+        title: 'Measurement and data',
+        blurb: 'Longer, taller, heavier, lighter.',
+        skills: ['k.compare-length', 'k.compare-weight'],
+      },
       {
         id: 'geometry',
         title: 'Geometry',
@@ -105,12 +111,21 @@ import { M } from '../core/math.ts';
       const full = Math.floor(k / 5),
         rest = k % 5;
       const hints = ['Touch each one. Say one number for each.'];
-      if (k > 5) hints.push(`Each full row has 5. There ${full === 1 ? 'is 1 full row' : `are ${full} full rows`}${rest ? `, and ${rest} more` : ''}.`);
+      if (k > 5)
+        hints.push(
+          `Each full row has 5. There ${full === 1 ? 'is 1 full row' : `are ${full} full rows`}${rest ? `, and ${rest} more` : ''}.`,
+        );
       hints.push(
         `Count them all: ${k <= 10 ? countUp(1, k) : `5, 10${k >= 15 ? ', 15' : ''}${k === 20 ? ', 20' : ''}${rest ? ', then ' + countUp(full * 5 + 1, k) : ''}`}.`,
       );
       hints.push(k === 1 ? `There is <b>1</b> ${col} ${sh}.` : `There are <b>${k}</b> ${name}.`);
-      return { prompt: `How many ${name}?${M.items(k, sh, col)}`, type: 'number', answer: k, hints, params: { sh, col, k } };
+      return {
+        prompt: `How many ${name}?${M.items(k, sh, col)}`,
+        type: 'number',
+        answer: k,
+        hints,
+        params: { sh, col, k },
+      };
     },
     verify(q) {
       return M.countItems(q.prompt, `${q.params.col} ${q.params.sh}`) === q.answer;
@@ -148,14 +163,18 @@ import { M } from '../core/math.ts';
       }
       if (kind === 'tens') {
         const start = rng.int(1, 6),
-          seq = [start, start + 1, start + 2].map(t => t * 10);
+          seq = [start, start + 1, start + 2].map((t) => t * 10);
         const ans = (start + 3) * 10;
         return {
           prompt: `Count by tens. What comes next?${big(seq.join(', ') + ', __')}`,
           type: 'number',
           answer: ans,
           params: { kind, seq, step: 10 },
-          hints: ['Each number is 10 more.', `${start * 10 + 20} and 10 more is the next ten.`, `${seq.join(', ')}, <b>${ans}</b>.`],
+          hints: [
+            'Each number is 10 more.',
+            `${start * 10 + 20} and 10 more is the next ten.`,
+            `${seq.join(', ')}, <b>${ans}</b>.`,
+          ],
         };
       }
       const start = rng.int(1, 96),
@@ -171,7 +190,7 @@ import { M } from '../core/math.ts';
         hints: [
           'Each number is one more than the one before.',
           `What comes after ${seq[gap - 1]}?`,
-          `${seq.map(x => (x === ans ? `<b>${x}</b>` : x)).join(', ')}.`,
+          `${seq.map((x) => (x === ans ? `<b>${x}</b>` : x)).join(', ')}.`,
         ],
       };
     },
@@ -190,7 +209,9 @@ import { M } from '../core/math.ts';
     title: 'Compare groups: more, fewer, same',
     learn:
       p('Line up two groups. Match one from the top with one from the bottom.') +
-      p('The group with some left over has <b>more</b>. The other group has <b>fewer</b>. If none are left over, they are the <b>same</b>.') +
+      p(
+        'The group with some left over has <b>more</b>. The other group has <b>fewer</b>. If none are left over, they are the <b>same</b>.',
+      ) +
       p('You can also count each group. The bigger number is more.') +
       example(
         'Example',
@@ -250,7 +271,10 @@ import { M } from '../core/math.ts';
       p('When we count, <b>numbers get bigger</b>. A number that comes later is <b>more</b>.') +
       p('8 comes after 5, so 8 is more than 5. And 5 is less than 8.') +
       p('If you are not sure, count up from 0 and see which number you say first.') +
-      example('Example', `${big('3 &nbsp; 7 &nbsp; 5')}Which is the greatest? Count: 1, 2, 3, 4, 5, 6, 7. We say 7 last. <b>7</b> is the greatest.`),
+      example(
+        'Example',
+        `${big('3 &nbsp; 7 &nbsp; 5')}Which is the greatest? Count: 1, 2, 3, 4, 5, 6, 7. We say 7 last. <b>7</b> is the greatest.`,
+      ),
     make(rng) {
       const kind = rng.pick(['greatest', 'least', 'more-less']);
       if (kind === 'more-less') {
@@ -266,7 +290,9 @@ import { M } from '../core/math.ts';
           params: { kind, a, b },
           hints: [
             `Count up: which comes first, ${a} or ${b}?`,
-            a === b ? 'They are the same number.' : `${Math.min(a, b)} comes first. ${Math.max(a, b)} comes later, so it is more.`,
+            a === b
+              ? 'They are the same number.'
+              : `${Math.min(a, b)} comes first. ${Math.max(a, b)} comes later, so it is more.`,
             `${a} is <b>${answer}</b>${answer === 'the same' ? ' as' : ' than'} ${b}.`,
           ],
         };
@@ -290,7 +316,8 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = q.params;
-      if (pr.kind === 'more-less') return q.answer === (pr.a - pr.b > 0 ? 'more' : pr.a - pr.b < 0 ? 'less' : 'the same');
+      if (pr.kind === 'more-less')
+        return q.answer === (pr.a - pr.b > 0 ? 'more' : pr.a - pr.b < 0 ? 'less' : 'the same');
       const best = pr.nums.reduce((m, x) => ((pr.kind === 'greatest' ? x > m : x < m) ? x : m));
       return Number(q.answer) === best;
     },
@@ -329,7 +356,11 @@ import { M } from '../core/math.ts';
           type: 'number',
           answer: n,
           params: { kind, ones },
-          hints: ['The top row is 10.', `The bottom row has ${ones}. Count on from 10: ${countUp(11, n)}.`, `10 and ${ones} more is <b>${n}</b>.`],
+          hints: [
+            'The top row is 10.',
+            `The bottom row has ${ones}. Count on from 10: ${countUp(11, n)}.`,
+            `10 and ${ones} more is <b>${n}</b>.`,
+          ],
         };
       }
       if (kind === 'make') {
@@ -354,15 +385,19 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const others = [ones - 1, ones + 1, ones + 2, ones - 2].filter(x => x >= 0 && x <= 9).slice(0, 3);
+      const others = [ones - 1, ones + 1, ones + 2, ones - 2].filter((x) => x >= 0 && x <= 9).slice(0, 3);
       const answer = `10 and ${ones}`;
       return {
         prompt: `Which one is ${n}?`,
         type: 'choice',
-        choices: [answer, ...others.map(x => `10 and ${x}`)],
+        choices: [answer, ...others.map((x) => `10 and ${x}`)],
         answer,
         params: { kind, n },
-        hints: [`${n} is a teen number. It is 10 and some more.`, `The last digit of ${n} is ${ones}.`, `${n} is <b>${answer}</b>.`],
+        hints: [
+          `${n} is a teen number. It is 10 and some more.`,
+          `The last digit of ${n} is ${ones}.`,
+          `${n} is <b>${answer}</b>.`,
+        ],
       };
     },
     verify(q) {
@@ -397,7 +432,11 @@ import { M } from '../core/math.ts';
       const a = rng.int(kind === 'picture' ? 1 : 0, 5 + rng.int(0, 4)),
         b = rng.int(kind === 'picture' ? 1 : 0, 10 - a);
       const s = a + b;
-      const hints = [`Start with ${a}.`, b === 0 ? 'Adding 0 adds nothing.' : `Keep counting ${b} more: ${countUp(a + 1, s)}.`, `${a} + ${b} = <b>${s}</b>.`];
+      const hints = [
+        `Start with ${a}.`,
+        b === 0 ? 'Adding 0 adds nothing.' : `Keep counting ${b} more: ${countUp(a + 1, s)}.`,
+        `${a} + ${b} = <b>${s}</b>.`,
+      ];
       if (kind === 'picture') {
         const [sh, col] = look(rng);
         return {
@@ -444,7 +483,10 @@ import { M } from '../core/math.ts';
       p('<b>Subtracting means taking away.</b> The minus sign − means "take away."') +
       p('Start with the whole group. Take some away. <b>Count what is left.</b>') +
       p('You can also count back. 6 − 2: say 5, 4. The answer is 4.') +
-      example('Example', `${M.items(5, 'circle', 'purple', { out: 2 })}5 circles. Take away 2. Count back: 4, 3. There are <b>3</b> left. 5 − 2 = 3.`),
+      example(
+        'Example',
+        `${M.items(5, 'circle', 'purple', { out: 2 })}5 circles. Take away 2. Count back: 4, 3. There are <b>3</b> left. 5 − 2 = 3.`,
+      ),
     make(rng) {
       const kind = rng.pick(['picture', 'number', 'number', 'story']);
       const a = rng.int(kind === 'number' ? 1 : 2, 10),
@@ -471,7 +513,7 @@ import { M } from '../core/math.ts';
         };
       }
       if (kind === 'story') {
-        const t = rng.pick(THINGS.filter(t => ['apple', 'cookie', 'berry', 'banana'].includes(t[0]))),
+        const t = rng.pick(THINGS.filter((t) => ['apple', 'cookie', 'berry', 'banana'].includes(t[0]))),
           who = rng.pick(NAMES);
         return {
           prompt: `${who} has ${howMany(a, t)}. ${who} eats ${b}. How many ${t[1]} are left?`,
@@ -491,7 +533,7 @@ import { M } from '../core/math.ts';
   });
 
   /** a ten frame: two rows of 5 spots, the first `a` of them holding a dot */
-  const tenFrame = a =>
+  const tenFrame = (a) =>
     M.items(
       [
         [a, 'circle', 'blue'],
@@ -517,7 +559,11 @@ import { M } from '../core/math.ts';
           type: 'number',
           answer: need,
           params: { kind, a },
-          hints: [`There are ${a} dots.`, `Count the empty spots: ${countUp(1, need)}.`, `${a} and <b>${need}</b> make 10.`],
+          hints: [
+            `There are ${a} dots.`,
+            `Count the empty spots: ${countUp(1, need)}.`,
+            `${a} and <b>${need}</b> make 10.`,
+          ],
         };
       }
       return {
@@ -525,11 +571,18 @@ import { M } from '../core/math.ts';
         type: 'number',
         answer: need,
         params: { kind, a },
-        hints: [`Start at ${a}.`, `Count up to 10: ${countUp(a + 1, 10)}. That is ${need} numbers.`, `${a} + <b>${need}</b> = 10.`],
+        hints: [
+          `Start at ${a}.`,
+          `Count up to 10: ${countUp(a + 1, 10)}. That is ${need} numbers.`,
+          `${a} + <b>${need}</b> = 10.`,
+        ],
       };
     },
     verify(q) {
-      if (q.params.kind === 'frame') return M.countItems(q.prompt, 'empty circle') === q.answer && M.countItems(q.prompt, 'blue circle') + q.answer === 10;
+      if (q.params.kind === 'frame')
+        return (
+          M.countItems(q.prompt, 'empty circle') === q.answer && M.countItems(q.prompt, 'blue circle') + q.answer === 10
+        );
       return q.params.a + q.answer === 10;
     },
   });
@@ -562,7 +615,11 @@ import { M } from '../core/math.ts';
           type: 'number',
           answer: b,
           params: { kind, n, a },
-          hints: ['Count only the blue circles.', `Or start at ${a} and count up to ${n}: ${countUp(a + 1, n)}.`, `${n} is ${a} and <b>${b}</b>.`],
+          hints: [
+            'Count only the blue circles.',
+            `Or start at ${a} and count up to ${n}: ${countUp(a + 1, n)}.`,
+            `${n} is ${a} and <b>${b}</b>.`,
+          ],
         };
       }
       if (kind === 'missing') {
@@ -608,7 +665,8 @@ import { M } from '../core/math.ts';
         const [x, y] = q.answer.split(' and ').map(Number);
         return x + y === pr.n;
       }
-      if (pr.kind === 'picture') return M.countItems(q.prompt, 'blue circle') === q.answer && M.countItems(q.prompt, 'red circle') === pr.a;
+      if (pr.kind === 'picture')
+        return M.countItems(q.prompt, 'blue circle') === q.answer && M.countItems(q.prompt, 'red circle') === pr.a;
       return pr.a + q.answer === pr.n;
     },
   });
@@ -649,8 +707,8 @@ import { M } from '../core/math.ts';
     const best = three.reduce((m, t) => ((most ? t[1] > m[1] : t[1] < m[1]) ? t : m));
     return { three, best };
   }
-  const label = t => t[0];
-  const an = w => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
+  const label = (t) => t[0];
+  const an = (w) => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
 
   const TRAINS = [
     ['green', 'Green'],
@@ -673,7 +731,10 @@ import { M } from '../core/math.ts';
       p('<b>Longer</b> means it goes farther from end to end. <b>Shorter</b> means it does not go as far.') +
       p('<b>Taller</b> means it goes up higher. To compare, line up the ends. Then look at the other end.') +
       p('A bus is longer than a spoon. A giraffe is taller than a cat.') +
-      example('Example', `${trains('green', 5, 'blue', 3)}The trains start at the same place. The green train goes farther. The <b>green train is longer</b>.`),
+      example(
+        'Example',
+        `${trains('green', 5, 'blue', 3)}The trains start at the same place. The green train goes farther. The <b>green train is longer</b>.`,
+      ),
     make(rng) {
       const kind = rng.pick(['trains', 'trains', 'tall', 'long']);
       if (kind === 'trains') {
@@ -695,7 +756,9 @@ import { M } from '../core/math.ts';
           hints: [
             'Both trains start at the same place. Look at where they end.',
             `The ${c1.toLowerCase()} train has ${a} cars. The ${c2.toLowerCase()} train has ${b} cars.`,
-            a === b ? `They end at the same place. They are the <b>same length</b>.` : `So the answer is the <b>${answer.toLowerCase()}</b>.`,
+            a === b
+              ? `They end at the same place. They are the <b>same length</b>.`
+              : `So the answer is the <b>${answer.toLowerCase()}</b>.`,
           ],
         };
       }
@@ -708,9 +771,9 @@ import { M } from '../core/math.ts';
         type: 'choice',
         choices: three.map(label),
         answer: label(best),
-        params: { kind, most, names: three.map(t => t[0]) },
+        params: { kind, most, names: three.map((t) => t[0]) },
         hints: [
-          `Think about each one: ${M.list(three.map(t => an(t[0])))}.`,
+          `Think about each one: ${M.list(three.map((t) => an(t[0])))}.`,
           kind === 'tall'
             ? `Picture them standing side by side. Which goes ${most ? 'up the highest' : 'up the least'}?`
             : `Picture them lying side by side. Which goes ${most ? 'the farthest' : 'the least far'}?`,
@@ -726,8 +789,10 @@ import { M } from '../core/math.ts';
         return q.answer === (a === b ? 'Same length' : (pr.ask === 'longer' ? a > b : a < b) ? pr.o1 : pr.o2);
       }
       const order = (
-        pr.kind === 'tall' ? ['ant', 'mouse', 'cat', 'child', 'horse', 'giraffe'] : ['ant', 'spoon', 'loaf of bread', 'crocodile', 'bus', 'train']
-      ).filter(x => pr.names.includes(x));
+        pr.kind === 'tall'
+          ? ['ant', 'mouse', 'cat', 'child', 'horse', 'giraffe']
+          : ['ant', 'spoon', 'loaf of bread', 'crocodile', 'bus', 'train']
+      ).filter((x) => pr.names.includes(x));
       return q.answer === (pr.most ? order[order.length - 1] : order[0]);
     },
   });
@@ -736,10 +801,17 @@ import { M } from '../core/math.ts';
     id: 'k.compare-weight',
     title: 'Compare weight',
     learn:
-      p('<b>Heavier</b> means it weighs more. It is hard to lift. <b>Lighter</b> means it weighs less. It is easy to lift.') +
-      p('On a seesaw, <b>the heavier side goes down</b>. The lighter side goes up. If they weigh the same, it stays level.') +
+      p(
+        '<b>Heavier</b> means it weighs more. It is hard to lift. <b>Lighter</b> means it weighs less. It is easy to lift.',
+      ) +
+      p(
+        'On a seesaw, <b>the heavier side goes down</b>. The lighter side goes up. If they weigh the same, it stays level.',
+      ) +
       p('A cow is heavier than an apple. A leaf is lighter than a dog.') +
-      example('Example', `${big('an elephant or an apple')}Which is heavier? An elephant is very hard to lift. The <b>elephant</b> is heavier.`),
+      example(
+        'Example',
+        `${big('an elephant or an apple')}Which is heavier? An elephant is very hard to lift. The <b>elephant</b> is heavier.`,
+      ),
     make(rng) {
       const kind = rng.pick(['things', 'things', 'seesaw']);
       if (kind === 'seesaw') {
@@ -758,7 +830,9 @@ import { M } from '../core/math.ts';
           params: { kind, x, y, down, ask },
           hints: [
             'The heavier side goes down. The lighter side goes up.',
-            down === 'level' ? 'Level means neither side went down.' : `${down === 'x' ? x : y} went down. ${down === 'x' ? y : x} went up.`,
+            down === 'level'
+              ? 'Level means neither side went down.'
+              : `${down === 'x' ? x : y} went down. ${down === 'x' ? y : x} went up.`,
             answer === same ? 'They are the <b>same weight</b>.' : `<b>${answer}</b> is ${ask}.`,
           ],
         };
@@ -771,9 +845,9 @@ import { M } from '../core/math.ts';
         type: 'choice',
         choices: three.map(label),
         answer: label(best),
-        params: { kind, most, names: three.map(t => t[0]) },
+        params: { kind, most, names: three.map((t) => t[0]) },
         hints: [
-          `Think about lifting each one: ${M.list(three.map(t => an(t[0])))}.`,
+          `Think about lifting each one: ${M.list(three.map((t) => an(t[0])))}.`,
           most ? 'Which one is the hardest to lift?' : 'Which one is the easiest to lift?',
           `The <b>${label(best)}</b> is the ${word}.`,
         ],
@@ -787,14 +861,17 @@ import { M } from '../core/math.ts';
           light = pr.down === 'x' ? pr.y : pr.x;
         return q.answer === (pr.ask === 'heavier' ? heavy : light);
       }
-      const order = ['leaf', 'berry', 'apple', 'watermelon', 'dog', 'cow', 'elephant'].filter(x => pr.names.includes(x));
+      const order = ['leaf', 'berry', 'apple', 'watermelon', 'dog', 'cow', 'elephant'].filter((x) =>
+        pr.names.includes(x),
+      );
       return q.answer === (pr.most ? order[order.length - 1] : order[0]);
     },
   });
 
   /* ---------- Unit 4: Geometry ---------- */
-  const svg = body => `<svg class="figure" viewBox="0 0 160 120" width="160" height="120" role="img" aria-label="a shape">${body}</svg>`;
-  const ptsAttr = pts => pts.map(([x, y]) => `${x},${y}`).join(' ');
+  const svg = (body) =>
+    `<svg class="figure" viewBox="0 0 160 120" width="160" height="120" role="img" aria-label="a shape">${body}</svg>`;
+  const ptsAttr = (pts) => pts.map(([x, y]) => `${x},${y}`).join(' ');
   function regular(n, r, rot) {
     const out = [];
     for (let i = 0; i < n; i++) {
@@ -862,9 +939,19 @@ import { M } from '../core/math.ts';
         ],
       };
     }
-    return { pts: name === 'hexagon' ? regular(6, rng.int(40, 54), rng.pick([0, 30])) : regular(5, rng.int(40, 54), rng.pick([0, 36])) };
+    return {
+      pts:
+        name === 'hexagon'
+          ? regular(6, rng.int(40, 54), rng.pick([0, 30]))
+          : regular(5, rng.int(40, 54), rng.pick([0, 36])),
+    };
   }
-  const drawFlat = s => svg(s.pts ? `<polygon class="fill" points="${ptsAttr(s.pts)}"/>` : `<circle class="fill" cx="80" cy="60" r="${s.r}"/>`);
+  const drawFlat = (s) =>
+    svg(
+      s.pts
+        ? `<polygon class="fill" points="${ptsAttr(s.pts)}"/>`
+        : `<circle class="fill" cx="80" cy="60" r="${s.r}"/>`,
+    );
   /** what a drawn shape is, worked out from its corners and side lengths */
   function nameOf(s) {
     if (!s.pts) return 'circle';
@@ -882,7 +969,9 @@ import { M } from '../core/math.ts';
     id: 'k.shape-names',
     title: 'Name flat shapes',
     learn:
-      p('<b>Flat shapes</b> have names. Look at the <b>sides</b> (the straight lines) and the <b>corners</b> (where two sides meet).') +
+      p(
+        '<b>Flat shapes</b> have names. Look at the <b>sides</b> (the straight lines) and the <b>corners</b> (where two sides meet).',
+      ) +
       p(
         'A <b>circle</b> is round, with no sides. A <b>triangle</b> has 3 sides. A <b>square</b> has 4 sides that are all the same length. A <b>rectangle</b> has 4 sides too: 2 long and 2 short. A <b>hexagon</b> has 6 sides.',
       ) +
@@ -900,7 +989,7 @@ import { M } from '../core/math.ts';
     make(rng) {
       const name = rng.pick(FLAT);
       const kind = rng.pick(['picture', 'picture', 'clue']);
-      const others = rng.shuffle(FLAT.filter(x => x !== name));
+      const others = rng.shuffle(FLAT.filter((x) => x !== name));
       if (name === 'square' || name === 'rectangle') {
         const twin = name === 'square' ? 'rectangle' : 'square';
         others.splice(others.indexOf(twin), 1);
@@ -917,14 +1006,35 @@ import { M } from '../core/math.ts';
             : name === 'rectangle'
               ? 'It has 4 sides: 2 long and 2 short.'
               : `It has ${k} sides and ${k} corners.`;
-      const hints = [name === 'circle' ? 'Is it round, or does it have straight sides?' : 'Count the straight sides.', fact, `It is a <b>${name}</b>.`];
-      const clue = name === 'circle' ? 'I am round. I have no sides and no corners.' : fact.replace(/^It has/, 'I have');
+      const hints = [
+        name === 'circle' ? 'Is it round, or does it have straight sides?' : 'Count the straight sides.',
+        fact,
+        `It is a <b>${name}</b>.`,
+      ];
+      const clue =
+        name === 'circle' ? 'I am round. I have no sides and no corners.' : fact.replace(/^It has/, 'I have');
       if (kind === 'clue')
-        return { prompt: `What shape am I?${big(clue)}`, type: 'choice', choices, answer: name, hints: hints.slice(1), params: { kind, name } };
-      return { prompt: `What shape is this?${drawFlat(s)}`, type: 'choice', choices, answer: name, hints, params: { kind, s } };
+        return {
+          prompt: `What shape am I?${big(clue)}`,
+          type: 'choice',
+          choices,
+          answer: name,
+          hints: hints.slice(1),
+          params: { kind, name },
+        };
+      return {
+        prompt: `What shape is this?${drawFlat(s)}`,
+        type: 'choice',
+        choices,
+        answer: name,
+        hints,
+        params: { kind, s },
+      };
     },
     verify(q) {
-      return q.params.kind === 'clue' ? CORNERS[q.answer] === CORNERS[q.params.name] && q.answer === q.params.name : nameOf(q.params.s) === q.answer;
+      return q.params.kind === 'clue'
+        ? CORNERS[q.answer] === CORNERS[q.params.name] && q.answer === q.params.name
+        : nameOf(q.params.s) === q.answer;
     },
   });
 
@@ -933,31 +1043,61 @@ import { M } from '../core/math.ts';
     title: 'Count sides and corners',
     learn:
       p('A <b>side</b> is a straight line on the edge of a shape. A <b>corner</b> is a point where two sides meet.') +
-      p('To count, put your finger on one corner. <b>Go around the shape</b> and count each one until you are back where you started.') +
+      p(
+        'To count, put your finger on one corner. <b>Go around the shape</b> and count each one until you are back where you started.',
+      ) +
       p('A shape has <b>the same number of sides and corners</b>. A circle has none.') +
       example(
         'Example',
         `${svg(`<polygon class="fill" points="${ptsAttr(regular(6, 48, 0))}"/>`)}Go around: 1, 2, 3, 4, 5, 6. This hexagon has <b>6</b> sides and 6 corners.`,
       ),
     make(rng) {
-      const name = rng.pick(['triangle', 'square', 'rectangle', 'pentagon', 'hexagon', 'triangle', 'rectangle', 'hexagon', 'circle']);
+      const name = rng.pick([
+        'triangle',
+        'square',
+        'rectangle',
+        'pentagon',
+        'hexagon',
+        'triangle',
+        'rectangle',
+        'hexagon',
+        'circle',
+      ]);
       const part = rng.pick(['sides', 'corners']);
       const s = flatShape(rng, name),
         k = s.pts ? s.pts.length : 0;
       const kind = name !== 'circle' && name !== 'pentagon' && rng.chance(0.25) ? 'word' : 'picture';
       const hints =
         name === 'circle'
-          ? ['A circle is round all the way.', 'It has no straight sides and no corners.', `A circle has <b>0</b> ${part}.`]
+          ? [
+              'A circle is round all the way.',
+              'It has no straight sides and no corners.',
+              `A circle has <b>0</b> ${part}.`,
+            ]
           : [
               'Start at one corner. Go around the shape.',
               `Count: ${countUp(1, k)}.`,
               `${kind === 'word' ? `A ${name}` : 'This shape'} has <b>${k}</b> ${part}.`,
             ];
-      if (kind === 'word') return { prompt: `How many ${part} does a ${name} have?`, type: 'number', answer: k, hints, params: { kind, name } };
-      return { prompt: `How many ${part} does this shape have?${drawFlat(s)}`, type: 'number', answer: k, hints, params: { kind, s } };
+      if (kind === 'word')
+        return {
+          prompt: `How many ${part} does a ${name} have?`,
+          type: 'number',
+          answer: k,
+          hints,
+          params: { kind, name },
+        };
+      return {
+        prompt: `How many ${part} does this shape have?${drawFlat(s)}`,
+        type: 'number',
+        answer: k,
+        hints,
+        params: { kind, s },
+      };
     },
     verify(q) {
-      if (q.params.kind === 'word') return { triangle: 3, square: 4, rectangle: 4, hexagon: 6 }[q.params.name] === q.answer;
+      if (q.params.kind === 'word')
+        return { triangle: 3, square: 4, rectangle: 4, hexagon: 6 }[q.params.name] === q.answer;
       const m = /points="([^"]*)"/.exec(q.prompt);
       return (m ? m[1].trim().split(/\s+/).length : 0) === q.answer;
     },
@@ -968,7 +1108,7 @@ import { M } from '../core/math.ts';
     const z = rng.int(80, 110) / 100,
       cx = 80,
       cy = 62;
-    const R = v => Math.round(v * z);
+    const R = (v) => Math.round(v * z);
     if (name === 'cube') {
       const s = R(56),
         d = R(22),
@@ -1066,13 +1206,13 @@ import { M } from '../core/math.ts';
         const pool = askFlat
           ? rng
               .sample(
-                SOLIDS.filter(x => x !== TWIN[flat]),
+                SOLIDS.filter((x) => x !== TWIN[flat]),
                 2,
               )
               .concat([TWIN[flat]])
           : rng
               .sample(
-                Object.keys(TWIN).filter(x => x !== flat),
+                Object.keys(TWIN).filter((x) => x !== flat),
                 2,
               )
               .concat([flat]);
@@ -1145,7 +1285,7 @@ import { M } from '../core/math.ts';
       col = rng.sample(COLORS, k);
     return sh.map((s, i) => [s, col[i], `${col[i]} ${s}`]);
   };
-  const one = t => [1, t[0], t[1]];
+  const one = (t) => [1, t[0], t[1]];
   const SPOT = { size: 44 };
   A.skill({
     id: 'k.position-words',
@@ -1195,14 +1335,17 @@ import { M } from '../core/math.ts';
             ? grid
                 .slice()
                 .sort((x, y) => x[2] - y[2])
-                .map(g => g[0])
-            : grid.map(g => g[0]);
+                .map((g) => g[0])
+            : grid.map((g) => g[0]);
         const picture = M.items(
           order.map(one),
           Object.assign(
             {
               rows: where !== 'next to',
-              label: where === 'next to' ? `Left: ${order[0][2]}. Right: ${order[1][2]}.` : `Top: ${order[0][2]}. Bottom: ${order[1][2]}.`,
+              label:
+                where === 'next to'
+                  ? `Left: ${order[0][2]}. Right: ${order[1][2]}.`
+                  : `Top: ${order[0][2]}. Bottom: ${order[1][2]}.`,
             },
             SPOT,
           ),
@@ -1213,30 +1356,42 @@ import { M } from '../core/math.ts';
           choices: ['above', 'below', 'next to'],
           answer: where,
           keepOrder: true,
-          params: { kind, grid: grid.map(g => [g[0][2], g[1], g[2]]), who: c[2], ref: pl[2] },
+          params: { kind, grid: grid.map((g) => [g[0][2], g[1], g[2]]), who: c[2], ref: pl[2] },
           hints: [
             `Find the ${pl[2]}.`,
-            where === 'next to' ? `The ${c[2]} is on the same line, right beside it.` : `Is the ${c[2]} higher up or lower down?`,
+            where === 'next to'
+              ? `The ${c[2]} is on the same line, right beside it.`
+              : `Is the ${c[2]} higher up or lower down?`,
             `The ${c[2]} is <b>${where}</b> the ${pl[2]}.`,
           ],
         };
       }
       const three = things(rng, 3),
-        names = three.map(t => t[2]);
+        names = three.map((t) => t[2]);
       if (kind === 'between') {
-        const picture = M.items(three.map(one), Object.assign({ label: `From left to right: ${names.join(', ')}.` }, SPOT));
+        const picture = M.items(
+          three.map(one),
+          Object.assign({ label: `From left to right: ${names.join(', ')}.` }, SPOT),
+        );
         return {
           prompt: `Which one is between the ${names[0]} and the ${names[2]}?${picture}`,
           type: 'choice',
           choices: names.slice(),
           answer: names[1],
           params: { kind, row: names },
-          hints: [`Find the ${names[0]} and the ${names[2]}.`, 'Between means in the middle.', `The <b>${names[1]}</b> is between them.`],
+          hints: [
+            `Find the ${names[0]} and the ${names[2]}.`,
+            'Between means in the middle.',
+            `The <b>${names[1]}</b> is between them.`,
+          ],
         };
       }
       const up = rng.bool(); // ask what is above the middle one, or below it
       const ans = up ? names[0] : names[2];
-      const picture = M.items(three.map(one), Object.assign({ rows: true, label: `From top to bottom: ${names.join(', ')}.` }, SPOT));
+      const picture = M.items(
+        three.map(one),
+        Object.assign({ rows: true, label: `From top to bottom: ${names.join(', ')}.` }, SPOT),
+      );
       return {
         prompt: `What is ${up ? 'above' : 'below'} the ${names[1]}?${picture}`,
         type: 'choice',
@@ -1253,8 +1408,8 @@ import { M } from '../core/math.ts';
     verify(q) {
       const pr = q.params;
       if (pr.kind === 'pair') {
-        const a = pr.grid.find(g => g[0] === pr.who),
-          b = pr.grid.find(g => g[0] === pr.ref);
+        const a = pr.grid.find((g) => g[0] === pr.who),
+          b = pr.grid.find((g) => g[0] === pr.ref);
         const want = a[1] === b[1] ? (Math.abs(a[2] - b[2]) === 1 ? 'next to' : '?') : a[1] < b[1] ? 'above' : 'below';
         return q.answer === want;
       }

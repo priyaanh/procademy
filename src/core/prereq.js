@@ -414,8 +414,8 @@
   };
   window.PREREQ = {
     /** the skills to know before `id`, most direct first (only ones that exist), or [] when it isn't mapped */
-    of: id => (P[id] || []).filter(x => window.ACADEMY && ACADEMY.skills[x] && ACADEMY.whereIs(x)),
-    has: id => !!P[id],
+    of: (id) => (P[id] || []).filter((x) => window.ACADEMY && ACADEMY.skills[x] && ACADEMY.whereIs(x)),
+    has: (id) => !!P[id],
     map: P,
   };
 })();

@@ -15,13 +15,15 @@
     esc = H.esc;
   const SCORE = [0, 0.25, 0.6, 0.85, 1]; // how ready each level is
   const DAY = 864e5;
-  const lessonName = l => (window.CPMVIEWS ? CPMVIEWS.lessonName(l) : l.id);
+  const lessonName = (l) => (window.CPMVIEWS ? CPMVIEWS.lessonName(l) : l.id);
 
   function chapterOf(bookId, n) {
     const b = A.cpmById(bookId),
-      ch = b && b.chapters.find(c => c.n === Number(n));
+      ch = b && b.chapters.find((c) => c.n === Number(n));
     if (!ch) return null;
-    const lessons = ch.lessons.map(l => ({ l, ids: l.skills.filter(id => A.skills[id] && A.whereIs(id)) })).filter(x => x.ids.length);
+    const lessons = ch.lessons
+      .map((l) => ({ l, ids: l.skills.filter((id) => A.skills[id] && A.whereIs(id)) }))
+      .filter((x) => x.ids.length);
     return { b, ch, lessons };
   }
   const prepFor = (b, ch) => {
@@ -29,7 +31,8 @@
     return p && p.book === b.id && p.ch === ch.n ? p : null;
   };
   const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / DAY);
-  const dayLabel = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  const dayLabel = (iso) =>
+    new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 
   /** how ready each lesson is, from 0 to 1: the levels of its skills, and how it went in the last practice test */
   function readiness(c, prep) {
@@ -46,9 +49,9 @@
   /** the skills for a prep set: weak lessons count three times, middling ones twice */
   function weighted(c, prep) {
     const out = [];
-    readiness(c, prep).rows.forEach(x => {
+    readiness(c, prep).rows.forEach((x) => {
       const w = x.r < 0.5 ? 3 : x.r < 0.8 ? 2 : 1;
-      x.ids.forEach(id => {
+      x.ids.forEach((id) => {
         for (let k = 0; k < w; k++) out.push(id);
       });
     });
@@ -62,7 +65,11 @@
     for (let k = 0; k <= Math.max(0, left); k++) {
       const iso = S.dayShift(today, k),
         toTest = left - k;
-      days.push({ iso, task: toTest === 0 ? 'warmup' : toTest === 1 ? 'test' : 'prep', done: !!(prep.done && prep.done[iso]) });
+      days.push({
+        iso,
+        task: toTest === 0 ? 'warmup' : toTest === 1 ? 'test' : 'prep',
+        done: !!(prep.done && prep.done[iso]),
+      });
     }
     return { left, days, today: days[0] };
   }
@@ -85,7 +92,7 @@
       other = S.get().profile.prep && !prep ? S.get().profile.prep : null;
     const head = `<div class="crumbs"><a href="#/cpm">CPM books</a> › <a href="#/cpm/${c.b.id}">${esc(c.b.short)}</a> › <span>Chapter ${c.ch.n} test prep</span></div>
       <div class="hero"><div class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em">${esc(c.b.short)} · Chapter ${c.ch.n}</div><h1>${esc(c.ch.title)}: test prep</h1>
-        <p class="muted" style="margin:0">${H.plural(c.lessons.length, 'lesson')} with practice · ${H.plural(new Set(c.lessons.flatMap(x => x.ids)).size, 'skill')}</p></div>`;
+        <p class="muted" style="margin:0">${H.plural(c.lessons.length, 'lesson')} with practice · ${H.plural(new Set(c.lessons.flatMap((x) => x.ids)).size, 'skill')}</p></div>`;
     if (!prep || daysBetween(S.today(), prep.date) < 0) {
       const past = prep && daysBetween(S.today(), prep.date) < 0;
       root.innerHTML =
@@ -128,14 +135,16 @@
           <a class="btn primary" href="${taskHref(c, pl.today.task)}">${pl.today.done ? 'Repeat it' : 'Start'}</a></div>
         ${pl.today.task !== 'test' ? `<p class="small" style="margin:10px 0 0">To check your progress, <a href="${taskHref(c, 'test')}">take a practice test now</a>.</p>` : ''}</div>
       ${checklist(c, prep, rd)}
-      <div class="section-title"><h2>The plan</h2><span class="muted small">${pl.days.filter(d => d.done).length} of ${pl.days.length} days complete</span></div>
+      <div class="section-title"><h2>The plan</h2><span class="muted small">${pl.days.filter((d) => d.done).length} of ${pl.days.length} days complete</span></div>
       <div class="card"><ol class="prep-days">${pl.days.map((d, k) => `<li class="${d.done ? 'done' : ''}${k === 0 ? ' today' : ''}"><span class="prep-dot" aria-hidden="true">${d.done ? '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6.5 l2.5 2.5 l5.5 -6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : k === 0 ? '<svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="currentColor"/></svg>' : ''}</span><div><b>${k === 0 ? 'Today' : esc(dayLabel(d.iso))}</b> · ${TASK[d.task].name}<div class="small muted">${esc(TASK[d.task].what)}</div></div></li>`).join('')}</ol></div>
       <div class="section-title"><h2>Lesson by lesson</h2></div>
       <div class="card"><ul class="skills prep-lessons">${rd.rows
         .map(
-          x => `<li><span class="chip prep-${x.status}">${x.status === 'ready' ? 'Ready' : x.status === 'almost' ? 'Almost' : 'Needs work'}</span>
+          (
+            x,
+          ) => `<li><span class="chip prep-${x.status}">${x.status === 'ready' ? 'Ready' : x.status === 'almost' ? 'Almost' : 'Needs work'}</span>
         <div class="name"><a href="#/cpm/${c.b.id}/${encodeURIComponent(x.l.id)}">${esc(lessonName(x.l))}</a><div class="sub">${esc(x.l.topic)}</div></div>
-        <div class="cpm-levels" aria-label="Skill levels">${x.ids.map(id => H.lvl(S.skill(id).level)).join('')}</div>
+        <div class="cpm-levels" aria-label="Skill levels">${x.ids.map((id) => H.lvl(S.skill(id).level)).join('')}</div>
         <div class="actions"><a class="btn sm ${x.status === 'ready' ? 'ghost' : 'primary'}" href="#/cpm-practice/${c.b.id}/${encodeURIComponent(x.l.id)}">Practice</a></div></li>`,
         )
         .join('')}</ul></div>
@@ -144,7 +153,7 @@
           ? `<div class="section-title"><h2>Practice tests</h2></div><div class="card"><ul class="log">${prep.tests
               .slice(0, 5)
               .map(
-                r =>
+                (r) =>
                   `<li><span class="when">${new Date(r.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span><span><b>${r.right} / ${r.total}</b> right</span><span class="pts">${Math.round((r.right / r.total) * 100)}%</span></li>`,
               )
               .join('')}</ul></div>`
@@ -167,11 +176,13 @@
       }
     });
     root.querySelector('#prep-ics').addEventListener('click', () => calendar(c, prep));
-    root.querySelectorAll('[data-check]').forEach(b =>
+    root.querySelectorAll('[data-check]').forEach((b) =>
       b.addEventListener('change', () => {
         const cur = S.get().profile.prep;
         if (!cur) return;
-        S.setProfile({ prep: Object.assign({}, cur, { check: Object.assign({}, cur.check, { [b.dataset.check]: b.checked }) }) });
+        S.setProfile({
+          prep: Object.assign({}, cur, { check: Object.assign({}, cur.check, { [b.dataset.check]: b.checked }) }),
+        });
         const n = root.querySelectorAll('[data-check]:checked, .prep-check input[disabled]:checked').length,
           all = root.querySelectorAll('.prep-check input').length;
         const c2 = root.querySelector('#check-count');
@@ -182,8 +193,8 @@
       course: c.b.title,
       notes: `The student is preparing for the CPM ${c.b.short} chapter ${c.ch.n} test (${c.ch.title}) on ${prep.date}. Weakest lessons: ${
         rd.rows
-          .filter(x => x.status === 'work')
-          .map(x => lessonName(x.l))
+          .filter((x) => x.status === 'work')
+          .map((x) => lessonName(x.l))
           .join(', ') || 'none'
       }.`,
     });
@@ -191,11 +202,17 @@
 
   /** before the test: what Procademy can see is ticked by itself; the rest the learner ticks */
   function checklist(c, prep, rd) {
-    const ids = new Set(c.lessons.flatMap(x => x.ids)),
+    const ids = new Set(c.lessons.flatMap((x) => x.ids)),
       mine = (prep && prep.check) || {};
     const rows = [
-      ['lessons', 'Practice every lesson marked Needs work', rd.rows.every(x => x.status !== 'work')],
-      ['mistakes', 'Fix your mistakes from this chapter', !S.get().missed.some(m => ids.has(m.skill)), '#/review', 'Review'],
+      ['lessons', 'Practice every lesson marked Needs work', rd.rows.every((x) => x.status !== 'work')],
+      [
+        'mistakes',
+        'Fix your mistakes from this chapter',
+        !S.get().missed.some((m) => ids.has(m.skill)),
+        '#/review',
+        'Review',
+      ],
       ['test', 'Take the practice test', !!(prep.tests && prep.tests.length), taskHref(c, 'test'), 'Start'],
       ['words', 'Go over the chapter’s math words', null, '#/words', 'Math words'],
       ['notes', 'Read your class notes and homework once more', null],
@@ -246,7 +263,14 @@
             });
             const p = S.get().profile.prep;
             if (p && p.book === c.b.id && p.ch === c.ch.n) {
-              p.tests = [{ t: Date.now(), right: Object.values(byLesson).reduce((a, x) => a + x[0], 0), total: sess.items.length, byLesson }]
+              p.tests = [
+                {
+                  t: Date.now(),
+                  right: Object.values(byLesson).reduce((a, x) => a + x[0], 0),
+                  total: sess.items.length,
+                  byLesson,
+                },
+              ]
                 .concat(p.tests || [])
                 .slice(0, 10);
               S.setProfile({ prep: p });
@@ -257,10 +281,10 @@
         summaryExtra(sess) {
           if (kind !== 'test') return '';
           const rows = c.lessons
-            .filter(x => sess.items.some(it => it.lesson === x.l.id))
-            .map(x => {
-              const k = sess.items.map((it, i) => (it.lesson === x.l.id ? i : -1)).filter(i => i >= 0),
-                good = k.filter(i => E.counts(sess.results[i])).length;
+            .filter((x) => sess.items.some((it) => it.lesson === x.l.id))
+            .map((x) => {
+              const k = sess.items.map((it, i) => (it.lesson === x.l.id ? i : -1)).filter((i) => i >= 0),
+                good = k.filter((i) => E.counts(sess.results[i])).length;
               return `<li class="${good === k.length ? 'ok' : 'miss'}"><span aria-hidden="true">${good === k.length ? '✓' : '✗'}</span><a href="#/cpm/${c.b.id}/${encodeURIComponent(x.l.id)}">${esc(lessonName(x.l))}</a><span class="small muted">${good} / ${k.length}</span>${good < k.length ? `<a class="btn sm" href="#/cpm-practice/${c.b.id}/${encodeURIComponent(x.l.id)}">Practice this lesson</a>` : ''}</li>`;
             });
           return `<div class="prep-result"><h3>Lesson by lesson</h3><ul>${rows.join('')}</ul></div>`;
@@ -280,7 +304,7 @@
     const ics =
       ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Procademy//Test prep//EN', 'CALSCALE:GREGORIAN']
         .concat(
-          ...pl.days.map(d => [
+          ...pl.days.map((d) => [
             'BEGIN:VEVENT',
             `UID:procademy-${c.b.id}-${c.ch.n}-${d.iso}@procademy`,
             `DTSTAMP:${stamp}`,
@@ -328,7 +352,7 @@
       return null;
     }
   };
-  const tsave = t => {
+  const tsave = (t) => {
     try {
       if (t) localStorage.setItem(TKEY, JSON.stringify(t));
       else localStorage.removeItem(TKEY);
@@ -336,13 +360,21 @@
       /* fine */
     }
   };
-  const fresh = (focus, brk) => ({ phase: 'focus', ends: null, left: focus * 60000, focus, brk, rounds: 0, day: S.today() });
-  const tleft = t => (t.ends ? t.ends - Date.now() : t.left);
-  const clock = ms => {
+  const fresh = (focus, brk) => ({
+    phase: 'focus',
+    ends: null,
+    left: focus * 60000,
+    focus,
+    brk,
+    rounds: 0,
+    day: S.today(),
+  });
+  const tleft = (t) => (t.ends ? t.ends - Date.now() : t.left);
+  const clock = (ms) => {
     const n = Math.max(0, Math.ceil(ms / 1000));
     return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
   };
-  const idle = t => !t || (!t.ends && t.phase === 'focus' && t.left === t.focus * 60000);
+  const idle = (t) => !t || (!t.ends && t.phase === 'focus' && t.left === t.focus * 60000);
   function chime() {
     if (S.quietNow && S.quietNow()) return;
     try {
@@ -367,7 +399,7 @@
     if (t && t.ends && Date.now() >= t.ends) {
       chime();
       // shown as well as heard: a message that stays until it's put away (the chime is off in quiet hours)
-      const shown = msg =>
+      const shown = (msg) =>
         window.APP && APP.notice
           ? APP.notice(msg, {
               id: 'timer-note',
@@ -375,7 +407,7 @@
               actions: [
                 [
                   'Open the timer',
-                  bar => {
+                  (bar) => {
                     bar.remove();
                     location.hash = '#/timer';
                   },
@@ -400,7 +432,8 @@
     const chip = document.getElementById('timer-chip');
     if (chip) {
       chip.hidden = idle(t);
-      if (t) chip.textContent = `${t.phase === 'focus' ? 'Focus' : 'Break'} ${clock(tleft(t))}${t.ends ? '' : ' paused'}`;
+      if (t)
+        chip.textContent = `${t.phase === 'focus' ? 'Focus' : 'Break'} ${clock(tleft(t))}${t.ends ? '' : ' paused'}`;
     }
     const page2 = document.getElementById('tm-clock');
     if (page2 && page2.isConnected) drawTimer();
@@ -424,7 +457,7 @@
   }
   function drawTimer() {
     const t = tload() || fresh(25, 5),
-      el = id => document.getElementById(id);
+      el = (id) => document.getElementById(id);
     if (!el('tm-clock')) return;
     el('tm-clock').textContent = clock(tleft(t));
     el('tm-phase').textContent = t.phase === 'focus' ? 'Focus' : 'Break';
@@ -440,7 +473,7 @@
         id,
         label,
         '',
-        opts.map(n => [n, `${n} min`]),
+        opts.map((n) => [n, `${n} min`]),
         cur,
       );
     root.innerHTML = `<div class="timer-page"><h1>Study timer</h1>
@@ -450,7 +483,7 @@
         <p class="small muted" id="tm-rounds" style="margin:12px 0 0;text-align:center"></p></div>
       <div class="card set-card">${seg('tm-focus', 'Focus for', [15, 25, 45], t.focus)}${seg('tm-brk', 'Then rest for', [5, 10], t.brk)}</div>
       <div class="card"><h2>While it runs</h2><div class="btn-row" style="margin-top:6px"><a class="btn primary" href="#/daily">Today’s practice</a><a class="btn" href="#/unlimited">Unlimited practice</a><a class="btn" href="#/unlimited/day">Problem of the day</a></div></div></div>`;
-    const set = patch => {
+    const set = (patch) => {
       const cur = tload() || fresh(25, 5);
       const next = Object.assign(cur, patch);
       tsave(next);
@@ -469,10 +502,10 @@
       tick();
     });
     const onSeg = (id, key) =>
-      root.querySelector('#' + id).addEventListener('click', ev => {
+      root.querySelector('#' + id).addEventListener('click', (ev) => {
         const b = ev.target.closest('[data-v]');
         if (!b) return;
-        root.querySelectorAll(`#${id} [data-v]`).forEach(x => x.setAttribute('aria-checked', String(x === b)));
+        root.querySelectorAll(`#${id} [data-v]`).forEach((x) => x.setAttribute('aria-checked', String(x === b)));
         const cur = tload() || fresh(25, 5),
           n = Number(b.dataset.v),
           patch = { [key]: n };

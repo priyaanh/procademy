@@ -17,17 +17,21 @@ const { spawnSync } = require('child_process');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'public', 'procademy-offline.html');
 const BUILD = path.join(ROOT, 'node_modules', '.procademy-offline');
-const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 // a script inside a page must not contain "</script" or "<!--"; neither changes what the code means here
 // (in a module "<!--" can only be inside a string, where "<\!--" reads the same)
-const safeJs = s => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
-const hashOf = s => `'sha256-${crypto.createHash('sha256').update(s, 'utf8').digest('base64')}'`;
+const safeJs = (s) => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+const hashOf = (s) => `'sha256-${crypto.createHash('sha256').update(s, 'utf8').digest('base64')}'`;
 
-const vite = spawnSync(path.join(ROOT, 'node_modules', '.bin', 'vite'), ['build', '--mode', 'offline', '--logLevel', 'error'], { cwd: ROOT, encoding: 'utf8' });
+const vite = spawnSync(
+  path.join(ROOT, 'node_modules', '.bin', 'vite'),
+  ['build', '--mode', 'offline', '--logLevel', 'error'],
+  { cwd: ROOT, encoding: 'utf8' },
+);
 if (vite.status !== 0) throw new Error('vite build --mode offline failed:\n' + vite.stdout + vite.stderr);
 
 let html = fs.readFileSync(path.join(BUILD, 'index.html'), 'utf8');
-const built = f => fs.readFileSync(path.join(BUILD, f), 'utf8');
+const built = (f) => fs.readFileSync(path.join(BUILD, f), 'utf8');
 const entry = /<script type="module" crossorigin src="\.\/(assets\/[\w.-]+\.js)"><\/script>\n?/.exec(html);
 const style = /<link rel="stylesheet" crossorigin href="\.\/(assets\/[\w.-]+\.css)">\n?/.exec(html);
 if (!entry || !style) throw new Error('the offline build has no module entry or stylesheet in its index.html');
@@ -54,7 +58,9 @@ html = html.replace(
   /<script src="src\/shell\/boot\.js"><\/script>\n?/,
   () =>
     tag(`/* src/shell/boot.js */\n${boot}`) +
-    tag(`window.PROCADEMY_OFFLINE = ${JSON.stringify({ build })};\nwindow.PROCADEMY_WORKER = ${JSON.stringify(worker)};`),
+    tag(
+      `window.PROCADEMY_OFFLINE = ${JSON.stringify({ build })};\nwindow.PROCADEMY_WORKER = ${JSON.stringify(worker)};`,
+    ),
 );
 if (inline.length !== 2) throw new Error('index.html has no src/shell/boot.js script');
 html = html
@@ -69,7 +75,10 @@ html = html
 
 // the policy: the same as the site's, plus exactly these inline scripts
 const before = html;
-html = html.replace(/(http-equiv="Content-Security-Policy" content="[^"]*?script-src [^;"]*)/, `$1 ${inline.map(hashOf).join(' ')}`);
+html = html.replace(
+  /(http-equiv="Content-Security-Policy" content="[^"]*?script-src [^;"]*)/,
+  `$1 ${inline.map(hashOf).join(' ')}`,
+);
 if (html === before) throw new Error('index.html has no script-src in its Content-Security-Policy');
 html = html.replace(
   'scripts only from this site and the pinned libraries on jsDelivr, never inline;',
@@ -80,7 +89,10 @@ html = html.replace(
   `<meta charset="utf-8">\n<!-- Procademy, the whole site in one file (build ${build}). Made by tools/build-offline.js from the files in the repository; edit those, not this. -->\n<meta name="procademy-build" content="${build}">`,
 );
 const markup = html.replace(/<script[^>]*>[\s\S]*?<\/script>/g, '').replace(/<style>[\s\S]*?<\/style>/g, '');
-for (const ref of markup.matchAll(/(?:src|href)="(?!data:|#|https?:|mailto:)([^"]+)"/g)) throw new Error('still points at a file: ' + ref[1]);
+for (const ref of markup.matchAll(/(?:src|href)="(?!data:|#|https?:|mailto:)([^"]+)"/g))
+  throw new Error('still points at a file: ' + ref[1]);
 
 fs.writeFileSync(OUT, html);
-console.log(`procademy-offline.html: ${(html.length / 1024 / 1024).toFixed(1)} MB, ${inline.length} scripts, build ${build}`);
+console.log(
+  `procademy-offline.html: ${(html.length / 1024 / 1024).toFixed(1)} MB, ${inline.length} scripts, build ${build}`,
+);

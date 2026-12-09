@@ -12,15 +12,15 @@
   const EBOOK = 'https://ebooks.cpm.org/';
   const PARENT_GUIDES = 'https://pdfs.cpm.org/CoreConnections/ParentGuide/';
 
-  const bookHref = b => `#/cpm/${b.id}`;
+  const bookHref = (b) => `#/cpm/${b.id}`;
   const lessonHref = (b, l) => `#/cpm/${b.id}/${l.id}`;
   const lessonPracticeHref = (b, l) => `#/cpm-practice/${b.id}/${l.id}`;
   const chapterPracticeHref = (b, ch) => `#/cpm-practice/${b.id}/ch/${ch.n}`;
   const homeworkHref = (b, l) => `${b.homework}/chapter/${l.chapter}/lesson/${l.id}`;
-  const bookVar = b =>
+  const bookVar = (b) =>
     `style="--course-h:${b.hue == null ? 215 : b.hue};--course:hsl(${b.hue == null ? 215 : b.hue} 70% 45%);--course-deep:hsl(${b.hue == null ? 215 : b.hue} 65% 27%)"`;
-  const lessonName = l => (l.title ? `${l.id} ${l.title}` : `Lesson ${l.id}`);
-  const allLessons = b => b.chapters.flatMap(ch => ch.lessons);
+  const lessonName = (l) => (l.title ? `${l.id} ${l.title}` : `Lesson ${l.id}`);
+  const allLessons = (b) => b.chapters.flatMap((ch) => ch.lessons);
   const current = () => {
     advance();
     return S.get().profile.cpm || null;
@@ -33,7 +33,7 @@
     const b = A.cpmById(c.book);
     if (!b) return;
     const all = allLessons(b),
-      i0 = all.findIndex(l => l.id === c.from);
+      i0 = all.findIndex((l) => l.id === c.from);
     if (i0 < 0) return;
     let days = 0;
     for (let d = S.dayShift(c.since, 1), k = 0; d <= S.today() && k < 400; d = S.dayShift(d, 1), k++) {
@@ -49,7 +49,11 @@
       pp = S.get().profile.prep;
     const date =
       pp && pp.book === b.id && Number(pp.ch) === ch.n && pp.date && pp.date >= S.today()
-        ? new Date(pp.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+        ? new Date(pp.date + 'T12:00').toLocaleDateString(undefined, {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          })
         : '';
     return left > 0
       ? `${plural(left, 'lesson')} left in chapter ${ch.n}, then the chapter test${date ? ` (${date})` : ''}`
@@ -59,16 +63,16 @@
   function classPicker() {
     const c = S.get().profile.cpm,
       b0 = (c && A.cpmById(c.book)) || A.cpm[0];
-    const lessonOpts = b =>
+    const lessonOpts = (b) =>
       b.chapters
         .map(
-          ch =>
-            `<optgroup label="Chapter ${ch.n}: ${esc(ch.title)}">${ch.lessons.map(l => `<option value="${esc(l.id)}" ${c && c.book === b.id && c.lesson === l.id ? 'selected' : ''}>${esc(lessonName(l))}</option>`).join('')}</optgroup>`,
+          (ch) =>
+            `<optgroup label="Chapter ${ch.n}: ${esc(ch.title)}">${ch.lessons.map((l) => `<option value="${esc(l.id)}" ${c && c.book === b.id && c.lesson === l.id ? 'selected' : ''}>${esc(lessonName(l))}</option>`).join('')}</optgroup>`,
         )
         .join('');
     return `<form class="card cpm-pick" id="cpm-pick"><h2>${c ? 'Change your class lesson' : 'Which lesson is your class on?'}</h2>
       <p class="small muted">Pick it once. Home then shows it, with practice and help for it.</p>
-      <div class="cpm-pick-row"><label class="field"><span class="label">Book</span><select id="cpm-pick-book">${A.cpm.map(b => `<option value="${b.id}" ${b === b0 ? 'selected' : ''}>${esc(b.title)}</option>`).join('')}</select></label>
+      <div class="cpm-pick-row"><label class="field"><span class="label">Book</span><select id="cpm-pick-book">${A.cpm.map((b) => `<option value="${b.id}" ${b === b0 ? 'selected' : ''}>${esc(b.title)}</option>`).join('')}</select></label>
         <label class="field"><span class="label">Lesson</span><select id="cpm-pick-lesson">${lessonOpts(b0)}</select></label></div>
       <div class="btn-row" style="margin-top:0"><button class="btn primary sm" type="submit">Save my class lesson</button></div></form>`;
   }
@@ -81,12 +85,12 @@
       const b = A.cpmById(bookSel.value);
       lessonSel.innerHTML = b.chapters
         .map(
-          ch =>
-            `<optgroup label="Chapter ${ch.n}: ${esc(ch.title)}">${ch.lessons.map(l => `<option value="${esc(l.id)}">${esc(lessonName(l))}</option>`).join('')}</optgroup>`,
+          (ch) =>
+            `<optgroup label="Chapter ${ch.n}: ${esc(ch.title)}">${ch.lessons.map((l) => `<option value="${esc(l.id)}">${esc(lessonName(l))}</option>`).join('')}</optgroup>`,
         )
         .join('');
     });
-    f.addEventListener('submit', ev => {
+    f.addEventListener('submit', (ev) => {
       ev.preventDefault();
       S.setProfile({ cpm: { book: bookSel.value, lesson: lessonSel.value } });
       V.toast(`Lesson ${lessonSel.value} is now your class lesson.`);
@@ -98,12 +102,17 @@
   function stats(b) {
     const lessons = allLessons(b),
       ids = A.cpmSkills(lessons);
-    return { lessons: lessons.length, linked: lessons.filter(l => l.skills.some(id => A.skills[id])).length, ids, m: E.mastery(ids) };
+    return {
+      lessons: lessons.length,
+      linked: lessons.filter((l) => l.skills.some((id) => A.skills[id])).length,
+      ids,
+      m: E.mastery(ids),
+    };
   }
   function levels(l) {
     return l.skills
-      .filter(id => A.skills[id])
-      .map(id => H.lvl(S.skill(id).level))
+      .filter((id) => A.skills[id])
+      .map((id) => H.lvl(S.skill(id).level))
       .join('');
   }
   function neighbours(b, l) {
@@ -116,12 +125,18 @@
     const words = A.normText(q).split(' ').filter(Boolean);
     if (!words.length) return null;
     const hits = [];
-    b.chapters.forEach(ch =>
-      ch.lessons.forEach(l => {
+    b.chapters.forEach((ch) =>
+      ch.lessons.forEach((l) => {
         const hay = A.normText(
-          [l.id, l.title || '', l.topic, ch.title, l.skills.map(id => (A.skills[id] ? H.plain(A.skills[id].title) : '')).join(' ')].join(' '),
+          [
+            l.id,
+            l.title || '',
+            l.topic,
+            ch.title,
+            l.skills.map((id) => (A.skills[id] ? H.plain(A.skills[id].title) : '')).join(' '),
+          ].join(' '),
         );
-        if (words.every(w => hay.includes(w))) hits.push({ ch, l });
+        if (words.every((w) => hay.includes(w))) hits.push({ ch, l });
       }),
     );
     return hits;
@@ -134,7 +149,7 @@
     const found = A.cpmLesson(c.book, c.lesson);
     if (!found) return '';
     const { book: b, lesson: l } = found;
-    const hasPractice = l.skills.some(id => A.skills[id]);
+    const hasPractice = l.skills.some((id) => A.skills[id]);
     return `<div class="section-title"><h2>In class now</h2><a href="${bookHref(b)}">${esc(b.short)} →</a></div>
       <div class="card cpm-now" ${bookVar(b)}><div class="row between"><div style="min-width:0"><div class="small muted">${esc(b.title)} · Chapter ${l.chapter}</div>
         <h3 style="margin:2px 0 4px"><a href="${lessonHref(b, l)}">${esc(lessonName(l))}</a></h3><div class="small">${esc(l.topic)}</div><div class="small muted cpm-left">${esc(leftInChapter(b, found.chapter, l))}</div></div><div class="cpm-levels">${levels(l)}</div></div>
@@ -148,7 +163,7 @@
   function cpmHome(root) {
     H.wireSaving();
     const bands = [];
-    A.cpm.forEach(b => {
+    A.cpm.forEach((b) => {
       if (!bands.includes(b.band)) bands.push(b.band);
     });
     const c = current();
@@ -163,10 +178,10 @@
         A.cpm.length
           ? bands
               .map(
-                band => `<div class="section-title"><h2>${esc(band)}</h2></div>
+                (band) => `<div class="section-title"><h2>${esc(band)}</h2></div>
         <div class="grid balanced">${A.cpm
-          .filter(b => b.band === band)
-          .map(b => bookCard(b))
+          .filter((b) => b.band === band)
+          .map((b) => bookCard(b))
           .join('')}</div>`,
               )
               .join('')
@@ -176,7 +191,7 @@
     H.bindExplain(root);
     H.tutorCtx(null);
     wirePicker(root, () => cpmHome(root));
-    if (V.balance) root.querySelectorAll('.grid.balanced').forEach(g => V.balance(g, 250));
+    if (V.balance) root.querySelectorAll('.grid.balanced').forEach((g) => V.balance(g, 250));
     const ch = root.querySelector('#cpm-change');
     if (ch)
       ch.addEventListener('click', () => {
@@ -195,10 +210,10 @@
         books.hidden = false;
         return;
       }
-      const hits = A.cpm.flatMap(b => (matches(b, q) || []).map(h => Object.assign({ b }, h))).slice(0, 60);
+      const hits = A.cpm.flatMap((b) => (matches(b, q) || []).map((h) => Object.assign({ b }, h))).slice(0, 60);
       books.hidden = true;
       out.innerHTML = hits.length
-        ? `<div class="section-title"><h2>${plural(hits.length, 'lesson')}</h2></div><div class="card"><ul class="cpm-lessons">${hits.map(h => lessonRow(h.b, h.l, { book: true })).join('')}</ul></div>`
+        ? `<div class="section-title"><h2>${plural(hits.length, 'lesson')}</h2></div><div class="card"><ul class="cpm-lessons">${hits.map((h) => lessonRow(h.b, h.l, { book: true })).join('')}</ul></div>`
         : `<div class="card empty">No lessons match “${esc(q)}”. Try a shorter search.</div>`;
       H.bindExplain(out);
     });
@@ -210,7 +225,7 @@
       const f = A.cpmLesson(b.id, c.lesson);
       if (f) return f.lesson;
     }
-    return allLessons(b).find(l => l.skills.some(id => A.skills[id] && S.skill(id).level < 3)) || allLessons(b)[0];
+    return allLessons(b).find((l) => l.skills.some((id) => A.skills[id] && S.skill(id).level < 3)) || allLessons(b)[0];
   }
   function bookCard(b, opts) {
     opts = opts || {};
@@ -232,7 +247,7 @@
     opts = opts || {};
     const c = current(),
       here = c && c.book === b.id && c.lesson === l.id;
-    const has = l.skills.some(id => A.skills[id]),
+    const has = l.skills.some((id) => A.skills[id]),
       tried = practiced(l);
     return `<li class="${here ? 'here' : ''}" data-lesson="${esc(l.id)}">
       <a class="cpm-num" href="${lessonHref(b, l)}">${esc(l.id)}</a>
@@ -266,7 +281,7 @@
         <label class="small"><input type="checkbox" id="only-practice"> Only lessons with practice</label>
         <button class="btn sm ghost" id="expand">Open all chapters</button>
       </div>
-      <div id="chapters">${b.chapters.map(ch => chapterBlock(b, ch, hereCh ? ch.n === hereCh : ch.n === b.chapters[0].n)).join('')}</div>
+      <div id="chapters">${b.chapters.map((ch) => chapterBlock(b, ch, hereCh ? ch.n === hereCh : ch.n === b.chapters[0].n)).join('')}</div>
       <p class="small muted" style="margin-top:16px">Titles come from CPM’s published tables of contents; a lesson without one shows its number. Each topic line is Procademy’s own summary.</p>`;
     H.bindExplain(root);
     H.tutorCtx({ course: b.title });
@@ -275,12 +290,12 @@
     const apply = () => {
       const q = find.value.trim(),
         hits = matches(b, q),
-        set = hits ? new Set(hits.map(h => h.l.id)) : null;
-      root.querySelectorAll('details.chapter').forEach(d => {
+        set = hits ? new Set(hits.map((h) => h.l.id)) : null;
+      root.querySelectorAll('details.chapter').forEach((d) => {
         let shown = 0;
-        d.querySelectorAll('li[data-lesson]').forEach(li => {
+        d.querySelectorAll('li[data-lesson]').forEach((li) => {
           const l = A.cpmLesson(b.id, li.dataset.lesson).lesson;
-          const ok = (!set || set.has(l.id)) && (!only.checked || l.skills.some(x => A.skills[x]));
+          const ok = (!set || set.has(l.id)) && (!only.checked || l.skills.some((x) => A.skills[x]));
           li.hidden = !ok;
           if (ok) shown++;
         });
@@ -290,10 +305,10 @@
     };
     find.addEventListener('input', apply);
     only.addEventListener('change', apply);
-    root.querySelector('#expand').addEventListener('click', ev => {
+    root.querySelector('#expand').addEventListener('click', (ev) => {
       const all = [...root.querySelectorAll('details.chapter')],
-        open = !all.every(d => d.open);
-      all.forEach(d => {
+        open = !all.every((d) => d.open);
+      all.forEach((d) => {
         d.open = open;
       });
       ev.target.textContent = open ? 'Close all chapters' : 'Open all chapters';
@@ -309,7 +324,7 @@
       });
   }
   /** has any of a lesson's skills been practiced? */
-  const practiced = l => l.skills.some(id => A.skills[id] && S.skill(id).tries > 0);
+  const practiced = (l) => l.skills.some((id) => A.skills[id] && S.skill(id).tries > 0);
   /** the glossary words a chapter uses: in its lessons' titles and topics, and its skills' titles and lessons */
   function chapterWords(ch) {
     if (!window.WORDS) return [];
@@ -317,16 +332,20 @@
       ' ' +
       A.normText(
         ch.lessons
-          .map(l =>
+          .map((l) =>
             [l.title || '', l.topic || '']
-              .concat(l.skills.filter(id => A.skills[id]).map(id => H.plain(A.skills[id].title) + ' ' + H.plain(A.skills[id].learn || '')))
+              .concat(
+                l.skills
+                  .filter((id) => A.skills[id])
+                  .map((id) => H.plain(A.skills[id].title) + ' ' + H.plain(A.skills[id].learn || '')),
+              )
               .join(' '),
           )
           .join(' '),
       ) +
       ' ';
-    return WORDS.LIST.filter(w =>
-      [w.term].concat(w.also).some(n => {
+    return WORDS.LIST.filter((w) =>
+      [w.term].concat(w.also).some((n) => {
         const k = A.normText(n);
         return k.length > 2 && text.includes(' ' + k + ' ');
       }),
@@ -337,15 +356,15 @@
   function chapterBlock(b, ch, open) {
     const ids = A.cpmSkills(ch.lessons),
       m = E.mastery(ids);
-    const withPractice = ch.lessons.filter(l => l.skills.some(id => A.skills[id])),
+    const withPractice = ch.lessons.filter((l) => l.skills.some((id) => A.skills[id])),
       done = withPractice.filter(practiced).length,
       words = chapterWords(ch);
     return `<details class="card chapter" ${open ? 'open' : ''} style="margin-top:12px" ${bookVar(b)}>
       <summary><span class="ch-n">Chapter ${ch.n}</span><span class="ch-title">${esc(ch.title)}</span>
         <span class="ch-meta small muted">${plural(ch.lessons.length, 'lesson')}${withPractice.length ? ` · ${done} of ${withPractice.length} practiced` : ''}${ids.length ? ` · ${m.pct}%` : ''}</span></summary>
       ${ids.length ? `<div style="margin:10px 0 4px">${H.mbar(ids, true)}</div>` : ''}
-      <ul class="cpm-lessons">${ch.lessons.map(l => lessonRow(b, l)).join('')}</ul>
-      ${words.length ? `<details class="ch-words"><summary>Math words in chapter ${ch.n} <span class="muted small">(${words.length})</span></summary><div class="ch-word-list">${words.map(w => `<a class="chip-btn" href="#/words/${w.id}" title="${esc(w.def)}">${esc(w.term)}</a>`).join('')}</div></details>` : ''}
+      <ul class="cpm-lessons">${ch.lessons.map((l) => lessonRow(b, l)).join('')}</ul>
+      ${words.length ? `<details class="ch-words"><summary>Math words in chapter ${ch.n} <span class="muted small">(${words.length})</span></summary><div class="ch-word-list">${words.map((w) => `<a class="chip-btn" href="#/words/${w.id}" title="${esc(w.def)}">${esc(w.term)}</a>`).join('')}</div></details>` : ''}
       ${ids.length ? `<div class="btn-row"><a class="btn sm" href="${chapterPracticeHref(b, ch)}">Practice all of chapter ${ch.n}</a><a class="btn sm ghost" href="#/prep/${b.id}/${ch.n}">Plan for the chapter test</a><span class="small muted">${plural(Math.min(10, Math.max(ids.length, 7)), 'question')} from ${plural(ids.length, 'skill')}</span></div>` : ''}
     </details>`;
   }
@@ -356,7 +375,7 @@
     if (!found) return V.notFound(root);
     const { book: b, chapter: ch, lesson: l } = found;
     const { prev, next } = neighbours(b, l);
-    const ids = l.skills.filter(id => A.skills[id]);
+    const ids = l.skills.filter((id) => A.skills[id]);
     const c = current(),
       here = c && c.book === b.id && c.lesson === l.id;
     root.innerHTML = `
@@ -378,7 +397,10 @@
                 [1, 'Every school day'],
                 [0.5, 'Every other school day'],
               ]
-                .map(([v, t]) => `<button type="button" role="radio" aria-checked="${Number(c.pace || 0) === v}" data-pace="${v}">${t}</button>`)
+                .map(
+                  ([v, t]) =>
+                    `<button type="button" role="radio" aria-checked="${Number(c.pace || 0) === v}" data-pace="${v}">${t}</button>`,
+                )
                 .join('')}</div></div>`
             : ''
         }
@@ -386,10 +408,10 @@
       ${(() => {
         const ideas = ids
           .slice(0, 3)
-          .map(id => (V.bigIdea ? V.bigIdea(id) : ''))
+          .map((id) => (V.bigIdea ? V.bigIdea(id) : ''))
           .filter(Boolean);
         const list = ideas.length ? ideas : [l.topic];
-        return `<div class="card key-ideas" style="margin-top:16px"><h2>Key ideas</h2><ul>${list.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+        return `<div class="card key-ideas" style="margin-top:16px"><h2>Key ideas</h2><ul>${list.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
       })()}
       ${
         ids.length
@@ -409,7 +431,7 @@
       <div class="card" style="margin-top:16px"><h2>Practice</h2>
         ${
           ids.length
-            ? `<p class="muted small">The Procademy skills that practice this lesson. Each has a written lesson and its own practice, and they level up as you progress.</p><ul class="skills">${ids.map(id => H.skillRow(id, { where: A.whereIs(id).course.title })).join('')}</ul>`
+            ? `<p class="muted small">The Procademy skills that practice this lesson. Each has a written lesson and its own practice, and they level up as you progress.</p><ul class="skills">${ids.map((id) => H.skillRow(id, { where: A.whereIs(id).course.title })).join('')}</ul>`
             : `<p class="muted">Procademy has no practice for this lesson yet. The tutor can explain it, and CPM’s homework help has a hint for every problem.</p>`
         }
       </div>
@@ -417,18 +439,22 @@
     H.bindExplain(root);
     // the math words in the key ideas and the hints open the glossary, as in a skill's lesson
     if (window.VOCAB)
-      [root.querySelector('.key-ideas'), root.querySelector('.hw-hints')].forEach(el => VOCAB.linkify(el, { topic: (l.title || '') + ' ' + l.topic }));
+      [root.querySelector('.key-ideas'), root.querySelector('.hw-hints')].forEach((el) =>
+        VOCAB.linkify(el, { topic: (l.title || '') + ' ' + l.topic }),
+      );
     const pr = root.querySelector('#lesson-print');
     if (pr) pr.addEventListener('click', () => printLesson(b, ch, l, ids));
     H.tutorCtx({
       course: b.title,
       lesson: lessonName(l),
-      notes: `${l.topic} Chapter ${ch.n}: ${ch.title}.${ids.length ? ' Skills practiced: ' + ids.map(id => H.plain(A.skills[id].title)).join(', ') + '.' : ''}`,
+      notes: `${l.topic} Chapter ${ch.n}: ${ch.title}.${ids.length ? ' Skills practiced: ' + ids.map((id) => H.plain(A.skills[id].title)).join(', ') + '.' : ''}`,
     });
-    root.querySelectorAll('[data-pace]').forEach(btn =>
+    root.querySelectorAll('[data-pace]').forEach((btn) =>
       btn.addEventListener('click', () => {
         const pace = Number(btn.dataset.pace);
-        S.setProfile({ cpm: pace ? { book: b.id, lesson: l.id, pace, from: l.id, since: S.today() } : { book: b.id, lesson: l.id } });
+        S.setProfile({
+          cpm: pace ? { book: b.id, lesson: l.id, pace, from: l.id, since: S.today() } : { book: b.id, lesson: l.id },
+        });
         V.toast(pace ? 'Your class lesson will move ahead by itself.' : 'Your class lesson stays where it is.');
         cpmLesson(root, bookId, lessonId);
       }),
@@ -451,7 +477,7 @@
   }
   /** one printed page for a lesson: its idea, its skills' big ideas, and one worked example each */
   function printLesson(b, ch, l, ids) {
-    document.querySelectorAll('#skill-print').forEach(x => x.remove());
+    document.querySelectorAll('#skill-print').forEach((x) => x.remove());
     const sheet = document.createElement('article');
     sheet.id = 'skill-print';
     sheet.className = 'ws-sheet skill-print';
@@ -459,12 +485,12 @@
       <p class="big-idea">${esc(l.topic)}</p>
       ${ids
         .slice(0, 4)
-        .map(id => {
+        .map((id) => {
           const ex = example(id, l);
           const ans = ex ? (ex.q.type === 'choice' ? ex.q.choices[ex.q.answerIndex] : A.answerText(ex.q)) : '';
           return `<h2>${A.skills[id].title}</h2>
         ${V.bigIdea && V.bigIdea(id) ? `<p><b>The idea:</b> ${esc(V.bigIdea(id))}</p>` : ''}
-        ${ex ? `<div class="hw-ex"><b>Example:</b> ${ex.q.prompt}</div><ol class="we-steps">${ex.q.hints.map(h => `<li>${h}</li>`).join('')}</ol><p><b>Answer:</b> ${ans}</p>` : ''}`;
+        ${ex ? `<div class="hw-ex"><b>Example:</b> ${ex.q.prompt}</div><ol class="we-steps">${ex.q.hints.map((h) => `<li>${h}</li>`).join('')}</ol><p><b>Answer:</b> ${ans}</p>` : ''}`;
         })
         .join('')}
       <h2>My notes</h2><div class="ws-lines"><span></span><span></span><span></span></div>`;
@@ -486,24 +512,28 @@
     const found = A.cpmLesson(bookId, lessonId);
     if (!found) return V.notFound(root);
     const { book: b, lesson: l } = found;
-    const ids = l.skills.filter(id => A.skills[id]);
+    const ids = l.skills.filter((id) => A.skills[id]);
     if (!ids.length) {
       location.replace(lessonHref(b, l));
       return;
     }
     const { next } = neighbours(b, l);
     const start = () =>
-      H.exercise(root, E.start('mix', { skills: ids, title: `${b.short} · ${lessonName(l)}`, cpm: { book: b.id, lesson: l.id } }), {
-        back: lessonHref(b, l),
-        backLabel: 'Lesson ' + l.id,
-        again: start,
-        next: next ? { href: lessonHref(b, next), label: 'Next: ' + lessonName(next) } : null,
-      });
+      H.exercise(
+        root,
+        E.start('mix', { skills: ids, title: `${b.short} · ${lessonName(l)}`, cpm: { book: b.id, lesson: l.id } }),
+        {
+          back: lessonHref(b, l),
+          backLabel: 'Lesson ' + l.id,
+          again: start,
+          next: next ? { href: lessonHref(b, next), label: 'Next: ' + lessonName(next) } : null,
+        },
+      );
     start();
   }
   function cpmChapterPractice(root, bookId, n) {
     const b = A.cpmById(bookId),
-      ch = b && b.chapters.find(c => c.n === Number(n));
+      ch = b && b.chapters.find((c) => c.n === Number(n));
     if (!ch) return V.notFound(root);
     const ids = A.cpmSkills(ch.lessons);
     if (!ids.length) {
@@ -527,9 +557,9 @@
   /** CPM lessons for the site search */
   function searchHits(q) {
     if (!A.cpm.length) return '';
-    const hits = A.cpm.flatMap(b => (matches(b, q) || []).map(h => Object.assign({ b }, h))).slice(0, 15);
+    const hits = A.cpm.flatMap((b) => (matches(b, q) || []).map((h) => Object.assign({ b }, h))).slice(0, 15);
     return hits.length
-      ? `<div class="section-title"><h2>CPM lessons</h2></div><div class="card"><ul class="cpm-lessons">${hits.map(h => lessonRow(h.b, h.l, { book: true })).join('')}</ul></div>`
+      ? `<div class="section-title"><h2>CPM lessons</h2></div><div class="card"><ul class="cpm-lessons">${hits.map((h) => lessonRow(h.b, h.l, { book: true })).join('')}</ul></div>`
       : '';
   }
 
@@ -538,11 +568,27 @@
     const mine = (S.get().profile.cpm || {}).book;
     const books = A.cpm.slice().sort((x, y) => (y.id === mine) - (x.id === mine));
     return books
-      .flatMap(b =>
-        (matches(b, q) || []).map(h => ({ href: lessonHref(b, h.l), title: `${b.short} ${lessonName(h.l)}`, where: `${b.title} · Chapter ${h.ch.n}` })),
+      .flatMap((b) =>
+        (matches(b, q) || []).map((h) => ({
+          href: lessonHref(b, h.l),
+          title: `${b.short} ${lessonName(h.l)}`,
+          where: `${b.title} · Chapter ${h.ch.n}`,
+        })),
       )
       .slice(0, n || 15);
   }
 
-  window.CPMVIEWS = { cpmHome, cpmBook, cpmLesson, cpmPractice, cpmChapterPractice, homeCard, searchHits, findLessons, lessonName, bookCard, advance };
+  window.CPMVIEWS = {
+    cpmHome,
+    cpmBook,
+    cpmLesson,
+    cpmPractice,
+    cpmChapterPractice,
+    homeCard,
+    searchHits,
+    findLessons,
+    lessonName,
+    bookCard,
+    advance,
+  };
 })();

@@ -13,19 +13,19 @@
  */
 @layer theme, legacy, base, components, utilities;
 
-@import "tailwindcss/theme.css" layer(theme) prefix(tw);
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import 'tailwindcss/theme.css' layer(theme) prefix(tw);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
 
-@source "../";
-@source not "../core";
-@source not "../shell";
-@source not "../views";
-@source not "../account";
-@source not "../tutor";
-@source not "../practice";
-@source not "../tools";
-@source not "../courses";
-@source not "../cpm";
+@source '../';
+@source not '../core';
+@source not '../shell';
+@source not '../views';
+@source not '../account';
+@source not '../tutor';
+@source not '../practice';
+@source not '../tools';
+@source not '../courses';
+@source not '../cpm';
 
 @theme inline {
   --color-bg: var(--bg);

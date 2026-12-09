@@ -35,7 +35,7 @@
   const add = (a, b) => Q(a[0] * b[1] + b[0] * a[1], a[1] * b[1]);
   const mul = (a, b) => Q(a[0] * b[0], a[1] * b[1]);
   const same = (a, b) => a[0] === b[0] && a[1] === b[1];
-  const val = a => a[0] / a[1];
+  const val = (a) => a[0] / a[1];
   const FR = { '1/2': '½', '1/4': '¼', '3/4': '¾', '1/3': '⅓', '2/3': '⅔' };
   /** a number as a mixed number (or, on the decimals line, as a decimal) */
   function show(a, dec) {
@@ -56,12 +56,18 @@
   }
   const label = (c, dec) => c.op + (c.v[0] < 0 ? `(${show(c.v, dec)})` : show(c.v, dec));
   /** a card read aloud: "plus negative 3", "times 1/2" */
-  const say = (a, dec) => (a[0] < 0 ? 'negative ' : '') + (a[1] === 1 || dec ? show([Math.abs(a[0]), a[1]], dec) : `${Math.abs(a[0])}/${a[1]}`);
-  const spoken = (c, dec) => ({ '+': 'plus', '−': 'minus', '×': 'times', '÷': 'divided by' })[c.op] + ' ' + say(c.v, dec);
+  const say = (a, dec) =>
+    (a[0] < 0 ? 'negative ' : '') +
+    (a[1] === 1 || dec ? show([Math.abs(a[0]), a[1]], dec) : `${Math.abs(a[0])}/${a[1]}`);
+  const spoken = (c, dec) =>
+    ({ '+': 'plus', '−': 'minus', '×': 'times', '÷': 'divided by' })[c.op] + ' ' + say(c.v, dec);
 
   /* ---- the three extra number lines: each has its own levels */
   const PACKS = {
-    negatives: { name: 'Negatives', blurb: 'Jumps below zero: adding and subtracting negative numbers, and flips across 0.' },
+    negatives: {
+      name: 'Negatives',
+      blurb: 'Jumps below zero: adding and subtracting negative numbers, and flips across 0.',
+    },
     fractions: { name: 'Fractions', blurb: 'Halves and quarters: land between the whole numbers.' },
     decimals: { name: 'Decimals', blurb: 'Tenths: jumps like +0.7 and −1.5.' },
   };
@@ -74,7 +80,12 @@
       if (pack === 'negatives')
         return {
           n: [3, 3, 4, 5][k],
-          kinds: [['nadd'], ['nadd', 'nadd', 'neg'], ['nadd', 'nadd', 'neg', 'nmul'], ['nadd', 'nadd', 'nadd', 'neg', 'nmul']][k],
+          kinds: [
+            ['nadd'],
+            ['nadd', 'nadd', 'neg'],
+            ['nadd', 'nadd', 'neg', 'nmul'],
+            ['nadd', 'nadd', 'nadd', 'neg', 'nmul'],
+          ][k],
           range: [12, 15, 20, 24][k],
           start: 8,
           holes: [2, 3, 4, 4][k],
@@ -86,7 +97,12 @@
       if (pack === 'fractions')
         return {
           n: [3, 3, 4, 4][k],
-          kinds: [['fadd'], ['fadd', 'fadd', 'dbl'], ['fadd', 'fadd', 'dbl', 'half'], ['fadd', 'fadd', 'dbl', 'half', 'neg']][k],
+          kinds: [
+            ['fadd'],
+            ['fadd', 'fadd', 'dbl'],
+            ['fadd', 'fadd', 'dbl', 'half'],
+            ['fadd', 'fadd', 'dbl', 'half', 'neg'],
+          ][k],
           range: [5, 6, 8, 8][k],
           start: 3,
           holes: [2, 3, 3, 4][k],
@@ -99,7 +115,12 @@
         };
       return {
         n: [3, 3, 4, 4][k],
-        kinds: [['dadd'], ['dadd', 'dadd', 'dbl'], ['dadd', 'dadd', 'dbl', 'neg'], ['dadd', 'dadd', 'dbl', 'neg', 'half']][k],
+        kinds: [
+          ['dadd'],
+          ['dadd', 'dadd', 'dbl'],
+          ['dadd', 'dadd', 'dbl', 'neg'],
+          ['dadd', 'dadd', 'dbl', 'neg', 'half'],
+        ][k],
         range: [5, 6, 8, 8][k],
         start: 3,
         holes: [2, 3, 3, 4][k],
@@ -114,10 +135,50 @@
     if (level === 1) return { n: 3, kinds: ['add'], range: 12, start: 4, holes: 2, minHoles: 1, maxSol: 4 };
     if (level === 2) return { n: 3, kinds: ['add'], range: 12, start: 5, holes: 3, minHoles: 2, maxSol: 2 };
     if (level <= 4) return { n: 3, kinds: ['add'], range: 14, start: 6, holes: 3, minHoles: 2, maxSol: 1 };
-    if (level <= 7) return { n: 4, kinds: ['add', 'add', 'add', 'dbl', 'neg'], range: 20, start: 6, holes: 4, minHoles: 2, maxSol: 2, need: true };
-    if (level <= 11) return { n: 4, kinds: ['add', 'add', 'mul', 'div', 'neg'], range: 30, start: 8, holes: 4, minHoles: 2, maxSol: 2, need: true };
-    if (level <= 16) return { n: 5, kinds: ['add', 'add', 'mul', 'div', 'neg'], range: 40, start: 9, holes: 5, minHoles: 3, maxSol: 2, need: true };
-    return { n: 5, kinds: ['add', 'add', 'frac', 'mul', 'div', 'neg'], range: 30, start: 6, holes: 5, minHoles: 3, maxSol: 2, need: true, frac: true };
+    if (level <= 7)
+      return {
+        n: 4,
+        kinds: ['add', 'add', 'add', 'dbl', 'neg'],
+        range: 20,
+        start: 6,
+        holes: 4,
+        minHoles: 2,
+        maxSol: 2,
+        need: true,
+      };
+    if (level <= 11)
+      return {
+        n: 4,
+        kinds: ['add', 'add', 'mul', 'div', 'neg'],
+        range: 30,
+        start: 8,
+        holes: 4,
+        minHoles: 2,
+        maxSol: 2,
+        need: true,
+      };
+    if (level <= 16)
+      return {
+        n: 5,
+        kinds: ['add', 'add', 'mul', 'div', 'neg'],
+        range: 40,
+        start: 9,
+        holes: 5,
+        minHoles: 3,
+        maxSol: 2,
+        need: true,
+      };
+    return {
+      n: 5,
+      kinds: ['add', 'add', 'frac', 'mul', 'div', 'neg'],
+      range: 30,
+      start: 6,
+      holes: 5,
+      minHoles: 3,
+      maxSol: 2,
+      need: true,
+      frac: true,
+    };
   }
   function card(rng, kind, level) {
     if (kind === 'add') return { op: rng.bool() ? '+' : '−', v: Q(rng.int(1, level >= 8 ? 12 : 9)) };
@@ -162,42 +223,52 @@
     if (pack && !PACKS[pack]) pack = null;
     const T = tier(level, pack),
       rng = RNG.make(seed || (pack ? `leap:${pack}:${level}` : 'leap:' + level));
-    const fine = p => Math.abs(val(p)) <= T.range && (T.dens ? T.dens.includes(p[1]) : T.frac ? [1, 2, 4].includes(p[1]) : p[1] === 1);
-    const spot = p => (T.dens ? T.dens.includes(p[1]) : p[1] === 1); // where a hole can go
+    const fine = (p) =>
+      Math.abs(val(p)) <= T.range && (T.dens ? T.dens.includes(p[1]) : T.frac ? [1, 2, 4].includes(p[1]) : p[1] === 1);
+    const spot = (p) => (T.dens ? T.dens.includes(p[1]) : p[1] === 1); // where a hole can go
     for (let tries = 0; tries < 2000; tries++) {
       const cards = Array.from({ length: T.n }, () => card(rng, rng.pick(T.kinds), level));
-      if (!cards.some(c => c.op === '+' || c.op === '−')) continue;
-      if (T.need && !cards.some(c => c.op === '×' || c.op === '÷')) continue;
-      if (cards.filter(c => c.op === '×' && c.v[0] === -1).length > 1) continue;
-      if (T.frac && !cards.some(c => c.v[1] > 1)) continue;
-      if (pack === 'negatives' && !cards.some(c => c.v[0] < 0)) continue;
-      const start = T.startDen ? Q(rng.int(-T.start * T.startDen, T.start * T.startDen), T.startDen) : Q(rng.int(-T.start, T.start));
-      const paths = orders(T.n).map(o => {
+      if (!cards.some((c) => c.op === '+' || c.op === '−')) continue;
+      if (T.need && !cards.some((c) => c.op === '×' || c.op === '÷')) continue;
+      if (cards.filter((c) => c.op === '×' && c.v[0] === -1).length > 1) continue;
+      if (T.frac && !cards.some((c) => c.v[1] > 1)) continue;
+      if (pack === 'negatives' && !cards.some((c) => c.v[0] < 0)) continue;
+      const start = T.startDen
+        ? Q(rng.int(-T.start * T.startDen, T.start * T.startDen), T.startDen)
+        : Q(rng.int(-T.start, T.start));
+      const paths = orders(T.n).map((o) => {
         let p = start;
-        return { o, pos: o.map(i => (p = apply(p, cards[i]))) };
+        return { o, pos: o.map((i) => (p = apply(p, cards[i]))) };
       });
-      const ok = paths.filter(x => x.pos.every(fine));
+      const ok = paths.filter((x) => x.pos.every(fine));
       if (!ok.length) continue;
       const sol = rng.pick(ok),
         target = sol.pos[sol.pos.length - 1];
       if (Math.abs(val(target) - val(start)) < (T.minDist || 2) || Math.abs(val(target)) > T.range) continue;
       const mine = new Set(sol.pos.map(String)),
         holes = [];
-      const blocked = x => x.pos.slice(0, -1).some(p => holes.some(h => same(h, p)));
-      const ways = () => paths.filter(x => same(x.pos[x.pos.length - 1], target) && !blocked(x));
+      const blocked = (x) => x.pos.slice(0, -1).some((p) => holes.some((h) => same(h, p)));
+      const ways = () => paths.filter((x) => same(x.pos[x.pos.length - 1], target) && !blocked(x));
       while (holes.length < T.holes) {
         const win = ways();
         if (win.length <= T.maxSol && holes.length >= T.minHoles) break;
         const score = new Map(); // a spot (by value) → [the spot, how many paths it blocks]
         paths
-          .filter(x => !blocked(x))
-          .forEach(x =>
+          .filter((x) => !blocked(x))
+          .forEach((x) =>
             new Set(
               x.pos
                 .slice(0, -1)
-                .filter(p => spot(p) && !mine.has(String(p)) && !same(p, start) && !same(p, target) && Math.abs(val(p)) <= T.range)
+                .filter(
+                  (p) =>
+                    spot(p) &&
+                    !mine.has(String(p)) &&
+                    !same(p, start) &&
+                    !same(p, target) &&
+                    Math.abs(val(p)) <= T.range,
+                )
                 .map(String),
-            ).forEach(k => {
+            ).forEach((k) => {
               const s = score.get(k) || [k.split(',').map(Number), 0];
               s[1] += win.includes(x) ? 10 : 1;
               score.set(k, s);
@@ -208,7 +279,16 @@
       }
       const w = ways();
       if (w.length > T.maxSol || holes.length < T.minHoles) continue;
-      return { level, pack: pack || null, start, target, cards, holes: holes.sort((a, b) => val(a) - val(b)), solution: sol.o, ways: w.length };
+      return {
+        level,
+        pack: pack || null,
+        start,
+        target,
+        cards,
+        holes: holes.sort((a, b) => val(a) - val(b)),
+        solution: sol.o,
+        ways: w.length,
+      };
     }
     return null;
   }
@@ -217,11 +297,11 @@
     if (!left.length) return same(pos, pz.target) ? [] : null;
     for (const i of left) {
       const p = apply(pos, pz.cards[i]);
-      if (pz.holes.some(h => same(h, p))) continue;
+      if (pz.holes.some((h) => same(h, p))) continue;
       const rest = finish(
         pz,
         p,
-        left.filter(j => j !== i),
+        left.filter((j) => j !== i),
       );
       if (rest) return [i].concat(rest);
     }
@@ -231,7 +311,7 @@
   function expression(start, cards, dec) {
     let e = show(start, dec),
       low = false;
-    cards.forEach(c => {
+    cards.forEach((c) => {
       const v = c.v[0] < 0 ? `(${show(c.v, dec)})` : show(c.v, dec);
       if (c.op === '+' || c.op === '−') {
         e = `${e} ${c.op} ${v}`;
@@ -245,14 +325,16 @@
   }
   /** what one jump does, in words: "+5 moves 5 to the right: 3 → 8." */
   function explainMove(c, from, to, dec) {
-    const s = x => show(x, dec),
+    const s = (x) => show(x, dec),
       m = s([Math.abs(c.v[0]), c.v[1]]),
       arrow = `${s(from)} → ${s(to)}`,
       l = label(c, dec);
     if (c.op === '+' && c.v[0] > 0) return `${l} moves ${m} to the right: ${arrow}.`;
-    if (c.op === '+') return `${l} moves ${m} to the left, because adding a negative is the same as subtracting: ${arrow}.`;
+    if (c.op === '+')
+      return `${l} moves ${m} to the left, because adding a negative is the same as subtracting: ${arrow}.`;
     if (c.op === '−' && c.v[0] > 0) return `${l} moves ${m} to the left: ${arrow}.`;
-    if (c.op === '−') return `${l} moves ${m} to the right, because subtracting a negative is the same as adding: ${arrow}.`;
+    if (c.op === '−')
+      return `${l} moves ${m} to the right, because subtracting a negative is the same as adding: ${arrow}.`;
     const k = Math.abs(val(c.v)),
       flip = c.v[0] < 0;
     const stretch =
@@ -299,15 +381,18 @@
     }
   }
   const today = () => (window.STORE && STORE.today ? STORE.today() : new Date().toISOString().slice(0, 10));
-  const starStr = n => `${n} of 3 stars`;
+  const starStr = (n) => `${n} of 3 stars`;
   // three drawn stars, the earned ones filled (color from .lp-stars)
   const STAR = '10,1.5 12.6,7.2 18.8,7.8 14.1,12 15.5,18.2 10,15 4.5,18.2 5.9,12 1.2,7.8 7.4,7.2';
-  const starIcons = n =>
-    `<svg width="60" height="20" viewBox="0 0 60 20" aria-hidden="true" style="vertical-align:-4px">${[0, 1, 2].map(k => `<polygon points="${STAR}" transform="translate(${k * 20} 0)" fill="${k < n ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`).join('')}</svg>`;
+  const starIcons = (n) =>
+    `<svg width="60" height="20" viewBox="0 0 60 20" aria-hidden="true" style="vertical-align:-4px">${[0, 1, 2].map((k) => `<polygon points="${STAR}" transform="translate(${k * 20} 0)" fill="${k < n ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`).join('')}</svg>`;
   /** a pack's own progress: { level, stars } */
   const packState = (st, pack) => {
     const p = st.packs[pack] || {};
-    return { level: Math.min(PACK_LEVELS, Math.max(1, Number(p.level) || 1)), stars: p.stars && typeof p.stars === 'object' ? p.stars : {} };
+    return {
+      level: Math.min(PACK_LEVELS, Math.max(1, Number(p.level) || 1)),
+      stars: p.stars && typeof p.stars === 'object' ? p.stars : {},
+    };
   };
 
   /** the daily puzzles' difficulty (Easier, Just right, Harder), shared by every puzzle of the day (src/tools/puzzles.js) */
@@ -316,14 +401,15 @@
       (6th), longer ones (7th) and fractions (8th up); level 12 when the grade isn't known. Easier and Harder move
       it a step down or up. */
   const DAILY = [2, 2, 2, 3, 4, 4, 9, 14, 18];
-  const dailyLevel = d => {
+  const dailyLevel = (d) => {
     const p = STORE.get().profile,
       L = p.grade == null ? 12 : p.grade >= 9 ? 24 : DAILY[p.grade];
     d = d || diff();
     return d === 'easier' ? Math.max(1, L - 4) : d === 'harder' ? Math.min(30, L + 5) : L;
   };
   const dailySeed = (date, d) => 'leap:daily:' + date + (d && d !== 'normal' ? ':' + d : '');
-  const longDate = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const longDate = (iso) =>
+    new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
 
   /** the page: which is a level number, 'daily' or null; opts { pack, date } (a pack's levels, or a past daily) */
   function page(root, which, opts) {
@@ -334,8 +420,8 @@
     const date = daily && /^\d{4}-\d\d-\d\d$/.test(opts.date || '') && opts.date <= today() ? opts.date : today(),
       past = daily && date !== today();
     const dec = pack === 'decimals',
-      S2 = x => show(x, dec),
-      L2 = c => label(c, dec);
+      S2 = (x) => show(x, dec),
+      L2 = (c) => label(c, dec);
     const ps = pack ? packState(st, pack) : null,
       top = pack ? ps.level : st.level;
     let level = daily ? dailyLevel() : Math.min(top, Math.max(1, Math.floor(Number(which)) || top));
@@ -344,8 +430,10 @@
       <div class="card lp-head">
         <div><h1 style="margin:0">Leap${pack ? `: ${PACKS[pack].name}` : ''}</h1><p class="muted small" style="margin:4px 0 0">Move the marker along the number line to the flag. Use <b>every card exactly once</b>, in any order, and don’t land on a hole.</p></div>
         <div class="lp-nav" id="lp-nav"></div>
-        <nav class="lp-packs small" aria-label="Number lines"><span class="muted">Number lines:</span>${[['', 'Whole numbers']]
-          .concat(Object.keys(PACKS).map(k => [k, PACKS[k].name]))
+        <nav class="lp-packs small" aria-label="Number lines"><span class="muted">Number lines:</span>${[
+          ['', 'Whole numbers'],
+        ]
+          .concat(Object.keys(PACKS).map((k) => [k, PACKS[k].name]))
           .map(
             ([k, n]) =>
               `<a class="chip-btn${(pack || '') === k ? ' on' : ''}" href="#/leap${k ? '/' + k : ''}"${(pack || '') === k ? ' aria-current="page"' : ''}>${n}</a>`,
@@ -372,7 +460,7 @@
       </ul></div>
     </div>`;
     const wrap = root.querySelector('.lp-page'),
-      q = s => root.querySelector(s);
+      q = (s) => root.querySelector(s);
     let pz,
       pos,
       moves,
@@ -405,7 +493,11 @@
       view = null;
       frogX = null;
       hintStep = 0;
-      q('#lp-title').textContent = daily ? (past ? `Puzzle for ${longDate(date)}` : 'Today’s puzzle') : `Level ${level}`;
+      q('#lp-title').textContent = daily
+        ? past
+          ? `Puzzle for ${longDate(date)}`
+          : 'Today’s puzzle'
+        : `Level ${level}`;
       const best = daily ? st.daily[date] : (pack ? ps.stars : st.stars)[level];
       q('#lp-best').textContent = best ? `Best: ${starStr(best)}` : '';
       q('#lp-why').innerHTML = '';
@@ -427,7 +519,7 @@
       const pts = [pz.start, pz.target, pos]
         .concat(
           pz.holes,
-          moves.map(m => m.to),
+          moves.map((m) => m.to),
         )
         .map(val);
       let lo = Math.floor(Math.min(...pts)) - (narrow ? 1 : 2),
@@ -446,13 +538,13 @@
         x0 = 16,
         x1 = 344,
         px = (x1 - x0) / (view.hi - view.lo),
-        X = v => x0 + (v - view.lo) * px,
+        X = (v) => x0 + (v - view.lo) * px,
         Y = 112;
-      const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(s => s * px >= 24) || 1000;
+      const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((s) => s * px >= 24) || 1000;
       const special = [pz.start, pz.target]
         .concat(pz.holes)
-        .filter(p => p[1] === 1)
-        .map(p => p[0]);
+        .filter((p) => p[1] === 1)
+        .map((p) => p[0]);
       let g = `<line x1="${x0 - 8}" y1="${Y}" x2="${x1 + 8}" y2="${Y}" class="lp-axis"/>`;
       // the fraction and decimal lines: a small tick for each quarter or tenth
       const sub = pack === 'fractions' ? 4 : pack === 'decimals' ? 10 : 0;
@@ -473,15 +565,18 @@
       // points between whole numbers are labeled on a second row, so they never sit on a whole number's label
       [pz.start, pz.target]
         .concat(pz.holes)
-        .filter((p, i, a) => p[1] !== 1 && a.findIndex(x => same(x, p)) === i)
-        .forEach(p => {
+        .filter((p, i, a) => p[1] !== 1 && a.findIndex((x) => same(x, p)) === i)
+        .forEach((p) => {
           g += `<text x="${X(val(p)).toFixed(1)}" y="${Y + 38}" text-anchor="middle" class="lp-num sp${same(p, pz.target) ? ' goal' : ''}">${S2(p)}</text>`;
         });
       g += pz.holes
-        .map(h => `<ellipse cx="${X(val(h)).toFixed(1)}" cy="${Y}" rx="9" ry="5" class="lp-hole"><title>A hole at ${S2(h)}</title></ellipse>`)
+        .map(
+          (h) =>
+            `<ellipse cx="${X(val(h)).toFixed(1)}" cy="${Y}" rx="9" ry="5" class="lp-hole"><title>A hole at ${S2(h)}</title></ellipse>`,
+        )
         .join('');
       g += moves
-        .map(m => {
+        .map((m) => {
           const a = X(val(m.from)),
             b = X(val(m.to)),
             h = Math.max(14, Math.min(46, Math.abs(b - a) * 0.4));
@@ -492,7 +587,7 @@
       g += `<g class="lp-flag" aria-hidden="true"><line x1="${fl}" y1="${Y}" x2="${fl}" y2="${Y - 30}" stroke="currentColor" stroke-width="2"/><path d="M${fl} ${Y - 30} l15 5 l-15 5 z" fill="var(--ok)"/></g>`;
       const box = q('#lp-line');
       const fx = X(val(pos));
-      const hasFrac = [pz.start, pz.target].concat(pz.holes).some(p => p[1] !== 1);
+      const hasFrac = [pz.start, pz.target].concat(pz.holes).some((p) => p[1] !== 1);
       if (!box.firstChild)
         box.innerHTML = `<svg viewBox="0 0 ${W} ${hasFrac ? 150 : 140}" role="img" aria-label=""><g class="lp-static"></g><g class="lp-frog"><g class="lp-frog-t" style="color:var(--primary)"><path d="M0 ${Y - 3} l-6 -11 h12 z" fill="currentColor"/><circle cx="0" cy="${Y - 21}" r="9" fill="currentColor"/><circle cx="0" cy="${Y - 21}" r="3.5" fill="var(--surface)"/></g></g></svg>`;
       const svg = box.querySelector('svg'),
@@ -501,7 +596,7 @@
       svg.querySelector('.lp-static').innerHTML = g;
       svg.setAttribute(
         'aria-label',
-        `Number line from ${S2([view.lo, 1])} to ${S2([view.hi, 1])}: the marker is at ${S2(pos)}, the flag at ${S2(pz.target)}${pz.holes.length ? `, holes at ${pz.holes.map(S2).join(', ')}` : ''}.${moves.length ? ` Jumps so far: ${moves.map(m => L2(pz.cards[m.i])).join(', ')}.` : ''}`,
+        `Number line from ${S2([view.lo, 1])} to ${S2([view.hi, 1])}: the marker is at ${S2(pos)}, the flag at ${S2(pz.target)}${pz.holes.length ? `, holes at ${pz.holes.map(S2).join(', ')}` : ''}.${moves.length ? ` Jumps so far: ${moves.map((m) => L2(pz.cards[m.i])).join(', ')}.` : ''}`,
       );
       frog.classList.toggle('still', !animate || rescaled || frogX === null);
       frog.style.transform = `translate(${fx.toFixed(1)}px, 0)`;
@@ -513,14 +608,16 @@
       }
       frogX = fx;
       // cards and trail
-      const used = new Set(moves.map(m => m.i));
+      const used = new Set(moves.map((m) => m.i));
       q('#lp-cards').innerHTML = pz.cards
         .map(
           (c, i) =>
             `<button type="button" class="lp-card${used.has(i) ? ' used' : ''}${hint === i ? ' hint' : ''}" data-card="${i}"${used.has(i) || won ? ' disabled' : ''} aria-keyshortcuts="${i + 1}" aria-label="Card ${i + 1}: ${esc(spoken(c, dec))}${used.has(i) ? ', used' : hint === i ? ', the hint' : ''}">${esc(L2(c))}</button>`,
         )
         .join('');
-      q('#lp-trail').textContent = moves.length ? [S2(pz.start)].concat(moves.flatMap(m => [L2(pz.cards[m.i]), S2(m.to)])).join(' → ') : '';
+      q('#lp-trail').textContent = moves.length
+        ? [S2(pz.start)].concat(moves.flatMap((m) => [L2(pz.cards[m.i]), S2(m.to)])).join(' → ')
+        : '';
       q('#lp-undo').disabled = !moves.length || won;
       q('#lp-restart').disabled = !moves.length;
       q('#lp-hint').disabled = won;
@@ -550,12 +647,12 @@
       if (next) next.focus();
     }
     function play(i) {
-      if (won || splash || moves.some(m => m.i === i) || !pz.cards[i]) return;
+      if (won || splash || moves.some((m) => m.i === i) || !pz.cards[i]) return;
       const had = wrap.contains(document.activeElement);
       const to = apply(pos, pz.cards[i]);
       hint = null;
       hintStep = 0;
-      if (pz.holes.some(h => same(h, to))) {
+      if (pz.holes.some((h) => same(h, to))) {
         mistakes++;
         moves.push({ i, from: pos, to });
         pos = to;
@@ -587,7 +684,9 @@
       if (!same(pos, pz.target)) {
         if (!ended) mistakes++;
         ended = true;
-        status(`All cards are used, and the marker ended on <b>${S2(pos)}</b> rather than ${S2(pz.target)}. Undo a move and try another order.`);
+        status(
+          `All cards are used, and the marker ended on <b>${S2(pos)}</b> rather than ${S2(pz.target)}. Undo a move and try another order.`,
+        );
         refocus(had);
         return;
       }
@@ -605,7 +704,7 @@
       save(st);
       if (window.BADGES && (st.level > 10 || Object.keys(st.daily).length)) BADGES.flag('leap');
       if (daily && window.PUZZLES && PUZZLES.solved) PUZZLES.solved('leap', date, stars);
-      const played = moves.map(m => pz.cards[m.i]),
+      const played = moves.map((m) => pz.cards[m.i]),
         expr = expression(pz.start, played, dec);
       const more = !pack || level < PACK_LEVELS;
       status(`<div class="lp-win"><b>Solved. <span class="lp-stars" role="img" aria-label="${starStr(stars)}">${starIcons(stars)}</span></b>
@@ -621,20 +720,20 @@
     /** after a win: each jump in words, and what a different order would have done */
     function why(played) {
       let p = pz.start;
-      const lines = played.map(c => {
+      const lines = played.map((c) => {
         const from = p;
         p = apply(p, c);
         return `<li>${esc(explainMove(c, from, p, dec))}</li>`;
       });
       const dealt = pz.cards.map((_, i) => i),
-        order = moves.map(m => m.i);
+        order = moves.map((m) => m.i);
       let other = '';
       if (dealt.join() !== order.join()) {
         let e = pz.start,
           hole = false;
-        dealt.forEach(i => {
+        dealt.forEach((i) => {
           e = apply(e, pz.cards[i]);
-          if (pz.holes.some(h => same(h, e))) hole = true;
+          if (pz.holes.some((h) => same(h, e))) hole = true;
         });
         const list = pz.cards.map(L2).map(esc).join(', ');
         other = !same(e, pz.target)
@@ -646,8 +745,8 @@
       return `<details class="lp-explain" open><summary>Why it works</summary><ol class="small">${lines.join('')}</ol>${other}</details>`;
     }
     function hintMe() {
-      const used = new Set(moves.map(m => m.i)),
-        left = pz.cards.map((_, i) => i).filter(i => !used.has(i)),
+      const used = new Set(moves.map((m) => m.i)),
+        left = pz.cards.map((_, i) => i).filter((i) => !used.has(i)),
         way = finish(pz, pos, left);
       if (!way) {
         status('No order of the remaining cards reaches the flag from here. Undo a move or start again.');
@@ -656,7 +755,7 @@
       if (hintStep === 0) {
         // a nudge: what to think about, not which card (free)
         hintStep = 1;
-        const risky = left.filter(i => pz.holes.some(h => same(h, apply(pos, pz.cards[i]))));
+        const risky = left.filter((i) => pz.holes.some((h) => same(h, apply(pos, pz.cards[i]))));
         status(
           risky.length
             ? `Look before you jump: from ${S2(pos)}, ${risky.length === 1 ? 'one of your cards lands' : `${risky.length} of your cards land`} in a hole. Find ${risky.length === 1 ? 'it' : 'them'}, and play ${risky.length === 1 ? 'it' : 'them'} later.`
@@ -668,7 +767,9 @@
       mistakes++;
       if (hintStep === 1 && way.length > 1) {
         hintStep = 2;
-        status(`One way through ends with <b>${esc(L2(pz.cards[way[way.length - 1]]))}</b>. Where must the marker be just before that card?`);
+        status(
+          `One way through ends with <b>${esc(L2(pz.cards[way[way.length - 1]]))}</b>. Where must the marker be just before that card?`,
+        );
         root.__leap.hintStep = hintStep;
         root.__leap.mistakes = mistakes;
         return;
@@ -678,12 +779,12 @@
       draw(false);
       status(`Play <b>${esc(L2(pz.cards[way[0]]))}</b> next.`);
     }
-    const go = n => {
+    const go = (n) => {
       level = n;
       history.replaceState(null, '', base + level);
       start();
     };
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b || !wrap.contains(b) || b.disabled || splash) return;
       if (b.dataset.card !== undefined) return play(Number(b.dataset.card));
@@ -715,7 +816,7 @@
     });
     if (daily && window.PUZZLES && PUZZLES.wireDiff) PUZZLES.wireDiff(root, () => page(root, which, opts));
     // the keyboard: 1 to 9 play a card, U or Backspace undoes, H hints, R starts again, N goes to the next level
-    const onKey = ev => {
+    const onKey = (ev) => {
       if (!wrap.isConnected) {
         document.removeEventListener('keydown', onKey);
         return;
@@ -725,11 +826,13 @@
         ev.metaKey ||
         ev.altKey ||
         ev.defaultPrevented ||
-        (ev.target && ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable="true"], .tutor'))
+        (ev.target &&
+          ev.target.closest &&
+          ev.target.closest('input, textarea, select, [contenteditable="true"], .tutor'))
       )
         return;
       const k = (ev.key || '').toLowerCase(),
-        click = id => {
+        click = (id) => {
           const b = q(id);
           if (b && !b.disabled) {
             ev.preventDefault();
@@ -751,6 +854,22 @@
     start();
   }
 
-  const LEAP = { page, make, finish, apply, label, show, expression, explainMove, tier, dailyLevel, dailySeed, PACKS, PACK_LEVELS, load, KEY };
+  const LEAP = {
+    page,
+    make,
+    finish,
+    apply,
+    label,
+    show,
+    expression,
+    explainMove,
+    tier,
+    dailyLevel,
+    dailySeed,
+    PACKS,
+    PACK_LEVELS,
+    load,
+    KEY,
+  };
   window.LEAP = LEAP;
 })();

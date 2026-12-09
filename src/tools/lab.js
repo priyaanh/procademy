@@ -11,9 +11,10 @@
   const V = window.VIEWS,
     H = V && V._h,
     M = window.M;
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const esc = (s) =>
+    String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const n = (x, d) => M.n(M.round(x, d == null ? 2 : d));
-  const pref = patch => (V.tools && V.tools.pref ? V.tools.pref('lab', patch) : {});
+  const pref = (patch) => (V.tools && V.tools.pref ? V.tools.pref('lab', patch) : {});
   const G = 9.8;
   let anim = 0;
   const stop = () => {
@@ -38,7 +39,13 @@
       'sci.series-parallel',
       'Series and parallel circuits',
     ],
-    ['motion', 'Race on a graph', 'Race two runners and watch their distance–time lines: the steeper line is faster.', 'sci.speed', 'Speed, distance and time'],
+    [
+      'motion',
+      'Race on a graph',
+      'Race two runners and watch their distance–time lines: the steeper line is faster.',
+      'sci.speed',
+      'Speed, distance and time',
+    ],
     [
       'forces',
       'Push a cart',
@@ -73,7 +80,8 @@
       'Only the density matters, not the size: double both the mass and the volume and the block floats exactly as before. A floating block sinks until the share under the surface equals its density ÷ the liquid’s density.',
     circuit:
       'In series the same current flows through both bulbs, and taking one out stops both. In parallel each bulb gets the whole battery voltage, so they shine brighter, and one keeps working without the other.',
-    motion: 'Each runner’s line is straight because the speed is steady; its slope is the speed. Where the two lines cross, the faster runner catches up.',
+    motion:
+      'Each runner’s line is straight because the speed is steady; its slope is the speed. Where the two lines cross, the faster runner catches up.',
     forces:
       'If the push is no bigger than the friction, nothing moves: the forces are balanced. Double the mass and the same net force gives half the acceleration.',
     energy:
@@ -107,7 +115,7 @@
     ['syrup', 'Corn syrup', 1.38],
     ['alcohol', 'Rubbing alcohol', 0.79],
   ];
-  const d2 = x => x.toFixed(2); // a density, always with two decimals
+  const d2 = (x) => x.toFixed(2); // a density, always with two decimals
   const OBJ = [
     ['cork', 'Cork', 12, 50],
     ['wood', 'Pine wood', 50, 100],
@@ -119,17 +127,19 @@
   ];
   const density = {
     state: () => ({ m: 60, v: 80, liq: 'water' }),
-    controls: s => `${select('obj', 'Try an object', [['', 'Your own block']].concat(OBJ.map(o => [o[0], `${o[1]} (${n(o[2] / o[3])} g/cm³)`])), '')}
+    controls: (
+      s,
+    ) => `${select('obj', 'Try an object', [['', 'Your own block']].concat(OBJ.map((o) => [o[0], `${o[1]} (${n(o[2] / o[3])} g/cm³)`])), '')}
       ${slider('m', 'Mass', 1, 500, 0.1, s.m, 'g')}${slider('v', 'Volume', 1, 200, 1, s.v, 'cm³')}
       ${select(
         'liq',
         'Liquid',
-        LIQ.map(l => [l[0], `${l[1]} (${d2(l[2])} g/cm³)`]),
+        LIQ.map((l) => [l[0], `${l[1]} (${d2(l[2])} g/cm³)`]),
         s.liq,
       )}`,
     set(s, k, v) {
       if (k === 'obj') {
-        const o = OBJ.find(x => x[0] === v);
+        const o = OBJ.find((x) => x[0] === v);
         if (o) {
           s.m = o[2];
           s.v = o[3];
@@ -138,7 +148,7 @@
     },
     result(s) {
       const d = s.m / s.v,
-        L = LIQ.find(x => x[0] === s.liq),
+        L = LIQ.find((x) => x[0] === s.liq),
         share = d / L[2];
       return { d, ld: L[2], name: L[1], floats: share < 0.995, under: Math.min(1, share) };
     },
@@ -147,7 +157,11 @@
         side = Math.max(30, Math.min(104, 18 + Math.cbrt(s.v) * 15)),
         top = 96,
         bottom = 286;
-      const y = r.floats ? top - side * (1 - r.under) : r.under >= 0.995 && r.d / r.ld < 1.005 ? (top + bottom - side) / 2 : bottom - side;
+      const y = r.floats
+        ? top - side * (1 - r.under)
+        : r.under >= 0.995 && r.d / r.ld < 1.005
+          ? (top + bottom - side) / 2
+          : bottom - side;
       const depth = Math.min(1, Math.max(0.25, (r.ld - 0.7) / 0.8));
       return svg(
         400,
@@ -168,7 +182,7 @@
   /* ---------- a circuit with two bulbs ---------- */
   const circuit = {
     state: () => ({ v: 9, r1: 10, r2: 20, mode: 'series', on: true, out1: false }),
-    controls: s => `${seg(
+    controls: (s) => `${seg(
       'mode',
       'Wiring',
       [
@@ -203,14 +217,16 @@
     },
     draw(s) {
       const r = circuit.result(s),
-        glow = P => Math.min(0.9, Math.sqrt(P / 20) * 0.9),
-        dur = I => Math.max(0.3, Math.min(6, 1.2 / Math.max(I, 0.01))).toFixed(2);
+        glow = (P) => Math.min(0.9, Math.sqrt(P / 20) * 0.9),
+        dur = (I) => Math.max(0.3, Math.min(6, 1.2 / Math.max(I, 0.01))).toFixed(2);
       const bulb = (x, y, P, k, gone) =>
         gone
           ? `<circle cx="${x}" cy="${y}" r="16" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/><text x="${x}" y="${y + 36}" text-anchor="middle" font-size="12">bulb ${k} out</text>`
           : `<circle cx="${x}" cy="${y}" r="26" fill="var(--primary)" opacity="${glow(P).toFixed(2)}"/><circle cx="${x}" cy="${y}" r="16" fill="var(--surface)" stroke="currentColor" stroke-width="2"/><path d="M${x - 9} ${y - 9}l18 18M${x + 9} ${y - 9}l-18 18" stroke="currentColor" stroke-width="1.6"/><text x="${x}" y="${y + 38}" text-anchor="middle" font-size="12" font-weight="700">${k === 1 ? s.r1 : s.r2} Ω</text>`;
       const flow = (d, I) =>
-        I > 0 ? `<path d="${d}" class="lab-flow" style="animation-duration:${dur(I)}s" fill="none" stroke="var(--primary)" stroke-width="3"/>` : '';
+        I > 0
+          ? `<path d="${d}" class="lab-flow" style="animation-duration:${dur(I)}s" fill="none" stroke="var(--primary)" stroke-width="3"/>`
+          : '';
       const sw = s.on
         ? '<path d="M110 30H150" stroke="currentColor" stroke-width="2.5"/>'
         : '<path d="M110 30L146 12" stroke="currentColor" stroke-width="2.5"/>';
@@ -222,11 +238,18 @@
         body = `<path d="M50 30H110M150 30H360M50 170H360M240 30V170M360 30V170" fill="none" stroke="currentColor" stroke-width="2.5"/>${flow('M150 30H240V170H50V30H110', r.I1)}${flow('M240 30H360V170H240', r.I2)}${bulb(240, 100, r.P1, 1, s.out1)}${bulb(360, 100, r.P2, 2, false)}`;
       }
       const meter = `<rect x="140" y="186" width="150" height="30" rx="8" fill="var(--surface-2)" stroke="currentColor" stroke-width="1.5"/><text x="215" y="206" text-anchor="middle" font-size="13" font-weight="700">current ${n(r.I)} A</text>`;
-      return svg(420, 226, batt + body + meter, `a ${n(s.v, 1)} volt battery and two bulbs in ${s.mode}${s.on ? '' : ', switch open'}`, 'lab-circuit');
+      return svg(
+        420,
+        226,
+        batt + body + meter,
+        `a ${n(s.v, 1)} volt battery and two bulbs in ${s.mode}${s.on ? '' : ', switch open'}`,
+        'lab-circuit',
+      );
     },
     out(s) {
       const r = circuit.result(s);
-      if (!s.on) return '<p class="lab-say">The switch is open, so there’s no complete path: <b>no current flows</b> and both bulbs are dark.</p>';
+      if (!s.on)
+        return '<p class="lab-say">The switch is open, so there’s no complete path: <b>no current flows</b> and both bulbs are dark.</p>';
       if (s.mode === 'series' && s.out1)
         return '<p class="lab-say">With bulb 1 out, the only path is broken: <b>no current flows</b>, and bulb 2 goes dark too.</p>';
       const tot =
@@ -243,8 +266,9 @@
   /* ---------- a race on a distance–time graph ---------- */
   const motion = {
     state: () => ({ va: 5, vb: 3.5, head: 20, t: 0 }),
-    controls:
-      s => `${slider('va', 'Runner A’s speed', 0.5, 10, 0.5, s.va, 'm/s')}${slider('vb', 'Runner B’s speed', 0.5, 10, 0.5, s.vb, 'm/s')}${slider('head', 'B’s head start', 0, 60, 5, s.head, 'm')}
+    controls: (
+      s,
+    ) => `${slider('va', 'Runner A’s speed', 0.5, 10, 0.5, s.va, 'm/s')}${slider('vb', 'Runner B’s speed', 0.5, 10, 0.5, s.vb, 'm/s')}${slider('head', 'B’s head start', 0, 60, 5, s.head, 'm')}
       <div class="btn-row lab-btns"><button type="button" class="btn sm primary" data-act="play">Start the race</button><button type="button" class="btn sm ghost" data-act="reset">Reset</button></div>`,
     set(s, k, v) {
       s[k] = Number(v);
@@ -260,7 +284,7 @@
       const end = motion.result(s).end,
         t0 = performance.now(),
         real = 6000;
-      const step = now => {
+      const step = (now) => {
         s.t = Math.min(end, ((now - t0) / real) * end);
         redraw();
         if (s.t < end) anim = requestAnimationFrame(step);
@@ -279,9 +303,9 @@
       const r = motion.result(s),
         L = r.L,
         pos = (v, st) => Math.min(L, st + v * s.t),
-        X = d => 40 + (d / L) * 330;
-      const gx = t => 60 + (t / r.end) * 320,
-        gy = d => 290 - (d / L) * 140;
+        X = (d) => 40 + (d / L) * 330;
+      const gx = (t) => 60 + (t / r.end) * 320,
+        gy = (d) => 290 - (d / L) * 140;
       const line = (v, st, tEnd) => `M${gx(0)} ${gy(st)}L${gx(tEnd)} ${gy(Math.min(L, st + v * tEnd))}`;
       const tA = Math.min(s.t, r.ta),
         tB = Math.min(s.t, r.tb);
@@ -292,7 +316,13 @@
       const graph = `<path d="${line(s.va, 0, r.ta)}" stroke="var(--primary)" stroke-width="2" stroke-dasharray="3 5" opacity=".5"/><path d="${line(s.vb, s.head, r.tb)}" stroke="currentColor" stroke-width="2" stroke-dasharray="3 5" opacity=".4"/>
         <path d="${line(s.va, 0, tA)}" stroke="var(--primary)" stroke-width="3.5"/><path d="${line(s.vb, s.head, tB)}" stroke="currentColor" stroke-width="3.5"/>
         <text x="${gx(r.ta) - 4}" y="${gy(L) - 6}" text-anchor="end" font-size="11" font-weight="700">A</text><text x="${gx(r.tb) + 4}" y="${gy(L) + 14}" font-size="11" font-weight="700">B</text>`;
-      return svg(400, 324, track + axes + graph, `a race: A at ${s.va} meters per second, B at ${s.vb} with a ${s.head} meter head start`, 'lab-race');
+      return svg(
+        400,
+        324,
+        track + axes + graph,
+        `a race: A at ${s.va} meters per second, B at ${s.vb} with a ${s.head} meter head start`,
+        'lab-race',
+      );
     },
     out(s) {
       const r = motion.result(s),
@@ -304,8 +334,9 @@
   /* ---------- push a cart ---------- */
   const forces = {
     state: () => ({ push: 120, fric: 40, mass: 20, t: 0 }),
-    controls:
-      s => `${slider('push', 'Push', 0, 200, 5, s.push, 'N')}${slider('fric', 'Friction (at most)', 0, 100, 5, s.fric, 'N')}${slider('mass', 'Mass of the cart', 1, 100, 1, s.mass, 'kg')}
+    controls: (
+      s,
+    ) => `${slider('push', 'Push', 0, 200, 5, s.push, 'N')}${slider('fric', 'Friction (at most)', 0, 100, 5, s.fric, 'N')}${slider('mass', 'Mass of the cart', 1, 100, 1, s.mass, 'kg')}
       <div class="btn-row lab-btns"><button type="button" class="btn sm primary" data-act="play">Let go</button><button type="button" class="btn sm ghost" data-act="reset">Reset</button></div>`,
     set(s, k, v) {
       s[k] = Number(v);
@@ -320,7 +351,7 @@
       const r = forces.result(s),
         end = r.a > 0 ? Math.min(10, Math.sqrt((2 * 50) / r.a)) : 3,
         t0 = performance.now();
-      const step = now => {
+      const step = (now) => {
         s.t = Math.min(end, (now - t0) / 1000);
         redraw();
         if (s.t < end) anim = requestAnimationFrame(step);
@@ -344,7 +375,13 @@
         ? arrow(210 - (r.net * k) / 2, 44, 210 + (r.net * k) / 2, `net force ${r.net} N`, true)
         : '<text x="210" y="44" text-anchor="middle" font-size="14" font-weight="700">net force 0 N: balanced</text>';
       const ground = `<path d="M10 169H410" stroke="currentColor" stroke-width="2"/><path d="M80 176v6M320 176v6" stroke="currentColor"/><text x="80" y="196" text-anchor="middle" font-size="13">0 m</text><text x="320" y="196" text-anchor="middle" font-size="13">50 m</text>`;
-      return svg(420, 204, net + ground + cart, `a ${s.mass} kilogram cart pushed with ${s.push} newtons against ${r.f} newtons of friction`, 'lab-cart');
+      return svg(
+        420,
+        204,
+        net + ground + cart,
+        `a ${s.mass} kilogram cart pushed with ${s.push} newtons against ${r.f} newtons of friction`,
+        'lab-cart',
+      );
     },
     out(s) {
       const r = forces.result(s);
@@ -357,7 +394,9 @@
   /* ---------- drop a ball ---------- */
   const energy = {
     state: () => ({ mass: 2, h: 20, t: 0, slow: false }),
-    controls: s => `${slider('mass', 'Mass of the ball', 0.5, 10, 0.5, s.mass, 'kg')}${slider('h', 'Height', 1, 50, 1, s.h, 'm')}
+    controls: (
+      s,
+    ) => `${slider('mass', 'Mass of the ball', 0.5, 10, 0.5, s.mass, 'kg')}${slider('h', 'Height', 1, 50, 1, s.h, 'm')}
       <label class="lab-check"><input type="checkbox" data-k="slow"${s.slow ? ' checked' : ''}> Slow motion (one quarter speed)</label>
       <div class="btn-row lab-btns"><button type="button" class="btn sm primary" data-act="play">Drop the ball</button><button type="button" class="btn sm ghost" data-act="reset">Reset</button></div>`,
     set(s, k, v) {
@@ -376,7 +415,7 @@
       const end = Math.sqrt((2 * s.h) / G),
         t0 = performance.now(),
         rate = s.slow ? 0.25 : 1;
-      const step = now => {
+      const step = (now) => {
         s.t = Math.min(end, ((now - t0) / 1000) * rate);
         redraw();
         if (s.t < end) anim = requestAnimationFrame(step);
@@ -390,17 +429,26 @@
         v = G * s.t,
         PE = s.mass * G * y,
         KE = 0.5 * s.mass * v * v;
-      return { y, v: Math.min(v, Math.sqrt(2 * G * s.h)), PE, KE: Math.min(KE, s.mass * G * s.h), total: s.mass * G * s.h };
+      return {
+        y,
+        v: Math.min(v, Math.sqrt(2 * G * s.h)),
+        PE,
+        KE: Math.min(KE, s.mass * G * s.h),
+        total: s.mass * G * s.h,
+      };
     },
     draw(s) {
       const r = energy.result(s),
-        Y = h => 280 - (h / 50) * 250,
+        Y = (h) => 280 - (h / 50) * 250,
         bar = (x, val, label, solid) => {
           const hh = r.total ? (val / r.total) * 200 : 0;
           return `<rect x="${x}" y="${280 - hh}" width="44" height="${hh}" rx="4" fill="${solid ? 'var(--primary)' : 'var(--primary-soft)'}" stroke="var(--primary)" stroke-width="2"/><text x="${x + 22}" y="298" text-anchor="middle" font-size="12" font-weight="700">${label}</text><text x="${x + 22}" y="${272 - hh}" text-anchor="middle" font-size="11">${n(val, 0)} J</text>`;
         };
       const scale = [0, 10, 20, 30, 40, 50]
-        .map(h => `<path d="M48 ${Y(h)}h8" stroke="currentColor"/><text x="44" y="${Y(h) + 4}" text-anchor="end" font-size="13">${h} m</text>`)
+        .map(
+          (h) =>
+            `<path d="M48 ${Y(h)}h8" stroke="currentColor"/><text x="44" y="${Y(h) + 4}" text-anchor="end" font-size="13">${h} m</text>`,
+        )
         .join('');
       const ledge = `<path d="M56 ${Y(s.h)}h70" stroke="currentColor" stroke-width="3"/>`;
       return svg(
@@ -426,13 +474,13 @@
   ];
   const genetics = {
     state: () => ({ trait: 'flower', g1: 1, g2: 1, dom: 0, rec: 0 }),
-    controls: s => {
-      const T = TRAIT.find(x => x[0] === s.trait),
-        gs = [0, 1, 2].map(k => [k, genetics.geno(T, k)]);
+    controls: (s) => {
+      const T = TRAIT.find((x) => x[0] === s.trait),
+        gs = [0, 1, 2].map((k) => [k, genetics.geno(T, k)]);
       return `${select(
         'trait',
         'Trait',
-        TRAIT.map(x => [x[0], x[1]]),
+        TRAIT.map((x) => [x[0], x[1]]),
         s.trait,
       )}${seg('g1', 'Parent 1', gs, s.g1)}${seg('g2', 'Parent 2', gs, s.g2)}
       <div class="btn-row lab-btns"><button type="button" class="btn sm primary" data-act="1">Breed 1</button><button type="button" class="btn sm" data-act="10">Breed 10</button><button type="button" class="btn sm" data-act="100">Breed 100</button><button type="button" class="btn sm ghost" data-act="reset">Reset</button></div>`;
@@ -451,7 +499,7 @@
         s.rec = 0;
         return true;
       }
-      const T = TRAIT.find(x => x[0] === s.trait),
+      const T = TRAIT.find((x) => x[0] === s.trait),
         g1 = genetics.geno(T, s.g1),
         g2 = genetics.geno(T, s.g2);
       for (let i = 0; i < Number(a); i++) {
@@ -462,7 +510,7 @@
       return true;
     },
     expect(s) {
-      const T = TRAIT.find(x => x[0] === s.trait),
+      const T = TRAIT.find((x) => x[0] === s.trait),
         g1 = genetics.geno(T, s.g1),
         g2 = genetics.geno(T, s.g2);
       let rec = 0;
@@ -494,7 +542,7 @@
       return `<p class="lab-say">${tot ? `So far: ${tot} offspring, <b>${s.dom} ${e.T[3]}</b> (${Math.round((s.dom / tot) * 100)}%) and <b>${s.rec} ${e.T[4]}</b> (${Math.round((s.rec / tot) * 100)}%).` : 'Breed some offspring to compare with the square.'}</p>`;
     },
   };
-  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
   /* ---------- a heating curve ---------- */
   const SUB = [
@@ -508,10 +556,10 @@
   const STAGE = { cs: 2.1, cl: 4.2, cg: 2, lf: 334, lv: 2260 };
   const heating = {
     state: () => ({ sub: 'water', power: 2, e: 0 }),
-    controls: s => `${select(
+    controls: (s) => `${select(
       'sub',
       'Substance',
-      SUB.map(x => [x[0], `${x[1]} (melts at ${n(x[2])} °C, boils at ${n(x[3])} °C)`]),
+      SUB.map((x) => [x[0], `${x[1]} (melts at ${n(x[2])} °C, boils at ${n(x[3])} °C)`]),
       s.sub,
     )}${seg(
       'power',
@@ -530,7 +578,7 @@
       s.e = 0;
     },
     stages(s) {
-      const [, , mp, bp] = SUB.find(x => x[0] === s.sub),
+      const [, , mp, bp] = SUB.find((x) => x[0] === s.sub),
         lo = mp - 30,
         hi = bp + 30;
       const parts = [
@@ -561,7 +609,7 @@
         rate = 160 * s.power,
         t0 = performance.now(),
         e0 = s.e >= st.total ? 0 : s.e;
-      const step = now => {
+      const step = (now) => {
         s.e = Math.min(st.total, e0 + ((now - t0) / 1000) * rate);
         redraw();
         if (s.e < st.total) anim = requestAnimationFrame(step);
@@ -572,8 +620,8 @@
     draw(s) {
       const cur = heating.at(s),
         st = cur.st,
-        X = e => 70 + (e / st.total) * 300,
-        Y = T => 250 - ((T - st.lo) / (st.hi - st.lo)) * 200;
+        X = (e) => 70 + (e / st.total) * 300,
+        Y = (T) => 250 - ((T - st.lo) / (st.hi - st.lo)) * 200;
       const pts = [[0, st.lo]];
       let e = 0;
       for (const [, len, , b] of st.parts) {
@@ -588,8 +636,8 @@
           break;
         }
       }
-      const poly = list => list.map(([ee, T]) => `${X(ee).toFixed(1)},${Y(T).toFixed(1)}`).join(' ');
-      const tick = T =>
+      const poly = (list) => list.map(([ee, T]) => `${X(ee).toFixed(1)},${Y(T).toFixed(1)}`).join(' ');
+      const tick = (T) =>
         `<text x="64" y="${Y(T) + 4}" text-anchor="end" font-size="13">${n(T)} °C</text><path d="M70 ${Y(T)}H370" stroke="currentColor" stroke-dasharray="3 4" opacity=".3"/>`;
       const dots = heating.particles(cur.state);
       return svg(
@@ -604,7 +652,7 @@
     particles(state) {
       const P =
         state === 'solid' || state === 'melting'
-          ? [0, 1, 2, 3].flatMap(r => [0, 1, 2, 3].map(c => [10 + c * 12, 30 + r * 12]))
+          ? [0, 1, 2, 3].flatMap((r) => [0, 1, 2, 3].map((c) => [10 + c * 12, 30 + r * 12]))
           : state === 'gas' || state === 'boiling'
             ? [
                 [8, 8],
@@ -665,7 +713,7 @@
     stop();
     if (!RUN[id]) id = RUN[pref().last] ? pref().last : 'density';
     pref({ last: id });
-    const L = LABS.find(x => x[0] === id),
+    const L = LABS.find((x) => x[0] === id),
       lab = RUN[id],
       s = states[id] || (states[id] = lab.state());
     root.innerHTML = `<div class="lab-page">
@@ -690,7 +738,7 @@
     };
     controls();
     redraw();
-    ctl.addEventListener('input', ev => {
+    ctl.addEventListener('input', (ev) => {
       const el = ev.target.closest('input[type=range]');
       if (!el) return;
       stop();
@@ -699,7 +747,7 @@
       if (b) b.textContent = `${n(Number(el.value))}${el.dataset.unit ? ' ' + el.dataset.unit : ''}`;
       redraw();
     });
-    ctl.addEventListener('change', ev => {
+    ctl.addEventListener('change', (ev) => {
       const el = ev.target;
       if (el.tagName === 'SELECT') {
         stop();
@@ -712,12 +760,12 @@
         redraw();
       }
     });
-    ctl.addEventListener('click', ev => {
+    ctl.addEventListener('click', (ev) => {
       const r = ev.target.closest('[role="radio"]');
       if (r) {
         stop();
         const g = r.closest('[data-k]');
-        g.querySelectorAll('[role="radio"]').forEach(x => x.setAttribute('aria-checked', String(x === r)));
+        g.querySelectorAll('[role="radio"]').forEach((x) => x.setAttribute('aria-checked', String(x === r)));
         const again = lab.set(s, g.dataset.k, r.dataset.v);
         if (again) controls();
         redraw();

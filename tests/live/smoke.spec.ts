@@ -49,8 +49,8 @@ for (const [route, heading] of [
 ]) {
   test(`${route} starts and renders without errors`, async ({ page }) => {
     const errors: string[] = [];
-    page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => {
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
     await page.goto(route);

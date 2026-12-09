@@ -55,23 +55,24 @@
   const DAY = 864e5;
 
   /* ---------- small helpers ---------- */
-  const isoOf = t => S.today(new Date(t));
-  const msOf = iso => new Date(iso + 'T00:00').getTime();
-  const mondayOf = iso => S.dayShift(iso, -((new Date(iso + 'T12:00').getDay() + 6) % 7));
-  const shortDate = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  const longDate = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
-  const monthName = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'long' });
+  const isoOf = (t) => S.today(new Date(t));
+  const msOf = (iso) => new Date(iso + 'T00:00').getTime();
+  const mondayOf = (iso) => S.dayShift(iso, -((new Date(iso + 'T12:00').getDay() + 6) % 7));
+  const shortDate = (iso) => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const longDate = (iso) =>
+    new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+  const monthName = (iso) => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'long' });
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const lvOf = (st, id) => (((st && st.skills) || {})[id] || {}).level || 0;
   /** a learner's own saved things besides progress (tutor chats, puzzles): from storage for the one on screen */
-  const ownNow = k => {
+  const ownNow = (k) => {
     try {
       return localStorage.getItem(k);
     } catch (e) {
       return null;
     }
   };
-  const readJSON = raw => {
+  const readJSON = (raw) => {
     try {
       const o = JSON.parse(raw || 'null');
       return o && typeof o === 'object' ? o : null;
@@ -87,7 +88,7 @@
       min = 0,
       active = 0,
       pts = 0;
-    Object.keys(st.days || {}).forEach(iso => {
+    Object.keys(st.days || {}).forEach((iso) => {
       if (iso < from || iso > to) return;
       const d = st.days[iso];
       if (!d || !d.q) return;
@@ -105,11 +106,11 @@
     (st.log || [])
       .slice()
       .reverse()
-      .forEach(e => {
+      .forEach((e) => {
         if (!e || e.t < since || e.t >= until) return;
-        (e.changes || []).forEach(ch => {
+        (e.changes || []).forEach((ch) => {
           if (ch.to > ch.from && A.skills[ch.skillId] && (!ids || ids.has(ch.skillId))) {
-            const o = out.find(u => u.id === ch.skillId);
+            const o = out.find((u) => u.id === ch.skillId);
             if (o) o.to = Math.max(o.to, ch.to);
             else out.push({ id: ch.skillId, from: ch.from, to: ch.to });
           }
@@ -118,9 +119,13 @@
     return out;
   }
   /** does a log entry belong to a course (with its skills as a Set)? */
-  const entryIn = (e, c, ids) => e.course === c.id || (!!e.skill && ids.has(e.skill)) || (e.changes || []).some(ch => ids.has(ch.skillId));
+  const entryIn = (e, c, ids) =>
+    e.course === c.id || (!!e.skill && ids.has(e.skill)) || (e.changes || []).some((ch) => ids.has(ch.skillId));
   /** the courses being learned: saved, or with any progress */
-  const coursesOf = st => A.courses.filter(c => ((st.profile || {}).enrolled || []).includes(c.id) || A.courseSkills(c).some(id => lvOf(st, id) > 0));
+  const coursesOf = (st) =>
+    A.courses.filter(
+      (c) => ((st.profile || {}).enrolled || []).includes(c.id) || A.courseSkills(c).some((id) => lvOf(st, id) > 0),
+    );
 
   /* ---------- areas: every skill sorted into a strand that runs across the grades ---------- */
   const AREAS = [
@@ -144,7 +149,10 @@
       'data',
       /venn|probab|statist|\bdata\b|\bmean\b|median|\bmode\b|box plot|histogram|dot plot|scatter|sampl|survey|outcome|combinat|permut|counting principle|standard deviation|distribution|regression|correlation|two-way|frequency|tally|pictograph|bar graph|line plot|expected value|\bodds\b|variabilit|quartile|spread/,
     ],
-    ['calculus', /derivativ|integra|\blimits?\b|continuity|differenti|riemann|related rates|optimiz|series|taylor|calculus|l.h.pital|accumulat/],
+    [
+      'calculus',
+      /derivativ|integra|\blimits?\b|continuity|differenti|riemann|related rates|optimiz|series|taylor|calculus|l.h.pital|accumulat/,
+    ],
     [
       'geometry',
       /angle|triangle|\barea|volume|perimeter|circle|polygon|shape|transformation|pythag|congruen|similar|surface|prism|cylinder|cone|sphere|quadrilateral|parallel|perpendicular|rotation|reflection|translation|dilation|symmetr|solid|\bnets?\b|circumference|radius|diameter|chord|\barcs?\b|proof|\bgeometry\b|segment|\brays?\b|cross.section|rectang|square units|cube|pyramid|tessel/,
@@ -157,7 +165,10 @@
       'measure',
       /measur|convert|conversion|length|mass|weight|capacity|\btime\b|clock|money|\bcoins?\b|\bdollars?\b|\bcents?\b|elapsed|metric|customary|\binch(es)?\b|\bfeet\b|\bfoot\b|\b(kilo|centi|milli)?met(er|re)s?\b|\b(milli)?lit(er|re)s?\b|\b(kilo)?grams?\b|\bpounds?\b|\bounces?\b|temperature|calendar|budget|payroll|paycheck|bank|credit|loan|insurance|invest|saving/,
     ],
-    ['ratio', /\bratios?\b|\brates?\b|percent|proportion|scale|discount|\btax|\btips?\b|interest|markup|commission|unit price/],
+    [
+      'ratio',
+      /\bratios?\b|\brates?\b|percent|proportion|scale|discount|\btax|\btips?\b|interest|markup|commission|unit price/,
+    ],
     ['fractions', /fraction|decimal|mixed number|numerator|denominator|equivalent|reciprocal/],
     [
       'algebra',
@@ -184,14 +195,14 @@
   function areas(st, ids) {
     if (!ids) {
       const set = new Set();
-      coursesOf(st).forEach(c => A.courseSkills(c).forEach(id => set.add(id)));
-      Object.keys(st.skills || {}).forEach(id => {
+      coursesOf(st).forEach((c) => A.courseSkills(c).forEach((id) => set.add(id)));
+      Object.keys(st.skills || {}).forEach((id) => {
         if (A.skills[id] && A.whereIs(id) && lvOf(st, id) > 0) set.add(id);
       });
       ids = [...set];
     }
     const by = {};
-    ids.forEach(id => {
+    ids.forEach((id) => {
       const k = areaOf(id),
         o = by[k] || (by[k] = { id: k, name: AREA_NAME[k], n: 0, pts: 0, counts: [0, 0, 0, 0, 0] });
       const lv = lvOf(st, id);
@@ -201,7 +212,7 @@
     });
     return AREAS.map(([k]) => by[k])
       .filter(Boolean)
-      .map(o => Object.assign(o, { pct: Math.round(o.pts / o.n), started: o.n - o.counts[0] }));
+      .map((o) => Object.assign(o, { pct: Math.round(o.pts / o.n), started: o.n - o.counts[0] }));
   }
 
   /* ---------- this month and last month ---------- */
@@ -209,14 +220,16 @@
     const since = msOf(from),
       until = msOf(S.dayShift(to, 1)),
       d = sumDays(st, from, to);
-    const tests = (st.log || []).filter(e => e && TESTS[e.kind] && e.total && e.t >= since && e.t < until);
-    const badges = Object.values(st.badges || {}).filter(t => t >= since && t < until).length;
+    const tests = (st.log || []).filter((e) => e && TESTS[e.kind] && e.total && e.t >= since && e.t < until);
+    const badges = Object.values(st.badges || {}).filter((t) => t >= since && t < until).length;
     return Object.assign(d, {
       from,
       to,
       ups: upsIn(st, since, until).length,
       tests: tests.length,
-      testPct: tests.length ? Math.round((tests.reduce((a, e) => a + e.right / e.total, 0) / tests.length) * 100) : null,
+      testPct: tests.length
+        ? Math.round((tests.reduce((a, e) => a + e.right / e.total, 0) / tests.length) * 100)
+        : null,
       badges,
     });
   }
@@ -225,7 +238,12 @@
       first = today.slice(0, 8) + '01',
       lastTo = S.dayShift(first, -1),
       lastFrom = lastTo.slice(0, 8) + '01';
-    return { now: spanStats(st, first, today), last: spanStats(st, lastFrom, lastTo), nowName: monthName(first), lastName: monthName(lastFrom) };
+    return {
+      now: spanStats(st, first, today),
+      last: spanStats(st, lastFrom, lastTo),
+      nowName: monthName(first),
+      lastName: monthName(lastFrom),
+    };
   }
 
   /* ---------- the time of day practice goes best ---------- */
@@ -238,28 +256,29 @@
   const UNSCORED = new Set(['cards']); // flashcards are rated by the learner, not checked
   function timeOfDay(st, since, until, keep) {
     const out = PARTS.map(([id, name, phrase, from, to]) => ({ id, name, phrase, from, to, sets: 0, q: 0, right: 0 }));
-    (st.log || []).forEach(e => {
-      if (!e || !e.total || UNSCORED.has(e.kind) || e.t < (since || 0) || (until && e.t >= until) || (keep && !keep(e))) return;
+    (st.log || []).forEach((e) => {
+      if (!e || !e.total || UNSCORED.has(e.kind) || e.t < (since || 0) || (until && e.t >= until) || (keep && !keep(e)))
+        return;
       let h = new Date(e.t).getHours();
       if (h < 5) h += 24;
-      const p = out.find(x => h >= x.from && h < x.to);
+      const p = out.find((x) => h >= x.from && h < x.to);
       p.sets++;
       p.q += e.total;
       p.right += Math.min(e.right || 0, e.total);
     });
-    out.forEach(p => {
+    out.forEach((p) => {
       p.pct = p.q ? pct(p.right, p.q) : null;
     });
-    const enough = out.filter(p => p.q >= 10),
+    const enough = out.filter((p) => p.q >= 10),
       q = out.reduce((a, p) => a + p.q, 0),
       right = out.reduce((a, p) => a + p.right, 0);
     let best = enough.length >= 2 ? enough.slice().sort((a, b) => b.pct - a.pct || b.q - a.q)[0] : null;
-    if (best && best.pct <= Math.min(...enough.map(p => p.pct))) best = null; // all the same: no best time
+    if (best && best.pct <= Math.min(...enough.map((p) => p.pct))) best = null; // all the same: no best time
     const most = out.slice().sort((a, b) => b.q - a.q)[0];
     const others = best ? pct(right - best.right, q - best.q) : null;
     return { parts: out, best, most: most.q ? most : null, others, q };
   }
-  const timeSentence = t =>
+  const timeSentence = (t) =>
     t.best
       ? `Practice goes best ${t.best.phrase}: ${t.best.pct}% right the first time, against ${t.others}% at other times.`
       : t.most
@@ -270,13 +289,13 @@
   function forecast(st, c) {
     const ids = A.courseSkills(c),
       set = new Set(ids),
-      done = ids.filter(id => lvOf(st, id) >= 3).length,
+      done = ids.filter((id) => lvOf(st, id) >= 3).length,
       left = ids.length - done;
     const since = Date.now() - 28 * DAY,
       got = new Set();
-    (st.log || []).forEach(e => {
+    (st.log || []).forEach((e) => {
       if (e && e.t >= since)
-        (e.changes || []).forEach(ch => {
+        (e.changes || []).forEach((ch) => {
           if (set.has(ch.skillId) && ch.to >= 3 && ch.from < 3) got.add(ch.skillId);
         });
     });
@@ -298,11 +317,14 @@
       pct: pct(done, ids.length),
     };
   }
-  const monthYear = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const monthYear = (iso) => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   function forecastSentence(f) {
     if (!f.left) return `Every skill in ${f.c.title} is Proficient or better. Course finished.`;
     const perMonth = Math.max(1, Math.round(f.perWeek * 4));
-    const pace = f.perWeek >= 1 ? `about ${H.plural(Math.round(f.perWeek), 'skill')} a week` : `about ${H.plural(perMonth, 'skill')} a month`;
+    const pace =
+      f.perWeek >= 1
+        ? `about ${H.plural(Math.round(f.perWeek), 'skill')} a week`
+        : `about ${H.plural(perMonth, 'skill')} a month`;
     const june = `To finish by ${new Date(f.june + 'T12:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}, about ${H.plural(f.needPerWeek, 'skill')} a week would do it.`;
     if (!f.perWeek) return `No new skill reached Proficient in the last four weeks, so there’s no pace yet. ${june}`;
     return f.date
@@ -316,28 +338,36 @@
     (st.log || [])
       .slice()
       .reverse()
-      .forEach(e => {
+      .forEach((e) => {
         if (!e) return;
-        const ch = (e.changes || []).find(x => x.skillId === sid);
+        const ch = (e.changes || []).find((x) => x.skillId === sid);
         if (e.skill !== sid && !ch) return;
-        ev.push({ t: e.t, kind: e.kind, title: e.title, right: e.right, total: e.total, from: ch ? ch.from : null, to: ch ? ch.to : null });
+        ev.push({
+          t: e.t,
+          kind: e.kind,
+          title: e.title,
+          right: e.right,
+          total: e.total,
+          from: ch ? ch.from : null,
+          to: ch ? ch.to : null,
+        });
       });
     const sk = (st.skills || {})[sid] || { level: 0, tries: 0, right: 0 };
     return { sid, ev, level: sk.level || 0, tries: sk.tries || 0, right: sk.right || 0 };
   }
   /** the skills with a history, most recently practiced first */
-  const grownSkills = st =>
+  const grownSkills = (st) =>
     Object.keys(st.skills || {})
-      .filter(id => A.skills[id] && A.whereIs(id) && (st.skills[id].tries || st.skills[id].level))
+      .filter((id) => A.skills[id] && A.whereIs(id) && (st.skills[id].tries || st.skills[id].level))
       .sort((a, b) => (st.skills[b].last || 0) - (st.skills[a].last || 0));
 
   /* ---------- goals: the last weeks against the goals, and when the goals changed ---------- */
   function goalHistory(st, n) {
     const p = st.profile || {},
-      log = (Array.isArray(p.goalLog) ? p.goalLog : []).filter(x => x && x.t);
+      log = (Array.isArray(p.goalLog) ? p.goalLog : []).filter((x) => x && x.t);
     const cur = { goal: Number(p.goal) || 20, week: Number(p.weekGoal) || 5 };
-    const at = t => {
-      const before = log.filter(x => x.t <= t);
+    const at = (t) => {
+      const before = log.filter((x) => x.t <= t);
       const g = before.length ? before[before.length - 1] : log[0] || cur;
       return { goal: Number(g.goal) || cur.goal, week: Number(g.week) || cur.week };
     };
@@ -361,16 +391,16 @@
     }
     const changes = log
       .map((x, i) => ({ t: x.t, goal: x.goal, week: x.week, was: i ? log[i - 1] : null }))
-      .filter(x => x.was && (x.was.goal !== x.goal || x.was.week !== x.week))
+      .filter((x) => x.was && (x.was.goal !== x.goal || x.was.week !== x.week))
       .reverse();
     return { rows, cur, changes, since: log.length ? log[0].t : null };
   }
 
   /* ---------- topic practice and puzzles ---------- */
   function extras(st, since, until, own) {
-    const log = (st.log || []).filter(e => e && e.t >= since && e.t < until),
+    const log = (st.log || []).filter((e) => e && e.t >= since && e.t < until),
       get = own || ownNow;
-    const of = k => log.filter(e => e.kind === k);
+    const of = (k) => log.filter((e) => e.kind === k);
     const topic = of('topic'),
       sprint = of('sprint'),
       cards = of('cards');
@@ -378,18 +408,18 @@
       to = isoOf(until - 1);
     let daily = 0,
       levels = 0;
-    ['procademy.leap.v1', 'procademy.balance.v1'].forEach(k => {
+    ['procademy.leap.v1', 'procademy.balance.v1'].forEach((k) => {
       const o = readJSON(get(k));
       if (!o) return;
-      daily += Object.keys(o.daily || {}).filter(d => d >= from && d <= to && o.daily[d]).length;
-      levels += Object.keys(o.stars || {}).filter(l => o.stars[l]).length;
+      daily += Object.keys(o.daily || {}).filter((d) => d >= from && d <= to && o.daily[d]).length;
+      levels += Object.keys(o.stars || {}).filter((l) => o.stars[l]).length;
     });
     const weekly = Object.values((st.profile || {}).weekly || {}).filter(Boolean).length;
     return {
       topicSets: topic.length,
       topicQ: topic.reduce((a, e) => a + (e.total || 0), 0),
       topicRight: topic.reduce((a, e) => a + (e.right || 0), 0),
-      topics: [...new Set(topic.map(e => e.title).filter(Boolean))].slice(0, 4),
+      topics: [...new Set(topic.map((e) => e.title).filter(Boolean))].slice(0, 4),
       sprints: sprint.length,
       cards: cards.length,
       daily,
@@ -398,7 +428,7 @@
     };
   }
   /** the topics and puzzles as short phrases (the ones with anything in them) */
-  const extrasList = x =>
+  const extrasList = (x) =>
     [
       x.topicSets && `Practice on a topic: ${H.plural(x.topicSets, 'set')}, ${H.plural(x.topicQ, 'question')}`,
       x.daily && `Daily puzzles solved: ${x.daily}`,
@@ -411,14 +441,16 @@
   /* ---------- the tutor, as counts only (and chat titles, only where a parent was allowed to see them) ---------- */
   function tutorUse(raw, since, until) {
     const o = readJSON(raw),
-      chats = o && Array.isArray(o.chats) ? o.chats.filter(c => c && typeof c === 'object') : [];
-    const asked = c => (Array.isArray(c.messages) ? c.messages.filter(m => m && m.role === 'user').length : 0);
-    const inP = chats.filter(c => (c.updated || c.created || 0) >= (since || 0) && (c.created || 0) < (until || Infinity) && asked(c));
+      chats = o && Array.isArray(o.chats) ? o.chats.filter((c) => c && typeof c === 'object') : [];
+    const asked = (c) => (Array.isArray(c.messages) ? c.messages.filter((m) => m && m.role === 'user').length : 0);
+    const inP = chats.filter(
+      (c) => (c.updated || c.created || 0) >= (since || 0) && (c.created || 0) < (until || Infinity) && asked(c),
+    );
     const titles = chats
-      .filter(c => c.title && c.title !== 'New chat' && asked(c))
+      .filter((c) => c.title && c.title !== 'New chat' && asked(c))
       .sort((a, b) => (b.updated || 0) - (a.updated || 0))
       .slice(0, 8)
-      .map(c => ({
+      .map((c) => ({
         title: String(c.title)
           .replace(/[\u0000-\u001f]/g, '')
           .slice(0, 80),
@@ -426,7 +458,10 @@
       }));
     return { chats: inP.length, asked: inP.reduce((a, c) => a + asked(c), 0), all: chats.filter(asked).length, titles };
   }
-  const tutorSentence = t => (t.chats ? `${H.plural(t.asked, 'question')} asked in ${H.plural(t.chats, 'tutor chat')}.` : 'No tutor questions in this period.');
+  const tutorSentence = (t) =>
+    t.chats
+      ? `${H.plural(t.asked, 'question')} asked in ${H.plural(t.chats, 'tutor chat')}.`
+      : 'No tutor questions in this period.';
 
   /* ---------- a week, Monday to Sunday: the recap ---------- */
   function week(st, mon) {
@@ -441,14 +476,16 @@
         x = (st.days || {})[iso];
       if (x && x.q && (!best || x.q > best.q)) best = { iso, q: x.q };
     }
-    const tests = (st.log || []).filter(e => e && TESTS[e.kind] && e.total && e.t >= since && e.t < until).reverse();
-    const badges = (window.BADGES ? BADGES.LIST : []).filter(b => (st.badges || {})[b.id] >= since && (st.badges || {})[b.id] < until).map(b => b.name);
+    const tests = (st.log || []).filter((e) => e && TESTS[e.kind] && e.total && e.t >= since && e.t < until).reverse();
+    const badges = (window.BADGES ? BADGES.LIST : [])
+      .filter((b) => (st.badges || {})[b.id] >= since && (st.badges || {})[b.id] < until)
+      .map((b) => b.name);
     return Object.assign(d, {
       mon,
       to,
       prev,
       best,
-      ups: upsIn(st, since, until).filter(u => A.whereIs(u.id)),
+      ups: upsIn(st, since, until).filter((u) => A.whereIs(u.id)),
       tests,
       badges,
       goal: (st.profile || {}).weekGoal || 5,
@@ -459,7 +496,8 @@
     if (!w.prev.q && !w.q) return '';
     if (!w.prev.q) return 'More than the week before, which had no practice.';
     const diff = w.q - w.prev.q;
-    if (Math.abs(diff) <= Math.max(2, w.prev.q * 0.1)) return `About the same as the week before (${H.plural(w.prev.q, 'question')}).`;
+    if (Math.abs(diff) <= Math.max(2, w.prev.q * 0.1))
+      return `About the same as the week before (${H.plural(w.prev.q, 'question')}).`;
     return diff > 0
       ? `${diff} more ${diff === 1 ? 'question' : 'questions'} than the week before.`
       : `${-diff} fewer ${-diff === 1 ? 'question' : 'questions'} than the week before.`;
@@ -478,20 +516,22 @@
     const next = V.nextUp ? V.nextUp()[0] : null;
     const lines = [
       weekVs(w),
-      w.best ? `Best day: ${new Date(w.best.iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long' })}, ${H.plural(w.best.q, 'question')}.` : '',
-      w.tests.length ? `Tests: ${w.tests.map(e => `${pct(e.right, e.total)}%`).join(', ')}.` : '',
+      w.best
+        ? `Best day: ${new Date(w.best.iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long' })}, ${H.plural(w.best.q, 'question')}.`
+        : '',
+      w.tests.length ? `Tests: ${w.tests.map((e) => `${pct(e.right, e.total)}%`).join(', ')}.` : '',
       w.badges.length ? `New ${w.badges.length === 1 ? 'badge' : 'badges'}: ${esc(w.badges.join(', '))}.` : '',
     ].filter(Boolean);
     return `<div class="card recap" id="recap"><div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Your week in review</h2><button class="btn sm ghost" id="recap-x" type="button" data-week="${mon}">Got it</button></div>
       <p class="small muted" style="margin:2px 0 10px">${shortDate(last)} to ${shortDate(S.dayShift(mon, -1))}</p>
       <div class="recap-stats"><div><b>${w.active}</b><span>of 7 days</span></div><div><b>${w.q}</b><span>${w.q === 1 ? 'question' : 'questions'}</span></div><div><b>${pct(w.right, w.q)}%</b><span>right first time</span></div><div><b>${w.ups.length}</b><span>skills leveled up</span></div></div>
       <p style="margin:10px 0 0">${w.active >= w.goal ? `You reached your goal of ${w.goal} days. Great work!` : `Your goal is ${w.goal} days a week, and this week is a fresh start.`}</p>
-      ${lines.length ? `<ul class="recap-lines">${lines.map(l => `<li>${l}</li>`).join('')}</ul>` : ''}
+      ${lines.length ? `<ul class="recap-lines">${lines.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}
       ${
         w.ups.length
           ? `<p class="small" style="margin:6px 0 0">Leveled up: ${w.ups
               .slice(0, 3)
-              .map(u => `<a href="${H.skillHref(u.id)}">${A.skills[u.id].title}</a>`)
+              .map((u) => `<a href="${H.skillHref(u.id)}">${A.skills[u.id].title}</a>`)
               .join(', ')}${w.ups.length > 3 ? `, and ${w.ups.length - 3} more` : ''}.</p>`
           : ''
       }
@@ -499,7 +539,7 @@
       <div class="btn-row"><a class="btn sm" href="#/report" data-report-period="lastweek">See the full report</a></div></div>`;
   }
   // a link that names a period opens the report on it
-  document.addEventListener('click', ev => {
+  document.addEventListener('click', (ev) => {
     const a = ev.target && ev.target.closest && ev.target.closest('[data-report-period]');
     if (a)
       try {
@@ -579,7 +619,7 @@
     g.fillStyle = INK;
     g.font = f(800, 54);
     g.fillText(fit(name ? `${name}’s progress` : 'My progress', W - 168), 84, 176);
-    const did = d => !!((st.days || {})[d] && st.days[d].q),
+    const did = (d) => !!((st.days || {})[d] && st.days[d].q),
       used = (st.savers && st.savers.used) || {};
     let day = S.today(),
       streak = 0;
@@ -647,7 +687,7 @@
       });
     else {
       const lv = [0, 0, 0, 0, 0];
-      Object.keys(st.skills || {}).forEach(id => {
+      Object.keys(st.skills || {}).forEach((id) => {
         if (A.skills[id]) lv[lvOf(st, id)]++;
       });
       g.fillStyle = INK;
@@ -683,10 +723,11 @@
     const sh = box.querySelector('[data-pic-share]');
     if (sh)
       sh.addEventListener('click', () =>
-        c.toBlob(b => {
+        c.toBlob((b) => {
           try {
             const file = new File([b], name, { type: 'image/png' });
-            if (navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'My Procademy progress' }).catch(() => {});
+            if (navigator.canShare({ files: [file] }))
+              navigator.share({ files: [file], title: 'My Procademy progress' }).catch(() => {});
             else V.toast('This browser can’t share pictures. Download it instead.');
           } catch (e) {
             V.toast('This browser can’t share pictures. Download it instead.');
@@ -723,7 +764,7 @@
   }
   /** how ready a learner is for a test a parent put on the calendar (its skills' levels, as test prep counts them) */
   const plannedReady = (st, t) => {
-    const ids = (t.ids || []).filter(id => A.skills[id]);
+    const ids = (t.ids || []).filter((id) => A.skills[id]);
     return ids.length ? Math.round((ids.reduce((a, id) => a + READY[lvOf(st, id)], 0) / ids.length) * 100) : 0;
   };
   /** everything the report says, for a period (a number of days ending today, or a name from PERIODS) */
@@ -740,14 +781,14 @@
     const days = dayList.length;
     const q = dayList.reduce((a, d) => a + d.q, 0),
       right = dayList.reduce((a, d) => a + d.right, 0);
-    const log = st.log.filter(e => e.t >= since && e.t < until);
+    const log = st.log.filter((e) => e.t >= since && e.t < until);
     const ups = upsIn(st, since, until);
     const kinds = {};
-    log.forEach(e => {
+    log.forEach((e) => {
       kinds[e.kind] = (kinds[e.kind] || 0) + 1;
     });
     const skillsSeen = {};
-    log.forEach(e => {
+    log.forEach((e) => {
       if (e.skill && A.skills[e.skill]) skillsSeen[e.skill] = (skillsSeen[e.skill] || 0) + 1;
     });
     const slips = Object.entries(st.mistakes || {})
@@ -756,68 +797,93 @@
       .slice(0, 3);
     const badges = window.BADGES
       ? BADGES.all()
-          .filter(b => b.at && b.at >= since && b.at < until)
+          .filter((b) => b.at && b.at >= since && b.at < until)
           .sort((a, b) => a.at - b.at)
       : [];
     const due = E.dueSkills();
     const weak = Object.keys(st.skills)
-      .filter(id => A.skills[id] && A.whereIs(id) && st.skills[id].tries >= 3 && st.skills[id].right / st.skills[id].tries < 0.6)
+      .filter(
+        (id) =>
+          A.skills[id] && A.whereIs(id) && st.skills[id].tries >= 3 && st.skills[id].right / st.skills[id].tries < 0.6,
+      )
       .slice(0, 5);
     const prep =
       st.profile.prep && window.PREP
         ? (() => {
             const c = PREP.chapterOf(st.profile.prep.book, st.profile.prep.ch);
             return c
-              ? { c, date: st.profile.prep.date, ready: Math.round(PREP.readiness(c, st.profile.prep).overall * 100), tests: st.profile.prep.tests || [] }
+              ? {
+                  c,
+                  date: st.profile.prep.date,
+                  ready: Math.round(PREP.readiness(c, st.profile.prep).overall * 100),
+                  tests: st.profile.prep.tests || [],
+                }
               : null;
           })()
         : null;
     // three suggestions, most useful first
     const ideas = [];
-    const help = st.profile.helpNote && st.profile.helpNote.text && !st.profile.helpNote.seen ? st.profile.helpNote : null;
+    const help =
+      st.profile.helpNote && st.profile.helpNote.text && !st.profile.helpNote.seen ? st.profile.helpNote : null;
     if (help)
       ideas.push({
         text: `Talk about the note asking for help${help.skill && A.skills[help.skill] ? ` with ${H.plain(A.skills[help.skill].title)}` : ''}: “${String(help.text).slice(0, 80)}”`,
         href: '#/family',
       });
     if (weak.length)
-      ideas.push({ text: `Practice ${H.plain(A.skills[weak[0]].title)}: fewer than 60% correct so far.`, href: `#/practice/${encodeURIComponent(weak[0])}` });
+      ideas.push({
+        text: `Practice ${H.plain(A.skills[weak[0]].title)}: fewer than 60% correct so far.`,
+        href: `#/practice/${encodeURIComponent(weak[0])}`,
+      });
     if (prep && prep.ready < 80)
       ideas.push({
         text: `Continue the plan for the ${prep.c.b.short} chapter ${prep.c.ch.n} test (${prep.ready}% ready).`,
         href: `#/prep/${prep.c.b.id}/${prep.c.ch.n}`,
       });
-    if (st.missed.length) ideas.push({ text: `Correct the ${H.plural(st.missed.length, 'missed question')} in Review.`, href: '#/review' });
+    if (st.missed.length)
+      ideas.push({ text: `Correct the ${H.plural(st.missed.length, 'missed question')} in Review.`, href: '#/review' });
     if (due.length)
-      ideas.push({ text: `Refresh ${H.plural(due.length, 'skill')} that ${due.length === 1 ? 'is' : 'are'} due, with today’s practice.`, href: '#/daily' });
+      ideas.push({
+        text: `Refresh ${H.plural(due.length, 'skill')} that ${due.length === 1 ? 'is' : 'are'} due, with today’s practice.`,
+        href: '#/daily',
+      });
     if (slips.length)
-      ideas.push({ text: `Watch for ${NAMES[slips[0][0]].toLowerCase()}: ${window.COACH ? COACH.TIPS[slips[0][0]] || '' : ''}`, href: '#/progress' });
-    if (dayList.filter(d => d.q).length < Math.min(days, 4))
-      ideas.push({ text: 'Practice briefly on most days: ten minutes a day is more effective than an hour once a week.', href: '#/daily' });
-    const tests = log.filter(e => TESTS[e.kind] && e.total).slice(0, 6);
-    const seen = Object.keys(st.skills).filter(id => A.skills[id] && A.whereIs(id) && st.skills[id].tries >= 3),
-      acc = id => st.skills[id].right / st.skills[id].tries;
+      ideas.push({
+        text: `Watch for ${NAMES[slips[0][0]].toLowerCase()}: ${window.COACH ? COACH.TIPS[slips[0][0]] || '' : ''}`,
+        href: '#/progress',
+      });
+    if (dayList.filter((d) => d.q).length < Math.min(days, 4))
+      ideas.push({
+        text: 'Practice briefly on most days: ten minutes a day is more effective than an hour once a week.',
+        href: '#/daily',
+      });
+    const tests = log.filter((e) => TESTS[e.kind] && e.total).slice(0, 6);
+    const seen = Object.keys(st.skills).filter((id) => A.skills[id] && A.whereIs(id) && st.skills[id].tries >= 3),
+      acc = (id) => st.skills[id].right / st.skills[id].tries;
     const strong = seen
-      .filter(id => st.skills[id].level >= 2)
+      .filter((id) => st.skills[id].level >= 2)
       .sort((a, b) => st.skills[b].level - st.skills[a].level || acc(b) - acc(a))
       .slice(0, 3);
     const units = st.profile.enrolled
-      .map(id => A.courseById(id))
+      .map((id) => A.courseById(id))
       .filter(Boolean)
       .slice(0, 2)
-      .map(c => {
-        const sid = E.courseOrder(c).find(id => S.skill(id).level < 3);
+      .map((c) => {
+        const sid = E.courseOrder(c).find((id) => S.skill(id).level < 3);
         if (!sid) return null;
         const u = A.whereIs(sid).unit,
-          ids = u.skills.filter(id => A.skills[id] && A.whereIs(id));
+          ids = u.skills.filter((id) => A.skills[id] && A.whereIs(id));
         return ids.length
-          ? { name: `${c.title}, ${u.title}`, pct: Math.round((ids.reduce((a, id) => a + READY[S.skill(id).level], 0) / ids.length) * 100) }
+          ? {
+              name: `${c.title}, ${u.title}`,
+              pct: Math.round((ids.reduce((a, id) => a + READY[S.skill(id).level], 0) / ids.length) * 100),
+            }
           : null;
       })
       .filter(Boolean);
     const prev = sumDays(st, S.dayShift(from, -days), S.dayShift(from, -1));
     const planned = (Array.isArray(st.profile.tests) ? st.profile.tests : [])
-      .filter(t => t && t.date >= S.today())
+      .filter((t) => t && t.date >= S.today())
       .sort((a, b) => (a.date < b.date ? -1 : 1))
       .slice(0, 3);
     return {
@@ -829,7 +895,7 @@
       dayList,
       q,
       right,
-      active: dayList.filter(d => d.q).length,
+      active: dayList.filter((d) => d.q).length,
       log,
       ups,
       kinds,
@@ -852,32 +918,37 @@
       tod: timeOfDay(st, since, until),
       tutor: tutorUse(ownNow('procademy.chats.v1'), since, until),
       extras: extras(st, since, until),
-      areas: areas(st).filter(a => a.started),
+      areas: areas(st).filter((a) => a.started),
       forecasts: st.profile.enrolled
-        .map(id => A.courseById(id))
+        .map((id) => A.courseById(id))
         .filter(Boolean)
         .slice(0, 3)
-        .map(c => forecast(st, c)),
-      flagged: (Array.isArray(st.profile.flagged) ? st.profile.flagged : []).filter(f => f && A.skills[f.skill]),
+        .map((c) => forecast(st, c)),
+      flagged: (Array.isArray(st.profile.flagged) ? st.profile.flagged : []).filter((f) => f && A.skills[f.skill]),
       planned,
       help,
     };
   }
   /** the period in one sentence, for the top of the report and the start of its text */
-  const glance = r =>
+  const glance = (r) =>
     `Practiced on ${r.active} of ${r.days} days: ${H.plural(r.q, 'question')}${r.q ? `, ${Math.round((r.right / r.q) * 100)}% correct on the first try` : ''}, about ${H.plural(r.min, 'minute')} in all.${r.ups.length ? ` Leveled up in ${H.plural(r.ups.length, 'skill')}.` : ''}`;
   /** the period against the same length of time just before it */
   function versus(r) {
     if (!r.prev || (!r.q && !r.prev.q)) return '';
     if (!r.prev.q) return `Up from no practice in ${r.before}.`;
     const d = r.q - r.prev.q;
-    if (Math.abs(d) <= Math.max(2, r.prev.q * 0.1)) return `About the same as ${r.before} (${H.plural(r.prev.q, 'question')}).`;
+    if (Math.abs(d) <= Math.max(2, r.prev.q * 0.1))
+      return `About the same as ${r.before} (${H.plural(r.prev.q, 'question')}).`;
     return `${d > 0 ? 'More' : 'Fewer'} than ${r.before} (${H.plural(r.prev.q, 'question')}).`;
   }
-  const FLAG_WHY = { confusing: 'It’s confusing', answer: 'The answer looks wrong', broken: 'Something doesn’t show right' };
+  const FLAG_WHY = {
+    confusing: 'It’s confusing',
+    answer: 'The answer looks wrong',
+    broken: 'Something doesn’t show right',
+  };
   const clip = (t, n) => (t.length > n ? t.slice(0, n - 3).replace(/\s+\S*$/, '') + '…' : t);
   /** a flagged question, rebuilt from its skill and seed, as a line of plain text */
-  const flaggedText = f => {
+  const flaggedText = (f) => {
     try {
       return clip(H.plain(A.question(f.skill, f.seed).prompt), 110);
     } catch (e) {
@@ -890,19 +961,24 @@
     const L = [];
     L.push(`Procademy progress report${r.name ? ' for ' + r.name : ''}: ${longDate(r.from)} – ${longDate(r.today)}`);
     L.push(`${glance(r)} Streak: ${r.streak} days.${versus(r) ? ' ' + versus(r) : ''}`);
-    if (r.tests.length) L.push('Tests: ' + r.tests.map(e => `${TESTS[e.kind]} ${e.right}/${e.total}`).join(', ') + '.');
-    if (r.strong.length) L.push('Strongest: ' + r.strong.map(id => H.plain(A.skills[id].title)).join(', ') + '.');
+    if (r.tests.length)
+      L.push('Tests: ' + r.tests.map((e) => `${TESTS[e.kind]} ${e.right}/${e.total}`).join(', ') + '.');
+    if (r.strong.length) L.push('Strongest: ' + r.strong.map((id) => H.plain(A.skills[id].title)).join(', ') + '.');
     if (r.weak.length)
       L.push(
         'Needs work: ' +
           r.weak
             .slice(0, 3)
-            .map(id => H.plain(A.skills[id].title))
+            .map((id) => H.plain(A.skills[id].title))
             .join(', ') +
           '.',
       );
-    if (r.ups.length) L.push('Leveled up: ' + r.ups.map(u => `${H.plain(A.skills[u.id].title)} (${A.LEVELS[u.to]})`).join('; ') + '.');
-    if (r.slips.length) L.push('Common slips: ' + r.slips.map(([k, m]) => `${NAMES[k].toLowerCase()} (${m.n})`).join(', ') + '.');
+    if (r.ups.length)
+      L.push(
+        'Leveled up: ' + r.ups.map((u) => `${H.plain(A.skills[u.id].title)} (${A.LEVELS[u.to]})`).join('; ') + '.',
+      );
+    if (r.slips.length)
+      L.push('Common slips: ' + r.slips.map(([k, m]) => `${NAMES[k].toLowerCase()} (${m.n})`).join(', ') + '.');
     if (r.tod && r.tod.best) L.push(timeSentence(r.tod));
     if (r.tutor) L.push('Tutor: ' + tutorSentence(r.tutor));
     const ex = r.extras ? extrasList(r.extras) : [];
@@ -911,11 +987,14 @@
       L.push(
         `${r.prep.c.b.short} chapter ${r.prep.c.ch.n} test on ${longDate(r.prep.date)}: ${r.prep.ready}% ready${r.prep.tests[0] ? `, last practice test ${r.prep.tests[0].right}/${r.prep.tests[0].total}` : ''}.`,
       );
-    if (r.planned && r.planned.length) L.push('Tests coming up: ' + r.planned.map(t => `${t.name} on ${longDate(t.date)}`).join('; ') + '.');
-    (r.forecasts || []).forEach(f => L.push(`${f.c.title}: ${f.done} of ${f.total} skills Proficient. ${forecastSentence(f)}`));
-    if (r.badges.length) L.push('New badges: ' + r.badges.map(b => b.name).join(', ') + '.');
+    if (r.planned && r.planned.length)
+      L.push('Tests coming up: ' + r.planned.map((t) => `${t.name} on ${longDate(t.date)}`).join('; ') + '.');
+    (r.forecasts || []).forEach((f) =>
+      L.push(`${f.c.title}: ${f.done} of ${f.total} skills Proficient. ${forecastSentence(f)}`),
+    );
+    if (r.badges.length) L.push('New badges: ' + r.badges.map((b) => b.name).join(', ') + '.');
     if (r.flagged && r.flagged.length) L.push(`Questions flagged as confusing: ${r.flagged.length}.`);
-    if (r.ideas.length) L.push('Suggested next steps: ' + r.ideas.map(i => i.text).join(' '));
+    if (r.ideas.length) L.push('Suggested next steps: ' + r.ideas.map((i) => i.text).join(' '));
     return L.join('\n');
   }
 
@@ -924,33 +1003,39 @@
     try {
       const p = sessionStorage.getItem('procademy.reportPeriod');
       sessionStorage.removeItem('procademy.reportPeriod');
-      if (PERIODS.some(x => x[0] === p)) period = p;
+      if (PERIODS.some((x) => x[0] === p)) period = p;
     } catch (e) {
       /* the usual week */
     }
     function render() {
       const r = gather(period),
-        maxQ = Math.max(1, ...r.dayList.map(d => d.q)),
+        maxQ = Math.max(1, ...r.dayList.map((d) => d.q)),
         short = r.days <= 7;
       const sec = (title, body) => `<section><h2>${title}</h2>${body}</section>`;
-      const list = items => `<ul>${items.join('')}</ul>`;
-      const none = t => `<p class="rp-none">${t}</p>`;
+      const list = (items) => `<ul>${items.join('')}</ul>`;
+      const none = (t) => `<p class="rp-none">${t}</p>`;
       const ex = extrasList(r.extras);
       const extra = [
         sec(
           'Best time of day',
           r.tod.q
-            ? `<p class="rp-p">${esc(timeSentence(r.tod))}</p>${list(r.tod.parts.filter(p => p.q).map(p => `<li>${p.name} <span class="rp-lv">${H.plural(p.q, 'question')}, ${p.pct}% right</span></li>`))}`
+            ? `<p class="rp-p">${esc(timeSentence(r.tod))}</p>${list(r.tod.parts.filter((p) => p.q).map((p) => `<li>${p.name} <span class="rp-lv">${H.plural(p.q, 'question')}, ${p.pct}% right</span></li>`))}`
             : none('No practice in this period.'),
         ),
-        sec('Tutor use', `<p class="rp-p">${esc(tutorSentence(r.tutor))}</p><p class="rp-none">Counts only. What was asked stays private.</p>`),
+        sec(
+          'Tutor use',
+          `<p class="rp-p">${esc(tutorSentence(r.tutor))}</p><p class="rp-none">Counts only. What was asked stays private.</p>`,
+        ),
         r.areas.length
           ? sec(
               'Mastery by area',
               list(
                 r.areas
                   .slice(0, 8)
-                  .map(a => `<li>${esc(a.name)} <span class="rp-lv">${a.pct}% · ${a.counts[4]} mastered, ${a.counts[3]} proficient of ${a.n}</span></li>`),
+                  .map(
+                    (a) =>
+                      `<li>${esc(a.name)} <span class="rp-lv">${a.pct}% · ${a.counts[4]} mastered, ${a.counts[3]} proficient of ${a.n}</span></li>`,
+                  ),
               ),
             )
           : '',
@@ -959,7 +1044,8 @@
               'When each course should be finished',
               list(
                 r.forecasts.map(
-                  f => `<li><b>${esc(f.c.title)}</b> <span class="rp-lv">${f.done} of ${f.total} skills Proficient.</span> ${esc(forecastSentence(f))}</li>`,
+                  (f) =>
+                    `<li><b>${esc(f.c.title)}</b> <span class="rp-lv">${f.done} of ${f.total} skills Proficient.</span> ${esc(forecastSentence(f))}</li>`,
                 ),
               ),
             )
@@ -969,7 +1055,8 @@
               'Badges earned',
               list(
                 r.badges.map(
-                  b => `<li>${esc(b.name)} <span class="rp-lv">${new Date(b.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></li>`,
+                  (b) =>
+                    `<li>${esc(b.name)} <span class="rp-lv">${new Date(b.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></li>`,
                 ),
               ),
             )
@@ -981,14 +1068,17 @@
                 r.flagged
                   .slice(0, 5)
                   .map(
-                    f =>
+                    (f) =>
                       `<li>${esc(flaggedText(f))} <span class="rp-lv">${esc(FLAG_WHY[f.why] || FLAG_WHY.confusing)}${f.note ? ': ' + esc(f.note) : ''}</span></li>`,
                   ),
               ) + (r.flagged.length > 5 ? none(`And ${r.flagged.length - 5} more, on the Progress page.`) : ''),
             )
           : '',
       ].filter(Boolean);
-      const tips = window.FAMILY && FAMILY.helpTips ? FAMILY.helpTips(r.weak.concat(V.nextUp ? V.nextUp().map(x => x.id) : []), 2) : [];
+      const tips =
+        window.FAMILY && FAMILY.helpTips
+          ? FAMILY.helpTips(r.weak.concat(V.nextUp ? V.nextUp().map((x) => x.id) : []), 2)
+          : [];
       root.innerHTML = `
         <div class="ws-controls card tight"><div class="row between" style="flex-wrap:wrap;gap:10px">
           <div><a class="btn sm ghost" href="#/progress">← Progress</a> <b style="margin-left:6px">Progress report</b></div>
@@ -1011,12 +1101,12 @@
           <h2>Questions each day</h2>
           <div class="rp-bars" role="img" aria-label="${esc(
             r.dayList
-              .filter(d => d.q)
-              .map(d => `${shortDate(d.iso)}: ${d.q}`)
+              .filter((d) => d.q)
+              .map((d) => `${shortDate(d.iso)}: ${d.q}`)
               .join('; ') || 'No questions in this period',
-          )}">${r.dayList.map(d => `<div title="${d.iso}: ${d.q}"><i style="height:${Math.round((d.q / maxQ) * 100)}%"></i><span>${short ? new Date(d.iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' }) : Number(d.iso.slice(8)) % 5 === 0 ? Number(d.iso.slice(8)) : ''}</span></div>`).join('')}</div>
+          )}">${r.dayList.map((d) => `<div title="${d.iso}: ${d.q}"><i style="height:${Math.round((d.q / maxQ) * 100)}%"></i><span>${short ? new Date(d.iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' }) : Number(d.iso.slice(8)) % 5 === 0 ? Number(d.iso.slice(8)) : ''}</span></div>`).join('')}</div>
           <div class="rp-grid">
-            ${sec('Leveled up', r.ups.length ? list(r.ups.slice(0, 10).map(u => `<li>${A.skills[u.id].title} <span class="rp-lv">${A.LEVELS[u.from]} → <b>${A.LEVELS[u.to]}</b></span></li>`)) : none('No level changes in this period.'))}
+            ${sec('Leveled up', r.ups.length ? list(r.ups.slice(0, 10).map((u) => `<li>${A.skills[u.id].title} <span class="rp-lv">${A.LEVELS[u.from]} → <b>${A.LEVELS[u.to]}</b></span></li>`)) : none('No level changes in this period.'))}
             ${sec(
               'What was practiced',
               Object.keys(r.kinds).length || ex.length
@@ -1024,23 +1114,33 @@
                     Object.entries(r.kinds)
                       .sort((a, b) => b[1] - a[1])
                       .map(([k, n]) => `<li>${esc(KINDS[k] || k)}: ${n}</li>`)
-                      .concat(ex.filter(t => /^Daily puzzles|^Puzzle levels|^Weekly/.test(t)).map(t => `<li>${esc(t)}</li>`)),
+                      .concat(
+                        ex
+                          .filter((t) => /^Daily puzzles|^Puzzle levels|^Weekly/.test(t))
+                          .map((t) => `<li>${esc(t)}</li>`),
+                      ),
                   )
                 : none('Nothing in this period.'),
             )}
-            ${sec('Strongest', r.strong.length ? list(r.strong.map(id => `<li>${A.skills[id].title} <span class="rp-lv">${A.LEVELS[S.skill(id).level]}</span></li>`)) : none('Not enough practice yet.'))}
-            ${sec('Needs work', r.weak.length ? list(r.weak.slice(0, 3).map(id => `<li>${A.skills[id].title} <span class="rp-lv">${Math.round((S.skill(id).right / S.skill(id).tries) * 100)}% right</span></li>`)) : none('Nothing weak right now.'))}
-            ${sec('Tests in this period', r.tests.length ? list(r.tests.map(e => `<li>${TESTS[e.kind]}${e.title ? ': ' + esc(e.title) : ''} <span class="rp-lv">${e.right} / ${e.total} (${Math.round((e.right / e.total) * 100)}%), ${new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></li>`)) : none('No tests in this period.'))}
+            ${sec('Strongest', r.strong.length ? list(r.strong.map((id) => `<li>${A.skills[id].title} <span class="rp-lv">${A.LEVELS[S.skill(id).level]}</span></li>`)) : none('Not enough practice yet.'))}
+            ${sec('Needs work', r.weak.length ? list(r.weak.slice(0, 3).map((id) => `<li>${A.skills[id].title} <span class="rp-lv">${Math.round((S.skill(id).right / S.skill(id).tries) * 100)}% right</span></li>`)) : none('Nothing weak right now.'))}
+            ${sec('Tests in this period', r.tests.length ? list(r.tests.map((e) => `<li>${TESTS[e.kind]}${e.title ? ': ' + esc(e.title) : ''} <span class="rp-lv">${e.right} / ${e.total} (${Math.round((e.right / e.total) * 100)}%), ${new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></li>`)) : none('No tests in this period.'))}
             ${sec(
               'How ready for the next test',
               r.prep || r.units.length || r.planned.length
                 ? list(
-                    [r.prep ? `<li>${esc(r.prep.c.b.short)} chapter ${r.prep.c.ch.n} test <span class="rp-lv">${r.prep.ready}% ready</span></li>` : ''].concat(
+                    [
+                      r.prep
+                        ? `<li>${esc(r.prep.c.b.short)} chapter ${r.prep.c.ch.n} test <span class="rp-lv">${r.prep.ready}% ready</span></li>`
+                        : '',
+                    ].concat(
                       r.planned.map(
-                        t =>
+                        (t) =>
                           `<li>${esc(t.name)} <span class="rp-lv">${esc(shortDate(t.date))}${t.ids && t.ids.length ? `, ${plannedReady(S.get(), t)}% ready` : ''}</span></li>`,
                       ),
-                      r.units.map(u => `<li>Unit test: ${esc(u.name)} <span class="rp-lv">${u.pct}% ready</span></li>`),
+                      r.units.map(
+                        (u) => `<li>Unit test: ${esc(u.name)} <span class="rp-lv">${u.pct}% ready</span></li>`,
+                      ),
                     ),
                   )
                 : none('Save a course to see this.'),
@@ -1050,21 +1150,21 @@
               'Upcoming',
               `<ul>
               ${r.prep ? `<li><b>${esc(r.prep.c.b.short)} chapter ${r.prep.c.ch.n} test</b> on ${esc(longDate(r.prep.date))}: ${r.prep.ready}% ready${r.prep.tests[0] ? `; last practice test ${r.prep.tests[0].right} / ${r.prep.tests[0].total}` : ''}.</li>` : ''}
-              ${r.planned.map(t => `<li><b>${esc(t.name)}</b> on ${esc(longDate(t.date))}.</li>`).join('')}
+              ${r.planned.map((t) => `<li><b>${esc(t.name)}</b> on ${esc(longDate(t.date))}.</li>`).join('')}
               <li>${r.due.length ? `${H.plural(r.due.length, 'skill')} due for a refresher.` : 'Nothing due for review.'}</li>
-              ${r.weak.length ? `<li>Needs more practice: ${r.weak.map(id => A.skills[id].title).join(', ')}.</li>` : ''}
-              ${r.badges.length ? `<li>New badges: ${r.badges.map(b => esc(b.name)).join(', ')}.</li>` : ''}
+              ${r.weak.length ? `<li>Needs more practice: ${r.weak.map((id) => A.skills[id].title).join(', ')}.</li>` : ''}
+              ${r.badges.length ? `<li>New badges: ${r.badges.map((b) => esc(b.name)).join(', ')}.</li>` : ''}
             </ul>`,
             )}
             ${extra.join('')}
           </div>
           <h2>Suggested next steps</h2>
-          ${r.ideas.length ? `<ol class="rp-ideas">${r.ideas.map(i => `<li><a href="${i.href}">${esc(i.text)}</a></li>`).join('')}</ol>` : '<p class="rp-none">No changes are suggested. Continue the current routine.</p>'}
-          ${tips.length ? `<h2>How to help at home</h2><ul class="rp-tips">${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+          ${r.ideas.length ? `<ol class="rp-ideas">${r.ideas.map((i) => `<li><a href="${i.href}">${esc(i.text)}</a></li>`).join('')}</ol>` : '<p class="rp-none">No changes are suggested. Continue the current routine.</p>'}
+          ${tips.length ? `<h2>How to help at home</h2><ul class="rp-tips">${tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
           <footer class="ws-foot">Procademy keeps all of this on the learner’s device. Levels: Attempted, Familiar, Proficient (all correct in a practice set), Mastered (kept correct in tests and challenges).</footer>
         </article>${privateNote('report')}${window.FAMILY ? FAMILY.shareBox() : ''}`;
       if (window.FAMILY) FAMILY.wireShare(root);
-      root.querySelector('#rp-days').addEventListener('change', ev => {
+      root.querySelector('#rp-days').addEventListener('change', (ev) => {
         period = ev.target.value;
         render();
       });

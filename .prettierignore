@@ -1,0 +1,19 @@
+# built or generated: never hand-edited
+dist/
+public/procademy-offline.html
+coverage/
+test-results/
+playwright-report/
+.parity/
+bun.lock
+# recorded test data
+tests/parity/__snapshots__/
+tests/fixtures/
+tests/cpm-lessons.json
+# semantic-release's own install, with its own lockfile
+tools/release/
+# prose: wrapped by hand
+*.md
+# pages are whitespace-sensitive (the loading screen, the CSP meta tag tests/run.sh reads, the offline build's
+# script hashes), and Biome never formatted them either
+*.html

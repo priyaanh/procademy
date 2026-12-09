@@ -9,27 +9,29 @@ import { M } from '../core/math.ts';
   const F = M.frac,
     N = M.n,
     V = M.v;
-  const p = s => `<p>${s}</p>`;
+  const p = (s) => `<p>${s}</p>`;
   const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = s => `<div class="big">${s}</div>`;
-  const key = s => A.normText(A.stripTags(s));
+  const big = (s) => `<div class="big">${s}</div>`;
+  const key = (s) => A.normText(A.stripTags(s));
   const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol) * Math.max(1, Math.abs(b));
-  const r2 = x => M.round(x, 2),
-    r3 = x => M.round(x, 3),
-    r4 = x => M.round(x, 4);
+  const r2 = (x) => M.round(x, 2),
+    r3 = (x) => M.round(x, 3),
+    r4 = (x) => M.round(x, 4);
   const X = V('x'),
     Y = V('y'),
     T = V('t'),
     TH = V('θ'),
     C = V('C'),
     Nn = V('n');
-  const sfrac = (num, den) => `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`;
-  const ex = pw => `e<sup>${pw}</sup>`;
-  const SQ = s => `${s}<sup>2</sup>`;
+  const sfrac = (num, den) =>
+    `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`;
+  const ex = (pw) => `e<sup>${pw}</sup>`;
+  const SQ = (s) => `${s}<sup>2</sup>`;
   const DX = ` d${X}`;
   const DYDX = sfrac(`d${Y}`, `d${X}`);
   const STACK = 'display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05';
-  const lim = to => `<span style="${STACK};margin-right:4px"><span>lim</span><span style="font-size:.6em;white-space:nowrap">${to}</span></span>`;
+  const lim = (to) =>
+    `<span style="${STACK};margin-right:4px"><span>lim</span><span style="font-size:.6em;white-space:nowrap">${to}</span></span>`;
   const integ = (a, b) =>
     `<span style="${STACK};margin-right:2px"><span style="font-size:.6em">${b}</span><span style="font-size:1.35em;line-height:1">∫</span><span style="font-size:.6em">${a}</span></span>`;
   const sigma = (from, to) =>
@@ -90,10 +92,10 @@ import { M } from '../core/math.ts';
     const d = b[0] * b[0] + b[1] * b[1];
     return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d];
   };
-  const cexp = z => [Math.exp(z[0]) * Math.cos(z[1]), Math.exp(z[0]) * Math.sin(z[1])];
-  const csin = z => [Math.sin(z[0]) * Math.cosh(z[1]), Math.cos(z[0]) * Math.sinh(z[1])];
-  const ccos = z => [Math.cos(z[0]) * Math.cosh(z[1]), -Math.sin(z[0]) * Math.sinh(z[1])];
-  const clog = z => [Math.log(Math.hypot(z[0], z[1])), Math.atan2(z[1], z[0])];
+  const cexp = (z) => [Math.exp(z[0]) * Math.cos(z[1]), Math.exp(z[0]) * Math.sin(z[1])];
+  const csin = (z) => [Math.sin(z[0]) * Math.cosh(z[1]), Math.cos(z[0]) * Math.sinh(z[1])];
+  const ccos = (z) => [Math.cos(z[0]) * Math.cosh(z[1]), -Math.sin(z[0]) * Math.sinh(z[1])];
+  const clog = (z) => [Math.log(Math.hypot(z[0], z[1])), Math.atan2(z[1], z[0])];
   /** the coefficient of zᵏ in the Maclaurin series of a complex function, by the Cauchy integral on |z| = r */
   function coef(fz, k, r) {
     r = r || 0.2;
@@ -106,14 +108,14 @@ import { M } from '../core/math.ts';
     }
     return re / n / Math.pow(r, k);
   }
-  const fact = n => {
+  const fact = (n) => {
     let r = 1;
     for (let i = 2; i <= n; i++) r *= i;
     return r;
   };
   const LNF = [0];
   /** ln n!, for terms with huge factorials */
-  const lnFact = n => {
+  const lnFact = (n) => {
     while (LNF.length <= n) LNF.push(LNF[LNF.length - 1] + Math.log(LNF.length));
     return LNF[n];
   };
@@ -144,14 +146,22 @@ import { M } from '../core/math.ts';
       {
         id: 'parametric-polar',
         title: 'Parametric, vector and polar curves',
-        blurb: 'Slopes of parametric curves, motion along a curve, arc length, and slopes and areas in polar coordinates.',
+        blurb:
+          'Slopes of parametric curves, motion along a curve, arc length, and slopes and areas in polar coordinates.',
         skills: ['bc.parametric-derivative', 'bc.vector-motion', 'bc.arc-length', 'bc.polar-slope', 'bc.polar-area'],
       },
       {
         id: 'series',
         title: 'Sequences and series',
-        blurb: 'Limits of sequences, geometric series, the convergence tests, alternating series error, and radius of convergence.',
-        skills: ['bc.sequence-limits', 'bc.geometric-series', 'bc.convergence-tests', 'bc.alternating-error', 'bc.radius-convergence'],
+        blurb:
+          'Limits of sequences, geometric series, the convergence tests, alternating series error, and radius of convergence.',
+        skills: [
+          'bc.sequence-limits',
+          'bc.geometric-series',
+          'bc.convergence-tests',
+          'bc.alternating-error',
+          'bc.radius-convergence',
+        ],
       },
       {
         id: 'taylor',
@@ -170,7 +180,9 @@ import { M } from '../core/math.ts';
       p(
         `If a limit of ${V('f')}(${X})/${V('g')}(${X}) gives 0/0 or ∞/∞ when you substitute, <b>L’Hôpital’s rule</b> says it equals the limit of ${V('f')}′(${X})/${V('g')}′(${X}), the derivatives taken separately (not the quotient rule).`,
       ) +
-      p(`Check the form first: the rule only applies to 0/0 or ∞/∞. If the new limit is still 0/0, you may apply it again.`) +
+      p(
+        `Check the form first: the rule only applies to 0/0 or ∞/∞. If the new limit is still 0/0, you may apply it again.`,
+      ) +
       example(
         'Example',
         `${lim(`${X} → 0`)} ${sfrac(`${ex(`3${X}`)} − 1`, `2${X}`)} is 0/0. Differentiate top and bottom: ${sfrac(`3${ex(`3${X}`)}`, '2')} → ${F(3, 2)} as ${X} → 0.`,
@@ -190,7 +202,10 @@ import { M } from '../core/math.ts';
       } else if (kind === 'sin') {
         prompt = `${lim(`${X} → 0`)} ${sfrac(`sin(${kx(a)})`, kx(b))}`;
         [num, den] = [a, b];
-        hints = [`0/0 at ${X} = 0, so differentiate the top and the bottom.`, `${a === 1 ? '' : a}cos(${kx(a)}) over ${b}; at ${X} = 0 that's ${a}/${b}.`];
+        hints = [
+          `0/0 at ${X} = 0, so differentiate the top and the bottom.`,
+          `${a === 1 ? '' : a}cos(${kx(a)}) over ${b}; at ${X} = 0 that's ${a}/${b}.`,
+        ];
       } else if (kind === 'cos') {
         prompt = `${lim(`${X} → 0`)} ${sfrac(`1 − cos(${kx(a)})`, SQ(X))}`;
         [num, den] = [a * a, 2];
@@ -209,7 +224,10 @@ import { M } from '../core/math.ts';
         const n = rng.int(2, 7);
         prompt = `${lim(`${X} → 1`)} ${sfrac(`${X}<sup>${n}</sup> − 1`, `${X} − 1`)}`;
         [num, den] = [n, 1];
-        hints = [`At ${X} = 1 this is 0/0.`, `Differentiate: ${n}${X}${n - 1 > 1 ? `<sup>${n - 1}</sup>` : ''} ÷ 1, which is ${n} at ${X} = 1.`];
+        hints = [
+          `At ${X} = 1 this is 0/0.`,
+          `Differentiate: ${n}${X}${n - 1 > 1 ? `<sup>${n - 1}</sup>` : ''} ÷ 1, which is ${n} at ${X} = 1.`,
+        ];
         params = { kind, n };
       }
       params = params || { kind, a, b };
@@ -220,11 +238,11 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params,
         f = {
-          exp: x => (Math.exp(P.a * x) - 1) / (P.b * x),
-          sin: x => Math.sin(P.a * x) / (P.b * x),
-          cos: x => (1 - Math.cos(P.a * x)) / (x * x),
-          log: x => Math.log(1 + P.a * x) / (P.b * x),
-          power: x => (x ** P.n - 1) / (x - 1),
+          exp: (x) => (Math.exp(P.a * x) - 1) / (P.b * x),
+          sin: (x) => Math.sin(P.a * x) / (P.b * x),
+          cos: (x) => (1 - Math.cos(P.a * x)) / (x * x),
+          log: (x) => Math.log(1 + P.a * x) / (P.b * x),
+          power: (x) => (x ** P.n - 1) / (x - 1),
         }[P.kind];
       const at = P.kind === 'power' ? 1 : 0;
       return near((f(at + 1e-4) + f(at - 1e-4)) / 2, q.answer, 1e-5);
@@ -240,56 +258,80 @@ import { M } from '../core/math.ts';
     if (fam === 'xe')
       return {
         integrand: `${X}${E}`,
-        f: x => x * Math.exp(k * x),
+        f: (x) => x * Math.exp(k * x),
         opts: [
-          [`${kfrac(`${X}${E}`, k)} − ${kfrac(E, k * k)} + ${C}`, x => (x * Math.exp(k * x)) / k - Math.exp(k * x) / (k * k)],
-          [`${kfrac(`${X}${E}`, k)} + ${kfrac(E, k * k)} + ${C}`, x => (x * Math.exp(k * x)) / k + Math.exp(k * x) / (k * k)],
-          [`${kfrac(`${SQ(X)}${E}`, 2)} + ${C}`, x => (x * x * Math.exp(k * x)) / 2],
-          [`${X}${E} − ${E} + ${C}`, x => x * Math.exp(k * x) - Math.exp(k * x)],
-          [`${kfrac(`${X}${E}`, k)} − ${kfrac(E, k)} + ${C}`, x => (x * Math.exp(k * x)) / k - Math.exp(k * x) / k],
+          [
+            `${kfrac(`${X}${E}`, k)} − ${kfrac(E, k * k)} + ${C}`,
+            (x) => (x * Math.exp(k * x)) / k - Math.exp(k * x) / (k * k),
+          ],
+          [
+            `${kfrac(`${X}${E}`, k)} + ${kfrac(E, k * k)} + ${C}`,
+            (x) => (x * Math.exp(k * x)) / k + Math.exp(k * x) / (k * k),
+          ],
+          [`${kfrac(`${SQ(X)}${E}`, 2)} + ${C}`, (x) => (x * x * Math.exp(k * x)) / 2],
+          [`${X}${E} − ${E} + ${C}`, (x) => x * Math.exp(k * x) - Math.exp(k * x)],
+          [`${kfrac(`${X}${E}`, k)} − ${kfrac(E, k)} + ${C}`, (x) => (x * Math.exp(k * x)) / k - Math.exp(k * x) / k],
         ],
       };
     if (fam === 'xcos')
       return {
         integrand: `${X} ${ck}`,
-        f: x => x * Math.cos(k * x),
+        f: (x) => x * Math.cos(k * x),
         opts: [
-          [`${kfrac(`${X} ${sk}`, k)} + ${kfrac(ck, k * k)} + ${C}`, x => (x * Math.sin(k * x)) / k + Math.cos(k * x) / (k * k)],
-          [`${kfrac(`${X} ${sk}`, k)} − ${kfrac(ck, k * k)} + ${C}`, x => (x * Math.sin(k * x)) / k - Math.cos(k * x) / (k * k)],
-          [`−${kfrac(`${X} ${sk}`, k)} + ${kfrac(ck, k * k)} + ${C}`, x => (-x * Math.sin(k * x)) / k + Math.cos(k * x) / (k * k)],
-          [`${kfrac(`${SQ(X)} ${sk}`, 2)} + ${C}`, x => (x * x * Math.sin(k * x)) / 2],
+          [
+            `${kfrac(`${X} ${sk}`, k)} + ${kfrac(ck, k * k)} + ${C}`,
+            (x) => (x * Math.sin(k * x)) / k + Math.cos(k * x) / (k * k),
+          ],
+          [
+            `${kfrac(`${X} ${sk}`, k)} − ${kfrac(ck, k * k)} + ${C}`,
+            (x) => (x * Math.sin(k * x)) / k - Math.cos(k * x) / (k * k),
+          ],
+          [
+            `−${kfrac(`${X} ${sk}`, k)} + ${kfrac(ck, k * k)} + ${C}`,
+            (x) => (-x * Math.sin(k * x)) / k + Math.cos(k * x) / (k * k),
+          ],
+          [`${kfrac(`${SQ(X)} ${sk}`, 2)} + ${C}`, (x) => (x * x * Math.sin(k * x)) / 2],
         ],
       };
     if (fam === 'xsin')
       return {
         integrand: `${X} ${sk}`,
-        f: x => x * Math.sin(k * x),
+        f: (x) => x * Math.sin(k * x),
         opts: [
-          [`−${kfrac(`${X} ${ck}`, k)} + ${kfrac(sk, k * k)} + ${C}`, x => (-x * Math.cos(k * x)) / k + Math.sin(k * x) / (k * k)],
-          [`${kfrac(`${X} ${ck}`, k)} + ${kfrac(sk, k * k)} + ${C}`, x => (x * Math.cos(k * x)) / k + Math.sin(k * x) / (k * k)],
-          [`−${kfrac(`${X} ${ck}`, k)} − ${kfrac(sk, k * k)} + ${C}`, x => (-x * Math.cos(k * x)) / k - Math.sin(k * x) / (k * k)],
-          [`−${kfrac(`${SQ(X)} ${ck}`, 2)} + ${C}`, x => (-x * x * Math.cos(k * x)) / 2],
+          [
+            `−${kfrac(`${X} ${ck}`, k)} + ${kfrac(sk, k * k)} + ${C}`,
+            (x) => (-x * Math.cos(k * x)) / k + Math.sin(k * x) / (k * k),
+          ],
+          [
+            `${kfrac(`${X} ${ck}`, k)} + ${kfrac(sk, k * k)} + ${C}`,
+            (x) => (x * Math.cos(k * x)) / k + Math.sin(k * x) / (k * k),
+          ],
+          [
+            `−${kfrac(`${X} ${ck}`, k)} − ${kfrac(sk, k * k)} + ${C}`,
+            (x) => (-x * Math.cos(k * x)) / k - Math.sin(k * x) / (k * k),
+          ],
+          [`−${kfrac(`${SQ(X)} ${ck}`, 2)} + ${C}`, (x) => (-x * x * Math.cos(k * x)) / 2],
         ],
       };
     if (fam === 'ln')
       return {
         integrand: `ln ${X}`,
-        f: x => Math.log(x),
+        f: (x) => Math.log(x),
         opts: [
-          [`${X} ln ${X} − ${X} + ${C}`, x => x * Math.log(x) - x],
-          [`${X} ln ${X} + ${X} + ${C}`, x => x * Math.log(x) + x],
-          [`${X} ln ${X} + ${C}`, x => x * Math.log(x)],
-          [`${sfrac('1', X)} + ${C}`, x => 1 / x],
+          [`${X} ln ${X} − ${X} + ${C}`, (x) => x * Math.log(x) - x],
+          [`${X} ln ${X} + ${X} + ${C}`, (x) => x * Math.log(x) + x],
+          [`${X} ln ${X} + ${C}`, (x) => x * Math.log(x)],
+          [`${sfrac('1', X)} + ${C}`, (x) => 1 / x],
         ],
       };
     return {
       integrand: `${X} ln ${X}`,
-      f: x => x * Math.log(x),
+      f: (x) => x * Math.log(x),
       opts: [
-        [`${kfrac(`${SQ(X)} ln ${X}`, 2)} − ${kfrac(SQ(X), 4)} + ${C}`, x => (x * x * Math.log(x)) / 2 - (x * x) / 4],
-        [`${kfrac(`${SQ(X)} ln ${X}`, 2)} + ${kfrac(SQ(X), 4)} + ${C}`, x => (x * x * Math.log(x)) / 2 + (x * x) / 4],
-        [`${SQ(X)} ln ${X} − ${kfrac(SQ(X), 2)} + ${C}`, x => x * x * Math.log(x) - (x * x) / 2],
-        [`${kfrac(`${SQ(X)} ln ${X}`, 2)} + ${C}`, x => (x * x * Math.log(x)) / 2],
+        [`${kfrac(`${SQ(X)} ln ${X}`, 2)} − ${kfrac(SQ(X), 4)} + ${C}`, (x) => (x * x * Math.log(x)) / 2 - (x * x) / 4],
+        [`${kfrac(`${SQ(X)} ln ${X}`, 2)} + ${kfrac(SQ(X), 4)} + ${C}`, (x) => (x * x * Math.log(x)) / 2 + (x * x) / 4],
+        [`${SQ(X)} ln ${X} − ${kfrac(SQ(X), 2)} + ${C}`, (x) => x * x * Math.log(x) - (x * x) / 2],
+        [`${kfrac(`${SQ(X)} ln ${X}`, 2)} + ${C}`, (x) => (x * x * Math.log(x)) / 2],
       ],
     };
   }
@@ -319,10 +361,28 @@ import { M } from '../core/math.ts';
         const which = rng.pick(['xe1', 'xe2', 'xcos', 'ln', 'xln']);
         const D = {
           xe1: [`${X}${ex(X)}`, '0', '1', 1, 'At 1: (1 − 1)e = 0; at 0: (0 − 1) = −1. So 0 − (−1) = 1.'],
-          xe2: [`${X}${ex(X)}`, '0', '2', Math.exp(2) + 1, `At 2: (2 − 1)e² = e²; at 0: −1. So e² + 1 ≈ ${N(r3(Math.exp(2) + 1))}.`],
-          xcos: [`${X} cos ${X}`, '0', 'π/2', Math.PI / 2 - 1, 'At π/2: (π/2)(1) + 0 = π/2; at 0: 0 + 1 = 1. So π/2 − 1 ≈ 0.571.'],
+          xe2: [
+            `${X}${ex(X)}`,
+            '0',
+            '2',
+            Math.exp(2) + 1,
+            `At 2: (2 − 1)e² = e²; at 0: −1. So e² + 1 ≈ ${N(r3(Math.exp(2) + 1))}.`,
+          ],
+          xcos: [
+            `${X} cos ${X}`,
+            '0',
+            'π/2',
+            Math.PI / 2 - 1,
+            'At π/2: (π/2)(1) + 0 = π/2; at 0: 0 + 1 = 1. So π/2 − 1 ≈ 0.571.',
+          ],
           ln: [`ln ${X}`, '1', 'e', 1, 'At e: e − e = 0; at 1: 0 − 1 = −1. So 0 − (−1) = 1.'],
-          xln: [`${X} ln ${X}`, '1', 'e', (Math.exp(2) + 1) / 4, `At e: e²/2 − e²/4 = e²/4; at 1: −1/4. So (e² + 1)/4 ≈ ${N(r3((Math.exp(2) + 1) / 4))}.`],
+          xln: [
+            `${X} ln ${X}`,
+            '1',
+            'e',
+            (Math.exp(2) + 1) / 4,
+            `At e: e²/2 − e²/4 = e²/4; at 1: −1/4. So (e² + 1)/4 ≈ ${N(r3((Math.exp(2) + 1) / 4))}.`,
+          ],
         }[which];
         const anti = {
           xe1: `${X}${ex(X)} − ${ex(X)}`,
@@ -338,7 +398,11 @@ import { M } from '../core/math.ts';
           answer: ans,
           tolerance: 0.002,
           params: { kind: 'definite', which },
-          hints: [`Integrate by parts first: an antiderivative is ${anti}.`, D[4], `So the integral is about <b>${N(ans)}</b>.`],
+          hints: [
+            `Integrate by parts first: an antiderivative is ${anti}.`,
+            D[4],
+            `So the integral is about <b>${N(ans)}</b>.`,
+          ],
         };
       }
       const fam = rng.pick(['xe', 'xe', 'xcos', 'xsin', 'ln', 'xln']),
@@ -349,7 +413,7 @@ import { M } from '../core/math.ts';
         prompt: `Find the integral.${big(`∫ ${fm.integrand}${DX}`)}`,
         type: 'choice',
         answer,
-        choices: options(answer, rng.shuffle(fm.opts.slice(1).map(o => o[0]))),
+        choices: options(answer, rng.shuffle(fm.opts.slice(1).map((o) => o[0]))),
         params: { kind: 'anti', fam, k },
         hints: [
           `Use parts with ${PARTS_UV[fam][0]} and ${PARTS_UV[fam][1]}${k === 1 || fam === 'ln' || fam === 'xln' ? '' : `, where ${V('k')} = ${k}`}.`,
@@ -361,15 +425,25 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'definite') {
-        const f = { xe1: x => x * Math.exp(x), xe2: x => x * Math.exp(x), xcos: x => x * Math.cos(x), ln: x => Math.log(x), xln: x => x * Math.log(x) }[
-          P.which
-        ];
+        const f = {
+          xe1: (x) => x * Math.exp(x),
+          xe2: (x) => x * Math.exp(x),
+          xcos: (x) => x * Math.cos(x),
+          ln: (x) => Math.log(x),
+          xln: (x) => x * Math.log(x),
+        }[P.which];
         const [a, b] = { xe1: [0, 1], xe2: [0, 2], xcos: [0, Math.PI / 2], ln: [1, Math.E], xln: [1, Math.E] }[P.which];
         return near(simpson(f, a, b), q.answer, 0.0006);
       }
       const fm = partsFamily(P.fam, P.k),
         xs = [1.1, 1.7, 2.3, 2.9];
-      const good = [...new Set(fm.opts.filter(o => q.choices.includes(o[0]) && xs.every(x => near(deriv(o[1], x), fm.f(x), 1e-6))).map(o => o[0]))];
+      const good = [
+        ...new Set(
+          fm.opts
+            .filter((o) => q.choices.includes(o[0]) && xs.every((x) => near(deriv(o[1], x), fm.f(x), 1e-6)))
+            .map((o) => o[0]),
+        ),
+      ];
       return good.length === 1 && good[0] === q.answer;
     },
   });
@@ -399,7 +473,7 @@ import { M } from '../core/math.ts';
       const pc = Ac + Bc,
         qc = -(Ac * b + Bc * a);
       const numHtml = pc === 0 ? N(qc) : `${M.term(pc, 'x')}${qc ? ` ${M.signed(qc)}` : ''}`;
-      const fac = r => (r === 0 ? X : `(${X} ${r > 0 ? '−' : '+'} ${Math.abs(r)})`);
+      const fac = (r) => (r === 0 ? X : `(${X} ${r > 0 ? '−' : '+'} ${Math.abs(r)})`);
       const den = `${fac(a)}${fac(b)}`;
       if (rng.bool()) {
         const answer = lnSum(Ac, a, Bc, b),
@@ -435,15 +509,18 @@ import { M } from '../core/math.ts';
       const { kind, a, b, Ac, Bc } = q.params,
         pc = Ac + Bc,
         qc = -(Ac * b + Bc * a),
-        f = x => (pc * x + qc) / ((x - a) * (x - b));
+        f = (x) => (pc * x + qc) / ((x - a) * (x - b));
       if (kind === 'A' || kind === 'B')
-        return [0.37, 7.3, -6.6].every(x => near(f(x), Ac / (x - a) + Bc / (x - b), 1e-9)) && q.answer === (kind === 'A' ? Ac : Bc);
-      const F1 = x => Ac * Math.log(Math.abs(x - a)) + Bc * Math.log(Math.abs(x - b));
-      return [6.3, 7.9, -6.4].every(x => near(deriv(F1, x), f(x), 1e-5)) && q.answer === lnSum(Ac, a, Bc, b);
+        return (
+          [0.37, 7.3, -6.6].every((x) => near(f(x), Ac / (x - a) + Bc / (x - b), 1e-9)) &&
+          q.answer === (kind === 'A' ? Ac : Bc)
+        );
+      const F1 = (x) => Ac * Math.log(Math.abs(x - a)) + Bc * Math.log(Math.abs(x - b));
+      return [6.3, 7.9, -6.4].every((x) => near(deriv(F1, x), f(x), 1e-5)) && q.answer === lnSum(Ac, a, Bc, b);
     },
   });
 
-  const CONV = v => `Converges to ${v}`;
+  const CONV = (v) => `Converges to ${v}`;
   A.skill({
     id: 'bc.improper-integrals',
     title: 'Improper integrals',
@@ -478,7 +555,9 @@ import { M } from '../core/math.ts';
         params = { kind, pn, pd };
         hints = [
           `This is ∫<sub>1</sub><sup>∞</sup> 1/${X}<sup>${V('p')}</sup> with ${V('p')} = ${M.fracText(pn, pd)}.`,
-          pw > 1 ? `${V('p')} &gt; 1, so it converges to 1/(${V('p')} − 1) = ${val}.` : `${V('p')} ≤ 1, so the area keeps growing: it diverges.`,
+          pw > 1
+            ? `${V('p')} &gt; 1, so it converges to 1/(${V('p')} − 1) = ${val}.`
+            : `${V('p')} ≤ 1, so the area keeps growing: it diverges.`,
         ];
       } else if (kind === 'near0') {
         const [pn, pd] = rng.pick([
@@ -496,7 +575,9 @@ import { M } from '../core/math.ts';
         params = { kind, pn, pd };
         hints = [
           `The function blows up at ${X} = 0. This is ∫<sub>0</sub><sup>1</sup> 1/${X}<sup>${V('p')}</sup> with ${V('p')} = ${M.fracText(pn, pd)}.`,
-          pw < 1 ? `${V('p')} &lt; 1, so it converges to 1/(1 − ${V('p')}) = ${val}.` : `${V('p')} ≥ 1, so it diverges.`,
+          pw < 1
+            ? `${V('p')} &lt; 1, so it converges to 1/(1 − ${V('p')}) = ${val}.`
+            : `${V('p')} ≥ 1, so it diverges.`,
         ];
       } else if (kind === 'exp') {
         const k = rng.pick([1, 2, 3, 4, 5]),
@@ -512,7 +593,10 @@ import { M } from '../core/math.ts';
         prompt = `${integ('0', '∞')} ${sfrac('1', `1 + ${SQ(X)}`)}${DX}`;
         val = 'π/2';
         params = { kind };
-        hints = [`An antiderivative is tan<sup>−1</sup> ${X}.`, `tan<sup>−1</sup> ${X} → π/2 as ${X} → ∞, and tan<sup>−1</sup> 0 = 0, so it converges to π/2.`];
+        hints = [
+          `An antiderivative is tan<sup>−1</sup> ${X}.`,
+          `tan<sup>−1</sup> ${X} → π/2 as ${X} → ∞, and tan<sup>−1</sup> 0 = 0, so it converges to π/2.`,
+        ];
       }
       const answer = val == null ? 'Diverges' : CONV(val);
       const pool =
@@ -520,20 +604,29 @@ import { M } from '../core/math.ts';
           ? [CONV('0'), CONV('1'), CONV('1/2'), CONV('2')]
           : ['Diverges', CONV('0'), CONV(val === '1' ? '2' : '1'), CONV(val === 'π/2' ? 'π' : '∞'.replace('∞', '3'))];
       hints.push(`<b>${answer}</b>.`);
-      return { prompt: `Does the integral converge or diverge?${big(prompt)}`, type: 'choice', answer, choices: options(answer, pool), params, hints };
+      return {
+        prompt: `Does the integral converge or diverge?${big(prompt)}`,
+        type: 'choice',
+        answer,
+        choices: options(answer, pool),
+        params,
+        hints,
+      };
     },
     verify(q) {
       const P = q.params,
         pw = P.pn / P.pd;
       // the integral up to three cutoffs, each a thousand times further out (x = eᵘ spreads the work evenly)
-      const logInt = (g, lo, hi) => simpson(u => g(Math.exp(u)) * Math.exp(u), Math.log(lo), Math.log(hi), 20000);
+      const logInt = (g, lo, hi) => simpson((u) => g(Math.exp(u)) * Math.exp(u), Math.log(lo), Math.log(hi), 20000);
       const part = {
-        tail: c => logInt(x => x ** -pw, 1, c),
-        near0: c => logInt(x => x ** -pw, c, 1),
-        exp: c => simpson(x => P.c * Math.exp(-P.k * x), 0, c, 20000),
-        atan: c => simpson(x => 1 / (1 + x * x), 0, 1) + logInt(x => 1 / (1 + x * x), 1, c),
+        tail: (c) => logInt((x) => x ** -pw, 1, c),
+        near0: (c) => logInt((x) => x ** -pw, c, 1),
+        exp: (c) => simpson((x) => P.c * Math.exp(-P.k * x), 0, c, 20000),
+        atan: (c) => simpson((x) => 1 / (1 + x * x), 0, 1) + logInt((x) => 1 / (1 + x * x), 1, c),
       }[P.kind];
-      const cuts = { tail: [1e3, 1e6, 1e9], near0: [1e-3, 1e-6, 1e-9], exp: [10, 20, 40], atan: [1e3, 1e6, 1e9] }[P.kind];
+      const cuts = { tail: [1e3, 1e6, 1e9], near0: [1e-3, 1e-6, 1e-9], exp: [10, 20, 40], atan: [1e3, 1e6, 1e9] }[
+        P.kind
+      ];
       const [v1, v2, v3] = cuts.map(part),
         d1 = v2 - v1,
         d2 = v3 - v2;
@@ -633,7 +726,10 @@ import { M } from '../core/math.ts';
       p(
         `<b>To find the slope at a point, put its ${X} and ${Y} into the right side of ${DYDX} = …</b> Where the slope is 0 the segments are flat; where it's positive they tilt up to the right.`,
       ) +
-      example('Example', `For ${DYDX} = ${X} − 2${Y}, the segment at (3, 1) has slope 3 − 2 = 1, and at (2, 1) it is flat (slope 0).`),
+      example(
+        'Example',
+        `For ${DYDX} = ${X} − 2${Y}, the segment at (3, 1) has slope 3 − 2 = 1, and at (2, 1) it is flat (slope 0).`,
+      ),
     make(rng) {
       const i = rng.int(0, SLOPES.length - 1),
         x = rng.int(-3, 4),
@@ -672,8 +768,13 @@ import { M } from '../core/math.ts';
       p(
         `Euler’s method approximates a solution by walking along short tangent lines. From a point (${X}<sub>${Nn}</sub>, ${Y}<sub>${Nn}</sub>), take a step of size ${V('h')}: <b>${Y}<sub>${Nn}+1</sub> = ${Y}<sub>${Nn}</sub> + ${V('h')} · (slope at (${X}<sub>${Nn}</sub>, ${Y}<sub>${Nn}</sub>))</b> and ${X}<sub>${Nn}+1</sub> = ${X}<sub>${Nn}</sub> + ${V('h')}.`,
       ) +
-      p(`Repeat until you reach the ${X} you want. Smaller steps give better approximations. Keep a small table of ${X}, ${Y} and the slope.`) +
-      example('Example', `${DYDX} = ${X} + ${Y}, ${Y}(0) = 1, ${V('h')} = 0.1: slope 1, so ${Y}(0.1) ≈ 1.1; slope 1.2, so ${Y}(0.2) ≈ 1.1 + 0.12 = 1.22.`),
+      p(
+        `Repeat until you reach the ${X} you want. Smaller steps give better approximations. Keep a small table of ${X}, ${Y} and the slope.`,
+      ) +
+      example(
+        'Example',
+        `${DYDX} = ${X} + ${Y}, ${Y}(0) = 1, ${V('h')} = 0.1: slope 1, so ${Y}(0.1) ≈ 1.1; slope 1.2, so ${Y}(0.2) ≈ 1.1 + 0.12 = 1.22.`,
+      ),
     make(rng) {
       const i = rng.int(0, EULER.length - 1),
         x0 = rng.int(0, 2),
@@ -773,7 +874,7 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 3: parametric, vector and polar ---------- */
-  const polyD = c => c.slice(0, -1).map((ci, i) => ci * (c.length - 1 - i));
+  const polyD = (c) => c.slice(0, -1).map((ci, i) => ci * (c.length - 1 - i));
   const pev = (c, t) => c.reduce((s, ci) => s * t + ci, 0);
   A.skill({
     id: 'bc.parametric-derivative',
@@ -796,7 +897,7 @@ import { M } from '../core/math.ts';
         cy = [rng.int(-2, 2), rng.int(-3, 3), rng.int(-4, 4), rng.int(-5, 5)];
         t0 = rng.int(-3, 3);
         dx = pev(polyD(cx), t0);
-      } while (dx === 0 || cx[0] === 0 || cy.slice(0, 3).every(c => c === 0));
+      } while (dx === 0 || cx[0] === 0 || cy.slice(0, 3).every((c) => c === 0));
       const dy = pev(polyD(cy), t0),
         ans = fa(dy, dx);
       return {
@@ -826,7 +927,10 @@ import { M } from '../core/math.ts';
         `A particle at position ⟨${X}(${T}), ${Y}(${T})⟩ has <b>velocity ⟨${X}′(${T}), ${Y}′(${T})⟩</b> and <b>acceleration ⟨${X}″(${T}), ${Y}″(${T})⟩</b>. Its <b>speed</b> is the length of the velocity vector: √(${X}′(${T})² + ${Y}′(${T})²).`,
       ) +
       p(`Speed is never negative. The particle is momentarily at rest only when both velocity components are 0.`) +
-      example('Example', `Position ⟨${T}² − 3${T}, ${T}³⟩ at ${T} = 1: velocity ⟨2 − 3, 3⟩ = ⟨−1, 3⟩, speed √10 ≈ 3.16, acceleration ⟨2, 6⟩.`),
+      example(
+        'Example',
+        `Position ⟨${T}² − 3${T}, ${T}³⟩ at ${T} = 1: velocity ⟨2 − 3, 3⟩ = ⟨−1, 3⟩, speed √10 ≈ 3.16, acceleration ⟨2, 6⟩.`,
+      ),
     make(rng) {
       const cx = [rng.int(1, 3), rng.int(-5, 5), rng.int(-4, 4)],
         cy = [rng.pick([1, -1, 2]), rng.int(-3, 3), rng.int(-5, 5), rng.int(-3, 3)],
@@ -905,9 +1009,15 @@ import { M } from '../core/math.ts';
           th = (d * Math.PI) / 180,
           ans = r2(r * th);
         return {
-          prompt: `Find the distance traveled along ${X} = ${r} cos ${T}, ${Y} = ${r} sin ${T} from ${T} = 0 to ${T} = ${M.fracText(d, 180)
+          prompt: `Find the distance traveled along ${X} = ${r} cos ${T}, ${Y} = ${r} sin ${T} from ${T} = 0 to ${T} = ${M.fracText(
+            d,
+            180,
+          )
             .replace(/^1\//, '/')
-            .replace(/^(\d*)\/?(\d*)$/, (m0, a, bb) => `${a === '1' || a === '' ? '' : a}π${bb ? '/' + bb : ''}`)}, to the nearest hundredth.`,
+            .replace(
+              /^(\d*)\/?(\d*)$/,
+              (m0, a, bb) => `${a === '1' || a === '' ? '' : a}π${bb ? '/' + bb : ''}`,
+            )}, to the nearest hundredth.`,
           type: 'number',
           answer: ans,
           tolerance: 0.01,
@@ -938,13 +1048,13 @@ import { M } from '../core/math.ts';
       const P = q.params;
       if (P.kind === 'pow')
         return near(
-          simpson(x => Math.sqrt(1 + Math.sqrt(x) ** 2), 0, P.b),
+          simpson((x) => Math.sqrt(1 + Math.sqrt(x) ** 2), 0, P.b),
           q.answer,
           1e-6,
         );
       if (P.kind === 'circle')
         return near(
-          simpson(t => Math.hypot(-P.r * Math.sin(t), P.r * Math.cos(t)), 0, (P.d * Math.PI) / 180),
+          simpson((t) => Math.hypot(-P.r * Math.sin(t), P.r * Math.cos(t)), 0, (P.d * Math.PI) / 180),
           q.answer,
           0.0051,
         );
@@ -957,12 +1067,12 @@ import { M } from '../core/math.ts';
   });
 
   const POLAR = [
-    [`2 + cos ${TH}`, t => 2 + Math.cos(t), t => -Math.sin(t)],
-    [`1 + 2 sin ${TH}`, t => 1 + 2 * Math.sin(t), t => 2 * Math.cos(t)],
-    [`3 sin ${TH}`, t => 3 * Math.sin(t), t => 3 * Math.cos(t)],
-    [`2${TH}`, t => 2 * t, () => 2],
-    [`4 cos(2${TH})`, t => 4 * Math.cos(2 * t), t => -8 * Math.sin(2 * t)],
-    [`1 − cos ${TH}`, t => 1 - Math.cos(t), t => Math.sin(t)],
+    [`2 + cos ${TH}`, (t) => 2 + Math.cos(t), (t) => -Math.sin(t)],
+    [`1 + 2 sin ${TH}`, (t) => 1 + 2 * Math.sin(t), (t) => 2 * Math.cos(t)],
+    [`3 sin ${TH}`, (t) => 3 * Math.sin(t), (t) => 3 * Math.cos(t)],
+    [`2${TH}`, (t) => 2 * t, () => 2],
+    [`4 cos(2${TH})`, (t) => 4 * Math.cos(2 * t), (t) => -8 * Math.sin(2 * t)],
+    [`1 − cos ${TH}`, (t) => 1 - Math.cos(t), (t) => Math.sin(t)],
   ];
   const ANG = [
     [30, 'π/6'],
@@ -982,7 +1092,10 @@ import { M } from '../core/math.ts';
       p(
         `Work out ${V('r')} and ${V('r')}′ at the angle first, then put them in. Don't confuse ${DYDX} (the slope) with d${V('r')}/d${TH} (how fast the distance from the origin changes).`,
       ) +
-      example('Example', `${V('r')} = 2${TH} at ${TH} = π/2: ${V('r')} = π, ${V('r')}′ = 2, so ${DYDX} = (2 · 1 + π · 0)/(2 · 0 − π · 1) = −2/π ≈ −0.64.`),
+      example(
+        'Example',
+        `${V('r')} = 2${TH} at ${TH} = π/2: ${V('r')} = π, ${V('r')}′ = 2, so ${DYDX} = (2 · 1 + π · 0)/(2 · 0 − π · 1) = −2/π ≈ −0.64.`,
+      ),
     make(rng) {
       let i, ang, slope;
       do {
@@ -1014,8 +1127,8 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { i, d } = q.params,
         t = (d * Math.PI) / 180,
-        x = s => POLAR[i][1](s) * Math.cos(s),
-        y = s => POLAR[i][1](s) * Math.sin(s);
+        x = (s) => POLAR[i][1](s) * Math.cos(s),
+        y = (s) => POLAR[i][1](s) * Math.sin(s);
       return near(deriv(y, t) / deriv(x, t), q.answer, 0.0051);
     },
   });
@@ -1030,7 +1143,10 @@ import { M } from '../core/math.ts';
       p(
         `Choose the limits so the curve is traced exactly once: a circle ${V('r')} = ${V('a')} cos ${TH} is traced once from −π/2 to π/2, a cardioid ${V('r')} = ${V('a')}(1 + cos ${TH}) from 0 to 2π, and one petal of ${V('r')} = ${V('a')} sin(2${TH}) from 0 to π/2.`,
       ) +
-      example('Example', `One petal of ${V('r')} = 2 sin(2${TH}): ∫<sub>0</sub><sup>π/2</sup> ½ · 4 sin²(2${TH}) d${TH} = 2 · π/4 = π/2 ≈ 1.57.`),
+      example(
+        'Example',
+        `One petal of ${V('r')} = 2 sin(2${TH}): ∫<sub>0</sub><sup>π/2</sup> ½ · 4 sin²(2${TH}) d${TH} = 2 · π/4 = π/2 ≈ 1.57.`,
+      ),
     make(rng) {
       const a = rng.int(1, 6),
         kind = rng.pick(['circle', 'cardioid', 'petal', 'sector', 'sinecircle']);
@@ -1048,9 +1164,24 @@ import { M } from '../core/math.ts';
           1.5 * Math.PI * a * a,
           `½∫<sub>0</sub><sup>2π</sup> ${a * a}(1 + cos ${TH})² d${TH} = ${a * a}/2 · 3π = 3π(${a})²/2.`,
         ],
-        petal: [`${ac} sin(2${TH})`, 'one petal', (Math.PI * a * a) / 8, `One petal runs from 0 to π/2: ½∫ ${a * a} sin²(2${TH}) d${TH} = π(${a})²/8.`],
-        sector: [`${a}`, `the region from ${TH} = 0 to ${TH} = 2π/3`, ((a * a) / 2) * ((2 * Math.PI) / 3), `½ · ${a * a} · (2π/3) = ${a * a}π/3.`],
-        sinecircle: [`${2 * a} sin ${TH}`, 'the whole curve', Math.PI * a * a, `It is a circle of radius ${a}, traced once from 0 to π: area π(${a})².`],
+        petal: [
+          `${ac} sin(2${TH})`,
+          'one petal',
+          (Math.PI * a * a) / 8,
+          `One petal runs from 0 to π/2: ½∫ ${a * a} sin²(2${TH}) d${TH} = π(${a})²/8.`,
+        ],
+        sector: [
+          `${a}`,
+          `the region from ${TH} = 0 to ${TH} = 2π/3`,
+          ((a * a) / 2) * ((2 * Math.PI) / 3),
+          `½ · ${a * a} · (2π/3) = ${a * a}π/3.`,
+        ],
+        sinecircle: [
+          `${2 * a} sin ${TH}`,
+          'the whole curve',
+          Math.PI * a * a,
+          `It is a circle of radius ${a}, traced once from 0 to π: area π(${a})².`,
+        ],
       }[kind];
       const ans = r2(D[2]);
       return {
@@ -1065,14 +1196,14 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { kind, a } = q.params;
       const [f, lo, hi] = {
-        circle: [t => a * Math.cos(t), -Math.PI / 2, Math.PI / 2],
-        cardioid: [t => a * (1 + Math.cos(t)), 0, 2 * Math.PI],
-        petal: [t => a * Math.sin(2 * t), 0, Math.PI / 2],
+        circle: [(t) => a * Math.cos(t), -Math.PI / 2, Math.PI / 2],
+        cardioid: [(t) => a * (1 + Math.cos(t)), 0, 2 * Math.PI],
+        petal: [(t) => a * Math.sin(2 * t), 0, Math.PI / 2],
         sector: [() => a, 0, (2 * Math.PI) / 3],
-        sinecircle: [t => 2 * a * Math.sin(t), 0, Math.PI],
+        sinecircle: [(t) => 2 * a * Math.sin(t), 0, Math.PI],
       }[kind];
       return near(
-        simpson(t => f(t) ** 2 / 2, lo, hi),
+        simpson((t) => f(t) ** 2 / 2, lo, hi),
         q.answer,
         0.0051,
       );
@@ -1172,12 +1303,12 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params,
         a = {
-          'ratio-same': n => (P.a * n * n + P.c) / (P.b * n * n + n),
-          'ratio-lower': n => (P.a * n + 4) / (P.b * n * n - 1),
-          'ratio-higher': n => (P.a * n ** 3) / (P.b * n * n + 5),
-          power: n => P.rr ** n,
-          e: n => (1 + P.k / n) ** n,
-          growth: n => n ** P.k / P.b ** n,
+          'ratio-same': (n) => (P.a * n * n + P.c) / (P.b * n * n + n),
+          'ratio-lower': (n) => (P.a * n + 4) / (P.b * n * n - 1),
+          'ratio-higher': (n) => (P.a * n ** 3) / (P.b * n * n + 5),
+          power: (n) => P.rr ** n,
+          e: (n) => (1 + P.k / n) ** n,
+          growth: (n) => n ** P.k / P.b ** n,
         }[P.kind];
       const n1 = P.kind === 'power' || P.kind === 'growth' ? 400 : 1e7,
         v1 = a(n1),
@@ -1233,7 +1364,7 @@ import { M } from '../core/math.ts';
         first = start === 0 ? [a, 1] : M.simp(a * rn, rd);
       const conv = Math.abs(r) < 1,
         sum = conv ? M.simp(first[0] * rd, first[1] * (rd - rn)) : null;
-      const val = s => `Converges to ${M.fracText(s[0], s[1])}`;
+      const val = (s) => `Converges to ${M.fracText(s[0], s[1])}`;
       const answer = conv ? val(sum) : DIV;
       const pool = [
         DIV,
@@ -1271,7 +1402,7 @@ import { M } from '../core/math.ts';
         target = t.includes('/')
           ? t
               .split('/')
-              .map(x => Number(x.replace('−', '-')))
+              .map((x) => Number(x.replace('−', '-')))
               .reduce((x, y) => x / y)
           : Number(t.replace('−', '-'));
       return near(s, target, 1e-9);
@@ -1285,34 +1416,54 @@ import { M } from '../core/math.ts';
     return {
       p: [
         sfrac('1', k === 1 ? Nn : nk),
-        n => 1 / n ** k,
+        (n) => 1 / n ** k,
         k > 1 ? 0 : 2,
         k > 1 ? `a ${V('p')}-series with ${V('p')} = ${k} &gt; 1` : `the harmonic series (${V('p')} = 1)`,
       ],
-      halfp: [sfrac('1', `√${Nn}`), n => 1 / Math.sqrt(n), 2, `a ${V('p')}-series with ${V('p')} = ½ ≤ 1`],
+      halfp: [sfrac('1', `√${Nn}`), (n) => 1 / Math.sqrt(n), 2, `a ${V('p')}-series with ${V('p')} = ½ ≤ 1`],
       altp: [
         sfrac(`(−1)<sup>${Nn}</sup>`, k === 1 ? Nn : nk),
-        n => (-1) ** n / n ** k,
+        (n) => (-1) ** n / n ** k,
         k > 1 ? 0 : 1,
         k > 1
           ? `the absolute values form a ${V('p')}-series with ${V('p')} = ${k} &gt; 1`
           : 'the alternating series test gives convergence, but the absolute values form the harmonic series, which diverges',
       ],
-      nth: [sfrac(Nn, `${Nn} + ${k}`), n => n / (n + k), 2, `the ${Nn}th-term test: the terms go to 1, not 0`],
-      altnth: [sfrac(`(−1)<sup>${Nn}</sup>${Nn}`, `${Nn} + ${k}`), n => ((-1) ** n * n) / (n + k), 2, 'the terms don’t go to 0 (their size goes to 1)'],
+      nth: [sfrac(Nn, `${Nn} + ${k}`), (n) => n / (n + k), 2, `the ${Nn}th-term test: the terms go to 1, not 0`],
+      altnth: [
+        sfrac(`(−1)<sup>${Nn}</sup>${Nn}`, `${Nn} + ${k}`),
+        (n) => ((-1) ** n * n) / (n + k),
+        2,
+        'the terms don’t go to 0 (their size goes to 1)',
+      ],
       fact: [
         sfrac(`${k + 1}<sup>${Nn}</sup>`, `${Nn}!`),
-        n => Math.exp(n * Math.log(k + 1) - lnFact(n)),
+        (n) => Math.exp(n * Math.log(k + 1) - lnFact(n)),
         0,
         `the ratio test: the ratio of terms is ${k + 1}/(${Nn} + 1) → 0`,
       ],
-      geomGrow: [sfrac(`${k + 1}<sup>${Nn}</sup>`, nk), n => (k + 1) ** n / n ** k, 2, `the terms grow, since an exponential beats any power`],
-      powExp: [sfrac(nk, `${k + 1}<sup>${Nn}</sup>`), n => n ** k / (k + 1) ** n, 0, `the ratio test: the ratio of terms → 1/${k + 1} &lt; 1`],
-      comp: [sfrac('1', `${Nn}² + ${k}`), n => 1 / (n * n + k), 0, `comparison with Σ 1/${Nn}², a convergent ${V('p')}-series`],
-      shift: [sfrac('1', `${Nn} + ${k}`), n => 1 / (n + k), 2, `limit comparison with the harmonic series Σ 1/${Nn}`],
+      geomGrow: [
+        sfrac(`${k + 1}<sup>${Nn}</sup>`, nk),
+        (n) => (k + 1) ** n / n ** k,
+        2,
+        `the terms grow, since an exponential beats any power`,
+      ],
+      powExp: [
+        sfrac(nk, `${k + 1}<sup>${Nn}</sup>`),
+        (n) => n ** k / (k + 1) ** n,
+        0,
+        `the ratio test: the ratio of terms → 1/${k + 1} &lt; 1`,
+      ],
+      comp: [
+        sfrac('1', `${Nn}² + ${k}`),
+        (n) => 1 / (n * n + k),
+        0,
+        `comparison with Σ 1/${Nn}², a convergent ${V('p')}-series`,
+      ],
+      shift: [sfrac('1', `${Nn} + ${k}`), (n) => 1 / (n + k), 2, `limit comparison with the harmonic series Σ 1/${Nn}`],
       altshift: [
         sfrac(`(−1)<sup>${Nn}</sup>`, `${Nn} + ${k}`),
-        n => (-1) ** n / (n + k),
+        (n) => (-1) ** n / (n + k),
         1,
         'the alternating series test gives convergence, but the absolute values behave like the harmonic series',
       ],
@@ -1333,7 +1484,19 @@ import { M } from '../core/math.ts';
         `Σ 1/${Nn}² converges absolutely (${V('p')} = 2). Σ (−1)<sup>${Nn}</sup>/${Nn} converges conditionally. Σ ${Nn}/(${Nn} + 1) diverges, since its terms go to 1.`,
       ),
     make(rng) {
-      const fam = rng.pick(['p', 'halfp', 'altp', 'nth', 'altnth', 'fact', 'geomGrow', 'powExp', 'comp', 'shift', 'altshift']);
+      const fam = rng.pick([
+        'p',
+        'halfp',
+        'altp',
+        'nth',
+        'altnth',
+        'fact',
+        'geomGrow',
+        'powExp',
+        'comp',
+        'shift',
+        'altshift',
+      ]);
       const k = fam === 'p' || fam === 'altp' ? rng.pick([1, 2, 3]) : rng.int(1, 4),
         f = seriesFamily(fam, k),
         answer = CLASS[f[2]];
@@ -1356,7 +1519,7 @@ import { M } from '../core/math.ts';
           for (let i = 1; i <= n; i++) s += g(i);
           return s;
         },
-        ab = n => Math.abs(f(n));
+        ab = (n) => Math.abs(f(n));
       const big1 = 2000,
         big2 = 64000,
         termsTo0 = Math.abs(f(big2)) < 1e-2;
@@ -1374,17 +1537,22 @@ import { M } from '../core/math.ts';
       p(
         `If an alternating series has terms that shrink steadily to 0, then after adding the first ${Nn} terms, <b>the error is at most the size of the first term you left out</b>: |${V('S')} − ${V('S')}<sub>${Nn}</sub>| ≤ |${V('a')}<sub>${Nn}+1</sub>|.`,
       ) +
-      p(`So to estimate an alternating sum within a given error, keep adding terms until the next one is smaller than that error.`) +
-      example('Example', `Σ (−1)<sup>${Nn}+1</sup>/${Nn}²: after 4 terms the error is at most the 5th term's size, 1/25 = 0.04.`),
+      p(
+        `So to estimate an alternating sum within a given error, keep adding terms until the next one is smaller than that error.`,
+      ) +
+      example(
+        'Example',
+        `Σ (−1)<sup>${Nn}+1</sup>/${Nn}²: after 4 terms the error is at most the 5th term's size, 1/25 = 0.04.`,
+      ),
     make(rng) {
       const fam = rng.pick(['sq', 'cube', 'fact', 'pow2', 'lin']),
         n = rng.int(3, 7);
       const [html, term] = {
-        sq: [sfrac('1', `${Nn}²`), m => 1 / (m * m)],
-        cube: [sfrac('1', `${Nn}<sup>3</sup>`), m => 1 / m ** 3],
-        fact: [sfrac('1', `${Nn}!`), m => 1 / fact(m)],
-        pow2: [sfrac('1', `2<sup>${Nn}</sup>`), m => 1 / 2 ** m],
-        lin: [sfrac('1', Nn), m => 1 / m],
+        sq: [sfrac('1', `${Nn}²`), (m) => 1 / (m * m)],
+        cube: [sfrac('1', `${Nn}<sup>3</sup>`), (m) => 1 / m ** 3],
+        fact: [sfrac('1', `${Nn}!`), (m) => 1 / fact(m)],
+        pow2: [sfrac('1', `2<sup>${Nn}</sup>`), (m) => 1 / 2 ** m],
+        lin: [sfrac('1', Nn), (m) => 1 / m],
       }[fam];
       const den = { sq: (n + 1) ** 2, cube: (n + 1) ** 3, fact: fact(n + 1), pow2: 2 ** (n + 1), lin: n + 1 }[fam];
       return {
@@ -1393,12 +1561,21 @@ import { M } from '../core/math.ts';
         answer: 1 / den,
         answerText: `1/${den}`,
         params: { fam, n },
-        hints: [`The error is at most the first term left out, the ${M.ordinal(n + 1)}.`, `Its size is <b>1/${den}</b>.`],
+        hints: [
+          `The error is at most the first term left out, the ${M.ordinal(n + 1)}.`,
+          `Its size is <b>1/${den}</b>.`,
+        ],
       };
     },
     verify(q) {
       const { fam, n } = q.params,
-        term = { sq: m => 1 / (m * m), cube: m => 1 / m ** 3, fact: m => 1 / fact(m), pow2: m => 1 / 2 ** m, lin: m => 1 / m }[fam];
+        term = {
+          sq: (m) => 1 / (m * m),
+          cube: (m) => 1 / m ** 3,
+          fact: (m) => 1 / fact(m),
+          pow2: (m) => 1 / 2 ** m,
+          lin: (m) => 1 / m,
+        }[fam];
       let S = 0,
         Sn = 0;
       for (let m = 1; m <= 200000; m++) {
@@ -1411,7 +1588,12 @@ import { M } from '../core/math.ts';
     },
   });
 
-  const INTERVALS = (a, c) => [`(${N(a - c)}, ${N(a + c)})`, `[${N(a - c)}, ${N(a + c)})`, `(${N(a - c)}, ${N(a + c)}]`, `[${N(a - c)}, ${N(a + c)}]`];
+  const INTERVALS = (a, c) => [
+    `(${N(a - c)}, ${N(a + c)})`,
+    `[${N(a - c)}, ${N(a + c)})`,
+    `(${N(a - c)}, ${N(a + c)}]`,
+    `[${N(a - c)}, ${N(a + c)}]`,
+  ];
   A.skill({
     id: 'bc.radius-convergence',
     title: 'Radius and interval of convergence',
@@ -1419,7 +1601,9 @@ import { M } from '../core/math.ts';
       p(
         `A power series Σ ${V('c')}<sub>${Nn}</sub>(${X} − ${V('a')})<sup>${Nn}</sup> converges in an interval centered at ${V('a')}. <b>Use the ratio test:</b> find the limit of |${V('c')}<sub>${Nn}+1</sub>(${X} − ${V('a')})<sup>${Nn}+1</sup> ÷ ${V('c')}<sub>${Nn}</sub>(${X} − ${V('a')})<sup>${Nn}</sup>| and set it less than 1. That gives |${X} − ${V('a')}| &lt; ${V('R')}, the <b>radius of convergence</b>.`,
       ) +
-      p(`<b>The endpoints must be checked separately</b> by putting them into the series: each one might converge or diverge.`) +
+      p(
+        `<b>The endpoints must be checked separately</b> by putting them into the series: each one might converge or diverge.`,
+      ) +
       example(
         'Example',
         `Σ (${X} − 2)<sup>${Nn}</sup>/(${Nn} · 3<sup>${Nn}</sup>): the ratio test gives |${X} − 2|/3 &lt; 1, so ${V('R')} = 3. At ${X} = 5 it's the harmonic series (diverges); at ${X} = −1 it's the alternating harmonic series (converges). The interval is [−1, 5).`,
@@ -1473,9 +1657,9 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { kind, a, c, fam } = q.params,
-        base = n => ({ plain: 1, 'times-n': n, 'over-n': 1 / n, 'over-n2': 1 / (n * n) })[fam];
-      const conv = x => {
-        const t = n => base(n) * ((x - a) / c) ** n;
+        base = (n) => ({ plain: 1, 'times-n': n, 'over-n': 1 / n, 'over-n2': 1 / (n * n) })[fam];
+      const conv = (x) => {
+        const t = (n) => base(n) * ((x - a) / c) ** n;
         let s1 = 0,
           s2 = 0;
         for (let n = 1; n <= 64000; n++) {
@@ -1497,12 +1681,20 @@ import { M } from '../core/math.ts';
   function fnOf(name, a) {
     const ax = kx(a);
     return {
-      exp: [`${ex(ax)}`, z => cexp([a * z[0], a * z[1]]), x => Math.exp(a * x)],
-      sin: [`sin(${ax})`, z => csin([a * z[0], a * z[1]]), x => Math.sin(a * x)],
-      cos: [`cos(${ax})`, z => ccos([a * z[0], a * z[1]]), x => Math.cos(a * x)],
-      log: [`ln(1 ${a < 0 ? '−' : '+'} ${kx(Math.abs(a))})`, z => clog([1 + a * z[0], a * z[1]]), x => Math.log(1 + a * x)],
-      geo: [sfrac('1', `1 ${a < 0 ? '+' : '−'} ${kx(Math.abs(a))}`), z => cdiv([1, 0], [1 - a * z[0], -a * z[1]]), x => 1 / (1 - a * x)],
-      xexp: [`${X}${ex(ax)}`, z => cmul(z, cexp([a * z[0], a * z[1]])), x => x * Math.exp(a * x)],
+      exp: [`${ex(ax)}`, (z) => cexp([a * z[0], a * z[1]]), (x) => Math.exp(a * x)],
+      sin: [`sin(${ax})`, (z) => csin([a * z[0], a * z[1]]), (x) => Math.sin(a * x)],
+      cos: [`cos(${ax})`, (z) => ccos([a * z[0], a * z[1]]), (x) => Math.cos(a * x)],
+      log: [
+        `ln(1 ${a < 0 ? '−' : '+'} ${kx(Math.abs(a))})`,
+        (z) => clog([1 + a * z[0], a * z[1]]),
+        (x) => Math.log(1 + a * x),
+      ],
+      geo: [
+        sfrac('1', `1 ${a < 0 ? '+' : '−'} ${kx(Math.abs(a))}`),
+        (z) => cdiv([1, 0], [1 - a * z[0], -a * z[1]]),
+        (x) => 1 / (1 - a * x),
+      ],
+      xexp: [`${X}${ex(ax)}`, (z) => cmul(z, cexp([a * z[0], a * z[1]])), (x) => x * Math.exp(a * x)],
     }[name];
   }
   /** the exact Maclaurin coefficient cₖ as [numerator, denominator] */
@@ -1602,7 +1794,9 @@ import { M } from '../core/math.ts';
       p(
         `Five series to know by heart: <b>${ex(X)} = 1 + ${X} + ${X}²/2! + ${X}³/3! + …</b>, <b>sin ${X} = ${X} − ${X}³/3! + ${X}<sup>5</sup>/5! − …</b>, <b>cos ${X} = 1 − ${X}²/2! + ${X}<sup>4</sup>/4! − …</b>, <b>1/(1 − ${X}) = 1 + ${X} + ${X}² + …</b>, and <b>ln(1 + ${X}) = ${X} − ${X}²/2 + ${X}³/3 − …</b>.`,
       ) +
-      p(`Build others by substituting: replace ${X} with 2${X} in ${ex(X)} to get the series for ${ex(`2${X}`)}, or multiply a whole series by ${X}.`) +
+      p(
+        `Build others by substituting: replace ${X} with 2${X} in ${ex(X)} to get the series for ${ex(`2${X}`)}, or multiply a whole series by ${X}.`,
+      ) +
       example('Example', `sin(3${X}) = 3${X} − (3${X})³/3! + … = 3${X} − ${F(9, 2)}${X}³ + ….`),
     make(rng) {
       const name = rng.pick(['exp', 'sin', 'cos', 'log', 'geo', 'xexp']),
@@ -1633,25 +1827,42 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { name, a, opts } = q.params,
         fz = fnOf(name, a)[1],
-        ok = opts.filter(cs => cs.every(([n, d], k) => near(coef(fz, k), n / d, 1e-6)));
+        ok = opts.filter((cs) => cs.every(([n, d], k) => near(coef(fz, k), n / d, 1e-6)));
       return (
         ok.length >= 1 &&
         seriesHtml(ok[0]) === q.answer &&
-        q.choices.filter(c => c === q.answer).length === 1 &&
-        opts.slice(1).every(cs => seriesHtml(cs) === q.answer || cs.some(([n, d], k) => !near(coef(fz, k), n / d, 1e-6)))
+        q.choices.filter((c) => c === q.answer).length === 1 &&
+        opts
+          .slice(1)
+          .every((cs) => seriesHtml(cs) === q.answer || cs.some(([n, d], k) => !near(coef(fz, k), n / d, 1e-6)))
       );
     },
   });
 
   const KNOWN = [
-    ['exp', v => `${sigma(`${Nn}=0`, '∞')} ${sfrac(`${v}<sup>${Nn}</sup>`, `${Nn}!`)}`, v => `e<sup>${v}</sup>`, v => Math.exp(v)],
-    ['sin', v => `${sigma(`${Nn}=0`, '∞')} ${sfrac(`(−1)<sup>${Nn}</sup>${v}<sup>2${Nn}+1</sup>`, `(2${Nn} + 1)!`)}`, v => `sin ${v}`, v => Math.sin(v)],
-    ['cos', v => `${sigma(`${Nn}=0`, '∞')} ${sfrac(`(−1)<sup>${Nn}</sup>${v}<sup>2${Nn}</sup>`, `(2${Nn})!`)}`, v => `cos ${v}`, v => Math.cos(v)],
+    [
+      'exp',
+      (v) => `${sigma(`${Nn}=0`, '∞')} ${sfrac(`${v}<sup>${Nn}</sup>`, `${Nn}!`)}`,
+      (v) => `e<sup>${v}</sup>`,
+      (v) => Math.exp(v),
+    ],
+    [
+      'sin',
+      (v) => `${sigma(`${Nn}=0`, '∞')} ${sfrac(`(−1)<sup>${Nn}</sup>${v}<sup>2${Nn}+1</sup>`, `(2${Nn} + 1)!`)}`,
+      (v) => `sin ${v}`,
+      (v) => Math.sin(v),
+    ],
+    [
+      'cos',
+      (v) => `${sigma(`${Nn}=0`, '∞')} ${sfrac(`(−1)<sup>${Nn}</sup>${v}<sup>2${Nn}</sup>`, `(2${Nn})!`)}`,
+      (v) => `cos ${v}`,
+      (v) => Math.cos(v),
+    ],
     [
       'log',
-      v => `${sigma(`${Nn}=1`, '∞')} ${sfrac(`(−1)<sup>${Nn}+1</sup>(${v})<sup>${Nn}</sup>`, Nn)}`,
-      v => `ln ${v === 1 ? 2 : `(1 + ${v})`}`.replace('(1 + 1/2)', '(3/2)'),
-      v => Math.log(1 + v),
+      (v) => `${sigma(`${Nn}=1`, '∞')} ${sfrac(`(−1)<sup>${Nn}+1</sup>(${v})<sup>${Nn}</sup>`, Nn)}`,
+      (v) => `ln ${v === 1 ? 2 : `(1 + ${v})`}`.replace('(1 + 1/2)', '(3/2)'),
+      (v) => Math.log(1 + v),
     ],
   ];
   A.skill({
@@ -1664,14 +1875,17 @@ import { M } from '../core/math.ts';
       p(
         `Look at the factorials and the signs: ${Nn}! with no alternating sign is ${ex(X)}; (2${Nn} + 1)! with alternating signs is sin ${X}; (2${Nn})! with alternating signs is cos ${X}; a plain ${Nn} below with alternating signs is ln(1 + ${X}).`,
       ) +
-      example('Example', `Σ<sub>${Nn}=1</sub><sup>∞</sup> (−1)<sup>${Nn}+1</sup>/${Nn} is ln(1 + ${X}) at ${X} = 1, so it equals ln 2.`),
+      example(
+        'Example',
+        `Σ<sub>${Nn}=1</sub><sup>∞</sup> (−1)<sup>${Nn}+1</sup>/${Nn} is ln(1 + ${X}) at ${X} = 1, so it equals ln 2.`,
+      ),
     make(rng) {
       const i = rng.int(0, KNOWN.length - 1),
         v = i === 3 ? rng.pick([1]) : rng.pick([1, 2, 3]);
       const [name, sHtml, ans] = KNOWN[i],
         answer = ans(v);
       const wrong = KNOWN.filter((_, j) => j !== i)
-        .map(k => k[2](v))
+        .map((k) => k[2](v))
         .concat([`e<sup>${N(-v)}</sup>`, `${ex(v === 1 ? '2' : v * 2)}`, `sin ${v * 2}`]);
       return {
         prompt: `What is the sum of the series?${big(sHtml(v))}`,
@@ -1688,10 +1902,10 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { i, v } = q.params,
         term = [
-          n => v ** n / fact(n),
-          n => ((-1) ** n * v ** (2 * n + 1)) / fact(2 * n + 1),
-          n => ((-1) ** n * v ** (2 * n)) / fact(2 * n),
-          n => ((-1) ** (n + 1) * v ** n) / n,
+          (n) => v ** n / fact(n),
+          (n) => ((-1) ** n * v ** (2 * n + 1)) / fact(2 * n + 1),
+          (n) => ((-1) ** n * v ** (2 * n)) / fact(2 * n),
+          (n) => ((-1) ** (n + 1) * v ** n) / n,
         ][i],
         start = i === 3 ? 1 : 0,
         nmax = i === 3 ? 200000 : 40;
@@ -1725,7 +1939,10 @@ import { M } from '../core/math.ts';
           [1, 4],
         ]),
         Mb = rng.pick([1, 1, 2, 3]);
-      const ctx = Mb === 1 ? rng.pick([`sin ${X}`, `cos ${X}`]) : `a function whose (${n + 1})th derivative is at most ${Mb} in size on the interval`;
+      const ctx =
+        Mb === 1
+          ? rng.pick([`sin ${X}`, `cos ${X}`])
+          : `a function whose (${n + 1})th derivative is at most ${Mb} in size on the interval`;
       const den = xd ** (n + 1) * fact(n + 1),
         num = Mb * xn ** (n + 1),
         [a1, b1] = M.simp(num, den);

@@ -1,6 +1,10 @@
 // the parity helpers are plain CommonJS; their shapes for the tests that use them
 declare module '*/server.js' {
-  const m: { start(dir?: string): Promise<{ url: string; stop(): void }>; worktree(ref: string): { dir: string; sha: string; remove(): void }; ROOT: string };
+  const m: {
+    start(dir?: string): Promise<{ url: string; stop(): void }>;
+    worktree(ref: string): { dir: string; sha: string; remove(): void };
+    ROOT: string;
+  };
   export default m;
 }
 declare module '*/site.js' {

@@ -10,10 +10,10 @@
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
 (function () {
-  const p = s => `<p>${s}</p>`;
+  const p = (s) => `<p>${s}</p>`;
   const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const key = s => A.normText(A.stripTags(s));
-  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const key = (s) => A.normText(A.stripTags(s));
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   /** the answer plus up to n − 1 distractors that read differently from it and from each other */
   function options(answer, cands, n) {
     const out = [answer],
@@ -32,12 +32,14 @@ import { M } from '../core/math.ts';
 
   /* ---------- hearing it: the device's own Hindi voice, where there is one ---------- */
   const hasSpeech = () =>
-    typeof window !== 'undefined' && typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
+    typeof window !== 'undefined' &&
+    typeof window.speechSynthesis !== 'undefined' &&
+    typeof window.SpeechSynthesisUtterance !== 'undefined';
   function hiVoice() {
     if (!hasSpeech()) return null;
     const vs = window.speechSynthesis.getVoices() || [],
-      isHi = v => /^hi([-_]|$)/i.test(v.lang || '');
-    return vs.find(v => isHi(v) && v.localService) || vs.find(isHi) || null;
+      isHi = (v) => /^hi([-_]|$)/i.test(v.lang || '');
+    return vs.find((v) => isHi(v) && v.localService) || vs.find(isHi) || null;
   }
   /** say some Hindi aloud; false when this device has no Hindi voice */
   function say(text) {
@@ -59,7 +61,7 @@ import { M } from '../core/math.ts';
     const mark = () => document.documentElement.classList.toggle('hi-voice', !!hiVoice());
     mark();
     if (window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', mark);
-    document.addEventListener('click', ev => {
+    document.addEventListener('click', (ev) => {
       const b = ev.target.closest && ev.target.closest('.hi-say');
       if (b) {
         ev.preventDefault();
@@ -69,7 +71,7 @@ import { M } from '../core/math.ts';
     // Enter on a Listen button says the word; it doesn't also check the answer in the practice player
     document.addEventListener(
       'keydown',
-      ev => {
+      (ev) => {
         if (ev.key === 'Enter' && ev.target.closest && ev.target.closest('.hi-say')) ev.stopPropagation();
       },
       true,
@@ -77,20 +79,24 @@ import { M } from '../core/math.ts';
   }
 
   /* ---------- how Hindi is shown ---------- */
-  const hi = s => `<span class="hi" lang="hi">${s}</span>`;
-  const big = (s, noListen) => `<div class="big hi-big"><span class="hi" lang="hi">${s}</span>${noListen || /_/.test(s) ? '' : listen(s)}</div>`;
-  const rom = s => `<span class="hi-rom">${s}</span>`;
-  const q = s => `“${s}”`;
-  const cell = (dev, r) => `<span class="hi-cell"><span class="hi" lang="hi">${dev}</span><span class="hi-rom">${r}</span></span>`;
+  const hi = (s) => `<span class="hi" lang="hi">${s}</span>`;
+  const big = (s, noListen) =>
+    `<div class="big hi-big"><span class="hi" lang="hi">${s}</span>${noListen || /_/.test(s) ? '' : listen(s)}</div>`;
+  const rom = (s) => `<span class="hi-rom">${s}</span>`;
+  const q = (s) => `“${s}”`;
+  const cell = (dev, r) =>
+    `<span class="hi-cell"><span class="hi" lang="hi">${dev}</span><span class="hi-rom">${r}</span></span>`;
   const grid = (cells, sayAll) =>
     `<div class="hi-grid-wrap"><div class="hi-grid">${cells.join('')}</div>${sayAll ? listen(sayAll, 'Listen to these') : ''}</div>`;
-  const wordTable = list =>
+  const wordTable = (list) =>
     `<div class="hi-grid-wrap">${M.table(
       ['Hindi', 'Say it', 'Meaning'],
-      list.map(w => [hi(w[0]), w[1], w[2]]),
+      list.map((w) => [hi(w[0]), w[1], w[2]]),
       { compact: true },
-    )}${listen(list.map(w => w[0]).join('। '), 'Listen to these words')}</div>`;
-  const cardsLink = p(`<a href="#/words/cards/hindi">Study these words as flashcards</a>, with spaced review: a word you know comes back less and less often.`);
+    )}${listen(list.map((w) => w[0]).join('। '), 'Listen to these words')}</div>`;
+  const cardsLink = p(
+    `<a href="#/words/cards/hindi">Study these words as flashcards</a>, with spaced review: a word you know comes back less and less often.`,
+  );
 
   /* ---------- reading Devanagari in Latin letters (used by verify(): an independent check of every spelling) ---------- */
   const CONS_R = {
@@ -129,8 +135,33 @@ import { M } from '../core/math.ts';
     ह: 'h',
   };
   const NUKTA_R = { क: 'q', ख: 'kh', ग: 'gh', ज: 'z', फ: 'f', ड: 'r', ढ: 'rh' };
-  const VOW_R = { अ: 'a', आ: 'aa', इ: 'i', ई: 'ee', उ: 'u', ऊ: 'oo', ऋ: 'ri', ए: 'e', ऐ: 'ai', ओ: 'o', औ: 'au', ऑ: 'o' };
-  const SIGN_R = { 'ा': 'aa', 'ि': 'i', 'ी': 'ee', 'ु': 'u', 'ू': 'oo', 'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ॉ': 'o' };
+  const VOW_R = {
+    अ: 'a',
+    आ: 'aa',
+    इ: 'i',
+    ई: 'ee',
+    उ: 'u',
+    ऊ: 'oo',
+    ऋ: 'ri',
+    ए: 'e',
+    ऐ: 'ai',
+    ओ: 'o',
+    औ: 'au',
+    ऑ: 'o',
+  };
+  const SIGN_R = {
+    'ा': 'aa',
+    'ि': 'i',
+    'ी': 'ee',
+    'ु': 'u',
+    'ू': 'oo',
+    'ृ': 'ri',
+    'े': 'e',
+    'ै': 'ai',
+    'ो': 'o',
+    'ौ': 'au',
+    'ॉ': 'o',
+  };
   function translit(dev) {
     const s = String(dev).normalize('NFD').replace(/ज्ञ/g, '\u0001'); // ज्ञ is said "gy"
     let out = '';
@@ -162,7 +193,7 @@ import { M } from '../core/math.ts';
     return out;
   }
   /** a spelling's bones: consonants and vowel qualities, ignoring vowel length, the silent "a", n and y (which romanized spellings vary on) */
-  const skel = r =>
+  const skel = (r) =>
     A.normText(r)
       .replace(/w/g, 'v')
       .replace(/aa/g, 'a')
@@ -203,7 +234,7 @@ import { M } from '../core/math.ts';
     ['ओ', 'o', 'go', 'ो'],
     ['औ', 'au', 'saw', 'ौ'],
   ];
-  const soundOf = v => `${v[1]}, as in ${v[2]}`;
+  const soundOf = (v) => `${v[1]}, as in ${v[2]}`;
   // [letter, sound, row, a word that starts with it: [word, romanized, meaning]]
   const CONS = [
     ['क', 'ka', 0, ['कबूतर', 'kabootar', 'pigeon']],
@@ -249,15 +280,15 @@ import { M } from '../core/math.ts';
     'य, र, ल, व',
     'श, ष, स, ह',
   ];
-  const consOf = ch => CONS.find(c => c[0] === ch);
-  const rowOf = r => CONS.filter(c => c[2] === r);
-  const consCells = rows =>
+  const consOf = (ch) => CONS.find((c) => c[0] === ch);
+  const rowOf = (r) => CONS.filter((c) => c[2] === r);
+  const consCells = (rows) =>
     rows
-      .map(r =>
+      .map((r) =>
         grid(
-          rowOf(r).map(c => cell(c[0], c[1])),
+          rowOf(r).map((c) => cell(c[0], c[1])),
           rowOf(r)
-            .map(c => c[0])
+            .map((c) => c[0])
             .join(' '),
         ),
       )
@@ -452,7 +483,7 @@ import { M } from '../core/math.ts';
     [90, 'नब्बे', 'nabbe'],
     [100, 'सौ', 'sau'],
   ];
-  const numWord = n => NUMS.find(x => x[0] === n);
+  const numWord = (n) => NUMS.find((x) => x[0] === n);
   // reading practice: words with no vowel signs, words with them, nasal words, words with joined letters
   const PLAIN = [
     ['घर', 'ghar', 'house'],
@@ -552,12 +583,29 @@ import { M } from '../core/math.ts';
 
   /* every list a learner sees, in one index, for verify() */
   const INDEX = new Map();
-  [GREETINGS, FAMILY, FOOD, ANIMALS, BODY, SCHOOL, COLORS, DAYS, TIME_WORDS, MONTHS, QWORDS, PLAIN, SIGNED, NASAL, NOT_NASAL, JOINED].forEach(list =>
-    list.forEach(w => {
+  [
+    GREETINGS,
+    FAMILY,
+    FOOD,
+    ANIMALS,
+    BODY,
+    SCHOOL,
+    COLORS,
+    DAYS,
+    TIME_WORDS,
+    MONTHS,
+    QWORDS,
+    PLAIN,
+    SIGNED,
+    NASAL,
+    NOT_NASAL,
+    JOINED,
+  ].forEach((list) =>
+    list.forEach((w) => {
       if (!INDEX.has(w[0])) INDEX.set(w[0], { rom: w[1], en: w[2] });
     }),
   );
-  const meaningOf = dev => (INDEX.get(dev) || {}).en;
+  const meaningOf = (dev) => (INDEX.get(dev) || {}).en;
 
   const COURSE = {
     id: 'hindi',
@@ -569,7 +617,12 @@ import { M } from '../core/math.ts';
     blurb:
       'Hindi from the very beginning: the Devanagari alphabet and its vowel signs, reading words, numbers, greetings, family, food, school, colors, days and months, question words, and simple sentences. For beginners of any age who read English; listed at grade 6.',
     units: [
-      { id: 'vowels', title: 'Vowels', blurb: 'The vowel letters, from अ to औ, and which ones are short and long.', skills: ['hi.vowels', 'hi.vowel-pairs'] },
+      {
+        id: 'vowels',
+        title: 'Vowels',
+        blurb: 'The vowel letters, from अ to औ, and which ones are short and long.',
+        skills: ['hi.vowels', 'hi.vowel-pairs'],
+      },
       {
         id: 'consonants',
         title: 'Consonants',
@@ -582,7 +635,12 @@ import { M } from '../core/math.ts';
         blurb: 'The matras that add a vowel to a letter, the nasal signs, and joined letters.',
         skills: ['hi.matras', 'hi.syllables', 'hi.nasal', 'hi.joined'],
       },
-      { id: 'reading', title: 'Reading words', blurb: 'Short words with no vowel signs, then words with them.', skills: ['hi.read-plain', 'hi.read-signs'] },
+      {
+        id: 'reading',
+        title: 'Reading words',
+        blurb: 'Short words with no vowel signs, then words with them.',
+        skills: ['hi.read-plain', 'hi.read-signs'],
+      },
       {
         id: 'numbers',
         title: 'Numbers',
@@ -595,14 +653,24 @@ import { M } from '../core/math.ts';
         blurb: 'Saying hello, please and thank you, and the words for the people in a family.',
         skills: ['hi.greetings', 'hi.family'],
       },
-      { id: 'everyday', title: 'Everyday words', blurb: 'Food and drink, animals, and the parts of the body.', skills: ['hi.food', 'hi.animals', 'hi.body'] },
+      {
+        id: 'everyday',
+        title: 'Everyday words',
+        blurb: 'Food and drink, animals, and the parts of the body.',
+        skills: ['hi.food', 'hi.animals', 'hi.body'],
+      },
       {
         id: 'school',
         title: 'School and colors',
         blurb: 'Things at school, and the colors, including the ones that change with the noun.',
         skills: ['hi.school', 'hi.colors'],
       },
-      { id: 'time', title: 'Days and months', blurb: 'The days of the week, words for time, and the months of the year.', skills: ['hi.days', 'hi.months'] },
+      {
+        id: 'time',
+        title: 'Days and months',
+        blurb: 'The days of the week, words for time, and the months of the year.',
+        skills: ['hi.days', 'hi.months'],
+      },
       {
         id: 'sentences',
         title: 'Simple sentences',
@@ -625,14 +693,19 @@ import { M } from '../core/math.ts';
         `The vowels (<span lang="hi">स्वर</span>, svar) come first in the alphabet. In this course, <b>aa, ee and oo are the long sounds</b>: say them for about twice as long as a, i and u.`,
       ) +
       grid(
-        VOWELS.map(v => cell(v[0], v[1])),
-        VOWELS.map(v => v[0]).join(' '),
+        VOWELS.map((v) => cell(v[0], v[1])),
+        VOWELS.map((v) => v[0]).join(' '),
       ) +
-      p(`Two more signs often finish the list: <span lang="hi">अं</span> (an, with a nasal n) and <span lang="hi">अः</span> (ah, with a breath of h).`) +
-      example('Example', `${hi('ई')} says “ee”, as in see. It's the long partner of ${hi('इ')}, which says “i”, as in sit.`),
+      p(
+        `Two more signs often finish the list: <span lang="hi">अं</span> (an, with a nasal n) and <span lang="hi">अः</span> (ah, with a breath of h).`,
+      ) +
+      example(
+        'Example',
+        `${hi('ई')} says “ee”, as in see. It's the long partner of ${hi('इ')}, which says “i”, as in sit.`,
+      ),
     make(rng) {
       const v = rng.pick(VOWELS),
-        others = rng.shuffle(VOWELS.filter(x => x !== v));
+        others = rng.shuffle(VOWELS.filter((x) => x !== v));
       if (rng.bool()) {
         return {
           prompt: `Which letter says ${q(v[1])}, as in ${v[2]}?`,
@@ -640,7 +713,7 @@ import { M } from '../core/math.ts';
           answer: hi(v[0]),
           choices: options(
             hi(v[0]),
-            others.map(x => hi(x[0])),
+            others.map((x) => hi(x[0])),
           ),
           params: { kind: 'letter', letter: v[0], sound: v[1] },
           hints: [
@@ -664,7 +737,9 @@ import { M } from '../core/math.ts';
     },
     verify(qq) {
       const { kind, letter } = qq.params;
-      return kind === 'letter' ? qq.answer === hi(letter) && translit(letter) === qq.params.sound : A.normText(qq.answer).split(' ')[0] === translit(letter);
+      return kind === 'letter'
+        ? qq.answer === hi(letter) && translit(letter) === qq.params.sound
+        : A.normText(qq.answer).split(' ')[0] === translit(letter);
     },
   });
 
@@ -677,7 +752,7 @@ import { M } from '../core/math.ts';
     ['ि', 'ी', 'i', 'ee'],
     ['ु', 'ू', 'u', 'oo'],
   ];
-  const ring = m => `◌${m}`;
+  const ring = (m) => `◌${m}`;
   A.skill({
     id: 'hi.vowel-pairs',
     title: 'Short and long vowels',
@@ -685,11 +760,17 @@ import { M } from '../core/math.ts';
       p(
         `Three vowels come in pairs: a short one and a long one. <b>The long vowel is the same sound held for longer</b>, and its letter is the short letter with something added.`,
       ) +
-      grid([cell('अ', 'a'), cell('आ', 'aa'), cell('इ', 'i'), cell('ई', 'ee'), cell('उ', 'u'), cell('ऊ', 'oo')], 'अ आ इ ई उ ऊ') +
+      grid(
+        [cell('अ', 'a'), cell('आ', 'aa'), cell('इ', 'i'), cell('ई', 'ee'), cell('उ', 'u'), cell('ऊ', 'oo')],
+        'अ आ इ ई उ ऊ',
+      ) +
       p(
         `The vowel signs (matras) that go on other letters come in the same pairs: ${hi('ि')} is short i and ${hi('ी')} is long ee; ${hi('ु')} is short u and ${hi('ू')} is long oo. The length changes the meaning: ${hi('दिन')} (din) is a day, but ${hi('दीन')} (deen) means poor.`,
       ) +
-      example('Example', `${hi('आ')} is ${hi('अ')} with an extra stroke. It says “aa”, as in father, while ${hi('अ')} says a short “a”, as in about.`),
+      example(
+        'Example',
+        `${hi('आ')} is ${hi('अ')} with an extra stroke. It says “aa”, as in father, while ${hi('अ')} says a short “a”, as in about.`,
+      ),
     make(rng) {
       const form = rng.pick(['letter', 'letter', 'sign', 'longer']);
       if (form === 'longer') {
@@ -701,22 +782,25 @@ import { M } from '../core/math.ts';
           answer: hi(l),
           choices: [hi(s), hi(l)],
           params: { kind: 'longer', s, l },
-          hints: [`The long vowels are aa, ee and oo.`, `${hi(s)} says ${q(sr)} and ${hi(l)} says ${q(lr)}, so <b>${hi(l)}</b> is the long one.`],
+          hints: [
+            `The long vowels are aa, ee and oo.`,
+            `${hi(s)} says ${q(sr)} and ${hi(l)} says ${q(lr)}, so <b>${hi(l)}</b> is the long one.`,
+          ],
         };
       }
       const set = form === 'letter' ? PAIRS : SIGN_PAIRS,
         [s, l, sr, lr] = rng.pick(set),
         wantLong = rng.bool();
-      const show = form === 'letter' ? x => hi(x) : x => hi(ring(x)),
+      const show = form === 'letter' ? (x) => hi(x) : (x) => hi(ring(x)),
         from = wantLong ? s : l,
         to = wantLong ? l : s;
-      const pool = form === 'letter' ? VOWELS.map(v => v[0]) : VOWELS.filter(v => v[3]).map(v => v[3]);
+      const pool = form === 'letter' ? VOWELS.map((v) => v[0]) : VOWELS.filter((v) => v[3]).map((v) => v[3]);
       const answer = show(to);
       return {
         prompt: `Which ${form === 'letter' ? 'letter' : 'vowel sign'} is the ${wantLong ? 'long' : 'short'} partner of ${show(from)}?`,
         type: 'choice',
         answer,
-        choices: options(answer, [show(from)].concat(rng.shuffle(pool.filter(x => x !== s && x !== l)).map(show))),
+        choices: options(answer, [show(from)].concat(rng.shuffle(pool.filter((x) => x !== s && x !== l)).map(show))),
         params: { kind: form, from, to, wantLong },
         hints: [
           `${show(from)} says ${q(wantLong ? sr : lr)}. Its partner says ${q(wantLong ? lr : sr)}.`,
@@ -726,12 +810,18 @@ import { M } from '../core/math.ts';
     },
     verify(qq) {
       const P = qq.params,
-        said = ch => (P.kind === 'sign' ? translit('क' + ch).slice(1) : translit(ch));
-      const len = ch => (['aa', 'ee', 'oo'].includes(said(ch)) ? 'long' : 'short'),
-        sound = ch => ({ aa: 'a', ee: 'i', oo: 'u' })[said(ch)] || said(ch);
-      if (P.kind === 'longer') return qq.answer === hi(P.l) && len(P.l) === 'long' && len(P.s) === 'short' && sound(P.l) === sound(P.s);
+        said = (ch) => (P.kind === 'sign' ? translit('क' + ch).slice(1) : translit(ch));
+      const len = (ch) => (['aa', 'ee', 'oo'].includes(said(ch)) ? 'long' : 'short'),
+        sound = (ch) => ({ aa: 'a', ee: 'i', oo: 'u' })[said(ch)] || said(ch);
+      if (P.kind === 'longer')
+        return qq.answer === hi(P.l) && len(P.l) === 'long' && len(P.s) === 'short' && sound(P.l) === sound(P.s);
       const shown = P.kind === 'sign' ? hi(ring(P.to)) : hi(P.to);
-      return qq.answer === shown && sound(P.from) === sound(P.to) && len(P.to) === (P.wantLong ? 'long' : 'short') && len(P.from) !== len(P.to);
+      return (
+        qq.answer === shown &&
+        sound(P.from) === sound(P.to) &&
+        len(P.to) === (P.wantLong ? 'long' : 'short') &&
+        len(P.from) !== len(P.to)
+      );
     },
   });
 
@@ -742,10 +832,10 @@ import { M } from '../core/math.ts';
       title,
       learn,
       make(rng) {
-        const pool = CONS.filter(c => rows.includes(c[2])),
+        const pool = CONS.filter((c) => rows.includes(c[2])),
           c = rng.pick(pool),
           row = rowOf(c[2]);
-        const near = rng.shuffle(pool.filter(x => x !== c));
+        const near = rng.shuffle(pool.filter((x) => x !== c));
         const form = rng.pick(c[3] ? ['letter', 'sound', 'next', 'word'] : ['letter', 'sound', 'next']);
         if (form === 'letter') {
           const answer = hi(c[0]);
@@ -755,10 +845,13 @@ import { M } from '../core/math.ts';
             answer,
             choices: options(
               answer,
-              near.map(x => hi(x[0])),
+              near.map((x) => hi(x[0])),
             ),
             params: { form, ch: c[0], said: c[1] },
-            hints: [`It's in ${ROW_NAMES[c[2]]}: ${row.map(x => hi(x[0])).join(' ')}.`, `${q(c[1])} is written <b>${answer}</b>.`],
+            hints: [
+              `It's in ${ROW_NAMES[c[2]]}: ${row.map((x) => hi(x[0])).join(' ')}.`,
+              `${q(c[1])} is written <b>${answer}</b>.`,
+            ],
           };
         }
         if (form === 'sound') {
@@ -768,10 +861,13 @@ import { M } from '../core/math.ts';
             answer: c[1],
             choices: options(
               c[1],
-              near.map(x => x[1]),
+              near.map((x) => x[1]),
             ),
             params: { form, ch: c[0] },
-            hints: [`It's in ${ROW_NAMES[c[2]]}: ${row.map(x => `${hi(x[0])} ${x[1]}`).join(', ')}.`, `${hi(c[0])} says <b>${c[1]}</b>.`],
+            hints: [
+              `It's in ${ROW_NAMES[c[2]]}: ${row.map((x) => `${hi(x[0])} ${x[1]}`).join(', ')}.`,
+              `${hi(c[0])} says <b>${c[1]}</b>.`,
+            ],
           };
         }
         if (form === 'next') {
@@ -780,15 +876,18 @@ import { M } from '../core/math.ts';
             before = row.slice(0, at),
             answer = hi(row[at][0]);
           return {
-            prompt: `Which letter comes next in the alphabet?${big(before.map(x => x[0]).join(' ') + ' ___', true)}`,
+            prompt: `Which letter comes next in the alphabet?${big(before.map((x) => x[0]).join(' ') + ' ___', true)}`,
             type: 'choice',
             answer,
             choices: options(
               answer,
-              rng.shuffle(row.slice(at + 1).concat(near)).map(x => hi(x[0])),
+              rng.shuffle(row.slice(at + 1).concat(near)).map((x) => hi(x[0])),
             ),
-            params: { form, before: before.map(x => x[0]), next: row[at][0] },
-            hints: [`Say the row aloud: ${row.map(x => x[1]).join(', ')}.`, `After ${hi(before[before.length - 1][0])} comes <b>${answer}</b>.`],
+            params: { form, before: before.map((x) => x[0]), next: row[at][0] },
+            hints: [
+              `Say the row aloud: ${row.map((x) => x[1]).join(', ')}.`,
+              `After ${hi(before[before.length - 1][0])} comes <b>${answer}</b>.`,
+            ],
           };
         }
         const [w, wr, we] = c[3],
@@ -799,7 +898,7 @@ import { M } from '../core/math.ts';
           answer,
           choices: options(
             answer,
-            near.map(x => hi(x[0])),
+            near.map((x) => hi(x[0])),
           ),
           params: { form, ch: c[0], word: w, wr },
           hints: [
@@ -813,7 +912,7 @@ import { M } from '../core/math.ts';
         if (P.form === 'letter') return qq.answer === hi(P.ch) && A.normText(translit(P.ch)) === A.normText(P.said);
         if (P.form === 'sound') return A.normText(qq.answer) === A.normText(translit(P.ch));
         if (P.form === 'next') {
-          const all = CONS.map(c => c[0]),
+          const all = CONS.map((c) => c[0]),
             i = all.indexOf(P.before[P.before.length - 1]);
           return all[i + 1] === P.next && qq.answer === hi(P.next);
         }
@@ -828,7 +927,9 @@ import { M } from '../core/math.ts';
     p(
       `Hindi consonants (<span lang="hi">व्यंजन</span>, vyanjan) are grouped by <b>where in the mouth they're said</b>, five to a row, from the throat to the lips. Every consonant carries a short “a” until another vowel sign replaces it: ${hi('क')} is “ka”, not just “k”.`,
     ) +
-      p(`The first row is said at the back of the mouth, in the throat. The second row is said with the middle of the tongue against the roof of the mouth.`) +
+      p(
+        `The first row is said at the back of the mouth, in the throat. The second row is said with the middle of the tongue against the roof of the mouth.`,
+      ) +
       consCells([0, 1]) +
       p(
         `In each row the second and fourth letters have a puff of air (an h): ${hi('क')} ka, ${hi('ख')} kha. The fifth letter is a nasal sound: ${hi('ङ')} is the “ng” in sing, and ${hi('ञ')} is the “ny” in canyon. They're rare at the start of a word.`,
@@ -865,7 +966,10 @@ import { M } from '../core/math.ts';
       p(
         `${hi('श')} and ${hi('ष')} both sound like “sh” in modern Hindi. ${hi('व')} is between an English v and w, and ${hi('फ')} is a p with a puff of air, though many people say it like f.`,
       ) +
-      example('Example', `${hi('शेर')} (sher, lion) starts with ${hi('श')}, and ${hi('हाथी')} (haathee, elephant) starts with ${hi('ह')}.`),
+      example(
+        'Example',
+        `${hi('शेर')} (sher, lion) starts with ${hi('श')}, and ${hi('हाथी')} (haathee, elephant) starts with ${hi('ह')}.`,
+      ),
   );
 
   const BREATH = [
@@ -889,20 +993,23 @@ import { M } from '../core/math.ts';
       ) +
       grid(
         BREATH.map(([a, b]) => cell(a + ' ' + b, consOf(a)[1] + ', ' + consOf(b)[1])),
-        BREATH.map(x => x.join(' ')).join(' '),
+        BREATH.map((x) => x.join(' ')).join(' '),
       ) +
       p(
         `The puff changes the word: ${hi('काना')} (kaanaa) means one-eyed, but ${hi('खाना')} (khaanaa) means food. The h in kha is not the h in English "hat": it's a breath straight after the first sound.`,
       ) +
-      example('Example', `The partner of ${hi('ब')} (ba) with a puff of air is ${hi('भ')} (bha), as in ${hi('भालू')} (bhaaloo, bear).`),
+      example(
+        'Example',
+        `The partner of ${hi('ब')} (ba) with a puff of air is ${hi('भ')} (bha), as in ${hi('भालू')} (bhaaloo, bear).`,
+      ),
     make(rng) {
       const [a, b] = rng.pick(BREATH),
         withPuff = rng.bool(),
         from = withPuff ? a : b,
         to = withPuff ? b : a;
       const row = rowOf(consOf(a)[2])
-          .filter(x => x[0] !== from)
-          .map(x => x[0]),
+          .filter((x) => x[0] !== from)
+          .map((x) => x[0]),
         answer = hi(to);
       if (rng.chance(0.3)) {
         return {
@@ -924,12 +1031,15 @@ import { M } from '../core/math.ts';
         answer,
         choices: options(answer, rng.shuffle(row).map(hi)),
         params: { kind: 'partner', from, to, withPuff },
-        hints: [`${withPuff ? 'Add' : 'Take away'} the h: ${consOf(from)[1]} becomes ${consOf(to)[1]}.`, `It's <b>${answer}</b> (${consOf(to)[1]}).`],
+        hints: [
+          `${withPuff ? 'Add' : 'Take away'} the h: ${consOf(from)[1]} becomes ${consOf(to)[1]}.`,
+          `It's <b>${answer}</b> (${consOf(to)[1]}).`,
+        ],
       };
     },
     verify(qq) {
       const P = qq.params,
-        r = ch => translit(ch).replace(/a$/, '');
+        r = (ch) => translit(ch).replace(/a$/, '');
       if (P.kind === 'which') return qq.answer === hi(P.b) && r(P.b) === r(P.a) + 'h';
       return P.withPuff ? r(P.to) === r(P.from) + 'h' : r(P.from) === r(P.to) + 'h';
     },
@@ -966,7 +1076,7 @@ import { M } from '../core/math.ts';
       ) +
       grid(
         CURL.map(([c, t]) => cell(c + ' ' + t, consOf(c)[1] + ', ' + consOf(t)[1])),
-        CURL.map(x => x.join(' ')).join(' '),
+        CURL.map((x) => x.join(' ')).join(' '),
       ) +
       p(
         `The English t and d are closest to the curled-back ones, so Hindi speakers often write English words with ${hi('ट')} and ${hi('ड')}: ${hi('टेबल')} (table), ${hi('डॉक्टर')} (doctor). Learn each word with its own letter.`,
@@ -978,8 +1088,8 @@ import { M } from '../core/math.ts';
     make(rng) {
       if (rng.chance(0.55)) {
         const [w, wr, we, first] = rng.pick(CURL_WORDS),
-          pair = CURL.find(x => x.includes(first)),
-          row = CURL.flat().filter(x => !pair.includes(x)),
+          pair = CURL.find((x) => x.includes(first)),
+          row = CURL.flat().filter((x) => !pair.includes(x)),
           answer = hi(first);
         return {
           prompt: `${q(we)} is ${q(wr)} in Hindi. Which letter does it start with?${big(w)}`,
@@ -1003,19 +1113,23 @@ import { M } from '../core/math.ts';
         answer,
         choices: [hi(c), hi(t)],
         params: { kind: 'pair', c, t, curled },
-        hints: [`The curled-back letters are ${hi('ट ठ ड ढ ण')}; the ones on the teeth are ${hi('त थ द ध न')}.`, `It's <b>${answer}</b>.`],
+        hints: [
+          `The curled-back letters are ${hi('ट ठ ड ढ ण')}; the ones on the teeth are ${hi('त थ द ध न')}.`,
+          `It's <b>${answer}</b>.`,
+        ],
       };
     },
     verify(qq) {
       const P = qq.params,
         curledSet = 'टठडढण';
-      if (P.kind === 'word') return P.w.normalize('NFD')[0] === P.first && spells(P.w, P.wr) && qq.answer === hi(P.first);
+      if (P.kind === 'word')
+        return P.w.normalize('NFD')[0] === P.first && spells(P.w, P.wr) && qq.answer === hi(P.first);
       return qq.answer === hi(P.curled ? P.c : P.t) && curledSet.includes(P.c) && !curledSet.includes(P.t);
     },
   });
 
   /* ---------- Unit 3: vowel signs ---------- */
-  const SIGNS = VOWELS.filter(v => v[3]);
+  const SIGNS = VOWELS.filter((v) => v[3]);
   const SYL_CONS = 'क ख ग घ च छ ज झ ट ठ ड त थ द ध न प फ ब भ म य र ल व श स ह'.split(' ');
   const syl = (c, v) => c + v[3];
   const sylSaid = (c, v) => consOf(c)[1].replace(/a$/, '') + v[1];
@@ -1027,16 +1141,19 @@ import { M } from '../core/math.ts';
         `After a consonant, a vowel is written as a small <b>sign called a matra</b>, not as a whole letter. The sign can sit after the letter, above it, below it, or even before it. Here is ${hi('क')} with each one:`,
       ) +
       grid(
-        SIGNS.map(v => cell(syl('क', v), 'k' + v[1])),
-        SIGNS.map(v => syl('क', v)).join(' '),
+        SIGNS.map((v) => cell(syl('क', v), 'k' + v[1])),
+        SIGNS.map((v) => syl('क', v)).join(' '),
       ) +
       p(
         `<b>${hi('ि')} is written before the letter but said after it</b>: ${hi('कि')} is “ki”. With ${hi('र')}, the u signs join the letter in a special way: ${hi('रु')} (ru) and ${hi('रू')} (roo).`,
       ) +
-      example('Example', `${hi('क')} + ${hi(ring('ी'))} = ${hi('की')}, said “kee”. ${hi('क')} + ${hi(ring('ो'))} = ${hi('को')}, said “ko”.`),
+      example(
+        'Example',
+        `${hi('क')} + ${hi(ring('ी'))} = ${hi('की')}, said “kee”. ${hi('क')} + ${hi(ring('ो'))} = ${hi('को')}, said “ko”.`,
+      ),
     make(rng) {
       const v = rng.pick(SIGNS),
-        others = rng.shuffle(SIGNS.filter(x => x !== v)),
+        others = rng.shuffle(SIGNS.filter((x) => x !== v)),
         c = rng.pick(['क', 'क', 'म', 'स']);
       const form = rng.pick(['which', 'read', 'sign']);
       if (form === 'which') {
@@ -1047,7 +1164,7 @@ import { M } from '../core/math.ts';
           answer,
           choices: options(
             answer,
-            others.map(x => hi(syl(c, x))),
+            others.map((x) => hi(syl(c, x))),
           ),
           params: { form, c, m: v[3], said: sylSaid(c, v) },
           hints: [`Find the sign for ${q(v[1])}: ${hi(ring(v[3]))}.`, `${q(sylSaid(c, v))} is <b>${answer}</b>.`],
@@ -1061,10 +1178,13 @@ import { M } from '../core/math.ts';
           answer,
           choices: options(
             answer,
-            others.map(x => sylSaid(c, x)),
+            others.map((x) => sylSaid(c, x)),
           ),
           params: { form, c, m: v[3] },
-          hints: [`The letter is ${hi(c)} (${consOf(c)[1]}) and the sign is ${hi(ring(v[3]))}, which says ${q(v[1])}.`, `It says <b>${answer}</b>.`],
+          hints: [
+            `The letter is ${hi(c)} (${consOf(c)[1]}) and the sign is ${hi(ring(v[3]))}, which says ${q(v[1])}.`,
+            `It says <b>${answer}</b>.`,
+          ],
         };
       }
       const answer = hi(ring(v[3]));
@@ -1074,7 +1194,7 @@ import { M } from '../core/math.ts';
         answer,
         choices: options(
           answer,
-          others.map(x => hi(ring(x[3]))),
+          others.map((x) => hi(ring(x[3]))),
         ),
         params: { form, m: v[3], said: v[1] },
         hints: [
@@ -1085,7 +1205,8 @@ import { M } from '../core/math.ts';
     },
     verify(qq) {
       const P = qq.params;
-      if (P.form === 'which') return qq.answer === hi(P.c + P.m) && A.normText(translit(P.c + P.m)) === A.normText(P.said);
+      if (P.form === 'which')
+        return qq.answer === hi(P.c + P.m) && A.normText(translit(P.c + P.m)) === A.normText(P.said);
       if (P.form === 'read') return A.normText(qq.answer) === A.normText(translit(P.c + P.m));
       return qq.answer === hi(ring(P.m)) && translit('क' + P.m) === 'k' + P.said;
     },
@@ -1099,8 +1220,8 @@ import { M } from '../core/math.ts';
         `Any consonant can take any vowel sign. To read one, <b>say the consonant without its “a”, then the vowel</b>: ${hi('म')} (ma) + ${hi(ring('ू'))} (oo) = ${hi('मू')}, “moo”.`,
       ) +
       grid(
-        SIGNS.map(v => cell(syl('स', v), 's' + v[1])),
-        SIGNS.map(v => syl('स', v)).join(' '),
+        SIGNS.map((v) => cell(syl('स', v), 's' + v[1])),
+        SIGNS.map((v) => syl('स', v)).join(' '),
       ) +
       p(
         `Watch the signs that look alike: ${hi(ring('े'))} (e) has one stroke on top and ${hi(ring('ै'))} (ai) has two; ${hi(ring('ो'))} (o) has one and ${hi(ring('ौ'))} (au) has two.`,
@@ -1109,7 +1230,7 @@ import { M } from '../core/math.ts';
     make(rng) {
       const c = rng.pick(SYL_CONS),
         v = rng.pick(SIGNS),
-        others = rng.shuffle(SIGNS.filter(x => x !== v));
+        others = rng.shuffle(SIGNS.filter((x) => x !== v));
       if (rng.bool()) {
         const answer = sylSaid(c, v);
         return {
@@ -1118,25 +1239,31 @@ import { M } from '../core/math.ts';
           answer,
           choices: options(
             answer,
-            others.map(x => sylSaid(c, x)),
+            others.map((x) => sylSaid(c, x)),
           ),
           params: { form: 'read', s: syl(c, v) },
-          hints: [`Say ${hi(c)} without its “a”: ${q(consOf(c)[1].replace(/a$/, ''))}. Then add the vowel of ${hi(ring(v[3]))}.`, `It says <b>${answer}</b>.`],
+          hints: [
+            `Say ${hi(c)} without its “a”: ${q(consOf(c)[1].replace(/a$/, ''))}. Then add the vowel of ${hi(ring(v[3]))}.`,
+            `It says <b>${answer}</b>.`,
+          ],
         };
       }
       const answer = hi(syl(c, v)),
-        near = rng.shuffle(SYL_CONS.filter(x => x !== c)).slice(0, 2);
+        near = rng.shuffle(SYL_CONS.filter((x) => x !== c)).slice(0, 2);
       const cands = others
         .slice(0, 2)
-        .map(x => hi(syl(c, x)))
-        .concat(near.map(x => hi(syl(x, v))));
+        .map((x) => hi(syl(c, x)))
+        .concat(near.map((x) => hi(syl(x, v))));
       return {
         prompt: `Which one says ${q(sylSaid(c, v))}?`,
         type: 'choice',
         answer,
         choices: options(answer, rng.shuffle(cands)),
         params: { form: 'which', s: syl(c, v), said: sylSaid(c, v) },
-        hints: [`Find the letter ${hi(c)} (${consOf(c)[1]}) with the sign for ${q(v[1])}.`, `${q(sylSaid(c, v))} is <b>${answer}</b>.`],
+        hints: [
+          `Find the letter ${hi(c)} (${consOf(c)[1]}) with the sign for ${q(v[1])}.`,
+          `${q(sylSaid(c, v))} is <b>${answer}</b>.`,
+        ],
       };
     },
     verify(qq) {
@@ -1169,10 +1296,13 @@ import { M } from '../core/math.ts';
           answer,
           choices: options(
             answer,
-            rng.sample(NOT_NASAL, 3).map(x => hi(x[0])),
+            rng.sample(NOT_NASAL, 3).map((x) => hi(x[0])),
           ),
           params: { form, w: w[0] },
-          hints: [`Look above the letters for a dot, or a moon with a dot.`, `<b>${answer}</b> (${w[1]}, ${w[2]}) has one.`],
+          hints: [
+            `Look above the letters for a dot, or a moon with a dot.`,
+            `<b>${answer}</b> (${w[1]}, ${w[2]}) has one.`,
+          ],
         };
       }
       const answer = w[1];
@@ -1182,15 +1312,19 @@ import { M } from '../core/math.ts';
         answer,
         choices: options(
           answer,
-          rng.shuffle(NASAL.filter(x => x !== w)).map(x => x[1]),
+          rng.shuffle(NASAL.filter((x) => x !== w)).map((x) => x[1]),
         ),
         params: { form, w: w[0] },
-        hints: [`Read it letter by letter, and let the sign above add a nasal sound.`, `${hi(w[0])} says <b>${answer}</b> and means ${w[2]}.`],
+        hints: [
+          `Read it letter by letter, and let the sign above add a nasal sound.`,
+          `${hi(w[0])} says <b>${answer}</b> and means ${w[2]}.`,
+        ],
       };
     },
     verify(qq) {
       const P = qq.params;
-      if (P.form === 'which') return qq.answer === hi(P.w) && /[ंँ]/.test(P.w) && qq.choices.filter(c => /[ंँ]/.test(c)).length === 1;
+      if (P.form === 'which')
+        return qq.answer === hi(P.w) && /[ंँ]/.test(P.w) && qq.choices.filter((c) => /[ंँ]/.test(c)).length === 1;
       return spells(P.w, qq.answer) && /n/.test(translit(P.w));
     },
   });
@@ -1209,7 +1343,7 @@ import { M } from '../core/math.ts';
       example('Example', `${hi('बच्चा')} is ${hi('ब')} + half ${hi('च')} + ${hi('चा')}: “bach-chaa”, child.`),
     make(rng) {
       const w = rng.pick(JOINED),
-        others = rng.shuffle(JOINED.filter(x => x !== w));
+        others = rng.shuffle(JOINED.filter((x) => x !== w));
       if (rng.bool()) {
         return {
           prompt: `How do you read this word?${big(w[0])}`,
@@ -1217,10 +1351,13 @@ import { M } from '../core/math.ts';
           answer: w[1],
           choices: options(
             w[1],
-            others.map(x => x[1]),
+            others.map((x) => x[1]),
           ),
           params: { form: 'read', w: w[0] },
-          hints: [`Find the joined letters first, and say the half letter with no “a” after it.`, `${hi(w[0])} says <b>${w[1]}</b> and means ${w[2]}.`],
+          hints: [
+            `Find the joined letters first, and say the half letter with no “a” after it.`,
+            `${hi(w[0])} says <b>${w[1]}</b> and means ${w[2]}.`,
+          ],
         };
       }
       const answer = hi(w[0]);
@@ -1230,7 +1367,7 @@ import { M } from '../core/math.ts';
         answer,
         choices: options(
           answer,
-          others.map(x => hi(x[0])),
+          others.map((x) => hi(x[0])),
         ),
         params: { form: 'which', w: w[0], said: w[1] },
         hints: [`Sound out each choice, joined letters together.`, `${q(w[1])} is <b>${answer}</b>.`],
@@ -1238,7 +1375,9 @@ import { M } from '../core/math.ts';
     },
     verify(qq) {
       const P = qq.params;
-      return /्/.test(P.w) && (P.form === 'read' ? spells(P.w, qq.answer) : qq.answer === hi(P.w) && spells(P.w, P.said));
+      return (
+        /्/.test(P.w) && (P.form === 'read' ? spells(P.w, qq.answer) : qq.answer === hi(P.w) && spells(P.w, P.said))
+      );
     },
   });
 
@@ -1250,7 +1389,7 @@ import { M } from '../core/math.ts';
       learn,
       make(rng) {
         const w = rng.pick(list),
-          others = rng.shuffle(list.filter(x => x !== w)),
+          others = rng.shuffle(list.filter((x) => x !== w)),
           form = rng.pick(['read', 'which', 'mean']);
         if (form === 'read') {
           return {
@@ -1259,10 +1398,13 @@ import { M } from '../core/math.ts';
             answer: w[1],
             choices: options(
               w[1],
-              others.map(x => x[1]),
+              others.map((x) => x[1]),
             ),
             params: { form, w: w[0] },
-            hints: [`Read it a piece at a time: ${aksharas(w[0]).map(hi).join(' + ')}.`, `${hi(w[0])} says <b>${w[1]}</b> (${w[2]}).`],
+            hints: [
+              `Read it a piece at a time: ${aksharas(w[0]).map(hi).join(' + ')}.`,
+              `${hi(w[0])} says <b>${w[1]}</b> (${w[2]}).`,
+            ],
           };
         }
         if (form === 'which') {
@@ -1273,10 +1415,13 @@ import { M } from '../core/math.ts';
             answer,
             choices: options(
               answer,
-              others.map(x => hi(x[0])),
+              others.map((x) => hi(x[0])),
             ),
             params: { form, w: w[0], said: w[1] },
-            hints: [`Sound out each word slowly. Words that look alike can have their letters in a different order.`, `${q(w[1])} is <b>${answer}</b>.`],
+            hints: [
+              `Sound out each word slowly. Words that look alike can have their letters in a different order.`,
+              `${q(w[1])} is <b>${answer}</b>.`,
+            ],
           };
         }
         const answer = cap(w[2]);
@@ -1286,7 +1431,7 @@ import { M } from '../core/math.ts';
           answer,
           choices: options(
             answer,
-            others.map(x => cap(x[2])),
+            others.map((x) => cap(x[2])),
           ),
           params: { form, w: w[0], en: w[2] },
           hints: [`Sound it out first: it says ${q(w[1])}.`, `${hi(w[0])} (${w[1]}) means <b>${w[2]}</b>.`],
@@ -1311,7 +1456,10 @@ import { M } from '../core/math.ts';
         `In longer words a middle “a” can drop too: ${hi('अदरक')} (ginger) is said “adrak”. Look carefully at the order of the letters: ${hi('कमल')} (kamal) is a lotus, but ${hi('कलम')} (kalam) is a pen.`,
       ) +
       wordTable(PLAIN.slice(0, 8)) +
-      example('Example', `${hi('नमक')} is ${hi('न')} + ${hi('म')} + ${hi('क')}: na-ma-k, said <b>namak</b>. It means salt.`),
+      example(
+        'Example',
+        `${hi('नमक')} is ${hi('न')} + ${hi('म')} + ${hi('क')}: na-ma-k, said <b>namak</b>. It means salt.`,
+      ),
   );
   readingSkill(
     'hi.read-signs',
@@ -1321,13 +1469,15 @@ import { M } from '../core/math.ts';
       `Most words mix letters and vowel signs. <b>Read each letter together with its sign</b>, then put the pieces together. Remember that ${hi(ring('ि'))} comes before its letter on the page but is said after it.`,
     ) +
       wordTable(SIGNED.slice(0, 8)) +
-      p(`A letter with no sign still says its short “a”, except usually at the end of the word: ${hi('किताब')} is ki-taa-b, “kitaab”.`) +
+      p(
+        `A letter with no sign still says its short “a”, except usually at the end of the word: ${hi('किताब')} is ki-taa-b, “kitaab”.`,
+      ) +
       example('Example', `${hi('पानी')} is ${hi('पा')} (paa) + ${hi('नी')} (nee): <b>paanee</b>, water.`),
   );
 
   /* ---------- Unit 5: numbers ---------- */
-  const DIG = n => String(n).replace(/\d/g, d => String.fromCharCode(0x966 + Number(d)));
-  const fromDig = s => Number(String(s).replace(/[०-९]/g, d => String(d.charCodeAt(0) - 0x966)));
+  const DIG = (n) => String(n).replace(/\d/g, (d) => String.fromCharCode(0x966 + Number(d)));
+  const fromDig = (s) => Number(String(s).replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)));
   function numberSkill(id, title, nums, learn, extra) {
     A.skill({
       id,
@@ -1335,7 +1485,7 @@ import { M } from '../core/math.ts';
       learn,
       make(rng) {
         const [n, w, wr] = rng.pick(nums),
-          others = rng.shuffle(nums.filter(x => x[0] !== n));
+          others = rng.shuffle(nums.filter((x) => x[0] !== n));
         const form = rng.pick(['value', 'word', 'value', extra ? 'extra' : 'word']);
         if (form === 'value') {
           return {
@@ -1354,7 +1504,7 @@ import { M } from '../core/math.ts';
             answer,
             choices: options(
               answer,
-              others.map(x => hi(x[1])),
+              others.map((x) => hi(x[1])),
             ),
             params: { form, n },
             hints: [`${n} is said ${q(wr)}.`, `${n} is <b>${answer}</b> (${wr}).`],
@@ -1364,8 +1514,8 @@ import { M } from '../core/math.ts';
       },
       verify(qq) {
         const P = qq.params,
-          look = new Map(NUMS.map(x => [x[1], x[0]]));
-        if (P.form === 'value') return look.get(P.w) === qq.answer && spells(P.w, NUMS.find(x => x[1] === P.w)[2]);
+          look = new Map(NUMS.map((x) => [x[1], x[0]]));
+        if (P.form === 'value') return look.get(P.w) === qq.answer && spells(P.w, NUMS.find((x) => x[1] === P.w)[2]);
         if (P.form === 'word') return look.get(A.stripTags(qq.answer).trim()) === P.n;
         if (P.form === 'next') return look.get(A.stripTags(qq.answer).trim()) === look.get(P.w) + P.step;
         if (P.form === 'sum') return qq.answer === look.get(P.a) + look.get(P.b);
@@ -1373,7 +1523,7 @@ import { M } from '../core/math.ts';
       },
     });
   }
-  const nextExtra = step => (rng, n, w, wr, others) => {
+  const nextExtra = (step) => (rng, n, w, wr, others) => {
     const after = numWord(n + step);
     if (!after) {
       const a = numWord(n - step);
@@ -1383,7 +1533,7 @@ import { M } from '../core/math.ts';
         answer: hi(a[1]),
         choices: options(
           hi(a[1]),
-          others.map(x => hi(x[1])),
+          others.map((x) => hi(x[1])),
         ),
         params: { form: 'next', w, step: -step },
         hints: [`${hi(w)} is ${n}. Count back ${step}.`, `${n - step} is <b>${hi(a[1])}</b> (${a[2]}).`],
@@ -1395,7 +1545,7 @@ import { M } from '../core/math.ts';
       answer: hi(after[1]),
       choices: options(
         hi(after[1]),
-        others.map(x => hi(x[1])),
+        others.map((x) => hi(x[1])),
       ),
       params: { form: 'next', w, step },
       hints: [`${hi(w)} is ${n}. Count on ${step}.`, `${n + step} is <b>${hi(after[1])}</b> (${after[2]}).`],
@@ -1405,15 +1555,22 @@ import { M } from '../core/math.ts';
     'hi.numbers-10',
     'Numbers 1 to 10',
     NUMS.slice(0, 10),
-    p(`Counting is one of the most useful things to learn first. Here are the numbers one to ten (<span lang="hi">गिनती</span>, gintee, means counting):`) +
+    p(
+      `Counting is one of the most useful things to learn first. Here are the numbers one to ten (<span lang="hi">गिनती</span>, gintee, means counting):`,
+    ) +
       grid(
         NUMS.slice(0, 10).map(([n, w, r]) => cell(w, `${r}, ${n}`)),
         NUMS.slice(0, 10)
-          .map(x => x[1])
+          .map((x) => x[1])
           .join(' '),
       ) +
-      p(`<b>Learn them aloud, in order</b>, a few at a time. Six is also written ${hi('छः')}, with the same sound, chhah.`) +
-      example('Example', `${hi('तीन')} (teen) is 3, and ${hi('सात')} (saat) is 7. ${hi('तीन')} + ${hi('चार')} = ${hi('सात')}: 3 + 4 = 7.`),
+      p(
+        `<b>Learn them aloud, in order</b>, a few at a time. Six is also written ${hi('छः')}, with the same sound, chhah.`,
+      ) +
+      example(
+        'Example',
+        `${hi('तीन')} (teen) is 3, and ${hi('सात')} (saat) is 7. ${hi('तीन')} + ${hi('चार')} = ${hi('सात')}: 3 + 4 = 7.`,
+      ),
     nextExtra(1),
   );
   numberSkill(
@@ -1426,7 +1583,7 @@ import { M } from '../core/math.ts';
       grid(
         NUMS.slice(10, 20).map(([n, w, r]) => cell(w, `${r}, ${n}`)),
         NUMS.slice(10, 20)
-          .map(x => x[1])
+          .map((x) => x[1])
           .join(' '),
       ) +
       p(`${hi('उन्नीस')} (unnees, 19) means “one less than twenty”, ${hi('बीस')} (bees).`) +
@@ -1436,21 +1593,25 @@ import { M } from '../core/math.ts';
   numberSkill(
     'hi.tens',
     'Tens to 100',
-    NUMS.filter(x => x[0] % 10 === 0),
-    p(`Here are the tens. Hindi has a separate word for every number up to 100, so <b>the tens are good landmarks</b> to learn first.`) +
+    NUMS.filter((x) => x[0] % 10 === 0),
+    p(
+      `Here are the tens. Hindi has a separate word for every number up to 100, so <b>the tens are good landmarks</b> to learn first.`,
+    ) +
       grid(
-        NUMS.filter(x => x[0] % 10 === 0).map(([n, w, r]) => cell(w, `${r}, ${n}`)),
-        NUMS.filter(x => x[0] % 10 === 0)
-          .map(x => x[1])
+        NUMS.filter((x) => x[0] % 10 === 0).map(([n, w, r]) => cell(w, `${r}, ${n}`)),
+        NUMS.filter((x) => x[0] % 10 === 0)
+          .map((x) => x[1])
           .join(' '),
       ) +
-      p(`A thousand is ${hi('हज़ार')} (hazaar). Prices in rupees often use these words: ${hi('पचास रुपये')} (pachaas rupaye) is fifty rupees.`) +
+      p(
+        `A thousand is ${hi('हज़ार')} (hazaar). Prices in rupees often use these words: ${hi('पचास रुपये')} (pachaas rupaye) is fifty rupees.`,
+      ) +
       example('Example', `${hi('बीस')} + ${hi('तीस')} = ${hi('पचास')}: 20 + 30 = 50.`),
     (rng, n, w, wr) => {
-      const tens = NUMS.filter(x => x[0] % 10 === 0),
-        small = tens.filter(x => x[0] <= 50),
+      const tens = NUMS.filter((x) => x[0] % 10 === 0),
+        small = tens.filter((x) => x[0] <= 50),
         a = rng.pick(small),
-        b = rng.pick(tens.filter(x => x[0] + a[0] <= 100));
+        b = rng.pick(tens.filter((x) => x[0] + a[0] <= 100));
       return {
         prompt: `Add. Write the answer as a number.${big(`${a[1]} + ${b[1]}`, true)}`,
         type: 'number',
@@ -1467,8 +1628,10 @@ import { M } from '../core/math.ts';
       p(
         `Hindi can be written with the same digits as English (1, 2, 3), but books, signs and calendars often use the <b>Devanagari digits</b>. They work exactly the same way, with place value: only the shapes are different.`,
       ) +
-      grid([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => cell(DIG(d), String(d)))) +
-      p(`Watch out for look-alikes: <b>${hi('१')} is 1, not 9</b>, and ${hi('४')} is 4, even though it looks a little like an 8. ${hi('९')} is 9.`) +
+      grid([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => cell(DIG(d), String(d)))) +
+      p(
+        `Watch out for look-alikes: <b>${hi('१')} is 1, not 9</b>, and ${hi('४')} is 4, even though it looks a little like an 8. ${hi('९')} is 9.`,
+      ) +
       example('Example', `${hi('४७')} is 47: ${hi('४')} is 4 tens and ${hi('७')} is 7 ones.`),
     make(rng) {
       const n = rng.pick([rng.int(10, 99), rng.int(10, 99), rng.int(100, 999), rng.int(1, 9)]),
@@ -1479,7 +1642,10 @@ import { M } from '../core/math.ts';
           type: 'number',
           answer: n,
           params: { form, shown: DIG(n) },
-          hints: [`Read each digit: ${[...DIG(n)].map(d => `${hi(d)} is ${fromDig(d)}`).join(', ')}.`, `${hi(DIG(n))} is <b>${n}</b>.`],
+          hints: [
+            `Read each digit: ${[...DIG(n)].map((d) => `${hi(d)} is ${fromDig(d)}`).join(', ')}.`,
+            `${hi(DIG(n))} is <b>${n}</b>.`,
+          ],
         };
       const s = String(n),
         cands = [
@@ -1490,7 +1656,7 @@ import { M } from '../core/math.ts';
           String(n + 10),
           String(Math.max(1, n - 1)),
           String(n + 1),
-        ].filter(x => x !== s && !/^0/.test(x));
+        ].filter((x) => x !== s && !/^0/.test(x));
       const answer = hi(DIG(n));
       return {
         prompt: `Which shows ${n} in Devanagari digits?`,
@@ -1498,13 +1664,13 @@ import { M } from '../core/math.ts';
         answer,
         choices: options(
           answer,
-          rng.shuffle(cands).map(x => hi(DIG(x))),
+          rng.shuffle(cands).map((x) => hi(DIG(x))),
         ),
         params: { form, n },
         hints: [
           `Write each digit of ${n} in turn: ${s
             .split('')
-            .map(d => `${d} is ${hi(DIG(d))}`)
+            .map((d) => `${d} is ${hi(DIG(d))}`)
             .join(', ')}.`,
           `${n} is <b>${answer}</b>.`,
         ],
@@ -1526,7 +1692,7 @@ import { M } from '../core/math.ts';
       learn,
       make(rng) {
         const w = rng.pick(list),
-          others = rng.shuffle(list.filter(x => x !== w && x[2] !== w[2]));
+          others = rng.shuffle(list.filter((x) => x !== w && x[2] !== w[2]));
         const form = rng.pick(['mean', 'mean', 'word', 'said'].concat(extra ? ['extra', 'extra'] : []));
         if (form === 'extra') {
           const x = extra(rng, w, others);
@@ -1540,7 +1706,7 @@ import { M } from '../core/math.ts';
             answer,
             choices: options(
               answer,
-              others.map(x => cap(x[2])),
+              others.map((x) => cap(x[2])),
             ),
             params: { form: 'mean', w: w[0], en: w[2], said: w[1] },
             hints: [`Think of where you'd hear ${q(w[1])}.`, `${hi(w[0])} (${w[1]}) means <b>${w[2]}</b>.`],
@@ -1554,7 +1720,7 @@ import { M } from '../core/math.ts';
             answer,
             choices: options(
               answer,
-              others.map(x => hi(x[0])),
+              others.map((x) => hi(x[0])),
             ),
             params: { form, w: w[0], en: w[2] },
             hints: [`It's said ${q(w[1])}. Sound out each choice.`, `${q(w[2])} is <b>${answer}</b> (${w[1]}).`],
@@ -1566,7 +1732,7 @@ import { M } from '../core/math.ts';
           answer,
           choices: options(
             answer,
-            others.map(x => hi(x[0])),
+            others.map((x) => hi(x[0])),
           ),
           params: { form, w: w[0], said: w[1] },
           hints: [`Read each choice letter by letter.`, `${q(w[1])} is <b>${answer}</b>, which means ${w[2]}.`],
@@ -1574,17 +1740,19 @@ import { M } from '../core/math.ts';
       },
       verify(qq) {
         const P = qq.params;
-        if (P.form === 'mean') return meaningOf(P.w) === P.en && A.normText(qq.answer) === A.normText(P.en) && spells(P.w, P.said);
+        if (P.form === 'mean')
+          return meaningOf(P.w) === P.en && A.normText(qq.answer) === A.normText(P.en) && spells(P.w, P.said);
         if (P.form === 'word') return meaningOf(A.stripTags(qq.answer).trim()) === P.en;
         if (P.form === 'said') return qq.answer === hi(P.w) && spells(P.w, P.said);
-        if (P.form === 'agree') return A.stripTags(qq.answer).trim() === P.color.slice(0, -1) + { m: 'ा', f: 'ी', mp: 'े' }[P.g];
+        if (P.form === 'agree')
+          return A.stripTags(qq.answer).trim() === P.color.slice(0, -1) + { m: 'ा', f: 'ी', mp: 'े' }[P.g];
         if (P.form === 'swatch') return meaningOf(A.stripTags(qq.answer).trim()) === P.en;
         if (P.form === 'next-day') {
-          const i = DAYS.findIndex(d => d[0] === P.w);
+          const i = DAYS.findIndex((d) => d[0] === P.w);
           return A.stripTags(qq.answer).trim() === DAYS[(i + P.step + 7) % 7][0];
         }
         if (P.form === 'next-month') {
-          const i = MONTHS.findIndex(d => d[0] === P.w);
+          const i = MONTHS.findIndex((d) => d[0] === P.w);
           return A.stripTags(qq.answer).trim() === MONTHS[(i + 1) % 12][0];
         }
         if (P.form === 'month-days') return qq.answer === new Date(2026, P.m + 1, 0).getDate();
@@ -1676,10 +1844,13 @@ import { M } from '../core/math.ts';
         `A woman teacher is ${hi('अध्यापिका')} (adhyaapikaa), and a girl student is ${hi('छात्रा')} (chhaatraa). Many students also call a teacher ${hi('सर')} (sir) or ${hi('मैडम')} (madam).`,
       ) +
       cardsLink +
-      example('Example', `${hi('मेरी किताब बस्ते में है।')} (meree kitaab baste mein hai) means “My book is in the school bag.”`),
+      example(
+        'Example',
+        `${hi('मेरी किताब बस्ते में है।')} (meree kitaab baste mein hai) means “My book is in the school bag.”`,
+      ),
   );
 
-  const swatch = c =>
+  const swatch = (c) =>
     `<svg class="hi-swatch" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false"><rect x="1" y="1" width="42" height="26" rx="6" fill="${c}" stroke="var(--line-strong)" stroke-width="1.5"/></svg>`;
   // nouns with their gender, for words that change with the noun: [word, romanized, meaning, m | f | mp]
   const COLOR_NOUNS = [
@@ -1695,20 +1866,23 @@ import { M } from '../core/math.ts';
   vocabSkill(
     'hi.colors',
     'Colors',
-    COLORS.map(c => c.slice(0, 3)),
+    COLORS.map((c) => c.slice(0, 3)),
     p(
       `The word for color is ${hi('रंग')} (rang). Most color words never change, but <b>colors that end in ${hi(ring('ा'))} (-aa) change to match the noun</b>, like ${hi('मेरा')} and ${hi('मेरी')}: ${hi('नीला')} for a masculine noun, ${hi('नीली')} for a feminine one, and ${hi('नीले')} for masculine plurals.`,
     ) +
-      wordTable(COLORS.map(c => c.slice(0, 3))) +
+      wordTable(COLORS.map((c) => c.slice(0, 3))) +
       p(
         `So a blue school bag is ${hi('नीला बस्ता')} (neelaa bastaa), but a blue ball is ${hi('नीली गेंद')} (neelee gend). ${hi('लाल')} (red) stays the same: ${hi('लाल बस्ता')}, ${hi('लाल गेंद')}.`,
       ) +
       cardsLink +
-      example('Example', `${hi('हरे जूते')} (hare joote) means green shoes: ${hi('हरा')} becomes ${hi('हरे')} for a masculine plural.`),
+      example(
+        'Example',
+        `${hi('हरे जूते')} (hare joote) means green shoes: ${hi('हरा')} becomes ${hi('हरे')} for a masculine plural.`,
+      ),
     (rng, w) => {
       if (rng.bool()) {
         const c = rng.pick(COLORS),
-          others = rng.shuffle(COLORS.filter(x => x !== c)),
+          others = rng.shuffle(COLORS.filter((x) => x !== c)),
           answer = hi(c[0]);
         return {
           prompt: `Which word names this color?<div class="hi-swatch-row">${swatch(c[4])}<span class="small muted">${cap(c[2])}</span></div>`,
@@ -1716,13 +1890,13 @@ import { M } from '../core/math.ts';
           answer,
           choices: options(
             answer,
-            others.map(x => hi(x[0])),
+            others.map((x) => hi(x[0])),
           ),
           params: { form: 'swatch', en: c[2] },
           hints: [`${cap(c[2])} is said ${q(c[1])}.`, `It's <b>${answer}</b> (${c[1]}).`],
         };
       }
-      const c = rng.pick(COLORS.filter(x => x[3])),
+      const c = rng.pick(COLORS.filter((x) => x[3])),
         n = rng.pick(COLOR_NOUNS),
         stem = c[0].slice(0, -1),
         forms = { m: stem + 'ा', f: stem + 'ी', mp: stem + 'े' };
@@ -1746,20 +1920,20 @@ import { M } from '../core/math.ts';
   vocabSkill(
     'hi.days',
     'Days of the week',
-    DAYS.map(d => d.slice(0, 3)),
+    DAYS.map((d) => d.slice(0, 3)),
     p(
       `Every day of the week ends in ${hi('वार')} (vaar), “day”. <b>The days are named after the sun, the moon and the planets</b>, just as Sunday, Monday and Saturday are in English.`,
     ) +
       M.table(
         ['Hindi', 'Say it', 'Day', 'Named after'],
-        DAYS.map(d => [hi(d[0]), d[1], d[2], d[3].replace(/^(\S+),/, (m, x) => hi(x) + ',')]),
+        DAYS.map((d) => [hi(d[0]), d[1], d[2], d[3].replace(/^(\S+),/, (m, x) => hi(x) + ',')]),
       ) +
       p(
         `Thursday is also called ${hi('बृहस्पतिवार')} (brihaspativaar). Useful time words: ${hi('आज')} (aaj) is today, and <b>${hi('कल')} (kal) means both yesterday and tomorrow</b>; the verb shows which one.`,
       ) +
       cardsLink +
       example('Example', `${hi('आज सोमवार है।')} (aaj somvaar hai) means “Today is Monday.”`),
-    rng => {
+    (rng) => {
       if (rng.chance(0.4)) {
         const t = rng.pick(TIME_WORDS),
           answer = cap(t[2]);
@@ -1769,7 +1943,7 @@ import { M } from '../core/math.ts';
           answer,
           choices: options(
             answer,
-            rng.shuffle(TIME_WORDS.filter(x => x !== t)).map(x => cap(x[2])),
+            rng.shuffle(TIME_WORDS.filter((x) => x !== t)).map((x) => cap(x[2])),
           ),
           params: { form: 'time', w: t[0], en: t[2] },
           hints: [`It's a word for time.`, `${hi(t[0])} (${t[1]}) means <b>${t[2]}</b>.`],
@@ -1786,10 +1960,13 @@ import { M } from '../core/math.ts';
         answer,
         choices: options(
           answer,
-          rng.shuffle(DAYS.filter(x => x !== ans && x !== d)).map(x => hi(x[0])),
+          rng.shuffle(DAYS.filter((x) => x !== ans && x !== d)).map((x) => hi(x[0])),
         ),
         params: { form: 'next-day', w: d[0], step },
-        hints: [`${hi(d[0])} is ${d[2]}.`, `The day ${step === 1 ? 'after' : 'before'} ${d[2]} is ${ans[2]}: <b>${answer}</b> (${ans[1]}).`],
+        hints: [
+          `${hi(d[0])} is ${d[2]}.`,
+          `The day ${step === 1 ? 'after' : 'before'} ${d[2]} is ${ans[2]}: <b>${answer}</b> (${ans[1]}).`,
+        ],
       };
     },
   );
@@ -1806,7 +1983,7 @@ import { M } from '../core/math.ts';
       ) +
       cardsLink +
       example('Example', `${hi('मेरा जन्मदिन मई में है।')} (meraa janmadin maee mein hai) means “My birthday is in May.”`),
-    rng => {
+    (rng) => {
       const i = rng.int(0, 11),
         m = MONTHS[i];
       if (rng.bool() && i !== 1) {
@@ -1815,7 +1992,10 @@ import { M } from '../core/math.ts';
           type: 'number',
           answer: [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][i],
           params: { form: 'month-days', m: i },
-          hints: [`${hi(m[0])} is ${m[2]}.`, `${m[2]} has <b>${[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][i]}</b> days.`],
+          hints: [
+            `${hi(m[0])} is ${m[2]}.`,
+            `${m[2]} has <b>${[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][i]}</b> days.`,
+          ],
         };
       }
       const nx = MONTHS[(i + 1) % 12],
@@ -1826,7 +2006,7 @@ import { M } from '../core/math.ts';
         answer,
         choices: options(
           answer,
-          rng.shuffle(MONTHS.filter(x => x !== nx && x !== m)).map(x => hi(x[0])),
+          rng.shuffle(MONTHS.filter((x) => x !== nx && x !== m)).map((x) => hi(x[0])),
         ),
         params: { form: 'next-month', w: m[0] },
         hints: [`${hi(m[0])} is ${m[2]}.`, `After ${m[2]} comes ${nx[2]}: <b>${answer}</b> (${nx[1]}).`],
@@ -1856,13 +2036,16 @@ import { M } from '../core/math.ts';
     ['यहाँ', 'yahaan', 'here'],
     ['बीमार', 'beemaar', 'sick'],
   ];
-  const enBe = s => (s === 'I' ? 'am' : ['You', 'We', 'They'].includes(s) ? 'are' : 'is');
-  const enSubj = (s, dev) => (dev === 'वह' ? 'He (or she)' : dev === 'आप' ? 'You (polite)' : dev === 'तुम' ? 'You (to a friend)' : s);
+  const enBe = (s) => (s === 'I' ? 'am' : ['You', 'We', 'They'].includes(s) ? 'are' : 'is');
+  const enSubj = (s, dev) =>
+    dev === 'वह' ? 'He (or she)' : dev === 'आप' ? 'You (polite)' : dev === 'तुम' ? 'You (to a friend)' : s;
   A.skill({
     id: 'hi.to-be',
     title: 'Am, is and are',
     learn:
-      p(`Hindi puts the verb at the <b>end</b> of the sentence. The verb “to be” has four present forms, chosen by the subject:`) +
+      p(
+        `Hindi puts the verb at the <b>end</b> of the sentence. The verb “to be” has four present forms, chosen by the subject:`,
+      ) +
       M.table(
         ['Subject', 'Verb', 'Example'],
         [
@@ -1870,11 +2053,20 @@ import { M } from '../core/math.ts';
           [`${hi('तुम')} (tum), you, to a friend`, `${hi('हो')} (ho)`, `${hi('तुम तैयार हो।')} You are ready.`],
           [`${hi('आप')} (aap), you, polite`, `${hi('हैं')} (hain)`, `${hi('आप कैसे हैं?')} How are you?`],
           [`${hi('वह')} (vah), he or she; a name`, `${hi('है')} (hai)`, `${hi('रवि घर पर है।')} Ravi is at home.`],
-          [`${hi('हम')} (ham), we; ${hi('वे')} (ve), they`, `${hi('हैं')} (hain)`, `${hi('हम स्कूल में हैं।')} We are at school.`],
+          [
+            `${hi('हम')} (ham), we; ${hi('वे')} (ve), they`,
+            `${hi('हैं')} (hain)`,
+            `${hi('हम स्कूल में हैं।')} We are at school.`,
+          ],
         ],
       ) +
-      p(`<b>${hi('है')} has no dot; ${hi('हैं')} has one</b>, and the dot makes it plural or polite. A sentence ends with ${hi('।')}, the Hindi full stop.`) +
-      example('Example', `${hi('वे बीमार ___।')} They are sick. ${hi('वे')} (they) takes <b>${hi('हैं')}</b>: ${hi('वे बीमार हैं।')}`),
+      p(
+        `<b>${hi('है')} has no dot; ${hi('हैं')} has one</b>, and the dot makes it plural or polite. A sentence ends with ${hi('।')}, the Hindi full stop.`,
+      ) +
+      example(
+        'Example',
+        `${hi('वे बीमार ___।')} They are sick. ${hi('वे')} (they) takes <b>${hi('हैं')}</b>: ${hi('वे बीमार हैं।')}`,
+      ),
     make(rng) {
       const s = rng.pick(SUBJ),
         c = rng.pick(COMP),
@@ -1935,12 +2127,15 @@ import { M } from '../core/math.ts';
       ) +
       M.table(
         ['', 'Masculine', 'Feminine', 'Masculine plural'],
-        POSS.map(P => [P[4], hi(P[0]), hi(P[1]), hi(P[2])]),
+        POSS.map((P) => [P[4], hi(P[0]), hi(P[1]), hi(P[2])]),
       ) +
       p(
         `Many masculine nouns end in ${hi(ring('ा'))} (-aa), like ${hi('कमरा')}, and many feminine ones in ${hi(ring('ी'))} (-ee), like ${hi('कुर्सी')}, but not all: ${hi('घर')} is masculine and ${hi('किताब')} is feminine, so learn each noun with ${hi('मेरा')} or ${hi('मेरी')}. Feminine plurals still take ${hi('मेरी')}: ${hi('मेरी किताबें')}, my books.`,
       ) +
-      example('Example', `${hi('यह ___ किताब है।')} This is my book. ${hi('किताब')} is feminine, so it's <b>${hi('मेरी')}</b>: ${hi('यह मेरी किताब है।')}`),
+      example(
+        'Example',
+        `${hi('यह ___ किताब है।')} This is my book. ${hi('किताब')} is feminine, so it's <b>${hi('मेरी')}</b>: ${hi('यह मेरी किताब है।')}`,
+      ),
     make(rng) {
       const P = rng.pick(POSS),
         n = rng.pick(NOUNS_G),
@@ -1990,10 +2185,16 @@ import { M } from '../core/math.ts';
     id: 'hi.place-words',
     title: 'In, on, under and near',
     learn:
-      p(`English says “in the bag”, but Hindi says “the bag in”: <b>the little place words come after the noun</b>. They're called postpositions.`) +
+      p(
+        `English says “in the bag”, but Hindi says “the bag in”: <b>the little place words come after the noun</b>. They're called postpositions.`,
+      ) +
       M.table(
         ['Hindi', 'Say it', 'Meaning'],
-        PLACE_WORDS.map(w => [hi(w), { में: 'mein', पर: 'par', 'के नीचे': 'ke neeche', 'के पास': 'ke paas' }[w], PLACE_EN[w]]),
+        PLACE_WORDS.map((w) => [
+          hi(w),
+          { में: 'mein', पर: 'par', 'के नीचे': 'ke neeche', 'के पास': 'ke paas' }[w],
+          PLACE_EN[w],
+        ]),
       ) +
       p(
         `A masculine noun ending in ${hi(ring('ा'))} changes to ${hi(ring('े'))} before a place word: ${hi('बस्ता')} (bastaa) becomes ${hi('बस्ते में')} (baste mein), in the school bag.`,
@@ -2009,12 +2210,15 @@ import { M } from '../core/math.ts';
         answer,
         choices: PLACE_WORDS.map(hi),
         params: { s, en },
-        hints: [`Which word in the English sentence says where? Find its Hindi partner, which comes after the noun.`, `<b>${hi(s.replace('___', w))}</b>`],
+        hints: [
+          `Which word in the English sentence says where? Find its Hindi partner, which comes after the noun.`,
+          `<b>${hi(s.replace('___', w))}</b>`,
+        ],
       };
     },
     verify(qq) {
       const en = qq.params.en,
-        want = Object.keys(PLACE_EN).find(k => new RegExp(`\\b${PLACE_EN[k]}\\b`).test(en.replace(/^The \w+/, '')));
+        want = Object.keys(PLACE_EN).find((k) => new RegExp(`\\b${PLACE_EN[k]}\\b`).test(en.replace(/^The \w+/, '')));
       return A.stripTags(qq.answer).trim() === want;
     },
   });
@@ -2036,7 +2240,17 @@ import { M } from '../core/math.ts';
     ['तुम स्कूल ___ जाते हो?', 'कैसे', 'How do you go to school?'],
     ['वह ___ रो रहा है?', 'क्यों', 'Why is he crying?'],
   ];
-  const QEN = { क्या: 'what', कौन: 'who', कहाँ: 'where', कब: 'when', क्यों: 'why', कैसे: 'how', कितना: 'how much', कितने: 'how many', 'कौन-सा': 'which' };
+  const QEN = {
+    क्या: 'what',
+    कौन: 'who',
+    कहाँ: 'where',
+    कब: 'when',
+    क्यों: 'why',
+    कैसे: 'how',
+    कितना: 'how much',
+    कितने: 'how many',
+    'कौन-सा': 'which',
+  };
   A.skill({
     id: 'hi.question-words',
     title: 'Question words',
@@ -2060,10 +2274,13 @@ import { M } from '../core/math.ts';
           answer,
           choices: options(
             answer,
-            rng.shuffle(QWORDS.filter(x => x !== w)).map(x => cap(x[2])),
+            rng.shuffle(QWORDS.filter((x) => x !== w)).map((x) => cap(x[2])),
           ),
           params: { kind: 'mean', w: w[0], en: w[2] },
-          hints: [`Most question words start with ${hi('क')}, like wh in English.`, `${hi(w[0])} (${w[1]}) means <b>${w[2]}</b>.`],
+          hints: [
+            `Most question words start with ${hi('क')}, like wh in English.`,
+            `${hi(w[0])} (${w[1]}) means <b>${w[2]}</b>.`,
+          ],
         };
       }
       const [s, w, en] = rng.pick(ASK),
@@ -2074,7 +2291,7 @@ import { M } from '../core/math.ts';
         answer,
         choices: options(
           answer,
-          rng.shuffle(QWORDS.filter(x => x[0] !== w)).map(x => hi(x[0])),
+          rng.shuffle(QWORDS.filter((x) => x[0] !== w)).map((x) => hi(x[0])),
         ),
         params: { kind: 'ask', s, en },
         hints: [
@@ -2117,7 +2334,7 @@ import { M } from '../core/math.ts';
   const SENT = {
     name(rng) {
       const [n, nr] = rng.pick(NAMES),
-        o = rng.pick(NAMES.filter(x => x[0] !== n));
+        o = rng.pick(NAMES.filter((x) => x[0] !== n));
       return {
         hi: `मेरा नाम ${n} है।`,
         rom: `meraa naam ${nr} hai`,
@@ -2127,8 +2344,8 @@ import { M } from '../core/math.ts';
       };
     },
     mine(rng) {
-      const n = rng.pick(NOUNS_G.filter(x => x[3] === 'm' || x[3] === 'f')),
-        o = rng.pick(NOUNS_G.filter(x => x[2] !== n[2] && (x[3] === 'm' || x[3] === 'f'))),
+      const n = rng.pick(NOUNS_G.filter((x) => x[3] === 'm' || x[3] === 'f')),
+        o = rng.pick(NOUNS_G.filter((x) => x[2] !== n[2] && (x[3] === 'm' || x[3] === 'f'))),
         P = n[3] === 'm' ? 'मेरा' : 'मेरी';
       return {
         hi: `यह ${P} ${n[0]} है।`,
@@ -2140,7 +2357,7 @@ import { M } from '../core/math.ts';
     },
     like(rng) {
       const f = rng.pick(LIKES),
-        o = rng.pick(LIKES.filter(x => x !== f));
+        o = rng.pick(LIKES.filter((x) => x !== f));
       return {
         hi: `मुझे ${f[0]} पसंद है।`,
         rom: `mujhe ${f[1]} pasand hai`,
@@ -2150,9 +2367,9 @@ import { M } from '../core/math.ts';
       };
     },
     be(rng) {
-      const s = rng.pick(SUBJ.filter(x => ['मैं', 'हम', 'वे', 'रवि', 'मीना'].includes(x[0]))),
+      const s = rng.pick(SUBJ.filter((x) => ['मैं', 'हम', 'वे', 'रवि', 'मीना'].includes(x[0]))),
         c = rng.pick(COMP),
-        o = rng.pick(COMP.filter(x => x !== c));
+        o = rng.pick(COMP.filter((x) => x !== c));
       const en = (subj, comp) => `${subj} ${enBe(subj)} ${comp}.`,
         swap = { I: 'We', We: 'I', They: 'I', Ravi: 'They', Meena: 'They' }[s[2]];
       return {
@@ -2165,19 +2382,21 @@ import { M } from '../core/math.ts';
     },
     place(rng) {
       const [s, w, en] = rng.pick(PLACES),
-        others = PLACE_WORDS.filter(x => x !== w);
+        others = PLACE_WORDS.filter((x) => x !== w);
       return {
         hi: s.replace('___', w),
         rom: '',
         en,
-        wrong: others.map(x => en.replace(new RegExp(`\\b${PLACE_EN[w]}( the)?\\b`), m => m.replace(PLACE_EN[w], PLACE_EN[x]))),
+        wrong: others.map((x) =>
+          en.replace(new RegExp(`\\b${PLACE_EN[w]}( the)?\\b`), (m) => m.replace(PLACE_EN[w], PLACE_EN[x])),
+        ),
         p: { t: 'place', s, w },
       };
     },
     ask(rng) {
       const [s, w, en] = rng.pick(ASK),
-        others = rng.shuffle(ASK.filter(x => x[0] !== s && x[2] !== en));
-      return { hi: s.replace('___', w), rom: '', en, wrong: others.map(x => x[2]), p: { t: 'ask', s, w } };
+        others = rng.shuffle(ASK.filter((x) => x[0] !== s && x[2] !== en));
+      return { hi: s.replace('___', w), rom: '', en, wrong: others.map((x) => x[2]), p: { t: 'ask', s, w } };
     },
   };
   A.skill({
@@ -2209,16 +2428,21 @@ import { M } from '../core/math.ts';
     verify(qq) {
       const P = qq.params,
         en = qq.answer;
-      if (P.t === 'name') return en === `My name is ${NAMES.find(n => n[0] === P.n)[1]}.`;
-      if (P.t === 'mine') return en === `This is my ${NOUNS_G.find(n => n[0] === P.n && (n[3] === 'm' || n[3] === 'f'))[2]}.`;
-      if (P.t === 'like') return en === `I like ${LIKES.find(f => f[0] === P.f)[2]}.`;
+      if (P.t === 'name') return en === `My name is ${NAMES.find((n) => n[0] === P.n)[1]}.`;
+      if (P.t === 'mine')
+        return en === `This is my ${NOUNS_G.find((n) => n[0] === P.n && (n[3] === 'm' || n[3] === 'f'))[2]}.`;
+      if (P.t === 'like') return en === `I like ${LIKES.find((f) => f[0] === P.f)[2]}.`;
       if (P.t === 'be') {
-        const s = SUBJ.find(x => x[0] === P.s),
-          c = COMP.find(x => x[0] === P.c);
+        const s = SUBJ.find((x) => x[0] === P.s),
+          c = COMP.find((x) => x[0] === P.c);
         return en === `${s[2]} ${s[2] === 'I' ? 'am' : ['We', 'They'].includes(s[2]) ? 'are' : 'is'} ${c[2]}.`;
       }
-      if (P.t === 'place') return new RegExp(`\\b${PLACE_EN[P.w]}\\b`).test(en.replace(/^The \w+/, '')) && PLACES.some(x => x[0] === P.s && x[2] === en);
-      if (P.t === 'ask') return ASK.some(x => x[0] === P.s && x[1] === P.w && x[2] === en);
+      if (P.t === 'place')
+        return (
+          new RegExp(`\\b${PLACE_EN[P.w]}\\b`).test(en.replace(/^The \w+/, '')) &&
+          PLACES.some((x) => x[0] === P.s && x[2] === en)
+        );
+      if (P.t === 'ask') return ASK.some((x) => x[0] === P.s && x[1] === P.w && x[2] === en);
       return false;
     },
   });
@@ -2231,13 +2455,13 @@ import { M } from '../core/math.ts';
     ['Animals', ANIMALS],
     ['The body', BODY],
     ['School', SCHOOL],
-    ['Colors', COLORS.map(c => c.slice(0, 3))],
-    ['Days and time', DAYS.map(d => d.slice(0, 3)).concat(TIME_WORDS)],
+    ['Colors', COLORS.map((c) => c.slice(0, 3))],
+    ['Days and time', DAYS.map((d) => d.slice(0, 3)).concat(TIME_WORDS)],
     ['Months', MONTHS],
     ['Question words', QWORDS],
     ['Numbers', NUMS.map(([n, w, r]) => [w, r, String(n)])],
   ];
-  const cardId = r =>
+  const cardId = (r) =>
     'h-' +
     A.normText(r)
       .replace(/[^a-z0-9]+/g, '-')
@@ -2253,5 +2477,5 @@ import { M } from '../core/math.ts';
       WORDS.push({ id, dev, rom: r, en, topic, order: ti });
     }),
   );
-  window.HINDI = { say, listen, hiVoice, translit, spells, WORDS, TOPICS: TOPICS.map(t => t[0]) };
+  window.HINDI = { say, listen, hiVoice, translit, spells, WORDS, TOPICS: TOPICS.map((t) => t[0]) };
 })();

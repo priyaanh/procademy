@@ -16,7 +16,8 @@
    with PDF.js (about 2 MB, also only when needed). Both come from jsDelivr at pinned versions. */
 
 (function () {
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const esc = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const MAX_FILES = 3,
     MAX_BYTES = 15 * 1024 * 1024,
     MAX_TEXT = 1024 * 1024,
@@ -27,7 +28,8 @@
   const TESS_CORE = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0';
   const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.3.289/build/';
   const TEXT_EXT = /\.(txt|csv|tsv|md|markdown|json|text)$/i;
-  const ACCEPT = '.png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.tsv,.md,.json,image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/csv';
+  const ACCEPT =
+    '.png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.csv,.tsv,.md,.json,image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/csv';
 
   /** what a file really is, from its first bytes: png | jpeg | gif | webp | pdf | text | null */
   function sniff(bytes, name) {
@@ -67,7 +69,8 @@
     if (!kind)
       return {
         name,
-        error: 'Procademy can read pictures (PNG, JPEG, GIF, WebP), PDFs and text or CSV files. This file isn’t one of those, so it wasn’t opened.',
+        error:
+          'Procademy can read pictures (PNG, JPEG, GIF, WebP), PDFs and text or CSV files. This file isn’t one of those, so it wasn’t opened.',
       };
     if (kind === 'text') {
       if (file.size > MAX_TEXT) return { name, error: 'This text file is over 1 MB. Attach a smaller part of it.' };
@@ -79,7 +82,13 @@
       }
       text = tidy(text);
       const csv = /\.(csv|tsv)$/i.test(file.name) || looksLikeTable(text);
-      return { name, kind: csv ? 'csv' : 'text', text: text.slice(0, KEEP_CHARS), chars: text.length, note: `${text.length.toLocaleString()} characters` };
+      return {
+        name,
+        kind: csv ? 'csv' : 'text',
+        text: text.slice(0, KEEP_CHARS),
+        chars: text.length,
+        note: `${text.length.toLocaleString()} characters`,
+      };
     }
     if (file.size > MAX_BYTES) return { name, error: 'This file is over 15 MB. Use a smaller photo or fewer pages.' };
     if (kind === 'pdf') return readPdf(file, name, onProgress);
@@ -93,9 +102,13 @@
       .replace(/\n{3,}/g, '\n\n')
       .trim();
   }
-  const looksLikeTable = s => {
+  const looksLikeTable = (s) => {
     const rows = s.split('\n').slice(0, 6);
-    return rows.length >= 2 && rows.every(r => (r.match(/,/g) || []).length >= 1) && new Set(rows.map(r => (r.match(/,/g) || []).length)).size === 1;
+    return (
+      rows.length >= 2 &&
+      rows.every((r) => (r.match(/,/g) || []).length >= 1) &&
+      new Set(rows.map((r) => (r.match(/,/g) || []).length)).size === 1
+    );
   };
 
   /** a picture: decoded, redrawn clean and small, then its words read on this device */
@@ -146,7 +159,7 @@
     tessLoading = null;
   function loadScript(src) {
     return new Promise((res, rej) => {
-      if ([...document.scripts].some(s => s.src === src)) {
+      if ([...document.scripts].some((s) => s.src === src)) {
         res();
         return;
       }
@@ -167,38 +180,46 @@
         tessWorker = await window.Tesseract.createWorker('eng', 1, {
           workerPath: TESS + 'worker.min.js',
           corePath: TESS_CORE,
-          logger: m => {
+          logger: (m) => {
             if (F.onOcrProgress) F.onOcrProgress(m);
           },
         });
         return tessWorker;
-      })().catch(e => {
+      })().catch((e) => {
         tessLoading = null;
         throw e;
       });
-    F.onOcrProgress = m =>
-      onProgress({ text: m.status === 'recognizing text' ? 'Reading the words…' : 'Preparing the text reader (first time only)…', fraction: m.progress || 0 });
+    F.onOcrProgress = (m) =>
+      onProgress({
+        text: m.status === 'recognizing text' ? 'Reading the words…' : 'Preparing the text reader (first time only)…',
+        fraction: m.progress || 0,
+      });
     return tessLoading;
   }
   /** the words in a picture: { text, confidence (0 to 100), words: [{ text, confidence, choices }] } */
   async function ocr(canvas, onProgress) {
     if (F.ocr) return F.ocr(canvas); // tests put a fake reader here (it may give just the text)
     const w = await ocrWorker(onProgress);
-    F.onOcrProgress = m =>
-      onProgress({ text: m.status === 'recognizing text' ? 'Reading the words…' : 'Preparing the text reader…', fraction: m.progress || 0 });
+    F.onOcrProgress = (m) =>
+      onProgress({
+        text: m.status === 'recognizing text' ? 'Reading the words…' : 'Preparing the text reader…',
+        fraction: m.progress || 0,
+      });
     const r = await w.recognize(canvas, {}, { text: true, blocks: true });
     const d = (r && r.data) || {},
       words = [];
-    (d.blocks || []).forEach(b =>
-      (b.paragraphs || []).forEach(pg =>
-        (pg.lines || []).forEach(l =>
-          (l.words || []).forEach(x => words.push({ text: x.text, confidence: x.confidence, choices: (x.choices || []).map(c => c && c.text) })),
+    (d.blocks || []).forEach((b) =>
+      (b.paragraphs || []).forEach((pg) =>
+        (pg.lines || []).forEach((l) =>
+          (l.words || []).forEach((x) =>
+            words.push({ text: x.text, confidence: x.confidence, choices: (x.choices || []).map((c) => c && c.text) }),
+          ),
         ),
       ),
     );
     return { text: d.text || '', confidence: d.confidence, words };
   }
-  const asRead = o =>
+  const asRead = (o) =>
     o && typeof o === 'object'
       ? { text: String(o.text || ''), confidence: o.confidence, words: Array.isArray(o.words) ? o.words : [] }
       : { text: String(o || ''), confidence: null, words: [] };
@@ -231,20 +252,26 @@
   }
   /** { conf: 0–100 or null, unsure: [{ word, alts }] } (at most six words, three ways each) */
   function sureOf(o) {
-    const conf = typeof o.confidence === 'number' && isFinite(o.confidence) ? Math.max(0, Math.min(100, Math.round(o.confidence))) : null,
+    const conf =
+        typeof o.confidence === 'number' && isFinite(o.confidence)
+          ? Math.max(0, Math.min(100, Math.round(o.confidence)))
+          : null,
       unsure = [];
     const add = (word, alts) => {
-      alts = [...new Set(alts.filter(a => typeof a === 'string' && a.trim() && a.toLowerCase() !== word.toLowerCase()))].slice(0, 3);
-      if (alts.length && unsure.length < 6 && !unsure.some(u => u.word === word)) unsure.push({ word, alts });
+      alts = [
+        ...new Set(alts.filter((a) => typeof a === 'string' && a.trim() && a.toLowerCase() !== word.toLowerCase())),
+      ].slice(0, 3);
+      if (alts.length && unsure.length < 6 && !unsure.some((u) => u.word === word)) unsure.push({ word, alts });
     };
     if (o.words && o.words.length)
-      o.words.forEach(w => {
-        if (w && typeof w.text === 'string' && w.text.trim() && Number(w.confidence) < 75) add(w.text, (w.choices || []).concat(mathAlts(w.text)));
+      o.words.forEach((w) => {
+        if (w && typeof w.text === 'string' && w.text.trim() && Number(w.confidence) < 75)
+          add(w.text, (w.choices || []).concat(mathAlts(w.text)));
       });
     else
       String(o.text || '')
         .split(/\s+/)
-        .forEach(t => add(t, mathAlts(t)));
+        .forEach((t) => add(t, mathAlts(t)));
     return { conf, unsure };
   }
 
@@ -256,7 +283,8 @@
     } catch (e) {
       return { name, error: 'The PDF reader couldn’t be loaded. Check the internet connection.' };
     }
-    if (lib.GlobalWorkerOptions && !lib.GlobalWorkerOptions.workerSrc) lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+    if (lib.GlobalWorkerOptions && !lib.GlobalWorkerOptions.workerSrc)
+      lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
     let doc;
     try {
       doc = await lib.getDocument({
@@ -267,7 +295,12 @@
         useSystemFonts: false,
       }).promise;
     } catch (e) {
-      return { name, error: /password/i.test(e && e.message) ? 'This PDF is locked with a password.' : 'This PDF couldn’t be opened. It may be damaged.' };
+      return {
+        name,
+        error: /password/i.test(e && e.message)
+          ? 'This PDF is locked with a password.'
+          : 'This PDF couldn’t be opened. It may be damaged.',
+      };
     }
     const pages = Math.min(doc.numPages, MAX_PAGES);
     const parts = [];
@@ -277,7 +310,7 @@
       const page = await doc.getPage(p);
       const tc = await page.getTextContent();
       let t = tc.items
-        .map(it => it.str + (it.hasEOL ? '\n' : ' '))
+        .map((it) => it.str + (it.hasEOL ? '\n' : ' '))
         .join('')
         .trim();
       if (p === 1 || t.length < 20) {
@@ -321,17 +354,20 @@
 
   /** the attached files as context for the tutor: marked as the student's material, never as instructions */
   function contextText(files) {
-    const ok = (files || []).filter(f => f && !f.error);
+    const ok = (files || []).filter((f) => f && !f.error);
     if (!ok.length) return '';
     let room = 3000;
     return (
       'The student attached ' +
       ok
-        .map(f => `"${f.name}" (${f.kind === 'image' ? 'a photo' : f.kind === 'pdf' ? 'a PDF' : f.kind === 'csv' ? 'a table of data' : 'a text file'})`)
+        .map(
+          (f) =>
+            `"${f.name}" (${f.kind === 'image' ? 'a photo' : f.kind === 'pdf' ? 'a PDF' : f.kind === 'csv' ? 'a table of data' : 'a text file'})`,
+        )
         .join(', ') +
       '. ' +
       ok
-        .map(f => {
+        .map((f) => {
           const t = String(f.text || '').slice(0, Math.max(0, room));
           room -= t.length;
           return `Text read from "${f.name}"${f.kind === 'image' || (f.kind === 'pdf' && /\[Page/.test(t)) ? ' (read by a scanner on the device, so a symbol may be misread; if something looks odd, ask)' : ''}:\n<<<\n${t || '(no words found)'}\n>>>`;
@@ -344,21 +380,21 @@
     if (!f || f.kind !== 'csv' || !f.text) return null;
     const rows = f.text
       .split('\n')
-      .map(r => r.split(/\t|,/).map(c => c.trim().replace(/^"|"$/g, '')))
-      .filter(r => r.length >= 2 && r.some(Boolean));
+      .map((r) => r.split(/\t|,/).map((c) => c.trim().replace(/^"|"$/g, '')))
+      .filter((r) => r.length >= 2 && r.some(Boolean));
     if (rows.length < 2) return null;
-    const isN = c => c !== '' && isFinite(Number(c));
+    const isN = (c) => c !== '' && isFinite(Number(c));
     const header = !isN(rows[0][1]) ? rows.shift() : null;
-    const body = rows.filter(r => isN(r[1])).slice(0, 40);
+    const body = rows.filter((r) => isN(r[1])).slice(0, 40);
     if (body.length < 2) return null;
-    if (body.every(r => isN(r[0]))) {
-      const lines = ['points ' + body.map(r => `(${Number(r[0])}, ${Number(r[1])})`).join(' ')];
+    if (body.every((r) => isN(r[0]))) {
+      const lines = ['points ' + body.map((r) => `(${Number(r[0])}, ${Number(r[1])})`).join(' ')];
       if (header) lines.push(`x label: ${header[0].slice(0, 30)}`, `y label: ${header[1].slice(0, 30)}`);
       return '```graph\n' + lines.join('\n') + '\n```';
     }
     const lines = ['bar']
       .concat(header ? [`title: ${header[1].slice(0, 40)}`] : [])
-      .concat(body.map(r => `${r[0].replace(/[:=|]/g, ' ').slice(0, 24)}: ${Number(r[1])}`));
+      .concat(body.map((r) => `${r[0].replace(/[:=|]/g, ' ').slice(0, 24)}: ${Number(r[1])}`));
     return '```chart\n' + lines.join('\n') + '\n```';
   }
   /** a worksheet's text split into its numbered problems ("1.", "2)", "(3)", "#4", "Problem 5", "Q6"), for a
@@ -372,13 +408,13 @@
     String(text || '')
       .replace(/\r\n?/g, '\n')
       .split('\n')
-      .forEach(raw => {
+      .forEach((raw) => {
         const line = raw.replace(/\s+/g, ' ').trim();
         if (!line || /^\[page \d+\]$/i.test(line)) return;
         const m = START.exec(line),
           n = m ? Number(m[1] || m[2] || m[3] || m[4]) : null;
         const rest = m ? String(m[5] || '').trim() : '';
-        if (m && rest && (!cur || n > cur.n || (n === 1 && cur.n > 3 && !out.some(p => p.n === 1)))) {
+        if (m && rest && (!cur || n > cur.n || (n === 1 && cur.n > 3 && !out.some((p) => p.n === 1)))) {
           cur = { n, text: rest };
           out.push(cur);
           return;
@@ -386,21 +422,28 @@
         if (cur && cur.text.length < 600) cur.text += ' ' + line; // the rest of a problem (or a step inside it)
       });
     return out
-      .filter(p => p.text.replace(/[^a-z0-9]/gi, '').length >= 2)
+      .filter((p) => p.text.replace(/[^a-z0-9]/gi, '').length >= 2)
       .slice(0, 30)
-      .map(p => ({ n: p.n, text: p.text.slice(0, 300) }));
+      .map((p) => ({ n: p.n, text: p.text.slice(0, 300) }));
   }
 
   /** a file as a small chip in a message: the clean thumbnail, or an icon, and its name */
   function chip(f) {
-    const thumb = typeof f.thumb === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f.thumb) ? f.thumb : '';
+    const thumb =
+      typeof f.thumb === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f.thumb) ? f.thumb : '';
     // a drawn page with its type written on it (no emoji); currentColor keeps it readable in both themes
     const icon = `<svg width="22" height="26" viewBox="0 0 22 26" style="vertical-align:middle"><path d="M2 1.5 h12 l6 6 v17 h-18 z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 1.5 v6 h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><text x="11" y="20" text-anchor="middle" font-size="6.5" font-weight="700" fill="currentColor">${f.kind === 'pdf' ? 'PDF' : f.kind === 'csv' ? 'CSV' : 'TXT'}</text></svg>`;
     return `<span class="file-chip" title="${esc(f.name)}">${thumb ? `<img src="${thumb}" alt="">` : `<span class="fi" aria-hidden="true">${icon}</span>`}<span class="fn">${esc(f.name)}</span>${f.note ? `<span class="tiny muted">${esc(f.note)}</span>` : ''}</span>`;
   }
   /** only what a saved chat needs: no original file, a size-capped text and the clean thumbnail */
   function keep(f) {
-    return { name: f.name, kind: f.kind, text: String(f.text || '').slice(0, KEEP_CHARS), thumb: f.thumb || '', note: f.note || '' };
+    return {
+      name: f.name,
+      kind: f.kind,
+      text: String(f.text || '').slice(0, KEEP_CHARS),
+      thumb: f.thumb || '',
+      note: f.note || '',
+    };
   }
 
   /** the files waiting to go with the next question, shown in el: each is read as soon as it is added,
@@ -412,7 +455,7 @@
       el.hidden = !items.length;
       el.innerHTML = items
         .map(
-          it => `<div class="tray-item${it.status === 'error' ? ' bad' : ''}" data-id="${it.id}">
+          (it) => `<div class="tray-item${it.status === 'error' ? ' bad' : ''}" data-id="${it.id}">
         <div class="tray-row">${chip(it.data || { name: it.name, kind: it.kind })}
           <span class="tray-state tiny muted">${it.status === 'reading' ? esc(it.progress || 'Reading…') : ''}</span>
           ${it.status === 'ready' && it.data.kind === 'image' && it.file ? `<button type="button" class="chip-btn" data-crop="${it.id}" title="Read only the part with the question">Crop</button>` : ''}
@@ -421,15 +464,15 @@
         ${it.status === 'ready' && (it.data.kind === 'image' || it.data.kind === 'pdf') ? `<details class="tray-text"><summary class="tiny">${it.data.text ? 'Check what Procademy read' : 'No words were found. Type the question instead.'}</summary><textarea rows="4" aria-label="Text read from ${esc(it.name)}">${esc(it.data.text || '')}</textarea></details>` : ''}</div>`,
         )
         .join('');
-      el.querySelectorAll('[data-rm]').forEach(b =>
+      el.querySelectorAll('[data-rm]').forEach((b) =>
         b.addEventListener('click', () => {
-          items = items.filter(i => String(i.id) !== b.dataset.rm);
+          items = items.filter((i) => String(i.id) !== b.dataset.rm);
           draw();
         }),
       );
-      el.querySelectorAll('[data-crop]').forEach(b =>
+      el.querySelectorAll('[data-crop]').forEach((b) =>
         b.addEventListener('click', async () => {
-          const it = items.find(i => String(i.id) === b.dataset.crop);
+          const it = items.find((i) => String(i.id) === b.dataset.crop);
           if (!it || !it.file) return;
           const part = await crop(it.file);
           if (part && part !== it.file && items.includes(it)) {
@@ -441,9 +484,9 @@
           }
         }),
       );
-      el.querySelectorAll('.tray-item textarea').forEach(t =>
+      el.querySelectorAll('.tray-item textarea').forEach((t) =>
         t.addEventListener('input', () => {
-          const it = items.find(i => String(i.id) === t.closest('.tray-item').dataset.id);
+          const it = items.find((i) => String(i.id) === t.closest('.tray-item').dataset.id);
           if (it && it.data) it.data.text = t.value.slice(0, KEEP_CHARS);
         }),
       );
@@ -451,12 +494,13 @@
     };
     /** read one file into its place in the tray (again, after a crop) */
     function readInto(it, file) {
-      read(file, p => {
-        it.progress = (p.text || 'Reading…') + (p.fraction > 0 && p.fraction < 1 ? ` ${Math.round(p.fraction * 100)}%` : '');
+      read(file, (p) => {
+        it.progress =
+          (p.text || 'Reading…') + (p.fraction > 0 && p.fraction < 1 ? ` ${Math.round(p.fraction * 100)}%` : '');
         const s = el.querySelector(`.tray-item[data-id="${it.id}"] .tray-state`);
         if (s) s.textContent = it.progress;
       }).then(
-        r => {
+        (r) => {
           if (!items.includes(it)) return;
           if (r.error && !r.kind) {
             it.status = 'error';
@@ -476,12 +520,23 @@
     }
     const api = {
       add(list) {
-        [...(list || [])].forEach(file => {
-          if (items.filter(i => i.status !== 'error').length >= MAX_FILES) {
-            items.push({ id: ++n, name: file.name || 'file', status: 'error', error: `You can attach up to ${MAX_FILES} files at a time.` });
+        [...(list || [])].forEach((file) => {
+          if (items.filter((i) => i.status !== 'error').length >= MAX_FILES) {
+            items.push({
+              id: ++n,
+              name: file.name || 'file',
+              status: 'error',
+              error: `You can attach up to ${MAX_FILES} files at a time.`,
+            });
             return;
           }
-          const it = { id: ++n, name: String(file.name || 'file').slice(0, 80), status: 'reading', progress: 'Reading…', file };
+          const it = {
+            id: ++n,
+            name: String(file.name || 'file').slice(0, 80),
+            status: 'reading',
+            progress: 'Reading…',
+            file,
+          };
           items.push(it);
           readInto(it, file);
         });
@@ -489,7 +544,7 @@
       },
       /** the files that are ready, without clearing them */
       peek() {
-        return items.filter(i => i.status === 'ready').map(i => i.data);
+        return items.filter((i) => i.status === 'ready').map((i) => i.data);
       },
       /** the files that are ready; the tray empties */
       take() {
@@ -499,10 +554,10 @@
         return out;
       },
       busy() {
-        return items.some(i => i.status === 'reading');
+        return items.some((i) => i.status === 'reading');
       },
       count() {
-        return items.filter(i => i.status === 'ready').length;
+        return items.filter((i) => i.status === 'ready').length;
       },
       clear() {
         items = [];
@@ -523,8 +578,8 @@
     const q = ((Math.round(turns) % 4) + 4) % 4;
     if (!q) return Promise.resolve(file);
     return createImageBitmap(file).then(
-      bmp =>
-        new Promise(res => {
+      (bmp) =>
+        new Promise((res) => {
           const k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height)),
             w = Math.max(1, Math.round(bmp.width * k)),
             h = Math.max(1, Math.round(bmp.height * k));
@@ -540,7 +595,14 @@
           ctx.drawImage(bmp, -w / 2, -h / 2, w, h);
           if (bmp.close) bmp.close();
           cv.toBlob(
-            b => res(b ? new File([b], String(file.name || 'picture').replace(/\.[a-z0-9]+$/i, '') + '.png', { type: 'image/png' }) : file),
+            (b) =>
+              res(
+                b
+                  ? new File([b], String(file.name || 'picture').replace(/\.[a-z0-9]+$/i, '') + '.png', {
+                      type: 'image/png',
+                    })
+                  : file,
+              ),
             'image/png',
           );
         }),
@@ -553,7 +615,7 @@
      that part is read. It never leaves the device: it is turned and cut out on a canvas, like every picture here. */
   /** resolves to the part chosen (a PNG file), the whole picture (the same file, or a turned copy), or null for Cancel */
   function crop(file) {
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       let url;
       try {
         url = URL.createObjectURL(file);
@@ -579,14 +641,14 @@
         go = wrap.querySelector('#crop-go');
       let sel = null,
         from = null;
-      const finish = out => {
+      const finish = (out) => {
         wrap.remove();
         URL.revokeObjectURL(url);
         document.removeEventListener('keydown', onKey, true);
         if (back && back.focus) back.focus();
         resolve(out);
       };
-      const turn = async by => {
+      const turn = async (by) => {
         turns += by;
         const next = await rotate(file, turns);
         if (!wrap.isConnected) return;
@@ -599,7 +661,7 @@
       };
       wrap.querySelector('#crop-left').addEventListener('click', () => turn(-1));
       wrap.querySelector('#crop-right').addEventListener('click', () => turn(1));
-      const onKey = ev => {
+      const onKey = (ev) => {
         if (ev.key === 'Escape') {
           ev.preventDefault();
           ev.stopPropagation();
@@ -607,9 +669,12 @@
         }
       };
       document.addEventListener('keydown', onKey, true);
-      const at = ev => {
+      const at = (ev) => {
         const r = img.getBoundingClientRect();
-        return [Math.max(0, Math.min(r.width, ev.clientX - r.left)), Math.max(0, Math.min(r.height, ev.clientY - r.top))];
+        return [
+          Math.max(0, Math.min(r.width, ev.clientX - r.left)),
+          Math.max(0, Math.min(r.height, ev.clientY - r.top)),
+        ];
       };
       const show = () => {
         const r = img.getBoundingClientRect(),
@@ -617,9 +682,14 @@
         box.hidden = !sel;
         go.disabled = !sel;
         if (sel)
-          Object.assign(box.style, { left: r.left - sr.left + sel.x + 'px', top: r.top - sr.top + sel.y + 'px', width: sel.w + 'px', height: sel.h + 'px' });
+          Object.assign(box.style, {
+            left: r.left - sr.left + sel.x + 'px',
+            top: r.top - sr.top + sel.y + 'px',
+            width: sel.w + 'px',
+            height: sel.h + 'px',
+          });
       };
-      stage.addEventListener('pointerdown', ev => {
+      stage.addEventListener('pointerdown', (ev) => {
         if (!img.naturalWidth) return;
         ev.preventDefault();
         from = at(ev);
@@ -631,7 +701,7 @@
         }
         show();
       });
-      stage.addEventListener('pointermove', ev => {
+      stage.addEventListener('pointermove', (ev) => {
         if (!from) return;
         const [x, y] = at(ev);
         sel = { x: Math.min(x, from[0]), y: Math.min(y, from[1]), w: Math.abs(x - from[0]), h: Math.abs(y - from[1]) };
@@ -654,7 +724,14 @@
         ctx.fillRect(0, 0, cv.width, cv.height);
         ctx.drawImage(img, sel.x * k, sel.y * k, cv.width, cv.height, 0, 0, cv.width, cv.height);
         cv.toBlob(
-          b => finish(b ? new File([b], 'part of ' + String(file.name || 'picture').replace(/\.[a-z]+$/i, '') + '.png', { type: 'image/png' }) : cur),
+          (b) =>
+            finish(
+              b
+                ? new File([b], 'part of ' + String(file.name || 'picture').replace(/\.[a-z]+$/i, '') + '.png', {
+                    type: 'image/png',
+                  })
+                : cur,
+            ),
           'image/png',
         );
       });

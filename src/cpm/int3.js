@@ -66,37 +66,43 @@ ACADEMY.cpmBook({
         {
           id: '1.1.2',
           title: 'Solving a Function Puzzle in Teams',
-          topic: 'Finishing the function puzzle and describing each function’s key features, such as its domain and range.',
+          topic:
+            'Finishing the function puzzle and describing each function’s key features, such as its domain and range.',
           skills: ['alg1.domain-range', 'int1.domain-range'],
         },
         {
           id: '1.1.3',
           title: 'Function Investigation',
-          topic: 'Investigating a function in depth: its domain and range, intercepts, symmetry, asymptotes and where it rises or falls.',
+          topic:
+            'Investigating a function in depth: its domain and range, intercepts, symmetry, asymptotes and where it rises or falls.',
           skills: ['alg1.domain-range', 'int1.domain-range'],
         },
         {
           id: '1.1.4',
           title: 'Combining Linear Functions',
-          topic: 'Combining two linear functions, for example by adding or multiplying them, and describing the graph of the new function.',
+          topic:
+            'Combining two linear functions, for example by adding or multiplying them, and describing the graph of the new function.',
           skills: ['int1.combine-functions'],
         },
         {
           id: '1.2.1',
           title: 'Representing Points of Intersection',
-          topic: 'Finding where two graphs meet using graphs, tables and algebra, and explaining what the intersection means.',
+          topic:
+            'Finding where two graphs meet using graphs, tables and algebra, and explaining what the intersection means.',
           skills: ['int1.solve-systems', 'alg2.quadratic-systems', 'math8.solve-systems'],
         },
         {
           id: '1.2.2',
           title: 'Modeling a Geometric Relationship',
-          topic: 'Writing a function that models a changing geometric shape, then using its graph to answer questions about it.',
+          topic:
+            'Writing a function that models a changing geometric shape, then using its graph to answer questions about it.',
           skills: ['int3.area-models', 'int3.box-volume'],
         },
         {
           id: '1.2.3',
           title: 'Describing Data',
-          topic: 'Describing a set of data by its shape, center and spread, using the five-number summary and box plots.',
+          topic:
+            'Describing a set of data by its shape, center and spread, using the five-number summary and box plots.',
           skills: ['int1.center-and-spread', 'g6.spread'],
         },
       ],
@@ -114,13 +120,15 @@ ACADEMY.cpmBook({
         {
           id: '2.1.2',
           title: 'Modeling with Parabolas',
-          topic: 'Writing the equation of a parabola in graphing form to model a real arc, such as the path of a thrown ball.',
+          topic:
+            'Writing the equation of a parabola in graphing form to model a real arc, such as the path of a thrown ball.',
           skills: ['int2.quadratic-models', 'alg1.vertex-form'],
         },
         {
           id: '2.2.1',
           title: 'Transforming Other Parent Graphs',
-          topic: 'Applying the same shifts and stretches to other parent graphs, such as y = x³, y = √x, y = |x| and y = 1/x.',
+          topic:
+            'Applying the same shifts and stretches to other parent graphs, such as y = x³, y = √x, y = |x| and y = 1/x.',
           skills: ['alg2.shifts-reflections', 'alg2.stretches', 'alg1.piecewise-functions'],
         },
         {
@@ -138,13 +146,15 @@ ACADEMY.cpmBook({
         {
           id: '2.2.4',
           title: 'Transforming Non-Functions',
-          topic: 'Shifting and stretching relations that are not functions, such as circles, and writing their equations.',
+          topic:
+            'Shifting and stretching relations that are not functions, such as circles, and writing their equations.',
           skills: ['int2.circle-equation', 'geo.circle-equation'],
         },
         {
           id: '2.2.5',
           title: 'Developing a Mathematical Model',
-          topic: 'Choosing a parent function and transforming it to fit data from a real situation, then using the model.',
+          topic:
+            'Choosing a parent function and transforming it to fit data from a real situation, then using the model.',
           skills: ['alg2.choose-model', 'alg2.model-predict'],
         },
         {
@@ -162,8 +172,14 @@ ACADEMY.cpmBook({
         {
           id: '3.1.1',
           title: 'Strategies for Solving Equations',
-          topic: 'Choosing a strategy to solve an equation: rewriting it, undoing operations, looking inside, or clearing fractions.',
-          skills: ['int1.multistep-equations', 'alg1.absolute-value-equations', 'alg2.radical-equations', 'int3.rational-equations'],
+          topic:
+            'Choosing a strategy to solve an equation: rewriting it, undoing operations, looking inside, or clearing fractions.',
+          skills: [
+            'int1.multistep-equations',
+            'alg1.absolute-value-equations',
+            'alg2.radical-equations',
+            'int3.rational-equations',
+          ],
         },
         {
           id: '3.1.2',
@@ -174,7 +190,8 @@ ACADEMY.cpmBook({
         {
           id: '3.1.3',
           title: 'Multiple Solutions to Systems of Equations',
-          topic: 'Solving systems that mix lines, parabolas and other curves, which can have no solution, one, or several.',
+          topic:
+            'Solving systems that mix lines, parabolas and other curves, which can have no solution, one, or several.',
           skills: ['alg2.quadratic-systems', 'math8.systems-solutions'],
         },
         {
@@ -186,19 +203,22 @@ ACADEMY.cpmBook({
         {
           id: '3.2.1',
           title: 'Solving Inequalities with One or Two Variables',
-          topic: 'Solving inequalities in one variable on a number line, and graphing inequalities in two variables as shaded regions.',
+          topic:
+            'Solving inequalities in one variable on a number line, and graphing inequalities in two variables as shaded regions.',
           skills: ['int1.inequalities', 'alg1.linear-inequalities', 'alg1.compound-inequalities'],
         },
         {
           id: '3.2.2',
           title: 'Using Systems to Solve a Problem',
-          topic: 'Graphing a system of inequalities to find the region of points that meet every condition in a problem.',
+          topic:
+            'Graphing a system of inequalities to find the region of points that meet every condition in a problem.',
           skills: ['alg1.linear-inequalities'],
         },
         {
           id: '3.2.3',
           title: null,
-          topic: 'More systems of inequalities: graphing the region they share and writing the inequalities that describe a region.',
+          topic:
+            'More systems of inequalities: graphing the region they share and writing the inequalities that describe a region.',
           skills: ['alg1.linear-inequalities'],
         },
         {
@@ -234,7 +254,8 @@ ACADEMY.cpmBook({
         {
           id: '4.2.1',
           title: 'Testing Cause and Effect with Experiments',
-          topic: 'Designing an experiment that randomly assigns subjects to treatment and control groups to test cause and effect.',
+          topic:
+            'Designing an experiment that randomly assigns subjects to treatment and control groups to test cause and effect.',
           skills: ['int3.study-types', 'int3.study-conclusions'],
         },
         {
@@ -246,7 +267,8 @@ ACADEMY.cpmBook({
         {
           id: '4.3.1',
           title: 'Relative Frequency Histograms',
-          topic: 'Making relative frequency histograms and reading off the share of the data that falls in an interval.',
+          topic:
+            'Making relative frequency histograms and reading off the share of the data that falls in an interval.',
           skills: ['int3.relative-frequency'],
         },
         {
@@ -258,7 +280,8 @@ ACADEMY.cpmBook({
         {
           id: '4.3.3',
           title: 'Percentiles',
-          topic: 'Using z-scores and the normal model to find percentiles and to compare values from different distributions.',
+          topic:
+            'Using z-scores and the normal model to find percentiles and to compare values from different distributions.',
           skills: ['int3.normal-distribution'],
         },
         {
@@ -270,13 +293,15 @@ ACADEMY.cpmBook({
         {
           id: '4.4.2',
           title: 'Modeling with Geometric Solids',
-          topic: 'Modeling real objects with prisms, cylinders, cones and spheres to estimate their volume and surface area.',
+          topic:
+            'Modeling real objects with prisms, cylinders, cones and spheres to estimate their volume and surface area.',
           skills: ['geo.volume', 'math8.volume', 'geo.surface-area', 'int3.volume-cavalieri'],
         },
         {
           id: '4.4.3',
           title: 'Designing to Meet Constraints',
-          topic: 'Designing an object to meet size or cost limits, using volume and surface area to compare the options.',
+          topic:
+            'Designing an object to meet size or cost limits, using volume and surface area to compare the options.',
           skills: ['geo.volume', 'geo.surface-area'],
         },
       ],
@@ -300,13 +325,15 @@ ACADEMY.cpmBook({
         {
           id: '5.1.3',
           title: 'More Inverse Functions',
-          topic: 'Finding inverses with algebra, restricting the domain when needed, and checking by composing the two functions.',
+          topic:
+            'Finding inverses with algebra, restricting the domain when needed, and checking by composing the two functions.',
           skills: ['pre.inverse-functions', 'int3.inverse-functions', 'pre.composite-functions'],
         },
         {
           id: '5.2.1',
           title: 'The Inverse of an Exponential Function',
-          topic: 'Looking for the function that undoes an exponential, using its table and its graph reflected over y = x.',
+          topic:
+            'Looking for the function that undoes an exponential, using its table and its graph reflected over y = x.',
           skills: ['int3.log-properties', 'alg2.evaluate-logs'],
         },
         {
@@ -318,13 +345,15 @@ ACADEMY.cpmBook({
         {
           id: '5.2.3',
           title: 'Defining the Inverse of an Exponential Function',
-          topic: 'Practicing the meaning of a logarithm: evaluating logs and switching between log form and exponential form.',
+          topic:
+            'Practicing the meaning of a logarithm: evaluating logs and switching between log form and exponential form.',
           skills: ['int3.log-properties', 'alg2.evaluate-logs', 'int3.exp-log-equations'],
         },
         {
           id: '5.2.4',
           title: 'Transformations of Logarithmic Functions',
-          topic: 'Graphing logarithmic functions and shifting or stretching them, keeping track of the asymptote and domain.',
+          topic:
+            'Graphing logarithmic functions and shifting or stretching them, keeping track of the asymptote and domain.',
           skills: ['alg2.shifts-reflections', 'alg2.stretches'],
         },
       ],
@@ -348,7 +377,8 @@ ACADEMY.cpmBook({
         {
           id: '6.1.3',
           title: 'Simulating Sampling Variability',
-          topic: 'Simulating many random samples to see how much sample results vary, and estimating a margin of error.',
+          topic:
+            'Simulating many random samples to see how much sample results vary, and estimating a margin of error.',
           skills: ['int3.margin-of-error'],
         },
         {
@@ -360,13 +390,15 @@ ACADEMY.cpmBook({
         {
           id: '6.2.2',
           title: 'Variability in Experimental Results',
-          topic: 'Re-randomizing experiment results to decide whether a difference between two groups could just be chance.',
+          topic:
+            'Re-randomizing experiment results to decide whether a difference between two groups could just be chance.',
           skills: ['int3.randomization-tests'],
         },
         {
           id: '6.2.3',
           title: 'Quality Control',
-          topic: 'Using the normal distribution to set limits for a manufacturing process and spot products that fall outside them.',
+          topic:
+            'Using the normal distribution to set limits for a manufacturing process and spot products that fall outside them.',
           skills: ['int3.normal-distribution'],
         },
         {
@@ -378,7 +410,8 @@ ACADEMY.cpmBook({
         {
           id: '6.3.1',
           title: 'Analyzing Decisions and Strategies',
-          topic: 'Using probability and expected value to compare strategies and to decide whether a game or choice is fair.',
+          topic:
+            'Using probability and expected value to compare strategies and to decide whether a game or choice is fair.',
           skills: ['int2.expected-value', 'pre.compound-probability'],
         },
       ],
@@ -396,7 +429,8 @@ ACADEMY.cpmBook({
         {
           id: '7.1.2',
           title: 'Investigating the Properties of Logarithms',
-          topic: 'Discovering the product, quotient and power properties of logarithms and using them to rewrite expressions.',
+          topic:
+            'Discovering the product, quotient and power properties of logarithms and using them to rewrite expressions.',
           skills: ['int3.log-properties', 'alg2.evaluate-logs'],
         },
         {
@@ -408,7 +442,8 @@ ACADEMY.cpmBook({
         {
           id: '7.1.4',
           title: 'An Application of Logarithms',
-          topic: 'Using logarithms to answer a real question, such as how long something takes to grow or decay to a target amount.',
+          topic:
+            'Using logarithms to answer a real question, such as how long something takes to grow or decay to a target amount.',
           skills: ['int3.exp-log-models', 'alg2.solve-exponential'],
         },
         {
@@ -420,26 +455,35 @@ ACADEMY.cpmBook({
         {
           id: '7.2.2',
           title: 'Law of Sines',
-          topic: 'Using the law of sines to find a missing side or angle when you know an angle and the side opposite it.',
+          topic:
+            'Using the law of sines to find a missing side or angle when you know an angle and the side opposite it.',
           skills: ['int3.law-of-sines', 'pre.law-of-sines-cosines'],
         },
         {
           id: '7.2.3',
           title: 'Law of Cosines',
-          topic: 'Using the law of cosines to find a side from two sides and the angle between them, or an angle from three sides.',
+          topic:
+            'Using the law of cosines to find a side from two sides and the angle between them, or an angle from three sides.',
           skills: ['int3.law-of-cosines', 'pre.law-of-sines-cosines'],
         },
         {
           id: '7.2.4',
           title: 'The Ambiguous Case',
-          topic: 'Seeing why two sides and an angle not between them can give two triangles, one, or none, and finding each one.',
+          topic:
+            'Seeing why two sides and an angle not between them can give two triangles, one, or none, and finding each one.',
           skills: ['int3.ambiguous-case', 'pre.law-of-sines-cosines', 'int3.law-of-sines'],
         },
         {
           id: '7.2.5',
           title: 'Choosing a Tool',
-          topic: 'Deciding whether right-triangle trig, the law of sines or the law of cosines fits a triangle problem, then solving it.',
-          skills: ['int3.law-of-cosines', 'int3.law-of-sines', 'pre.law-of-sines-cosines', 'int2.solve-right-triangles'],
+          topic:
+            'Deciding whether right-triangle trig, the law of sines or the law of cosines fits a triangle problem, then solving it.',
+          skills: [
+            'int3.law-of-cosines',
+            'int3.law-of-sines',
+            'pre.law-of-sines-cosines',
+            'int2.solve-right-triangles',
+          ],
         },
       ],
     },
@@ -456,31 +500,36 @@ ACADEMY.cpmBook({
         {
           id: '8.1.2',
           title: 'More Graphs of Polynomial Functions',
-          topic: 'Seeing how a repeated factor makes a graph bounce or flatten at a zero, and how the degree limits the turns.',
+          topic:
+            'Seeing how a repeated factor makes a graph bounce or flatten at a zero, and how the degree limits the turns.',
           skills: ['alg2.zeros-multiplicity', 'int3.poly-graphs', 'alg2.end-behavior'],
         },
         {
           id: '8.1.3',
           title: 'Stretch Factors for Polynomial Functions',
-          topic: 'Writing a polynomial’s equation from its graph, using one more point on the graph to find the stretch factor.',
+          topic:
+            'Writing a polynomial’s equation from its graph, using one more point on the graph to find the stretch factor.',
           skills: ['alg2.zeros-multiplicity', 'int3.poly-graphs'],
         },
         {
           id: '8.2.1',
           title: 'Writing Equations Using Complex Roots',
-          topic: 'Writing polynomial equations from given roots, including complex roots, which come in conjugate pairs.',
+          topic:
+            'Writing polynomial equations from given roots, including complex roots, which come in conjugate pairs.',
           skills: ['int3.poly-from-roots', 'alg2.complex-operations', 'int2.complex-arithmetic'],
         },
         {
           id: '8.2.2',
           title: 'More Real and Complex Roots',
-          topic: 'Finding all the real and complex roots of a polynomial, and linking them to where its graph meets the x-axis.',
+          topic:
+            'Finding all the real and complex roots of a polynomial, and linking them to where its graph meets the x-axis.',
           skills: ['int3.rational-roots', 'int2.quadratic-formula', 'int3.poly-from-roots', 'int2.imaginary-numbers'],
         },
         {
           id: '8.3.1',
           title: 'Polynomial Division',
-          topic: 'Dividing polynomials with long division or an area model, and using the remainder to test for factors.',
+          topic:
+            'Dividing polynomials with long division or an area model, and using the remainder to test for factors.',
           skills: ['int3.poly-division', 'alg2.divide-polynomials', 'alg2.remainder-theorem'],
         },
         {
@@ -510,7 +559,8 @@ ACADEMY.cpmBook({
         {
           id: '9.1.1',
           title: 'Introduction to Periodic Models',
-          topic: 'Recognizing patterns that repeat, like the height of a Ferris wheel seat, and describing them over time.',
+          topic:
+            'Recognizing patterns that repeat, like the height of a Ferris wheel seat, and describing them over time.',
           skills: ['int3.sinusoid-graphs', 'alg2.sinusoids'],
         },
         {
@@ -534,13 +584,15 @@ ACADEMY.cpmBook({
         {
           id: '9.1.5',
           title: 'Defining a Radian',
-          topic: 'Measuring angles in radians, where one radian cuts off an arc as long as the radius, and converting to degrees.',
+          topic:
+            'Measuring angles in radians, where one radian cuts off an arc as long as the radius, and converting to degrees.',
           skills: ['int3.unit-circle', 'alg2.unit-circle', 'geo.arc-sector'],
         },
         {
           id: '9.1.6',
           title: 'Building a Unit Circle',
-          topic: 'Using special right triangles to find exact sine and cosine values for angles all the way around the unit circle.',
+          topic:
+            'Using special right triangles to find exact sine and cosine values for angles all the way around the unit circle.',
           skills: ['int3.unit-circle', 'alg2.unit-circle', 'geo.pythagorean-special'],
         },
         {
@@ -552,7 +604,8 @@ ACADEMY.cpmBook({
         {
           id: '9.2.1',
           title: 'Transformations of y = sin(x)',
-          topic: 'Shifting and stretching the sine graph: changing its amplitude and moving it up, down, left or right.',
+          topic:
+            'Shifting and stretching the sine graph: changing its amplitude and moving it up, down, left or right.',
           skills: ['int3.sinusoid-graphs', 'alg2.sinusoids', 'alg2.shifts-reflections'],
         },
         {
@@ -564,7 +617,8 @@ ACADEMY.cpmBook({
         {
           id: '9.2.3',
           title: 'Period of a Trigonometric Function',
-          topic: 'Finding the period of a sine or cosine function from its equation, and writing an equation with a given period.',
+          topic:
+            'Finding the period of a sine or cosine function from its equation, and writing an equation with a given period.',
           skills: ['alg2.sinusoids', 'int3.sinusoid-graphs'],
         },
         {
@@ -582,7 +636,8 @@ ACADEMY.cpmBook({
         {
           id: '10.1.1',
           title: 'Introduction to Arithmetic Series',
-          topic: 'Adding up the terms of an arithmetic sequence, using shortcuts such as pairing the first and last terms.',
+          topic:
+            'Adding up the terms of an arithmetic sequence, using shortcuts such as pairing the first and last terms.',
           skills: ['int3.arithmetic-series', 'pre.finite-series'],
         },
         {
@@ -612,7 +667,8 @@ ACADEMY.cpmBook({
         {
           id: '10.2.1',
           title: 'Geometric Series',
-          topic: 'Finding the sum of a geometric series with a formula, in problems such as savings that double each week.',
+          topic:
+            'Finding the sum of a geometric series with a formula, in problems such as savings that double each week.',
           skills: ['int3.geometric-series', 'pre.finite-series'],
         },
         {
@@ -624,7 +680,8 @@ ACADEMY.cpmBook({
         {
           id: '10.3.1',
           title: 'Using a Binomial Probability Model',
-          topic: 'Finding the probability of a given number of successes in repeated independent trials with a binomial model.',
+          topic:
+            'Finding the probability of a given number of successes in repeated independent trials with a binomial model.',
           skills: ['int3.binomial-probability', 'pre.permutations-combinations', 'pre.compound-probability'],
         },
         {
@@ -648,7 +705,8 @@ ACADEMY.cpmBook({
         {
           id: '11.1.1',
           title: 'Simplifying Rational Expressions',
-          topic: 'Simplifying rational expressions by factoring and canceling common factors, noting the excluded values.',
+          topic:
+            'Simplifying rational expressions by factoring and canceling common factors, noting the excluded values.',
           skills: ['int3.rational-simplify'],
         },
         {
@@ -678,7 +736,8 @@ ACADEMY.cpmBook({
         {
           id: '11.2.2',
           title: 'Graphing Equations in Three Dimensions',
-          topic: 'Graphing a linear equation in three variables as a plane, using the points where it crosses each axis.',
+          topic:
+            'Graphing a linear equation in three variables as a plane, using the points where it crosses each axis.',
           skills: ['int3.plane-intercepts', 'int3.points-3d'],
         },
         {
@@ -702,13 +761,15 @@ ACADEMY.cpmBook({
         {
           id: '12.1.1',
           title: 'Analyzing Trigonometric Equations',
-          topic: 'Solving trig equations by isolating the trig function and using the unit circle to find every solution.',
+          topic:
+            'Solving trig equations by isolating the trig function and using the unit circle to find every solution.',
           skills: ['int3.trig-equations', 'pre.trig-equations'],
         },
         {
           id: '12.1.2',
           title: 'Solutions to Trigonometric Equations',
-          topic: 'Describing all the solutions of a trig equation, using its period to write the infinitely many answers.',
+          topic:
+            'Describing all the solutions of a trig equation, using its period to write the infinitely many answers.',
           skills: ['pre.trig-equations', 'int3.trig-equations'],
         },
         {
@@ -720,7 +781,8 @@ ACADEMY.cpmBook({
         {
           id: '12.1.4',
           title: 'Reciprocal Trigonometric Functions',
-          topic: 'Defining secant, cosecant and cotangent as the reciprocals of cosine, sine and tangent, and using them.',
+          topic:
+            'Defining secant, cosecant and cotangent as the reciprocals of cosine, sine and tangent, and using them.',
           skills: ['int3.reciprocal-trig', 'pre.trig-identities'],
         },
         {

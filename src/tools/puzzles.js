@@ -36,11 +36,11 @@
   }
   function save(o) {
     const days = Object.keys(o.done).sort();
-    days.slice(0, Math.max(0, days.length - 120)).forEach(d => {
+    days.slice(0, Math.max(0, days.length - 120)).forEach((d) => {
       delete o.done[d];
     }); // four months is plenty
     const td = Object.keys(o.three).sort();
-    td.slice(0, Math.max(0, td.length - 120)).forEach(d => {
+    td.slice(0, Math.max(0, td.length - 120)).forEach((d) => {
       delete o.three[d];
     });
     try {
@@ -58,19 +58,19 @@
   /** the daily puzzles' difficulty: 'easier', 'normal' or 'harder' */
   const diff = () => {
     const d = load().diff;
-    return DIFFS.some(x => x[0] === d) ? d : 'normal';
+    return DIFFS.some((x) => x[0] === d) ? d : 'normal';
   };
   function setDiff(d) {
     const o = load();
-    o.diff = DIFFS.some(x => x[0] === d) ? d : 'normal';
+    o.diff = DIFFS.some((x) => x[0] === d) ? d : 'normal';
     save(o);
   }
   /** the difficulty chips at the top of a daily puzzle (wired by wireDiff) */
   const diffChips = () =>
     `<div class="pz-diff" role="group" aria-label="Difficulty"><span class="small muted">Difficulty:</span>${DIFFS.map(([k, l]) => `<button type="button" class="chip-btn${diff() === k ? ' on' : ''}" data-diff="${k}" aria-pressed="${diff() === k}">${l}</button>`).join('')}</div>`;
   function wireDiff(root, redraw) {
-    root.querySelectorAll('[data-diff]').forEach(b =>
-      b.addEventListener('click', ev => {
+    root.querySelectorAll('[data-diff]').forEach((b) =>
+      b.addEventListener('click', (ev) => {
         ev.stopPropagation();
         if (b.dataset.diff === diff()) return;
         setDiff(b.dataset.diff);
@@ -92,7 +92,7 @@
   function doneOn(date) {
     const o = load(),
       out = Object.assign({}, o.done[date] || {});
-    const side = k => {
+    const side = (k) => {
       try {
         const v = JSON.parse(localStorage.getItem(k) || 'null');
         return v && v.daily && v.daily[date];
@@ -111,20 +111,20 @@
   function solvedDays() {
     const o = load(),
       days = new Set(Object.keys(o.done));
-    ['procademy.leap.v1', 'procademy.balance.v1'].forEach(k => {
+    ['procademy.leap.v1', 'procademy.balance.v1'].forEach((k) => {
       try {
         const v = JSON.parse(localStorage.getItem(k) || 'null');
-        Object.keys((v && v.daily) || {}).forEach(d => days.add(d));
+        Object.keys((v && v.daily) || {}).forEach((d) => days.add(d));
       } catch (e) {
         /* fine */
       }
     });
     return [...days]
-      .filter(d => /^\d{4}-\d\d-\d\d$/.test(d))
+      .filter((d) => /^\d{4}-\d\d-\d\d$/.test(d))
       .sort()
       .reverse();
   }
-  const solvedToday = () => Object.keys(doneOn(today())).some(k => k !== 'three');
+  const solvedToday = () => Object.keys(doneOn(today())).some((k) => k !== 'three');
 
   /* ---------- exact fractions [n, d] ---------- */
   const gcd = (a, b) => {
@@ -142,7 +142,8 @@
     const g = gcd(n, d);
     return [n / g + 0, d / g];
   };
-  const qs = a => (a[1] === 1 ? (a[0] < 0 ? '−' + -a[0] : String(a[0])) : `${a[0] < 0 ? '−' : ''}${Math.abs(a[0])}/${a[1]}`);
+  const qs = (a) =>
+    a[1] === 1 ? (a[0] < 0 ? '−' + -a[0] : String(a[0])) : `${a[0] < 0 ? '−' : ''}${Math.abs(a[0])}/${a[1]}`;
   const OPS = {
     '+': (a, b) => Q(a[0] * b[1] + b[0] * a[1], a[1] * b[1]),
     '−': (a, b) => Q(a[0] * b[1] - b[0] * a[1], a[1] * b[1]),
@@ -181,12 +182,17 @@
           : op === '×'
             ? `${br(a, a.p === 1)} × ${br(b, b.p === 1)}`
             : `${br(a, a.p === 1)} ÷ ${br(b, b.p <= 2)}`;
-    return { v, e, p: op === '+' || op === '−' ? 1 : 2, steps: (a.steps || []).concat(b.steps || [], [`${qs(a.v)} ${op} ${qs(b.v)} = ${qs(v)}`]) };
+    return {
+      v,
+      e,
+      p: op === '+' || op === '−' ? 1 : 2,
+      steps: (a.steps || []).concat(b.steps || [], [`${qs(a.v)} ${op} ${qs(b.v)} = ${qs(v)}`]),
+    };
   }
   /** every value the numbers can make, using each once: value key → { count, e, steps } */
   function reach(nums, T) {
     const out = new Map();
-    const go = list => {
+    const go = (list) => {
       if (list.length === 1) {
         const k = qs(list[0].v),
           had = out.get(k);
@@ -198,7 +204,7 @@
         for (let j = 0; j < list.length; j++) {
           if (i === j) continue;
           const rest = list.filter((_, k) => k !== i && k !== j);
-          T.ops.forEach(op => {
+          T.ops.forEach((op) => {
             if ((op === '+' || op === '×') && i > j) return; // the same either way round
             const r = join(list[i], op, list[j]);
             if (!r || (!T.frac && r.v[1] !== 1) || (!T.neg && r.v[0] < 0)) return;
@@ -206,7 +212,7 @@
           });
         }
     };
-    go(nums.map(n => ({ v: Q(n), e: String(n), p: 3, steps: [] })));
+    go(nums.map((n) => ({ v: Q(n), e: String(n), p: 3, steps: [] })));
     return out;
   }
   /** today's Target: { nums, target, way: { e, steps }, step, T } (a way always exists: it is found first) */
@@ -216,21 +222,29 @@
     for (let tries = 0; tries < 200; tries++) {
       const nums = Array.from({ length: T.n }, () => R.int(1, T.max)).sort((a, b) => a - b);
       const all = reach(nums, T);
-      let cands = [...all.values()].filter(x => x.v[1] === 1 && x.v[0] >= T.lo && x.v[0] <= T.hi && !nums.includes(x.v[0]));
+      let cands = [...all.values()].filter(
+        (x) => x.v[1] === 1 && x.v[0] >= T.lo && x.v[0] <= T.hi && !nums.includes(x.v[0]),
+      );
       if (!cands.length) continue;
       if (T.like && all.has(String(T.like)) && R.chance(0.7)) cands = [all.get(String(T.like))];
       else if (st >= 3) {
-        const few = cands.filter(x => x.count <= 6);
+        const few = cands.filter((x) => x.count <= 6);
         if (few.length) cands = few;
       }
       const pick = R.pick(cands);
       return { nums, target: pick.v[0], way: { e: pick.e, steps: pick.steps }, step: st, T };
     }
-    return { nums: [2, 3, 4], target: 10, way: { e: '2 × 3 + 4', steps: ['2 × 3 = 6', '6 + 4 = 10'] }, step: st, T: TARGET_STEPS[1] };
+    return {
+      nums: [2, 3, 4],
+      target: 10,
+      way: { e: '2 × 3 + 4', steps: ['2 × 3 = 6', '6 + 4 = 10'] },
+      step: st,
+      T: TARGET_STEPS[1],
+    };
   }
   /** is there still a way from these numbers? (for hints and dead ends) */
   function wayFrom(vals, target, T) {
-    const go = list => {
+    const go = (list) => {
       if (list.length === 1) return list[0].v[1] === 1 && list[0].v[0] === target ? list[0] : null;
       for (let i = 0; i < list.length; i++)
         for (let j = 0; j < list.length; j++) {
@@ -245,7 +259,7 @@
         }
       return null;
     };
-    return go(vals.map(v => ({ v, e: qs(v), p: 3, steps: [] })));
+    return go(vals.map((v) => ({ v, e: qs(v), p: 3, steps: [] })));
   }
 
   /* ================= Cages: a Latin square with arithmetic cages ================= */
@@ -272,14 +286,14 @@
       rows = Array.from({ length: n }, () => new Set()),
       cols = Array.from({ length: n }, () => new Set());
     cages.forEach((c, k) =>
-      c.cells.forEach(i => {
+      c.cells.forEach((i) => {
         cell[i] = k;
       }),
     );
     let count = 0,
       first = null;
-    const partialOk = c => {
-      const vals = c.cells.map(i => g[i]).filter(Boolean),
+    const partialOk = (c) => {
+      const vals = c.cells.map((i) => g[i]).filter(Boolean),
         left = c.cells.length - vals.length;
       if (!left) return cageOk(c, vals);
       if (c.op === '+') {
@@ -326,13 +340,13 @@
       const base = Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => ((r + c) % n) + 1));
       const rp = R.shuffle([...Array(n).keys()]),
         cp = R.shuffle([...Array(n).keys()]),
-        sp = R.shuffle([...Array(n).keys()].map(k => k + 1));
+        sp = R.shuffle([...Array(n).keys()].map((k) => k + 1));
       const sol = [];
       for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) sol.push(sp[base[rp[r]][cp[c]] - 1]);
       // cages: grown from random cells, mostly two or three cells
       const owner = Array(n * n).fill(-1),
         cages = [];
-      const nb = i => {
+      const nb = (i) => {
         const r = Math.floor(i / n),
           c = i % n,
           out = [];
@@ -348,7 +362,7 @@
           cells = [i];
         owner[i] = cages.length;
         while (cells.length < want) {
-          const free = [].concat(...cells.map(nb)).filter(j => owner[j] < 0);
+          const free = [].concat(...cells.map(nb)).filter((j) => owner[j] < 0);
           if (!free.length) break;
           const j = R.pick(free);
           owner[j] = cages.length;
@@ -356,16 +370,19 @@
         }
         cages.push({ cells: cells.sort((a, b) => a - b) });
       }
-      if (cages.filter(c => c.cells.length === 1).length > Math.max(1, Math.floor(n / 2))) continue;
-      cages.forEach(c => {
-        const vals = c.cells.map(i => sol[i]);
+      if (cages.filter((c) => c.cells.length === 1).length > Math.max(1, Math.floor(n / 2))) continue;
+      cages.forEach((c) => {
+        const vals = c.cells.map((i) => sol[i]);
         if (vals.length === 1) {
           c.op = '=';
           c.t = vals[0];
           return;
         }
         const can = T.ops.filter(
-          op => op === '+' || op === '×' || (vals.length === 2 && (op === '−' || (op === '÷' && Math.max(...vals) % Math.min(...vals) === 0))),
+          (op) =>
+            op === '+' ||
+            op === '×' ||
+            (vals.length === 2 && (op === '−' || (op === '÷' && Math.max(...vals) % Math.min(...vals) === 0))),
         );
         c.op = R.pick(can.length > 1 && can.includes('÷') && R.chance(0.5) ? ['÷'] : can);
         c.t =
@@ -400,11 +417,11 @@
       }
       for (let v = 1; v <= n; v++) go(list.concat(v));
     })([]);
-    return [...out].map(s => s.split('').map(Number));
+    return [...out].map((s) => s.split('').map(Number));
   }
-  const cageClue = c => (c.op === '=' ? String(c.t) : `${c.t}${c.op}`);
+  const cageClue = (c) => (c.op === '=' ? String(c.t) : `${c.t}${c.op}`);
   const OP_WORD = { '+': 'add to', '×': 'multiply to', '−': 'a difference of', '÷': 'one divided by the other is' };
-  const cageWords = c =>
+  const cageWords = (c) =>
     c.op === '='
       ? `the given number ${c.t}`
       : `${c.cells.length} cells that ${c.op === '−' ? `have a difference of ${c.t}` : c.op === '÷' ? `divide to make ${c.t}` : `${OP_WORD[c.op]} ${c.t}`}`;
@@ -449,11 +466,18 @@
     },
   };
   /** the season on a day: fall in September to November, and so on */
-  const season = iso => {
+  const season = (iso) => {
     const m = Number((iso || today()).slice(5, 7));
     return m >= 9 && m <= 11 ? 'fall' : m === 12 || m <= 2 ? 'winter' : m <= 5 ? 'spring' : 'summer';
   };
-  const CROSS_STEPS = [null, { n: 4, maxLen: 3 }, { n: 4, maxLen: 3 }, { n: 5, maxLen: 3 }, { n: 5, maxLen: 3 }, { n: 5, maxLen: 4 }];
+  const CROSS_STEPS = [
+    null,
+    { n: 4, maxLen: 3 },
+    { n: 4, maxLen: 3 },
+    { n: 5, maxLen: 3 },
+    { n: 5, maxLen: 3 },
+    { n: 5, maxLen: 4 },
+  ];
   /** a grid of open cells (true) and blocks: every entry 2 or more long, every open cell in an entry, all joined */
   function crossGrid(R, n, maxLen) {
     for (let tries = 0; tries < 400; tries++) {
@@ -477,17 +501,17 @@
             }
           }
         }
-      if (runs.some(r => r.cells.length > maxLen)) continue;
-      const inRun = new Set([].concat(...runs.map(r => r.cells)));
+      if (runs.some((r) => r.cells.length > maxLen)) continue;
+      const inRun = new Set([].concat(...runs.map((r) => r.cells)));
       if (open.some((o, i) => o && !inRun.has(i))) continue;
       // every open cell is reachable from the first, and most cells cross two entries
-      const cells = open.map((o, i) => (o ? i : -1)).filter(i => i >= 0);
+      const cells = open.map((o, i) => (o ? i : -1)).filter((i) => i >= 0);
       if (cells.length < n * n * 0.55) continue;
       const seen = new Set([cells[0]]),
         todo = [cells[0]];
       while (todo.length) {
         const i = todo.pop();
-        [i - n, i + n, i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1].forEach(j => {
+        [i - n, i + n, i % n ? i - 1 : -1, i % n < n - 1 ? i + 1 : -1].forEach((j) => {
           if (j >= 0 && j < n * n && open[j] && !seen.has(j)) {
             seen.add(j);
             todo.push(j);
@@ -495,7 +519,7 @@
         });
       }
       if (seen.size !== cells.length) continue;
-      const both = cells.filter(i => runs.filter(r => r.cells.includes(i)).length === 2).length;
+      const both = cells.filter((i) => runs.filter((r) => r.cells.includes(i)).length === 2).length;
       if (both < cells.length * 0.6) continue;
       return { open, runs };
     }
@@ -505,7 +529,8 @@
   function clueFor(v, R, st, sea, stories) {
     const opts = [];
     const facs = [];
-    for (let a = 2; a <= 12; a++) if (v % a === 0 && v / a >= 2 && (v / a <= 12 || (st >= 3 && v / a <= 99))) facs.push([a, v / a]);
+    for (let a = 2; a <= 12; a++)
+      if (v % a === 0 && v / a >= 2 && (v / a <= 12 || (st >= 3 && v / a <= 99))) facs.push([a, v / a]);
     if (facs.length) {
       const [a, b] = R.pick(facs);
       opts.push({ text: `${a} × ${b}`, value: a * b });
@@ -535,16 +560,19 @@
     if (st >= 4 && v % 10 === 0 && v <= 990) opts.push({ text: `10% of ${v * 10}`, value: (v * 10) / 10 });
     if (st >= 4) {
       const near = [];
-      for (let a = 3; a <= 12; a++) for (let b = a; b <= 12; b++) if (v - a * b >= 1 && v - a * b <= 20) near.push([a, b]);
+      for (let a = 3; a <= 12; a++)
+        for (let b = a; b <= 12; b++) if (v - a * b >= 1 && v - a * b <= 20) near.push([a, b]);
       if (near.length) {
         const [a, b] = R.pick(near);
         opts.push({ text: `${a} × ${b} + ${v - a * b}`, value: a * b + (v - a * b) });
       }
     }
     if (st >= 5 && v % 4 === 0) opts.push({ text: `25% of ${v * 4}`, value: (v * 4) / 4 });
-    const good = opts.filter(o => !o.skip && o.value === v);
-    const story = good.find(o => o.story);
-    return story && R.chance(0.35) ? story : R.pick(good.filter(o => !o.story).length ? good.filter(o => !o.story) : good);
+    const good = opts.filter((o) => !o.skip && o.value === v);
+    const story = good.find((o) => o.story);
+    return story && R.chance(0.35)
+      ? story
+      : R.pick(good.filter((o) => !o.story).length ? good.filter((o) => !o.story) : good);
   }
   /** today's Cross-number: { n, open, entries: [{ num, dir, cells, value, clue }], digits } */
   function makeCross(seed, st, sea) {
@@ -555,20 +583,25 @@
       if (!grid) continue;
       const n = T.n,
         digits = Array(n * n).fill(null);
-      const firsts = new Set(grid.runs.map(r => r.cells[0]));
+      const firsts = new Set(grid.runs.map((r) => r.cells[0]));
       grid.open.forEach((o, i) => {
         if (o) digits[i] = firsts.has(i) ? R.int(1, 9) : R.int(st <= 2 ? 1 : 0, 9);
       });
       // number the entries like a crossword: left to right, top to bottom
       let num = 0;
       const numOf = {};
-      for (let i = 0; i < n * n; i++) if (grid.runs.some(r => r.cells[0] === i)) numOf[i] = ++num;
+      for (let i = 0; i < n * n; i++) if (grid.runs.some((r) => r.cells[0] === i)) numOf[i] = ++num;
       const entries = grid.runs
-        .map(r => ({ num: numOf[r.cells[0]], dir: r.dir, cells: r.cells, value: Number(r.cells.map(i => digits[i]).join('')) }))
+        .map((r) => ({
+          num: numOf[r.cells[0]],
+          dir: r.dir,
+          cells: r.cells,
+          value: Number(r.cells.map((i) => digits[i]).join('')),
+        }))
         .sort((a, b) => (a.dir === b.dir ? a.num - b.num : a.dir === 'across' ? -1 : 1));
       let ok = true,
         stories = 2;
-      entries.forEach(e => {
+      entries.forEach((e) => {
         e.clue = clueFor(e.value, R, st, sea, stories > 0);
         if (!e.clue || e.clue.value !== e.value) ok = false;
         else if (e.clue.story) stories--;
@@ -581,7 +614,13 @@
   /** the code's own check: every clue works out to its entry, and every entry reads off the grid's digits */
   function checkCross(pz) {
     return (
-      !!pz && pz.entries.every(e => e.clue.value === e.value && Number(e.cells.map(i => pz.digits[i]).join('')) === e.value && pz.digits[e.cells[0]] !== 0)
+      !!pz &&
+      pz.entries.every(
+        (e) =>
+          e.clue.value === e.value &&
+          Number(e.cells.map((i) => pz.digits[i]).join('')) === e.value &&
+          pz.digits[e.cells[0]] !== 0,
+      )
     );
   }
 
@@ -600,13 +639,32 @@
         { q: `□ × ${a} = ${a * b}`, a: b, why: `${a * b} ÷ ${a} = ${b}` },
         { q: `${a * b} ÷ □ = ${a}`, a: b, why: `${a} × ${b} = ${a * b}, so ${a * b} ÷ ${b} = ${a}` },
       ];
-      const fm = x => (x < 0 ? '−' + -x : String(x));
+      const fm = (x) => (x < 0 ? '−' + -x : String(x));
       if (st >= 4) forms.push({ q: `□ − ${a} = −${b}`, a: a - b, why: `−${b} + ${a} = ${fm(a - b)}` });
-      if (st >= 5) forms.push({ q: `${a}□ − ${b} = ${a * a - b}`, a: a, why: `${a}² = ${a * a}, and ${a * a} − ${b} = ${a * a - b}`, sup: true });
+      if (st >= 5)
+        forms.push({
+          q: `${a}□ − ${b} = ${a * a - b}`,
+          a: a,
+          why: `${a}² = ${a * a}, and ${a * a} − ${b} = ${a * a - b}`,
+          sup: true,
+        });
       const f = st >= 4 ? R.pick(forms) : forms[Math.min(k, forms.length - 1)];
       if (f.sup)
-        out.push({ kind: 'missing', title: 'The missing number', q: `□ squared, minus ${b}, is ${a * a - b}. What is □? (It’s positive.)`, a: a, why: f.why });
-      else out.push({ kind: 'missing', title: 'The missing number', q: `What number goes in the box? ${f.q}`, a: f.a, why: f.why });
+        out.push({
+          kind: 'missing',
+          title: 'The missing number',
+          q: `□ squared, minus ${b}, is ${a * a - b}. What is □? (It’s positive.)`,
+          a: a,
+          why: f.why,
+        });
+      else
+        out.push({
+          kind: 'missing',
+          title: 'The missing number',
+          q: `What number goes in the box? ${f.q}`,
+          a: f.a,
+          why: f.why,
+        });
     }
     // 2. the next number in a pattern
     {
@@ -625,11 +683,11 @@
       } else {
         const s0 = R.int(st >= 4 ? -20 : 1, 20),
           d = R.pick(st >= 4 ? [-7, -4, -3, 3, 4, 6, 7, 9] : [2, 3, 4, 5, 6, 10]),
-          list = [0, 1, 2, 3].map(k => s0 + k * d);
+          list = [0, 1, 2, 3].map((k) => s0 + k * d);
         out.push({
           kind: 'pattern',
           title: 'What comes next?',
-          q: `${list.map(x => (x < 0 ? '−' + -x : x)).join(', ')}, …`,
+          q: `${list.map((x) => (x < 0 ? '−' + -x : x)).join(', ')}, …`,
           a: list[3] + d,
           why: `Each number is ${d > 0 ? d + ' more' : -d + ' less'} than the one before: ${list[3] < 0 ? '−' + -list[3] : list[3]} ${d > 0 ? '+' : '−'} ${Math.abs(d)} = ${list[3] + d < 0 ? '−' + -(list[3] + d) : list[3] + d}.`,
         });
@@ -644,7 +702,10 @@
         title: 'Which is greater?',
         choices: [String(a), String(x)],
         a: a > x ? 0 : 1,
-        why: Math.floor(a / 10) === Math.floor(x / 10) ? `They have the same tens, and ${Math.max(a, x)} has more ones.` : `${Math.max(a, x)} has more tens.`,
+        why:
+          Math.floor(a / 10) === Math.floor(x / 10)
+            ? `They have the same tens, and ${Math.max(a, x)} has more ones.`
+            : `${Math.max(a, x)} has more tens.`,
       });
     } else {
       const pairs = [
@@ -703,31 +764,31 @@
       name: 'Leap',
       icon: 'flag',
       line: 'Reach the flag on the number line, using every card once.',
-      href: d => (d === today() ? '#/leap/daily' : '#/leap/day/' + d),
+      href: (d) => (d === today() ? '#/leap/daily' : '#/leap/day/' + d),
     },
     balance: {
       name: 'Balance',
       icon: 'balance',
       line: 'Place every weight so the seesaw is level.',
-      href: d => (d === today() ? '#/balance/daily' : '#/balance/day/' + d),
+      href: (d) => (d === today() ? '#/balance/daily' : '#/balance/day/' + d),
     },
     target: {
       name: 'Target',
       icon: 'target',
       line: 'Combine the numbers with + − × ÷ to make the target.',
-      href: d => '#/puzzles/target' + (d === today() ? '' : '/' + d),
+      href: (d) => '#/puzzles/target' + (d === today() ? '' : '/' + d),
     },
     cages: {
       name: 'Cages',
       icon: 'tiles',
       line: 'Fill the grid so every row and column has each number once, and every cage makes its number.',
-      href: d => '#/puzzles/cages' + (d === today() ? '' : '/' + d),
+      href: (d) => '#/puzzles/cages' + (d === today() ? '' : '/' + d),
     },
     cross: {
       name: 'Cross-number',
       icon: 'story',
       line: 'A crossword where every answer is a number.',
-      href: d => '#/puzzles/cross' + (d === today() ? '' : '/' + d),
+      href: (d) => '#/puzzles/cross' + (d === today() ? '' : '/' + d),
     },
   };
   /** the puzzles that suit the learner, best first: gentle ones for younger learners, grids and cross-numbers later */
@@ -740,7 +801,7 @@
     if (g <= 8) return ['leap', 'cages', 'target', 'cross', 'balance'];
     return ['cages', 'cross', 'target', 'leap', 'balance'];
   }
-  const dayNum = iso => Math.round(Date.UTC(...iso.split('-').map((v, i) => Number(v) - (i === 1 ? 1 : 0))) / 864e5);
+  const dayNum = (iso) => Math.round(Date.UTC(...iso.split('-').map((v, i) => Number(v) - (i === 1 ? 1 : 0))) / 864e5);
   /** the puzzle of the day for Home: it takes turns among the ones that suit the grade */
   function todayPick() {
     const list = forGrade(),
@@ -758,18 +819,22 @@
   }
 
   /* ================= the pages ================= */
-  const longDate = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-  const shortDate = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const okDate = d => (/^\d{4}-\d\d-\d\d$/.test(d || '') && d <= today() && d >= '2026-01-01' ? d : today());
+  const longDate = (iso) =>
+    new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const shortDate = (iso) =>
+    new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const okDate = (d) => (/^\d{4}-\d\d-\d\d$/.test(d || '') && d <= today() && d >= '2026-01-01' ? d : today());
   const STAR = '10,1.5 12.6,7.2 18.8,7.8 14.1,12 15.5,18.2 10,15 4.5,18.2 5.9,12 1.2,7.8 7.4,7.2';
-  const starIcons = n =>
-    `<svg width="60" height="20" viewBox="0 0 60 20" aria-hidden="true" style="vertical-align:-4px">${[0, 1, 2].map(k => `<polygon points="${STAR}" transform="translate(${k * 20} 0)" fill="${k < n ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`).join('')}</svg>`;
-  const starsFor = paid => (paid === 0 ? 3 : paid <= 2 ? 2 : 1);
-  const HOW_HINTS = 'Hints come one step at a time: a nudge first (free), then two that tell you more. Those two cost a star each.';
-  const HOW_STARS = 'Scoring: three stars with no paid hints and no wrong finishes, two stars with one or two, otherwise one.';
+  const starIcons = (n) =>
+    `<svg width="60" height="20" viewBox="0 0 60 20" aria-hidden="true" style="vertical-align:-4px">${[0, 1, 2].map((k) => `<polygon points="${STAR}" transform="translate(${k * 20} 0)" fill="${k < n ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`).join('')}</svg>`;
+  const starsFor = (paid) => (paid === 0 ? 3 : paid <= 2 ? 2 : 1);
+  const HOW_HINTS =
+    'Hints come one step at a time: a nudge first (free), then two that tell you more. Those two cost a star each.';
+  const HOW_STARS =
+    'Scoring: three stars with no paid hints and no wrong finishes, two stars with one or two, otherwise one.';
   /** keys for a puzzle page, while it is on screen (never while typing in a box or the tutor) */
   function onKeys(wrap, fn) {
-    const h = ev => {
+    const h = (ev) => {
       if (!wrap.isConnected) {
         document.removeEventListener('keydown', h);
         return;
@@ -779,7 +844,9 @@
         ev.metaKey ||
         ev.altKey ||
         ev.defaultPrevented ||
-        (ev.target && ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable="true"], .tutor'))
+        (ev.target &&
+          ev.target.closest &&
+          ev.target.closest('input, textarea, select, [contenteditable="true"], .tutor'))
       )
         return;
       fn(ev, (ev.key || '').toLowerCase());
@@ -795,17 +862,22 @@
           '<g class="pz-art-line">' +
           [0, 60, 120]
             .map(
-              a =>
+              (a) =>
                 `<g transform="rotate(${a} 60 60)"><path d="M60 14v92M60 30l-10-10M60 30l10-10M60 90l-10 10M60 90l10 10M60 46l-14-8M60 46l14-8M60 74l-14 8M60 74l14 8"/></g>`,
             )
             .join('') +
           '</g><circle cx="60" cy="60" r="8" class="pz-art-fill"/>',
         flower:
-          [0, 72, 144, 216, 288].map(a => `<ellipse cx="60" cy="36" rx="14" ry="22" transform="rotate(${a} 60 60)" class="pz-art-fill"/>`).join('') +
+          [0, 72, 144, 216, 288]
+            .map((a) => `<ellipse cx="60" cy="36" rx="14" ry="22" transform="rotate(${a} 60 60)" class="pz-art-fill"/>`)
+            .join('') +
           '<circle cx="60" cy="60" r="13" class="pz-art-core"/><path d="M60 82v30M60 100c-8-8-18-8-22-4M60 104c8-8 18-8 22-4" class="pz-art-line"/>',
         sun:
           '<circle cx="60" cy="60" r="24" class="pz-art-fill"/>' +
-          Array.from({ length: 12 }, (_, k) => `<path d="M60 22v-12" transform="rotate(${k * 30} 60 60)" class="pz-art-line"/>`).join('') +
+          Array.from(
+            { length: 12 },
+            (_, k) => `<path d="M60 22v-12" transform="rotate(${k * 30} 60 60)" class="pz-art-line"/>`,
+          ).join('') +
           '<circle cx="60" cy="60" r="24" class="pz-art-line" fill="none"/>',
       }[SEASONS[sea].art];
     return `<svg viewBox="0 0 120 120" width="${s}" height="${s}" class="pz-art-svg" aria-hidden="true" focusable="false">${g}</svg>`;
@@ -827,23 +899,23 @@
           <p class="tiny muted lp-keys" id="pz-keys"></p>
           <div id="pz-why"></div>
         </section>
-        <aside class="card pz-side"><h2>How it works</h2><ul class="nm-facts">${how.map(li => `<li>${li}</li>`).join('')}<li>${HOW_HINTS}</li><li>${HOW_STARS}</li></ul></aside>
+        <aside class="card pz-side"><h2>How it works</h2><ul class="nm-facts">${how.map((li) => `<li>${li}</li>`).join('')}<li>${HOW_HINTS}</li><li>${HOW_STARS}</li></ul></aside>
       </div></div>`;
     wireDiff(root, redraw);
     const best = (doneOn(date) || {})[kind];
     root.querySelector('#pz-best').textContent = best ? `Best: ${best} of 3 stars` : '';
-    const q = s => root.querySelector(s);
+    const q = (s) => root.querySelector(s);
     return {
       q,
       wrap: root.querySelector('.pz-page'),
-      status: html => {
+      status: (html) => {
         q('#pz-status').innerHTML = html;
       },
     };
   }
   const winHtml = (stars, extra) =>
     `<div class="lp-win"><b>Solved. <span class="lp-stars" role="img" aria-label="${stars} of 3 stars">${starIcons(stars)}</span></b>${extra || ''}<div class="btn-row"><a class="btn primary sm" href="#/puzzles">More puzzles</a><button type="button" class="btn ghost sm" id="pz-again">Play again</button></div></div>`;
-  const broken = root => {
+  const broken = (root) => {
     root.innerHTML =
       '<div class="card empty"><h1>This puzzle couldn’t be made</h1><p class="muted">Try another day’s puzzle, or another difficulty.</p><a class="btn primary" href="#/puzzles">All puzzles</a></div>';
   };
@@ -863,7 +935,9 @@
       [
         'Select a number, then an operation, then another number. The two numbers are replaced by the answer.',
         'Keep going until one number is left: it has to be the target. Every number is used exactly once.',
-        T.frac ? 'Fractions and negative numbers are fine on the way.' : 'Every step has to come out to a whole number that isn’t negative.',
+        T.frac
+          ? 'Fractions and negative numbers are fine on the way.'
+          : 'Every step has to come out to a whole number that isn’t negative.',
       ],
       () => targetPage(root, date),
     );
@@ -884,7 +958,7 @@
       KEYS[pz.nums.length - 1].toUpperCase() +
       '</kbd> choose a number, <kbd>+</kbd> <kbd>-</kbd> <kbd>*</kbd> <kbd>/</kbd> choose an operation, <kbd>U</kbd> undoes, <kbd>H</kbd> gives a hint.';
     function reset() {
-      tiles = pz.nums.map(n => ({ v: Q(n), e: String(n), p: 3, steps: [] }));
+      tiles = pz.nums.map((n) => ({ v: Q(n), e: String(n), p: 3, steps: [] }));
       hist = [];
       sel = null;
       op = null;
@@ -892,14 +966,26 @@
       hintStep = 0;
     }
     function draw() {
-      q('#pz-body').innerHTML = `<div class="tg-goal"><span class="small muted">Make</span><b class="tg-target">${goal}</b></div>
+      q('#pz-body').innerHTML =
+        `<div class="tg-goal"><span class="small muted">Make</span><b class="tg-target">${goal}</b></div>
         <div class="tg-tiles" role="group" aria-label="Numbers">${tiles.map((t, i) => `<button type="button" class="tg-tile${sel === i ? ' sel' : ''}" data-tile="${i}" aria-pressed="${sel === i}" aria-keyshortcuts="${KEYS[i].toUpperCase()}"${won ? ' disabled' : ''}><span class="tg-key" aria-hidden="true">${KEYS[i].toUpperCase()}</span>${qs(t.v)}</button>`).join('')}</div>
-        <div class="tg-ops" role="group" aria-label="Operations">${T.ops.map(o => `<button type="button" class="tg-op${op === o ? ' sel' : ''}" data-op="${o}" aria-pressed="${op === o}" aria-label="${OPNAME[o]}"${won ? ' disabled' : ''}>${o}</button>`).join('')}</div>
-        <div class="tg-trail small muted">${hist.length ? esc(tiles.flatMap(t => t.steps).join(' · ')) : ''}</div>`;
+        <div class="tg-ops" role="group" aria-label="Operations">${T.ops.map((o) => `<button type="button" class="tg-op${op === o ? ' sel' : ''}" data-op="${o}" aria-pressed="${op === o}" aria-label="${OPNAME[o]}"${won ? ' disabled' : ''}>${o}</button>`).join('')}</div>
+        <div class="tg-trail small muted">${hist.length ? esc(tiles.flatMap((t) => t.steps).join(' · ')) : ''}</div>`;
       q('#tg-undo').disabled = !hist.length || won;
       q('#tg-restart').disabled = !hist.length;
       q('#tg-hint').disabled = won;
-      root.__target = { nums: pz.nums.slice(), target: goal, tiles: tiles.map(t => qs(t.v)), sel, op, won, paid, hintStep, way: pz.way.e, step: st };
+      root.__target = {
+        nums: pz.nums.slice(),
+        target: goal,
+        tiles: tiles.map((t) => qs(t.v)),
+        sel,
+        op,
+        won,
+        paid,
+        hintStep,
+        way: pz.way.e,
+        step: st,
+      };
     }
     function combine(a, b) {
       const A = tiles[a],
@@ -946,11 +1032,13 @@
       won = true;
       const stars = starsFor(paid);
       solved('target', date, stars);
-      status(winHtml(stars, `<div class="small">As one expression: <b class="lp-expr">${esc(r.e)} = ${goal}</b></div>`));
+      status(
+        winHtml(stars, `<div class="small">As one expression: <b class="lp-expr">${esc(r.e)} = ${goal}</b></div>`),
+      );
       const theirs = r.e.replace(/\s/g, ''),
         other = pz.way.e.replace(/\s/g, '') !== theirs ? pz.way.e : '';
       q('#pz-why').innerHTML =
-        `<details class="lp-explain" open><summary>How it works</summary><ol class="small">${r.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+        `<details class="lp-explain" open><summary>How it works</summary><ol class="small">${r.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
         <p class="small">Brackets show what was worked out first: without them, × and ÷ come before + and −.${other ? ` Another way: <b class="lp-expr">${esc(other)} = ${goal}</b>.` : ''}</p></details>`;
       draw();
       root.__target.stars = stars;
@@ -959,7 +1047,7 @@
     }
     function hintMe() {
       const w = wayFrom(
-        tiles.map(t => t.v),
+        tiles.map((t) => t.v),
         goal,
         T,
       );
@@ -990,7 +1078,7 @@
       status(`Start with <b>${esc(w.steps[0])}</b>.`);
       draw();
     }
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b || b.disabled || !wrap.contains(b) || b.dataset.diff) return;
       if (b.dataset.tile !== undefined) {
@@ -1047,7 +1135,7 @@
       }
     });
     onKeys(wrap, (ev, k) => {
-      const click = el => {
+      const click = (el) => {
         if (el && !el.disabled) {
           ev.preventDefault();
           el.click();
@@ -1076,9 +1164,9 @@
     if (!pz) return broken(root);
     const n = pz.n,
       owner = [],
-      head = pz.cages.map(c => c.cells[0]);
+      head = pz.cages.map((c) => c.cells[0]);
     pz.cages.forEach((c, k) =>
-      c.cells.forEach(i => {
+      c.cells.forEach((i) => {
         owner[i] = k;
       }),
     );
@@ -1104,8 +1192,9 @@
       lastFull = false;
     q('#pz-btns').innerHTML =
       '<button type="button" class="btn sm ghost" id="cg-restart" aria-keyshortcuts="R">Clear the grid</button><button type="button" class="btn sm ghost" id="cg-hint" aria-keyshortcuts="H">Show a hint</button>';
-    q('#pz-keys').innerHTML = `Keys: arrows move, <kbd>1</kbd> to <kbd>${n}</kbd> fill a cell, <kbd>Delete</kbd> clears it, <kbd>H</kbd> gives a hint.`;
-    const rc = i => [Math.floor(i / n), i % n];
+    q('#pz-keys').innerHTML =
+      `Keys: arrows move, <kbd>1</kbd> to <kbd>${n}</kbd> fill a cell, <kbd>Delete</kbd> clears it, <kbd>H</kbd> gives a hint.`;
+    const rc = (i) => [Math.floor(i / n), i % n];
     const dups = () => {
       const d = new Set();
       for (let i = 0; i < n * n; i++) {
@@ -1144,7 +1233,7 @@
       }
       root.__cages = {
         n,
-        cages: pz.cages.map(c => ({ cells: c.cells.slice(), op: c.op, t: c.t })),
+        cages: pz.cages.map((c) => ({ cells: c.cells.slice(), op: c.op, t: c.t })),
         sol: pz.sol.slice(),
         vals: vals.slice(),
         cur,
@@ -1167,7 +1256,7 @@
           if (
             !cageOk(
               c,
-              c.cells.map(i => vals[i]),
+              c.cells.map((i) => vals[i]),
             )
           )
             bad.add(k);
@@ -1186,13 +1275,14 @@
       solved('cages', date, stars);
       status(winHtml(stars));
       const ranked = pz.cages
-        .filter(c => c.op !== '=')
-        .map(c => ({ c, combos: cageCombos(c, n) }))
+        .filter((c) => c.op !== '=')
+        .map((c) => ({ c, combos: cageCombos(c, n) }))
         .sort((a, b) => a.combos.length - b.combos.length)
         .slice(0, 5);
-      q('#pz-why').innerHTML = `<details class="lp-explain" open><summary>How it fits together</summary><ul class="small">
+      q('#pz-why').innerHTML =
+        `<details class="lp-explain" open><summary>How it fits together</summary><ul class="small">
         <li>Each row and column holds 1 to ${n} once, so a number used in a row rules it out for the rest of that row.</li>
-        ${ranked.map(({ c, combos }) => `<li>The cage <b>${esc(cageClue(c))}</b> (${c.cells.length} cells) can only be ${combos.map(x => x.join(', ')).join(' or ')}. Here it is ${c.cells.map(i => pz.sol[i]).join(', ')}.</li>`).join('')}</ul></details>`;
+        ${ranked.map(({ c, combos }) => `<li>The cage <b>${esc(cageClue(c))}</b> (${c.cells.length} cells) can only be ${combos.map((x) => x.join(', ')).join(' or ')}. Here it is ${c.cells.map((i) => pz.sol[i]).join(', ')}.</li>`).join('')}</ul></details>`;
       draw();
       root.__cages.stars = stars;
       const a = q('#pz-again');
@@ -1207,38 +1297,42 @@
         if (j !== i && (r2 === r || c2 === c) && vals[j] && vals[j] === pz.sol[j]) used.add(vals[j]);
       }
       const ok = new Set([].concat(...cageCombos(pz.cages[owner[i]], n)));
-      return Array.from({ length: n }, (_, k) => k + 1).filter(v => ok.has(v) && !used.has(v));
+      return Array.from({ length: n }, (_, k) => k + 1).filter((v) => ok.has(v) && !used.has(v));
     }
     function hintMe() {
-      const open = vals.map((v, i) => i).filter(i => vals[i] !== pz.sol[i]);
+      const open = vals.map((v, i) => i).filter((i) => vals[i] !== pz.sol[i]);
       if (!open.length) return;
       if (hintStep === 0) {
         hintStep = 1;
-        const single = pz.cages.find(c => c.op === '=' && vals[c.cells[0]] !== c.t);
+        const single = pz.cages.find((c) => c.op === '=' && vals[c.cells[0]] !== c.t);
         if (single) {
           status('Start with the cages of one cell: the number in the corner is the number that goes there.');
           draw();
           return;
         }
         const best = pz.cages
-          .filter(c => c.cells.some(i => vals[i] !== pz.sol[i]))
-          .map(c => ({ c, combos: cageCombos(c, n) }))
+          .filter((c) => c.cells.some((i) => vals[i] !== pz.sol[i]))
+          .map((c) => ({ c, combos: cageCombos(c, n) }))
           .sort((a, b) => a.combos.length - b.combos.length)[0];
         status(
           `Look at the cage <b>${esc(cageClue(best.c))}</b>: its ${best.c.cells.length} cells can only be ${best.combos
             .slice(0, 4)
-            .map(x => x.join(', '))
-            .join(' or ')}${best.combos.length > 4 ? ', and a few more' : ''}. Which of those fits its rows and columns?`,
+            .map((x) => x.join(', '))
+            .join(
+              ' or ',
+            )}${best.combos.length > 4 ? ', and a few more' : ''}. Which of those fits its rows and columns?`,
         );
         draw();
         return;
       }
       paid++;
-      const pick = open.map(i => ({ i, c: cands(i) })).sort((a, b) => a.c.length - b.c.length)[0];
+      const pick = open.map((i) => ({ i, c: cands(i) })).sort((a, b) => a.c.length - b.c.length)[0];
       if (hintStep === 1 && pick.c.length > 1) {
         hintStep = 2;
         cur = pick.i;
-        status(`The selected cell can only be ${pick.c.join(' or ')}, once you check its cage, its row and its column.`);
+        status(
+          `The selected cell can only be ${pick.c.join(' or ')}, once you check its cage, its row and its column.`,
+        );
         draw(true);
         return;
       }
@@ -1248,7 +1342,7 @@
       put(pz.sol[pick.i]);
       if (!won) status(`The selected cell is <b>${pz.sol[pick.i]}</b>.`);
     }
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b || b.disabled || !wrap.contains(b) || b.dataset.diff) return;
       if (b.dataset.i !== undefined) {
@@ -1306,7 +1400,7 @@
     draw();
     status(`Fill each row and column with 1 to ${n}, and make every cage’s number.`);
     H.tutorCtx({
-      notes: `The student is solving Cages, a ${n} by ${n} grid puzzle: each row and column has 1 to ${n} once, and each cage makes its number with its operation. Cages: ${pz.cages.map(c => cageClue(c) + ' over ' + c.cells.length + ' cells').join('; ')}. Give hints about which numbers a cage can hold; don't give the whole answer unless asked.`,
+      notes: `The student is solving Cages, a ${n} by ${n} grid puzzle: each row and column has 1 to ${n} once, and each cage makes its number with its operation. Cages: ${pz.cages.map((c) => cageClue(c) + ' over ' + c.cells.length + ' cells').join('; ')}. Give hints about which numbers a cage can hold; don't give the whole answer unless asked.`,
     });
   }
 
@@ -1318,7 +1412,7 @@
       pz = makeCross(date, st, sea);
     if (!checkCross(pz)) return broken(root);
     const n = pz.n,
-      opens = pz.open.map((o, i) => (o ? i : -1)).filter(i => i >= 0);
+      opens = pz.open.map((o, i) => (o ? i : -1)).filter((i) => i >= 0);
     const ui = shell(
       root,
       'cross',
@@ -1339,31 +1433,32 @@
       hintStep = 0,
       wrong = new Set(),
       lastFull = false;
-    const entryAt = (i, d) => pz.entries.find(e => e.dir === d && e.cells.includes(i)) || null;
+    const entryAt = (i, d) => pz.entries.find((e) => e.dir === d && e.cells.includes(i)) || null;
     if (!entryAt(cur, dir)) dir = 'down';
     q('#pz-btns').innerHTML =
       '<button type="button" class="btn sm ghost" id="cn-restart" aria-keyshortcuts="R">Clear the grid</button><button type="button" class="btn sm ghost" id="cn-hint" aria-keyshortcuts="H">Show a hint</button>';
     q('#pz-keys').innerHTML =
       'Keys: type digits, arrows move, <kbd>Space</kbd> switches across and down, <kbd>Backspace</kbd> goes back, <kbd>H</kbd> gives a hint.';
-    const Dir = d => (d === 'across' ? 'Across' : 'Down');
+    const Dir = (d) => (d === 'across' ? 'Across' : 'Down');
     function draw(focus) {
       const e = entryAt(cur, dir) || entryAt(cur, dir === 'across' ? 'down' : 'across');
       if (e) dir = e.dir;
       const k = pz.entries.indexOf(e);
-      q('#pz-body').innerHTML = `<div class="cn-wrap"><div class="cn-grid" style="--n:${n}" role="group" aria-label="The grid, ${n} by ${n}">${Array.from(
-        { length: n * n },
-        (_, i) => {
-          if (!pz.open[i]) return '<span class="cn-block" aria-hidden="true"></span>';
-          const inE = e && e.cells.includes(i),
-            bad = pz.entries.some((x, j) => wrong.has(j) && x.cells.includes(i));
-          const ac = entryAt(i, 'across'),
-            dn = entryAt(i, 'down');
-          return `<button type="button" class="cn-cell${inE ? ' on' : ''}${cur === i ? ' cur' : ''}${bad ? ' bad' : ''}" data-i="${i}" tabindex="${cur === i ? 0 : -1}" aria-label="${[ac && `${ac.num} Across`, dn && `${dn.num} Down`].filter(Boolean).join(', ')}: ${vals[i] == null ? 'empty' : vals[i]}"${won ? ' disabled' : ''}>${pz.numOf[i] ? `<span class="cn-num" aria-hidden="true">${pz.numOf[i]}</span>` : ''}<span class="cn-v" aria-hidden="true">${vals[i] == null ? '' : vals[i]}</span></button>`;
-        },
-      ).join('')}</div>
+      q('#pz-body').innerHTML =
+        `<div class="cn-wrap"><div class="cn-grid" style="--n:${n}" role="group" aria-label="The grid, ${n} by ${n}">${Array.from(
+          { length: n * n },
+          (_, i) => {
+            if (!pz.open[i]) return '<span class="cn-block" aria-hidden="true"></span>';
+            const inE = e && e.cells.includes(i),
+              bad = pz.entries.some((x, j) => wrong.has(j) && x.cells.includes(i));
+            const ac = entryAt(i, 'across'),
+              dn = entryAt(i, 'down');
+            return `<button type="button" class="cn-cell${inE ? ' on' : ''}${cur === i ? ' cur' : ''}${bad ? ' bad' : ''}" data-i="${i}" tabindex="${cur === i ? 0 : -1}" aria-label="${[ac && `${ac.num} Across`, dn && `${dn.num} Down`].filter(Boolean).join(', ')}: ${vals[i] == null ? 'empty' : vals[i]}"${won ? ' disabled' : ''}>${pz.numOf[i] ? `<span class="cn-num" aria-hidden="true">${pz.numOf[i]}</span>` : ''}<span class="cn-v" aria-hidden="true">${vals[i] == null ? '' : vals[i]}</span></button>`;
+          },
+        ).join('')}</div>
         <p class="cn-active" aria-live="polite">${e ? `<b>${e.num} ${Dir(e.dir)}</b> <span>${esc(e.clue.text)}</span>` : ''}</p>
-        <div class="cg-pad" role="group" aria-label="Digits">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<button type="button" class="cg-key" data-put="${d}"${won ? ' disabled' : ''}>${d}</button>`).join('')}<button type="button" class="cg-key wide" data-put="x"${won ? ' disabled' : ''}>Clear</button></div></div>
-        <div class="cn-clues">${['across', 'down'].map(d => `<div><h3>${Dir(d)}</h3><ol>${pz.entries.map((x, j) => (x.dir !== d ? '' : `<li><button type="button" class="cn-clue${j === k ? ' on' : ''}${wrong.has(j) ? ' bad' : ''}" data-entry="${j}" aria-pressed="${j === k}"><b>${x.num}</b><span>${esc(x.clue.text)}</span></button></li>`)).join('')}</ol></div>`).join('')}</div>`;
+        <div class="cg-pad" role="group" aria-label="Digits">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((d) => `<button type="button" class="cg-key" data-put="${d}"${won ? ' disabled' : ''}>${d}</button>`).join('')}<button type="button" class="cg-key wide" data-put="x"${won ? ' disabled' : ''}>Clear</button></div></div>
+        <div class="cn-clues">${['across', 'down'].map((d) => `<div><h3>${Dir(d)}</h3><ol>${pz.entries.map((x, j) => (x.dir !== d ? '' : `<li><button type="button" class="cn-clue${j === k ? ' on' : ''}${wrong.has(j) ? ' bad' : ''}" data-entry="${j}" aria-pressed="${j === k}"><b>${x.num}</b><span>${esc(x.clue.text)}</span></button></li>`)).join('')}</ol></div>`).join('')}</div>`;
       q('#cn-hint').disabled = won;
       if (focus) {
         const c = q(`.cn-cell[data-i="${cur}"]`);
@@ -1371,7 +1466,13 @@
       }
       root.__cross = {
         n,
-        entries: pz.entries.map(x => ({ num: x.num, dir: x.dir, cells: x.cells.slice(), value: x.value, clue: x.clue.text })),
+        entries: pz.entries.map((x) => ({
+          num: x.num,
+          dir: x.dir,
+          cells: x.cells.slice(),
+          value: x.value,
+          clue: x.clue.text,
+        })),
         digits: pz.digits.slice(),
         vals: vals.slice(),
         cur,
@@ -1400,12 +1501,12 @@
       }
       hintStep = 0;
       wrong = new Set();
-      const full = opens.every(i => vals[i] != null);
-      if (full && opens.every(i => vals[i] === pz.digits[i])) return win();
+      const full = opens.every((i) => vals[i] != null);
+      if (full && opens.every((i) => vals[i] === pz.digits[i])) return win();
       if (full && !lastFull) {
         paid++;
         pz.entries.forEach((e, j) => {
-          if (e.cells.some(i => vals[i] !== pz.digits[i])) wrong.add(j);
+          if (e.cells.some((i) => vals[i] !== pz.digits[i])) wrong.add(j);
         });
         status(
           `Not quite yet: ${wrong.size === 1 ? 'one answer doesn’t' : wrong.size + ' answers don’t'} match ${wrong.size === 1 ? 'its clue' : 'their clues'} (outlined).`,
@@ -1420,32 +1521,39 @@
       solved('cross', date, stars);
       status(winHtml(stars));
       q('#pz-why').innerHTML =
-        `<details class="lp-explain" open><summary>Every clue, worked out</summary><ul class="small cn-worked">${pz.entries.map(e => `<li><b>${e.num} ${Dir(e.dir)}:</b> ${esc(e.clue.text)} <span class="muted">→</span> <b>${e.value}</b></li>`).join('')}</ul></details>`;
+        `<details class="lp-explain" open><summary>Every clue, worked out</summary><ul class="small cn-worked">${pz.entries.map((e) => `<li><b>${e.num} ${Dir(e.dir)}:</b> ${esc(e.clue.text)} <span class="muted">→</span> <b>${e.value}</b></li>`).join('')}</ul></details>`;
       draw();
       root.__cross.stars = stars;
       const a = q('#pz-again');
       if (a) a.focus();
     }
     /** the clue that is quickest in your head: a times fact, then a small sum */
-    const ease = e => (/^\d+ × \d+$/.test(e.clue.text) ? 0 : /^(Half|Double)/.test(e.clue.text) ? 1 : e.clue.story ? 3 : 2) * 1000 + e.value;
+    const ease = (e) =>
+      (/^\d+ × \d+$/.test(e.clue.text) ? 0 : /^(Half|Double)/.test(e.clue.text) ? 1 : e.clue.story ? 3 : 2) * 1000 +
+      e.value;
     function hintMe() {
-      const left = pz.entries.map((e, j) => ({ e, j })).filter(x => x.e.cells.some(i => vals[i] !== pz.digits[i]));
+      const left = pz.entries.map((e, j) => ({ e, j })).filter((x) => x.e.cells.some((i) => vals[i] !== pz.digits[i]));
       if (!left.length) return;
       if (hintStep === 0) {
         hintStep = 1;
         const easy = left.slice().sort((a, b) => ease(a.e) - ease(b.e))[0];
-        cur = easy.e.cells.find(i => vals[i] !== pz.digits[i]);
+        cur = easy.e.cells.find((i) => vals[i] !== pz.digits[i]);
         dir = easy.e.dir;
-        status(`Try <b>${easy.e.num} ${Dir(easy.e.dir)}</b> next: ${esc(easy.e.clue.text)}. Its digits are also the first clues to the answers it crosses.`);
+        status(
+          `Try <b>${easy.e.num} ${Dir(easy.e.dir)}</b> next: ${esc(easy.e.clue.text)}. Its digits are also the first clues to the answers it crosses.`,
+        );
         draw(true);
         return;
       }
       paid++;
-      const e = entryAt(cur, dir) && entryAt(cur, dir).cells.some(i => vals[i] !== pz.digits[i]) ? entryAt(cur, dir) : left[0].e;
+      const e =
+        entryAt(cur, dir) && entryAt(cur, dir).cells.some((i) => vals[i] !== pz.digits[i])
+          ? entryAt(cur, dir)
+          : left[0].e;
       dir = e.dir;
       if (hintStep === 1) {
         hintStep = 2;
-        const i = e.cells.find(c => vals[c] !== pz.digits[c]);
+        const i = e.cells.find((c) => vals[c] !== pz.digits[c]);
         vals[i] = pz.digits[i];
         cur = i;
         status(`One digit of ${e.num} ${Dir(e.dir)} is filled in for you.`);
@@ -1453,15 +1561,15 @@
         return;
       }
       hintStep = 3;
-      e.cells.forEach(i => {
+      e.cells.forEach((i) => {
         vals[i] = pz.digits[i];
       });
       cur = e.cells[e.cells.length - 1];
       status(`${e.num} ${Dir(e.dir)} is <b>${e.value}</b>.`);
-      if (opens.every(i => vals[i] === pz.digits[i])) return win();
+      if (opens.every((i) => vals[i] === pz.digits[i])) return win();
       draw(true);
     }
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b || b.disabled || !wrap.contains(b) || b.dataset.diff) return;
       if (b.dataset.i !== undefined) {
@@ -1475,7 +1583,7 @@
       if (b.dataset.entry !== undefined) {
         const e = pz.entries[Number(b.dataset.entry)];
         dir = e.dir;
-        cur = e.cells.find(i => vals[i] == null) ?? e.cells[0];
+        cur = e.cells.find((i) => vals[i] == null) ?? e.cells[0];
         draw(true);
         return;
       }
@@ -1555,7 +1663,7 @@
     draw();
     status('Choose a clue, or a square in the grid, and fill in the digits.');
     H.tutorCtx({
-      notes: `The student is solving a cross-number puzzle (a crossword with numbers). Clues: ${pz.entries.map(e => `${e.num} ${e.dir}: ${e.clue.text}`).join('; ')}. Help them work out a clue step by step; don't give whole answers unless asked.`,
+      notes: `The student is solving a cross-number puzzle (a crossword with numbers). Clues: ${pz.entries.map((e) => `${e.num} ${e.dir}: ${e.clue.text}`).join('; ')}. Help them work out a clue step by step; don't give whole answers unless asked.`,
     });
   }
 
@@ -1567,7 +1675,7 @@
       o = load(),
       had = o.three[date];
     const answered = items.map(() => null);
-    const parse = v => {
+    const parse = (v) => {
       const t = String(v).trim().replace(/−/g, '-');
       return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
     };
@@ -1598,11 +1706,12 @@
       const box = wrap.querySelector(`.th-item[data-k="${k}"]`),
         it = items[k];
       box.classList.add(right ? 'right' : 'wrong');
-      box.querySelectorAll('button, input').forEach(x => {
+      box.querySelectorAll('button, input').forEach((x) => {
         x.disabled = true;
       });
-      box.querySelector('.th-res').innerHTML = `<b>${right ? 'Correct.' : `Not quite. The answer is ${esc(shown)}.`}</b> ${esc(it.why)}`;
-      if (answered.every(x => x != null)) {
+      box.querySelector('.th-res').innerHTML =
+        `<b>${right ? 'Correct.' : `Not quite. The answer is ${esc(shown)}.`}</b> ${esc(it.why)}`;
+      if (answered.every((x) => x != null)) {
         const n = answered.filter(Boolean).length;
         if (had == null) {
           const o2 = load();
@@ -1618,8 +1727,8 @@
       }
       root.__three.answered = answered.slice();
     }
-    wrap.querySelectorAll('.th-form').forEach(f =>
-      f.addEventListener('submit', ev => {
+    wrap.querySelectorAll('.th-form').forEach((f) =>
+      f.addEventListener('submit', (ev) => {
         ev.preventDefault();
         const k = Number(f.closest('.th-item').dataset.k),
           v = parse(f.querySelector('input').value);
@@ -1630,15 +1739,20 @@
         mark(k, Math.abs(v - items[k].a) < 1e-9, items[k].a < 0 ? '−' + -items[k].a : String(items[k].a));
       }),
     );
-    wrap.querySelectorAll('[data-pick]').forEach(b =>
+    wrap.querySelectorAll('[data-pick]').forEach((b) =>
       b.addEventListener('click', () => {
         const k = Number(b.closest('.th-item').dataset.k);
         mark(k, Number(b.dataset.pick) === items[k].a, items[k].choices[items[k].a]);
       }),
     );
-    root.__three = { items: items.map(it => ({ kind: it.kind, a: it.a, choices: it.choices || null })), answered: answered.slice(), score: null };
+    root.__three = {
+      items: items.map((it) => ({ kind: it.kind, a: it.a, choices: it.choices || null })),
+      answered: answered.slice(),
+      score: null,
+    };
     H.tutorCtx({
-      notes: 'The student is doing the Daily three: a missing number, a number pattern and a comparison. Help them reason; don’t just give answers.',
+      notes:
+        'The student is doing the Daily three: a missing number, a number pattern and a comparison. Help them reason; don’t just give answers.',
     });
   }
 
@@ -1647,7 +1761,10 @@
     const o = load(),
       p = S.get().profile,
       g = p.adult ? 9 : p.grade == null ? 7 : p.grade;
-    let names = Array.isArray(o.duelNames) && o.duelNames.length === 2 ? o.duelNames.map(x => String(x).slice(0, 16)) : ['Player 1', 'Player 2'];
+    let names =
+      Array.isArray(o.duelNames) && o.duelNames.length === 2
+        ? o.duelNames.map((x) => String(x).slice(0, 16))
+        : ['Player 1', 'Player 2'];
     let N = [20, 30, 40].includes(o.duelN) ? o.duelN : g <= 4 ? 20 : g <= 8 ? 30 : 40;
     const factors = (x, avail) => {
       const out = [];
@@ -1662,18 +1779,19 @@
           <form id="fg-form" class="fg-form" novalidate>
             <label class="field"><span class="label">First player</span><input id="fg-a" type="text" maxlength="16" autocomplete="off" value="${esc(names[0])}"></label>
             <label class="field"><span class="label">Second player</span><input id="fg-b" type="text" maxlength="16" autocomplete="off" value="${esc(names[1])}"></label>
-            <label class="field"><span class="label">Numbers on the board</span><select id="fg-n">${[20, 30, 40].map(k => `<option value="${k}"${k === N ? ' selected' : ''}>1 to ${k}</option>`).join('')}</select></label>
+            <label class="field"><span class="label">Numbers on the board</span><select id="fg-n">${[20, 30, 40].map((k) => `<option value="${k}"${k === N ? ' selected' : ''}>1 to ${k}</option>`).join('')}</select></label>
             <div class="btn-row"><button type="submit" class="btn primary">Start the game</button></div></form></section>
           <aside class="card pz-side"><h2>How to play</h2><ul class="nm-facts">
             <li>On your turn, choose a number that still has at least one of its factors on the board (a smaller number that divides into it).</li>
             <li>You score the number you chose. Your opponent scores every factor of it still on the board, and they all leave the board.</li>
             <li>When no number with a factor is left, the game ends. The highest total wins.</li>
             <li>Think ahead: a big prime number gives away only 1, but a number like 24 hands your opponent a lot.</li></ul></aside></div></div>`;
-      root.querySelector('#fg-form').addEventListener('submit', ev => {
+      root.querySelector('#fg-form').addEventListener('submit', (ev) => {
         ev.preventDefault();
-        names = [root.querySelector('#fg-a').value.trim() || 'Player 1', root.querySelector('#fg-b').value.trim() || 'Player 2'].map(x =>
-          x.replace(/[<>]/g, '').slice(0, 16),
-        );
+        names = [
+          root.querySelector('#fg-a').value.trim() || 'Player 1',
+          root.querySelector('#fg-b').value.trim() || 'Player 2',
+        ].map((x) => x.replace(/[<>]/g, '').slice(0, 16));
         if (names[0] === names[1]) names[1] += ' (2)';
         N = Number(root.querySelector('#fg-n').value) || 30;
         const o2 = load();
@@ -1690,7 +1808,7 @@
       let turn = 0,
         last = '',
         over = false;
-      const legal = x => avail.has(x) && factors(x, avail).length > 0;
+      const legal = (x) => avail.has(x) && factors(x, avail).length > 0;
       root.innerHTML = `<div class="pz-page">
         <div class="card pz-head"><div><h1>Factor grab</h1><p class="muted small">${esc(names[0])} and ${esc(names[1])}, 1 to ${N}.</p></div>
           <nav class="lp-nav" aria-label="Game"><button type="button" class="chip-btn" id="fg-new">New players</button><a class="chip-btn" href="#/puzzles">All puzzles</a></nav></div>
@@ -1703,13 +1821,16 @@
             <li>Choose a number with at least one factor still on the board.</li>
             <li>You score it; your opponent scores its factors on the board.</li>
             <li>Filled squares are ${esc(names[0])}’s, outlined squares are ${esc(names[1])}’s.</li></ul></aside></div></div>`;
-      const q = s => root.querySelector(s);
+      const q = (s) => root.querySelector(s);
       function draw() {
         q('#fg-scores').innerHTML = names
-          .map((nm, k) => `<div class="fg-score p${k}${!over && turn === k ? ' on' : ''}"><span>${esc(nm)}</span><b>${score[k]}</b></div>`)
+          .map(
+            (nm, k) =>
+              `<div class="fg-score p${k}${!over && turn === k ? ' on' : ''}"><span>${esc(nm)}</span><b>${score[k]}</b></div>`,
+          )
           .join('');
         q('#fg-board').innerHTML = Array.from({ length: N }, (_, k) => k + 1)
-          .map(x => {
+          .map((x) => {
             const who = owner[x],
               ok = !over && legal(x);
             return `<button type="button" class="fg-n${who != null ? ' p' + who : ''}" data-n="${x}"${ok ? '' : ' disabled'} aria-label="${x}${who != null ? `, ${esc(names[who])}’s` : ok ? '' : ', no factor left on the board'}">${x}</button>`;
@@ -1724,7 +1845,7 @@
         score[turn] += x;
         owner[x] = turn;
         avail.delete(x);
-        gets.forEach(d => {
+        gets.forEach((d) => {
           score[other] += d;
           owner[d] = other;
           avail.delete(d);
@@ -1751,7 +1872,7 @@
           <li>Numbers with many factors, like 12, 24 or 36, give a lot away. Taking them late, after their factors are gone, is safer.</li></ul></details>
           <div class="btn-row"><button type="button" class="btn primary" id="fg-again">Play again</button><button type="button" class="btn" id="fg-new2">New players</button></div>`;
       }
-      root.querySelector('.pz-page').addEventListener('click', ev => {
+      root.querySelector('.pz-page').addEventListener('click', (ev) => {
         const b = ev.target.closest('button');
         if (!b || b.disabled) return;
         if (b.dataset.n) take(Number(b.dataset.n));
@@ -1772,9 +1893,9 @@
     const t = today(),
       done = doneOn(t),
       mine = forGrade(),
-      all = mine.concat(Object.keys(KINDS).filter(k => !mine.includes(k))),
+      all = mine.concat(Object.keys(KINDS).filter((k) => !mine.includes(k))),
       sea = season(t);
-    const n = all.filter(k => done[k]).length;
+    const n = all.filter((k) => done[k]).length;
     const card = (k, i) => {
       const K = KINDS[k];
       return `<div class="card pz-card${done[k] ? ' done' : ''}"><span class="tool-ic">${icon(done[k] ? 'check' : K.icon, 22)}</span>
@@ -1785,12 +1906,29 @@
       [
         '#/puzzles/three',
         'Daily three',
-        done.three != null ? `Done today: ${done.three} of 3 right.` : 'Three quick questions: a missing number, a pattern and a comparison.',
+        done.three != null
+          ? `Done today: ${done.three} of 3 right.`
+          : 'Three quick questions: a missing number, a pattern and a comparison.',
         'sparkle',
       ],
-      ['#/puzzles/duel', 'Factor grab', 'A game for two on one device: take a number, and your opponent gets its factors.', 'person'],
-      ['#/leap/negatives', 'Leap number lines', 'Leap with negatives, fractions and decimals, each with its own levels.', 'flag'],
-      ['#/sprint/times/race', 'Race the computer', 'A race to 20 math facts against a computer runner, at the speed you choose.', 'timer'],
+      [
+        '#/puzzles/duel',
+        'Factor grab',
+        'A game for two on one device: take a number, and your opponent gets its factors.',
+        'person',
+      ],
+      [
+        '#/leap/negatives',
+        'Leap number lines',
+        'Leap with negatives, fractions and decimals, each with its own levels.',
+        'flag',
+      ],
+      [
+        '#/sprint/times/race',
+        'Race the computer',
+        'A race to 20 math facts against a computer runner, at the speed you choose.',
+        'timer',
+      ],
       ['#/map', 'Treasure map', 'A map of your course that fills in as you master skills.', 'globe'],
       ['#/trophies', 'Trophy room', 'Your badges, stickers, streak calendar and certificates in one place.', 'trophy'],
     ];
@@ -1813,11 +1951,11 @@
         <div class="card pz-head"><div><h1>Past puzzles</h1><p class="muted small">Every daily puzzle from the last ${span} days. Solve any you missed: your stars are kept with the day.</p></div>
           <nav class="lp-nav" aria-label="Puzzles"><a class="chip-btn" href="#/puzzles">All puzzles</a></nav></div>
         <div class="pz-arch">${days
-          .map(d => {
+          .map((d) => {
             const done = doneOn(d),
               kinds = Object.keys(KINDS);
             return `<section class="card pz-day${d === today() ? ' today' : ''}" aria-label="${esc(longDate(d))}"><h2>${esc(shortDate(d))}${d === today() ? ' <span class="chip">Today</span>' : ''}</h2>
-          <ul class="pz-day-list">${kinds.map(k => `<li><a href="${KINDS[k].href(d)}">${KINDS[k].name}</a>${done[k] ? `<span class="pz-got" aria-label="solved, ${esc(done[k])} of 3 stars">${icon('check', 14)} ${esc(done[k])}</span>` : ''}</li>`).join('')}
+          <ul class="pz-day-list">${kinds.map((k) => `<li><a href="${KINDS[k].href(d)}">${KINDS[k].name}</a>${done[k] ? `<span class="pz-got" aria-label="solved, ${esc(done[k])} of 3 stars">${icon('check', 14)} ${esc(done[k])}</span>` : ''}</li>`).join('')}
             <li><a href="#/puzzles/three${d === today() ? '' : '/' + d}">Daily three</a>${done.three != null ? `<span class="pz-got" aria-label="done, ${esc(done.three)} of 3 right">${icon('check', 14)} ${esc(done.three)}/3</span>` : ''}</li></ul>
           <p class="tiny muted pz-day-n">${Object.keys(done).length ? `${Object.keys(done).length} done` : 'None done yet'}</p></section>`;
           })

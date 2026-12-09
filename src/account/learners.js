@@ -25,8 +25,8 @@
     'procademy.backup.v1',
     'procademy.puzzles.v1',
   ]; // a learner's things besides progress
-  const stashKey = id => 'procademy.learner.' + id;
-  const get = k => {
+  const stashKey = (id) => 'procademy.learner.' + id;
+  const get = (k) => {
     try {
       return localStorage.getItem(k);
     } catch (e) {
@@ -52,19 +52,22 @@
     }
     if (!r || !Array.isArray(r.list) || !r.list.length) {
       const p = S.get().profile;
-      r = { active: 'l1', list: [{ id: 'l1', name: p.name || '', avatar: p.avatar || null, pin: null, created: Date.now() }] };
+      r = {
+        active: 'l1',
+        list: [{ id: 'l1', name: p.name || '', avatar: p.avatar || null, pin: null, created: Date.now() }],
+      };
     }
-    if (!r.list.some(x => x.id === r.active)) r.active = r.list[0].id;
+    if (!r.list.some((x) => x.id === r.active)) r.active = r.list[0].id;
     return r;
   }
-  const save = r => set(REG, JSON.stringify(r));
+  const save = (r) => set(REG, JSON.stringify(r));
   const HUES = [215, 265, 330, 0, 25, 45, 140, 175],
     HUE_NAMES = ['Blue', 'Purple', 'Pink', 'Red', 'Orange', 'Gold', 'Green', 'Teal'];
   /** a few words on how a learner is doing, under their avatar: practiced today, or their streak */
   function status(st) {
     if (!st) return '';
     const days = st.days || {},
-      did = d => !!(days[d] && days[d].q);
+      did = (d) => !!(days[d] && days[d].q);
     if (did(S.today())) return 'practiced today';
     let day = S.dayShift(S.today(), -1),
       n = 0;
@@ -83,7 +86,7 @@
   /** keep the on-screen learner's name and avatar in the list */
   function sync() {
     const r = reg(),
-      me = r.list.find(x => x.id === r.active),
+      me = r.list.find((x) => x.id === r.active),
       p = S.get().profile;
     me.name = p.name || '';
     me.avatar = p.avatar || null;
@@ -94,17 +97,17 @@
     const data = new TextEncoder().encode('procademy-pin:' + id + ':' + pin);
     if (crypto && crypto.subtle) {
       const h = await crypto.subtle.digest('SHA-256', data);
-      return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+      return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
     }
     let h = 5381;
-    data.forEach(b => {
+    data.forEach((b) => {
       h = ((h << 5) + h + b) | 0;
     });
     return 'x' + (h >>> 0).toString(16);
   }
   /** put the on-screen learner aside, and bring another in */
   function stash(id) {
-    set(stashKey(id), JSON.stringify({ state: S.get(), own: Object.fromEntries(OWN.map(k => [k, get(k)])) }));
+    set(stashKey(id), JSON.stringify({ state: S.get(), own: Object.fromEntries(OWN.map((k) => [k, get(k)])) }));
   }
   function bring(id, entry) {
     let b = null;
@@ -116,9 +119,11 @@
     const st =
       b && b.state
         ? b.state
-        : Object.assign(S.blank(), { profile: Object.assign(S.blank().profile, { name: entry.name || '', avatar: entry.avatar || undefined }) });
+        : Object.assign(S.blank(), {
+            profile: Object.assign(S.blank().profile, { name: entry.name || '', avatar: entry.avatar || undefined }),
+          });
     S.replace(st, { quiet: true });
-    OWN.forEach(k => set(k, b && b.own ? b.own[k] : null));
+    OWN.forEach((k) => set(k, b && b.own ? b.own[k] : null));
     set(stashKey(id), null);
   }
   function refresh() {
@@ -181,7 +186,7 @@
     async switchTo(id, pin) {
       if (window.ACCOUNT && ACCOUNT.user()) throw new Error('Log out of the online account first, then switch.');
       const r = sync(),
-        target = r.list.find(x => x.id === id);
+        target = r.list.find((x) => x.id === id);
       if (!target || id === r.active) return false;
       if (target.pin && (await hashPin(String(pin || ''), id)) !== target.pin) throw new Error('That PIN isn’t right.');
       stash(r.active);
@@ -217,19 +222,19 @@
     },
     async setPin(pin) {
       const r = sync(),
-        me = r.list.find(x => x.id === r.active);
+        me = r.list.find((x) => x.id === r.active);
       me.pin = pin ? await hashPin(pin, me.id) : null;
       save(r);
     },
     hasPin() {
       const r = reg();
-      return !!r.list.find(x => x.id === r.active).pin;
+      return !!r.list.find((x) => x.id === r.active).pin;
     },
     /** remove a learner who is not on screen, with everything of theirs */
     remove(id) {
       const r = sync();
       if (id === r.active) return false;
-      r.list = r.list.filter(x => x.id !== id);
+      r.list = r.list.filter((x) => x.id !== id);
       set(stashKey(id), null);
       save(r);
       return true;
@@ -240,7 +245,7 @@
       const r = sync();
       return `<div class="card learners"><div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Who is practicing?</h2><span class="small muted">Each learner on this computer has their own progress.</span></div>
         <div class="learner-list">${r.list
-          .map(x => {
+          .map((x) => {
             const st = L.stateOf(x.id),
               s = status(st);
             return `<button type="button" class="learner${x.id === r.active ? ' on' : ''}" data-learner="${esc(x.id)}" aria-pressed="${x.id === r.active}">
@@ -257,13 +262,13 @@
     wire(root, rerender) {
       const more = root.querySelector('#ln-more');
       if (!more) return;
-      root.querySelectorAll('[data-learner]').forEach(b =>
+      root.querySelectorAll('[data-learner]').forEach((b) =>
         b.addEventListener('click', async () => {
           const id = b.dataset.learner,
             r = reg(),
-            t = r.list.find(x => x.id === id);
+            t = r.list.find((x) => x.id === id);
           if (id === r.active) return;
-          const go = async pin => {
+          const go = async (pin) => {
             try {
               await L.switchTo(id, pin);
               V.toast(`Switched to ${t.name || 'this learner'}.`);
@@ -281,7 +286,7 @@
           more.querySelector('#ln-cancel').addEventListener('click', () => {
             more.innerHTML = '';
           });
-          more.querySelector('#ln-unlock').addEventListener('submit', ev => {
+          more.querySelector('#ln-unlock').addEventListener('submit', (ev) => {
             ev.preventDefault();
             go(more.querySelector('#ln-unlock-pin').value);
           });
@@ -308,13 +313,13 @@
           more.querySelector('#ln-name').focus();
           const initial = () => {
             const v = more.querySelector('#ln-name').value.trim();
-            more.querySelectorAll('.ln-hue .avatar').forEach(a => {
+            more.querySelectorAll('.ln-hue .avatar').forEach((a) => {
               a.textContent = v ? Array.from(v)[0].toUpperCase() : '?';
             });
           };
           more.querySelector('#ln-name').addEventListener('input', initial);
           initial();
-          more.querySelector('#ln-new').addEventListener('submit', async ev => {
+          more.querySelector('#ln-new').addEventListener('submit', async (ev) => {
             ev.preventDefault();
             const name = more.querySelector('#ln-name').value.trim(),
               pin = more.querySelector('#ln-new-pin').value.trim();

@@ -25,7 +25,11 @@ test('“Look around first” closes the welcome without choosing anything', asy
   await expect(page.getByRole('region', { name: 'Welcome to Procademy' })).toHaveCount(0);
 });
 
-test('the page has one main heading and a skip link that reaches the content', async ({ page, browserName, isMobile }) => {
+test('the page has one main heading and a skip link that reaches the content', async ({
+  page,
+  browserName,
+  isMobile,
+}) => {
   test.skip(isMobile, 'a keyboard check');
   await open(page, '#/courses');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);

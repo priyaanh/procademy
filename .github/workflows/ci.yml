@@ -22,7 +22,7 @@ on:
   push:
   pull_request:
   schedule:
-    - cron: '0 6 * * 1'
+    - cron: "0 6 * * 1"
   workflow_dispatch:
 permissions:
   contents: read
@@ -40,7 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0       # the tags and commits since the last release, for the version the site shows
+          fetch-depth: 0 # the tags and commits since the last release, for the version the site shows
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -57,8 +57,10 @@ jobs:
         run: bun install --frozen-lockfile
       - name: No known vulnerabilities in the site's packages (bun audit)
         run: bun audit
-      - name: Format and lint (Biome)
-        run: node_modules/.bin/biome ci --reporter=github .
+      - name: Format (Prettier)
+        run: node_modules/.bin/prettier --check .
+      - name: Lint (Biome)
+        run: node_modules/.bin/biome lint --reporter=github .
       - name: Types
         run: bun run typecheck
       - name: Every skill, challenge set and CPM book (Vitest) and the no-emoji rule
@@ -74,7 +76,7 @@ jobs:
         with:
           name: site
           path: dist/
-          retention-days: 30   # kept a month, so a bad deploy can be rolled back to it
+          retention-days: 30 # kept a month, so a bad deploy can be rolled back to it
 
   dependencies:
     name: Dependency review
@@ -111,7 +113,7 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Every browser check (the journeys run in the e2e job)
         env:
-          SKIP_E2E: '1'
+          SKIP_E2E: "1"
         run: CHROME="$(command -v google-chrome)" ./tests/run.sh
       - name: Logs and the screenshot report, when something failed
         if: failure()
@@ -160,7 +162,7 @@ jobs:
           path: dist/
       - name: A learner's journeys, against the site the build job made
         env:
-          E2E_PREBUILT: '1'
+          E2E_PREBUILT: "1"
         run: node_modules/.bin/playwright test
       - name: Report, when something failed
         if: failure()
@@ -180,7 +182,7 @@ jobs:
       group: pages
       cancel-in-progress: false
     permissions:
-      actions: read          # see when the Pages bundle is listed
+      actions: read # see when the Pages bundle is listed
       pages: write
       id-token: write
     environment:
@@ -197,7 +199,7 @@ jobs:
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist/
-          name: github-pages-${{ github.job }}-${{ github.run_attempt }}   # a re-run uploads its own, never a second of the same name
+          name: github-pages-${{ github.job }}-${{ github.run_attempt }} # a re-run uploads its own, never a second of the same name
       - name: Wait until GitHub lists the bundle (deploy-pages looks it up at once)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -273,7 +275,7 @@ jobs:
       group: pages
       cancel-in-progress: false
     permissions:
-      actions: read          # find the last good run and download its build
+      actions: read # find the last good run and download its build
       pages: write
       id-token: write
     environment:
@@ -302,7 +304,7 @@ jobs:
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist/
-          name: github-pages-${{ github.job }}-${{ github.run_attempt }}   # a re-run uploads its own, never a second of the same name
+          name: github-pages-${{ github.job }}-${{ github.run_attempt }} # a re-run uploads its own, never a second of the same name
       - name: Wait until GitHub lists the bundle (deploy-pages looks it up at once)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -330,16 +332,16 @@ jobs:
       group: release
       cancel-in-progress: false
     permissions:
-      contents: write        # the release commit, the tag and the GitHub release
-      issues: write          # notes on issues a release fixes
-      pull-requests: write   # notes on pull requests a release includes
+      contents: write # the release commit, the tag and the GitHub release
+      issues: write # notes on issues a release fixes
+      pull-requests: write # notes on pull requests a release includes
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # exactly the commit this run tested and published; if main has moved on since, semantic-release sees this
           # commit is behind and makes no release from it (the newer commit's own run releases instead)
           ref: ${{ github.sha }}
-          fetch-depth: 0       # every commit and tag, to work out the next version
+          fetch-depth: 0 # every commit and tag, to work out the next version
           persist-credentials: false
       - name: The commit is on main
         env:

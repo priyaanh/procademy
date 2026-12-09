@@ -15,13 +15,14 @@
     esc = H.esc,
     St = window.STEPS;
   const N = 5; // problems in a set
-  const times = k => ({ 2: 'twice', 3: 'three times', 4: 'four times', 5: 'five times', 6: 'six times' })[k] || k + ' times';
-  const money = x => '$' + (Number.isInteger(x) ? String(x) : x.toFixed(2));
-  const num = x => (Number.isInteger(x) ? String(x) : String(Math.round(x * 100) / 100));
+  const times = (k) =>
+    ({ 2: 'twice', 3: 'three times', 4: 'four times', 5: 'five times', 6: 'six times' })[k] || k + ' times';
+  const money = (x) => '$' + (Number.isInteger(x) ? String(x) : x.toFixed(2));
+  const num = (x) => (Number.isInteger(x) ? String(x) : String(Math.round(x * 100) / 100));
 
   /* each template: a story, the variable, a model with {v} for the letter, the answer and how to check a guess */
   const T = [
-    r => {
+    (r) => {
       const fee = r.pick([25, 30, 40, 50]),
         rate = r.pick([20, 25, 30, 35, 40]),
         m = r.int(3, 12),
@@ -36,10 +37,11 @@
         nums: [fee, rate, tot],
         need: 3,
         hint: `The ${money(fee)} is paid once. Each month adds ${money(rate)}, so m months add ${rate}m. Together they make the total.`,
-        check: x => `${money(fee)} + ${money(rate)} × ${num(x)} = ${money(fee + rate * x)}, but Maya paid ${money(tot)}.`,
+        check: (x) =>
+          `${money(fee)} + ${money(rate)} × ${num(x)} = ${money(fee + rate * x)}, but Maya paid ${money(tot)}.`,
       };
     },
-    r => {
+    (r) => {
       const have = r.int(4, 30) * 5,
         per = r.pick([10, 15, 20, 25]),
         w = r.int(3, 15),
@@ -54,10 +56,10 @@
         nums: [have, per, goal],
         need: 3,
         hint: `Start with what he has, ${money(have)}. Each week adds ${money(per)}: after w weeks that is ${per}w more.`,
-        check: x => `${money(have)} + ${money(per)} × ${num(x)} = ${money(have + per * x)}, not ${money(goal)}.`,
+        check: (x) => `${money(have)} + ${money(per)} × ${num(x)} = ${money(have + per * x)}, not ${money(goal)}.`,
       };
     },
-    r => {
+    (r) => {
       const start = r.pick([3, 4, 5]),
         per = r.pick([2, 2.5, 3]),
         d = r.int(4, 15),
@@ -72,10 +74,10 @@
         nums: [start, per, tot],
         need: 3,
         hint: `${money(start)} once, plus ${money(per)} for every mile: ${per}d for d miles.`,
-        check: x => `${money(start)} + ${money(per)} × ${num(x)} = ${money(start + per * x)}, not ${money(tot)}.`,
+        check: (x) => `${money(start)} + ${money(per)} × ${num(x)} = ${money(start + per * x)}, not ${money(tot)}.`,
       };
     },
-    r => {
+    (r) => {
       const k = r.int(2, 6),
         c = r.int(1, 12),
         n = r.int(2, 15),
@@ -91,10 +93,11 @@
         nums: [k, c, val],
         need: 2,
         hint: `"${times(k)[0].toUpperCase() + times(k).slice(1)} a number" is ${k}n; "${c} ${more ? 'more than' : 'less than'}" that ${more ? 'adds' : 'takes away'} ${c}.`,
-        check: x => `${times(k)} ${num(x)} is ${num(k * x)}, and ${c} ${more ? 'more' : 'less'} is ${num(more ? k * x + c : k * x - c)}, not ${val}.`,
+        check: (x) =>
+          `${times(k)} ${num(x)} is ${num(k * x)}, and ${c} ${more ? 'more' : 'less'} is ${num(more ? k * x + c : k * x - c)}, not ${val}.`,
       };
     },
-    r => {
+    (r) => {
       const L = r.int(8, 20),
         w = r.int(2, L - 2),
         P = 2 * L + 2 * w;
@@ -108,10 +111,11 @@
         nums: [L, P],
         need: 1,
         hint: `The perimeter goes around all four sides: two lengths and two widths.`,
-        check: x => `two lengths and two widths: ${L} + ${L} + ${num(x)} + ${num(x)} = ${num(2 * L + 2 * x)} cm, not ${P} cm.`,
+        check: (x) =>
+          `two lengths and two widths: ${L} + ${L} + ${num(x)} + ${num(x)} = ${num(2 * L + 2 * x)} cm, not ${P} cm.`,
       };
     },
-    r => {
+    (r) => {
       const n = r.int(-4, 30),
         sum = 3 * n + 3;
       return {
@@ -124,10 +128,10 @@
         nums: [sum],
         need: 1,
         hint: `Consecutive integers go up by 1: if the smallest is n, the next two are n + 1 and n + 2.`,
-        check: x => `${num(x)} + ${num(x + 1)} + ${num(x + 2)} = ${num(3 * x + 3)}, not ${sum}.`,
+        check: (x) => `${num(x)} + ${num(x + 1)} + ${num(x + 2)} = ${num(3 * x + 3)}, not ${sum}.`,
       };
     },
-    r => {
+    (r) => {
       let k, c, x;
       do {
         k = r.pick([2, 3, 4]);
@@ -144,10 +148,10 @@
         nums: [c, 180],
         need: 2,
         hint: `Supplementary angles add up to 180°. The larger angle is ${k}x + ${c}.`,
-        check: v => `${num(v)}° + (${k} × ${num(v)} + ${c})° = ${num(v + k * v + c)}°, not 180°.`,
+        check: (v) => `${num(v)}° + (${k} × ${num(v)} + ${c})° = ${num(v + k * v + c)}°, not 180°.`,
       };
     },
-    r => {
+    (r) => {
       const k = r.pick([2, 3]),
         c = r.int(3, 12),
         extra = r.int(1, 6),
@@ -162,10 +166,11 @@
         nums: [extra, ana],
         need: 2,
         hint: `${times(k)[0].toUpperCase() + times(k).slice(1)} the cousin’s age is ${k}c; Ana is ${extra} more than that.`,
-        check: x => `${times(k)} ${num(x)} is ${num(k * x)}, plus ${extra} is ${num(k * x + extra)}, but Ana is ${ana}.`,
+        check: (x) =>
+          `${times(k)} ${num(x)} is ${num(k * x)}, plus ${extra} is ${num(k * x + extra)}, but Ana is ${ana}.`,
       };
     },
-    r => {
+    (r) => {
       const A = r.pick([12, 15, 18, 20]),
         B = r.pick([6, 8, 9, 10]),
         k = r.int(2, 5),
@@ -181,10 +186,10 @@
         nums: [A, B, k, tot],
         need: 2,
         hint: `${k} adult tickets cost ${A} × ${k}; s student tickets cost ${B}s. Together they cost the total.`,
-        check: x => `${money(A)} × ${k} + ${money(B)} × ${num(x)} = ${money(A * k + B * x)}, not ${money(tot)}.`,
+        check: (x) => `${money(A)} × ${k} + ${money(B)} × ${num(x)} = ${money(A * k + B * x)}, not ${money(tot)}.`,
       };
     },
-    r => {
+    (r) => {
       const n = r.pick([3, 4, 5, 6]),
         tip = r.int(1, 4),
         share = r.int(6, 15),
@@ -199,10 +204,11 @@
         nums: [n, tip, share + tip],
         need: 3,
         hint: `Each friend’s share of the bill is b ÷ ${n}; then each adds ${money(tip)}.`,
-        check: x => `${money(x)} ÷ ${n} = ${money(x / n)}, plus ${money(tip)} is ${money(x / n + tip)}, not ${money(share + tip)}.`,
+        check: (x) =>
+          `${money(x)} ÷ ${n} = ${money(x / n)}, plus ${money(tip)} is ${money(x / n + tip)}, not ${money(share + tip)}.`,
       };
     },
-    r => {
+    (r) => {
       const have = r.int(2, 12) * 5,
         rate = r.pick([8, 10, 12, 15]),
         h = r.int(3, 12),
@@ -218,11 +224,11 @@
         nums: [have, rate, goal],
         need: 3,
         hint: `"At least" means ≥. What he has plus ${money(rate)} for each of h hours must be at least ${money(goal)}.`,
-        check: x => `with ${num(x)} hours he would have ${money(have + rate * x)}.`,
+        check: (x) => `with ${num(x)} hours he would have ${money(have + rate * x)}.`,
         ask: 'the smallest whole number of hours',
       };
     },
-    r => {
+    (r) => {
       const base = r.pick([15, 20, 25]),
         per = r.pick([5, 8, 10]),
         g = r.int(2, 9),
@@ -238,7 +244,7 @@
         nums: [base, per, max],
         need: 3,
         hint: `"At most" means ≤. The plan plus ${money(per)} for each of g GB must be no more than ${money(max)}.`,
-        check: x => `with ${num(x)} GB the bill is ${money(base + per * x)}.`,
+        check: (x) => `with ${num(x)} GB the bill is ${money(base + per * x)}.`,
         ask: 'the largest whole number of GB',
       };
     },
@@ -263,10 +269,15 @@
             : 'An equation needs an = sign, with the story on both sides.',
       };
     if (parsed.vars.length !== 1)
-      return { ok: false, msg: parsed.vars.length ? `Use only one letter, ${p.v}, for ${p.what}.` : `Use a letter (${p.v}) for ${p.what}.` };
+      return {
+        ok: false,
+        msg: parsed.vars.length
+          ? `Use only one letter, ${p.v}, for ${p.what}.`
+          : `Use a letter (${p.v}) for ${p.what}.`,
+      };
     const v = parsed.vars[0];
     const used = window.COACH ? COACH.numbersIn(text) : [];
-    const given = p.nums.filter(x => used.some(u => Math.abs(Math.abs(u) - Math.abs(x)) < 1e-9)).length; // 3n-5 reads as −5
+    const given = p.nums.filter((x) => used.some((u) => Math.abs(Math.abs(u) - Math.abs(x)) < 1e-9)).length; // 3n-5 reads as −5
     const res = St.check([p.model.replace(/\{v\}/g, v), text])[1];
     // the step checker treats < and ≤ alike (it samples away from the boundary), but “at least” includes the amount itself
     if (p.ineq && (parsed.op === '<' || parsed.op === '>') && (res.status === 'ok' || res.status === 'solved'))
@@ -281,11 +292,17 @@
       };
     if (res.status === 'ok' && given >= Math.min(p.need, p.nums.length)) return { ok: true, v };
     if (res.status === 'ok')
-      return { ok: false, msg: `True, but write it directly from the story, using its numbers (${p.nums.map(x => num(x)).join(', ')}).` };
+      return {
+        ok: false,
+        msg: `True, but write it directly from the story, using its numbers (${p.nums.map((x) => num(x)).join(', ')}).`,
+      };
     // wrong: what does their equation say, checked in the story?
     const z = parsed.kind === 'eq' ? St.zeros(parsed.F) : null;
     if (Array.isArray(z) && z.length === 1)
-      return { ok: false, msg: `Your equation says ${v} = ${num(z[0])}. Check that in the story: ${p.check(z[0])} Look again at what each number means.` };
+      return {
+        ok: false,
+        msg: `Your equation says ${v} = ${num(z[0])}. Check that in the story: ${p.check(z[0])} Look again at what each number means.`,
+      };
     return {
       ok: false,
       msg:
@@ -300,7 +317,7 @@
     const start = () => {
       const r = RNG.make('setup:' + Date.now() + Math.random());
       const order = r.shuffle(T.map((_, k) => k)).slice(0, N);
-      set = order.map(k => T[k](r));
+      set = order.map((k) => T[k](r));
       i = 0;
       results = [];
       next();
@@ -375,7 +392,7 @@
           }
         };
         root.querySelector('#su-check').addEventListener('click', check);
-        eq.addEventListener('keydown', ev => {
+        eq.addEventListener('keydown', (ev) => {
           if (ev.key === 'Enter') {
             ev.preventDefault();
             check();
@@ -396,7 +413,10 @@
       }
       const sb = root.querySelector('#su-steps');
       if (sb) {
-        const b = St.box(sb, { first: p.written.replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[$°%]/g, ''), lines: lines || undefined });
+        const b = St.box(sb, {
+          first: p.written.replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/[$°%]/g, ''),
+          lines: lines || undefined,
+        });
         root.__stepsBox = b;
       }
       const ans = root.querySelector('#su-ans');
@@ -416,7 +436,7 @@
           if (nx) nx.focus();
         };
         root.querySelector('#su-ans-check').addEventListener('click', check);
-        ans.addEventListener('keydown', ev => {
+        ans.addEventListener('keydown', (ev) => {
           if (ev.key === 'Enter') {
             ev.preventDefault();
             check();
@@ -431,11 +451,18 @@
         });
     }
     function summary() {
-      const eqs = results.filter(x => x.eq).length,
-        ans = results.filter(x => x.ans).length,
+      const eqs = results.filter((x) => x.eq).length,
+        ans = results.filter((x) => x.ans).length,
         pts = eqs * 15 + ans * 10;
       if (pts) S.addPoints(pts);
-      S.logEvent({ kind: 'setup', title: 'Word problems → equations', right: eqs, total: set.length, pts, changes: [] });
+      S.logEvent({
+        kind: 'setup',
+        title: 'Word problems → equations',
+        right: eqs,
+        total: set.length,
+        pts,
+        changes: [],
+      });
       if (window.APP) APP.refreshStats();
       root.innerHTML = `<div class="setup"><div class="card summary"><div class="muted small" style="text-transform:uppercase;letter-spacing:.05em;font-weight:700">Word problems → equations</div>
         <h1 style="margin-top:6px">${eqs === set.length ? 'All equations correct' : 'Session complete'}</h1>

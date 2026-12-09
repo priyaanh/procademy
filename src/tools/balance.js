@@ -17,7 +17,8 @@
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (s && typeof s === 'object') return { level: Math.max(1, Number(s.level) || 1), stars: s.stars || {}, daily: s.daily || {} };
+      if (s && typeof s === 'object')
+        return { level: Math.max(1, Number(s.level) || 1), stars: s.stars || {}, daily: s.daily || {} };
     } catch (e) {
       /* private window */
     }
@@ -42,46 +43,58 @@
     for (let p = -reach; p <= reach; p++) if (p) pegs.push(p);
     for (let tries = 0; tries < 500; tries++) {
       const order = R.shuffle(pegs);
-      const fixed = order.slice(0, nFixed).map(p => ({ p, w: R.int(1, maxW) }));
+      const fixed = order.slice(0, nFixed).map((p) => ({ p, w: R.int(1, maxW) }));
       if (!fixed.reduce((a, x) => a + x.p * x.w, 0)) continue; // already level: nothing to do
-      const some = order.slice(nFixed, nFixed + nCards - 1).map(p => ({ p, w: R.int(1, maxW) }));
+      const some = order.slice(nFixed, nFixed + nCards - 1).map((p) => ({ p, w: R.int(1, maxW) }));
       const t = fixed.concat(some).reduce((a, x) => a + x.p * x.w, 0);
       const last = R.shuffle(order.slice(nFixed + nCards - 1))
-        .map(p => ({ p, w: -t / p }))
-        .find(x => Number.isInteger(x.w) && x.w >= 1 && x.w <= maxW);
+        .map((p) => ({ p, w: -t / p }))
+        .find((x) => Number.isInteger(x.w) && x.w >= 1 && x.w <= maxW);
       if (!last) continue;
       const solution = some.concat([last]);
-      return { reach, fixed, cards: solution.map(x => x.w).sort((a, b) => a - b), solution };
+      return { reach, fixed, cards: solution.map((x) => x.w).sort((a, b) => a - b), solution };
     }
     return { reach: 3, fixed: [{ p: -2, w: 3 }], cards: [6], solution: [{ p: 1, w: 6 }] };
   }
   /** the turning effect on each side, and the whole beam's (positive tips it to the right) */
   function sums(pz, placed) {
     const all = pz.fixed.concat([...placed].map(([p, i]) => ({ p, w: pz.cards[i] })));
-    const side = s => all.filter(x => Math.sign(x.p) === s).sort((a, b) => Math.abs(a.p) - Math.abs(b.p));
-    const total = list => list.reduce((a, x) => a + x.w * Math.abs(x.p), 0);
-    return { left: side(-1), right: side(1), l: total(side(-1)), r: total(side(1)), net: total(side(1)) - total(side(-1)) };
+    const side = (s) => all.filter((x) => Math.sign(x.p) === s).sort((a, b) => Math.abs(a.p) - Math.abs(b.p));
+    const total = (list) => list.reduce((a, x) => a + x.w * Math.abs(x.p), 0);
+    return {
+      left: side(-1),
+      right: side(1),
+      l: total(side(-1)),
+      r: total(side(1)),
+      net: total(side(1)) - total(side(-1)),
+    };
   }
-  const sideText = list =>
-    list.length ? list.map(x => `${x.w} × ${Math.abs(x.p)}`).join(' + ') + ' = ' + list.reduce((a, x) => a + x.w * Math.abs(x.p), 0) : '0';
+  const sideText = (list) =>
+    list.length
+      ? list.map((x) => `${x.w} × ${Math.abs(x.p)}`).join(' + ') +
+        ' = ' +
+        list.reduce((a, x) => a + x.w * Math.abs(x.p), 0)
+      : '0';
 
   /** the puzzle of the day, at the learner's grade: one small weight in the early grades, up to four cards and
       bigger beams in high school; level 12 when the grade isn't known */
   const DAILY = [2, 2, 2, 4, 6, 9, 12, 15, 18];
   /** the daily puzzles' difficulty (Easier, Just right, Harder), shared by every puzzle of the day (src/tools/puzzles.js) */
   const diff = () => (window.PUZZLES && PUZZLES.diff ? PUZZLES.diff() : 'normal');
-  const dailyLevel = d => {
+  const dailyLevel = (d) => {
     const p = STORE.get().profile,
       L = p.grade == null ? 12 : p.grade >= 9 ? 22 : DAILY[p.grade];
     d = d || diff();
     return d === 'easier' ? Math.max(1, L - 4) : d === 'harder' ? Math.min(30, L + 6) : L;
   };
   const dailySeed = (date, d) => 'balance:daily:' + date + (d && d !== 'normal' ? ':' + d : '');
-  const longDate = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const longDate = (iso) =>
+    new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   /** the beam in words, for screen readers */
   function describe(pz, placed) {
     const s = sums(pz, placed),
-      side = (list, name) => (list.length ? `${name}: ${list.map(x => `${x.w} on peg ${Math.abs(x.p)}`).join(', ')}` : `${name}: nothing`);
+      side = (list, name) =>
+        list.length ? `${name}: ${list.map((x) => `${x.w} on peg ${Math.abs(x.p)}`).join(', ')}` : `${name}: nothing`;
     return `The beam ${s.net ? `tips down on the ${s.net > 0 ? 'right' : 'left'}` : 'is level'}. ${side(s.left, 'Left side')}. ${side(s.right, 'Right side')}.`;
   }
 
@@ -116,7 +129,7 @@
         <li>Scoring: three stars with no paid hints and no wrong finishes, two stars with one or two, otherwise one star.</li>
       </ul></div></div>`;
     const wrap = root.querySelector('.bl-page'),
-      q = s => root.querySelector(s);
+      q = (s) => root.querySelector(s);
     let pz,
       placed,
       sel,
@@ -138,18 +151,26 @@
       won = false;
       slips = 0;
       hintStep = 0;
-      q('#bl-title').textContent = daily ? (past ? `Puzzle for ${longDate(date)}` : 'Today’s puzzle') : `Level ${level}`;
+      q('#bl-title').textContent = daily
+        ? past
+          ? `Puzzle for ${longDate(date)}`
+          : 'Today’s puzzle'
+        : `Level ${level}`;
       q('#bl-why').innerHTML = '';
       const best = daily ? st.daily[date] : st.stars[level];
       q('#bl-best').textContent = best ? `Best: ${best} of 3 stars` : '';
-      status(pz.cards.length === 1 ? 'Place the weight card so the seesaw is level.' : `Place all ${pz.cards.length} weight cards so the seesaw is level.`);
+      status(
+        pz.cards.length === 1
+          ? 'Place the weight card so the seesaw is level.'
+          : `Place all ${pz.cards.length} weight cards so the seesaw is level.`,
+      );
       H.tutorCtx({
-        notes: `The student is playing Balance, a seesaw puzzle. Weights already on the beam: ${pz.fixed.map(x => `${x.w} at ${Math.abs(x.p)} on the ${x.p < 0 ? 'left' : 'right'}`).join(', ')}. Cards to place: ${pz.cards.join(', ')}, each on an empty peg 1 to ${pz.reach} from the middle on either side. Each side's total is the sum of weight × distance; they must be equal. Give hints about the difference between the sides and factor pairs; don't give the whole answer unless asked.`,
+        notes: `The student is playing Balance, a seesaw puzzle. Weights already on the beam: ${pz.fixed.map((x) => `${x.w} at ${Math.abs(x.p)} on the ${x.p < 0 ? 'left' : 'right'}`).join(', ')}. Cards to place: ${pz.cards.join(', ')}, each on an empty peg 1 to ${pz.reach} from the middle on either side. Each side's total is the sum of weight × distance; they must be equal. Give hints about the difference between the sides and factor pairs; don't give the whole answer unless asked.`,
       });
       nav();
       draw();
     }
-    const status = html => {
+    const status = (html) => {
       q('#bl-status').innerHTML = html;
     };
     function draw() {
@@ -163,17 +184,21 @@
       };
       const pegs = [];
       for (let p = -pz.reach; p <= pz.reach; p++) if (p) pegs.push(p);
-      q('#bl-scene').innerHTML = `<svg viewBox="0 0 400 190" class="bl-svg"><polygon class="bl-pivot" points="200,142 178,184 222,184"/>
-        <g class="bl-beam" style="transform: rotate(${angle}deg)">${pegs.map(p => `<line class="bl-tick" x1="${200 + p * step}" y1="134" x2="${200 + p * step}" y2="146"/><text class="bl-num" x="${200 + p * step}" y="160" text-anchor="middle">${Math.abs(p)}</text>`).join('')}
-          <rect class="bl-bar" x="18" y="132" width="364" height="10" rx="5"/>${pz.fixed.map(x => weight(x, 'bl-fixed')).join('')}${[...placed].map(([p, i]) => weight({ p, w: pz.cards[i] }, 'bl-card')).join('')}</g></svg>`;
+      q('#bl-scene').innerHTML =
+        `<svg viewBox="0 0 400 190" class="bl-svg"><polygon class="bl-pivot" points="200,142 178,184 222,184"/>
+        <g class="bl-beam" style="transform: rotate(${angle}deg)">${pegs.map((p) => `<line class="bl-tick" x1="${200 + p * step}" y1="134" x2="${200 + p * step}" y2="146"/><text class="bl-num" x="${200 + p * step}" y="160" text-anchor="middle">${Math.abs(p)}</text>`).join('')}
+          <rect class="bl-bar" x="18" y="132" width="364" height="10" rx="5"/>${pz.fixed.map((x) => weight(x, 'bl-fixed')).join('')}${[...placed].map(([p, i]) => weight({ p, w: pz.cards[i] }, 'bl-card')).join('')}</g></svg>`;
       q('#bl-pegs').style.gridTemplateColumns = `repeat(${pz.reach * 2 + 1}, minmax(0, 1fr))`;
       q('#bl-pegs').innerHTML =
-        pegs.slice(0, pz.reach).map(peg).join('') + '<span class="bl-mid" aria-hidden="true">▲</span>' + pegs.slice(pz.reach).map(peg).join('');
+        pegs.slice(0, pz.reach).map(peg).join('') +
+        '<span class="bl-mid" aria-hidden="true">▲</span>' +
+        pegs.slice(pz.reach).map(peg).join('');
       function peg(p) {
-        const f = pz.fixed.find(x => x.p === p),
+        const f = pz.fixed.find((x) => x.p === p),
           side = p < 0 ? 'left' : 'right',
           d = Math.abs(p);
-        if (f) return `<button type="button" class="bl-peg fixed" disabled aria-label="Peg ${d} on the ${side}: ${f.w}, already placed">${f.w}</button>`;
+        if (f)
+          return `<button type="button" class="bl-peg fixed" disabled aria-label="Peg ${d} on the ${side}: ${f.w}, already placed">${f.w}</button>`;
         if (placed.has(p))
           return `<button type="button" class="bl-peg on" data-peg="${p}" ${won ? 'disabled' : ''} aria-label="Peg ${d} on the ${side}: ${pz.cards[placed.get(p)]}. Select to take it off.">${pz.cards[placed.get(p)]}</button>`;
         return `<button type="button" class="bl-peg" data-peg="${p}" ${won || sel == null ? 'disabled' : ''} aria-label="Peg ${d} on the ${side}: empty">${d}</button>`;
@@ -231,7 +256,7 @@
     }
     /** after a win: each side's turning effect, and the law of the lever in a sentence */
     function why(s) {
-      const one = list => list.map(x => `${x.w} × ${Math.abs(x.p)} = ${x.w * Math.abs(x.p)}`).join(', ');
+      const one = (list) => list.map((x) => `${x.w} × ${Math.abs(x.p)} = ${x.w * Math.abs(x.p)}`).join(', ');
       return `<details class="lp-explain" open><summary>Why it balances</summary><ul class="small">
         <li>Left side: ${s.left.length ? `${esc(one(s.left))}, ${s.left.length > 1 ? `which add up to <b>${s.l}</b>` : `so <b>${s.l}</b>`}` : '<b>0</b>'}.</li>
         <li>Right side: ${s.right.length ? `${esc(one(s.right))}, ${s.right.length > 1 ? `which add up to <b>${s.r}</b>` : `so <b>${s.r}</b>`}` : '<b>0</b>'}.</li>
@@ -240,7 +265,7 @@
     /** hints in steps: how far off the beam is, which side a card goes on, then exactly where */
     function hintMe() {
       if (won) return;
-      const todo = pz.solution.find(x => !(placed.has(x.p) && pz.cards[placed.get(x.p)] === x.w));
+      const todo = pz.solution.find((x) => !(placed.has(x.p) && pz.cards[placed.get(x.p)] === x.w));
       if (!todo) return;
       if (hintStep === 0) {
         hintStep = 1;
@@ -255,7 +280,9 @@
       slips++;
       if (hintStep === 1 && pz.cards.length > 1) {
         hintStep = 2;
-        status(`The <b>${todo.w}</b> goes somewhere on the <b>${todo.p < 0 ? 'left' : 'right'}</b> side. Which peg makes the numbers work?`);
+        status(
+          `The <b>${todo.w}</b> goes somewhere on the <b>${todo.p < 0 ? 'left' : 'right'}</b> side. Which peg makes the numbers work?`,
+        );
         draw();
         return;
       }
@@ -263,7 +290,7 @@
       status(`Try the <b>${todo.w}</b> on peg <b>${Math.abs(todo.p)}</b> on the ${todo.p < 0 ? 'left' : 'right'}.`);
       draw();
     }
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b || !wrap.contains(b) || b.disabled) return;
       if (b.dataset.card !== undefined) {
@@ -311,7 +338,7 @@
     if (daily && window.PUZZLES && PUZZLES.wireDiff) PUZZLES.wireDiff(root, () => page(root, which, opts));
     // the keyboard: 1 to 9 choose a card (counting the cards still to place), arrows move between the pegs, Delete
     // takes a card off the peg in focus, H hints, R starts again, N goes to the next level
-    const onKey = ev => {
+    const onKey = (ev) => {
       if (!wrap.isConnected) {
         document.removeEventListener('keydown', onKey);
         return;
@@ -321,11 +348,13 @@
         ev.metaKey ||
         ev.altKey ||
         ev.defaultPrevented ||
-        (ev.target && ev.target.closest && ev.target.closest('input, textarea, select, [contenteditable="true"], .tutor'))
+        (ev.target &&
+          ev.target.closest &&
+          ev.target.closest('input, textarea, select, [contenteditable="true"], .tutor'))
       )
         return;
       const k = (ev.key || '').toLowerCase(),
-        click = el => {
+        click = (el) => {
           if (el && !el.disabled) {
             ev.preventDefault();
             el.click();
@@ -337,9 +366,18 @@
         if (!pegs.length) return;
         ev.preventDefault();
         const at = pegs.indexOf(document.activeElement),
-          to = at < 0 ? (k === 'arrowleft' ? pegs.length - 1 : 0) : Math.max(0, Math.min(pegs.length - 1, at + (k === 'arrowleft' ? -1 : 1)));
+          to =
+            at < 0
+              ? k === 'arrowleft'
+                ? pegs.length - 1
+                : 0
+              : Math.max(0, Math.min(pegs.length - 1, at + (k === 'arrowleft' ? -1 : 1)));
         pegs[to].focus();
-      } else if ((k === 'delete' || k === 'backspace') && document.activeElement && document.activeElement.classList.contains('on'))
+      } else if (
+        (k === 'delete' || k === 'backspace') &&
+        document.activeElement &&
+        document.activeElement.classList.contains('on')
+      )
         click(document.activeElement);
       else if (k === 'h') click(q('#bl-hint'));
       else if (k === 'r') click(q('#bl-restart'));

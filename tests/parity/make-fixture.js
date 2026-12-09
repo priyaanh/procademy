@@ -97,7 +97,8 @@ const JOURNEY = `
     const out = await b.js(JOURNEY, 120000);
     if (b.errors.length) throw new Error('the page reported errors:\n' + b.errors.slice(0, 5).join('\n'));
     const fixture = {
-      about: 'A made-up learner saved by Procademy as of commit 5028a1a (Stage 1). Later versions must still read it: see tests/parity/make-fixture.js.',
+      about:
+        'A made-up learner saved by Procademy as of commit 5028a1a (Stage 1). Later versions must still read it: see tests/parity/make-fixture.js.',
       now: new Date(NOW).toISOString(),
       storage: out.storage,
       links: out.links,
@@ -110,7 +111,7 @@ const JOURNEY = `
     b.close();
     server.stop();
   }
-})().catch(e => {
+})().catch((e) => {
   console.error(e.message || e);
   process.exit(1);
 });

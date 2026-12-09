@@ -23,7 +23,7 @@
     YW = 7; // the window: x from −10 to 10, y from −7 to 7
   const EPS = 1e-6,
     SNAP = 0.45;
-  const nf = x => {
+  const nf = (x) => {
     const r = Math.round(x * 100) / 100;
     return (Object.is(r, -0) ? 0 : r).toLocaleString('en-US', { maximumFractionDigits: 2 }).replace('-', '−');
   };
@@ -33,8 +33,8 @@
   /* ---------- geometry of the scene ---------- */
   /** where two objects cross: lines, segments and circles, as [{x, y}] */
   function crossings(o1, o2, P) {
-    const L = o => ({ a: P(o.a), b: P(o.b), seg: o.t === 'seg' }),
-      C = o => ({ c: P(o.c), r: radius(o, P) });
+    const L = (o) => ({ a: P(o.a), b: P(o.b), seg: o.t === 'seg' }),
+      C = (o) => ({ c: P(o.c), r: radius(o, P) });
     const onSeg = (s, p) =>
       !s.seg ||
       (Math.min(s.a.x, s.b.x) - EPS <= p.x &&
@@ -59,7 +59,9 @@
         D = B * B - 4 * A * Cc;
       if (D < -EPS || A < EPS) return [];
       const sq = Math.sqrt(Math.max(0, D));
-      return [(-B - sq) / (2 * A), (-B + sq) / (2 * A)].map(u => ({ x: s.a.x + u * dx, y: s.a.y + u * dy })).filter(p => onSeg(s, p));
+      return [(-B - sq) / (2 * A), (-B + sq) / (2 * A)]
+        .map((u) => ({ x: s.a.x + u * dx, y: s.a.y + u * dy }))
+        .filter((p) => onSeg(s, p));
     };
     const circCirc = (a, b) => {
       const d = dist(a.c, b.c);
@@ -73,8 +75,8 @@
         { x: mx - (h * (b.c.y - a.c.y)) / d, y: my + (h * (b.c.x - a.c.x)) / d },
       ];
     };
-    const isL = o => o.t === 'seg' || o.t === 'line',
-      isC = o => o.t === 'circ';
+    const isL = (o) => o.t === 'seg' || o.t === 'line',
+      isC = (o) => o.t === 'circ';
     if (isL(o1) && isL(o2)) return lineLine(L(o1), L(o2));
     if (isL(o1) && isC(o2)) return lineCirc(L(o1), C(o2));
     if (isC(o1) && isL(o2)) return lineCirc(L(o2), C(o1));
@@ -89,57 +91,63 @@
     const S = { pts: [], objs: [], meas: [], n: 0 };
     const pos = {};
     /** where each point is now: crossing points follow what they sit on */
-    S.P = id => pos[id];
+    S.P = (id) => pos[id];
     S.solve = () => {
-      S.pts.forEach(p => {
+      S.pts.forEach((p) => {
         if (!p.on) {
           pos[p.id] = { x: p.x, y: p.y };
           return;
         }
-        const a = S.objs.find(o => o.id === p.on[0]),
-          b = S.objs.find(o => o.id === p.on[1]);
+        const a = S.objs.find((o) => o.id === p.on[0]),
+          b = S.objs.find((o) => o.id === p.on[1]);
         const xs = a && b ? crossings(a, b, S.P) : [];
         pos[p.id] = xs[p.on[2]] || xs[0] || pos[p.id] || { x: NaN, y: NaN };
       });
     };
     S.addPt = (x, y, on) => {
-      const p = { id: 'p' + ++S.n, name: NAMES[S.pts.length % 26] + (S.pts.length >= 26 ? Math.floor(S.pts.length / 26) : ''), x, y, on };
+      const p = {
+        id: 'p' + ++S.n,
+        name: NAMES[S.pts.length % 26] + (S.pts.length >= 26 ? Math.floor(S.pts.length / 26) : ''),
+        x,
+        y,
+        on,
+      };
       S.pts.push(p);
       S.solve();
       return p;
     };
-    S.addObj = o => {
+    S.addObj = (o) => {
       o.id = 'o' + ++S.n;
       S.objs.push(o);
       S.solve();
       return o;
     };
-    S.byName = n => S.pts.find(p => p.name === n);
-    S.remove = id => {
+    S.byName = (n) => S.pts.find((p) => p.name === n);
+    S.remove = (id) => {
       const gone = new Set([id]);
       let grew = true;
       while (grew) {
         grew = false;
-        S.objs.forEach(o => {
-          if (!gone.has(o.id) && [o.a, o.b, o.c, o.p].concat(o.w || []).some(k => gone.has(k))) {
+        S.objs.forEach((o) => {
+          if (!gone.has(o.id) && [o.a, o.b, o.c, o.p].concat(o.w || []).some((k) => gone.has(k))) {
             gone.add(o.id);
             grew = true;
           }
         });
-        S.pts.forEach(p => {
-          if (!gone.has(p.id) && p.on && p.on.slice(0, 2).some(k => gone.has(k))) {
+        S.pts.forEach((p) => {
+          if (!gone.has(p.id) && p.on && p.on.slice(0, 2).some((k) => gone.has(k))) {
             gone.add(p.id);
             grew = true;
           }
         });
       }
-      S.pts = S.pts.filter(p => !gone.has(p.id));
-      S.objs = S.objs.filter(o => !gone.has(o.id));
-      S.meas = S.meas.filter(m => !m.ids.some(k => gone.has(k)));
+      S.pts = S.pts.filter((p) => !gone.has(p.id));
+      S.objs = S.objs.filter((o) => !gone.has(o.id));
+      S.meas = S.meas.filter((m) => !m.ids.some((k) => gone.has(k)));
       S.solve();
     };
     S.copy = () => JSON.stringify({ pts: S.pts, objs: S.objs, meas: S.meas, n: S.n });
-    S.load = t => {
+    S.load = (t) => {
       const o = JSON.parse(t);
       S.pts = o.pts;
       S.objs = o.objs;
@@ -153,20 +161,20 @@
 
   /* ---------- the guided constructions: each step is a test of the drawing ---------- */
   const near = (a, b) => Math.abs(a - b) < 1e-4;
-  const circ = (S, cId, r) => S.objs.find(o => o.t === 'circ' && o.c === cId && near(radius(o, S.P), r));
+  const circ = (S, cId, r) => S.objs.find((o) => o.t === 'circ' && o.c === cId && near(radius(o, S.P), r));
   const lineThrough = (S, p, q) =>
     S.objs.find(
-      o =>
+      (o) =>
         (o.t === 'line' || o.t === 'seg') &&
-        [o.a, o.b].every(k => {
+        [o.a, o.b].every((k) => {
           const z = S.P(k);
-          return [p, q].some(w => w && dist(z, w) < 1e-4);
+          return [p, q].some((w) => w && dist(z, w) < 1e-4);
         }) &&
         o.a !== o.b,
     );
   /** points lying on both a circle and a segment (by where they are, however they were made) */
   const onBoth = (S, c, sg) =>
-    S.pts.filter(p => {
+    S.pts.filter((p) => {
       const q = S.P(p.id),
         a = S.P(sg.a),
         b = S.P(sg.b),
@@ -183,12 +191,13 @@
         dist(q, S.P(sg.a)) > 1e-3
       );
     });
-  const crossPts = (S, o1, o2) => S.pts.filter(p => p.on && ((p.on[0] === o1.id && p.on[1] === o2.id) || (p.on[0] === o2.id && p.on[1] === o1.id)));
+  const crossPts = (S, o1, o2) =>
+    S.pts.filter((p) => p.on && ((p.on[0] === o1.id && p.on[1] === o2.id) || (p.on[0] === o2.id && p.on[1] === o1.id)));
   const LESSONS = {
     bisect: {
       name: 'Bisect a segment',
       goal: 'Cut segment AB exactly in half with a line at a right angle to it: its perpendicular bisector.',
-      init: S => {
+      init: (S) => {
         const A = S.addPt(-3, -1),
           B = S.addPt(3, -1);
         S.addObj({ t: 'seg', a: A.id, b: B.id });
@@ -196,12 +205,15 @@
       steps: [
         [
           'With the Circle tool, tap A, then B: a circle centered at A that passes through B.',
-          S => circ(S, S.byName('A').id, dist(S.P(S.byName('A').id), S.P(S.byName('B').id))),
+          (S) => circ(S, S.byName('A').id, dist(S.P(S.byName('A').id), S.P(S.byName('B').id))),
         ],
-        ['Now a circle centered at B that passes through A.', S => circ(S, S.byName('B').id, dist(S.P(S.byName('A').id), S.P(S.byName('B').id)))],
+        [
+          'Now a circle centered at B that passes through A.',
+          (S) => circ(S, S.byName('B').id, dist(S.P(S.byName('A').id), S.P(S.byName('B').id))),
+        ],
         [
           'With the Point tool, tap each place the two circles cross. A point snaps onto a crossing.',
-          S => {
+          (S) => {
             const A = S.byName('A'),
               B = S.byName('B'),
               r = dist(S.P(A.id), S.P(B.id)),
@@ -212,7 +224,7 @@
         ],
         [
           'With the Line tool, join the two crossing points. That line cuts AB in half, at a right angle.',
-          S => {
+          (S) => {
             const A = S.byName('A'),
               B = S.byName('B'),
               r = dist(S.P(A.id), S.P(B.id)),
@@ -228,17 +240,23 @@
     equilateral: {
       name: 'An equilateral triangle',
       goal: 'Build a triangle whose three sides all equal AB, the first construction in Euclid’s Elements.',
-      init: S => {
+      init: (S) => {
         const A = S.addPt(-2, -2),
           B = S.addPt(2, -2);
         S.addObj({ t: 'seg', a: A.id, b: B.id });
       },
       steps: [
-        ['Circle tool: a circle centered at A through B.', S => circ(S, S.byName('A').id, dist(S.P(S.byName('A').id), S.P(S.byName('B').id)))],
-        ['A circle centered at B through A.', S => circ(S, S.byName('B').id, dist(S.P(S.byName('A').id), S.P(S.byName('B').id)))],
+        [
+          'Circle tool: a circle centered at A through B.',
+          (S) => circ(S, S.byName('A').id, dist(S.P(S.byName('A').id), S.P(S.byName('B').id))),
+        ],
+        [
+          'A circle centered at B through A.',
+          (S) => circ(S, S.byName('B').id, dist(S.P(S.byName('A').id), S.P(S.byName('B').id))),
+        ],
         [
           'Point tool: mark a place where the circles cross. Call it C.',
-          S => {
+          (S) => {
             const A = S.byName('A'),
               B = S.byName('B'),
               r = dist(S.P(A.id), S.P(B.id)),
@@ -249,14 +267,14 @@
         ],
         [
           'Segment tool: join C to A and C to B.',
-          S => {
+          (S) => {
             const A = S.byName('A'),
               B = S.byName('B'),
               r = dist(S.P(A.id), S.P(B.id)),
               c1 = circ(S, A.id, r),
               c2 = circ(S, B.id, r);
             const xs = c1 && c2 ? crossPts(S, c1, c2) : [];
-            return xs.some(C => lineThrough(S, S.P(C.id), S.P(A.id)) && lineThrough(S, S.P(C.id), S.P(B.id)));
+            return xs.some((C) => lineThrough(S, S.P(C.id), S.P(A.id)) && lineThrough(S, S.P(C.id), S.P(B.id)));
           },
         ],
       ],
@@ -265,7 +283,7 @@
     angle: {
       name: 'Bisect an angle',
       goal: 'Split angle AVB into two equal angles.',
-      init: S => {
+      init: (S) => {
         const Vt = S.addPt(-4, -3),
           A = S.addPt(5, -3),
           B = S.addPt(0.5, 3);
@@ -278,38 +296,38 @@
       steps: [
         [
           'Circle tool: tap V, then a place on side VA about halfway along. The circle crosses both sides.',
-          S => S.objs.some(o => o.t === 'circ' && o.c === S.byName('V').id),
+          (S) => S.objs.some((o) => o.t === 'circ' && o.c === S.byName('V').id),
         ],
         [
           'Point tool: mark where that circle crosses side VB (it already passes through your point on VA).',
-          S => {
-            const c = S.objs.find(o => o.t === 'circ' && o.c === S.byName('V').id);
-            return !!c && S.objs.filter(o => o.t === 'seg').every(sg => onBoth(S, c, sg).length >= 1);
+          (S) => {
+            const c = S.objs.find((o) => o.t === 'circ' && o.c === S.byName('V').id);
+            return !!c && S.objs.filter((o) => o.t === 'seg').every((sg) => onBoth(S, c, sg).length >= 1);
           },
         ],
         [
           'Compass tool: tap those two points to set the width, then tap each of them to draw a circle around it.',
-          S => {
-            const c = S.objs.find(o => o.t === 'circ' && o.c === S.byName('V').id);
+          (S) => {
+            const c = S.objs.find((o) => o.t === 'circ' && o.c === S.byName('V').id);
             if (!c) return false;
-            const ps = S.objs.filter(o => o.t === 'seg').map(sg => onBoth(S, c, sg));
-            if (ps.some(x => !x.length)) return false;
-            const around = list => S.objs.filter(o => o.t === 'circ' && list.some(p => p.id === o.c));
-            return around(ps[0]).some(a => around(ps[1]).some(b => near(radius(a, S.P), radius(b, S.P))));
+            const ps = S.objs.filter((o) => o.t === 'seg').map((sg) => onBoth(S, c, sg));
+            if (ps.some((x) => !x.length)) return false;
+            const around = (list) => S.objs.filter((o) => o.t === 'circ' && list.some((p) => p.id === o.c));
+            return around(ps[0]).some((a) => around(ps[1]).some((b) => near(radius(a, S.P), radius(b, S.P))));
           },
         ],
         [
           'Point tool: mark where those two circles cross, away from V. Then the Line tool: join V to it.',
-          S => {
+          (S) => {
             const Vp = S.P(S.byName('V').id),
               A = S.P(S.byName('A').id),
               B = S.P(S.byName('B').id);
             const ang = (p, q) => Math.atan2(q.y - p.y, q.x - p.x);
-            return S.objs.some(o => {
+            return S.objs.some((o) => {
               if (o.t !== 'line' && o.t !== 'seg') return false;
               const ends = [S.P(o.a), S.P(o.b)],
-                other = ends.find(e => dist(e, Vp) > 1e-3),
-                atV = ends.some(e => dist(e, Vp) < 1e-4);
+                other = ends.find((e) => dist(e, Vp) > 1e-3),
+                atV = ends.some((e) => dist(e, Vp) < 1e-4);
               if (!atV || !other) return false;
               const t = ang(Vp, other),
                 a1 = ang(Vp, A),
@@ -324,7 +342,7 @@
     copy: {
       name: 'Copy a segment',
       goal: 'Make a segment from P the same length as AB, using only the compass.',
-      init: S => {
+      init: (S) => {
         const A = S.addPt(-6, 2),
           B = S.addPt(-2, 4),
           P = S.addPt(-2, -3),
@@ -337,24 +355,31 @@
       steps: [
         [
           'Compass tool: tap A, then B, to set the compass to the length of AB.',
-          (S, U) => U.compass && near(dist(S.P(U.compass[0]), S.P(U.compass[1])), dist(S.P(S.byName('A').id), S.P(S.byName('B').id))),
+          (S, U) =>
+            U.compass &&
+            near(dist(S.P(U.compass[0]), S.P(U.compass[1])), dist(S.P(S.byName('A').id), S.P(S.byName('B').id))),
         ],
-        ['Now tap P: the compass draws a circle around P with that width.', S => circ(S, S.byName('P').id, dist(S.P(S.byName('A').id), S.P(S.byName('B').id)))],
+        [
+          'Now tap P: the compass draws a circle around P with that width.',
+          (S) => circ(S, S.byName('P').id, dist(S.P(S.byName('A').id), S.P(S.byName('B').id))),
+        ],
         [
           'Point tool: mark where the circle crosses the line.',
-          S => {
+          (S) => {
             const c = circ(S, S.byName('P').id, dist(S.P(S.byName('A').id), S.P(S.byName('B').id))),
-              ln = S.objs.find(o => o.t === 'line');
+              ln = S.objs.find((o) => o.t === 'line');
             return c && ln && crossPts(S, c, ln).length >= 1;
           },
         ],
         [
           'Segment tool: join P to that point. Measure both with the Ruler to see they match.',
-          S => {
+          (S) => {
             const c = circ(S, S.byName('P').id, dist(S.P(S.byName('A').id), S.P(S.byName('B').id))),
-              ln = S.objs.find(o => o.t === 'line');
+              ln = S.objs.find((o) => o.t === 'line');
             const xs = c && ln ? crossPts(S, c, ln) : [];
-            return xs.some(x => S.objs.some(o => o.t === 'seg' && [o.a, o.b].includes(S.byName('P').id) && [o.a, o.b].includes(x.id)));
+            return xs.some((x) =>
+              S.objs.some((o) => o.t === 'seg' && [o.a, o.b].includes(S.byName('P').id) && [o.a, o.b].includes(x.id)),
+            );
           },
         ],
       ],
@@ -373,14 +398,23 @@
   function transformed(T, p) {
     if (T.kind === 'translate') return { x: p.x + T.dx, y: p.y + T.dy };
     if (T.kind === 'reflect')
-      return T.line === 'x' ? { x: p.x, y: -p.y } : T.line === 'y' ? { x: -p.x, y: p.y } : T.line === 'yx' ? { x: p.y, y: p.x } : { x: -p.y, y: -p.x };
-    if (T.kind === 'rotate') return T.deg === 90 ? { x: -p.y, y: p.x } : T.deg === 180 ? { x: -p.x, y: -p.y } : { x: p.y, y: -p.x };
+      return T.line === 'x'
+        ? { x: p.x, y: -p.y }
+        : T.line === 'y'
+          ? { x: -p.x, y: p.y }
+          : T.line === 'yx'
+            ? { x: p.y, y: p.x }
+            : { x: -p.y, y: -p.x };
+    if (T.kind === 'rotate')
+      return T.deg === 90 ? { x: -p.y, y: p.x } : T.deg === 180 ? { x: -p.x, y: -p.y } : { x: p.y, y: -p.x };
     return { x: p.x * T.k, y: p.y * T.k };
   }
   function ruleOf(T) {
     if (T.kind === 'translate') return `(x, y) → (x${sgn(T.dx)}, y${sgn(T.dy)})`;
-    if (T.kind === 'reflect') return { x: '(x, y) → (x, −y)', y: '(x, y) → (−x, y)', yx: '(x, y) → (y, x)', nyx: '(x, y) → (−y, −x)' }[T.line];
-    if (T.kind === 'rotate') return { 90: '(x, y) → (−y, x)', 180: '(x, y) → (−x, −y)', 270: '(x, y) → (y, −x)' }[T.deg];
+    if (T.kind === 'reflect')
+      return { x: '(x, y) → (x, −y)', y: '(x, y) → (−x, y)', yx: '(x, y) → (y, x)', nyx: '(x, y) → (−y, −x)' }[T.line];
+    if (T.kind === 'rotate')
+      return { 90: '(x, y) → (−y, x)', 180: '(x, y) → (−x, −y)', 270: '(x, y) → (y, −x)' }[T.deg];
     return `(x, y) → (${nf(T.k)}x, ${nf(T.k)}y)`;
   }
   function factOf(T) {
@@ -396,11 +430,16 @@
     Hh = 2 * YW;
   function grid(axes) {
     let g = '';
-    for (let x = -XW; x <= XW; x++) g += `<line x1="${x}" y1="${-YW}" x2="${x}" y2="${YW}" class="gl-grid${x === 0 && axes ? ' ax' : ''}"/>`;
-    for (let y = -YW; y <= YW; y++) g += `<line x1="${-XW}" y1="${y}" x2="${XW}" y2="${y}" class="gl-grid${y === 0 && axes ? ' ax' : ''}"/>`;
+    for (let x = -XW; x <= XW; x++)
+      g += `<line x1="${x}" y1="${-YW}" x2="${x}" y2="${YW}" class="gl-grid${x === 0 && axes ? ' ax' : ''}"/>`;
+    for (let y = -YW; y <= YW; y++)
+      g += `<line x1="${-XW}" y1="${y}" x2="${XW}" y2="${y}" class="gl-grid${y === 0 && axes ? ' ax' : ''}"/>`;
     if (axes) {
-      for (let x = -XW + 2; x < XW; x += 2) if (x) g += `<text x="${x}" y="0.55" class="gl-num" transform="scale(1,-1)" text-anchor="middle">${x}</text>`;
-      for (let y = -YW + 1; y < YW; y += 2) if (y) g += `<text x="-0.25" y="${-y + 0.18}" class="gl-num" transform="scale(1,-1)" text-anchor="end">${y}</text>`;
+      for (let x = -XW + 2; x < XW; x += 2)
+        if (x) g += `<text x="${x}" y="0.55" class="gl-num" transform="scale(1,-1)" text-anchor="middle">${x}</text>`;
+      for (let y = -YW + 1; y < YW; y += 2)
+        if (y)
+          g += `<text x="-0.25" y="${-y + 0.18}" class="gl-num" transform="scale(1,-1)" text-anchor="end">${y}</text>`;
     }
     return g;
   }
@@ -413,7 +452,8 @@
         c = Math.cos(a),
         sn = Math.sin(a);
       s += `<line x1="${4 * c}" y1="${4 * sn}" x2="${r1 * c}" y2="${r1 * sn}" class="gl-tick"/>`;
-      if (d % 30 === 0) s += `<text x="${3 * c}" y="${-3 * sn + 0.12}" transform="scale(1,-1)" class="gl-tickt" text-anchor="middle">${d}</text>`;
+      if (d % 30 === 0)
+        s += `<text x="${3 * c}" y="${-3 * sn + 0.12}" transform="scale(1,-1)" class="gl-tickt" text-anchor="middle">${d}</text>`;
     }
     return s + '<circle r="0.12" class="gl-hub"/><line x1="0" y1="0" x2="0" y2="1.2" class="gl-tick"/>';
   }
@@ -422,7 +462,8 @@
     for (let k = 0; k <= 20; k++) {
       const x = k / 2;
       s += `<line x1="${x}" y1="0" x2="${x}" y2="${k % 2 ? -0.22 : -0.38}" class="gl-tick"/>`;
-      if (k % 2 === 0) s += `<text x="${x}" y="0.72" transform="scale(1,-1)" class="gl-tickt" text-anchor="middle">${k / 2}</text>`;
+      if (k % 2 === 0)
+        s += `<text x="${x}" y="0.72" transform="scale(1,-1)" class="gl-tickt" text-anchor="middle">${k / 2}</text>`;
     }
     return s;
   }
@@ -444,15 +485,19 @@
           s += `<text x="${cx + ri * c}" y="${-(cy + ri * sn) + 0.12}" transform="scale(1,-1)" class="gl-pt-i" text-anchor="middle">${180 - d}</text>`;
       }
     }
-    return s + `<line x1="${cx - R}" y1="${cy}" x2="${cx + R}" y2="${cy}" class="gl-tick"/><circle cx="${cx}" cy="${cy}" r="0.13" class="gl-hub"/>`;
+    return (
+      s +
+      `<line x1="${cx - R}" y1="${cy}" x2="${cx + R}" y2="${cy}" class="gl-tick"/><circle cx="${cx}" cy="${cy}" r="0.13" class="gl-hub"/>`
+    );
   }
   /** keeping a game's score in the side panel */
-  const scoreLine = g => `<p class="small muted gl-score">Question ${Math.min(g.n + 1, 10)} of 10 · ${g.right} right</p>`;
+  const scoreLine = (g) =>
+    `<p class="small muted gl-score">Question ${Math.min(g.n + 1, 10)} of 10 · ${g.right} right</p>`;
 
   function page(root, mode) {
     const mem = V.tools && V.tools.pref ? V.tools.pref('geometry') : {};
-    if (!mode && MODES.some(m => m[0] === mem.mode)) mode = mem.mode; // opens on the mode last used
-    mode = MODES.some(m => m[0] === mode) ? mode : 'sketch';
+    if (!mode && MODES.some((m) => m[0] === mem.mode)) mode = mem.mode; // opens on the mode last used
+    mode = MODES.some((m) => m[0] === mode) ? mode : 'sketch';
     if (V.tools && V.tools.pref) V.tools.pref('geometry', { mode });
     root.innerHTML = `<div class="gl-page">
       <div class="gl-head"><h1>Geometry lab</h1><p class="muted">Draw with a compass and straightedge, measure with a ruler and protractor, move shapes on a grid, and play two games for plotting points and reading angles.</p>
@@ -464,7 +509,7 @@
     const svg = root.querySelector('.gl-svg'),
       world = root.querySelector('.gl-world'),
       side = root.querySelector('#gl-side');
-    const toWorld = ev => {
+    const toWorld = (ev) => {
       const r = svg.getBoundingClientRect(),
         k = Math.max(W / r.width, Hh / r.height),
         ox = (r.width * k - W) / 2,
@@ -521,7 +566,9 @@
         if (q && (q.kind === 'name' || g.done))
           pic +=
             dot(q, 'gl-ipt', 0.28) +
-            (g.done ? `<text x="${q.x + 0.3}" y="${-q.y - 0.3}" transform="scale(1,-1)" class="gl-name">(${nf(q.x)}, ${nf(q.y)})</text>` : '');
+            (g.done
+              ? `<text x="${q.x + 0.3}" y="${-q.y - 0.3}" transform="scale(1,-1)" class="gl-name">(${nf(q.x)}, ${nf(q.y)})</text>`
+              : '');
         if (g.tap && !g.ok) pic += dot(g.tap, 'gl-miss', 0.24);
         if (q && q.kind === 'plot' && !g.done) pic += `<circle cx="${cur.x}" cy="${cur.y}" r="0.3" class="gl-cur"/>`;
         world.innerHTML = pic;
@@ -541,13 +588,16 @@
         const nx = side.querySelector('#gl-nx');
         if (nx && document.activeElement === document.body) nx.focus();
       }
-      const snapPt = w => ({ x: Math.max(-XW + 1, Math.min(XW - 1, Math.round(w.x))), y: Math.max(-YW + 1, Math.min(YW - 1, Math.round(w.y))) });
-      svg.addEventListener('pointerdown', ev => {
+      const snapPt = (w) => ({
+        x: Math.max(-XW + 1, Math.min(XW - 1, Math.round(w.x))),
+        y: Math.max(-YW + 1, Math.min(YW - 1, Math.round(w.y))),
+      });
+      svg.addEventListener('pointerdown', (ev) => {
         if (!g.q || g.q.kind !== 'plot' || g.done) return;
         ev.preventDefault();
         check(snapPt(toWorld(ev)));
       });
-      svg.addEventListener('keydown', ev => {
+      svg.addEventListener('keydown', (ev) => {
         if (!g.q || g.q.kind !== 'plot' || g.done) return;
         const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key];
         if (m) {
@@ -560,14 +610,14 @@
           check(Object.assign({}, cur));
         }
       });
-      side.addEventListener('submit', ev => {
+      side.addEventListener('submit', (ev) => {
         ev.preventDefault();
         const x = Number(side.querySelector('#gl-nx').value.replace('−', '-')),
           y = Number(side.querySelector('#gl-ny').value.replace('−', '-'));
         if (!Number.isInteger(x) || !Number.isInteger(y)) return;
         check({ x, y });
       });
-      side.addEventListener('click', ev => {
+      side.addEventListener('click', (ev) => {
         const b = ev.target.closest('button');
         if (!b) return;
         if (b.dataset.quad) {
@@ -580,10 +630,11 @@
           ask();
         }
       });
-      root.__geoAnswer = a => check(a);
+      root.__geoAnswer = (a) => check(a);
       ask();
       H.tutorCtx({
-        notes: 'The student is playing a coordinate plotting game in the geometry lab: plotting points and naming their coordinates (x first, then y).',
+        notes:
+          'The student is playing a coordinate plotting game in the geometry lab: plotting points and naming their coordinates (x first, then y).',
       });
     }
 
@@ -605,7 +656,7 @@
         const q = g.q,
           a0 = q.left ? 180 : 0,
           a1 = q.left ? 180 - q.deg : q.deg,
-          ray = a => {
+          ray = (a) => {
             const t = (a * Math.PI) / 180;
             return { x: C.x + 9 * Math.cos(t), y: C.y + 9 * Math.sin(t) };
           };
@@ -619,7 +670,12 @@
           `<path d="M ${C.x + arcR * Math.cos(t0)} ${C.y + arcR * Math.sin(t0)} A ${arcR} ${arcR} 0 0 1 ${C.x + arcR * Math.cos(t1)} ${C.y + arcR * Math.sin(t1)}" class="gl-arc"/>` +
           `<line x1="${C.x}" y1="${C.y}" x2="${A.x}" y2="${A.y}" class="gl-ray"/><line x1="${C.x}" y1="${C.y}" x2="${B.x}" y2="${B.y}" class="gl-ray"/><circle cx="${C.x}" cy="${C.y}" r="0.16" class="gl-hub"/>`;
         const finished = g.n >= 10 && g.done,
-          kind = q.deg < 90 ? 'acute (less than 90°)' : q.deg === 90 ? 'a right angle (90°)' : 'obtuse (between 90° and 180°)';
+          kind =
+            q.deg < 90
+              ? 'acute (less than 90°)'
+              : q.deg === 90
+                ? 'a right angle (90°)'
+                : 'obtuse (between 90° and 180°)';
         side.innerHTML = `<div class="gl-opts" role="radiogroup" aria-label="How exact"><button type="button" class="chip-btn${g.level === 'five' ? ' on' : ''}" role="radio" aria-checked="${g.level === 'five'}" data-level="five">Steps of 5°</button><button type="button" class="chip-btn${g.level === 'one' ? ' on' : ''}" role="radio" aria-checked="${g.level === 'one'}" data-level="one">Any whole degree</button></div>
           ${scoreLine(g)}
           <h2 class="gl-ask">How many degrees is the angle?</h2><p class="small muted">Start from the 0 on the side where a ray lies along the protractor’s straight edge${q.left ? ': here that is the left, so read the inner numbers' : ': here that is the right, so read the outer numbers'}.</p>
@@ -647,12 +703,12 @@
         if (ok && window.BADGES && g.right >= 5) BADGES.flag('geometry');
         draw();
       }
-      side.addEventListener('submit', ev => {
+      side.addEventListener('submit', (ev) => {
         ev.preventDefault();
         const v = Number(side.querySelector('#gl-ang').value.replace('°', '').trim());
         if (Number.isFinite(v) && side.querySelector('#gl-ang').value.trim()) check(Math.round(v));
       });
-      side.addEventListener('click', ev => {
+      side.addEventListener('click', (ev) => {
         const b = ev.target.closest('button');
         if (!b) return;
         if (b.dataset.level) {
@@ -669,9 +725,12 @@
         }
       });
       svg.setAttribute('aria-label', 'An angle on a protractor');
-      root.__geoAnswer = v => check(v);
+      root.__geoAnswer = (v) => check(v);
       ask();
-      H.tutorCtx({ notes: 'The student is playing a protractor game in the geometry lab: reading angles on a protractor with two scales.' });
+      H.tutorCtx({
+        notes:
+          'The student is playing a protractor game in the geometry lab: reading angles on a protractor with two scales.',
+      });
     }
 
     /* ---------- sketch pad and constructions ---------- */
@@ -705,7 +764,7 @@
         seg: 'Tap two points (or two places) for a segment.',
         line: 'Tap two points for a line that goes on forever.',
         circ: 'Tap the center, then a point the circle passes through.',
-        compass: U =>
+        compass: (U) =>
           U.compass
             ? `The compass is open to ${nf(dist(S.P(U.compass[0]), S.P(U.compass[1])))}. Tap a point to draw a circle around it.`
             : 'Tap two points to open the compass to the distance between them.',
@@ -718,7 +777,10 @@
         side.innerHTML = `${
           guided
             ? `<div class="gl-lessons" role="group" aria-label="Constructions">${Object.keys(LESSONS)
-                .map(k => `<button type="button" class="chip-btn${k === lesson ? ' on' : ''}" data-lesson="${k}">${LESSONS[k].name}</button>`)
+                .map(
+                  (k) =>
+                    `<button type="button" class="chip-btn${k === lesson ? ' on' : ''}" data-lesson="${k}">${LESSONS[k].name}</button>`,
+                )
                 .join('')}</div>
           <h2 class="gl-ltitle">${esc(L.name)}</h2><p class="small muted">${esc(L.goal)}</p>
           <ol class="gl-steps">${L.steps.map(([t], i) => `<li class="${i < step ? 'done' : i === step ? 'on' : ''}">${esc(t)}</li>`).join('')}</ol>
@@ -728,10 +790,10 @@
           <div class="gl-tools" role="toolbar" aria-label="Tools">${TOOLS.map(([k, l]) => `<button type="button" class="btn sm${k === tool ? ' primary' : ''}" data-tool="${k}" aria-pressed="${k === tool}">${l}</button>`).join('')}</div>
           <p class="small gl-hint" id="gl-hint" aria-live="polite">${esc(typeof hint[tool] === 'function' ? hint[tool](U) : hint[tool])}${tool === 'compass' && U.compass ? ' <button type="button" class="btn sm ghost" id="gl-width">New width</button>' : ''}</p>
           <div class="btn-row gl-acts"><button type="button" class="btn sm" id="gl-prot" aria-pressed="${!!U.prot}">${U.prot ? 'Hide' : 'Show'} the protractor</button><button type="button" class="btn sm" id="gl-ruler" aria-pressed="${!!U.ruler}">${U.ruler ? 'Hide' : 'Show'} the ruler</button><button type="button" class="btn sm ghost" id="gl-undo">Undo</button><button type="button" class="btn sm ghost" id="gl-clear">${guided ? 'Start again' : 'Clear'}</button></div>
-          ${S.meas.length ? `<div class="gl-meas"><h3>Measurements</h3><ul class="small">${S.meas.map(m => `<li>${measText(m)}</li>`).join('')}</ul></div>` : ''}
+          ${S.meas.length ? `<div class="gl-meas"><h3>Measurements</h3><ul class="small">${S.meas.map((m) => `<li>${measText(m)}</li>`).join('')}</ul></div>` : ''}
           ${U.prot || U.ruler ? '<p class="tiny muted">Drag the protractor or ruler to move it; drag its round handle to turn it.</p>' : ''}`;
       }
-      const nameOf = id => (S.pts.find(p => p.id === id) || {}).name || '?';
+      const nameOf = (id) => (S.pts.find((p) => p.id === id) || {}).name || '?';
       function measVal(m) {
         if (m.t === 'len') return dist(S.P(m.ids[0]), S.P(m.ids[1]));
         const [a, v, b] = m.ids.map(S.P),
@@ -741,15 +803,17 @@
         if (d > 180) d = 360 - d;
         return d;
       }
-      const measText = m =>
-        m.t === 'len' ? `${nameOf(m.ids[0])}${nameOf(m.ids[1])} = ${nf(measVal(m))}` : `∠${m.ids.map(nameOf).join('')} = ${nf(measVal(m))}°`;
+      const measText = (m) =>
+        m.t === 'len'
+          ? `${nameOf(m.ids[0])}${nameOf(m.ids[1])} = ${nf(measVal(m))}`
+          : `∠${m.ids.map(nameOf).join('')} = ${nf(measVal(m))}°`;
       function render() {
         S.solve();
         const P = S.P,
           lines = [],
           pts = [],
           marks = [];
-        S.objs.forEach(o => {
+        S.objs.forEach((o) => {
           if (o.t === 'circ') {
             const c = P(o.c),
               r = radius(o, P);
@@ -764,10 +828,12 @@
             const dx = b.x - a.x,
               dy = b.y - a.y,
               k = 60 / (Math.hypot(dx, dy) || 1);
-            lines.push(`<line x1="${a.x - dx * k}" y1="${a.y - dy * k}" x2="${a.x + dx * k}" y2="${a.y + dy * k}" class="gl-obj"/>`);
+            lines.push(
+              `<line x1="${a.x - dx * k}" y1="${a.y - dy * k}" x2="${a.x + dx * k}" y2="${a.y + dy * k}" class="gl-obj"/>`,
+            );
           }
         });
-        S.meas.forEach(m => {
+        S.meas.forEach((m) => {
           if (m.t === 'len') {
             const a = P(m.ids[0]),
               b = P(m.ids[1]);
@@ -789,7 +855,7 @@
             );
           }
         });
-        S.pts.forEach(p => {
+        S.pts.forEach((p) => {
           const q = P(p.id);
           if (!Number.isFinite(q.x)) return;
           const sel = pick.includes(p.id) || (U.compass && U.compass.includes(p.id) && tool === 'compass');
@@ -802,14 +868,19 @@
             ? `<g class="gl-inst ${cls}" transform="translate(${u.x} ${u.y}) rotate(${u.a})">${svgIn}<circle cx="${cls === 'prot' ? 4.4 : 10.8}" cy="0" r="0.35" class="gl-turn" data-turn="${cls}"/><rect x="${cls === 'prot' ? -4 : -0.3}" y="${cls === 'prot' ? 0 : -0.9}" width="${cls === 'prot' ? 8 : 10.6}" height="${cls === 'prot' ? 4 : 0.9}" class="gl-grab" data-grab="${cls}"/></g>`
             : '';
         world.innerHTML =
-          grid(false) + lines.join('') + marks.join('') + pts.join('') + tool2(U.prot, protractorSvg(), 'prot') + tool2(U.ruler, rulerSvg(), 'rule');
+          grid(false) +
+          lines.join('') +
+          marks.join('') +
+          pts.join('') +
+          tool2(U.prot, protractorSvg(), 'prot') +
+          tool2(U.ruler, rulerSvg(), 'rule');
         root.__geo = {
           mode: guided ? 'construct' : 'sketch',
           lesson,
           step,
           tool,
-          pts: S.pts.map(p => ({ name: p.name, x: P(p.id).x, y: P(p.id).y, on: !!p.on })),
-          objs: S.objs.map(o => o.t),
+          pts: S.pts.map((p) => ({ name: p.name, x: P(p.id).x, y: P(p.id).y, on: !!p.on })),
+          objs: S.objs.map((o) => o.t),
           meas: S.meas.map(measText),
           compass: U.compass ? dist(P(U.compass[0]), P(U.compass[1])) : null,
         };
@@ -829,7 +900,7 @@
         const P = S.P;
         let best = null,
           bd = SNAP;
-        S.pts.forEach(p => {
+        S.pts.forEach((p) => {
           const d = dist(P(p.id), w);
           if (d < bd) {
             bd = d;
@@ -850,14 +921,14 @@
             });
         keep();
         if (cross) return S.addPt(0, 0, cross);
-        const g = v => Math.round(v * 2) / 2; // free points land on half-units, so lengths come out clean
+        const g = (v) => Math.round(v * 2) / 2; // free points land on half-units, so lengths come out clean
         return S.addPt(g(w.x), g(w.y));
       }
       function objAt(w) {
         const P = S.P;
         let best = null,
           bd = 0.35;
-        S.objs.forEach(o => {
+        S.objs.forEach((o) => {
           let d;
           if (o.t === 'circ') d = Math.abs(dist(P(o.c), w) - radius(o, P));
           else {
@@ -918,7 +989,7 @@
         else if (tool === 'len') S.meas.push({ t: 'len', ids: [a, b] });
         else if (tool === 'ang') S.meas.push({ t: 'ang', ids: [a, b, c] });
       }
-      svg.addEventListener('pointerdown', ev => {
+      svg.addEventListener('pointerdown', (ev) => {
         const w = toWorld(ev),
           grab = ev.target.closest('[data-grab]'),
           turn = ev.target.closest('[data-turn]');
@@ -944,13 +1015,14 @@
         update();
         ev.preventDefault();
       });
-      svg.addEventListener('pointermove', ev => {
+      svg.addEventListener('pointermove', (ev) => {
         if (!drag) return;
         const w = toWorld(ev);
         if (drag.p) {
           drag.p.x = Math.round(w.x * 4) / 4;
           drag.p.y = Math.round(w.y * 4) / 4;
-        } else if (drag.turn) drag.inst.a = Math.round((Math.atan2(w.y - drag.inst.y, w.x - drag.inst.x) * 180) / Math.PI);
+        } else if (drag.turn)
+          drag.inst.a = Math.round((Math.atan2(w.y - drag.inst.y, w.x - drag.inst.x) * 180) / Math.PI);
         else {
           drag.inst.x = w.x - drag.off.x;
           drag.inst.y = w.y - drag.off.y;
@@ -965,7 +1037,7 @@
       };
       svg.addEventListener('pointerup', end);
       svg.addEventListener('pointercancel', end);
-      side.addEventListener('click', ev => {
+      side.addEventListener('click', (ev) => {
         const b = ev.target.closest('button');
         if (!b) return;
         if (b.dataset.tool) {
@@ -1003,7 +1075,7 @@
         tap({ x, y });
         update();
       }; // for the test suite
-      root.__geoTool = t => {
+      root.__geoTool = (t) => {
         tool = t;
         pick = [];
         update();
@@ -1031,13 +1103,13 @@
           { x: 2, y: 3 },
         ],
       };
-      let pts = SHAPES.tri.map(p => Object.assign({}, p)),
+      let pts = SHAPES.tri.map((p) => Object.assign({}, p)),
         T = { kind: 'translate', dx: 3, dy: -2, line: 'y', deg: 90, k: 2 },
         drag = null;
-      const N = i => NAMES[i];
+      const N = (i) => NAMES[i];
       function draw() {
-        const img = pts.map(p => transformed(T, p));
-        const poly = (ps, cls) => `<polygon points="${ps.map(p => `${p.x},${p.y}`).join(' ')}" class="${cls}"/>`;
+        const img = pts.map((p) => transformed(T, p));
+        const poly = (ps, cls) => `<polygon points="${ps.map((p) => `${p.x},${p.y}`).join(' ')}" class="${cls}"/>`;
         const labels = (ps, prime, cls) =>
           ps
             .map(
@@ -1056,15 +1128,24 @@
             : T.kind === 'rotate' || T.kind === 'dilate'
               ? '<circle cx="0" cy="0" r="0.2" class="gl-center"/>'
               : '';
-        const arrows = pts.map((p, i) => `<line x1="${p.x}" y1="${p.y}" x2="${img[i].x}" y2="${img[i].y}" class="gl-arrow"/>`).join('');
-        world.innerHTML = grid(true) + line + arrows + poly(pts, 'gl-pre') + poly(img, 'gl-img') + labels(img, true, 'gl-ipt') + labels(pts, false, 'gl-vpt');
-        const off = img.some(p => Math.abs(p.x) > XW || Math.abs(p.y) > YW);
+        const arrows = pts
+          .map((p, i) => `<line x1="${p.x}" y1="${p.y}" x2="${img[i].x}" y2="${img[i].y}" class="gl-arrow"/>`)
+          .join('');
+        world.innerHTML =
+          grid(true) +
+          line +
+          arrows +
+          poly(pts, 'gl-pre') +
+          poly(img, 'gl-img') +
+          labels(img, true, 'gl-ipt') +
+          labels(pts, false, 'gl-vpt');
+        const off = img.some((p) => Math.abs(p.x) > XW || Math.abs(p.y) > YW);
         side.innerHTML = `<div class="gl-tools" role="group" aria-label="Transformation">${TRANS.map(([k, l]) => `<button type="button" class="btn sm${k === T.kind ? ' primary' : ''}" data-kind="${k}" aria-pressed="${k === T.kind}">${l}</button>`).join('')}</div>
           <div class="gl-ctrls">${
             T.kind === 'translate'
               ? ['dx', 'dy']
                   .map(
-                    k =>
+                    (k) =>
                       `<label class="gl-ctrl"><span>${k === 'dx' ? 'Right (+) or left (−)' : 'Up (+) or down (−)'}: <b>${nf(T[k])}</b></span><input type="range" min="-8" max="8" step="1" value="${T[k]}" data-t="${k}"></label>`,
                   )
                   .join('')
@@ -1075,10 +1156,13 @@
                     ['yx', 'y = x'],
                     ['nyx', 'y = −x'],
                   ]
-                    .map(([k, l]) => `<button type="button" class="chip-btn${T.line === k ? ' on' : ''}" data-line="${k}">Across ${l}</button>`)
+                    .map(
+                      ([k, l]) =>
+                        `<button type="button" class="chip-btn${T.line === k ? ' on' : ''}" data-line="${k}">Across ${l}</button>`,
+                    )
                     .join('')}</div>`
                 : T.kind === 'rotate'
-                  ? `<div class="gl-opts">${[90, 180, 270].map(d => `<button type="button" class="chip-btn${T.deg === d ? ' on' : ''}" data-deg="${d}">${d}° counterclockwise</button>`).join('')}</div><p class="tiny muted">About the origin (0, 0).</p>`
+                  ? `<div class="gl-opts">${[90, 180, 270].map((d) => `<button type="button" class="chip-btn${T.deg === d ? ' on' : ''}" data-deg="${d}">${d}° counterclockwise</button>`).join('')}</div><p class="tiny muted">About the origin (0, 0).</p>`
                   : `<label class="gl-ctrl"><span>Scale factor: <b>${nf(T.k)}</b></span><input type="range" min="0.5" max="3" step="0.5" value="${T.k}" data-t="k"></label><p class="tiny muted">From the center (0, 0).</p>`
           }</div>
           <p class="gl-rule"><b>The rule:</b> ${esc(ruleOf(T))}</p>
@@ -1086,19 +1170,28 @@
           <p class="small">${esc(factOf(T))}</p>${off ? '<p class="small muted">Part of the image is off the grid. Drag the corners closer to the middle.</p>' : ''}
           <div class="btn-row"><button type="button" class="btn sm" data-shape="tri">A triangle</button><button type="button" class="btn sm" data-shape="quad">A four-sided shape</button></div>
           <p class="tiny muted">Drag a corner of the blue shape to move it. The image follows.</p>`;
-        root.__geo = { mode: 'transform', kind: T.kind, rule: ruleOf(T), before: pts.map(p => [p.x, p.y]), after: img.map(p => [p.x, p.y]) };
+        root.__geo = {
+          mode: 'transform',
+          kind: T.kind,
+          rule: ruleOf(T),
+          before: pts.map((p) => [p.x, p.y]),
+          after: img.map((p) => [p.x, p.y]),
+        };
       }
-      svg.addEventListener('pointerdown', ev => {
+      svg.addEventListener('pointerdown', (ev) => {
         const v = ev.target.closest('[data-v]');
         if (!v) return;
         drag = Number(v.dataset.v);
         svg.setPointerCapture(ev.pointerId);
         ev.preventDefault();
       });
-      svg.addEventListener('pointermove', ev => {
+      svg.addEventListener('pointermove', (ev) => {
         if (drag === null) return;
         const w = toWorld(ev);
-        pts[drag] = { x: Math.max(-XW, Math.min(XW, Math.round(w.x))), y: Math.max(-YW, Math.min(YW, Math.round(w.y))) };
+        pts[drag] = {
+          x: Math.max(-XW, Math.min(XW, Math.round(w.x))),
+          y: Math.max(-YW, Math.min(YW, Math.round(w.y))),
+        };
         draw();
       });
       const end = () => {
@@ -1106,17 +1199,17 @@
       };
       svg.addEventListener('pointerup', end);
       svg.addEventListener('pointercancel', end);
-      side.addEventListener('click', ev => {
+      side.addEventListener('click', (ev) => {
         const b = ev.target.closest('button');
         if (!b) return;
         if (b.dataset.kind) T.kind = b.dataset.kind;
         else if (b.dataset.line) T.line = b.dataset.line;
         else if (b.dataset.deg) T.deg = Number(b.dataset.deg);
-        else if (b.dataset.shape) pts = SHAPES[b.dataset.shape].map(p => Object.assign({}, p));
+        else if (b.dataset.shape) pts = SHAPES[b.dataset.shape].map((p) => Object.assign({}, p));
         else return;
         draw();
       });
-      side.addEventListener('input', ev => {
+      side.addEventListener('input', (ev) => {
         const r = ev.target.closest('[data-t]');
         if (!r) return;
         T[r.dataset.t] = Number(r.value);
@@ -1124,13 +1217,14 @@
         const again = side.querySelector(`[data-t="${r.dataset.t}"]`);
         if (again) again.focus();
       });
-      root.__geoSet = o => {
+      root.__geoSet = (o) => {
         Object.assign(T, o);
         draw();
       };
       draw();
       H.tutorCtx({
-        notes: 'The student is in the geometry lab, transforming a shape on a coordinate grid (translations, reflections, rotations and dilations).',
+        notes:
+          'The student is in the geometry lab, transforming a shape on a coordinate grid (translations, reflections, rotations and dilations).',
       });
     }
   }

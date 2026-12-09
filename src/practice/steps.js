@@ -11,8 +11,9 @@
   const D = window.DRAW,
     H = window.VIEWS._h,
     esc = H.esc;
-  const FN = /\b(sqrt|cbrt|abs|asin|acos|atan|arcsin|arccos|arctan|sin|cos|tan|sec|csc|cot|ln|log|exp|floor|ceil|round|pi|tau)\b/gi;
-  const norm = s =>
+  const FN =
+    /\b(sqrt|cbrt|abs|asin|acos|atan|arcsin|arccos|arctan|sin|cos|tan|sec|csc|cot|ln|log|exp|floor|ceil|round|pi|tau)\b/gi;
+  const norm = (s) =>
     String(s || '')
       .replace(/[−‒–—]/g, '-')
       .replace(/[≤⩽]/g, '<=')
@@ -26,7 +27,7 @@
   /** the letters a line uses as variables (not the letters of sqrt, sin, pi…) */
   function letters(t) {
     const out = [];
-    t.replace(FN, ' ').replace(/[a-z]/gi, ch => {
+    t.replace(FN, ' ').replace(/[a-z]/gi, (ch) => {
       const c = ch.toLowerCase();
       if (c !== 'e' && !out.includes(c)) out.push(c);
       return ch;
@@ -52,7 +53,17 @@
       const fl = D.compile(L, v.length ? v : ['x']),
         fr = D.compile(R, v.length ? v : ['x']);
       const F = (...a) => fl(...a) - fr(...a);
-      return { kind: op === '=' ? 'eq' : op === '!=' ? 'neq' : 'ineq', op, F, L: L.trim(), R: R.trim(), fl, fr, vars: v, text: t };
+      return {
+        kind: op === '=' ? 'eq' : op === '!=' ? 'neq' : 'ineq',
+        op,
+        F,
+        L: L.trim(),
+        R: R.trim(),
+        fl,
+        fr,
+        vars: v,
+        text: t,
+      };
     } catch (e) {
       return { error: 'Procademy can’t read this line. Check the parentheses and signs.' };
     }
@@ -63,12 +74,16 @@
   /** where F(x) = 0, as a sorted list; 'all' for an identity; [] for none */
   function zeros(F) {
     const probe = [-7.31, -2.17, 0.53, 3.9, 11.2, 47.3];
-    const vals = probe.map(x => F(x));
-    if (vals.every(v => isFinite(v) && Math.abs(v) < 1e-9)) return 'all';
+    const vals = probe.map((x) => F(x));
+    if (vals.every((v) => isFinite(v) && Math.abs(v) < 1e-9)) return 'all';
     // linear: exact
     const a = F(1) - F(0),
       c = F(0);
-    if (isFinite(a) && isFinite(c) && probe.every((x, i) => isFinite(vals[i]) && Math.abs(vals[i] - (a * x + c)) <= 1e-9 * (1 + Math.abs(vals[i]))))
+    if (
+      isFinite(a) &&
+      isFinite(c) &&
+      probe.every((x, i) => isFinite(vals[i]) && Math.abs(vals[i] - (a * x + c)) <= 1e-9 * (1 + Math.abs(vals[i])))
+    )
       return Math.abs(a) < 1e-12 ? [] : [snap(-c / a)];
     const out = [];
     const scan = (lo, hi, n) => {
@@ -101,9 +116,9 @@
         pv = v;
       }
     };
-    const push = z => {
+    const push = (z) => {
       z = snap(z);
-      if (!out.some(q => close(q, z))) out.push(z);
+      if (!out.some((q) => close(q, z))) out.push(z);
     };
     scan(-60, 60, 12000);
     scan(-2000, -60, 3000);
@@ -119,7 +134,8 @@
     const k = Math.round(v * 1e6) / 1e6;
     return Math.abs(k - v) < 1e-7 ? (Object.is(k, -0) ? 0 : k) : v;
   }
-  const sameSet = (a, b) => (a === 'all' || b === 'all' ? a === b : a.length === b.length && a.every((v, i) => close(v, b[i])));
+  const sameSet = (a, b) =>
+    a === 'all' || b === 'all' ? a === b : a.length === b.length && a.every((v, i) => close(v, b[i]));
   /** the numbers that make an inequality true, sampled: [x, true/false] away from its boundary */
   const TEST_XS = (() => {
     const xs = [];
@@ -132,13 +148,13 @@
     return p.op === '<' ? v < 0 : p.op === '<=' ? v <= 1e-12 : p.op === '>' ? v > 0 : v >= -1e-12;
   };
   function truth(p) {
-    return TEST_XS.map(x => holds(p, x));
+    return TEST_XS.map((x) => holds(p, x));
   }
   /** compare two inequalities' truth: 'same' | 'flipped' (the opposite) | 'different' */
   function compareTruth(a, b) {
     const ta = truth(a),
       tb = truth(b);
-    const nearEdge = x => [a, b].some(p => Math.abs(p.F(x)) < 1e-6 * (1 + Math.abs(x)));
+    const nearEdge = (x) => [a, b].some((p) => Math.abs(p.F(x)) < 1e-6 * (1 + Math.abs(x)));
     let same = true,
       flipped = true;
     TEST_XS.forEach((x, i) => {
@@ -148,26 +164,30 @@
     });
     return same ? 'same' : flipped ? 'flipped' : 'different';
   }
-  const num = v => (Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : String(Math.round(v * 1000) / 1000)).replace(/^-/, '−');
-  const setText = z => (z === 'all' ? 'every number' : !z.length ? 'no number' : z.map(num).join(' and '));
+  const num = (v) =>
+    (Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : String(Math.round(v * 1000) / 1000)).replace(
+      /^-/,
+      '−',
+    );
+  const setText = (z) => (z === 'all' ? 'every number' : !z.length ? 'no number' : z.map(num).join(' and '));
   /** is this line already solved: x = 4 (or 4 = x) */
-  const solvedValue = p => {
+  const solvedValue = (p) => {
     if (p.kind !== 'eq' || p.vars.length !== 1) return null;
     const v = p.vars[0],
       L = p.L.replace(/\s+/g, ''),
       R = p.R.replace(/\s+/g, '');
-    const isNum = s => /^[-+]?(\d+\.?\d*|\.\d+)(\/\d+)?$/.test(s);
+    const isNum = (s) => /^[-+]?(\d+\.?\d*|\.\d+)(\/\d+)?$/.test(s);
     if (L === v && isNum(R)) return Number(eval_(R));
     if (R === v && isNum(L)) return Number(eval_(L));
     return null;
   };
-  const eval_ = s => {
+  const eval_ = (s) => {
     const [a, b] = s.split('/');
     return b ? Number(a) / Number(b) : Number(a);
   };
   /** the first line with the value put in: "2(4) + 3 = 11 → 11 = 11 ✓" */
   function substitute(first, v, val) {
-    const shown = s =>
+    const shown = (s) =>
       s
         .replace(new RegExp(`(\\d)\\s*${v}\\b`, 'g'), `$1(${num(val)})`)
         .replace(new RegExp(`\\b${v}\\b`, 'g'), `(${num(val)})`)
@@ -225,7 +245,7 @@
         return;
       }
       // read later lines with the first line's letters, so x and X and new letters are caught
-      const extra = p.vars.filter(v => !vars.includes(v));
+      const extra = p.vars.filter((v) => !vars.includes(v));
       if (extra.length && first.kind !== 'expr') {
         out.push({ status: 'error', msg: `“${extra.join(', ')}” is new here. Keep using ${vars.join(', ')}.` });
         return;
@@ -237,10 +257,13 @@
       }
       const wasAbove = above;
       above = p;
-      const fromSlip = q => wasAbove && wasAbove !== prev && q(wasAbove); // right from a line that had a slip
+      const fromSlip = (q) => wasAbove && wasAbove !== prev && q(wasAbove); // right from a line that had a slip
       if (first.kind === 'expr') {
         if (p.kind !== 'expr') {
-          out.push({ status: 'error', msg: 'The first line is an expression: keep simplifying it, without an = sign.' });
+          out.push({
+            status: 'error',
+            msg: 'The first line is an expression: keep simplifying it, without an = sign.',
+          });
           return;
         }
         const vs = p.vars.length ? p.vars : ['x'];
@@ -252,10 +275,10 @@
           [-3.6, 0.9, 1.1],
           [6.2, -4.4, -0.5],
         ];
-        const args = pt => vs.map((_, k) => pt[k % 3]);
-        const fa = (...a) => prev.f(...prev.vars.map(v => a[vs.indexOf(v)] ?? 1)),
+        const args = (pt) => vs.map((_, k) => pt[k % 3]);
+        const fa = (...a) => prev.f(...prev.vars.map((v) => a[vs.indexOf(v)] ?? 1)),
           fb = (...a) => p.f(...a);
-        const bad = pts.find(pt => {
+        const bad = pts.find((pt) => {
           const x = fa(...args(pt)),
             y = fb(...args(pt));
           return isFinite(x) && isFinite(y) && !close(x, y);
@@ -267,23 +290,26 @@
         }
         if (
           fromSlip(
-            w =>
+            (w) =>
               w.kind === 'expr' &&
-              pts.every(pt => {
+              pts.every((pt) => {
                 const vv = vs.map((_, k) => pt[k % 3]);
-                const x = w.f(...w.vars.map(v => vv[vs.indexOf(v)] ?? 1)),
+                const x = w.f(...w.vars.map((v) => vv[vs.indexOf(v)] ?? 1)),
                   y = p.f(...vv);
                 return !isFinite(x) || !isFinite(y) || close(x, y);
               }),
           )
         ) {
-          out.push({ status: 'bad', msg: 'This step follows correctly from the line above, but the line above has a slip. Correct that line first.' });
+          out.push({
+            status: 'bad',
+            msg: 'This step follows correctly from the line above, but the line above has a slip. Correct that line first.',
+          });
           return;
         }
         // show the difference with a friendly number
         const tryVals = [2, 3, 1, -1, 5, 10];
         const tv =
-          tryVals.find(t => {
+          tryVals.find((t) => {
             const a = vs.map(() => t);
             const x = fa(...a),
               y = fb(...a);
@@ -292,7 +318,7 @@
         const a = vs.map(() => tv);
         out.push({
           status: 'bad',
-          msg: `Not equal to the line before. Try ${vs.map(v => `${v} = ${num(tv)}`).join(', ')}: the line before gives ${num(fa(...a))}, this line gives ${num(fb(...a))}.`,
+          msg: `Not equal to the line before. Try ${vs.map((v) => `${v} = ${num(tv)}`).join(', ')}: the line before gives ${num(fa(...a))}, this line gives ${num(fb(...a))}.`,
         });
         return;
       }
@@ -321,28 +347,59 @@
           return;
         }
         let why = 'This line doesn’t have the same solution as the line before. Do the same thing to both sides.';
-        const lin = q => {
+        const lin = (q) => {
           const a = q.F(1) - q.F(0),
             c = q.F(0);
-          return [-3, 2, 7].every(x => Math.abs(q.F(x) - (a * x + c)) < 1e-9 * (1 + Math.abs(c))) ? { a, c } : null;
+          return [-3, 2, 7].every((x) => Math.abs(q.F(x) - (a * x + c)) < 1e-9 * (1 + Math.abs(c))) ? { a, c } : null;
         };
-        if (fromSlip(w => w.kind === 'eq' && sameSet(zeros(w.F), zn)))
-          why = 'This step follows correctly from the line above, but the line above has a slip. Correct that line first.';
-        else if (Array.isArray(zp) && Array.isArray(zn) && zn.length < zp.length && zn.every(z => zp.some(q => close(q, z))))
+        if (fromSlip((w) => w.kind === 'eq' && sameSet(zeros(w.F), zn)))
+          why =
+            'This step follows correctly from the line above, but the line above has a slip. Correct that line first.';
+        else if (
+          Array.isArray(zp) &&
+          Array.isArray(zn) &&
+          zn.length < zp.length &&
+          zn.every((z) => zp.some((q) => close(q, z)))
+        )
           why = `A solution went missing: the line before is true for ${setText(zp)}, this line only for ${setText(zn)}.${zp.length === 2 && close(zp[0], -zp[1]) ? ' A square root has a + and a − answer.' : ''}`;
-        else if (Array.isArray(zp) && Array.isArray(zn) && zn.length > zp.length && zp.every(z => zn.some(q => close(q, z))))
+        else if (
+          Array.isArray(zp) &&
+          Array.isArray(zn) &&
+          zn.length > zp.length &&
+          zp.every((z) => zn.some((q) => close(q, z)))
+        )
           why = `This line has an extra solution (${setText(zn)}) that the line before doesn’t. Squaring both sides, or multiplying by an expression containing x, can cause this.`;
-        else if (lin(prev) && lin(p) && close(Math.abs(lin(prev).a), Math.abs(lin(p).a)) && !close(Math.abs(lin(prev).c), Math.abs(lin(p).c)))
-          why = 'The x term is correct, but a number changed. When a number moves to the other side, + becomes − (and − becomes +). Check the arithmetic too.';
-        else if (lin(prev) && lin(p) && close(Math.abs(lin(prev).c), Math.abs(lin(p).c)) && !close(Math.abs(lin(prev).a), Math.abs(lin(p).a)))
+        else if (
+          lin(prev) &&
+          lin(p) &&
+          close(Math.abs(lin(prev).a), Math.abs(lin(p).a)) &&
+          !close(Math.abs(lin(prev).c), Math.abs(lin(p).c))
+        )
+          why =
+            'The x term is correct, but a number changed. When a number moves to the other side, + becomes − (and − becomes +). Check the arithmetic too.';
+        else if (
+          lin(prev) &&
+          lin(p) &&
+          close(Math.abs(lin(prev).c), Math.abs(lin(p).c)) &&
+          !close(Math.abs(lin(prev).a), Math.abs(lin(p).a))
+        )
           why = 'The numbers are correct, but the coefficient of x changed. Check how you combined the x terms.';
         else if (Array.isArray(zp) && Array.isArray(zn) && zp.length === 1 && zn.length === 1) {
           const a = zp[0],
             b = zn[0];
-          if (close(a, -b)) why = 'The solution’s sign changed. Check the signs: moving a term across the = sign changes + to − (and − to +).';
-          else if (a !== 0 && close(b, 1 / a)) why = 'The solution is inverted. To undo “times a number”, divide by it (don’t multiply).';
-          else if (a !== 0 && b !== 0 && Math.abs(Math.round(Math.max(a / b, b / a))) > 1 && close(Math.max(a / b, b / a), Math.round(Math.max(a / b, b / a))))
-            why = 'The solution is off by a factor. Check whether only part of one side was divided (or multiplied): every term on both sides must be divided.';
+          if (close(a, -b))
+            why =
+              'The solution’s sign changed. Check the signs: moving a term across the = sign changes + to − (and − to +).';
+          else if (a !== 0 && close(b, 1 / a))
+            why = 'The solution is inverted. To undo “times a number”, divide by it (don’t multiply).';
+          else if (
+            a !== 0 &&
+            b !== 0 &&
+            Math.abs(Math.round(Math.max(a / b, b / a))) > 1 &&
+            close(Math.max(a / b, b / a), Math.round(Math.max(a / b, b / a)))
+          )
+            why =
+              'The solution is off by a factor. Check whether only part of one side was divided (or multiplied): every term on both sides must be divided.';
         }
         out.push({ status: 'bad', msg: why });
         return;
@@ -353,13 +410,17 @@
           return;
         }
         const c = compareTruth(prev, p);
-        if (c !== 'same' && fromSlip(w => w.kind === 'ineq' && compareTruth(w, p) === 'same')) {
-          out.push({ status: 'bad', msg: 'This step follows correctly from the line above, but the line above has a slip. Correct that line first.' });
+        if (c !== 'same' && fromSlip((w) => w.kind === 'ineq' && compareTruth(w, p) === 'same')) {
+          out.push({
+            status: 'bad',
+            msg: 'This step follows correctly from the line above, but the line above has a slip. Correct that line first.',
+          });
           return;
         }
         if (c === 'same') {
           const v = vars[0],
-            solvedIneq = new RegExp(`^${v}$`).test(p.L.replace(/\s+/g, '')) && /^[-+]?[\d./]+$/.test(p.R.replace(/\s+/g, ''));
+            solvedIneq =
+              new RegExp(`^${v}$`).test(p.L.replace(/\s+/g, '')) && /^[-+]?[\d./]+$/.test(p.R.replace(/\s+/g, ''));
           out.push({
             status: solvedIneq ? 'solved' : 'ok',
             msg: solvedIneq
@@ -383,7 +444,8 @@
 
   /* ---------- the step list, used on its own page and under practice questions ---------- */
   const MARK = {
-    start: '<svg width="8" height="8" viewBox="0 0 8 8" style="vertical-align:middle"><circle cx="4" cy="4" r="3" fill="currentColor"/></svg>',
+    start:
+      '<svg width="8" height="8" viewBox="0 0 8 8" style="vertical-align:middle"><circle cx="4" cy="4" r="3" fill="currentColor"/></svg>',
     ok: '✓',
     solved: '✓',
     bad: '✗',
@@ -417,10 +479,10 @@
         }
       }
       if (opts.onCheck) opts.onCheck(res, lines);
-      if (res.some(x => x.status === 'solved') && window.BADGES) BADGES.flag('steps');
+      if (res.some((x) => x.status === 'solved') && window.BADGES) BADGES.flag('steps');
     }
     let timer = 0;
-    el.addEventListener('input', ev => {
+    el.addEventListener('input', (ev) => {
       const inp = ev.target.closest('.step-in');
       if (!inp) return;
       const i = Number(inp.closest('.step').dataset.i);
@@ -429,7 +491,7 @@
       clearTimeout(timer);
       timer = setTimeout(() => draw({ i, at: inp.selectionStart }), 350);
     });
-    el.addEventListener('keydown', ev => {
+    el.addEventListener('keydown', (ev) => {
       const inp = ev.target.closest('.step-in');
       if (!inp) return;
       const i = Number(inp.closest('.step').dataset.i);
@@ -468,7 +530,7 @@
     if (!q || !window.COACH) return null;
     const t = COACH.text(q.prompt);
     if (!/solve|find the value|what is the value|value of/i.test(t)) return null;
-    const parts = t.split(/(?<=[.?!:;])\s+|\n/).map(x =>
+    const parts = t.split(/(?<=[.?!:;])\s+|\n/).map((x) =>
       x
         .replace(/^(solve|solve for [a-z]|find [a-z])\b[^:]*:?\s*/i, '')
         .replace(/[.?!]+$/, '')
@@ -500,7 +562,10 @@
     if (!problem || !answer) return { ok: null, msg: 'Type the problem and your answer.' };
     const p = parse(problem);
     if (p.empty || p.error || p.kind === 'neq' || !/[\d+\-*/^()=<>×÷−]/.test(problem))
-      return { ok: null, msg: 'Procademy can’t read that problem. Try an equation such as 2x + 5 = 17, or an expression such as 3/4 + 1/6.' };
+      return {
+        ok: null,
+        msg: 'Procademy can’t read that problem. Try an equation such as 2x + 5 = 17, or an expression such as 3/4 + 1/6.',
+      };
     const v = p.vars && p.vars.length === 1 ? p.vars[0] : null,
       bare = /^-?\d+(\.\d+)?(\/\d+)?$/.test(answer.replace(/\s+/g, ''));
     const line = (p.kind === 'eq' || p.kind === 'ineq') && v && bare ? `${v} = ${answer}` : answer;
@@ -511,7 +576,9 @@
       return {
         ok: null,
         msg:
-          p.kind === 'expr' ? 'Write your answer as a number or an expression, such as 11/12.' : `Write your answer like ${v || 'x'} = 6, or just the number.`,
+          p.kind === 'expr'
+            ? 'Write your answer as a number or an expression, such as 11/12.'
+            : `Write your answer like ${v || 'x'} = 6, or just the number.`,
       };
     if (a.status === 'solved') return { ok: true, msg: 'Right. Well done.' };
     if (a.status === 'ok') {
@@ -523,16 +590,24 @@
           while (y) [x, y] = [y, x % y];
           return x;
         };
-        return f && g(Number(f[1]), Number(f[2])) > 1 ? { ok: true, msg: 'Right, and it can be simplified further.' } : { ok: true, msg: 'Right. Well done.' };
+        return f && g(Number(f[1]), Number(f[2])) > 1
+          ? { ok: true, msg: 'Right, and it can be simplified further.' }
+          : { ok: true, msg: 'Right. Well done.' };
       }
       return { ok: null, msg: `That’s true, but it isn’t finished: get ${v || 'the letter'} by itself.` };
     }
     if (p.kind === 'eq' && v && bare) {
       const val = answer.includes('/') ? Number(answer.split('/')[0]) / Number(answer.split('/')[1]) : Number(answer);
       if (Number.isFinite(val))
-        return { ok: false, msg: `Not quite. Put your answer back into the problem: ${substitute(p, v, val)}, and the two sides should match.` };
+        return {
+          ok: false,
+          msg: `Not quite. Put your answer back into the problem: ${substitute(p, v, val)}, and the two sides should match.`,
+        };
     }
-    return { ok: false, msg: 'Not quite. Try it again, or write your working in the step checker above to find the slip.' };
+    return {
+      ok: false,
+      msg: 'Not quite. Try it again, or write your working in the step checker above to find the slip.',
+    };
   }
 
   const EXAMPLES = [
@@ -545,7 +620,7 @@
   ];
 
   /* ---------- solving, simplifying and factoring, every step shown (exact fractions, one letter) ---------- */
-  const bab = x => (x < 0n ? -x : x),
+  const bab = (x) => (x < 0n ? -x : x),
     bg = (a, b) => {
       a = bab(a);
       b = bab(b);
@@ -568,17 +643,18 @@
     rsub = (a, b) => R(a[0] * b[1] - b[0] * a[1], a[1] * b[1]);
   const rmul = (a, b) => R(a[0] * b[0], a[1] * b[1]),
     rdiv = (a, b) => R(a[0] * b[1], a[1] * b[0]),
-    rz = a => a[0] === 0n,
-    rneg = a => [-a[0], a[1]];
-  const rnum = a => Number(a[0]) / Number(a[1]);
+    rz = (a) => a[0] === 0n,
+    rneg = (a) => [-a[0], a[1]];
+  const rnum = (a) => Number(a[0]) / Number(a[1]);
   /** polynomials in one letter: an array of fractions, index = power */
-  const ptrim = p => {
+  const ptrim = (p) => {
     const q = p.slice();
     while (q.length > 1 && rz(q[q.length - 1])) q.pop();
     return q.length ? q : [R(0)];
   };
-  const padd = (p, q) => ptrim(Array.from({ length: Math.max(p.length, q.length) }, (_, i) => radd(p[i] || R(0), q[i] || R(0))));
-  const pneg = p => p.map(rneg),
+  const padd = (p, q) =>
+    ptrim(Array.from({ length: Math.max(p.length, q.length) }, (_, i) => radd(p[i] || R(0), q[i] || R(0))));
+  const pneg = (p) => p.map(rneg),
     psub = (p, q) => padd(p, pneg(q));
   const pmul = (p, q) => {
     const o = Array.from({ length: p.length + q.length - 1 }, () => R(0));
@@ -589,10 +665,11 @@
     );
     return ptrim(o);
   };
-  const pscale = (p, k) => ptrim(p.map(a => rmul(a, k))),
-    pdeg = p => ptrim(p).length - 1,
-    pzero = p => pdeg(p) === 0 && rz(p[0]);
-  const pval = (p, x) => p.reduce((t, a, i) => radd(t, rmul(a, i ? [x[0] ** BigInt(i), x[1] ** BigInt(i)] : R(1))), R(0));
+  const pscale = (p, k) => ptrim(p.map((a) => rmul(a, k))),
+    pdeg = (p) => ptrim(p).length - 1,
+    pzero = (p) => pdeg(p) === 0 && rz(p[0]);
+  const pval = (p, x) =>
+    p.reduce((t, a, i) => radd(t, rmul(a, i ? [x[0] ** BigInt(i), x[1] ** BigInt(i)] : R(1))), R(0));
   /** read one side: { poly, terms (each top-level term's polynomial, before combining), parens, fracs, letter } */
   function readPoly(src, letter) {
     const t = String(src)
@@ -607,7 +684,7 @@
       parens = false,
       fracs = false;
     const peek = () => t[i];
-    const useLetter = c => {
+    const useLetter = (c) => {
       if (!letter) letter = c;
       else if (c !== letter) throw new Error(`Use one letter only (this has ${letter} and ${c}).`);
     };
@@ -620,17 +697,17 @@
       return R(BigInt(w + f), 10n ** BigInt(f.length));
     }
     // each piece is { p: the polynomial, m: its terms before like terms are combined (for showing the distributing) }
-    const mono = p =>
+    const mono = (p) =>
       ptrim(p)
         .map((a, k) => {
           const z = p.map(() => R(0));
           z[k] = a;
           return ptrim(z);
         })
-        .filter(q => !pzero(q))
+        .filter((q) => !pzero(q))
         .reverse();
     const times = (A, B) => {
-      const m = A.m.length * B.m.length <= 16 ? A.m.flatMap(a => B.m.map(b => pmul(a, b))) : mono(pmul(A.p, B.p));
+      const m = A.m.length * B.m.length <= 16 ? A.m.flatMap((a) => B.m.map((b) => pmul(a, b))) : mono(pmul(A.p, B.p));
       return { p: pmul(A.p, B.p), m };
     };
     function atom() {
@@ -686,11 +763,14 @@
         } else if (c === '/') {
           i++;
           const q = unary().p;
-          if (pdeg(q) > 0) throw new Error(`Dividing by an expression with ${letter || 'a letter'} isn’t something this tool does. Multiply it out first.`);
+          if (pdeg(q) > 0)
+            throw new Error(
+              `Dividing by an expression with ${letter || 'a letter'} isn’t something this tool does. Multiply it out first.`,
+            );
           if (rz(q[0])) throw new Error('You can’t divide by zero.');
           fracs = true;
           const k = rdiv(R(1), q[0]);
-          A = { p: pscale(A.p, k), m: A.m.map(t => pscale(t, k)) };
+          A = { p: pscale(A.p, k), m: A.m.map((t) => pscale(t, k)) };
         } else if (c && (c === '(' || /[a-z\d.]/i.test(c))) A = times(A, power());
         else return A;
       }
@@ -704,7 +784,7 @@
       } else if (peek() === '+') i++;
       for (;;) {
         const q = product();
-        q.m.forEach(t => terms.push(sign < 0 ? pneg(t) : t));
+        q.m.forEach((t) => terms.push(sign < 0 ? pneg(t) : t));
         if (peek() === '+') {
           i++;
           sign = 1;
@@ -716,7 +796,8 @@
       return { poly: terms.reduce(padd, [R(0)]), terms };
     }
     const r = sum();
-    if (i < t.length) throw new Error(t[i] === ')' ? 'There is a “)” without a “(”.' : `Procademy can’t read “${t[i]}” here.`);
+    if (i < t.length)
+      throw new Error(t[i] === ')' ? 'There is a “)” without a “(”.' : `Procademy can’t read “${t[i]}” here.`);
     if (/\d\/\d/.test(t)) fracs = true;
     return { poly: ptrim(r.poly), terms: r.terms, parens, fracs, letter };
   }
@@ -743,12 +824,12 @@
   }
   /** markup as plain text for the explanations: x<sup>2</sup> is x² */
   const SUPS = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-  const txt = h =>
+  const txt = (h) =>
     M.untag(
       String(h).replace(/<sup>(\d+)<\/sup>/g, (m, d) =>
         d
           .split('')
-          .map(c => SUPS[c])
+          .map((c) => SUPS[c])
           .join(''),
       ),
       /<[^>]+>/g,
@@ -760,8 +841,8 @@
         return k === 0 ? h : h.startsWith('−') ? ' − ' + h.slice(1) : ' + ' + h;
       })
       .join('');
-  const lcmOf = ps => ps.flat().reduce((l, a) => (l / bg(l, a[1])) * a[1], 1n);
-  const sq = n => {
+  const lcmOf = (ps) => ps.flat().reduce((l, a) => (l / bg(l, a[1])) * a[1], 1n);
+  const sq = (n) => {
     if (n < 0n) return null;
     let r = BigInt(Math.floor(Math.sqrt(Number(n))));
     while (r * r > n) r--;
@@ -779,9 +860,9 @@
       }
     return [k, m];
   }
-  const dec = a => String(Number(rnum(a).toPrecision(6)));
+  const dec = (a) => String(Number(rnum(a).toPrecision(6)));
   /** what was typed, tidied for showing: − for minus, × for *, superscript powers, spaces round the signs */
-  const typed = t =>
+  const typed = (t) =>
     esc(String(t).trim())
       .replace(/\^(\d+)/g, '<sup>$1</sup>')
       .replace(/\*/g, '×')
@@ -791,8 +872,8 @@
       .replace(/(\S)\s*([+−-])\s*/g, (m, a, o) => (/[(×/^]/.test(a) ? m : `${a} ${o === '-' ? '−' : o} `))
       .replace(/^-/, '−')
       .replace(/\(-/g, '(−');
-  const bs = n => (n < 0n ? '−' : '') + bab(n),
-    ns = v => String(v).replace('-', '−');
+  const bs = (n) => (n < 0n ? '−' : '') + bab(n),
+    ns = (v) => String(v).replace('-', '−');
   const relTxt = { '<': '<', '>': '>', '<=': '≤', '>=': '≥', '=': '=' },
     flip = { '<': '>', '>': '<', '<=': '>=', '>=': '<=', '=': '=' };
 
@@ -805,29 +886,38 @@
     const ops = [...t.matchAll(/<=|>=|<|>|=/g)];
     if (ops.length !== 1)
       return {
-        error: ops.length ? 'Write one equation or inequality, with one = or < sign.' : 'Write an equation to solve, with an = sign, like 2x + 5 = 17.',
+        error: ops.length
+          ? 'Write one equation or inequality, with one = or < sign.'
+          : 'Write an equation to solve, with an = sign, like 2x + 5 = 17.',
       };
     let op = ops[0][0];
     try {
       const L = readPoly(t.slice(0, ops[0].index)),
         Rr = readPoly(t.slice(ops[0].index + op.length), L.letter),
         x = Rr.letter || L.letter || 'x';
-      if (!L.letter && !Rr.letter) return { error: 'There’s no letter to solve for. To work out a number, use the calculator.' };
+      if (!L.letter && !Rr.letter)
+        return { error: 'There’s no letter to solve for. To work out a number, use the calculator.' };
       const steps = [],
         eq = (l, r, o) => `${l} ${relTxt[o || op]} ${r}`,
         push = (l, r, why, o) => steps.push({ math: eq(polyHtml(l, x), polyHtml(r, x), o), why });
       steps.push({ math: typed(t), why: 'The problem.' });
       let l = L.poly,
         r = Rr.poly;
-      const nz = q => q.filter(a => !rz(a)).length,
-        nt = ts => ts.filter(q => !pzero(q)).length,
+      const nz = (q) => q.filter((a) => !rz(a)).length,
+        nt = (ts) => ts.filter((q) => !pzero(q)).length,
         combine = nt(L.terms) > nz(l) || nt(Rr.terms) > nz(r);
       if (L.parens || Rr.parens) {
-        steps.push({ math: eq(termsHtml(L.terms, x), termsHtml(Rr.terms, x)), why: 'Multiply out the parentheses (distribute).' });
+        steps.push({
+          math: eq(termsHtml(L.terms, x), termsHtml(Rr.terms, x)),
+          why: 'Multiply out the parentheses (distribute).',
+        });
         if (combine) push(l, r, 'Combine like terms on each side.');
       } else if (combine) push(l, r, 'Combine like terms on each side.');
       const deg = Math.max(pdeg(l), pdeg(r));
-      if (deg > 2) return { error: `This works on equations up to ${x}² (quadratics). This one has ${x}${deg === 3 ? '³' : '^' + deg}.` };
+      if (deg > 2)
+        return {
+          error: `This works on equations up to ${x}² (quadratics). This one has ${x}${deg === 3 ? '³' : '^' + deg}.`,
+        };
       const den = lcmOf([l, r]);
       if (den > 1n) {
         l = pscale(l, R(den));
@@ -860,7 +950,16 @@
         }
         if (rz(a)) {
           const lhs = rsub(b1, b2),
-            ok = op === '=' ? rz(lhs) : op === '<' ? lhs[0] < 0n : op === '>' ? lhs[0] > 0n : op === '<=' ? lhs[0] <= 0n : lhs[0] >= 0n;
+            ok =
+              op === '='
+                ? rz(lhs)
+                : op === '<'
+                  ? lhs[0] < 0n
+                  : op === '>'
+                    ? lhs[0] > 0n
+                    : op === '<='
+                      ? lhs[0] <= 0n
+                      : lhs[0] >= 0n;
           const last = steps[steps.length - 1],
             said = `The ${x} terms cancel, leaving ${fracTxt(b1)} ${relTxt[op]} ${fracTxt(b2)}. ${ok ? 'That is always true.' : 'That is never true.'}`;
           if (/subtract|add/i.test(last.why)) last.why += ' ' + said;
@@ -870,7 +969,8 @@
         const rhs = r[0];
         const ans = rdiv(rhs, a);
         if (!(a[0] === 1n && a[1] === 1n)) {
-          const why = a[0] === -1n && a[1] === 1n ? 'Multiply both sides by −1.' : `Divide both sides by ${fracTxt(a)}.`;
+          const why =
+            a[0] === -1n && a[1] === 1n ? 'Multiply both sides by −1.' : `Divide both sides by ${fracTxt(a)}.`;
           if (op !== '=' && a[0] < 0n) {
             op = flip[op];
             steps.push({
@@ -887,7 +987,9 @@
             rv = pval(Rr.poly, ans),
             v = fracTxt(ans),
             bare = ans[1] === 1n && ans[0] >= 0n,
-            sub = typed(t).replace(new RegExp(`(\\d|\\))?${x}`, 'g'), (m, d) => (d ? `${d}(${v})` : bare ? v : `(${v})`));
+            sub = typed(t).replace(new RegExp(`(\\d|\\))?${x}`, 'g'), (m, d) =>
+              d ? `${d}(${v})` : bare ? v : `(${v})`,
+            );
           steps.push({
             math: sub,
             why: `Check: put ${fracTxt(ans)} back in for ${x}. Both sides are ${fracTxt(lv)}${rz(rsub(lv, rv)) ? '' : ' and ' + fracTxt(rv)}, so it’s right.`,
@@ -897,7 +999,10 @@
             ` Every number ${{ '<': 'less than', '>': 'greater than', '<=': 'less than or equal to', '>=': 'greater than or equal to' }[op]} ${fracTxt(ans)} makes it true.`;
         return { steps, answer: pretty };
       }
-      if (op !== '=') return { error: `This solves inequalities up to ${x} to the first power. Try the graphing calculator for this one.` };
+      if (op !== '=')
+        return {
+          error: `This solves inequalities up to ${x} to the first power. Try the graphing calculator for this one.`,
+        };
       // a quadratic: everything on the left, a x² + b x + c = 0
       if (!pzero(r)) {
         l = psub(l, r);
@@ -914,19 +1019,25 @@
       if (c === 0n) {
         steps.push({ math: `<i>${x}</i>(${polyHtml([R(b), R(a)], x)}) = 0`, why: `Take out the common factor ${x}.` });
         const r2 = R(-b, a);
-        steps.push({ math: `<i>${x}</i> = 0 or ${polyHtml([R(b), R(a)], x)} = 0`, why: 'A product is 0 only when one of its factors is 0.' });
+        steps.push({
+          math: `<i>${x}</i> = 0 or ${polyHtml([R(b), R(a)], x)} = 0`,
+          why: 'A product is 0 only when one of its factors is 0.',
+        });
         return { steps, answer: `${x} = 0 or ${x} = ${fracTxt(r2)}` };
       }
       const D = b * b - 4n * a * c;
       if (D < 0n) {
-        steps.push({ math: `b² − 4ac = ${bs(D)}`, why: 'The discriminant is negative, so no real number solves it (the parabola never reaches 0).' });
+        steps.push({
+          math: `b² − 4ac = ${bs(D)}`,
+          why: 'The discriminant is negative, so no real number solves it (the parabola never reaches 0).',
+        });
         return { steps, answer: 'No real solution.' };
       }
       const root = sq(D);
       if (root !== null) {
         const r1 = R(-b + root, 2n * a),
           r2 = R(-b - root, 2n * a);
-        const fac = rr => `(${rr[1] === 1n ? '' : rr[1]}<i>${x}</i> ${rr[0] > 0n ? '−' : '+'} ${bab(rr[0])})`;
+        const fac = (rr) => `(${rr[1] === 1n ? '' : rr[1]}<i>${x}</i> ${rr[0] > 0n ? '−' : '+'} ${bab(rr[0])})`;
         const lead = R(a, r1[1] * r2[1]),
           pre = lead[0] === 1n && lead[1] === 1n ? '' : fracTxt(lead);
         steps.push({
@@ -937,14 +1048,20 @@
               : `Factor: find two numbers that multiply to a·c = ${a * c} and add to b = ${b}, then group.`,
         });
         if (rz(rsub(r1, r2))) return { steps, answer: `${x} = ${fracTxt(r1)}` };
-        steps.push({ math: `${fac(r1).slice(1, -1)} = 0 or ${fac(r2).slice(1, -1)} = 0`, why: 'A product is 0 only when one of its factors is 0.' });
+        steps.push({
+          math: `${fac(r1).slice(1, -1)} = 0 or ${fac(r2).slice(1, -1)} = 0`,
+          why: 'A product is 0 only when one of its factors is 0.',
+        });
         return { steps, answer: `${x} = ${fracTxt(r1)} or ${x} = ${fracTxt(r2)}` };
       }
       steps.push({
         math: `<i>${x}</i> = (−b ± √(b² − 4ac)) / 2a`,
         why: `It doesn’t factor with whole numbers, so use the quadratic formula with a = ${bs(a)}, b = ${bs(b)}, c = ${bs(c)}.`,
       });
-      steps.push({ math: `<i>${x}</i> = (${bs(-b)} ± √${D}) / ${2n * a}`, why: `b² − 4ac = ${b * b} − ${bs(4n * a * c)} = ${D}.` });
+      steps.push({
+        math: `<i>${x}</i> = (${bs(-b)} ± √${D}) / ${2n * a}`,
+        why: `b² − 4ac = ${b * b} − ${bs(4n * a * c)} = ${D}.`,
+      });
       const [k, m] = surd(D),
         gg = bg(bg(b, k), 2n * a) || 1n;
       const B = -b / gg,
@@ -977,8 +1094,17 @@
       const flat = termsHtml(P.terms, x),
         done = polyHtml(P.poly, x);
       if (P.parens && flat !== done)
-        steps.push({ math: flat, why: 'Multiply out the parentheses (distribute): multiply each term in one by each term in the other.' });
-      steps.push({ math: done, why: flat === done ? 'Nothing to combine: this is as simple as it gets.' : 'Combine like terms, highest power first.' });
+        steps.push({
+          math: flat,
+          why: 'Multiply out the parentheses (distribute): multiply each term in one by each term in the other.',
+        });
+      steps.push({
+        math: done,
+        why:
+          flat === done
+            ? 'Nothing to combine: this is as simple as it gets.'
+            : 'Combine like terms, highest power first.',
+      });
       return { steps, answer: polyHtml(P.poly, x) };
     } catch (e) {
       return { error: e.message };
@@ -993,31 +1119,35 @@
         x = P.letter || 'x',
         steps = [];
       const p = P.poly;
-      if (pdeg(p) < 1) return { error: `That’s a number, ${fracTxt(p[0])}. Factor works on expressions with a letter, like x² − 9.` };
+      if (pdeg(p) < 1)
+        return { error: `That’s a number, ${fracTxt(p[0])}. Factor works on expressions with a letter, like x² − 9.` };
       steps.push({
         math: polyHtml(p, x),
-        why: P.parens || P.terms.length !== p.filter(a => !rz(a)).length ? 'Multiply out and write it in standard form.' : 'The expression, in standard form.',
+        why:
+          P.parens || P.terms.length !== p.filter((a) => !rz(a)).length
+            ? 'Multiply out and write it in standard form.'
+            : 'The expression, in standard form.',
       });
       // the common factor: whole numbers and the lowest power of the letter
       const L = lcmOf([p]);
-      let ints = p.map(a => a[0] * (L / a[1])),
+      let ints = p.map((a) => a[0] * (L / a[1])),
         g = ints.reduce((u, v) => bg(u, v), 0n),
-        low = ints.findIndex(v => v !== 0n);
+        low = ints.findIndex((v) => v !== 0n);
       if (ints[ints.length - 1] < 0n) g = -g;
       const k = R(g, L),
         out = [];
-      let q = ints.slice(low).map(v => v / g); // whole-number coefficients, leading one positive
+      let q = ints.slice(low).map((v) => v / g); // whole-number coefficients, leading one positive
       const gcf =
         (k[0] === 1n && k[1] === 1n ? '' : k[1] === 1n ? (k[0] === -1n ? '−' : fracTxt(k)) : `(${fracTxt(k)})`) +
         (low ? `<i>${x}</i>${low > 1 ? `<sup>${low}</sup>` : ''}` : '');
       const qh = () =>
         polyHtml(
-          q.map(v => R(v)),
+          q.map((v) => R(v)),
           x,
         );
       if (gcf) steps.push({ math: `${gcf}(${qh()})`, why: `Take out the greatest common factor, ${txt(gcf)}.` });
       // whole-number roots and fraction roots pull out a factor at a time
-      const divisors = n => {
+      const divisors = (n) => {
         n = bab(n);
         const d = [];
         for (let i = 1n; i <= n && i <= 10000n; i++) if (n % i === 0n) d.push(i);
@@ -1039,7 +1169,7 @@
               if (
                 rz(
                   pval(
-                    q.map(v => R(v)),
+                    q.map((v) => R(v)),
                     rt,
                   ),
                 )
@@ -1066,7 +1196,10 @@
         q = nq.reverse();
         const f = `(${pd === 1n ? '' : pd}<i>${x}</i> ${pn > 0n ? '−' : '+'} ${bab(pn)})`;
         out.push(f);
-        steps.push({ math: `${gcf}${out.join('')}(${qh()})`, why: `${x} = ${fracTxt(hit)} makes it 0, so ${txt(f)} is a factor. Divide it out.` });
+        steps.push({
+          math: `${gcf}${out.join('')}(${qh()})`,
+          why: `${x} = ${fracTxt(hit)} makes it 0, so ${txt(f)} is a factor. Divide it out.`,
+        });
       }
       let done = false;
       if (q.length === 3) {
@@ -1085,7 +1218,7 @@
         } else if (rd !== null) {
           const r1 = R(-b + rd, 2n * a),
             r2 = R(-b - rd, 2n * a),
-            fac = rr => `(${rr[1] === 1n ? '' : rr[1]}<i>${x}</i> ${rr[0] > 0n ? '−' : '+'} ${bab(rr[0])})`;
+            fac = (rr) => `(${rr[1] === 1n ? '' : rr[1]}<i>${x}</i> ${rr[0] > 0n ? '−' : '+'} ${bab(rr[0])})`;
           const same = rz(rsub(r1, r2));
           out.push(same ? `${fac(r1)}<sup>2</sup>` : fac(r1) + fac(r2));
           steps.push({
@@ -1139,7 +1272,10 @@
             ['simplify', 'Simplify'],
             ['factor', 'Factor'],
           ]
-            .map(([k, l], i) => `<button type="button" role="tab" class="tab${i ? '' : ' on'}" aria-selected="${!i}" data-mode="${k}">${l}</button>`)
+            .map(
+              ([k, l], i) =>
+                `<button type="button" role="tab" class="tab${i ? '' : ' on'}" aria-selected="${!i}" data-mode="${k}">${l}</button>`,
+            )
             .join('')}</div>
           <form class="ca-form" id="sv-form" autocomplete="off"><div class="field"><label for="sv-q" id="sv-label">An equation or inequality</label><input id="sv-q" placeholder="3(x − 2) = x + 4" spellcheck="false" autocapitalize="off"></div><button class="btn primary" type="submit" id="sv-go">Show the steps</button></form>
           <div class="sv-ex small"><span class="muted">Try:</span> <span id="sv-try"></span></div>
@@ -1158,7 +1294,7 @@
       </div>`;
     const b = box(root.querySelector('#steps-box'), { lines: start || [EXAMPLES[0][1], ''] });
     root.__steps = b;
-    root.querySelector('#steps-ex').addEventListener('change', ev => {
+    root.querySelector('#steps-ex').addEventListener('change', (ev) => {
       const ex = EXAMPLES[Number(ev.target.value)];
       if (ex) {
         b.set([ex[1], '']);
@@ -1169,7 +1305,7 @@
     });
     root.querySelector('#steps-clear').addEventListener('click', () => b.set(['', '']));
     root.querySelector('#steps-ask').addEventListener('click', () => {
-      const ls = b.lines().filter(l => l.trim()),
+      const ls = b.lines().filter((l) => l.trim()),
         res = check(ls);
       if (!ls.length) return;
       const lines = ls
@@ -1178,9 +1314,12 @@
             `${i + 1}. ${l}   [${res[i].status === 'bad' ? 'Procademy: ' + res[i].msg : res[i].status === 'ok' || res[i].status === 'solved' ? 'checked: right' : res[i].status}]`,
         )
         .join('\n');
-      if (window.TUTORUI) TUTORUI.open({ ask: `Here is my working, with Procademy's exact check of each line:\n${lines}\nHelp me understand any mistake.` });
+      if (window.TUTORUI)
+        TUTORUI.open({
+          ask: `Here is my working, with Procademy's exact check of each line:\n${lines}\nHelp me understand any mistake.`,
+        });
     });
-    root.querySelector('#ca-form').addEventListener('submit', ev => {
+    root.querySelector('#ca-form').addEventListener('submit', (ev) => {
       ev.preventDefault();
       const r = checkAnswer(root.querySelector('#ca-q').value, root.querySelector('#ca-a').value);
       root.querySelector('#ca-out').innerHTML =
@@ -1193,8 +1332,16 @@
         '3(x − 2) = x + 4',
         ['2x + 5 = 17', '3(x − 2) = x + 4', 'x/2 + 1/3 = 5/6', '−2x + 3 < 9', 'x² − 5x + 6 = 0', '2x² + 3x − 4 = 0'],
       ],
-      simplify: ['An expression', '3(x + 2) − 2(x − 5)', ['3(x + 2) − 2(x − 5)', '(x + 3)(x − 2)', '(2x − 1)²', 'x/2 + x/3']],
-      factor: ['An expression', 'x² + 5x + 6', ['x² + 5x + 6', '6x² + 11x − 10', '4x² − 9', 'x³ − 6x² + 11x − 6', '3x² + 12x', 'x² + 6x + 9']],
+      simplify: [
+        'An expression',
+        '3(x + 2) − 2(x − 5)',
+        ['3(x + 2) − 2(x − 5)', '(x + 3)(x − 2)', '(2x − 1)²', 'x/2 + x/3'],
+      ],
+      factor: [
+        'An expression',
+        'x² + 5x + 6',
+        ['x² + 5x + 6', '6x² + 11x − 10', '4x² − 9', 'x³ − 6x² + 11x − 6', '3x² + 12x', 'x² + 6x + 9'],
+      ],
     };
     let mode = 'solve';
     const svRun = () => {
@@ -1207,21 +1354,23 @@
       const r = mode === 'solve' ? solve(q) : mode === 'simplify' ? simplify(q) : factor(q);
       out.innerHTML = r.error
         ? `<div class="feedback note">${window.ICONS ? ICONS.svg('info') : ''}<span>${esc(r.error)}</span></div>`
-        : `<ol class="sv-steps">${r.steps.map(st => `<li><div class="sv-math">${st.math}</div><div class="small muted">${esc(st.why)}</div></li>`).join('')}</ol><p class="sv-answer"><b>Answer:</b> ${r.answer.includes('<') ? r.answer : esc(r.answer)}</p>`;
+        : `<ol class="sv-steps">${r.steps.map((st) => `<li><div class="sv-math">${st.math}</div><div class="small muted">${esc(st.why)}</div></li>`).join('')}</ol><p class="sv-answer"><b>Answer:</b> ${r.answer.includes('<') ? r.answer : esc(r.answer)}</p>`;
     };
-    const svMode = m => {
+    const svMode = (m) => {
       mode = m;
-      root.querySelectorAll('[data-mode]').forEach(b => {
+      root.querySelectorAll('[data-mode]').forEach((b) => {
         const on = b.dataset.mode === m;
         b.classList.toggle('on', on);
         b.setAttribute('aria-selected', String(on));
       });
       root.querySelector('#sv-label').textContent = SV[m][0];
       root.querySelector('#sv-q').placeholder = SV[m][1];
-      root.querySelector('#sv-try').innerHTML = SV[m][2].map(e => `<button type="button" class="chip-btn" data-try="${esc(e)}">${esc(e)}</button>`).join(' ');
+      root.querySelector('#sv-try').innerHTML = SV[m][2]
+        .map((e) => `<button type="button" class="chip-btn" data-try="${esc(e)}">${esc(e)}</button>`)
+        .join(' ');
       root.querySelector('#sv-out').innerHTML = '';
     };
-    root.querySelector('#steps-solve').addEventListener('click', ev => {
+    root.querySelector('#steps-solve').addEventListener('click', (ev) => {
       const m = ev.target.closest('[data-mode]'),
         tr = ev.target.closest('[data-try]');
       if (m) svMode(m.dataset.mode);
@@ -1230,7 +1379,7 @@
         svRun();
       }
     });
-    root.querySelector('#sv-form').addEventListener('submit', ev => {
+    root.querySelector('#sv-form').addEventListener('submit', (ev) => {
       ev.preventDefault();
       svRun();
     });

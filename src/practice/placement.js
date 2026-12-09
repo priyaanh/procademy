@@ -11,8 +11,8 @@
     V = window.VIEWS,
     H = V._h,
     esc = H.esc;
-  const minutes = n => Math.max(2, Math.round(n * 0.4));
-  const unitNo = (c, id) => c.units.findIndex(u => u.id === id) + 1;
+  const minutes = (n) => Math.max(2, Math.round(n * 0.4));
+  const unitNo = (c, id) => c.units.findIndex((u) => u.id === id) + 1;
 
   /** the course page's line about it: an offer to find the starting point, or where it is */
   function courseCard(c) {
@@ -42,23 +42,31 @@
         <div class="btn-row"><button class="btn primary" id="pl-go" type="button">Start</button><a class="btn" href="${H.courseHref(c)}">Not now</a></div>
       </div></div>`;
     root.querySelector('#pl-go').addEventListener('click', () => {
-      H.exercise(root, E.start('placement', { courseId: c.id }), { back: H.courseHref(c), backLabel: c.title, result: (s, f) => result(root, c, f) });
+      H.exercise(root, E.start('placement', { courseId: c.id }), {
+        back: H.courseHref(c),
+        backLabel: c.title,
+        result: (s, f) => result(root, c, f),
+      });
     });
   }
 
   function result(root, c, f) {
     const p = f.placed || { start: null, known: [] },
       u = p.start && A.unitById(c.id, p.start);
-    const checked = E.placementPlan(c).map(x => x.unitId);
+    const checked = E.placementPlan(c).map((x) => x.unitId);
     const rows = c.units
-      .filter(x => checked.includes(x.id))
-      .map(x => {
+      .filter((x) => checked.includes(x.id))
+      .map((x) => {
         const known = p.known.includes(x.id),
           here = x.id === p.start;
         return `<li class="${known ? 'known' : here ? 'here' : ''}">${ICONS.svg(known ? 'check' : here ? 'flag' : 'target', 20)}<span><b>Unit ${unitNo(c, x.id)}</b> ${esc(x.title)}</span>${here ? '<span class="chip up">Start here</span>' : ''}</li>`;
       })
       .join('');
-    const head = !u ? 'You know this course well' : p.known.length ? 'Here’s your starting point' : 'Let’s start at the beginning';
+    const head = !u
+      ? 'You know this course well'
+      : p.known.length
+        ? 'Here’s your starting point'
+        : 'Let’s start at the beginning';
     const what = !u
       ? `You answered a question from every unit correctly. The course challenge can raise your skill levels further.`
       : p.known.length

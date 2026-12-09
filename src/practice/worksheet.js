@@ -17,7 +17,13 @@
   function sourceOf(kind, a, b) {
     if (kind === 'skill' && A.skills[a] && A.whereIs(a)) {
       const w = A.whereIs(a);
-      return { title: H.plain(A.skills[a].title), sub: `${w.course.title} · ${w.unit.title}`, skills: [a], back: `#/skill/${encodeURIComponent(a)}`, n: 12 };
+      return {
+        title: H.plain(A.skills[a].title),
+        sub: `${w.course.title} · ${w.unit.title}`,
+        skills: [a],
+        back: `#/skill/${encodeURIComponent(a)}`,
+        n: 12,
+      };
     }
     if (kind === 'unit') {
       const c = A.courseById(a),
@@ -26,7 +32,7 @@
         return {
           title: u.title,
           sub: `${c.title} · Unit ${c.units.indexOf(u) + 1}`,
-          skills: u.skills.filter(id => A.skills[id]),
+          skills: u.skills.filter((id) => A.skills[id]),
           back: `#/unit/${c.id}/${u.id}`,
           n: 16,
         };
@@ -34,7 +40,7 @@
     if (kind === 'lesson' && A.cpmLesson) {
       const f = A.cpmLesson(a, b);
       if (f) {
-        const ids = f.lesson.skills.filter(id => A.skills[id]);
+        const ids = f.lesson.skills.filter((id) => A.skills[id]);
         if (ids.length)
           return {
             title: `${f.book.short} ${window.CPMVIEWS ? CPMVIEWS.lessonName(f.lesson) : f.lesson.id}`,
@@ -79,7 +85,7 @@
     String(v)
       .slice(i + 1)
       .split('&')
-      .forEach(kv => {
+      .forEach((kv) => {
         const [k, x] = kv.split('=');
         if (k) o[k] = x == null ? '1' : x;
       });
@@ -90,7 +96,7 @@
     const box = root.querySelector('.ws-qr');
     if (!box || !window.MOVE || !MOVE.qr) return;
     MOVE.qr(url).then(
-      svg => {
+      (svg) => {
         if (svg && box.isConnected) box.innerHTML = `${svg}<span>Scan to check your answers</span>`;
       },
       () => {
@@ -98,11 +104,12 @@
       },
     );
   }
-  const answerArea = q =>
+  const answerArea = (q) =>
     q.type === 'choice'
-      ? `<ol class="ws-choices">${q.choices.map(c => `<li>${c}</li>`).join('')}</ol>`
+      ? `<ol class="ws-choices">${q.choices.map((c) => `<li>${c}</li>`).join('')}</ol>`
       : `<div class="ws-line">Answer: ${q.unit === '$' ? '$' : ''}<span class="ws-blank"></span>${q.unit && q.unit !== '$' ? ' ' + q.unit : ''}</div>`;
-  const answerOf = q => (q.type === 'choice' ? `${'ABCDEFGH'[q.answerIndex]}. ${q.choices[q.answerIndex]}` : A.answerText(q));
+  const answerOf = (q) =>
+    q.type === 'choice' ? `${'ABCDEFGH'[q.answerIndex]}. ${q.choices[q.answerIndex]}` : A.answerText(q);
   /** the sheet itself and, if wanted, its answer key on a page of its own */
   const sheets = (title, sub, items, foot, st) => `
         <article class="ws-sheet${st.check ? ' ws-hidden-q' : ''}"${st.check ? ' hidden' : ''}>
@@ -114,7 +121,7 @@
         ${
           st.key
             ? `<article class="ws-sheet ws-key"><header class="ws-head"><div><div class="ws-brand">Procademy answer key</div><h1>${esc(title)}</h1><p>${esc(foot)}</p></div></header>
-          <ol class="ws-answers">${items.map(({ q }) => `<li><b>${answerOf(q)}</b>${st.steps ? `<div class="ws-steps">${q.hints.map(h => `<div>${h}</div>`).join('')}</div>` : ''}</li>`).join('')}</ol></article>`
+          <ol class="ws-answers">${items.map(({ q }) => `<li><b>${answerOf(q)}</b>${st.steps ? `<div class="ws-steps">${q.hints.map((h) => `<div>${h}</div>`).join('')}</div>` : ''}</li>`).join('')}</ol></article>`
             : ''
         }`;
 
@@ -134,11 +141,11 @@
           </div>
           <p class="tiny muted" style="margin:8px 0 0">The same questions you just practiced. The answer key prints on its own page.</p>
         </div>${sheets(src.title, src.sub, src.items, `${src.items.length} questions`, st)}`;
-      root.querySelector('#ws-key').addEventListener('change', ev => {
+      root.querySelector('#ws-key').addEventListener('change', (ev) => {
         st.key = ev.target.checked;
         render();
       });
-      root.querySelector('#ws-steps').addEventListener('change', ev => {
+      root.querySelector('#ws-steps').addEventListener('change', (ev) => {
         st.steps = ev.target.checked;
         render();
       });
@@ -157,7 +164,14 @@
     if (!src) return V.notFound(root);
     const seed = /^[a-z0-9]{3,12}$/.test(q.set || '') ? q.set : null,
       n = SIZES.includes(Number(q.n)) ? Number(q.n) : src.n;
-    const st = { n, seed: seed || newSeed(), key: true, steps: !!(seed && q.check), check: !!(seed && q.check), qr: true };
+    const st = {
+      n,
+      seed: seed || newSeed(),
+      key: true,
+      steps: !!(seed && q.check),
+      check: !!(seed && q.check),
+      qr: true,
+    };
     function render() {
       const items = build(src, st.n, st.seed);
       const answersUrl = siteBase() + sheetHash(kind, a, b, st.seed, st.n, true);
@@ -176,7 +190,7 @@
           <div class="row between" style="flex-wrap:wrap;gap:10px">
             <div><a class="btn sm ghost" href="${src.back}">← Back</a> <b style="margin-left:6px">Worksheet</b> <span class="muted small">· ${esc(src.title)}</span></div>
             <div class="btn-row" style="margin:0">
-              <label class="small">Questions <select id="ws-n">${SIZES.map(k => `<option ${k === st.n ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
+              <label class="small">Questions <select id="ws-n">${SIZES.map((k) => `<option ${k === st.n ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
               <label class="small"><input type="checkbox" id="ws-key" ${st.key ? 'checked' : ''}> Answer key</label>
               <label class="small"><input type="checkbox" id="ws-steps" ${st.steps ? 'checked' : ''} ${st.key ? '' : 'disabled'}> Include the steps</label>
               <label class="small"><input type="checkbox" id="ws-qr" ${st.qr ? 'checked' : ''}> QR code for the answers</label>
@@ -191,19 +205,19 @@
         const el = root.querySelector(sel);
         if (el) el.addEventListener(ev, fn);
       };
-      on('#ws-n', 'change', ev => {
+      on('#ws-n', 'change', (ev) => {
         st.n = Number(ev.target.value);
         render();
       });
-      on('#ws-key', 'change', ev => {
+      on('#ws-key', 'change', (ev) => {
         st.key = ev.target.checked;
         render();
       });
-      on('#ws-steps', 'change', ev => {
+      on('#ws-steps', 'change', (ev) => {
         st.steps = ev.target.checked;
         render();
       });
-      on('#ws-qr', 'change', ev => {
+      on('#ws-qr', 'change', (ev) => {
         st.qr = ev.target.checked;
         render();
       });
@@ -212,7 +226,7 @@
         render();
       });
       on('#ws-print', 'click', () => window.print());
-      on('#ws-show-q', 'click', ev => {
+      on('#ws-show-q', 'click', (ev) => {
         const sh = root.querySelector('.ws-hidden-q');
         sh.hidden = !sh.hidden;
         ev.target.textContent = sh.hidden ? 'Show the questions too' : 'Hide the questions';
@@ -224,7 +238,7 @@
         render();
         window.scrollTo(0, 0);
       });
-      on('#ws-code', 'submit', ev => {
+      on('#ws-code', 'submit', (ev) => {
         ev.preventDefault();
         const code = root.querySelector('#ws-code-in').value.trim().toLowerCase();
         if (!/^[a-z0-9]{3,12}$/.test(code)) {

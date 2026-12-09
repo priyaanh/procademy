@@ -119,15 +119,15 @@
     speed: ['mph', 'km/h'],
     temp: ['F', 'C'],
   };
-  const sym = k => ({ C: '°C', F: '°F', K: 'K', floz: 'fl oz', cup: 'c' })[k] || k;
-  const unit = (kind, k) => KINDS[kind].units.find(u => u[0] === k);
+  const sym = (k) => ({ C: '°C', F: '°F', K: 'K', floz: 'fl oz', cup: 'c' })[k] || k;
+  const unit = (kind, k) => KINDS[kind].units.find((u) => u[0] === k);
   const nameOf = (u, x) => (Math.abs(x) === 1 ? u[1] : u[2]);
 
   /** a conversion, with the fact and the working: { out, fact, work } */
   function convert(kind, from, to, x) {
     if (kind === 'temp') {
-      const toC = { C: v => v, F: v => ((v - 32) * 5) / 9, K: v => v - 273.15 }[from](x),
-        out = { C: c => c, F: c => (c * 9) / 5 + 32, K: c => c + 273.15 }[to](toC);
+      const toC = { C: (v) => v, F: (v) => ((v - 32) * 5) / 9, K: (v) => v - 273.15 }[from](x),
+        out = { C: (c) => c, F: (c) => (c * 9) / 5 + 32, K: (c) => c + 273.15 }[to](toC);
       const rule = {
         'C>F': 'F = C × 9/5 + 32',
         'F>C': 'C = (F − 32) × 5/9',
@@ -154,10 +154,15 @@
       f = a[3] / b[3],
       out = x * f;
     // state the fact the short (exact) way round: 1 foot = 0.3048 meters, not 1 meter = 3.2808399 feet
-    const len = v => String(Number(v.toPrecision(12))).replace(/^0\.0*|\./g, '').length;
+    const len = (v) => String(Number(v.toPrecision(12))).replace(/^0\.0*|\./g, '').length;
     const big = len(f) <= len(1 / f),
       ratio = big ? f : 1 / f;
-    const fact = from === to ? '' : big ? `1 ${a[1]} = ${nf(ratio)} ${nameOf(b, ratio)}` : `1 ${b[1]} = ${nf(ratio)} ${nameOf(a, ratio)}`;
+    const fact =
+      from === to
+        ? ''
+        : big
+          ? `1 ${a[1]} = ${nf(ratio)} ${nameOf(b, ratio)}`
+          : `1 ${b[1]} = ${nf(ratio)} ${nameOf(a, ratio)}`;
     const work =
       from === to
         ? 'Same unit: nothing changes.'
@@ -171,12 +176,12 @@
   const LEN = KINDS.length.units;
   /** the scale as one number: how many times larger real life is than the drawing (or null across unlike units) */
   function scaleFactor(d, du, r, ru) {
-    const a = LEN.find(u => u[0] === du),
-      b = LEN.find(u => u[0] === ru);
+    const a = LEN.find((u) => u[0] === du),
+      b = LEN.find((u) => u[0] === ru);
     return a && b ? (r * b[3]) / (d * a[3]) : null;
   }
 
-  const pref = patch => (V.tools && V.tools.pref ? V.tools.pref('measure', patch) : {});
+  const pref = (patch) => (V.tools && V.tools.pref ? V.tools.pref('measure', patch) : {});
   function page(root, tab) {
     const mem = pref();
     if (!tab && ['units', 'scale', 'clock'].includes(mem.tab)) tab = mem.tab; // opens on the tab last used
@@ -190,7 +195,10 @@
           ['scale', 'Scale drawings and maps'],
           ['clock', 'Clocks and time'],
         ]
-          .map(([k, l]) => `<a class="tab${tab === k ? ' on' : ''}" role="tab" aria-selected="${tab === k}" href="#/measure/${k}">${l}</a>`)
+          .map(
+            ([k, l]) =>
+              `<a class="tab${tab === k ? ' on' : ''}" role="tab" aria-selected="${tab === k}" href="#/measure/${k}">${l}</a>`,
+          )
           .join('')}</div></div>
       <div id="ms-body"></div></div>`;
     const body = root.querySelector('#ms-body');
@@ -199,17 +207,27 @@
 
   function units(body, root) {
     const mem = pref(),
-      lastOk = Array.isArray(mem.last) && KINDS[mem.last[0]] && unit(mem.last[0], mem.last[1]) && unit(mem.last[0], mem.last[2]);
+      lastOk =
+        Array.isArray(mem.last) &&
+        KINDS[mem.last[0]] &&
+        unit(mem.last[0], mem.last[1]) &&
+        unit(mem.last[0], mem.last[2]);
     let kind = lastOk ? mem.last[0] : 'length',
       from = lastOk ? mem.last[1] : 'ft',
       to = lastOk ? mem.last[2] : 'm',
       x = lastOk && Number.isFinite(mem.last[3]) ? mem.last[3] : 5;
-    const favs = () => (Array.isArray(pref().favs) ? pref().favs.filter(f => Array.isArray(f) && KINDS[f[0]] && unit(f[0], f[1]) && unit(f[0], f[2])) : []);
-    const isFav = () => favs().some(f => f[0] === kind && f[1] === from && f[2] === to);
+    const favs = () =>
+      Array.isArray(pref().favs)
+        ? pref().favs.filter((f) => Array.isArray(f) && KINDS[f[0]] && unit(f[0], f[1]) && unit(f[0], f[2]))
+        : [];
+    const isFav = () => favs().some((f) => f[0] === kind && f[1] === from && f[2] === to);
     body.innerHTML = `<div class="ms-main"><div class="card ms-card">
         <div class="ms-favs" id="ms-favs"></div>
         <div class="ms-kinds" role="group" aria-label="What to measure">${Object.keys(KINDS)
-          .map(k => `<button type="button" class="chip-btn${k === kind ? ' on' : ''}" data-kind="${k}">${KINDS[k].name}</button>`)
+          .map(
+            (k) =>
+              `<button type="button" class="chip-btn${k === kind ? ' on' : ''}" data-kind="${k}">${KINDS[k].name}</button>`,
+          )
           .join('')}</div>
         <div class="ms-row"><div class="field"><label for="ms-x">Amount</label><input id="ms-x" inputmode="decimal" autocomplete="off" value="${x}"></div>
           <div class="field"><label for="ms-from">From</label><select id="ms-from"></select></div>
@@ -218,10 +236,13 @@
           <button type="button" class="btn sm ms-star" id="ms-star" aria-pressed="false">${window.ICONS ? ICONS.svg('star', 16) : ''}<span>Keep at the top</span></button></div>
         <div id="ms-out" aria-live="polite"></div></div>
       <div class="card ms-card"><h2>Handy facts</h2><ul class="small ms-facts" id="ms-facts"></ul></div></div>`;
-    const sel = id => body.querySelector(id);
+    const sel = (id) => body.querySelector(id);
     function options() {
       const opts = KINDS[kind].units
-        .map(u => `<option value="${esc(u[0])}">${esc(u[2].replace(/^./, c => c.toUpperCase()))} (${esc(sym(u[0]))})</option>`)
+        .map(
+          (u) =>
+            `<option value="${esc(u[0])}">${esc(u[2].replace(/^./, (c) => c.toUpperCase()))} (${esc(sym(u[0]))})</option>`,
+        )
         .join('');
       sel('#ms-from').innerHTML = opts;
       sel('#ms-to').innerHTML = opts;
@@ -249,12 +270,21 @@
           '2 cups = 1 pint, 2 pints = 1 quart, 4 quarts = 1 gallon',
           '1 liter = 1,000 milliliters',
         ],
-        mass: ['1 pound = 16 ounces', '1 ton (US) = 2,000 pounds', '1 kilogram = 1,000 grams', '1 pound = 0.45359237 kilograms, exactly'],
+        mass: [
+          '1 pound = 16 ounces',
+          '1 ton (US) = 2,000 pounds',
+          '1 kilogram = 1,000 grams',
+          '1 pound = 0.45359237 kilograms, exactly',
+        ],
         time: ['1 minute = 60 seconds', '1 hour = 60 minutes = 3,600 seconds', '1 day = 24 hours', '1 week = 7 days'],
         speed: ['60 mph = 88 feet per second', '1 meter per second = 3.6 km/h'],
-        temp: ['Water freezes at 0 °C = 32 °F and boils at 100 °C = 212 °F', 'A change of 1 °C is a change of 9/5 °F', '0 K is absolute zero, −273.15 °C'],
+        temp: [
+          'Water freezes at 0 °C = 32 °F and boils at 100 °C = 212 °F',
+          'A change of 1 °C is a change of 9/5 °F',
+          '0 K is absolute zero, −273.15 °C',
+        ],
       }[kind];
-      sel('#ms-facts').innerHTML = F.map(t => `<li>${esc(t)}</li>`).join('');
+      sel('#ms-facts').innerHTML = F.map((t) => `<li>${esc(t)}</li>`).join('');
     }
     function show() {
       const n = Number(String(sel('#ms-x').value).replace(/,/g, '').replace('−', '-').trim()),
@@ -285,7 +315,7 @@
         ? `<span class="tiny muted">Your conversions:</span>${fs.map(([k, a, b], i) => `<span class="ms-fav"><button type="button" class="chip-btn${k === kind && a === from && b === to ? ' on' : ''}" data-fav="${i}">${esc(sym(a))} to ${esc(sym(b))}</button><button type="button" class="iconbtn sm" data-unfav="${i}" aria-label="Remove ${esc(sym(a))} to ${esc(sym(b))}">${ICONS.svg('close', 18)}</button></span>`).join('')}`
         : '';
     }
-    body.addEventListener('click', ev => {
+    body.addEventListener('click', (ev) => {
       const fv = ev.target.closest('[data-fav]'),
         uf = ev.target.closest('[data-unfav]'),
         st = ev.target.closest('#ms-star');
@@ -293,7 +323,7 @@
         const f = favs()[Number(fv.dataset.fav)];
         if (f) {
           [kind, from, to] = f;
-          body.querySelectorAll('[data-kind]').forEach(c => c.classList.toggle('on', c.dataset.kind === kind));
+          body.querySelectorAll('[data-kind]').forEach((c) => c.classList.toggle('on', c.dataset.kind === kind));
           options();
           show();
         }
@@ -308,7 +338,7 @@
       }
       if (st) {
         const fs = favs(),
-          i = fs.findIndex(f => f[0] === kind && f[1] === from && f[2] === to);
+          i = fs.findIndex((f) => f[0] === kind && f[1] === from && f[2] === to);
         if (i >= 0) fs.splice(i, 1);
         else fs.unshift([kind, from, to]);
         pref({ favs: fs.slice(0, 8) });
@@ -320,7 +350,7 @@
       if (b) {
         kind = b.dataset.kind;
         [from, to] = DEF[kind];
-        body.querySelectorAll('[data-kind]').forEach(c => c.classList.toggle('on', c === b));
+        body.querySelectorAll('[data-kind]').forEach((c) => c.classList.toggle('on', c === b));
         options();
         show();
       }
@@ -330,12 +360,12 @@
         show();
       }
     });
-    body.addEventListener('change', ev => {
+    body.addEventListener('change', (ev) => {
       if (ev.target.id === 'ms-from') from = ev.target.value;
       if (ev.target.id === 'ms-to') to = ev.target.value;
       show();
     });
-    body.addEventListener('input', ev => {
+    body.addEventListener('input', (ev) => {
       if (ev.target.id === 'ms-x') show();
     });
     sel('#ms-x').value = String(x);
@@ -368,8 +398,8 @@
     'nineteen',
   ];
   const W10 = ['', '', 'twenty', 'thirty', 'forty', 'fifty'];
-  const say = k => (k < 20 ? W1[k] : W10[Math.floor(k / 10)] + (k % 10 ? '-' + W1[k % 10] : ''));
-  const h12 = h => h % 12 || 12;
+  const say = (k) => (k < 20 ? W1[k] : W10[Math.floor(k / 10)] + (k % 10 ? '-' + W1[k % 10] : ''));
+  const h12 = (h) => h % 12 || 12;
   /** a time (h 0 to 23, m 0 to 59) the ways people say it */
   function timeWords(h, m) {
     const H0 = h12(h),
@@ -406,7 +436,11 @@
       m,
       mins: d,
       words:
-        d === 0 ? 'no time at all' : [h ? `${h} hour${h === 1 ? '' : 's'}` : '', m ? `${m} minute${m === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and '),
+        d === 0
+          ? 'no time at all'
+          : [h ? `${h} hour${h === 1 ? '' : 's'}` : '', m ? `${m} minute${m === 1 ? '' : 's'}` : '']
+              .filter(Boolean)
+              .join(' and '),
     };
   }
   function clockSvg(h, m) {
@@ -415,7 +449,7 @@
       mins = (h % 12) * 60 + m,
       ah = (mins / 720) * 2 * Math.PI,
       am = (m / 60) * 2 * Math.PI;
-    const P = (a, r) => [C + r * Math.sin(a), C - r * Math.cos(a)].map(v => Math.round(v * 10) / 10).join(' ');
+    const P = (a, r) => [C + r * Math.sin(a), C - r * Math.cos(a)].map((v) => Math.round(v * 10) / 10).join(' ');
     let s = `<circle cx="${C}" cy="${C}" r="${R}" class="ck-face"/>`;
     for (let k = 0; k < 60; k++) {
       const a = (k / 60) * 2 * Math.PI,
@@ -455,7 +489,7 @@
         <h3 style="margin:16px 0 6px">Play</h3>
         <div class="btn-row"><button type="button" class="btn sm" id="ck-set">Set the clock</button><button type="button" class="btn sm" id="ck-readgame">Read the clock</button></div>
         <div id="ck-game" class="ck-game" aria-live="polite"></div></div></div>`;
-    const q = id => body.querySelector(id),
+    const q = (id) => body.querySelector(id),
       dial = q('#ck-dial');
     const mins = () => h * 60 + m;
     function setMins(t) {
@@ -475,14 +509,12 @@
             ? `: ${
                 m % 15 === 0
                   ? ['', 'a quarter', 'half', 'three quarters'][m / 15] + ' of the way around'
-                  : (
-                      () => {
-                        let a = m,
-                          b = 60;
-                        while (b) [a, b] = [b, a % b];
-                        return `${m / a}/${60 / a} of the way around`;
-                      }
-                    )()
+                  : (() => {
+                      let a = m,
+                        b = 60;
+                      while (b) [a, b] = [b, a % b];
+                      return `${m / a}/${60 / a} of the way around`;
+                    })()
               }`
             : ''
         }. The hour hand moves between the numbers as the hour goes by.</p>`;
@@ -496,14 +528,23 @@
         : '';
       if (game && game.kind === 'set') {
         const ok = mins() % 720 === game.t % 720;
-        q('#ck-game .ck-check').innerHTML = ok ? `<p class="feedback good">That’s ${timeWords(h, m).text}. Well done.</p>` : '';
+        q('#ck-game .ck-check').innerHTML = ok
+          ? `<p class="feedback good">That’s ${timeWords(h, m).text}. Well done.</p>`
+          : '';
         if (ok && !game.done) {
           game.done = true;
           if (window.BADGES) BADGES.flag('measure');
         }
       }
       pref({ h, m, step });
-      root.__clock = { h, m, text: w.text, words: w.past, digital: w.digital, game: game ? Object.assign({}, game) : null };
+      root.__clock = {
+        h,
+        m,
+        text: w.text,
+        words: w.past,
+        digital: w.digital,
+        game: game ? Object.assign({}, game) : null,
+      };
     }
     function newGame(kind) {
       const R = RNG.make(`clock:${kind}:${Date.now() % 100000}`),
@@ -534,14 +575,14 @@
       m = mm;
       draw();
     }
-    dial.addEventListener('pointerdown', ev => {
+    dial.addEventListener('pointerdown', (ev) => {
       dragging = true;
       lastA = m;
       dial.setPointerCapture(ev.pointerId);
       dragTo(ev);
       ev.preventDefault();
     });
-    dial.addEventListener('pointermove', ev => {
+    dial.addEventListener('pointermove', (ev) => {
       if (dragging) dragTo(ev);
     });
     const stop = () => {
@@ -550,19 +591,19 @@
     };
     dial.addEventListener('pointerup', stop);
     dial.addEventListener('pointercancel', stop);
-    body.addEventListener('click', ev => {
+    body.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b || !body.contains(b)) return;
       if (b.dataset.t) setMins(mins() + Number(b.dataset.t));
       else if (b.id === 'ck-ampm') setMins(mins() + 720);
       else if (b.dataset.step) {
         step = Number(b.dataset.step);
-        body.querySelectorAll('[data-step]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+        body.querySelectorAll('[data-step]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
         draw();
       } else if (b.id === 'ck-set') newGame('set');
       else if (b.id === 'ck-readgame') newGame('read');
     });
-    body.addEventListener('submit', ev => {
+    body.addEventListener('submit', (ev) => {
       ev.preventDefault();
       if (!game || game.kind !== 'read') return;
       const a = /^\s*(\d{1,2})\s*[:.]\s*(\d{2})\s*$/.exec(q('#ck-ans').value),
@@ -578,16 +619,20 @@
               ? '<p class="small">Look at the hour hand again: it hasn’t reached that number yet, so it is still the hour before.</p>'
               : '<p class="small">Not quite. Read the short hand for the hour, then count the long hand by fives for the minutes.</p>';
     });
-    body.addEventListener('input', ev => {
+    body.addEventListener('input', (ev) => {
       if (ev.target.id === 'ck-to') draw();
     });
     draw();
-    H.tutorCtx({ notes: 'The student is on the clock and time tool: setting an analog clock, reading time in words, and finding elapsed time.' });
+    H.tutorCtx({
+      notes:
+        'The student is on the clock and time tool: setting an analog clock, reading time in words, and finding elapsed time.',
+    });
   }
 
   function scale(body, root) {
     const S = { d: 1, du: 'cm', r: 50, ru: 'm', len: 6.5, real: null, lw: [12, 8] };
-    const lenOpts = cur => LEN.map(u => `<option value="${u[0]}"${u[0] === cur ? ' selected' : ''}>${u[0]}</option>`).join('');
+    const lenOpts = (cur) =>
+      LEN.map((u) => `<option value="${u[0]}"${u[0] === cur ? ' selected' : ''}>${u[0]}</option>`).join('');
     body.innerHTML = `<div class="ms-main"><div class="card ms-card">
         <h2>The scale</h2>
         <div class="ms-scale"><input id="sc-d" inputmode="decimal" aria-label="Length on the drawing" value="${S.d}"><select id="sc-du" aria-label="Drawing unit">${lenOpts(S.du)}</select><span class="ms-eq">on the drawing is</span><input id="sc-r" inputmode="decimal" aria-label="Length in real life" value="${S.r}"><select id="sc-ru" aria-label="Real unit">${lenOpts(S.ru)}</select><span class="ms-eq">in real life</span></div>
@@ -599,18 +644,18 @@
         <h3 style="margin-top:14px">A rectangle drawn to scale</h3>
         <div class="ms-pair"><div class="field"><label for="sc-l">Real length (<span class="sc-ru"></span>)</label><input id="sc-l" inputmode="decimal" value="${S.lw[0]}"></div><div class="field"><label for="sc-w">Real width (<span class="sc-ru"></span>)</label><input id="sc-w" inputmode="decimal" value="${S.lw[1]}"></div></div>
         <div id="sc-area" class="small"></div></div></div>`;
-    const q = id => body.querySelector(id),
-      val = id => Number(String(q(id).value).replace(/,/g, '').trim());
+    const q = (id) => body.querySelector(id),
+      val = (id) => Number(String(q(id).value).replace(/,/g, '').trim());
     let last = 'len';
     function show() {
       S.d = val('#sc-d');
       S.r = val('#sc-r');
       S.du = q('#sc-du').value;
       S.ru = q('#sc-ru').value;
-      body.querySelectorAll('.sc-du').forEach(e => {
+      body.querySelectorAll('.sc-du').forEach((e) => {
         e.textContent = S.du;
       });
-      body.querySelectorAll('.sc-ru').forEach(e => {
+      body.querySelectorAll('.sc-ru').forEach((e) => {
         e.textContent = S.ru;
       });
       const out = q('#sc-out'),
@@ -640,7 +685,8 @@
       const bar = 5,
         pxPer = 34,
         w = Math.min(320, Math.max(40, S.len * pxPer));
-      q('#sc-map').innerHTML = `<svg viewBox="0 0 360 120" role="img" aria-label="A scale bar and the measured length"><g class="ms-svg">
+      q('#sc-map').innerHTML =
+        `<svg viewBox="0 0 360 120" role="img" aria-label="A scale bar and the measured length"><g class="ms-svg">
         ${Array.from({ length: bar }, (_, i) => `<rect x="${20 + i * pxPer}" y="20" width="${pxPer}" height="10" class="${i % 2 ? 'ms-bar1' : 'ms-bar0'}"/>`).join('')}
         ${Array.from({ length: bar + 1 }, (_, i) => `<text x="${20 + i * pxPer}" y="45" text-anchor="middle" class="ms-t">${nf(i * per, 4)}</text>`).join('')}
         <text x="${20 + bar * pxPer + 8}" y="30" class="ms-t">${esc(S.ru)}</text>
@@ -659,7 +705,7 @@
       } else q('#sc-area').innerHTML = '';
       root.__measure = { per, k, len: S.len, real: S.real };
     }
-    body.addEventListener('input', ev => {
+    body.addEventListener('input', (ev) => {
       if (ev.target.id === 'sc-len') last = 'len';
       if (ev.target.id === 'sc-real') last = 'real';
       show();

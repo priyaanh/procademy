@@ -1,5 +1,5 @@
 #!/bin/sh
-# The quick checks before a commit, on what is staged: Biome (format and lint), the typecheck, and the content
+# The quick checks before a commit, on what is staged: Prettier (format), Biome (lint), the typecheck, and the content
 # rules when a course, a book, the core or the checks change. `bun run verify` (before a push) runs everything.
 
 trap 'echo "Commit stopped."; exit 1' INT
@@ -10,8 +10,11 @@ STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
 step() { printf '\n\033[1;36m▶ %s\033[0m\n' "$1"; }
 fail() { printf '\n\033[0;31m%s The commit stopped (git commit --no-verify skips these checks).\033[0m\n' "$1"; exit 1; }
 
-step 'Format and lint the staged files (Biome)'
-./node_modules/.bin/biome check --staged --no-errors-on-unmatched --files-ignore-unknown=true || fail 'Biome found problems (bun run lint:fix fixes most).'
+step 'Format the staged files (Prettier)'
+printf '%s\n' "$STAGED" | tr '\n' '\0' | xargs -0 ./node_modules/.bin/prettier --check --ignore-unknown || fail 'Prettier would reformat these files (bun run format fixes them).'
+
+step 'Lint the staged files (Biome)'
+./node_modules/.bin/biome lint --staged --no-errors-on-unmatched --files-ignore-unknown=true || fail 'Biome found problems (bun run lint:fix fixes most).'
 
 if printf '%s\n' "$STAGED" | grep -qE '\.(ts|mts|js|mjs)$'; then
   step 'Types (tsc)'

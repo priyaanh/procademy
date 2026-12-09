@@ -9,7 +9,15 @@ import { ACADEMY as A } from './content.ts';
   const CHALLENGE_N = 30; // questions in a course challenge
   const MASTERY_N = 6; // questions in a mastery challenge
   const PLACE_MAX = 15;
-  const POINTS = { correct: 15, hinted: 5, set: 50, levelUp: [0, 0, 100, 150, 250], unitTest: 100, challenge: 200, daily: 75 };
+  const POINTS = {
+    correct: 15,
+    hinted: 5,
+    set: 50,
+    levelUp: [0, 0, 100, 150, 250],
+    unitTest: 100,
+    challenge: 200,
+    daily: 75,
+  };
   const DAILY_N = 10; // questions in the daily practice
   const CHALLENGE_SET_N = 5; // challenge questions in a set started from a skill page
   const CHALLENGE_CANDS = 12; // a skill without a challenge maker: the hardest-looking of this many of its usual questions
@@ -53,16 +61,18 @@ import { ACADEMY as A } from './content.ts';
 
   /** a placement check's questions: the last skill of each unit, in order (at most PLACE_MAX units, evenly spread) */
   function placementPlan(course) {
-    const units = course.units.map(u => ({ unitId: u.id, skillId: u.skills.filter(id => A.skills[id]).slice(-1)[0] })).filter(x => x.skillId);
+    const units = course.units
+      .map((u) => ({ unitId: u.id, skillId: u.skills.filter((id) => A.skills[id]).slice(-1)[0] }))
+      .filter((x) => x.skillId);
     if (units.length <= PLACE_MAX) return units;
     return Array.from({ length: PLACE_MAX }, (_, k) => units[Math.round((k * (units.length - 1)) / (PLACE_MAX - 1))]);
   }
   function spreadAcrossUnits(course, k, rng) {
     // one question per skill, taken evenly across units, at most k in total
-    const perUnit = course.units.map(u => rng.shuffle(u.skills));
+    const perUnit = course.units.map((u) => rng.shuffle(u.skills));
     const out = [];
-    while (out.length < k && perUnit.some(l => l.length)) {
-      perUnit.forEach(l => {
+    while (out.length < k && perUnit.some((l) => l.length)) {
+      perUnit.forEach((l) => {
         if (out.length < k && l.length) out.push(l.shift());
       });
     }
@@ -78,7 +88,15 @@ import { ACADEMY as A } from './content.ts';
     const frac = (t.match(/\d\s*\/\s*\d/g) || []).length + (String(q.prompt).match(/class="frac"/g) || []).length;
     const pow = (String(q.prompt).match(/<sup>/g) || []).length,
       neg = (t.match(/[−-]\s?\d/g) || []).length;
-    return (q.hints ? q.hints.length : 1) * 1.5 + big + frac * 0.8 + pow * 0.6 + neg * 0.4 + Math.min(nums.length, 8) * 0.15 + Math.min(t.length, 400) / 400;
+    return (
+      (q.hints ? q.hints.length : 1) * 1.5 +
+      big +
+      frac * 0.8 +
+      pow * 0.6 +
+      neg * 0.4 +
+      Math.min(nums.length, 8) * 0.15 +
+      Math.min(t.length, 400) / 400
+    );
   }
   /** the next item for a skill at a difficulty: 0 the lightest of a few candidates, 2 the heaviest, 1 the usual one */
   function itemAt(skillId, seed, seen, lv, n) {
@@ -87,7 +105,10 @@ import { ACADEMY as A } from './content.ts';
       const x = distinctItems(skillId, j ? `${seed}~${j}` : seed, 1, new Set(seen))[0];
       if (x) cands.push(x);
     }
-    const pick = lv === 1 || cands.length < 2 ? cands[0] : cands.slice().sort((a, b) => weight(a.q) - weight(b.q))[lv === 0 ? 0 : cands.length - 1];
+    const pick =
+      lv === 1 || cands.length < 2
+        ? cands[0]
+        : cands.slice().sort((a, b) => weight(a.q) - weight(b.q))[lv === 0 ? 0 : cands.length - 1];
     seen.add(A.normText(A.stripTags(pick.q.prompt)));
     return pick;
   }
@@ -115,7 +136,7 @@ import { ACADEMY as A } from './content.ts';
     while (left.length) {
       const last = out.length ? out[out.length - 1].skillId : null,
         count = {};
-      left.forEach(it => {
+      left.forEach((it) => {
         count[it.skillId] = (count[it.skillId] || 0) + 1;
       });
       let k = -1;
@@ -130,9 +151,9 @@ import { ACADEMY as A } from './content.ts';
   /* ---------- answering by hand: put things in order, click a point, drag on a number line ----------
      Built on the questions as they are (a choice or a number), so every question keeps its usual way to answer
      and checks the same way. A content file can also ask for a number line with ui: { kind: 'line', min, max }. */
-  const minus = t => String(t).replace(/−/g, '-');
+  const minus = (t) => String(t).replace(/−/g, '-');
   const PAIR = /^\(\s*([−-]?\d+)\s*,\s*([−-]?\d+)\s*\)$/;
-  const pairOf = html => {
+  const pairOf = (html) => {
     const m = PAIR.exec(
       A.stripTags(String(html || ''))
         .replace(/&minus;/g, '−')
@@ -141,14 +162,19 @@ import { ACADEMY as A } from './content.ts';
     );
     return m ? [Number(minus(m[1])), Number(minus(m[2]))] : null;
   };
-  const splitList = c => String(c).split(/,\s+/);
+  const splitList = (c) => String(c).split(/,\s+/);
   /** a choice question whose choices are the same items in different orders, and which asks for an order */
   function orderSpec(q) {
     if (q.type !== 'choice' || !/\border\b|\barrange/i.test(A.stripTags(q.prompt))) return null;
     const lists = q.choices.map(splitList),
       n = lists[0].length,
-      key = l => l.slice().sort().join('\u0001');
-    if (n < 3 || n > 8 || lists.some((l, k) => l.length !== n || l.join(', ') !== q.choices[k] || key(l) !== key(lists[0])) || new Set(lists[0]).size !== n)
+      key = (l) => l.slice().sort().join('\u0001');
+    if (
+      n < 3 ||
+      n > 8 ||
+      lists.some((l, k) => l.length !== n || l.join(', ') !== q.choices[k] || key(l) !== key(lists[0])) ||
+      new Set(lists[0]).size !== n
+    )
       return null;
     // a start order that is none of the choices, so the learner has to put it in order
     const rng = RNG.make('order:' + q.skillId + ':' + q.seed),
@@ -166,12 +192,12 @@ import { ACADEMY as A } from './content.ts';
       kind: 'order',
       items: start,
       answer: base,
-      value: v => {
+      value: (v) => {
         const t = v.join(', '),
           k = q.choices.indexOf(t);
         return k >= 0 ? k : t;
       },
-      said: v => v.map(x => A.stripTags(x).trim()).join(', '),
+      said: (v) => v.map((x) => A.stripTags(x).trim()).join(', '),
     };
   }
   /** a choice question whose choices are whole-number points and which has one right point (where the image
@@ -181,12 +207,12 @@ import { ACADEMY as A } from './content.ts';
     const t = A.stripTags(q.prompt).replace(/\s+/g, ' ');
     if (!/what are the coordinates|where do you end up|which point is the solution/i.test(t)) return null;
     const pts = q.choices.map(pairOf);
-    if (pts.some(p => !p)) return null;
-    const far = Math.max(...pts.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))));
+    if (pts.some((p) => !p)) return null;
+    const far = Math.max(...pts.map((p) => Math.max(Math.abs(p[0]), Math.abs(p[1]))));
     if (far > 12) return null;
     const max = far <= 9 ? 10 : 12,
-      first = pts.every(p => p[0] >= 0 && p[1] >= 0);
-    const said = p => `(${String(p[0]).replace('-', '−')}, ${String(p[1]).replace('-', '−')})`;
+      first = pts.every((p) => p[0] >= 0 && p[1] >= 0);
+    const said = (p) => `(${String(p[0]).replace('-', '−')}, ${String(p[1]).replace('-', '−')})`;
     return {
       kind: 'grid',
       min: first ? 0 : -max,
@@ -194,21 +220,36 @@ import { ACADEMY as A } from './content.ts';
       choices: pts,
       answer: pts[q.answerIndex],
       said,
-      value: p => {
-        const k = pts.findIndex(c => c[0] === p[0] && c[1] === p[1]);
+      value: (p) => {
+        const k = pts.findIndex((c) => c[0] === p[0] && c[1] === p[1]);
         return k >= 0 ? k : said(p);
       },
     };
   }
   /** a number line to drag the answer on: integer adding and subtracting, or a question that asks for one */
-  const LINE_SKILLS = { 'math7.add-negatives': (a, b) => [a, a + b, a - b], 'math7.sub-negatives': (a, b) => [a, a - b, a + b] };
+  const LINE_SKILLS = {
+    'math7.add-negatives': (a, b) => [a, a + b, a - b],
+    'math7.sub-negatives': (a, b) => [a, a - b, a + b],
+  };
   function lineSpec(q) {
     if (q.type !== 'number') return null;
     const u = q.ui && q.ui.kind === 'line' ? q.ui : null;
     if (u && isFinite(u.min) && isFinite(u.max) && u.max > u.min) {
       const step = u.step > 0 ? u.step : 1;
-      if (q.answer < u.min || q.answer > u.max || Math.abs(Math.round((q.answer - u.min) / step) * step + u.min - q.answer) > 1e-9) return null;
-      return { kind: 'line', min: u.min, max: u.max, step, start: u.start != null ? u.start : u.min, label: u.label || 5 };
+      if (
+        q.answer < u.min ||
+        q.answer > u.max ||
+        Math.abs(Math.round((q.answer - u.min) / step) * step + u.min - q.answer) > 1e-9
+      )
+        return null;
+      return {
+        kind: 'line',
+        min: u.min,
+        max: u.max,
+        step,
+        start: u.start != null ? u.start : u.min,
+        label: u.label || 5,
+      };
     }
     const f = LINE_SKILLS[q.skillId],
       p = q.params || {};
@@ -248,7 +289,10 @@ import { ACADEMY as A } from './content.ts';
       if (
         sp &&
         sp.kind !== 'line' &&
-        !(A.check(q, sp.value(sp.answer)).correct && !A.check(q, sp.value(sp.kind === 'order' ? sp.items : [sp.answer[0] + 1, sp.answer[1]])).correct)
+        !(
+          A.check(q, sp.value(sp.answer)).correct &&
+          !A.check(q, sp.value(sp.kind === 'order' ? sp.items : [sp.answer[0] + 1, sp.answer[1]])).correct
+        )
       )
         sp = null;
       uiCache.set(q, sp);
@@ -268,14 +312,23 @@ import { ACADEMY as A } from './content.ts';
       }
       const al = splitList(q.answer),
         gl = splitList(given);
-      if (al.length >= 3 && gl.length === al.length && al.slice().sort().join('\u0001') === gl.slice().sort().join('\u0001'))
+      if (
+        al.length >= 3 &&
+        gl.length === al.length &&
+        al.slice().sort().join('\u0001') === gl.slice().sort().join('\u0001')
+      )
         return { right: al.filter((x, k) => gl[k] === x).length, of: al.length };
       return null;
     },
     /** powers and roots on the keypad: a rounded answer to a question with a power or a root, where an exact
         form such as √85 or 4000 × 0.95^5 is as good as the rounded number */
     mathKeys(q) {
-      return !!(q && q.type === 'number' && q.tolerance != null && /√|<sup>|class="sqrt"|sqrt/.test(q.prompt + (q.hints || []).join(' ')));
+      return !!(
+        q &&
+        q.type === 'number' &&
+        q.tolerance != null &&
+        /√|<sup>|class="sqrt"|sqrt/.test(q.prompt + (q.hints || []).join(' '))
+      );
     },
     /** the value of a typed expression with powers and roots (2^3, √85, 3√2, (1.05)^4, 2(3 + 4)), read by a small
         parser (never eval); NaN when it isn't one */
@@ -292,8 +345,8 @@ import { ACADEMY as A } from './content.ts';
       let i = 0;
       const peek = () => toks[i],
         take = () => toks[i++];
-      const num = t => /^(\d+(\.\d+)?|\.\d+)$/.test(t || '');
-      const startsAtom = t => num(t) || t === '(' || t === '√';
+      const num = (t) => /^(\d+(\.\d+)?|\.\d+)$/.test(t || '');
+      const startsAtom = (t) => num(t) || t === '(' || t === '√';
       function expr() {
         let v = term();
         while (peek() === '+' || peek() === '-') v = take() === '+' ? v + term() : v - term();
@@ -358,7 +411,7 @@ import { ACADEMY as A } from './content.ts';
       const it = s.items[s.i];
       if (!it || !ENGINE.canSimilar(s)) return null;
       const kind = it.q.params && it.q.params.kind,
-        seen = new Set(s.items.map(x => A.normText(A.stripTags(x.q.prompt))));
+        seen = new Set(s.items.map((x) => A.normText(A.stripTags(x.q.prompt))));
       let pick = null;
       for (let j = 0; j < 30 && !pick; j++) {
         const seed = `${it.seed}~like${s.items.length}.${j}`,
@@ -378,7 +431,7 @@ import { ACADEMY as A } from './content.ts';
     levelOf(s) {
       let lv = 1,
         run = 0;
-      s.results.forEach(r => {
+      s.results.forEach((r) => {
         if (!r || !r.done) return;
         if (ENGINE.counts(r)) {
           if (++run >= 2) {
@@ -399,7 +452,7 @@ import { ACADEMY as A } from './content.ts';
     },
     /** this week's challenge problem for a course: the hardest-looking of many questions across it, the same all week */
     weeklyItem(course, week) {
-      const ids = A.courseSkills(course).filter(id => A.skills[id]);
+      const ids = A.courseSkills(course).filter((id) => A.skills[id]);
       if (!ids.length) return null;
       const rng = RNG.make('weekly:' + course.id + ':' + week);
       let best = null;
@@ -425,8 +478,10 @@ import { ACADEMY as A } from './content.ts';
       const today = STORE.today(),
         all = STORE.get().skills;
       return Object.keys(all)
-        .filter(id => A.skills[id] && A.whereIs(id) && isDue(all[id], today))
-        .sort((a, b) => String(all[a].due || '0').localeCompare(String(all[b].due || '0')) || all[a].level - all[b].level);
+        .filter((id) => A.skills[id] && A.whereIs(id) && isDue(all[id], today))
+        .sort(
+          (a, b) => String(all[a].due || '0').localeCompare(String(all[b].due || '0')) || all[a].level - all[b].level,
+        );
     },
     /** what today's practice will hold: skills due for review, mistakes to fix, and new skills to start */
     /** a course's skills in the order to learn them: from the unit a placement check said to start at (the units
@@ -434,8 +489,8 @@ import { ACADEMY as A } from './content.ts';
     courseOrder(course) {
       const list = A.courseSkills(course),
         p = (STORE.get().profile.placed || {})[course.id];
-      const u = p && p.start ? course.units.find(x => x.id === p.start) : null;
-      const at = u ? list.indexOf(u.skills.find(id => list.includes(id))) : -1;
+      const u = p && p.start ? course.units.find((x) => x.id === p.start) : null;
+      const at = u ? list.indexOf(u.skills.find((id) => list.includes(id))) : -1;
       return at > 0 ? list.slice(at).concat(list.slice(0, at)) : list;
     },
     placementPlan,
@@ -443,28 +498,36 @@ import { ACADEMY as A } from './content.ts';
     dailyPlan() {
       const st = STORE.get(),
         due = ENGINE.dueSkills().slice(0, 5);
-      const missed = st.missed.filter(m => A.skills[m.skill] && !due.includes(m.skill)).slice(0, 3);
+      const missed = st.missed.filter((m) => A.skills[m.skill] && !due.includes(m.skill)).slice(0, 3);
       // new: the class lesson's skills, then the next skill in each saved course, then after recent skills
       const fresh = [],
         want = DAILY_N - due.length - missed.length;
-      const add = id => {
-        if (id && A.skills[id] && A.whereIs(id) && STORE.skill(id).level < 2 && !due.includes(id) && !fresh.includes(id) && fresh.length < Math.max(2, want))
+      const add = (id) => {
+        if (
+          id &&
+          A.skills[id] &&
+          A.whereIs(id) &&
+          STORE.skill(id).level < 2 &&
+          !due.includes(id) &&
+          !fresh.includes(id) &&
+          fresh.length < Math.max(2, want)
+        )
           fresh.push(id);
       };
       const c = st.profile.cpm,
         lesson = c && A.cpmLesson && A.cpmLesson(c.book, c.lesson);
       if (lesson) lesson.lesson.skills.forEach(add);
       st.profile.enrolled
-        .filter(id => !id.startsWith('cpm:'))
-        .map(id => A.courseById(id))
+        .filter((id) => !id.startsWith('cpm:'))
+        .map((id) => A.courseById(id))
         .filter(Boolean)
-        .forEach(co => add(ENGINE.courseOrder(co).find(id => STORE.skill(id).level < 2)));
-      st.recent.forEach(id => {
+        .forEach((co) => add(ENGINE.courseOrder(co).find((id) => STORE.skill(id).level < 2)));
+      st.recent.forEach((id) => {
         const w = A.whereIs(id);
         if (w) {
           const list = A.courseSkills(w.course),
             k = list.indexOf(id);
-          add(list.slice(k + 1).find(x => STORE.skill(x).level < 2));
+          add(list.slice(k + 1).find((x) => STORE.skill(x).level < 2));
         }
       });
       // new skills fill the rest of the set, so with any new skill the set is always DAILY_N long
@@ -531,7 +594,7 @@ import { ACADEMY as A } from './content.ts';
         // a few for each of BOSS_N picks across the unit, BOSS_LIVES misses allowed. No hints in either
         const unit = A.unitById(opts.courseId, opts.unitId);
         if (!unit) throw new Error('no unit');
-        const ids = unit.skills.filter(id => A.skills[id]);
+        const ids = unit.skills.filter((id) => A.skills[id]);
         if (!ids.length) throw new Error('nothing in this unit yet');
         const boss = kind === 'boss',
           n = opts.n || (boss ? BOSS_N : QUIZ_N),
@@ -577,9 +640,9 @@ import { ACADEMY as A } from './content.ts';
         s.title = 'Unit test: ' + unit.title;
         // skills already Mastered get a spot check of two, so a test is about what's still being learned; a missed
         // skill gets a second question at the end (ENGINE.followUps), and only two misses lower it
-        const ids = unit.skills.filter(id => A.skills[id]),
-          open = ids.filter(id => STORE.skill(id).level < 4),
-          done = ids.filter(id => STORE.skill(id).level >= 4);
+        const ids = unit.skills.filter((id) => A.skills[id]),
+          open = ids.filter((id) => STORE.skill(id).level < 4),
+          done = ids.filter((id) => STORE.skill(id).level >= 4);
         const pick = open.length ? open.concat(rng.sample(done, Math.min(2, done.length))) : ids;
         rng.shuffle(pick).forEach((sid, k) => {
           s.items.push({ skillId: sid, seed: `${sessionSeed}-${k}`, q: A.question(sid, `${sessionSeed}-${k}`) });
@@ -598,7 +661,12 @@ import { ACADEMY as A } from './content.ts';
         if (!course) throw new Error('no course');
         s.title = 'Find your starting point: ' + course.title;
         placementPlan(course).forEach((x, k) => {
-          s.items.push({ skillId: x.skillId, unitId: x.unitId, seed: `${sessionSeed}-${k}`, q: A.question(x.skillId, `${sessionSeed}-${k}`) });
+          s.items.push({
+            skillId: x.skillId,
+            unitId: x.unitId,
+            seed: `${sessionSeed}-${k}`,
+            q: A.question(x.skillId, `${sessionSeed}-${k}`),
+          });
         });
       } else if (kind === 'mastery-challenge') {
         const course = A.courseById(opts.courseId);
@@ -611,7 +679,7 @@ import { ACADEMY as A } from './content.ts';
         });
       } else if (kind === 'mix') {
         // a practice set drawn from several skills, such as a CPM lesson or chapter: hints on
-        const ids = (opts.skills || []).filter(id => A.skills[id]);
+        const ids = (opts.skills || []).filter((id) => A.skills[id]);
         if (!ids.length) throw new Error('nothing to practice here yet');
         s.title = opts.title || 'Mixed practice';
         s.skills = ids;
@@ -631,8 +699,12 @@ import { ACADEMY as A } from './content.ts';
         s.hints = true;
         const seen = new Set(),
           list = [];
-        plan.due.forEach((sid, k) => list.push(Object.assign(distinctItems(sid, `${sessionSeed}-d${k}`, 1, seen)[0], { why: 'review' })));
-        plan.missed.forEach(m => list.push({ skillId: m.skill, seed: m.seed, q: A.question(m.skill, m.seed), why: 'mistake' }));
+        plan.due.forEach((sid, k) =>
+          list.push(Object.assign(distinctItems(sid, `${sessionSeed}-d${k}`, 1, seen)[0], { why: 'review' })),
+        );
+        plan.missed.forEach((m) =>
+          list.push({ skillId: m.skill, seed: m.seed, q: A.question(m.skill, m.seed), why: 'mistake' }),
+        );
         let k = 0;
         while (list.length < DAILY_N && plan.fresh.length && k < DAILY_N * 2) {
           const sid = plan.fresh[k % plan.fresh.length];
@@ -644,41 +716,43 @@ import { ACADEMY as A } from './content.ts';
       } else if (kind === 'chapter-test') {
         // a practice test for a CPM chapter: a question from each lesson (8 to 20 in all), no hints
         const b = A.cpmById(opts.book),
-          ch = b && b.chapters.find(c => c.n === Number(opts.chapter));
+          ch = b && b.chapters.find((c) => c.n === Number(opts.chapter));
         if (!ch) throw new Error('no chapter');
-        const lessons = ch.lessons.filter(l => l.skills.some(id => A.skills[id] && A.whereIs(id)));
+        const lessons = ch.lessons.filter((l) => l.skills.some((id) => A.skills[id] && A.whereIs(id)));
         if (!lessons.length) throw new Error('nothing to test in this chapter yet');
         s.title = `${b.short} · Chapter ${ch.n} practice test`;
         s.cpm = { book: b.id, chapter: ch.n };
         // too many lessons: the ones with the weakest skills come first, then the rest at random (kept in book order)
-        const weak = l =>
+        const weak = (l) =>
           Math.min.apply(
             null,
-            l.skills.filter(id => A.skills[id]).map(id => STORE.skill(id).level),
+            l.skills.filter((id) => A.skills[id]).map((id) => STORE.skill(id).level),
           );
         const picked =
           lessons.length > 20
             ? lessons
-                .map(l => ({ l, w: weak(l), r: rng.next() }))
+                .map((l) => ({ l, w: weak(l), r: rng.next() }))
                 .sort((x, y) => x.w - y.w || x.r - y.r)
                 .slice(0, 20)
-                .map(x => x.l)
+                .map((x) => x.l)
                 .sort((x, y) => lessons.indexOf(x) - lessons.indexOf(y))
             : lessons.slice();
         while (picked.length < Math.min(8, lessons.length * 3)) picked.push(lessons[picked.length % lessons.length]);
         const seen = new Set();
         picked.forEach((l, k) => {
-          const ids = l.skills.filter(id => A.skills[id] && A.whereIs(id));
-          s.items.push(Object.assign(distinctItems(ids[k % ids.length], `${sessionSeed}-${k}`, 1, seen)[0], { lesson: l.id }));
+          const ids = l.skills.filter((id) => A.skills[id] && A.whereIs(id));
+          s.items.push(
+            Object.assign(distinctItems(ids[k % ids.length], `${sessionSeed}-${k}`, 1, seen)[0], { lesson: l.id }),
+          );
         });
         s.secondChance = true;
       } else if (kind === 'review') {
-        const missed = (opts.items || STORE.get().missed).filter(m => A.skills[m.skill]).slice(0, opts.n || 10);
+        const missed = (opts.items || STORE.get().missed).filter((m) => A.skills[m.skill]).slice(0, opts.n || 10);
         s.title = opts.title || 'Review your mistakes';
-        s.items = spread(missed.map(m => ({ skillId: m.skill, seed: m.seed, q: A.question(m.skill, m.seed) })));
+        s.items = spread(missed.map((m) => ({ skillId: m.skill, seed: m.seed, q: A.question(m.skill, m.seed) })));
       } else if (kind === 'spot') {
         // spot the mistake: someone's worked steps with one wrong step, from skills the learner knows (ENGINE.spotQuestion)
-        const ids = (opts.skills || []).filter(id => A.skills[id] && ENGINE.canSpot(id));
+        const ids = (opts.skills || []).filter((id) => A.skills[id] && ENGINE.canSpot(id));
         if (!ids.length) throw new Error('nothing to check here yet');
         s.title = opts.title || 'Spot the mistake';
         s.hints = true;
@@ -700,7 +774,7 @@ import { ACADEMY as A } from './content.ts';
     /** unlimited practice: questions without end from a pool of skills (one skill, a unit, a course, everything).
         Every PRACTICE_N answers are saved as a set, so levels, points and review dates count as usual. */
     endless(opts) {
-      const ids = [...new Set((opts.skills || []).filter(id => A.skills[id]))];
+      const ids = [...new Set((opts.skills || []).filter((id) => A.skills[id]))];
       if (!ids.length) throw new Error('nothing to practice here yet');
       const s = {
         kind: 'endless',
@@ -737,7 +811,7 @@ import { ACADEMY as A } from './content.ts';
       if (s.skills.length > 1) {
         const last = k ? s.items[k - 1].skillId : null,
           bag = [];
-        s.skills.forEach(id => {
+        s.skills.forEach((id) => {
           if (id !== last) for (let w = [3, 3, 2, 1, 1][STORE.skill(id).level] || 1; w > 0; w--) bag.push(id);
         });
         sid = RNG.make(`endless:${s.seed}:${k}`).pick(bag);
@@ -781,7 +855,7 @@ import { ACADEMY as A } from './content.ts';
         right = 0,
         streak = 0,
         best = 0;
-      s.results.forEach(r => {
+      s.results.forEach((r) => {
         if (!r || !r.done) return;
         n += 1;
         if (ENGINE.counts(r)) {
@@ -798,15 +872,21 @@ import { ACADEMY as A } from './content.ts';
       s.stopped = true;
       const t = ENGINE.tally(s),
         by = {};
-      s.changes.forEach(c => {
+      s.changes.forEach((c) => {
         by[c.skillId] = { skillId: c.skillId, from: by[c.skillId] ? by[c.skillId].from : c.from, to: c.to };
       }); // one change per skill
-      return { right: t.right, total: t.n, pts: s.pts, changes: Object.values(by).filter(c => c.from !== c.to), best: t.best };
+      return {
+        right: t.right,
+        total: t.n,
+        pts: s.pts,
+        changes: Object.values(by).filter((c) => c.from !== c.to),
+        best: t.best,
+      };
     },
 
     /** skills a mastery challenge can level up: Familiar or Proficient */
     masteryPool(course) {
-      return A.courseSkills(course).filter(sid => {
+      return A.courseSkills(course).filter((sid) => {
         const l = STORE.skill(sid).level;
         return l === 2 || l === 3;
       });
@@ -819,7 +899,15 @@ import { ACADEMY as A } from './content.ts';
     skip(s) {
       const k = s.i,
         it = s.items[k];
-      if (s.kind === 'endless' || s.kind === 'placement' || !it || it.skipped || k >= s.items.length - 1 || (s.results[k] && s.results[k].done)) return false;
+      if (
+        s.kind === 'endless' ||
+        s.kind === 'placement' ||
+        !it ||
+        it.skipped ||
+        k >= s.items.length - 1 ||
+        (s.results[k] && s.results[k].done)
+      )
+        return false;
       s.items.splice(k, 1);
       const r = s.results.splice(k, 1)[0];
       it.skipped = true;
@@ -829,9 +917,22 @@ import { ACADEMY as A } from './content.ts';
     },
     /** a set to finish later, small enough to keep in the profile: the questions as skill and seed, and the answers so far */
     pack(s) {
-      const keep = ['kind', 'seed', 'title', 'hints', 'i', 'skillId', 'skills', 'courseId', 'unitId', 'cpm', 'secondChance', 'followed'];
+      const keep = [
+        'kind',
+        'seed',
+        'title',
+        'hints',
+        'i',
+        'skillId',
+        'skills',
+        'courseId',
+        'unitId',
+        'cpm',
+        'secondChance',
+        'followed',
+      ];
       const o = {
-        items: s.items.map(it => ({
+        items: s.items.map((it) => ({
           skillId: it.skillId,
           seed: it.seed,
           why: it.why,
@@ -841,10 +942,10 @@ import { ACADEMY as A } from './content.ts';
           extra: it.extra,
           spot: it.spot,
         })),
-        results: s.results.map(r => r && Object.assign({}, r)),
+        results: s.results.map((r) => r && Object.assign({}, r)),
         t: Date.now(),
       };
-      keep.forEach(k => {
+      keep.forEach((k) => {
         if (s[k] !== undefined) o[k] = s[k];
       });
       return JSON.parse(JSON.stringify(o));
@@ -853,8 +954,12 @@ import { ACADEMY as A } from './content.ts';
     unpack(o) {
       const s = Object.assign({}, o, {
         items: o.items
-          .filter(it => A.skills[it.skillId] && (!it.spot || ENGINE.spotQuestion(it.skillId, it.seed)))
-          .map(it => Object.assign({}, it, { q: it.spot ? ENGINE.spotQuestion(it.skillId, it.seed) : A.question(it.skillId, it.seed) })),
+          .filter((it) => A.skills[it.skillId] && (!it.spot || ENGINE.spotQuestion(it.skillId, it.seed)))
+          .map((it) =>
+            Object.assign({}, it, {
+              q: it.spot ? ENGINE.spotQuestion(it.skillId, it.seed) : A.question(it.skillId, it.seed),
+            }),
+          ),
       });
       delete s.t;
       while (s.results.length < s.items.length) s.results.push(null);
@@ -864,7 +969,7 @@ import { ACADEMY as A } from './content.ts';
     followUps(s) {
       if (!s.secondChance || s.followed || s.i + 1 < s.items.length) return 0;
       s.followed = true;
-      const seen = new Set(s.items.map(it => A.normText(A.stripTags(it.q.prompt))));
+      const seen = new Set(s.items.map((it) => A.normText(A.stripTags(it.q.prompt))));
       const missed = s.items.filter((it, k) => !ENGINE.counts(s.results[k]));
       missed.forEach((it, k) => {
         const x = distinctItems(it.skillId, `${s.seed}-again-${k}`, 1, seen)[0];
@@ -878,7 +983,8 @@ import { ACADEMY as A } from './content.ts';
     /** record the learner's answer to the current question; returns the check result */
     answer(s, input) {
       const item = s.items[s.i];
-      const r = s.results[s.i] || (s.results[s.i] = { tries: 0, hinted: false, correct: false, done: false, revealed: false });
+      const r =
+        s.results[s.i] || (s.results[s.i] = { tries: 0, hinted: false, correct: false, done: false, revealed: false });
       const res = A.check(item.q, input);
       if (!res.unreadable) r.tries += 1;
       if (res.correct) {
@@ -895,13 +1001,15 @@ import { ACADEMY as A } from './content.ts';
       return Object.assign(res, { firstTry: r.tries === 1 });
     },
     useHint(s) {
-      const r = s.results[s.i] || (s.results[s.i] = { tries: 0, hinted: false, correct: false, done: false, revealed: false });
+      const r =
+        s.results[s.i] || (s.results[s.i] = { tries: 0, hinted: false, correct: false, done: false, revealed: false });
       r.hinted = true;
       return r;
     },
     /** give up on the current question: it is shown, and counts as missed */
     reveal(s) {
-      const r = s.results[s.i] || (s.results[s.i] = { tries: 0, hinted: false, correct: false, done: false, revealed: false });
+      const r =
+        s.results[s.i] || (s.results[s.i] = { tries: 0, hinted: false, correct: false, done: false, revealed: false });
       r.revealed = true;
       r.hinted = true;
       r.done = true;
@@ -924,7 +1032,7 @@ import { ACADEMY as A } from './content.ts';
       if (s.finished) return s.finished;
       // a similar question asked for after a miss is an extra: its points count, and a miss goes to Review,
       // but it stays out of the score and the levels
-      const total = s.items.filter(it => !it.extra).length;
+      const total = s.items.filter((it) => !it.extra).length;
       let right = 0,
         pts = 0,
         placed = null,
@@ -941,12 +1049,18 @@ import { ACADEMY as A } from './content.ts';
         } // checking someone's work: points, but no levels and nothing to review
         if (good && it.extra) extraRight += 1;
         // partly right (some places of an order, one coordinate of a point) earns a little
-        pts += good ? POINTS.correct : r.correct ? POINTS.hinted : r.part && r.part.of ? Math.floor((POINTS.hinted * r.part.right) / r.part.of) : 0;
+        pts += good
+          ? POINTS.correct
+          : r.correct
+            ? POINTS.hinted
+            : r.part && r.part.of
+              ? Math.floor((POINTS.hinted * r.part.right) / r.part.of)
+              : 0;
         STORE.countAnswer(good);
         const sk = STORE.skill(it.skillId);
         STORE.setSkill(it.skillId, { tries: sk.tries + 1, right: sk.right + (good ? 1 : 0), last: Date.now() });
         // a missed question leaves Review after WINS_TO_CLEAR right answers; a placement guess isn't a mistake to review
-        const was = STORE.get().missed.find(m => m.skill === it.skillId && m.seed === it.seed);
+        const was = STORE.get().missed.find((m) => m.skill === it.skillId && m.seed === it.seed);
         if (good) {
           if (was && (was.wins || 0) + 1 < WINS_TO_CLEAR) was.wins = (was.wins || 0) + 1;
           else {
@@ -955,7 +1069,7 @@ import { ACADEMY as A } from './content.ts';
           }
         } else if (s.kind !== 'placement' && (r.tries || r.revealed || !['quiz', 'boss', 'speed'].includes(s.kind))) {
           STORE.addMissed(it.skillId, it.seed, r.slip);
-          const m = STORE.get().missed.find(x => x.skill === it.skillId && x.seed === it.seed);
+          const m = STORE.get().missed.find((x) => x.skill === it.skillId && x.seed === it.seed);
           if (m) {
             m.wins = 0;
             m.last = Date.now();
@@ -982,8 +1096,13 @@ import { ACADEMY as A } from './content.ts';
         else if (right / total >= 0.7) bump(s.skillId, Math.max(level, 2));
         else bump(s.skillId, Math.max(level, 1));
         pts += Math.round((POINTS.set * Math.min(total, 10)) / PRACTICE_N); // a set of 5 or 10 earns in step
-      } else if (s.kind === 'unit-test' || s.kind === 'course-challenge' || s.kind === 'mastery-challenge' || s.kind === 'chapter-test') {
-        Object.keys(perSkill).forEach(sid => {
+      } else if (
+        s.kind === 'unit-test' ||
+        s.kind === 'course-challenge' ||
+        s.kind === 'mastery-challenge' ||
+        s.kind === 'chapter-test'
+      ) {
+        Object.keys(perSkill).forEach((sid) => {
           const level = STORE.skill(sid).level,
             list = perSkill[sid];
           const good = list.every(Boolean);
@@ -992,21 +1111,28 @@ import { ACADEMY as A } from './content.ts';
             bump(sid, Math.max(1, level)); // missed, then right on the second chance: it stays
           else bump(sid, Math.max(1, level - 1));
         });
-        pts += s.kind === 'unit-test' || s.kind === 'chapter-test' ? POINTS.unitTest : s.kind === 'course-challenge' ? POINTS.challenge : 0;
+        pts +=
+          s.kind === 'unit-test' || s.kind === 'chapter-test'
+            ? POINTS.unitTest
+            : s.kind === 'course-challenge'
+              ? POINTS.challenge
+              : 0;
       } else if (s.kind === 'mix') {
         // like practice, spread over skills: every question of a skill right → at least Familiar; never lowers.
         // From unlimited practice, a few answers at a time: 3 or more of a skill, 70% right, for Familiar
-        Object.keys(perSkill).forEach(sid => {
+        Object.keys(perSkill).forEach((sid) => {
           const level = STORE.skill(sid).level,
             list = perSkill[sid];
-          const familiar = s.endless ? list.length >= 3 && list.filter(Boolean).length / list.length >= 0.7 : list.every(Boolean);
+          const familiar = s.endless
+            ? list.length >= 3 && list.filter(Boolean).length / list.length >= 0.7
+            : list.every(Boolean);
           bump(sid, familiar ? Math.max(level, 2) : Math.max(level, 1));
           STORE.touchRecent(sid);
         });
         if (!s.partial) pts += POINTS.set;
       } else if (s.kind === 'daily') {
         // like a mix: a skill's questions all right → at least Familiar; never lowers
-        Object.keys(perSkill).forEach(sid => {
+        Object.keys(perSkill).forEach((sid) => {
           const level = STORE.skill(sid).level;
           if (perSkill[sid].every(Boolean)) bump(sid, Math.max(level, 2));
           else if (!level) bump(sid, 1);
@@ -1015,13 +1141,17 @@ import { ACADEMY as A } from './content.ts';
         STORE.markDaily();
       } else if (s.kind === 'placement') {
         // a skill answered right rises to Familiar; nothing is lowered. The first unit missed is where practice starts
-        Object.keys(perSkill).forEach(sid => {
+        Object.keys(perSkill).forEach((sid) => {
           const level = STORE.skill(sid).level;
           bump(sid, perSkill[sid].every(Boolean) ? Math.max(level, 2) : Math.max(level, 1));
         });
         const byUnit = s.items.map((it, k) => ({ unitId: it.unitId, good: ENGINE.counts(s.results[k]) }));
-        const miss = byUnit.find(x => !x.good);
-        placed = { start: miss ? miss.unitId : null, known: byUnit.filter(x => x.good).map(x => x.unitId), at: Date.now() };
+        const miss = byUnit.find((x) => !x.good);
+        placed = {
+          start: miss ? miss.unitId : null,
+          known: byUnit.filter((x) => x.good).map((x) => x.unitId),
+          at: Date.now(),
+        };
         STORE.setProfile({ placed: Object.assign({}, STORE.get().profile.placed, { [s.courseId]: placed }) });
         pts += POINTS.set;
       } else if (s.kind === 'challenge') {
@@ -1037,7 +1167,7 @@ import { ACADEMY as A } from './content.ts';
         STORE.touchRecent(s.skillId);
       } else if (s.kind === 'quiz' || s.kind === 'boss' || s.kind === 'speed') {
         // like a mixed set: a skill's questions all right → at least Familiar; never lowers
-        Object.keys(perSkill).forEach(sid => {
+        Object.keys(perSkill).forEach((sid) => {
           const level = STORE.skill(sid).level;
           if (perSkill[sid].every(Boolean)) bump(sid, Math.max(level, 2));
           else if (!level) bump(sid, 1);
@@ -1045,12 +1175,19 @@ import { ACADEMY as A } from './content.ts';
         if (s.kind === 'boss') {
           s.beaten = !s.outOfLives && total - right < BOSS_LIVES;
           pts += POINTS.unitTest + (s.beaten ? 150 : 0);
-          if (s.beaten) STORE.setProfile({ bosses: Object.assign({}, STORE.get().profile.bosses, { [s.courseId + '/' + s.unitId]: Date.now() }) });
+          if (s.beaten)
+            STORE.setProfile({
+              bosses: Object.assign({}, STORE.get().profile.bosses, { [s.courseId + '/' + s.unitId]: Date.now() }),
+            });
         } else if (s.kind === 'speed') {
           const best = (STORE.get().profile.best || {})[s.skillId];
           s.newBest = !best || right > best.right || (right === best.right && s.ms < best.ms);
           if (s.newBest && s.ms)
-            STORE.setProfile({ best: Object.assign({}, STORE.get().profile.best, { [s.skillId]: { right, total, ms: s.ms, at: Date.now() } }) });
+            STORE.setProfile({
+              best: Object.assign({}, STORE.get().profile.best, {
+                [s.skillId]: { right, total, ms: s.ms, at: Date.now() },
+              }),
+            });
           pts += POINTS.set;
         } else pts += POINTS.set;
       } else if (s.kind === 'weekly') {
@@ -1058,13 +1195,17 @@ import { ACADEMY as A } from './content.ts';
         s.solved = !!r0.correct && !r0.revealed;
         if (s.solved) {
           pts += 100;
-          STORE.setProfile({ weekly: Object.assign({}, STORE.get().profile.weekly, { [s.week]: { first: ENGINE.counts(r0), at: Date.now() } }) });
+          STORE.setProfile({
+            weekly: Object.assign({}, STORE.get().profile.weekly, {
+              [s.week]: { first: ENGINE.counts(r0), at: Date.now() },
+            }),
+          });
         }
       } else if (s.kind === 'review') {
         // review changes no levels; a right answer counts toward clearing it from the list, which happened above
       }
       // spaced review: each skill seen gets its next date (a review never lowers a level)
-      Object.keys(perSkill).forEach(sid => {
+      Object.keys(perSkill).forEach((sid) => {
         const sk = STORE.skill(sid),
           list = perSkill[sid],
           ratio = list.filter(Boolean).length / list.length;
@@ -1086,8 +1227,19 @@ import { ACADEMY as A } from './content.ts';
         pts,
         changes,
       });
-      const extras = s.items.filter(it => it.extra).length;
-      s.finished = { right, total, pts, changes, placed, beaten: s.beaten, newBest: s.newBest, solved: s.solved, extras, extraRight };
+      const extras = s.items.filter((it) => it.extra).length;
+      s.finished = {
+        right,
+        total,
+        pts,
+        changes,
+        placed,
+        beaten: s.beaten,
+        newBest: s.newBest,
+        solved: s.solved,
+        extras,
+        extraRight,
+      };
       return s.finished;
     },
 
@@ -1095,7 +1247,7 @@ import { ACADEMY as A } from './content.ts';
     mastery(skillIds) {
       const counts = [0, 0, 0, 0, 0];
       let points = 0;
-      skillIds.forEach(sid => {
+      skillIds.forEach((sid) => {
         const l = STORE.skill(sid).level;
         counts[l] += 1;
         points += A.LEVEL_POINTS[l];
@@ -1109,7 +1261,8 @@ import { ACADEMY as A } from './content.ts';
      Before a number answer is checked: "x = 5" is read as 5, a unit typed after the number is taken off (or, when
      it's the wrong unit, that is said plainly), ½ is read as 1/2, and a comma used as a decimal point is pointed
      out. An answer that still isn't a number gets a tip in the format to use. None of it ever says the answer. */
-  const escH = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const escH = (t) =>
+    String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const gcd = (a, b) => {
     a = Math.abs(a);
     b = Math.abs(b);
@@ -1121,7 +1274,10 @@ import { ACADEMY as A } from './content.ts';
   /** question HTML as flat text for matching: fractions as p/q, powers as ^n, entities read */
   function flat(html) {
     return String(html || '')
-      .replace(/<span class="frac"><span class="num">([^<]*)<\/span><span class="den">([^<]*)<\/span><\/span>/g, ' $1/$2 ')
+      .replace(
+        /<span class="frac"><span class="num">([^<]*)<\/span><span class="den">([^<]*)<\/span><\/span>/g,
+        ' $1/$2 ',
+      )
       .replace(/<sup>([^<]*)<\/sup>/g, '^$1')
       .replace(/<[^>]*>/g, ' ')
       .replace(/&minus;/g, '−')
@@ -1179,7 +1335,7 @@ import { ACADEMY as A } from './content.ts';
     ['¢', /^(¢|cents?)$/, 'cents', 'money', 0.01],
     ['%', /^(%|percent)$/, 'percent', 'percent', 1],
   ];
-  const isUnit = t => UNITS.some(u => u[1].test(t));
+  const isUnit = (t) => UNITS.some((u) => u[1].test(t));
   /** what a written unit is: { key, known, name, dim, f } (cm², sq cm and square centimeters are all cm²) */
   function unitKey(str) {
     let t = String(str || '')
@@ -1194,7 +1350,13 @@ import { ACADEMY as A } from './content.ts';
     if ((m = /^(.+?) ?(?:\/| per ) ?(.+)$/.exec(t)) && !/^sq/.test(t)) {
       const a = unitKey(m[1]),
         b = unitKey(m[2]);
-      return a && b ? { key: a.key + '/' + b.key, known: a.known && b.known, name: `${a.name} per ${String(b.name).replace(/s$/, '')}` } : null;
+      return a && b
+        ? {
+            key: a.key + '/' + b.key,
+            known: a.known && b.known,
+            name: `${a.name} per ${String(b.name).replace(/s$/, '')}`,
+          }
+        : null;
     }
     if ((m = /^(?:sq\.?|square) (.+)$/.exec(t))) {
       t = m[1];
@@ -1209,7 +1371,7 @@ import { ACADEMY as A } from './content.ts';
       t = m[1];
       pow = '³';
     }
-    const u = UNITS.find(x => x[1].test(t)),
+    const u = UNITS.find((x) => x[1].test(t)),
       k = pow === '²' ? 2 : pow === '³' ? 3 : 1;
     if (u)
       return {
@@ -1245,13 +1407,18 @@ import { ACADEMY as A } from './content.ts';
       .replace(/[–—]/g, '−')
       .replace(/\s+/g, ' ');
     if (!q || q.type !== 'number') return { input: t };
-    t = t.replace(/(\d) ?([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, '$1 $2').replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, c => VULGAR[c]);
+    t = t.replace(/(\d) ?([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, '$1 $2').replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (c) => VULGAR[c]);
     if (/^[−-]?\d+,\d{1,2}$/.test(t))
-      return { stop: `Use a point for a decimal: <b>${escH(t.replace(',', '.'))}</b>, not ${escH(t)}. A comma only groups thousands, like 1,250.` };
+      return {
+        stop: `Use a point for a decimal: <b>${escH(t.replace(',', '.'))}</b>, not ${escH(t)}. A comma only groups thousands, like 1,250.`,
+      };
     const asg = /^([a-z])\s*=\s*(.+)$/i.exec(t);
     if (asg && !isNaN(A.parseNumber(asg[2]))) return { input: asg[2].trim() };
     if (!isNaN(A.parseNumber(t))) return { input: t };
-    const m = /^([−-]?\$?(?:\d[\d,]*(?:\.\d+)?|\.\d+)(?: \d+\/\d+|\s*\/\s*\d+(?:\.\d+)?)?)\s*([a-z°$%¢"'][a-z°²³ ./^\d]*)$/i.exec(t);
+    const m =
+      /^([−-]?\$?(?:\d[\d,]*(?:\.\d+)?|\.\d+)(?: \d+\/\d+|\s*\/\s*\d+(?:\.\d+)?)?)\s*([a-z°$%¢"'][a-z°²³ ./^\d]*)$/i.exec(
+        t,
+      );
     if (!m || isNaN(A.parseNumber(m[1])) || /^[a-z]\s*\d/i.test(m[2])) return { input: t };
     const got = unitKey(m[2]),
       want = q.unit ? unitKey(q.unit) : null;
@@ -1265,7 +1432,8 @@ import { ACADEMY as A } from './content.ts';
     const t = String(raw || '').trim();
     if (/^[a-z\s-]+$/i.test(t)) return 'Type the number with digits, like <b>7</b>, not in words.';
     if (/[=<>≤≥]/.test(t)) return 'Type just the number, without an equals or inequality sign.';
-    if (/\/[^/]*\//.test(t)) return 'Use one slash for a fraction, like <b>3/4</b>, or a mixed number like <b>1 1/2</b>.';
+    if (/\/[^/]*\//.test(t))
+      return 'Use one slash for a fraction, like <b>3/4</b>, or a mixed number like <b>1 1/2</b>.';
     if (/^\/|\/\s*$/.test(t)) return 'A fraction needs a top and a bottom number, like <b>3/4</b>.';
     if (/\d\s*:\s*\d/.test(t)) return 'Write a ratio as a fraction, like <b>3/4</b>, or work it out to one number.';
     if (/\d\s*[x×*·÷+]\s*[\d(]|\d\s+[−-]\s*\d|\)\s*[\d(]|\d\s*\(/.test(t))
@@ -1333,7 +1501,7 @@ import { ACADEMY as A } from './content.ts';
     }
     const rest = s.slice(from).trim();
     if (rest) out.push(rest);
-    return out.filter(b => /[a-z0-9]/i.test(flat(b)));
+    return out.filter((b) => /[a-z0-9]/i.test(flat(b)));
   }
   /** the rule a skill uses, as HTML: its own rule if the content gives one, else the lesson's first paragraph
       of labeled rules, else its first with a word in bold, else its first short paragraph */
@@ -1341,12 +1509,14 @@ import { ACADEMY as A } from './content.ts';
     const def = A.skills[sid];
     if (!def) return null;
     if (def.rule) return def.rule;
-    const bl = blocksOf(def.learn).filter(b => /^<p\b/i.test(b)),
-      len = b => flat(b).length;
-    const fits = b => len(b) >= 20 && len(b) <= 340;
+    const bl = blocksOf(def.learn).filter((b) => /^<p\b/i.test(b)),
+      len = (b) => flat(b).length;
+    const fits = (b) => len(b) >= 20 && len(b) <= 340;
     // a paragraph of labeled rules (“Same signs: …”) first, then any with a word in bold, then the first short one
     const pick =
-      bl.find(b => /<(b|strong)>[^<]{2,40}:\s*<\/(b|strong)>/.test(b) && fits(b)) || bl.find(b => /<(b|strong)>/.test(b) && fits(b)) || bl.find(fits);
+      bl.find((b) => /<(b|strong)>[^<]{2,40}:\s*<\/(b|strong)>/.test(b) && fits(b)) ||
+      bl.find((b) => /<(b|strong)>/.test(b) && fits(b)) ||
+      bl.find(fits);
     return pick ? pick.replace(/^<p\b[^>]*>|<\/p>$/gi, '').trim() : null;
   }
   const STOPW = new Set(
@@ -1354,17 +1524,17 @@ import { ACADEMY as A } from './content.ts';
       ' ',
     ),
   );
-  const stemW = w => w.replace(/(ing|ed|es|s)$/, '');
-  const wordsOf = html =>
+  const stemW = (w) => w.replace(/(ing|ed|es|s)$/, '');
+  const wordsOf = (html) =>
     new Set(
       (
         flat(html)
           .toLowerCase()
           .match(/[a-z]{3,}/g) || []
       )
-        .filter(w => !STOPW.has(w))
+        .filter((w) => !STOPW.has(w))
         .map(stemW)
-        .filter(w => w.length >= 3),
+        .filter((w) => w.length >= 3),
     );
   /** the lesson paragraph a hint uses: the block sharing the most key words with it (two at least), or null; a block
       already on screen (avoid, such as the rule) is passed over */
@@ -1378,7 +1548,7 @@ import { ACADEMY as A } from './content.ts';
       if (/^<(svg|table|figure)\b/i.test(b) || (avoid && flat(b) === flat(avoid))) return;
       const got = wordsOf(b);
       let n = 0;
-      want.forEach(w => {
+      want.forEach((w) => {
         if (got.has(w)) n += 1;
       });
       if (n >= 2 && (!best || n > best.n)) best = { k, html: b, n };
@@ -1452,7 +1622,7 @@ import { ACADEMY as A } from './content.ts';
       used = new Set();
     let inSvg = 0;
     const out = parts
-      .map(p => {
+      .map((p) => {
         if (p.startsWith('<')) {
           if (/^<svg\b/i.test(p)) inSvg++;
           else if (/^<\/svg/i.test(p)) inSvg--;
@@ -1461,11 +1631,11 @@ import { ACADEMY as A } from './content.ts';
         if (inSvg || !p.trim()) return p;
         let t = p;
         SWAPS.forEach(([re, to]) => {
-          t = t.replace(re, w => keepCase(w, to));
+          t = t.replace(re, (w) => keepCase(w, to));
         });
         GLOSS.forEach(([re, meaning], k) => {
           if (used.has(k)) return;
-          t = t.replace(re, w => {
+          t = t.replace(re, (w) => {
             used.add(k);
             return `${w} (${meaning})`;
           });
@@ -1480,9 +1650,10 @@ import { ACADEMY as A } from './content.ts';
 
   /* ---------- pictures for hints: a number line, an area model, fraction bars, a percent bar ----------
      Drawn only when the question's numbers give exactly its answer, so a picture always fits the question. */
-  const numOf = t => Number(String(t).replace(/[()]/g, '').replace(/−/g, '-'));
-  const mdlText = (x, y, t, cls, extra) => `<text x="${x}" y="${y}" text-anchor="middle"${cls ? ` class="${cls}"` : ''}${extra || ''}>${escH(t)}</text>`;
-  const signed = v => (v < 0 ? '−' + Math.abs(v) : String(v));
+  const numOf = (t) => Number(String(t).replace(/[()]/g, '').replace(/−/g, '-'));
+  const mdlText = (x, y, t, cls, extra) =>
+    `<text x="${x}" y="${y}" text-anchor="middle"${cls ? ` class="${cls}"` : ''}${extra || ''}>${escH(t)}</text>`;
+  const signed = (v) => (v < 0 ? '−' + Math.abs(v) : String(v));
   function lineModel(a, op, b) {
     const move = op === '+' ? b : -b,
       end = a + move,
@@ -1493,7 +1664,7 @@ import { ACADEMY as A } from './content.ts';
     const W = 380,
       pad = 20,
       u = (W - 2 * pad) / span,
-      X = v => +(pad + (v - lo) * u).toFixed(1),
+      X = (v) => +(pad + (v - lo) * u).toFixed(1),
       every = span > 24 ? 5 : span > 12 ? 2 : 1;
     let svg = `<line x1="${pad - 8}" y1="70" x2="${W - pad + 8}" y2="70" class="mdl-axis"/>`;
     for (let v = lo; v <= hi; v++) {
@@ -1521,7 +1692,7 @@ import { ACADEMY as A } from './content.ts';
       caption: `Start at ${signed(a)}. ${said}`,
     };
   }
-  const placeParts = n => {
+  const placeParts = (n) => {
     const out = [];
     let p = 1;
     while (n > 0) {
@@ -1544,7 +1715,7 @@ import { ACADEMY as A } from './content.ts';
     const share = (parts, len) => {
       const tot = parts.reduce((x, y) => x + Math.max(y, parts[0] / 3), 0);
       let at = 0;
-      return parts.map(p => {
+      return parts.map((p) => {
         const s = (Math.max(p, parts[0] / 3) / tot) * len,
           r = [at, s];
         at += s;
@@ -1596,7 +1767,8 @@ import { ACADEMY as A } from './content.ts';
     }
     const lcd = (q * t) / gcd(q, t);
     if (lcd > 24) return null;
-    const svg = barRow(8, lcd, (p * lcd) / q, 0, `${p}/${q}`, W, x0) + barRow(48, lcd, 0, (r * lcd) / t, `${r}/${t}`, W, x0);
+    const svg =
+      barRow(8, lcd, (p * lcd) / q, 0, `${p}/${q}`, W, x0) + barRow(48, lcd, 0, (r * lcd) / t, `${r}/${t}`, W, x0);
     return {
       kind: 'bars',
       svg: `<svg class="mdl-svg" viewBox="0 0 ${W} 86" role="img" aria-label="Two bars, each split into ${lcd} equal parts">${svg}</svg>`,
@@ -1606,7 +1778,10 @@ import { ACADEMY as A } from './content.ts';
   function partOfModel(p, q, n) {
     const W = 360,
       x0 = 12;
-    const svg = mdlText(W / 2, 14, `${n} in all`, 'mdl-lab') + `<path d="M${x0} 26 v-6 H${W - 8} v6" class="mdl-axis"/>` + barRow(30, q, p, 0, '', W, x0);
+    const svg =
+      mdlText(W / 2, 14, `${n} in all`, 'mdl-lab') +
+      `<path d="M${x0} 26 v-6 H${W - 8} v6" class="mdl-axis"/>` +
+      barRow(30, q, p, 0, '', W, x0);
     return {
       kind: 'bars',
       svg: `<svg class="mdl-svg" viewBox="0 0 ${W} 70" role="img" aria-label="A bar of ${n} split into ${q} equal parts, ${p} shaded">${svg}</svg>`,
@@ -1626,7 +1801,9 @@ import { ACADEMY as A } from './content.ts';
       mdlText(x0, 18, '0%', 'mdl-lab', ' text-anchor="start"') +
       mdlText(W - 8, 18, '100%', 'mdl-lab', ' text-anchor="end"') +
       mdlText(x0 + w / 10 / 2, 76, '10%', 'mdl-in');
-    svg += mdlText(x0, 76, '0', 'mdl-lab', ' text-anchor="start"') + mdlText(W - 8, 76, (money ? '$' : '') + y, 'mdl-lab', ' text-anchor="end"');
+    svg +=
+      mdlText(x0, 76, '0', 'mdl-lab', ' text-anchor="start"') +
+      mdlText(W - 8, 76, (money ? '$' : '') + y, 'mdl-lab', ' text-anchor="end"');
     return {
       kind: 'percent',
       svg: `<svg class="mdl-svg" viewBox="0 0 ${W} 84" role="img" aria-label="A percent bar: 100% is ${(money ? '$' : '') + y}, in ten parts of 10%">${svg}</svg>`,
@@ -1644,7 +1821,8 @@ import { ACADEMY as A } from './content.ts';
       const a = numOf(m[1]),
         b = numOf(m[3]),
         op = m[2] === '+' ? '+' : '−';
-      if ((a < 0 || b < 0) && Math.abs(a) <= 25 && Math.abs(b) <= 25 && near(op === '+' ? a + b : a - b, A0)) return lineModel(a, op, b);
+      if ((a < 0 || b < 0) && Math.abs(a) <= 25 && Math.abs(b) <= 25 && near(op === '+' ? a + b : a - b, A0))
+        return lineModel(a, op, b);
     }
     m = /(?:^|[^\d./^])(\d+) × (\d+)(?![\d./^])/.exec(t);
     if (m && (t.match(/×/g) || []).length === 1 && !/[+−÷]\s*\d/.test(t.replace(m[0], ''))) {
@@ -1658,7 +1836,14 @@ import { ACADEMY as A } from './content.ts';
     if (m) {
       const [p, q2, r, s2] = [+m[1], +m[2], +m[4], +m[5]],
         op = m[3];
-      if (q2 <= 12 && s2 <= 12 && p < q2 && r < s2 && near(op === '+' ? p / q2 + r / s2 : p / q2 - r / s2, A0) && (op === '+' || p / q2 > r / s2))
+      if (
+        q2 <= 12 &&
+        s2 <= 12 &&
+        p < q2 &&
+        r < s2 &&
+        near(op === '+' ? p / q2 + r / s2 : p / q2 - r / s2, A0) &&
+        (op === '+' || p / q2 > r / s2)
+      )
         return fractionModel(p, q2, op, r, s2);
     }
     m = /(?:^|[^\d./])(\d+)\/(\d+) of (?:the )?\$?(\d+)(?![\d./])/.exec(t);
@@ -1678,9 +1863,10 @@ import { ACADEMY as A } from './content.ts';
   /* ---------- spot the mistake: someone's worked steps for a question, with one step changed to a wrong number ----------
      Only a step that says something checkable (a + b = c, with the numbers right there) is changed, so the wrong
      step can always be found by working it out. */
-  const ARITH = /(?<![\d./^])(\(?[−-]?\d+(?:\.\d+)?\)?) ([+−×÷]) (\(?[−-]?\d+(?:\.\d+)?\)?) = ([−-]?\d+(?:\.\d+)?)(?![\d./^])/g;
+  const ARITH =
+    /(?<![\d./^])(\(?[−-]?\d+(?:\.\d+)?\)?) ([+−×÷]) (\(?[−-]?\d+(?:\.\d+)?\)?) = ([−-]?\d+(?:\.\d+)?)(?![\d./^])/g;
   const calc = (a, op, b) => (op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b);
-  const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const escRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function spotQuestion(sid, seed) {
     if (!A.skills[sid]) return null;
     let base;
@@ -1689,7 +1875,8 @@ import { ACADEMY as A } from './content.ts';
     } catch (e) {
       return null;
     }
-    if (base.type !== 'number' || base.hints.length < 2 || base.hints.length > 6 || /<svg/i.test(base.hints.join(''))) return null;
+    if (base.type !== 'number' || base.hints.length < 2 || base.hints.length > 6 || /<svg/i.test(base.hints.join('')))
+      return null;
     const cands = [];
     base.hints.forEach((h, k) => {
       const t = flat(h).replace(/(\d),(?=\d{3}\b)/g, '$1');
@@ -1711,14 +1898,14 @@ import { ACADEMY as A } from './content.ts';
     const dec = (pick.shown.split('.')[1] || '').length,
       unit = dec ? Math.pow(10, -dec) : 1;
     const wrongs = [pick.c + unit, pick.c - unit, pick.c !== 0 ? -pick.c : pick.c + 2 * unit, pick.c + 10 * unit]
-      .map(w => +w.toFixed(dec))
-      .filter(w => w !== pick.c);
+      .map((w) => +w.toFixed(dec))
+      .filter((w) => w !== pick.c);
     const w = rng.pick(wrongs),
       wTxt = (w < 0 ? '−' : '') + Math.abs(w).toFixed(dec);
     const steps = base.hints.map((h, k) => (k === pick.k ? h.replace(pick.pat, `$1${wTxt}`) : h));
     const choices = steps.map((h, k) => `Step ${k + 1}`);
     return {
-      prompt: `<p class="spot-lead">Someone worked out this question, and one step has a mistake. Which step is it?</p><div class="spot-q">${base.prompt}</div><ol class="spot-steps">${steps.map(h => `<li>${h}</li>`).join('')}</ol>`,
+      prompt: `<p class="spot-lead">Someone worked out this question, and one step has a mistake. Which step is it?</p><div class="spot-q">${base.prompt}</div><ol class="spot-steps">${steps.map((h) => `<li>${h}</li>`).join('')}</ol>`,
       type: 'choice',
       choices,
       answer: choices[pick.k],
@@ -1758,14 +1945,14 @@ import { ACADEMY as A } from './content.ts';
     /** can this skill make spot-the-mistake questions? (a few seeds are tried; the answer is kept) */
     canSpot(sid) {
       const c = ENGINE._spotOk || (ENGINE._spotOk = {});
-      if (!(sid in c)) c[sid] = ['a', 'b', 'c', 'd'].some(x => !!spotQuestion(sid, 'probe-' + x));
+      if (!(sid in c)) c[sid] = ['a', 'b', 'c', 'd'].some((x) => !!spotQuestion(sid, 'probe-' + x));
       return c[sid];
     },
     /** a missed question was fixed (right twice, or "I understand now"): counted for "fixed this week", and its journal entry marked */
     noteFixed(skill, seed) {
       const p = prof(),
         now = Date.now(),
-        list = (p.fixedLog || []).filter(x => Array.isArray(x) && now - x[0] < ARCHIVE_DAYS * DAYMS);
+        list = (p.fixedLog || []).filter((x) => Array.isArray(x) && now - x[0] < ARCHIVE_DAYS * DAYMS);
       const patch = { fixedLog: [[now, skill, seed]].concat(list).slice(0, 300) },
         j = p.mjournal || {},
         key = keyOf(skill, seed);
@@ -1775,7 +1962,7 @@ import { ACADEMY as A } from './content.ts';
     /** how many mistakes were fixed since a time (default: since Monday) */
     fixedSince(t) {
       const from = t != null ? t : new Date(ENGINE.weekOf() + 'T00:00').getTime();
-      return (prof().fixedLog || []).filter(x => Array.isArray(x) && x[0] >= from).length;
+      return (prof().fixedLog || []).filter((x) => Array.isArray(x) && x[0] >= from).length;
     },
     /** the learner's own note and tag on a mistake (why: 'careless' or 'unknown'); patch null removes it */
     journal(skill, seed, patch) {
@@ -1784,7 +1971,7 @@ import { ACADEMY as A } from './content.ts';
       if (patch === undefined) return j[key] || null;
       if (patch === null) delete j[key];
       else {
-        const m = STORE.get().missed.find(x => x.skill === skill && x.seed === seed) || {};
+        const m = STORE.get().missed.find((x) => x.skill === skill && x.seed === seed) || {};
         const e = Object.assign({ skill, seed }, j[key], m.said ? { said: m.said } : {}, patch, { t: Date.now() });
         if (!e.note && !e.why) delete j[key];
         else j[key] = e;
@@ -1798,13 +1985,13 @@ import { ACADEMY as A } from './content.ts';
     /** every journal entry, newest first */
     journalAll() {
       return Object.values(prof().mjournal || {})
-        .filter(e => e && A.skills[e.skill])
+        .filter((e) => e && A.skills[e.skill])
         .sort((x, y) => (y.t || 0) - (x.t || 0));
     },
     /** a finished set with misses is kept (the last five) so the whole set can be tried again */
     keepSet(s) {
       if (!s || s.endless || ['review', 'spot', 'placement', 'weekly', 'testout'].includes(s.kind)) return;
-      const items = s.items.filter(it => !it.extra && !it.spot),
+      const items = s.items.filter((it) => !it.extra && !it.spot),
         miss = s.items.filter((it, k) => !it.extra && !ENGINE.counts(s.results[k])).length;
       if (!miss || items.length < 2) return;
       const entry = {
@@ -1815,19 +2002,21 @@ import { ACADEMY as A } from './content.ts';
         n: items.length,
         miss,
         t: Date.now(),
-        items: items.map(it => [it.skillId, it.seed]),
+        items: items.map((it) => [it.skillId, it.seed]),
       };
-      STORE.setProfile({ missedSets: [entry].concat((prof().missedSets || []).filter(x => x && x.seed !== entry.seed)).slice(0, 5) });
+      STORE.setProfile({
+        missedSets: [entry].concat((prof().missedSets || []).filter((x) => x && x.seed !== entry.seed)).slice(0, 5),
+      });
     },
     /** a kept set, ready to try again: a practice set as itself (it counts), anything else as review of the same questions */
     retrySet(seed) {
-      const e = (prof().missedSets || []).find(x => x && x.seed === seed);
+      const e = (prof().missedSets || []).find((x) => x && x.seed === seed);
       if (!e) return null;
       const items = e.items.filter(([sid]) => A.skills[sid]).map(([skill, sd]) => ({ skill, seed: sd }));
       if (!items.length) return null;
       if (e.kind === 'practice' && e.skillId && A.skills[e.skillId]) {
         const s = ENGINE.start('practice', { skillId: e.skillId, seed: e.seed, n: e.n });
-        if (s.items.every((it, k) => items.some(x => x.seed === it.seed))) return s;
+        if (s.items.every((it, k) => items.some((x) => x.seed === it.seed))) return s;
       }
       return ENGINE.start('review', { items, n: items.length, title: 'Try again: ' + e.title });
     },
@@ -1835,11 +2024,11 @@ import { ACADEMY as A } from './content.ts';
     archiveOld(now) {
       now = now || Date.now();
       const st = STORE.get(),
-        old = st.missed.filter(m => now - (m.last || m.t || now) > ARCHIVE_DAYS * DAYMS);
+        old = st.missed.filter((m) => now - (m.last || m.t || now) > ARCHIVE_DAYS * DAYMS);
       if (!old.length) return 0;
-      st.missed = st.missed.filter(m => !old.includes(m));
+      st.missed = st.missed.filter((m) => !old.includes(m));
       const arch = old
-        .map(m => Object.assign({}, m, { archived: now }))
+        .map((m) => Object.assign({}, m, { archived: now }))
         .concat(prof().oldMistakes || [])
         .slice(0, 300);
       STORE.setProfile({ oldMistakes: arch }); // saves the shorter list too
@@ -1848,10 +2037,10 @@ import { ACADEMY as A } from './content.ts';
     /** bring archived mistakes back to Review */
     unarchive() {
       const st = STORE.get(),
-        arch = (prof().oldMistakes || []).filter(m => m && A.skills[m.skill]),
+        arch = (prof().oldMistakes || []).filter((m) => m && A.skills[m.skill]),
         now = Date.now();
-      arch.forEach(m => {
-        if (!st.missed.some(x => x.skill === m.skill && x.seed === m.seed)) {
+      arch.forEach((m) => {
+        if (!st.missed.some((x) => x.skill === m.skill && x.seed === m.seed)) {
           const c = Object.assign({}, m, { last: now });
           delete c.archived;
           st.missed.push(c);

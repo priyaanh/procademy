@@ -348,8 +348,8 @@ bun run build        # dist/, the published site; then tools/check-dist.js
 bun run build:offline   # public/procademy-offline.html, the one-file build
 bun run preview      # serve dist/ as GitHub Pages will
 bun run typecheck    # TypeScript (vite.config.mts and src/)
-bun run lint         # Biome lint; bun run lint:fix applies its safe fixes
-bun run format       # Biome format (biome.json); CI fails on unformatted code
+bun run lint         # Biome lint; bun run lint:fix applies its safe fixes, then formats
+bun run format       # Prettier (the "prettier" block in package.json); CI fails on unformatted code
 bun run test         # Vitest: every skill and CPM book (see Tests)
 bun run check        # Vitest and the no-emoji rule: the checks that need no browser
 bun run test:parity  # the page snapshot and the screenshots
@@ -361,7 +361,7 @@ bun run inventory    # rewrite docs/FEATURES.md
 
 - **Git hooks.** `bun run setup-hooks` copies the hooks in `git-hooks/` into `.git/hooks` (opt-in; run it again
   when they change, and only from a tree you trust): `commit-msg` asks for a Conventional Commit
-  with a scope (`fix(shell): …`), `pre-commit` runs Biome on the staged files, the typecheck and, when a course or
+  with a scope (`fix(shell): …`), `pre-commit` runs Prettier and Biome lint on the staged files, the typecheck and, when a course or
   book changes, the content rules, and `pre-push` runs `bun run verify`. `git commit --no-verify` and
   `git push --no-verify` skip them.
 
@@ -389,7 +389,7 @@ bun run inventory    # rewrite docs/FEATURES.md
   [CHANGELOG.md](CHANGELOG.md), sets the version in package.json, tags `vX.Y.Z` and publishes a GitHub release.
   The first release is 1.0.0.
 - **CI and publishing** (`.github/workflows/ci.yml`): one pipeline. `build` installs once (Bun's cache), runs
-  `bun audit`, Biome (format and lint), the typecheck, Vitest and the no-emoji rule, builds the site and hands `dist/` on; `browser`
+  `bun audit`, Prettier (format), Biome (lint), the typecheck, Vitest and the no-emoji rule, builds the site and hands `dist/` on; `browser`
   (`tests/run.sh`) and `e2e` (Playwright, its browsers cached, against that same `dist/`) run in parallel; then,
   on `main` and only when all of them passed, `deploy` publishes that `dist/` to GitHub Pages and `verify-live`
   checks the real site (`tests/live`: it serves this build, starts, renders its main pages, has its icons and

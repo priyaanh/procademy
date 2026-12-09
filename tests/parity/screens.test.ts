@@ -26,7 +26,8 @@ const CHANNEL = 24,
 /** the route patterns, read from the router's table in src/shell/app.js */
 function patterns(): RegExp[] {
   const src = fs.readFileSync(path.join(server.ROOT, 'src', 'shell', 'app.js'), 'utf8');
-  return [...src.matchAll(/^\s+\[\/(\^.*?\$)\/([a-z]*),\s/gm)].map(m => new RegExp(m[1]!, m[2]));
+  // the route's pattern may sit on the line after its "[" (Prettier wraps a long route that way)
+  return [...src.matchAll(/^\s+\[\s*\/(\^.*?\$)\/([a-z]*),\s/gm)].map((m) => new RegExp(m[1]!, m[2]));
 }
 const slug = (route: string) =>
   (
@@ -47,14 +48,17 @@ beforeAll(async () => {
   try {
     const all = await site.routesOf(b);
     for (const re of patterns()) {
-      const hit = all.find(r => re.test(r.replace(/^#/, '') || '/'));
+      const hit = all.find((r) => re.test(r.replace(/^#/, '') || '/'));
       if (hit && !picks.includes(hit)) picks.push(hit);
     }
   } finally {
     b.close();
   }
   fs.mkdirSync(OUT, { recursive: true });
-  fs.writeFileSync(path.join(OUT, `${RUN}-routes.json`), JSON.stringify({ from: tree ? tree.sha : 'working tree', routes: picks }, null, 2));
+  fs.writeFileSync(
+    path.join(OUT, `${RUN}-routes.json`),
+    JSON.stringify({ from: tree ? tree.sha : 'working tree', routes: picks }, null, 2),
+  );
 });
 const results: Record<string, { route: string; why: string; file: string; diff?: string }[]> = {};
 afterAll(() => {
@@ -101,7 +105,10 @@ test.concurrent.for(VARIANTS)('$name: every route looks as it did', async (varia
       return png;
     };
     const differs = async (route: string, file: string, png: Buffer) => {
-      const r = await b.js(COMPARE(fs.readFileSync(path.join(base, file)).toString('base64'), png.toString('base64')), 120000);
+      const r = await b.js(
+        COMPARE(fs.readFileSync(path.join(base, file)).toString('base64'), png.toString('base64')),
+        120000,
+      );
       if (r.size) return { route, why: `size ${r.size[0]}×${r.size[1]} → ${r.size[2]}×${r.size[3]}`, file };
       if (r.changed / r.total <= SHARE) return null;
       const diff = slug(route) + '.diff.png';
@@ -127,19 +134,20 @@ test.concurrent.for(VARIANTS)('$name: every route looks as it did', async (varia
     b.close();
   }
   results[variant.name] = failed;
-  expect(failed.map(f => `${f.route}: ${f.why}`)).toEqual([]);
+  expect(failed.map((f) => `${f.route}: ${f.why}`)).toEqual([]);
 });
 
 /** .parity/report.html: before, after and the changed pixels, side by side, for every variant that changed */
 function report(all: typeof results) {
   const file = path.join(server.ROOT, '.parity', 'report.html');
-  const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-  const parts = VARIANTS.filter(v => all[v.name]).map(
+  const esc = (t: string) =>
+    t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const parts = VARIANTS.filter((v) => all[v.name]).map(
     ({ name: variant }) =>
       `<h2>${esc(variant)}</h2>` +
       (all[variant]!.length
         ? all[variant]!.map(
-            f => `<section><h3>${esc(f.route)}: ${esc(f.why)}</h3><div class="row">
+            (f) => `<section><h3>${esc(f.route)}: ${esc(f.why)}</h3><div class="row">
     <figure><figcaption>before</figcaption><img src="screens/baseline/${variant}/${f.file}"></figure>
     <figure><figcaption>after</figcaption><img src="screens/current/${variant}/${f.file}"></figure>
     ${f.diff ? `<figure><figcaption>changed</figcaption><img src="screens/current/${variant}/${f.diff}"></figure>` : ''}</div></section>`,

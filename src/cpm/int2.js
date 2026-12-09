@@ -31,61 +31,71 @@ ACADEMY.cpmBook({
         {
           id: '1.1.1',
           title: 'Attributes of Polygons',
-          topic: 'Sorting shapes by their attributes, such as equal sides, right angles and parallel sides, using Venn diagrams.',
+          topic:
+            'Sorting shapes by their attributes, such as equal sides, right angles and parallel sides, using Venn diagrams.',
           skills: ['g5.classify-shapes'],
         },
         {
           id: '1.1.2',
           title: 'More Attributes of Polygons',
-          topic: 'Describing polygons precisely by their sides, angles and symmetry, and seeing how the special quadrilaterals are related.',
+          topic:
+            'Describing polygons precisely by their sides, angles and symmetry, and seeing how the special quadrilaterals are related.',
           skills: ['g5.classify-shapes'],
         },
         {
           id: '1.2.1',
           title: 'Making Predictions and Investigating Results',
-          topic: 'Making a prediction, testing it, and using logical reasoning to explain why the result turned out the way it did.',
+          topic:
+            'Making a prediction, testing it, and using logical reasoning to explain why the result turned out the way it did.',
           skills: ['int2.counterexamples'],
         },
         {
           id: '1.2.2',
           title: 'Perimeters and Areas of Enlarging Tile Patterns',
-          topic: 'Making larger and larger copies of a tile shape and comparing how fast the perimeter and the area grow.',
+          topic:
+            'Making larger and larger copies of a tile shape and comparing how fast the perimeter and the area grow.',
           skills: ['geo.preserved-measures', 'math7.scale-drawings'],
         },
         {
           id: '1.2.3',
           title: 'Area as a Product and a Sum',
-          topic: 'Writing the area of an algebra-tile rectangle two ways: as length times width, and as the sum of its pieces.',
+          topic:
+            'Writing the area of an algebra-tile rectangle two ways: as length times width, and as the sum of its pieces.',
           skills: ['alg1.multiply-binomials', 'alg1.distribute', 'alg1.combine-like-terms'],
         },
         {
           id: '1.2.4',
           title: 'Describing a Graph',
-          topic: 'Giving a complete description of a graph: its shape, intercepts, domain and range, symmetry, and where it rises or falls.',
+          topic:
+            'Giving a complete description of a graph: its shape, intercepts, domain and range, symmetry, and where it rises or falls.',
           skills: ['alg1.domain-range', 'int2.parabola-features', 'int1.domain-range'],
         },
         {
           id: '1.3.1',
           title: 'Angle Pair Relationships',
-          topic: 'Using vertical angles, linear pairs, and complementary and supplementary angles to find missing angle measures.',
+          topic:
+            'Using vertical angles, linear pairs, and complementary and supplementary angles to find missing angle measures.',
           skills: ['math7.angle-pairs', 'geo.angle-relationships'],
         },
         {
           id: '1.3.2',
           title: 'Angles Formed by Transversals',
-          topic: 'Naming the angle pairs a transversal makes with two parallel lines, such as corresponding and alternate interior angles.',
+          topic:
+            'Naming the angle pairs a transversal makes with two parallel lines, such as corresponding and alternate interior angles.',
           skills: ['geo.angle-relationships'],
         },
         {
           id: '1.3.3',
           title: 'More Angles Formed by Transversals',
-          topic: 'Using parallel-line angle relationships, including same-side interior angles, to write and solve equations for angles.',
+          topic:
+            'Using parallel-line angle relationships, including same-side interior angles, to write and solve equations for angles.',
           skills: ['geo.angle-relationships', 'math7.angle-pairs'],
         },
         {
           id: '1.3.4',
           title: 'Angles and Sides of a Triangle',
-          topic: 'Why the angles of a triangle always add to 180°, and how that fact and exterior angles help find missing angles.',
+          topic:
+            'Why the angles of a triangle always add to 180°, and how that fact and exterior angles help find missing angles.',
           skills: ['math8.triangle-angles', 'geo.angle-relationships'],
         },
       ],
@@ -97,13 +107,15 @@ ACADEMY.cpmBook({
         {
           id: '2.1.1',
           title: 'Triangle Congruence Theorems',
-          topic: 'Deciding whether two triangles must be congruent using SSS, SAS, ASA, AAS and HL, and why SSA and AAA are not enough.',
+          topic:
+            'Deciding whether two triangles must be congruent using SSS, SAS, ASA, AAS and HL, and why SSA and AAA are not enough.',
           skills: ['geo.congruence-criteria', 'int1.congruence-criteria'],
         },
         {
           id: '2.1.2',
           title: 'Flowcharts for Congruence',
-          topic: 'Organizing the facts that prove two triangles congruent in a flowchart, with a reason for every step.',
+          topic:
+            'Organizing the facts that prove two triangles congruent in a flowchart, with a reason for every step.',
           skills: ['int2.proof-reasons', 'geo.congruence-criteria', 'int1.congruence-criteria'],
         },
         {
@@ -115,43 +127,50 @@ ACADEMY.cpmBook({
         {
           id: '2.1.4',
           title: 'Proof by Contradiction',
-          topic: 'Proving a statement by assuming the opposite and showing that the assumption leads to something impossible.',
+          topic:
+            'Proving a statement by assuming the opposite and showing that the assumption leads to something impossible.',
           skills: ['int2.proof-by-contradiction'],
         },
         {
           id: '2.2.1',
           title: 'Dilations',
-          topic: 'Enlarging and shrinking figures from a center point by a scale factor, and noticing what changes and what stays the same.',
+          topic:
+            'Enlarging and shrinking figures from a center point by a scale factor, and noticing what changes and what stays the same.',
           skills: ['geo.dilations', 'geo.preserved-measures'],
         },
         {
           id: '2.2.2',
           title: 'Similarity',
-          topic: 'Similar figures have the same shape: matching angles are equal and matching sides share one ratio, the scale factor.',
+          topic:
+            'Similar figures have the same shape: matching angles are equal and matching sides share one ratio, the scale factor.',
           skills: ['int2.similar-triangles', 'geo.similar-triangles', 'math7.scale-drawings'],
         },
         {
           id: '2.3.1',
           title: 'Conditions for Triangle Similarity',
-          topic: 'Finding the shortcuts, such as AA and SSS similarity, that are enough to show two triangles are similar.',
+          topic:
+            'Finding the shortcuts, such as AA and SSS similarity, that are enough to show two triangles are similar.',
           skills: ['geo.similar-triangles', 'int2.similar-triangles'],
         },
         {
           id: '2.3.2',
           title: 'Determining Similar Triangles',
-          topic: 'Deciding whether two triangles are similar, naming the condition, and writing the similarity statement in matching order.',
+          topic:
+            'Deciding whether two triangles are similar, naming the condition, and writing the similarity statement in matching order.',
           skills: ['geo.similar-triangles', 'int2.similar-triangles'],
         },
         {
           id: '2.3.3',
           title: 'Applying Similarity',
-          topic: 'Using similar triangles to find unknown lengths, including heights and distances too large to measure directly.',
+          topic:
+            'Using similar triangles to find unknown lengths, including heights and distances too large to measure directly.',
           skills: ['int2.similar-triangles', 'geo.triangle-proportionality', 'geo.similar-triangles'],
         },
         {
           id: '2.3.4',
           title: 'Similar Triangle Proofs',
-          topic: 'Writing flowchart proofs that two triangles are similar, then using the similarity to reach further conclusions.',
+          topic:
+            'Writing flowchart proofs that two triangles are similar, then using the similarity to reach further conclusions.',
           skills: ['int2.proof-reasons', 'geo.similar-triangles'],
         },
       ],
@@ -163,7 +182,8 @@ ACADEMY.cpmBook({
         {
           id: '3.1.1',
           title: 'Using an Area Model',
-          topic: 'Drawing an area model, a rectangle split by probabilities, to find the chance that two events happen together.',
+          topic:
+            'Drawing an area model, a rectangle split by probabilities, to find the chance that two events happen together.',
           skills: ['int2.compound-probability', 'math7.compound-probability'],
         },
         {
@@ -175,7 +195,8 @@ ACADEMY.cpmBook({
         {
           id: '3.1.3',
           title: 'Probability Models',
-          topic: 'Building a probability model for a chance situation and checking it against the results of a simulation.',
+          topic:
+            'Building a probability model for a chance situation and checking it against the results of a simulation.',
           skills: ['math7.simple-probability', 'int2.compound-probability'],
         },
         {
@@ -193,25 +214,29 @@ ACADEMY.cpmBook({
         {
           id: '3.2.1',
           title: 'Constant Ratios in Right Triangles',
-          topic: 'Seeing that similar slope triangles share the same rise-to-run ratio, so each angle has its own slope ratio.',
+          topic:
+            'Seeing that similar slope triangles share the same rise-to-run ratio, so each angle has its own slope ratio.',
           skills: ['int2.similar-triangles', 'math8.slope'],
         },
         {
           id: '3.2.2',
           title: 'Connecting Slope Ratios to Specific Angles',
-          topic: 'Matching slope ratios to specific angles and starting a table of those ratios to find missing side lengths.',
+          topic:
+            'Matching slope ratios to specific angles and starting a table of those ratios to find missing side lengths.',
           skills: ['int2.tangent-ratio', 'int2.trig-ratios'],
         },
         {
           id: '3.2.3',
           title: 'Expanding the Trig Table',
-          topic: 'Adding more angles to the table of slope ratios and using it to find missing sides of right triangles.',
+          topic:
+            'Adding more angles to the table of slope ratios and using it to find missing sides of right triangles.',
           skills: ['int2.tangent-ratio', 'int2.trig-ratios', 'int2.solve-right-triangles'],
         },
         {
           id: '3.2.4',
           title: null,
-          topic: "Calling the slope ratio the tangent and using the calculator's tangent key to find missing side lengths.",
+          topic:
+            "Calling the slope ratio the tangent and using the calculator's tangent key to find missing side lengths.",
           skills: ['int2.tangent-ratio', 'int2.tangent-applications', 'int2.solve-right-triangles'],
         },
         {
@@ -229,31 +254,36 @@ ACADEMY.cpmBook({
         {
           id: '4.1.1',
           title: 'Introduction to Factoring Expressions',
-          topic: 'Factoring as the reverse of multiplying: arranging algebra tiles into a rectangle and writing its area as a product.',
+          topic:
+            'Factoring as the reverse of multiplying: arranging algebra tiles into a rectangle and writing its area as a product.',
           skills: ['int2.factor-trinomials-a1', 'int2.gcf-factoring'],
         },
         {
           id: '4.1.2',
           title: null,
-          topic: 'Factoring quadratic expressions without tiles, using a generic rectangle and a diamond problem to find the terms.',
+          topic:
+            'Factoring quadratic expressions without tiles, using a generic rectangle and a diamond problem to find the terms.',
           skills: ['int2.factor-trinomials-a1', 'int2.factor-trinomials-a'],
         },
         {
           id: '4.1.3',
           title: 'Factoring More Quadratics',
-          topic: 'Factoring quadratics whose leading coefficient is not 1, and recognizing ones that cannot be factored.',
+          topic:
+            'Factoring quadratics whose leading coefficient is not 1, and recognizing ones that cannot be factored.',
           skills: ['int2.factor-trinomials-a', 'int2.factor-trinomials-a1'],
         },
         {
           id: '4.1.4',
           title: 'Factoring Completely',
-          topic: 'Factoring an expression completely: take out the greatest common factor first, then factor what is left.',
+          topic:
+            'Factoring an expression completely: take out the greatest common factor first, then factor what is left.',
           skills: ['int2.gcf-factoring', 'int3.poly-factor', 'int2.factor-trinomials-a'],
         },
         {
           id: '4.1.5',
           title: 'Factoring Special Cases',
-          topic: 'Recognizing and factoring special patterns: the difference of two squares and perfect square trinomials.',
+          topic:
+            'Recognizing and factoring special patterns: the difference of two squares and perfect square trinomials.',
           skills: ['int2.difference-of-squares', 'int2.factor-trinomials-a1'],
         },
         {
@@ -265,7 +295,8 @@ ACADEMY.cpmBook({
         {
           id: '4.2.2',
           title: 'Selecting a Trig Tool',
-          topic: 'Choosing sine, cosine or tangent to match the angle and sides you know, then solving for the missing side.',
+          topic:
+            'Choosing sine, cosine or tangent to match the angle and sides you know, then solving for the missing side.',
           skills: ['int2.solve-right-triangles', 'int2.trig-ratios', 'geo.solve-right-triangles'],
         },
         {
@@ -277,7 +308,8 @@ ACADEMY.cpmBook({
         {
           id: '4.2.4',
           title: 'Trigonometric Applications',
-          topic: 'Applying trig ratios and inverse trig to real situations, such as angles of elevation and depression.',
+          topic:
+            'Applying trig ratios and inverse trig to real situations, such as angles of elevation and depression.',
           skills: ['int2.solve-right-triangles', 'geo.solve-right-triangles'],
         },
       ],
@@ -289,32 +321,41 @@ ACADEMY.cpmBook({
         {
           id: '5.1.1',
           title: 'Investigating the Graphs of Quadratic Functions',
-          topic: 'Graphing quadratic functions and investigating the parabola: its vertex, intercepts and line of symmetry.',
+          topic:
+            'Graphing quadratic functions and investigating the parabola: its vertex, intercepts and line of symmetry.',
           skills: ['int2.parabola-features', 'int2.transformations'],
         },
         {
           id: '5.1.2',
           title: 'Multiple Representations of Quadratic Functions',
-          topic: 'Connecting the equation, table, graph and situation of a quadratic, and seeing where each feature shows up.',
+          topic:
+            'Connecting the equation, table, graph and situation of a quadratic, and seeing where each feature shows up.',
           skills: ['int2.parabola-features', 'int2.quadratic-models'],
         },
         {
           id: '5.1.3',
           title: 'Zero Product Property',
-          topic: 'If a product is zero, one factor must be zero: using this to solve factored quadratics and find x-intercepts.',
+          topic:
+            'If a product is zero, one factor must be zero: using this to solve factored quadratics and find x-intercepts.',
           skills: ['int2.solve-by-factoring', 'alg1.solve-quadratics'],
         },
         {
           id: '5.1.4',
           title: 'Writing Equations for Quadratic Functions',
-          topic: "Working backwards from a parabola's graph, such as its x-intercepts and one more point, to write its equation.",
+          topic:
+            "Working backwards from a parabola's graph, such as its x-intercepts and one more point, to write its equation.",
           skills: ['int2.write-quadratic', 'int2.parabola-features'],
         },
         {
           id: '5.1.5',
           title: 'Completing the Quadratic Web',
           topic: 'Moving between all four representations of a quadratic: situation, table, graph and equation.',
-          skills: ['int2.parabola-features', 'int2.write-quadratic', 'int2.quadratic-models', 'int2.solve-by-factoring'],
+          skills: [
+            'int2.parabola-features',
+            'int2.write-quadratic',
+            'int2.quadratic-models',
+            'int2.solve-by-factoring',
+          ],
         },
         {
           id: '5.2.1',
@@ -343,13 +384,20 @@ ACADEMY.cpmBook({
         {
           id: '5.2.5',
           title: 'Solving and Applying Quadratic Equations',
-          topic: 'Choosing a method (factoring, square roots or the formula) to solve a quadratic equation, and using it in context.',
-          skills: ['int2.quadratic-models', 'int2.quadratic-formula', 'int2.solve-by-factoring', 'int2.solve-square-roots'],
+          topic:
+            'Choosing a method (factoring, square roots or the formula) to solve a quadratic equation, and using it in context.',
+          skills: [
+            'int2.quadratic-models',
+            'int2.quadratic-formula',
+            'int2.solve-by-factoring',
+            'int2.solve-square-roots',
+          ],
         },
         {
           id: '5.2.6',
           title: 'Introducing Complex Numbers',
-          topic: 'Meeting the imaginary unit i, so quadratics with no real solutions have complex ones, and computing with them.',
+          topic:
+            'Meeting the imaginary unit i, so quadratics with no real solutions have complex ones, and computing with them.',
           skills: ['int2.imaginary-numbers', 'int2.complex-arithmetic', 'int2.quadratic-formula'],
         },
       ],
@@ -361,13 +409,15 @@ ACADEMY.cpmBook({
         {
           id: '6.1.1',
           title: 'Special Right Triangles',
-          topic: 'The side-length patterns of 45°-45°-90° and 30°-60°-90° triangles, and using them to find missing sides.',
+          topic:
+            'The side-length patterns of 45°-45°-90° and 30°-60°-90° triangles, and using them to find missing sides.',
           skills: ['int2.special-right-triangles', 'geo.pythagorean-special'],
         },
         {
           id: '6.1.2',
           title: 'Pythagorean Triples',
-          topic: 'Whole-number side lengths that fit the Pythagorean theorem, such as 3-4-5 and 5-12-13, and their multiples.',
+          topic:
+            'Whole-number side lengths that fit the Pythagorean theorem, such as 3-4-5 and 5-12-13, and their multiples.',
           skills: ['int2.pythagorean-theorem', 'math8.pythagorean-theorem'],
         },
         {
@@ -385,31 +435,36 @@ ACADEMY.cpmBook({
         {
           id: '6.2.1',
           title: 'At Your Service',
-          topic: "An application lesson that puts the chapter's right-triangle tools to work on a real-world modeling problem.",
+          topic:
+            "An application lesson that puts the chapter's right-triangle tools to work on a real-world modeling problem.",
           skills: ['int2.solve-right-triangles', 'int2.pythagorean-theorem'],
         },
         {
           id: '6.2.2',
           title: 'Angles on a Pool Table',
-          topic: 'Using reflections, where a ball bounces off a cushion at the same angle it hits, to aim shots on a pool table.',
+          topic:
+            'Using reflections, where a ball bounces off a cushion at the same angle it hits, to aim shots on a pool table.',
           skills: ['geo.reflections', 'int2.similar-triangles'],
         },
         {
           id: '6.2.3',
           title: 'Shortest Distance Problems',
-          topic: 'Finding the shortest path that touches a line by reflecting a point across it, then measuring the straight-line distance.',
+          topic:
+            'Finding the shortest path that touches a line by reflecting a point across it, then measuring the straight-line distance.',
           skills: ['geo.reflections', 'int2.pythagorean-theorem', 'geo.distance-midpoint'],
         },
         {
           id: '6.2.4',
           title: 'The Number System and Deriving the Quadratic Formula',
-          topic: 'How rational, irrational and complex numbers fit together, and where the quadratic formula comes from.',
+          topic:
+            'How rational, irrational and complex numbers fit together, and where the quadratic formula comes from.',
           skills: ['alg1.rational-irrational', 'int2.quadratic-formula', 'int2.imaginary-numbers'],
         },
         {
           id: '6.2.5',
           title: null,
-          topic: 'Completing the square on a general quadratic to derive the quadratic formula, and checking what kinds of numbers it gives.',
+          topic:
+            'Completing the square on a general quadratic to derive the quadratic formula, and checking what kinds of numbers it gives.',
           skills: ['int2.quadratic-formula', 'int2.complete-the-square'],
         },
         {
@@ -427,13 +482,15 @@ ACADEMY.cpmBook({
         {
           id: '7.1.1',
           title: 'Explore–Conjecture–Prove',
-          topic: 'Investigating a shape, making a conjecture about it, and then proving the conjecture with congruent triangles.',
+          topic:
+            'Investigating a shape, making a conjecture about it, and then proving the conjecture with congruent triangles.',
           skills: ['int2.proof-reasons', 'int2.counterexamples', 'geo.congruence-criteria'],
         },
         {
           id: '7.1.2',
           title: 'Properties of Rhombi',
-          topic: 'Proving facts about rhombuses, such as their diagonals being perpendicular bisectors, using congruent triangles.',
+          topic:
+            'Proving facts about rhombuses, such as their diagonals being perpendicular bisectors, using congruent triangles.',
           skills: ['int2.quadrilateral-properties', 'int2.proof-reasons', 'geo.congruence-criteria'],
         },
         {
@@ -451,13 +508,15 @@ ACADEMY.cpmBook({
         {
           id: '7.1.5',
           title: 'Using Similar Triangles to Prove Theorems',
-          topic: 'Using similar triangles to prove theorems, such as the triangle proportionality theorem and the Pythagorean theorem.',
+          topic:
+            'Using similar triangles to prove theorems, such as the triangle proportionality theorem and the Pythagorean theorem.',
           skills: ['geo.triangle-proportionality', 'geo.similar-triangles'],
         },
         {
           id: '7.2.1',
           title: 'Conditional Probability and Independence',
-          topic: 'Finding the probability of one event given that another has happened, and testing whether two events are independent.',
+          topic:
+            'Finding the probability of one event given that another has happened, and testing whether two events are independent.',
           skills: ['int2.conditional-probability', 'int2.compound-probability'],
         },
         {
@@ -469,7 +528,8 @@ ACADEMY.cpmBook({
         {
           id: '7.2.3',
           title: 'Applications of Probability',
-          topic: 'Applying conditional probability, independence and expected value to real-world questions and decisions.',
+          topic:
+            'Applying conditional probability, independence and expected value to real-world questions and decisions.',
           skills: ['int2.conditional-probability', 'int2.compound-probability', 'int2.expected-value'],
         },
       ],
@@ -481,19 +541,22 @@ ACADEMY.cpmBook({
         {
           id: '8.1.1',
           title: 'Constructing Triangle Centers',
-          topic: 'Constructing the centers of a triangle, where its angle bisectors, perpendicular bisectors or medians meet.',
+          topic:
+            'Constructing the centers of a triangle, where its angle bisectors, perpendicular bisectors or medians meet.',
           skills: ['int2.triangle-centers'],
         },
         {
           id: '8.2.1',
           title: 'Angles of Polygons',
-          topic: 'Finding the sum of the interior angles of any polygon, and the size of each angle of a regular polygon.',
+          topic:
+            'Finding the sum of the interior angles of any polygon, and the size of each angle of a regular polygon.',
           skills: ['geo.angle-relationships'],
         },
         {
           id: '8.2.2',
           title: 'Areas of Regular Polygons',
-          topic: 'Finding the area of a regular polygon by splitting it into congruent triangles and using trigonometry.',
+          topic:
+            'Finding the area of a regular polygon by splitting it into congruent triangles and using trigonometry.',
           skills: ['int2.regular-polygon-area'],
         },
         {
@@ -511,7 +574,8 @@ ACADEMY.cpmBook({
         {
           id: '8.4.1',
           title: 'A Special Ratio',
-          topic: "Discovering π as the ratio of a circle's circumference to its diameter, and finding circumference and area.",
+          topic:
+            "Discovering π as the ratio of a circle's circumference to its diameter, and finding circumference and area.",
           skills: ['math7.circles'],
         },
         {
@@ -535,7 +599,8 @@ ACADEMY.cpmBook({
         {
           id: '9.1.1',
           title: 'Modeling Nonlinear Data',
-          topic: 'Choosing a function family, such as quadratic or exponential, that fits a set of data, and writing its equation.',
+          topic:
+            'Choosing a function family, such as quadratic or exponential, that fits a set of data, and writing its equation.',
           skills: ['alg2.choose-model', 'alg2.model-predict'],
         },
         {
@@ -547,7 +612,8 @@ ACADEMY.cpmBook({
         {
           id: '9.1.3',
           title: 'Graphing Form of a Quadratic Function',
-          topic: 'Writing quadratics in graphing form, y = a(x − h)² + k, and reading the vertex, stretch and direction from it.',
+          topic:
+            'Writing quadratics in graphing form, y = a(x − h)² + k, and reading the vertex, stretch and direction from it.',
           skills: ['int2.transformations', 'alg1.vertex-form', 'int2.complete-the-square'],
         },
         {
@@ -559,7 +625,8 @@ ACADEMY.cpmBook({
         {
           id: '9.2.1',
           title: 'Quadratic Applications with Inequalities',
-          topic: 'Solving quadratic inequalities in context, using the graph to see where a parabola is above or below a value.',
+          topic:
+            'Solving quadratic inequalities in context, using the graph to see where a parabola is above or below a value.',
           skills: ['int2.quadratic-inequalities', 'int2.quadratic-models'],
         },
         {
@@ -577,19 +644,22 @@ ACADEMY.cpmBook({
         {
           id: '9.3.2',
           title: 'Comparing the Growth of Functions',
-          topic: 'Comparing how linear, quadratic and exponential functions grow, and seeing that exponential growth eventually overtakes the others.',
+          topic:
+            'Comparing how linear, quadratic and exponential functions grow, and seeing that exponential growth eventually overtakes the others.',
           skills: ['alg2.choose-model', 'math8.linear-nonlinear'],
         },
         {
           id: '9.3.3',
           title: 'Piecewise-Defined Functions',
-          topic: 'Writing, graphing and evaluating functions built from different rules on different parts of the domain.',
+          topic:
+            'Writing, graphing and evaluating functions built from different rules on different parts of the domain.',
           skills: ['alg1.piecewise-functions'],
         },
         {
           id: '9.3.4',
           title: 'Combining Functions',
-          topic: 'Adding and subtracting functions to build a new function, and seeing how its graph relates to the originals.',
+          topic:
+            'Adding and subtracting functions to build a new function, and seeing how its graph relates to the originals.',
           skills: ['int1.combine-functions'],
         },
         {
@@ -619,13 +689,15 @@ ACADEMY.cpmBook({
         {
           id: '10.1.3',
           title: 'The Geometric Definition of a Parabola',
-          topic: 'A parabola as every point the same distance from a focus point and a directrix line, and writing its equation.',
+          topic:
+            'A parabola as every point the same distance from a focus point and a directrix line, and writing its equation.',
           skills: ['int2.focus-directrix'],
         },
         {
           id: '10.2.1',
           title: 'Introduction to Chords',
-          topic: 'Chords of a circle: the perpendicular bisector of a chord passes through the center, and finding chord lengths.',
+          topic:
+            'Chords of a circle: the perpendicular bisector of a chord passes through the center, and finding chord lengths.',
           skills: ['int2.chords'],
         },
         {
@@ -637,7 +709,8 @@ ACADEMY.cpmBook({
         {
           id: '10.2.3',
           title: 'Chords and Angles',
-          topic: 'Finding the angles and segment lengths formed when chords meet inside a circle, using inscribed angles and arcs.',
+          topic:
+            'Finding the angles and segment lengths formed when chords meet inside a circle, using inscribed angles and arcs.',
           skills: ['int2.intersecting-chords', 'geo.inscribed-angles', 'int2.inscribed-angles'],
         },
         {
@@ -649,7 +722,8 @@ ACADEMY.cpmBook({
         {
           id: '10.2.5',
           title: 'Tangents and Arcs',
-          topic: 'Finding the angles and lengths formed by tangents and secants, and how they relate to the arcs they cut off.',
+          topic:
+            'Finding the angles and lengths formed by tangents and secants, and how they relate to the arcs they cut off.',
           skills: ['int2.tangents-secants', 'int2.tangent-lines'],
         },
       ],
@@ -667,25 +741,29 @@ ACADEMY.cpmBook({
         {
           id: '11.1.2',
           title: 'Volumes of Similar Solids',
-          topic: 'How the surface area and volume of a solid change when every length is enlarged by the same scale factor.',
+          topic:
+            'How the surface area and volume of a solid change when every length is enlarged by the same scale factor.',
           skills: ['int2.similar-solids', 'geo.volume'],
         },
         {
           id: '11.1.3',
           title: 'Ratios of Similarity',
-          topic: 'Using the ratios of lengths (k), areas (k²) and volumes (k³) of similar solids to find unknown measurements.',
+          topic:
+            'Using the ratios of lengths (k), areas (k²) and volumes (k³) of similar solids to find unknown measurements.',
           skills: ['int2.similar-solids', 'geo.preserved-measures'],
         },
         {
           id: '11.2.1',
           title: 'Volume of a Pyramid',
-          topic: 'Why a pyramid holds one third of the prism with the same base and height, and using that to find volumes.',
+          topic:
+            'Why a pyramid holds one third of the prism with the same base and height, and using that to find volumes.',
           skills: ['geo.volume'],
         },
         {
           id: '11.2.2',
           title: 'Surface Area and Volume of a Cone',
-          topic: 'The volume of a cone as one third of a cylinder, and its surface area from the radius and slant height.',
+          topic:
+            'The volume of a cone as one third of a cylinder, and its surface area from the radius and slant height.',
           skills: ['geo.volume', 'math8.volume', 'geo.surface-area'],
         },
         {
@@ -703,7 +781,8 @@ ACADEMY.cpmBook({
         {
           id: '12.1.1',
           title: 'The Fundamental Counting Principle',
-          topic: 'Counting outcomes by multiplying the number of choices at each stage, using decision charts and tree diagrams.',
+          topic:
+            'Counting outcomes by multiplying the number of choices at each stage, using decision charts and tree diagrams.',
           skills: ['pre.permutations-combinations'],
         },
         {
@@ -721,32 +800,42 @@ ACADEMY.cpmBook({
         {
           id: '12.1.4',
           title: 'Categorizing Counting Problems',
-          topic: 'Deciding whether a counting problem needs a permutation, a combination or the counting principle, then solving it.',
+          topic:
+            'Deciding whether a counting problem needs a permutation, a combination or the counting principle, then solving it.',
           skills: ['pre.permutations-combinations', 'pre.compound-probability'],
         },
         {
           id: '12.2.1',
           title: 'Using Geometry to Calculate Probabilities',
-          topic: 'Finding probabilities by comparing lengths or areas, such as the chance that a dart lands in a given region.',
+          topic:
+            'Finding probabilities by comparing lengths or areas, such as the chance that a dart lands in a given region.',
           skills: ['int2.geometric-probability'],
         },
         {
           id: '12.2.2',
           title: 'Choosing a Model',
-          topic: 'Choosing the right tool, such as a tree, an area model or a counting method, to model and solve a probability problem.',
+          topic:
+            'Choosing the right tool, such as a tree, an area model or a counting method, to model and solve a probability problem.',
           skills: ['pre.compound-probability', 'pre.permutations-combinations', 'int2.compound-probability'],
         },
         {
           id: '12.2.3',
           title: 'The Golden Ratio',
-          topic: 'Investigating the golden ratio in rectangles and nature, and using a quadratic equation to find its exact value.',
+          topic:
+            'Investigating the golden ratio in rectangles and nature, and using a quadratic equation to find its exact value.',
           skills: ['int2.quadratic-formula'],
         },
         {
           id: '12.2.4',
           title: 'Some Challenging Probability Problems',
-          topic: 'Tackling harder probability problems that combine counting, conditional probability and expected value.',
-          skills: ['pre.compound-probability', 'int2.conditional-probability', 'pre.permutations-combinations', 'int2.expected-value'],
+          topic:
+            'Tackling harder probability problems that combine counting, conditional probability and expected value.',
+          skills: [
+            'pre.compound-probability',
+            'int2.conditional-probability',
+            'pre.permutations-combinations',
+            'int2.expected-value',
+          ],
         },
       ],
     },

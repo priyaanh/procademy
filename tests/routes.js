@@ -33,14 +33,14 @@ window.PROCADEMY_ROUTES = function () {
     '#/tutor',
     '#/tutor/new',
   ];
-  A.courses.forEach(c => {
+  A.courses.forEach((c) => {
     routes.push('#/course/' + c.id);
-    c.units.forEach(u => routes.push('#/unit/' + c.id + '/' + u.id));
+    c.units.forEach((u) => routes.push('#/unit/' + c.id + '/' + u.id));
   });
-  Object.keys(A.skills).forEach(id => routes.push('#/skill/' + encodeURIComponent(id)));
-  A.cpm.forEach(b => {
+  Object.keys(A.skills).forEach((id) => routes.push('#/skill/' + encodeURIComponent(id)));
+  A.cpm.forEach((b) => {
     routes.push('#/cpm/' + b.id);
-    b.chapters.forEach(ch => ch.lessons.forEach(l => routes.push('#/cpm/' + b.id + '/' + l.id)));
+    b.chapters.forEach((ch) => ch.lessons.forEach((l) => routes.push('#/cpm/' + b.id + '/' + l.id)));
   });
   // the newer pages: today's practice, the graphing calculator (with sliders), and a worksheet for every unit and some lessons
   routes.push(
@@ -57,7 +57,10 @@ window.PROCADEMY_ROUTES = function () {
     '#/words/absolute-value',
     '#/profile',
     '#/report',
-    '#/vs/' + DRAW.encode(JSON.stringify({ k: 'p', id: 'math7.add-negatives', seed: 'abc12', score: 6, total: 7, name: 'Sam' })),
+    '#/vs/' +
+      DRAW.encode(
+        JSON.stringify({ k: 'p', id: 'math7.add-negatives', seed: 'abc12', score: 6, total: 7, name: 'Sam' }),
+      ),
     '#/vs/' + DRAW.encode(JSON.stringify({ k: 's', id: 'times', secs: 60, seed: 'q9', score: 31 })),
     '#/vs/broken',
   );
@@ -68,7 +71,7 @@ window.PROCADEMY_ROUTES = function () {
     '#/prep/cc2/3',
     '#/prep/int1/2',
   );
-  SPRINT.DECKS.forEach(d => routes.push('#/sprint/' + d.id));
+  SPRINT.DECKS.forEach((d) => routes.push('#/sprint/' + d.id));
   routes.push(
     '#/tools',
     '#/calc',
@@ -125,7 +128,7 @@ window.PROCADEMY_ROUTES = function () {
     '#/unlimited/topics',
     '#/unlimited/pictures',
   ); // pages added in November's last rounds
-  Object.keys(SHAPES.KINDS).forEach(k => routes.push('#/shapes/' + k));
+  Object.keys(SHAPES.KINDS).forEach((k) => routes.push('#/shapes/' + k));
   routes.push(
     '#/shapes',
     '#/shapes/box/12_10_8_cm',
@@ -136,7 +139,7 @@ window.PROCADEMY_ROUTES = function () {
     '#/shapes/cyl/0.5_1000',
     '#/shapes/frame/5_5_6_2',
   );
-  Object.keys(PERCENT.MODES).forEach(k => routes.push('#/percent/' + k));
+  Object.keys(PERCENT.MODES).forEach((k) => routes.push('#/percent/' + k));
   routes.push(
     '#/percent',
     '#/percent/interest/250000_7.5_40',
@@ -150,7 +153,7 @@ window.PROCADEMY_ROUTES = function () {
     '#/balance/daily',
     '#/balance/30',
   );
-  Object.keys(FRACTIONS.OPS).forEach(k => routes.push('#/fractions/' + k));
+  Object.keys(FRACTIONS.OPS).forEach((k) => routes.push('#/fractions/' + k));
   routes.push(
     '#/fractions',
     '#/fractions/add/999-1000_1-999',
@@ -165,7 +168,7 @@ window.PROCADEMY_ROUTES = function () {
     '#/fractions/simplify/1-7',
     '#/fractions/add/bad_1-0',
   );
-  Object.keys(INTEGERS.OPS).forEach(k => routes.push('#/integers/' + k));
+  Object.keys(INTEGERS.OPS).forEach((k) => routes.push('#/integers/' + k));
   routes.push(
     '#/integers',
     '#/integers/build',
@@ -182,35 +185,49 @@ window.PROCADEMY_ROUTES = function () {
     '#/integers/sub/1.5_2',
     '#/integers/nope/1_2',
   );
-  A.courses.forEach(c => routes.push('#/placement/' + c.id));
+  A.courses.forEach((c) => routes.push('#/placement/' + c.id));
   routes.push('#/unlimited/find/fractions', '#/unlimited/find/slope', '#/notes', '#/family', '#/family/add/broken');
-  routes.push('#/daily', '#/graph', '#/graph/' + DRAW.encode('y = a(x - h)^2 + k\na = 1\nh = 2\nk = -3\nx^2 + y^2 < 16\ntriangle A(1,1) B(4,1) C(1,3)'));
+  routes.push(
+    '#/daily',
+    '#/graph',
+    '#/graph/' + DRAW.encode('y = a(x - h)^2 + k\na = 1\nh = 2\nk = -3\nx^2 + y^2 < 16\ntriangle A(1,1) B(4,1) C(1,3)'),
+  );
   // each worksheet with its own set code: a new sheet's code comes from Math.random once the worksheet has loaded,
   // and whatever else draws a random number while it loads would give a different sheet from run to run
   const SET = '?set=parity';
-  A.courses.forEach(c => c.units.forEach(u => routes.push('#/worksheet/unit/' + c.id + '/' + u.id + SET)));
-  A.cpm.forEach(b =>
-    b.chapters.slice(0, 2).forEach(ch =>
-      ch.lessons.slice(0, 2).forEach(l => {
-        if (l.skills.some(id => A.skills[id])) routes.push('#/worksheet/lesson/' + b.id + '/' + encodeURIComponent(l.id) + SET);
+  A.courses.forEach((c) => c.units.forEach((u) => routes.push('#/worksheet/unit/' + c.id + '/' + u.id + SET)));
+  A.cpm.forEach((b) =>
+    b.chapters.slice(0, 2).forEach((ch) =>
+      ch.lessons.slice(0, 2).forEach((l) => {
+        if (l.skills.some((id) => A.skills[id]))
+          routes.push('#/worksheet/lesson/' + b.id + '/' + encodeURIComponent(l.id) + SET);
       }),
     ),
   );
   // the pages a learner reaches from a skill, unit, course or book: the practice player, tests, challenges, timed
   // quizzes, boss levels, mixed practice for a CPM chapter or lesson (one or two of each kind, not every skill)
-  A.courses.forEach(c => {
+  A.courses.forEach((c) => {
     const u = c.units[0],
-      first = c.units.flatMap(x => x.skills).find(id => A.skills[id]);
-    routes.push('#/practice/' + encodeURIComponent(first), '#/test/' + c.id + '/' + u.id, '#/challenge/' + c.id, '#/mastery/' + c.id);
+      first = c.units.flatMap((x) => x.skills).find((id) => A.skills[id]);
+    routes.push(
+      '#/practice/' + encodeURIComponent(first),
+      '#/test/' + c.id + '/' + u.id,
+      '#/challenge/' + c.id,
+      '#/mastery/' + c.id,
+    );
   });
-  ['math-7', 'algebra-1'].forEach(cid => {
+  ['math-7', 'algebra-1'].forEach((cid) => {
     const c = A.courseById(cid);
     routes.push('#/quiz/' + cid + '/' + c.units[0].id, '#/boss/' + cid + '/' + c.units[0].id);
   });
-  routes.push('#/speed/math7.add-negatives', '#/worksheet/skill/math7.add-negatives' + SET, '#/worksheet/skill/g3.equal-groups' + SET);
-  A.cpm.forEach(b => {
+  routes.push(
+    '#/speed/math7.add-negatives',
+    '#/worksheet/skill/math7.add-negatives' + SET,
+    '#/worksheet/skill/g3.equal-groups' + SET,
+  );
+  A.cpm.forEach((b) => {
     const ch = b.chapters[0],
-      l = b.chapters.flatMap(x => x.lessons).find(x => x.skills.some(id => A.skills[id]));
+      l = b.chapters.flatMap((x) => x.lessons).find((x) => x.skills.some((id) => A.skills[id]));
     routes.push('#/cpm-practice/' + b.id + '/ch/' + ch.n);
     if (l) routes.push('#/cpm-practice/' + b.id + '/' + encodeURIComponent(l.id));
   });

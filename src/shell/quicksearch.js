@@ -38,7 +38,7 @@
   function recent() {
     try {
       const v = JSON.parse(localStorage.getItem(RECENT) || '[]');
-      return Array.isArray(v) ? v.filter(x => typeof x === 'string' && x).slice(0, 6) : [];
+      return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x).slice(0, 6) : [];
     } catch (e) {
       return [];
     }
@@ -48,7 +48,7 @@
       .trim()
       .slice(0, 80);
     if (!q) return;
-    const list = [q].concat(recent().filter(x => x.toLowerCase() !== q.toLowerCase()));
+    const list = [q].concat(recent().filter((x) => x.toLowerCase() !== q.toLowerCase()));
     try {
       localStorage.setItem(RECENT, JSON.stringify(list.slice(0, 6)));
     } catch (e) {
@@ -62,16 +62,16 @@
       /* fine */
     }
   }
-  const line = d =>
+  const line = (d) =>
     `<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
   /** a formula as one line of text: a² + b² = c², x₁ */
   const SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' },
     SUB = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉' };
-  const flat = h =>
+  const flat = (h) =>
     A.stripTags(
       String(h)
-        .replace(/<sup>(\d+)<\/sup>/g, (_, d) => [...d].map(c => SUP[c]).join(''))
-        .replace(/<sub>(\d+)<\/sub>/g, (_, d) => [...d].map(c => SUB[c]).join(''))
+        .replace(/<sup>(\d+)<\/sup>/g, (_, d) => [...d].map((c) => SUP[c]).join(''))
+        .replace(/<sub>(\d+)<\/sub>/g, (_, d) => [...d].map((c) => SUB[c]).join(''))
         .replace(/<sup>([^<]*)<\/sup>/g, '^($1)')
         .replace(/<sub>([^<]*)<\/sub>/g, '_$1'),
     );
@@ -80,7 +80,7 @@
 
   /** the groups of results for what is typed: [[heading, [{ href, title, where, icon }]]] */
   function groups(q) {
-    const icon = name => ICONS.svg(name, 18);
+    const icon = (name) => ICONS.svg(name, 18);
     if (!q) {
       const out = [],
         r = recent(),
@@ -89,19 +89,19 @@
         out.push([
           'Recent searches',
           r
-            .map(t => ({ href: '#/search/' + enc(t), title: t, icon: icon('review'), q: t }))
+            .map((t) => ({ href: '#/search/' + enc(t), title: t, icon: icon('review'), q: t }))
             .concat({ act: 'clear', href: '#/search/', title: 'Clear recent searches', icon: X_IC, cls: 'qs-quiet' }),
         ]);
       out.push([
         pop.grade ? `Popular for ${pop.grade}` : 'Try searching for',
-        pop.list.map(t => ({ href: '#/search/' + enc(t), title: t, icon: icon('search'), q: t })),
+        pop.list.map((t) => ({ href: '#/search/' + enc(t), title: t, icon: icon('search'), q: t })),
       ]);
       return out;
     }
     const f = V.find(q),
       out = [],
       named = V.matcher(f.rest || f.q),
-      lvlIc = id => `<span class="lvl lvl-${S.skill(id).level}" aria-hidden="true"></span>`;
+      lvlIc = (id) => `<span class="lvl lvl-${S.skill(id).level}" aria-hidden="true"></span>`;
     const topic = f.rest || f.q;
     if (topic && V.mathTopic(topic).length)
       out.push([
@@ -115,8 +115,9 @@
           },
         ],
       ]);
-    const sug = V.suggest ? V.suggest(q, 3).filter(s => A.normText(s) !== A.normText(topic)) : [];
-    if (sug.length) out.push(['Suggestions', sug.map(s => ({ href: '#/search/' + enc(s), title: s, icon: icon('search'), q: s }))]);
+    const sug = V.suggest ? V.suggest(q, 3).filter((s) => A.normText(s) !== A.normText(topic)) : [];
+    if (sug.length)
+      out.push(['Suggestions', sug.map((s) => ({ href: '#/search/' + enc(s), title: s, icon: icon('search'), q: s }))]);
     if (f.guess)
       out.push([
         'Did you mean',
@@ -130,19 +131,31 @@
           },
         ],
       ]);
-    const go = (f.numbered ? f.cpm.slice(0, 3).map(l => ({ href: l.href, title: l.title, where: l.where, icon: icon('bookmark') })) : [])
-      .concat(f.tools.slice(0, 3).map(t => ({ href: t[1], title: t[2], where: 'Tool', icon: icon(t[4]) || ARROW_IC })))
+    const go = (
+      f.numbered
+        ? f.cpm.slice(0, 3).map((l) => ({ href: l.href, title: l.title, where: l.where, icon: icon('bookmark') }))
+        : []
+    )
+      .concat(
+        f.tools.slice(0, 3).map((t) => ({ href: t[1], title: t[2], where: 'Tool', icon: icon(t[4]) || ARROW_IC })),
+      )
       .concat(
         f.courses
-          .filter(c => named(c.title) || f.grade != null)
+          .filter((c) => named(c.title) || f.grade != null)
           .slice(0, 3)
-          .map(c => ({ href: H.courseHref(c), title: c.title, where: 'Course', icon: H.mono(c.icon, 'mono-sm'), style: H.courseVar(c) })),
+          .map((c) => ({
+            href: H.courseHref(c),
+            title: c.title,
+            where: 'Course',
+            icon: H.mono(c.icon, 'mono-sm'),
+            style: H.courseVar(c),
+          })),
       );
     if (go.length) out.push(['Go to', go]);
     if (f.skills.length)
       out.push([
         'Skills',
-        f.skills.slice(0, 6).map(id => {
+        f.skills.slice(0, 6).map((id) => {
           const w = A.whereIs(id);
           return {
             href: H.skillHref(id),
@@ -154,21 +167,40 @@
         }),
       ]);
     if (f.units.length)
-      out.push(['Units', f.units.slice(0, 3).map(x => ({ href: H.unitHref(x.c, x.u), title: x.u.title, where: x.c.title, icon: icon('book') }))]);
+      out.push([
+        'Units',
+        f.units
+          .slice(0, 3)
+          .map((x) => ({ href: H.unitHref(x.c, x.u), title: x.u.title, where: x.c.title, icon: icon('book') })),
+      ]);
     if (!f.numbered && f.cpm.length)
-      out.push(['CPM lessons', f.cpm.slice(0, 4).map(l => ({ href: l.href, title: l.title, where: l.where, icon: icon('bookmark') }))]);
+      out.push([
+        'CPM lessons',
+        f.cpm.slice(0, 4).map((l) => ({ href: l.href, title: l.title, where: l.where, icon: icon('bookmark') })),
+      ]);
     const words = f.words
       .slice(0, 2)
-      .map(w => ({ href: '#/words/' + w.id, title: w.term, where: w.def, icon: icon('book') }))
-      .concat(f.formulas.slice(0, 2).map(x => ({ href: '#/words/formulas', title: x[1], where: flat(x[2]), icon: icon('pencil') })));
+      .map((w) => ({ href: '#/words/' + w.id, title: w.term, where: w.def, icon: icon('book') }))
+      .concat(
+        f.formulas
+          .slice(0, 2)
+          .map((x) => ({ href: '#/words/formulas', title: x[1], where: flat(x[2]), icon: icon('pencil') })),
+      );
     if (words.length) out.push(['Words and formulas', words]);
-    if (f.help.length) out.push(['Help', f.help.slice(0, 2).map(h => ({ href: h.href, title: h.title, where: h.line, icon: icon('info') }))]);
+    if (f.help.length)
+      out.push([
+        'Help',
+        f.help.slice(0, 2).map((h) => ({ href: h.href, title: h.title, where: h.line, icon: icon('info') })),
+      ]);
     if (f.chats.length)
       out.push([
         'Your tutor chats',
-        f.chats
-          .slice(0, 2)
-          .map(c => ({ href: '#/tutor/' + c.id, title: c.title, where: A.stripTags(c.snip).replace(/…/g, '').trim().slice(0, 90), icon: icon('sparkle') })),
+        f.chats.slice(0, 2).map((c) => ({
+          href: '#/tutor/' + c.id,
+          title: c.title,
+          where: A.stripTags(c.snip).replace(/…/g, '').trim().slice(0, 90),
+          icon: icon('sparkle'),
+        })),
       ]);
     const more = [];
     if (window.TOPICS && !window.PROCADEMY_OFFLINE)
@@ -193,7 +225,7 @@
       .map(
         ([head, items]) =>
           `<div role="group" aria-label="${esc(head)}"><div class="qs-h" aria-hidden="true">${esc(head)}</div>${items
-            .map(o => {
+            .map((o) => {
               const i = opts.push(Object.assign({ q: o.q || q }, o)) - 1;
               return `<a class="qs-opt${o.cls ? ' ' + o.cls : ''}" role="option" id="qs-o-${i}" data-i="${i}" href="${esc(o.href)}" tabindex="-1" aria-selected="false"><span class="qs-ic" ${o.style || ''}>${o.icon}</span><span class="qs-txt"><b data-raw>${esc(o.title)}</b>${o.where ? `<span class="qs-where">${esc(o.where)}</span>` : ''}</span></a>`;
             })
@@ -248,7 +280,9 @@
 
   /* ---------- search by voice: the browser's own speech service (phones; not offline) ---------- */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const MIC_IC = line('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>');
+  const MIC_IC = line(
+    '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
+  );
   /** a microphone in a search field (an input inside .qs-field): what's said is typed in, then onText(words) */
   function addMic(inp, onText) {
     const field = inp && inp.closest('.qs-field');
@@ -269,8 +303,8 @@
       b.setAttribute('aria-pressed', 'false');
       b.setAttribute('aria-label', 'Search by voice');
     };
-    b.addEventListener('pointerdown', ev => ev.preventDefault()); // the box keeps its focus (and stays open)
-    b.addEventListener('click', ev => {
+    b.addEventListener('pointerdown', (ev) => ev.preventDefault()); // the box keeps its focus (and stays open)
+    b.addEventListener('click', (ev) => {
       ev.preventDefault();
       if (rec) {
         try {
@@ -296,17 +330,18 @@
       rec.maxAlternatives = 1;
       rec.continuous = false;
       let said = '';
-      rec.onresult = e => {
+      rec.onresult = (e) => {
         said = [...e.results]
-          .map(x => x[0].transcript)
+          .map((x) => x[0].transcript)
           .join(' ')
           .replace(/[.?!]+$/, '')
           .trim();
         inp.value = said;
         inp.dispatchEvent(new Event('input', { bubbles: true }));
       };
-      rec.onerror = e => {
-        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') V.toast('To search by voice, allow the microphone for this site.');
+      rec.onerror = (e) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed')
+          V.toast('To search by voice, allow the microphone for this site.');
         else if (e.error === 'no-speech') V.toast('Nothing was heard. Try again, a little closer.');
         else if (e.error !== 'aborted') V.toast('Voice search didn’t work this time. Type your search instead.');
       };
@@ -332,7 +367,7 @@
     open();
     render();
   });
-  input.addEventListener('keydown', ev => {
+  input.addEventListener('keydown', (ev) => {
     if (ev.key === 'ArrowDown') {
       ev.preventDefault();
       open();
@@ -355,10 +390,10 @@
     close();
     input.blur();
   }); // app.js opens the results page
-  panel.addEventListener('pointerdown', ev => {
+  panel.addEventListener('pointerdown', (ev) => {
     if (ev.target.closest('.qs-quiet')) ev.preventDefault();
   }); // Clear keeps the box open
-  panel.addEventListener('click', ev => {
+  panel.addEventListener('click', (ev) => {
     const a = ev.target.closest('.qs-opt');
     if (!a) return;
     ev.preventDefault();
@@ -375,13 +410,13 @@
     input.focus();
   });
   // leaving the search box (a tap elsewhere, or Tab out of it) puts it away; moving into its own results doesn't
-  form.addEventListener('focusout', ev => {
+  form.addEventListener('focusout', (ev) => {
     if (!ev.relatedTarget || !form.contains(ev.relatedTarget))
       setTimeout(() => {
         if (!form.contains(document.activeElement)) close();
       }, 0);
   });
-  document.addEventListener('pointerdown', ev => {
+  document.addEventListener('pointerdown', (ev) => {
     if (isOpen() && !form.contains(ev.target)) close();
   });
   window.addEventListener('hashchange', () => {

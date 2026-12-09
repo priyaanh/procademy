@@ -22,9 +22,9 @@
   const SIDE = ['left', 'right'];
   const MAX = 30; // tiles of one kind on one side, while working
   const fromLinear = (a, b) => ({ xp: Math.max(a, 0), xn: Math.max(-a, 0), up: Math.max(b, 0), un: Math.max(-b, 0) });
-  const coef = s => s.xp - s.xn,
-    cons = s => s.up - s.un;
-  const clone = m => m.map(s => Object.assign({}, s));
+  const coef = (s) => s.xp - s.xn,
+    cons = (s) => s.up - s.un;
+  const clone = (m) => m.map((s) => Object.assign({}, s));
   const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
   const frac = (n, d) => {
     if (d < 0) {
@@ -36,14 +36,14 @@
     d /= g;
     return d === 1 ? String(n) : `${n}/${d}`;
   };
-  const neg = s => String(s).replace(/-/g, '−');
-  const art = n => (n === 'x' ? 'an ' : 'a ') + n; // an x, a −x, a 1, a −1
+  const neg = (s) => String(s).replace(/-/g, '−');
+  const art = (n) => (n === 'x' ? 'an ' : 'a ') + n; // an x, a −x, a 1, a −1
 
   /** a side written from its tiles: 2x − x + 3 − 1 (ascii for the step checker) */
   function expr(s, ascii) {
     const m = ascii ? '-' : '−',
       parts = [],
-      xt = k => (k === 1 ? 'x' : k + 'x');
+      xt = (k) => (k === 1 ? 'x' : k + 'x');
     if (s.xp) parts.push(['+', xt(s.xp)]);
     if (s.xn) parts.push(['-', xt(s.xn)]);
     if (s.up) parts.push(['+', String(s.up)]);
@@ -58,36 +58,40 @@
     for (let s = 0; s < 2; s++) {
       const a = m[s],
         b = m[1 - s];
-      if (a.xp > 0 && !a.xn && !a.up && !a.un && !b.xp && !b.xn && !(b.up && b.un)) return { xs: s, k: a.xp, n: cons(b) };
+      if (a.xp > 0 && !a.xn && !a.up && !a.un && !b.xp && !b.xn && !(b.up && b.un))
+        return { xs: s, k: a.xp, n: cons(b) };
     }
     return null;
   }
-  const noX = m => !m[0].xp && !m[0].xn && !m[1].xp && !m[1].xn;
+  const noX = (m) => !m[0].xp && !m[0].xn && !m[1].xp && !m[1].xn;
 
   /** one legal move → { mat, says } or { error } */
   function apply(m, mv) {
     const n = clone(m);
     if (mv.t === 'both') {
-      if (!(m[0][mv.k] > 0 && m[1][mv.k] > 0)) return { error: `Both sides need ${art(NAME[mv.k])} tile to take one away from both.` };
+      if (!(m[0][mv.k] > 0 && m[1][mv.k] > 0))
+        return { error: `Both sides need ${art(NAME[mv.k])} tile to take one away from both.` };
       n[0][mv.k]--;
       n[1][mv.k]--;
       return { mat: n, says: `Took ${NAME[mv.k]} away from both sides` };
     }
     if (mv.t === 'zero') {
       const k = mv.k.endsWith('p') ? mv.k : OPP[mv.k];
-      if (!(m[mv.s][k] > 0 && m[mv.s][OPP[k]] > 0)) return { error: 'A zero pair is a tile and its opposite on the same side.' };
+      if (!(m[mv.s][k] > 0 && m[mv.s][OPP[k]] > 0))
+        return { error: 'A zero pair is a tile and its opposite on the same side.' };
       n[mv.s][k]--;
       n[mv.s][OPP[k]]--;
       return { mat: n, says: `Removed a zero pair (${NAME[k]} and ${NAME[OPP[k]]}) from the ${SIDE[mv.s]} side` };
     }
     if (mv.t === 'add') {
-      if (m[0][mv.k] >= MAX || m[1][mv.k] >= MAX) return { error: 'The mat can’t hold more of those tiles. Remove some first.' };
+      if (m[0][mv.k] >= MAX || m[1][mv.k] >= MAX)
+        return { error: 'The mat can’t hold more of those tiles. Remove some first.' };
       n[0][mv.k]++;
       n[1][mv.k]++;
       return { mat: n, says: `Added ${NAME[mv.k]} to both sides` };
     }
     if (mv.t === 'flip') {
-      n.forEach(s => {
+      n.forEach((s) => {
         [s.xp, s.xn] = [s.xn, s.xp];
         [s.up, s.un] = [s.un, s.up];
       });
@@ -95,7 +99,8 @@
     }
     if (mv.t === 'split') {
       const r = ready(m);
-      if (!r || r.k < 2 || r.n % r.k) return { error: 'Split only when x is alone on one side and the numbers divide evenly.' };
+      if (!r || r.k < 2 || r.n % r.k)
+        return { error: 'Split only when x is alone on one side and the numbers divide evenly.' };
       n[r.xs] = fromLinear(1, 0);
       n[1 - r.xs] = fromLinear(0, r.n / r.k);
       return { mat: n, says: `Split both sides into ${r.k} equal groups and kept one group of each` };
@@ -110,7 +115,8 @@
         if (m[s][k] && m[s][OPP[k]])
           return `On the ${SIDE[s]} side, ${art(NAME[k])} and ${art(NAME[OPP[k]])} make a zero pair. Tap one, then the other, to remove them.`;
     for (const k of ['xp', 'xn', 'up', 'un'])
-      if (m[0][k] && m[1][k]) return `Both sides have ${art(NAME[k])} tile. Tap one on each side to take it away from both sides.`;
+      if (m[0][k] && m[1][k])
+        return `Both sides have ${art(NAME[k])} tile. Tap one on each side to take it away from both sides.`;
     if (mode === 'compare') {
       const d = coef(m[0]) - coef(m[1]);
       return d === 0
@@ -121,7 +127,7 @@
       return cons(m[0]) === cons(m[1])
         ? 'No x tiles remain and the sides match: every number is a solution.'
         : 'No x tiles remain and the sides don’t match: no number is a solution.';
-    const xs = [0, 1].filter(s => m[s].xp || m[s].xn);
+    const xs = [0, 1].filter((s) => m[s].xp || m[s].xn);
     if (xs.length === 2) {
       const s = m[0].xn ? 0 : 1;
       return `There are x tiles on both sides, with opposite signs. Add x to both sides: then the −x on the ${SIDE[s]} side has a zero pair.`;
@@ -134,7 +140,8 @@
     if (m[s].xn) return 'x is alone, but the tiles are −x. Flip every tile (multiply both sides by −1) to make them x.';
     if (m[o].up && m[o].un) return `Simplify the ${SIDE[o]} side by removing its zero pairs.`;
     const r = ready(m);
-    if (r && r.k > 1) return `There are ${r.k} x tiles. Split both sides into ${r.k} equal groups: one x matches one group.`;
+    if (r && r.k > 1)
+      return `There are ${r.k} x tiles. Split both sides into ${r.k} equal groups: one x matches one group.`;
     return 'x is alone. Read the value it equals.';
   }
 
@@ -161,7 +168,7 @@
       let a, b, c, d;
       if (mode === 'compare') {
         a = r.int(0, 4);
-        c = kind === 'depends' || (kind === 'mixed' && r.bool()) ? r.pick([0, 1, 2, 3, 4].filter(v => v !== a)) : a;
+        c = kind === 'depends' || (kind === 'mixed' && r.bool()) ? r.pick([0, 1, 2, 3, 4].filter((v) => v !== a)) : a;
         b = r.int(-5, 7);
         d = r.int(-5, 7);
         if (a !== c) {
@@ -197,7 +204,7 @@
       }
       const L = fromLinear(a, b),
         R = fromLinear(c, d);
-      if ([L, R].some(s => Object.values(s).some(v => v > 12))) continue;
+      if ([L, R].some((s) => Object.values(s).some((v) => v > 12))) continue;
       if (mode === 'compare' && r.bool()) {
         const s = r.pick([L, R]);
         s.up++;
@@ -229,21 +236,23 @@
       if (p.kind !== 'eq') return { error: 'The equation mat needs an equation, with one = sign.' };
       sides = [p.L, p.R];
     }
-    if (sides.length !== 2) return { error: mode === 'compare' ? 'Enter two expressions, such as 2x + 3 and x + 7.' : 'Enter one equation.' };
+    if (sides.length !== 2)
+      return { error: mode === 'compare' ? 'Enter two expressions, such as 2x + 3 and x + 7.' : 'Enter one equation.' };
     const out = [];
     for (const t of sides) {
       const p = St.parse(t);
       if (p.error || p.kind !== 'expr') return { error: 'Procademy can’t read “' + t + '”.' };
-      if (p.vars.some(v => v !== p.vars[0]) || p.vars.length > 1) return { error: 'Use only one variable, x.' };
+      if (p.vars.some((v) => v !== p.vars[0]) || p.vars.length > 1) return { error: 'Use only one variable, x.' };
       const f = p.f,
         c0 = f(0),
         a = f(1) - c0;
-      if (![2, -3, 5].every(x => Math.abs(f(x) - (a * x + c0)) < 1e-9))
+      if (![2, -3, 5].every((x) => Math.abs(f(x) - (a * x + c0)) < 1e-9))
         return { error: 'These algebra tiles show only x and numbers: no x², x × x or division by x.' };
       if (!Number.isInteger(Math.round(a * 1e9) / 1e9) || !Number.isInteger(Math.round(c0 * 1e9) / 1e9))
         return { error: 'Each tile is a whole unit. Use whole numbers only.' };
       const s = fromLinear(Math.round(a), Math.round(c0));
-      if (Object.values(s).some(v => v > 12)) return { error: 'That would need too many tiles. Keep each number at 12 or less.' };
+      if (Object.values(s).some((v) => v > 12))
+        return { error: 'That would need too many tiles. Keep each number at 12 or less.' };
       out.push(s);
     }
     if (mode !== 'compare' && noX(out)) return { error: 'There is no x to solve for.' };
@@ -253,12 +262,15 @@
   const tile = (s, k, i, sel) =>
     `<button type="button" class="tl-tile ${k[0] === 'x' ? 'x' : 'u'}${k[1] === 'n' ? ' neg' : ''}${sel && sel.s === s && sel.k === k && sel.i === i ? ' sel' : ''}" data-s="${s}" data-k="${k}" data-i="${i}" aria-label="${NAME[k]} tile, ${SIDE[s]} side" aria-pressed="${!!(sel && sel.s === s && sel.k === k && sel.i === i)}">${NAME[k]}</button>`;
   const sideHtml = (m, s, sel) => {
-    const t = k => Array.from({ length: m[s][k] }, (_, i) => tile(s, k, i, sel)).join('');
+    const t = (k) => Array.from({ length: m[s][k] }, (_, i) => tile(s, k, i, sel)).join('');
     return `<div class="tl-row">${t('xp')}${t('xn')}</div><div class="tl-row">${t('up')}${t('un')}</div>`;
   };
 
   /* ---------- factoring: x², x and 1 tiles arranged into a rectangle; its length and width are the factors ---------- */
-  const sgnTerm = (k, v, first) => (k === 0 ? '' : `${k < 0 ? (first ? '−' : ' − ') : first ? '' : ' + '}${Math.abs(k) === 1 && v ? '' : Math.abs(k)}${v}`);
+  const sgnTerm = (k, v, first) =>
+    k === 0
+      ? ''
+      : `${k < 0 ? (first ? '−' : ' − ') : first ? '' : ' + '}${Math.abs(k) === 1 && v ? '' : Math.abs(k)}${v}`;
   /** ax² + bx + c written out: x² + 5x + 6, 2x² − x − 3 */
   const quadText = (a, b, c) => sgnTerm(a, 'x²', true) + sgnTerm(b, 'x', !a) + sgnTerm(c, '', !a && !b) || '0';
   /** px + q written out, for a side of the rectangle */
@@ -273,21 +285,24 @@
     if (p.error) return { error: p.error };
     if (p.kind !== 'expr') return { error: 'Enter an expression, such as x² + 5x + 6, with no = or < sign.' };
     if (p.vars.length > 1 || (p.vars[0] && p.vars[0] !== 'x')) return { error: 'Use the letter x, and only x.' };
-    const f = x => p.f(x, 0),
+    const f = (x) => p.f(x, 0),
       c = f(0),
       a = (f(1) + f(-1)) / 2 - c,
       b = (f(1) - f(-1)) / 2;
-    if (![2, -3, 5, 0.5].every(x => Math.abs(f(x) - (a * x * x + b * x + c)) < 1e-9 * (1 + Math.abs(f(x)))))
+    if (![2, -3, 5, 0.5].every((x) => Math.abs(f(x) - (a * x * x + b * x + c)) < 1e-9 * (1 + Math.abs(f(x)))))
       return { error: 'Factoring tiles show x², x and 1 tiles only: no x³, and no dividing by x.' };
-    const w = v => Math.abs(v - Math.round(v)) < 1e-9;
+    const w = (v) => Math.abs(v - Math.round(v)) < 1e-9;
     if (![a, b, c].every(w)) return { error: 'Each tile is a whole tile. Use whole numbers only.' };
     const A = Math.round(a),
       B = Math.round(b),
       C = Math.round(c);
-    if (A === 0) return { error: 'There is no x² tile, so there is no rectangle to build. Try one with x², such as x² + 5x + 6.' };
+    if (A === 0)
+      return { error: 'There is no x² tile, so there is no rectangle to build. Try one with x², such as x² + 5x + 6.' };
     if (A < 0) return { error: 'Start with a positive x² term. (To factor −x² + …, factor out −1 first.)' };
     if (A > 4 || Math.abs(B) > 20 || Math.abs(C) > 36)
-      return { error: 'That would need too many tiles. Keep x² to 4 or fewer, x to 20 or fewer, and the number to 36 or less.' };
+      return {
+        error: 'That would need too many tiles. Keep x² to 4 or fewer, x to 20 or fewer, and the number to 36 or less.',
+      };
     return { a: A, b: B, c: C };
   }
   /** every way (px + q)(rx + s) makes ax² + bx + c with whole numbers, p ≤ r */
@@ -302,8 +317,12 @@
         let ss = [];
         if (c === 0) ss = q === 0 ? (b % p === 0 ? [b / p] : []) : [0];
         else if (q !== 0 && c % q === 0) ss = [c / q];
-        ss.forEach(s2 => {
-          if (p * s2 + r * q === b && !out.some(o => o.p === p && o.q === q && o.r === r && o.s === s2) && !(p === r && out.some(o => o.q === s2 && o.s === q)))
+        ss.forEach((s2) => {
+          if (
+            p * s2 + r * q === b &&
+            !out.some((o) => o.p === p && o.q === q && o.r === r && o.s === s2) &&
+            !(p === r && out.some((o) => o.q === s2 && o.s === q))
+          )
             out.push({ p, q, r, s: s2 });
         });
       }
@@ -334,7 +353,8 @@
         const neg = (big ? 1 : Math.sign(q)) * (wide ? 1 : Math.sign(s)) < 0;
         const lab = kind === 'x2' ? 'x²' : kind === 'x' ? 'x' : '1';
         body += `<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" rx="3" class="tf-t ${kind}${neg ? ' neg' : ''}"/>`;
-        if (Math.min(w, h) >= 16) body += `<text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" class="tf-l">${neg ? '−' : ''}${lab}</text>`;
+        if (Math.min(w, h) >= 16)
+          body += `<text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" class="tf-l">${neg ? '−' : ''}${lab}</text>`;
         x += w + G;
       });
       y += h + G;
@@ -355,7 +375,10 @@
   /** the tiles of ax² + bx + c in a pile, before they are arranged */
   function pileHtml(a, b, c) {
     const t = (n, cls, lab) =>
-      Array.from({ length: Math.abs(n) }, () => `<span class="tf-p ${cls}${n < 0 ? ' neg' : ''}" aria-hidden="true">${n < 0 ? '−' : ''}${lab}</span>`).join('');
+      Array.from(
+        { length: Math.abs(n) },
+        () => `<span class="tf-p ${cls}${n < 0 ? ' neg' : ''}" aria-hidden="true">${n < 0 ? '−' : ''}${lab}</span>`,
+      ).join('');
     return `<div class="tf-pile" role="img" aria-label="${esc(`${a} x² tile${a === 1 ? '' : 's'}, ${Math.abs(b)} ${b < 0 ? 'negative ' : ''}x tile${Math.abs(b) === 1 ? '' : 's'} and ${Math.abs(c)} ${c < 0 ? 'negative ' : ''}1 tile${Math.abs(c) === 1 ? '' : 's'}`)}">${t(a, 'x2', 'x²')}${t(b, 'x', 'x')}${t(c, 'u', '1')}</div>`;
   }
   const FACTOR_EX = ['x² + 5x + 6', 'x² + 7x + 12', 'x² + 2x − 8', 'x² − 9', 'x² − 6x + 9', '2x² + 7x + 3'];
@@ -369,7 +392,7 @@
         <p class="muted small" style="margin:6px 0 10px">Arrange the x², x and 1 tiles into a rectangle. The rectangle’s length and width are the factors: (length)(width) is the expression.</p>
         ${V.tools && V.tools.how ? V.tools.how('tiles') : ''}
         <form class="tl-own" id="tf-form"><input id="tf-in" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="An expression to factor" value="${esc(text)}"><button class="btn sm" type="submit">Use it</button></form>
-        <div class="tf-ex" role="group" aria-label="Examples">${FACTOR_EX.map(e => `<button type="button" class="chip-btn" data-ex="${esc(e)}">${esc(e)}</button>`).join('')}</div>
+        <div class="tf-ex" role="group" aria-label="Examples">${FACTOR_EX.map((e) => `<button type="button" class="chip-btn" data-ex="${esc(e)}">${esc(e)}</button>`).join('')}</div>
         <div id="tf-board"></div>
       </div>
     </div>`;
@@ -405,7 +428,7 @@
                     [k, m],
                     [-k, -m],
                   ].forEach(([u, v]) => {
-                    if (!out.some(o => (o[0] === u && o[1] === v) || (o[0] === v && o[1] === u))) out.push([u, v]);
+                    if (!out.some((o) => (o[0] === u && o[1] === v) || (o[0] === v && o[1] === u))) out.push([u, v]);
                   });
                 }
               return out;
@@ -437,17 +460,24 @@
             ${!all.length ? `<p class="small">No rectangle can be made: ${esc(quadText(a, b, c))} can’t be factored with whole numbers.</p>` : ''}
           </div>
         </div>`;
-      root.__factor = { a, b, c, dims: Object.assign({}, dims), right, ways: all.map(f => `(${sideText(f.p, f.q)})(${sideText(f.r, f.s)})`) };
+      root.__factor = {
+        a,
+        b,
+        c,
+        dims: Object.assign({}, dims),
+        right,
+        ways: all.map((f) => `(${sideText(f.p, f.q)})(${sideText(f.r, f.s)})`),
+      };
       if (right && window.BADGES) BADGES.flag('tiles');
       H.tutorCtx({
         notes: `The student is factoring ${quadText(a, b, c)} with algebra tiles, arranging them into a rectangle. They are trying (${sideText(dims.p, dims.q)})(${sideText(dims.r, dims.s)})${right ? ', which is right' : ', which isn’t right yet'}. Don’t give the factors before they have tried.`,
       });
     }
-    wrap.addEventListener('submit', ev => {
+    wrap.addEventListener('submit', (ev) => {
       ev.preventDefault();
       start(root.querySelector('#tf-in').value);
     });
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const ex = ev.target.closest('[data-ex]'),
         pr = ev.target.closest('[data-pair]');
       if (ex) {
@@ -465,7 +495,7 @@
         }
       }
     });
-    wrap.addEventListener('change', ev => {
+    wrap.addEventListener('change', (ev) => {
       const m = /^tf-([pqrs])$/.exec(ev.target.id || '');
       if (!m || !Q) return;
       const v = Math.round(Number(ev.target.value));
@@ -479,13 +509,16 @@
     if (code) history.replaceState(null, '', '#/tiles/factor');
   }
   function page(root, mode, code) {
-    const tabs = m => `<div class="row between" style="flex-wrap:wrap;gap:8px"><h1 style="margin:0">Algebra tiles</h1>
+    const tabs = (m) => `<div class="row between" style="flex-wrap:wrap;gap:8px"><h1 style="margin:0">Algebra tiles</h1>
           <div class="tabs" role="tablist" aria-label="Mat">${[
             ['solve', '#/tiles', 'Equation mat'],
             ['compare', '#/tiles/compare', 'Comparison mat'],
             ['factor', '#/tiles/factor', 'Factoring'],
           ]
-            .map(([k, h, t]) => `<a role="tab" class="tab${m === k ? ' on' : ''}" aria-selected="${m === k}" href="${h}">${t}</a>`)
+            .map(
+              ([k, h, t]) =>
+                `<a role="tab" class="tab${m === k ? ' on' : ''}" aria-selected="${m === k}" href="${h}">${t}</a>`,
+            )
             .join('')}</div></div>`;
     if (mode === 'factor') return factorPage(root, code, tabs('factor'));
     mode = mode === 'compare' ? 'compare' : 'solve';
@@ -571,7 +604,14 @@
       const pts = hinted ? 5 : 10;
       S.countAnswer(!hinted);
       S.addPoints(pts);
-      S.logEvent({ kind: 'tiles', title: 'Algebra tiles: ' + line(start, true), right: hinted ? 0 : 1, total: 1, pts, changes: [] });
+      S.logEvent({
+        kind: 'tiles',
+        title: 'Algebra tiles: ' + line(start, true),
+        right: hinted ? 0 : 1,
+        total: 1,
+        pts,
+        changes: [],
+      });
       if (window.BADGES) BADGES.flag('tiles');
       if (window.APP) APP.refreshStats();
     }
@@ -600,7 +640,12 @@
     function draw() {
       const ct = mode === 'compare' ? compareTruth(mat) : null;
       const r = ready(mat);
-      const sym = mode === 'compare' ? (answered && answered.right ? { left: '>', right: '<', equal: '=', depends: '?' }[ct.ans] : '?') : '=';
+      const sym =
+        mode === 'compare'
+          ? answered && answered.right
+            ? { left: '>', right: '<', equal: '=', depends: '?' }[ct.ans]
+            : '?'
+          : '=';
       board.innerHTML = `
         <div class="tl-mat${done ? ' is-done' : ''}">
           <div class="tl-side" aria-label="Left side"><div class="tl-label">${mode === 'compare' ? 'Mat A' : 'Left side'}</div>${sideHtml(mat, 0, sel)}</div>
@@ -614,7 +659,7 @@
             ? doneHtml()
             : `
         <div class="tl-moves">
-          <span class="small muted">Add to both sides:</span>${['xp', 'xn', 'up', 'un'].map(k => `<button type="button" class="btn sm tl-add" data-add="${k}">+ ${NAME[k]}</button>`).join('')}
+          <span class="small muted">Add to both sides:</span>${['xp', 'xn', 'up', 'un'].map((k) => `<button type="button" class="btn sm tl-add" data-add="${k}">+ ${NAME[k]}</button>`).join('')}
         </div>
         <div class="btn-row" style="margin-top:8px">
           ${mode === 'solve' && r && r.k > 1 && r.n % r.k === 0 ? `<button type="button" class="btn primary" id="tl-split">Split into ${r.k} equal groups</button>` : ''}
@@ -631,7 +676,7 @@
     function doneHtml() {
       const o = done,
         x0 = o.value;
-      const sub = s => {
+      const sub = (s) => {
         const a = coef(s),
           b = cons(s);
         return a * x0 + b;
@@ -672,7 +717,7 @@
     }
     function drawLog() {
       if (mode === 'solve') {
-        const res = St.check(hist.map(h => line(h.mat, true)));
+        const res = St.check(hist.map((h) => line(h.mat, true)));
         log.innerHTML = hist
           .map(
             (h, i) =>
@@ -682,13 +727,13 @@
       } else
         log.innerHTML = hist
           .map(
-            h =>
+            (h) =>
               `<li><span class="tl-eq">${esc(expr(h.mat[0]))} <span class="muted">?</span> ${esc(expr(h.mat[1]))}</span> <span class="tiny muted">${esc(h.says)}</span></li>`,
           )
           .join('');
     }
 
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const t = ev.target.closest('button');
       if (!t || !wrap.contains(t)) return;
       if (t.classList.contains('tl-tile')) return tap(Number(t.dataset.s), t.dataset.k, Number(t.dataset.i));
@@ -746,17 +791,17 @@
         }
       }
     });
-    wrap.addEventListener('keydown', ev => {
+    wrap.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter' && ev.target.id === 'tl-at-in') {
         ev.preventDefault();
         root.querySelector('#tl-at-go').click();
       }
     });
-    root.querySelector('#tl-kind').addEventListener('change', ev => {
+    root.querySelector('#tl-kind').addEventListener('change', (ev) => {
       kind = ev.target.value;
       fresh();
     });
-    root.querySelector('#tl-own').addEventListener('submit', ev => {
+    root.querySelector('#tl-own').addEventListener('submit', (ev) => {
       ev.preventDefault();
       const b = build(root.querySelector('#tl-eq').value, mode);
       if (b.error) {
@@ -777,5 +822,20 @@
     });
   }
 
-  window.TILES = { page, apply, hint, ready, outcome, compareTruth, make, build, expr, line, fromLinear, quad, factorings, quadText };
+  window.TILES = {
+    page,
+    apply,
+    hint,
+    ready,
+    outcome,
+    compareTruth,
+    make,
+    build,
+    expr,
+    line,
+    fromLinear,
+    quad,
+    factorings,
+    quadText,
+  };
 })();

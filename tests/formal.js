@@ -7,8 +7,11 @@
 const fs = require('fs'),
   path = require('path');
 const root = path.join(__dirname, '..');
-const walk = d => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
-const files = ['index.html', 'public/privacy.html'].concat(walk('src').filter(f => /\.(js|ts|tsx|css)$/.test(f)));
+const walk = (d) =>
+  fs
+    .readdirSync(path.join(root, d), { withFileTypes: true })
+    .flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));
+const files = ['index.html', 'public/privacy.html'].concat(walk('src').filter((f) => /\.(js|ts|tsx|css)$/.test(f)));
 const ALLOWED = new Set(['✓', '✗', '✕', '☐', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅']);
 const EMOJI = /(?:[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]|\u{FE0F})/gu;
 let bad = 0;
@@ -18,9 +21,14 @@ for (const f of files) {
     for (const m of line.matchAll(EMOJI)) {
       if (ALLOWED.has(m[0])) continue;
       bad++;
-      if (bad <= 30) console.log(`FAIL ${f}:${k + 1}: “${m[0]}” in …${line.slice(Math.max(0, m.index - 40), m.index + 30).trim()}…`);
+      if (bad <= 30)
+        console.log(`FAIL ${f}:${k + 1}: “${m[0]}” in …${line.slice(Math.max(0, m.index - 40), m.index + 30).trim()}…`);
     }
   });
 }
-console.log(bad ? `FAIL ${bad} emojis or pictographs in ${files.length} files` : `PASS: ${files.length} files, no emojis or pictographs`);
+console.log(
+  bad
+    ? `FAIL ${bad} emojis or pictographs in ${files.length} files`
+    : `PASS: ${files.length} files, no emojis or pictographs`,
+);
 process.exit(bad ? 1 : 0);

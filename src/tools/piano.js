@@ -16,7 +16,8 @@
     V = window.VIEWS,
     H = V && V._h,
     M = window.M;
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const esc = (s) =>
+    String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const pref = (tool, patch) => (V.tools && V.tools.pref ? V.tools.pref(tool, patch) : {});
   const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
@@ -25,13 +26,13 @@
     const p = S.get().profile.piano;
     return p && typeof p === 'object' && !Array.isArray(p) ? JSON.parse(JSON.stringify(p)) : {};
   };
-  const put = p => S.setProfile({ piano: p });
-  const logOf = p => (p.log && typeof p.log === 'object' ? p.log : {});
+  const put = (p) => S.setProfile({ piano: p });
+  const logOf = (p) => (p.log && typeof p.log === 'object' ? p.log : {});
   /** the days with practice: { day: { min, pieces, note, t } } (empty entries, which record a removal, left out) */
   function log() {
     const L = logOf(kept()),
       out = {};
-    Object.keys(L).forEach(d => {
+    Object.keys(L).forEach((d) => {
       const e = L[d];
       if (e && (e.min > 0 || (e.pieces || []).length || e.note)) out[d] = e;
     });
@@ -41,9 +42,13 @@
     const g = Number(kept().goal);
     return g >= 5 && g <= 240 ? g : 20;
   };
-  const cleanPieces = list =>
+  const cleanPieces = (list) =>
     [
-      ...new Set((Array.isArray(list) ? list : String(list || '').split(/[,\n]/)).map(x => String(x).trim().replace(/\s+/g, ' ').slice(0, 60)).filter(Boolean)),
+      ...new Set(
+        (Array.isArray(list) ? list : String(list || '').split(/[,\n]/))
+          .map((x) => String(x).trim().replace(/\s+/g, ' ').slice(0, 60))
+          .filter(Boolean),
+      ),
     ].slice(0, 8);
   /** save a day's practice (minutes 0–600, pieces, a note); an empty one removes the day */
   function save(day, entry) {
@@ -68,25 +73,32 @@
     const e = log()[day] || { min: 0, pieces: [], note: '' };
     return save(day, { min: (e.min || 0) + min, pieces: e.pieces, note: e.note });
   }
-  const monday = day => S.dayShift(day, -((new Date(day + 'T12:00').getDay() + 6) % 7));
+  const monday = (day) => S.dayShift(day, -((new Date(day + 'T12:00').getDay() + 6) % 7));
   /** a week from Monday: the days, minutes, the total, days practiced and the pieces */
   function week(day) {
     const start = monday(day || S.today()),
       L = log(),
-      days = [0, 1, 2, 3, 4, 5, 6].map(k => S.dayShift(start, k));
-    const mins = days.map(d => (L[d] ? L[d].min || 0 : 0)),
+      days = [0, 1, 2, 3, 4, 5, 6].map((k) => S.dayShift(start, k));
+    const mins = days.map((d) => (L[d] ? L[d].min || 0 : 0)),
       pieces = [];
-    days.forEach(d =>
-      (L[d] ? L[d].pieces || [] : []).forEach(x => {
+    days.forEach((d) =>
+      (L[d] ? L[d].pieces || [] : []).forEach((x) => {
         if (!pieces.includes(x)) pieces.push(x);
       }),
     );
-    return { start, days, mins, total: mins.reduce((a, b) => a + b, 0), practiced: mins.filter(m => m > 0).length, pieces };
+    return {
+      start,
+      days,
+      mins,
+      total: mins.reduce((a, b) => a + b, 0),
+      practiced: mins.filter((m) => m > 0).length,
+      pieces,
+    };
   }
   /** days in a row with practice, up to today (or yesterday, while today is still open) */
   function streak() {
     const L = log(),
-      did = d => !!(L[d] && L[d].min > 0);
+      did = (d) => !!(L[d] && L[d].min > 0);
     let d = S.today(),
       n = 0;
     if (!did(d)) d = S.dayShift(d, -1);
@@ -102,22 +114,26 @@
     Object.keys(L)
       .sort()
       .reverse()
-      .forEach(d =>
-        (L[d].pieces || []).forEach(x => {
+      .forEach((d) =>
+        (L[d].pieces || []).forEach((x) => {
           if (!out.includes(x)) out.push(x);
         }),
       );
     return out.slice(0, 10);
   };
-  const dayName = (d, opts) => new Date(d + 'T12:00').toLocaleDateString('en-US', opts || { weekday: 'short', month: 'short', day: 'numeric' });
+  const dayName = (d, opts) =>
+    new Date(d + 'T12:00').toLocaleDateString('en-US', opts || { weekday: 'short', month: 'short', day: 'numeric' });
   const plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
   /** the week as plain text, for a teacher */
   function weekText(day) {
     const w = week(day),
       L = log();
     const lines = w.days
-      .filter(d => L[d] && L[d].min > 0)
-      .map(d => `${dayName(d)}: ${L[d].min} min${(L[d].pieces || []).length ? ' (' + L[d].pieces.join(', ') + ')' : ''}${L[d].note ? '. ' + L[d].note : ''}`);
+      .filter((d) => L[d] && L[d].min > 0)
+      .map(
+        (d) =>
+          `${dayName(d)}: ${L[d].min} min${(L[d].pieces || []).length ? ' (' + L[d].pieces.join(', ') + ')' : ''}${L[d].note ? '. ' + L[d].note : ''}`,
+      );
     return (
       `Piano practice, week of ${dayName(w.start, { month: 'long', day: 'numeric' })}: ${w.total} minutes on ${plural(w.practiced, 'day')}.\n` +
       (lines.length ? lines.join('\n') : 'No practice logged yet.')
@@ -176,7 +192,7 @@
     return true;
   }
   if (typeof document !== 'undefined') {
-    document.addEventListener('click', ev => {
+    document.addEventListener('click', (ev) => {
       const b = ev.target.closest && ev.target.closest('.mus-play');
       if (!b) return;
       ev.preventDefault();
@@ -184,14 +200,14 @@
         String(b.dataset.midi || '')
           .split(',')
           .map(Number)
-          .filter(x => x > 20 && x < 110),
+          .filter((x) => x > 20 && x < 110),
         !!b.dataset.together,
       );
     });
     // Enter on a Play button plays it; it doesn't also check the answer in the practice player
     document.addEventListener(
       'keydown',
-      ev => {
+      (ev) => {
         if (ev.key === 'Enter' && ev.target.closest && ev.target.closest('.mus-play')) ev.stopPropagation();
       },
       true,
@@ -204,20 +220,20 @@
     ['#/metronome', 'Metronome'],
     ['#/piano/cards', 'Note cards'],
   ];
-  const tabs = here =>
+  const tabs = (here) =>
     `<nav class="tabs pn-tabs" aria-label="Piano tools">${TABS.map(([h, l]) => `<a class="tab${h === here ? ' on' : ''}" href="${h}"${h === here ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
 
   /* ---------- the practice log (#/piano) ---------- */
   let timer = null,
     logTick = 0; // timer: { start } while the practice timer runs (also kept as a tool preference, so it survives leaving the page)
-  const clock = ms => {
+  const clock = (ms) => {
     const s = Math.max(0, Math.round(ms / 1000));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
   function weekBars(w) {
     const g = goal(),
       top = Math.max(g * 1.4, ...w.mins, 10),
-      Y = m => 150 - (m / top) * 120,
+      Y = (m) => 150 - (m / top) * 120,
       today = S.today();
     const bars = w.days
       .map((d, i) => {
@@ -244,13 +260,13 @@
       <div class="pn-grid">
         <div class="card pn-form"><h2>${L[day] ? 'Edit' : 'Log'} practice</h2>
           <label class="field"><span class="label">Day</span><input type="date" id="pl-day" value="${esc(day)}" max="${S.today()}"></label>
-          <div class="field"><label class="label" for="pl-min">Minutes</label><div class="pn-min"><input type="number" id="pl-min" min="0" max="600" step="1" inputmode="numeric" value="${e.min || ''}" placeholder="0"><span class="pn-quick">${[5, 10, 15, 30].map(k => `<button type="button" class="chip-btn" data-add="${k}">+${k}</button>`).join('')}</span></div></div>
+          <div class="field"><label class="label" for="pl-min">Minutes</label><div class="pn-min"><input type="number" id="pl-min" min="0" max="600" step="1" inputmode="numeric" value="${e.min || ''}" placeholder="0"><span class="pn-quick">${[5, 10, 15, 30].map((k) => `<button type="button" class="chip-btn" data-add="${k}">+${k}</button>`).join('')}</span></div></div>
           <div class="pn-timer" id="pl-timer"></div>
           <label class="field"><span class="label">Pieces and exercises</span><input type="text" id="pl-pieces" maxlength="400" value="${esc((e.pieces || []).join(', '))}" placeholder="For example: Minuet in G, scales in D major" autocomplete="off"><span class="help">Separate them with commas.</span></label>
           ${
             recentPieces().length
               ? `<div class="pn-recent"><span class="small muted">Recent:</span>${recentPieces()
-                  .map(x => `<button type="button" class="chip-btn" data-piece="${esc(x)}">${esc(x)}</button>`)
+                  .map((x) => `<button type="button" class="chip-btn" data-piece="${esc(x)}">${esc(x)}</button>`)
                   .join('')}</div>`
               : ''
           }
@@ -262,17 +278,17 @@
           ${weekBars(w)}
           <div class="pn-stats"><div><b>${w.total}</b><span>minutes this week</span></div><div><b>${w.practiced}</b><span>days practiced</span></div><div><b>${st}</b><span>day streak</span></div></div>
           ${w.pieces.length ? `<p class="small"><b>Pieces this week:</b> ${w.pieces.map(esc).join(', ')}</p>` : ''}
-          <div class="btn-row"><button type="button" class="btn sm" id="pl-copy">Copy the week for a teacher</button><label class="small pn-goal">Daily goal <select id="pl-goal">${[10, 15, 20, 30, 45, 60].map(g => `<option value="${g}"${g === goal() ? ' selected' : ''}>${g} minutes</option>`).join('')}</select></label></div>
+          <div class="btn-row"><button type="button" class="btn sm" id="pl-copy">Copy the week for a teacher</button><label class="small pn-goal">Daily goal <select id="pl-goal">${[10, 15, 20, 30, 45, 60].map((g) => `<option value="${g}"${g === goal() ? ' selected' : ''}>${g} minutes</option>`).join('')}</select></label></div>
         </div>
       </div>
       ${(() => {
         const days = Object.keys(L).sort().reverse().slice(0, 10);
         return days.length
-          ? `<div class="card pn-history"><h2>Recent practice</h2><ul class="pn-days">${days.map(d => `<li><span class="pn-d"><b>${dayName(d)}</b><span class="muted small">${L[d].min} min</span></span><span class="pn-what small">${esc((L[d].pieces || []).join(', ') || '')}${L[d].note ? `<span class="muted"> · ${esc(L[d].note)}</span>` : ''}</span><button type="button" class="btn sm ghost" data-edit="${d}">Edit</button></li>`).join('')}</ul></div>`
+          ? `<div class="card pn-history"><h2>Recent practice</h2><ul class="pn-days">${days.map((d) => `<li><span class="pn-d"><b>${dayName(d)}</b><span class="muted small">${L[d].min} min</span></span><span class="pn-what small">${esc((L[d].pieces || []).join(', ') || '')}${L[d].note ? `<span class="muted"> · ${esc(L[d].note)}</span>` : ''}</span><button type="button" class="btn sm ghost" data-edit="${d}">Edit</button></li>`).join('')}</ul></div>`
           : '';
       })()}
       <p class="small muted pn-more">Also: <a href="#/course/music-theory">the music theory course</a> and <a href="#/calendar">the family calendar</a>, which shows your practice days.</p></div>`;
-    const $ = sel => root.querySelector(sel),
+    const $ = (sel) => root.querySelector(sel),
       minIn = $('#pl-min'),
       msg = $('#pl-msg');
     const drawTimer = () => {
@@ -292,7 +308,7 @@
       }
       if (c && timer) c.textContent = clock(Date.now() - timer.start);
     }, 1000);
-    $('.pn-page').addEventListener('click', ev => {
+    $('.pn-page').addEventListener('click', (ev) => {
       const t = ev.target.closest('button, [data-add]');
       if (!t) return;
       if (t.dataset.add) {
@@ -354,7 +370,7 @@
       }
       if (t.id === 'pl-copy') {
         const text = weekText(w.start),
-          done = ok => {
+          done = (ok) => {
             msg.textContent = ok ? 'The week is copied. Paste it into a message or an email.' : text;
           };
         if (navigator.clipboard && navigator.clipboard.writeText)
@@ -365,10 +381,10 @@
         else done(false);
       }
     });
-    $('#pl-day').addEventListener('change', ev => {
+    $('#pl-day').addEventListener('change', (ev) => {
       if (/^\d{4}-\d{2}-\d{2}$/.test(ev.target.value)) logPage(root, { day: ev.target.value, week: ev.target.value });
     });
-    $('#pl-goal').addEventListener('change', ev => {
+    $('#pl-goal').addEventListener('change', (ev) => {
       const p = kept();
       p.goal = Number(ev.target.value);
       put(p);
@@ -387,7 +403,7 @@
     [120, 'Allegro', 'fast and lively'],
     [168, 'Presto', 'very fast'],
   ];
-  const tempoWord = bpm => TEMPO_WORDS.filter(x => bpm >= x[0]).pop();
+  const tempoWord = (bpm) => TEMPO_WORDS.filter((x) => bpm >= x[0]).pop();
   const SUBS = [
     [1, 'Off'],
     [2, 'Eighths'],
@@ -419,8 +435,9 @@
     MET.accent = p.accent !== false;
     MET.vol = typeof p.vol === 'number' ? Math.max(0, Math.min(1, p.vol)) : MET.vol;
   }
-  const metSave = () => pref('metronome', { bpm: MET.bpm, beats: MET.beats, sub: MET.sub, accent: MET.accent, vol: MET.vol });
-  const clampBpm = b => Math.max(30, Math.min(240, Math.round(Number(b) || 96)));
+  const metSave = () =>
+    pref('metronome', { bpm: MET.bpm, beats: MET.beats, sub: MET.sub, accent: MET.accent, vol: MET.vol });
+  const clampBpm = (b) => Math.max(30, Math.min(240, Math.round(Number(b) || 96)));
   /** one click at time t on the audio clock: the first beat higher (if accented), off-beats softer */
   function click(t, kind) {
     const c = ctx,
@@ -521,9 +538,9 @@
           <details class="lab-notice"><summary>Tempo words</summary><ul class="small mt-words">${TEMPO_WORDS.map(([b, w, m], i) => `<li><b>${w}</b>: ${m} <span class="muted">(${i ? `from ${b}` : 'below 60'})</span></li>`).join('')}</ul><p class="tiny muted">Ranges vary a little from book to book.</p></details>
         </div>
       </div></div>`;
-    const $ = s => root.querySelector(s),
+    const $ = (s) => root.querySelector(s),
       slider = $('#mt-slider');
-    const setBpm = b => {
+    const setBpm = (b) => {
       MET.bpm = clampBpm(b);
       $('#mt-bpm').textContent = MET.bpm;
       slider.value = MET.bpm;
@@ -554,11 +571,13 @@
     };
     $('#mt-start').addEventListener('click', toggle);
     slider.addEventListener('input', () => setBpm(slider.value));
-    root.querySelectorAll('[data-bpm]').forEach(b => b.addEventListener('click', () => setBpm(MET.bpm + Number(b.dataset.bpm))));
+    root
+      .querySelectorAll('[data-bpm]')
+      .forEach((b) => b.addEventListener('click', () => setBpm(MET.bpm + Number(b.dataset.bpm))));
     $('#mt-tap').addEventListener('click', () => {
       const now = performance.now();
       taps = taps
-        .filter(t => now - t < 2500)
+        .filter((t) => now - t < 2500)
         .concat(now)
         .slice(-5);
       if (taps.length >= 2) {
@@ -567,15 +586,15 @@
       }
     });
     const pick = (id, fn) =>
-      $('#' + id).addEventListener('click', ev => {
+      $('#' + id).addEventListener('click', (ev) => {
         const r = ev.target.closest('[role="radio"]');
         if (!r) return;
         $('#' + id)
           .querySelectorAll('[role="radio"]')
-          .forEach(x => x.setAttribute('aria-checked', String(x === r)));
+          .forEach((x) => x.setAttribute('aria-checked', String(x === r)));
         fn(Number(r.dataset.v));
       });
-    root.querySelectorAll('[data-beats]').forEach(b =>
+    root.querySelectorAll('[data-beats]').forEach((b) =>
       b.addEventListener('click', () => {
         MET.beats = Math.max(1, Math.min(12, MET.beats + Number(b.dataset.beats)));
         $('#mt-beats').textContent = MET.beats;
@@ -584,35 +603,37 @@
         metSave();
       }),
     );
-    pick('mt-sub', v => {
+    pick('mt-sub', (v) => {
       MET.sub = v;
       if (MET.running) {
         MET.step = Math.ceil(MET.step / MET.sub) * MET.sub;
       }
       metSave();
     });
-    $('#mt-accent').addEventListener('change', ev => {
+    $('#mt-accent').addEventListener('change', (ev) => {
       MET.accent = ev.target.checked;
       dots();
       metSave();
     });
-    $('#mt-vol').addEventListener('input', ev => {
+    $('#mt-vol').addEventListener('input', (ev) => {
       MET.vol = Number(ev.target.value);
       metSave();
     });
-    $('#mt-log').addEventListener('click', ev => {
+    $('#mt-log').addEventListener('click', (ev) => {
       if (ev.target.id !== 'mt-add') return;
       const m = Math.round(MET.played / 60000);
       addMinutes(S.today(), m);
       MET.played = 0;
-      $('#mt-log').innerHTML = `${plural(m, 'minute')} added to today’s log. <a href="#/piano">See the practice log</a>`;
+      $('#mt-log').innerHTML =
+        `${plural(m, 'minute')} added to today’s log. <a href="#/piano">See the practice log</a>`;
     });
     if (!root.__mtKeys) {
       root.__mtKeys = true;
-      document.addEventListener('keydown', ev => {
+      document.addEventListener('keydown', (ev) => {
         if (!/^#\/metronome/.test(location.hash) || ev.ctrlKey || ev.metaKey || ev.altKey) return;
         const el = document.activeElement,
-          typing = el && ((/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.type !== 'range') || el.isContentEditable);
+          typing =
+            el && ((/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && el.type !== 'range') || el.isContentEditable);
         if (typing || (el && el.tagName === 'BUTTON' && ev.key === ' ')) return;
         const m = document.getElementById('main');
         if (ev.key === ' ' && m.querySelector('#mt-start')) {
@@ -639,13 +660,13 @@
     const d = BASE[clef] + q;
     return { L: d % 7, acc: 0, oct: Math.floor(d / 7) };
   };
-  const midiOf = n => 12 * (n.oct + 1) + [0, 2, 4, 5, 7, 9, 11][n.L];
+  const midiOf = (n) => 12 * (n.oct + 1) + [0, 2, 4, 5, 7, 9, 11][n.L];
   const cardId = (clef, q) => `${clef}:${q}`;
   function deck(opts) {
     const clefs = opts.clef === 'both' ? ['treble', 'bass'] : [opts.clef],
       [lo, hi] = RANGES[opts.range] || RANGES.staff,
       out = [];
-    clefs.forEach(c => {
+    clefs.forEach((c) => {
       for (let q = lo; q <= hi; q++) out.push({ clef: c, q, id: cardId(c, q) });
     });
     return out;
@@ -658,15 +679,20 @@
     const p = kept(),
       c = p.cards && typeof p.cards === 'object' ? p.cards : {},
       e = c[id] || { box: 0, right: 0, miss: 0 };
-    c[id] = { box: right ? Math.min(4, (e.box || 0) + 1) : 0, right: (e.right || 0) + (right ? 1 : 0), miss: (e.miss || 0) + (right ? 0 : 1), t: Date.now() };
+    c[id] = {
+      box: right ? Math.min(4, (e.box || 0) + 1) : 0,
+      right: (e.right || 0) + (right ? 1 : 0),
+      miss: (e.miss || 0) + (right ? 0 : 1),
+      t: Date.now(),
+    };
     p.cards = c;
     put(p);
   }
   /** the next card: lower boxes much more often, never the same note twice in a row */
   function nextCard(list, last, rnd) {
     const c = cardsKept(),
-      pool = list.filter(x => !last || x.id !== last.id || list.length < 2),
-      w = pool.map(x => [5, 3, 2, 1.2, 0.7][(c[x.id] || {}).box || 0]);
+      pool = list.filter((x) => !last || x.id !== last.id || list.length < 2),
+      w = pool.map((x) => [5, 3, 2, 1.2, 0.7][(c[x.id] || {}).box || 0]);
     let r = (rnd || Math.random)() * w.reduce((a, b) => a + b, 0);
     for (let i = 0; i < pool.length; i++) {
       r -= w[i];
@@ -690,14 +716,19 @@
         wi++;
       }
     }
-    const name = m => `${LETTERS[[0, 2, 4, 5, 7, 9, 11].indexOf(m % 12)]}${Math.floor(m / 12) - 1}`;
-    return `<svg class="pn-keys" viewBox="0 0 ${wi * WK + 2} ${WH + 16}" role="group" aria-label="piano keys">${whites.map(k => `<rect class="pk-w" x="${k.x + 1}" y="1" width="${WK}" height="${WH}" rx="3" data-m="${k.m}" tabindex="0" role="button" aria-label="${name(k.m)}"/>`).join('')}${blacks.map(k => `<rect class="pk-b" x="${k.x + 1}" y="1" width="${BK}" height="${BH}" rx="2" data-m="${k.m}"/>`).join('')}${whites
-      .filter(k => k.m % 12 === 0)
-      .map(k => `<text x="${k.x + 1 + WK / 2}" y="${WH + 13}" text-anchor="middle" font-size="10">${name(k.m)}</text>`)
+    const name = (m) => `${LETTERS[[0, 2, 4, 5, 7, 9, 11].indexOf(m % 12)]}${Math.floor(m / 12) - 1}`;
+    return `<svg class="pn-keys" viewBox="0 0 ${wi * WK + 2} ${WH + 16}" role="group" aria-label="piano keys">${whites.map((k) => `<rect class="pk-w" x="${k.x + 1}" y="1" width="${WK}" height="${WH}" rx="3" data-m="${k.m}" tabindex="0" role="button" aria-label="${name(k.m)}"/>`).join('')}${blacks.map((k) => `<rect class="pk-b" x="${k.x + 1}" y="1" width="${BK}" height="${BH}" rx="2" data-m="${k.m}"/>`).join('')}${whites
+      .filter((k) => k.m % 12 === 0)
+      .map(
+        (k) => `<text x="${k.x + 1 + WK / 2}" y="${WH + 13}" text-anchor="middle" font-size="10">${name(k.m)}</text>`,
+      )
       .join('')}</svg>`;
   }
   const KEY_SPAN = { treble: [55, 86], bass: [33, 65], both: [33, 86] }; // G3 to D6, A1 to F4: every note the cards can show
-  const HINT = { treble: 'Treble lines: E, G, B, D, F. Spaces: F, A, C, E.', bass: 'Bass lines: G, B, D, F, A. Spaces: A, C, E, G.' };
+  const HINT = {
+    treble: 'Treble lines: E, G, B, D, F. Spaces: F, A, C, E.',
+    bass: 'Bass lines: G, B, D, F, A. Spaces: A, C, E, G.',
+  };
   let cardOpts = null;
   function cardsPage(root) {
     const p = pref('notecards');
@@ -710,7 +741,7 @@
     const o = cardOpts,
       c = cardsKept(),
       d = deck(o),
-      known = d.filter(x => (c[x.id] || {}).box >= 3).length;
+      known = d.filter((x) => (c[x.id] || {}).box >= 3).length;
     const segH = (id, label, list, on) =>
       `<div class="lab-ctl"><span class="lab-label" id="nc-${id}-l">${label}</span><div class="seg" role="radiogroup" aria-labelledby="nc-${id}-l" data-k="${id}">${list.map(([v, l]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${String(v) === String(on)}">${l}</button>`).join('')}</div></div>`;
     root.innerHTML = `<div class="pn-page">${tabs('#/piano/cards')}
@@ -754,7 +785,7 @@
           <div class="btn-row"><button type="button" class="btn primary" id="nc-go">Start</button></div></div>
         <div class="card nc-know"><h2>Notes you know</h2><p class="small muted">${known} of ${d.length} notes in this set are well known (right several times in a row).</p>
           <div class="nc-grid">${d
-            .map(x => {
+            .map((x) => {
               const b = (c[x.id] || {}).box || 0,
                 n = noteOf(x.clef, x.q);
               return `<span class="nc-cell b${b}" title="${x.clef} ${LETTERS[n.L]}${n.oct}: ${['new', 'just started', 'getting there', 'known', 'well known'][b]}">${LETTERS[n.L]}<sub>${n.oct}</sub></span>`;
@@ -762,11 +793,11 @@
             .join('')}</div>
           <p class="tiny muted">Darker squares are notes you know better. <a href="#/course/music-theory">Learn to read notes</a> in the music theory course.</p></div>
       </div></div>`;
-    root.querySelectorAll('.nc-setup [data-k]').forEach(g =>
-      g.addEventListener('click', ev => {
+    root.querySelectorAll('.nc-setup [data-k]').forEach((g) =>
+      g.addEventListener('click', (ev) => {
         const r = ev.target.closest('[role="radio"]');
         if (!r) return;
-        g.querySelectorAll('[role="radio"]').forEach(x => x.setAttribute('aria-checked', String(x === r)));
+        g.querySelectorAll('[role="radio"]').forEach((x) => x.setAttribute('aria-checked', String(x === r)));
         o[g.dataset.k] = g.dataset.k === 'n' ? Number(r.dataset.v) : r.dataset.v;
         pref('notecards', o);
         if (g.dataset.k === 'clef' || g.dataset.k === 'range') cardsPage(root);
@@ -791,10 +822,10 @@
       firstTry = true;
     root.innerHTML = `<div class="pn-page nc-run"><div class="ex-head"><a class="btn sm ghost back" href="#/piano/cards" id="nc-back">← Note flashcards</a><h1>Name the note</h1><span class="stat-pill" id="nc-count"></span></div>
       <div class="card nc-card"><div class="nc-staff" id="nc-staff"></div><p class="nc-say" id="nc-say" aria-live="polite"></p>
-        <div class="nc-answers" id="nc-ans">${o.answer === 'keys' ? keys(...KEY_SPAN[o.clef]) : `<div class="nc-letters">${['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(l => `<button type="button" class="btn nc-l" data-l="${l}">${l}</button>`).join('')}</div>`}</div>
+        <div class="nc-answers" id="nc-ans">${o.answer === 'keys' ? keys(...KEY_SPAN[o.clef]) : `<div class="nc-letters">${['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((l) => `<button type="button" class="btn nc-l" data-l="${l}">${l}</button>`).join('')}</div>`}</div>
         <div class="btn-row nc-next"><button type="button" class="btn primary" id="nc-next" hidden>Next note</button><button type="button" class="btn sm ghost" id="nc-hear">Hear it</button></div>
         <p class="tiny muted">${o.answer === 'keys' ? 'Tap the key on the piano.' : 'Tap a letter, or press A to G on a keyboard.'}</p></div></div>`;
-    const $ = s => root.querySelector(s),
+    const $ = (s) => root.querySelector(s),
       say = $('#nc-say'),
       nextBtn = $('#nc-next');
     const show = () => {
@@ -802,11 +833,13 @@
       answered = false;
       firstTry = true;
       const n = noteOf(cur.clef, cur.q);
-      $('#nc-staff').innerHTML = window.MUSIC ? MUSIC.staff({ clef: cur.clef, notes: [n], label: `a note on the ${cur.clef} staff` }) : '';
+      $('#nc-staff').innerHTML = window.MUSIC
+        ? MUSIC.staff({ clef: cur.clef, notes: [n], label: `a note on the ${cur.clef} staff` })
+        : '';
       $('#nc-count').textContent = `${i + 1} of ${o.n}`;
       say.textContent = '';
       nextBtn.hidden = true;
-      root.querySelectorAll('.nc-l, .pk-w').forEach(b => b.classList.remove('right', 'wrong'));
+      root.querySelectorAll('.nc-l, .pk-w').forEach((b) => b.classList.remove('right', 'wrong'));
     };
     const answer = (letter, m) => {
       if (answered || !cur) return;
@@ -824,7 +857,8 @@
         }
         tone(midiOf(n), null, 0.7, 0.25);
         say.innerHTML = `✓ <b>${name}</b>${firstTry ? '' : '. Got it on the next try.'}`;
-        const el = m != null ? root.querySelector(`.pk-w[data-m="${m}"]`) : root.querySelector(`.nc-l[data-l="${letter}"]`);
+        const el =
+          m != null ? root.querySelector(`.pk-w[data-m="${m}"]`) : root.querySelector(`.nc-l[data-l="${letter}"]`);
         if (el) el.classList.add('right');
         if (i >= o.n)
           return setTimeout(() => {
@@ -839,18 +873,19 @@
           run = 0;
         }
         firstTry = false;
-        const el = m != null ? root.querySelector(`.pk-w[data-m="${m}"]`) : root.querySelector(`.nc-l[data-l="${letter}"]`);
+        const el =
+          m != null ? root.querySelector(`.pk-w[data-m="${m}"]`) : root.querySelector(`.nc-l[data-l="${letter}"]`);
         if (el) el.classList.add('wrong');
         say.innerHTML = `Not quite. ${HINT[cur.clef]} Try again.`;
       }
     };
-    $('#nc-ans').addEventListener('click', ev => {
+    $('#nc-ans').addEventListener('click', (ev) => {
       const b = ev.target.closest('.nc-l');
       if (b) return answer(b.dataset.l, null);
       const k = ev.target.closest('[data-m]');
       if (k) answer(null, Number(k.dataset.m));
     });
-    $('#nc-ans').addEventListener('keydown', ev => {
+    $('#nc-ans').addEventListener('keydown', (ev) => {
       const k = ev.target.closest && ev.target.closest('.pk-w');
       if (k && (ev.key === 'Enter' || ev.key === ' ')) {
         ev.preventDefault();
@@ -862,13 +897,20 @@
     });
     nextBtn.addEventListener('click', show);
     if (cardKeys) document.removeEventListener('keydown', cardKeys);
-    cardKeys = ev => {
+    cardKeys = (ev) => {
       if (!live()) {
         document.removeEventListener('keydown', cardKeys);
         cardKeys = null;
         return;
       }
-      if (o.answer !== 'letters' || ev.ctrlKey || ev.metaKey || ev.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)) return;
+      if (
+        o.answer !== 'letters' ||
+        ev.ctrlKey ||
+        ev.metaKey ||
+        ev.altKey ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName)
+      )
+        return;
       const l = String(ev.key).toUpperCase();
       if (/^[A-G]$/.test(l)) {
         ev.preventDefault();
@@ -887,14 +929,14 @@
   }
   function cardsDone(root, o, r) {
     const per = r.n ? r.ms / r.n / 1000 : 0,
-      miss = [...r.missed.values()].map(x => {
+      miss = [...r.missed.values()].map((x) => {
         const n = noteOf(x.clef, x.q);
         return `${LETTERS[n.L]}${n.oct} (${x.clef})`;
       });
     root.__cards = Object.assign(root.__cards || {}, { done: r });
     root.innerHTML = `<div class="pn-page"><div class="card summary nc-done"><div class="muted small pn-kicker">Note flashcards</div><h1>${r.right >= r.n * 0.9 ? 'Nice reading' : 'Set complete'}</h1>
       <div class="ty-stats"><div><b>${r.right} of ${r.n}</b><span>right the first time</span></div><div><b>${M.n(M.round(per, 1))} s</b><span>a note, on average</span></div><div><b>${r.best}</b><span>in a row, at best</span></div></div>
-      ${miss.length ? `<p class="small">Notes to practice: ${miss.map(x => `<b>${esc(x)}</b>`).join(', ')}. They’ll come back sooner next time.</p>` : '<p class="small">Every note right the first time.</p>'}
+      ${miss.length ? `<p class="small">Notes to practice: ${miss.map((x) => `<b>${esc(x)}</b>`).join(', ')}. They’ll come back sooner next time.</p>` : '<p class="small">Every note right the first time.</p>'}
       <div class="btn-row"><a class="btn" href="#/piano/cards">Change the set</a><button type="button" class="btn primary" id="nc-again">Another round</button></div></div></div>`;
     root.querySelector('#nc-again').addEventListener('click', () => cardsRun(root, o));
     root.querySelector('#nc-again').focus();

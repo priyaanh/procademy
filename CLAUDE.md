@@ -16,8 +16,8 @@ bun run dev              # Vite dev server, http://localhost:5173 (index.html no
 bun run build            # dist/ (the published site), then tools/check-dist.js
 bun run build:offline    # public/procademy-offline.html, the one-file offline build (generated: never edit it)
 bun run typecheck        # tsc over vite.config.mts and src/
-bun run lint             # Biome lint (bun run lint:fix applies the safe fixes and formats)
-bun run format           # Biome format (biome.json: 2 spaces, single quotes, 160 columns); CI fails on unformatted code
+bun run lint             # Biome lint (bun run lint:fix applies its safe fixes, then formats)
+bun run format           # Prettier (package.json "prettier": 120 columns, single quotes, as the workflow repo); CI fails on unformatted code
 bun run test             # Vitest unit project: every skill, challenge set and CPM book (~12 s)
 bun run test:parity      # page snapshot + screenshots (headless Chrome, ~7 min)
 bun run test:e2e         # Playwright journeys: Chrome, Android, Safari (WebKit), iPhone, Firefox
@@ -118,7 +118,7 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
   text (`.filter({ visible: true })` where the sidebar duplicates text), so tests survive a screen being rebuilt.
   The only internal hook is `currentQuestion()` in `fixtures.ts`. `test.use({ learner: 'sam' })` loads the
   fixture learner.
-- **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit`, Biome format and lint, typecheck, Vitest, the
+- **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit`, Prettier format check, Biome lint, typecheck, Vitest, the
   no-emoji rule, the site build, handed on as an artifact), then `browser` (`tests/run.sh`) and `e2e` (Playwright,
   browsers cached, against that artifact) in parallel, then `deploy` to Pages, `verify-live` (`tests/live`
   against the real site), and `release`, on `main` only and only when everything passed; if the live check fails,
@@ -129,7 +129,7 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
 ## Commits
 
 - Git hooks live in `git-hooks/`; `bun run setup-hooks` copies them into `.git/hooks` (opt-in, so a checkout can't change them): `commit-msg`
-  rejects a message without `type(scope): subject` or with a Claude signature, `pre-commit` runs Biome on the
+  rejects a message without `type(scope): subject` or with a Claude signature, `pre-commit` runs Prettier and Biome lint on the
   staged files, the typecheck and (when content changes) `bun run check`, and `pre-push` runs `bun run verify`.
   `--no-verify` skips them. Reformat-only commits go in `.git-blame-ignore-revs`.
 - Do not add a Claude signature to commit messages: no `Co-Authored-By: Claude …` trailer and no "Generated

@@ -22,7 +22,7 @@ function nextVersion() {
   // each commit as "subject\nbody", split on a NUL so bodies may hold blank lines
   const commits = git('log', '--format=%s%n%b%x00', `${tag}..HEAD`)
     .split('\0')
-    .map(c => c.trim())
+    .map((c) => c.trim())
     .filter(Boolean);
   const header = /^(\w+)(?:\([^)]*\))?(!)?: /;
   let bump = 0; // 1 patch, 2 minor, 3 major

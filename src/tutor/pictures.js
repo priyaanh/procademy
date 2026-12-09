@@ -8,7 +8,8 @@
    the picture. A finished picture is kept on this device (the Cache API), so saved chats show it again. */
 
 (function () {
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const esc = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const BASE = 'https://image.pollinations.ai/prompt/';
   const GAP = 45; // seconds between free pictures
   const PATIENCE = 180; // longest wait for a free slot, in seconds
@@ -38,9 +39,10 @@
     if (MATHY.test(subject) && !/^(a|an|the|some)?\s*(picture|photo)/i.test(subject)) return null;
     return { prompt: subject };
   }
-  const blocked = prompt => UNSAFE.test(String(prompt || ''));
-  const urlOf = pic => `${BASE}${encodeURIComponent(pic.prompt)}?width=${SIZE}&height=${SIZE}&seed=${pic.seed}&safe=true&private=true`;
-  const keyOf = pic =>
+  const blocked = (prompt) => UNSAFE.test(String(prompt || ''));
+  const urlOf = (pic) =>
+    `${BASE}${encodeURIComponent(pic.prompt)}?width=${SIZE}&height=${SIZE}&seed=${pic.seed}&safe=true&private=true`;
+  const keyOf = (pic) =>
     'p' +
     (pic.seed >>> 0).toString(36) +
     '-' +
@@ -99,7 +101,7 @@
     const key = keyOf(pic);
     states.set(key, st);
     if (typeof document === 'undefined') return;
-    document.querySelectorAll(`[data-pic="${key}"]`).forEach(el => {
+    document.querySelectorAll(`[data-pic="${key}"]`).forEach((el) => {
       el.innerHTML = inner(pic, st);
     });
   }
@@ -124,7 +126,11 @@
   }
   function load(pic) {
     if (blocked(pic.prompt)) {
-      set(pic, { status: 'error', error: 'Procademy can’t create that picture. Request something suitable for school, such as a diagram for a word problem.' });
+      set(pic, {
+        status: 'error',
+        error:
+          'Procademy can’t create that picture. Request something suitable for school, such as a diagram for a word problem.',
+      });
       return;
     }
     set(pic, { status: 'loading' });
@@ -144,7 +150,7 @@
     const until = Date.now() + ms;
     while (Date.now() < until) {
       set(pic, { status: 'waiting', seconds: Math.ceil((until - Date.now()) / 1000) });
-      await new Promise(r => setTimeout(r, Math.min(1000, Math.max(0, until - Date.now()))));
+      await new Promise((r) => setTimeout(r, Math.min(1000, Math.max(0, until - Date.now()))));
     }
   }
   async function fetchOne(pic, url) {
@@ -206,11 +212,11 @@
                                  ```
      A bar model never works the problem out: it shows only the numbers it is given. Nothing is sent anywhere. */
   const DG_LANGS = /^(barmodel|bar-model|bar_model|tape|tapediagram|tape-diagram|stripdiagram|shape|shapes|geometry)$/i;
-  const isDiagram = lang => DG_LANGS.test(String(lang || ''));
-  const kindOfDg = lang => (/shape|geometry/i.test(lang) ? 'shape' : 'barmodel');
+  const isDiagram = (lang) => DG_LANGS.test(String(lang || ''));
+  const kindOfDg = (lang) => (/shape|geometry/i.test(lang) ? 'shape' : 'barmodel');
   const NUM = '(-?\\d+(?:\\.\\d+)?)';
-  const isNum = v => typeof v === 'number' && isFinite(v);
-  const fmt = v => (Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : String(Math.round(v * 100) / 100));
+  const isNum = (v) => typeof v === 'number' && isFinite(v);
+  const fmt = (v) => (Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : String(Math.round(v * 100) / 100));
   const clip = (t, n) => {
     t = String(t || '').trim();
     return t.length > n ? t.slice(0, n - 1) + '…' : t;
@@ -220,10 +226,10 @@
     const spec = { rows: [], total: null, unit: null, title: '' };
     String(body || '')
       .split('\n')
-      .map(l => l.trim())
+      .map((l) => l.trim())
       .filter(Boolean)
       .slice(0, 12)
-      .forEach(line => {
+      .forEach((line) => {
         let m;
         if ((m = /^(?:title|caption)\s*[:=]\s*(.+)$/i.exec(line))) {
           spec.title = clip(m[1].replace(/"/g, ''), 60);
@@ -252,9 +258,9 @@
       });
     if (!spec.rows.length) return null;
     // a count of equal parts (Boys: 3), or a quantity (Saved: 45) when the numbers are big and no row says "parts"
-    spec.mode = spec.rows.every(r => r.parts || (r.n <= 12 && Number.isInteger(r.n))) ? 'units' : 'values';
+    spec.mode = spec.rows.every((r) => r.parts || (r.n <= 12 && Number.isInteger(r.n))) ? 'units' : 'values';
     if (spec.mode === 'units')
-      spec.rows.forEach(r => {
+      spec.rows.forEach((r) => {
         r.n = Math.max(1, Math.min(12, Math.round(r.n)));
         if (r.shaded != null) r.shaded = Math.max(0, Math.min(r.n, r.shaded));
       });
@@ -273,7 +279,7 @@
     if (spec.mode === 'units') {
       const most = Math.max.apply(
           null,
-          spec.rows.map(r => r.n),
+          spec.rows.map((r) => r.n),
         ),
         u = span / most;
       spec.rows.forEach((r, i) => {
@@ -281,24 +287,33 @@
         out.push(`<text class="dg-label" x="${L - 10}" y="${y + RH / 2 + 5}" text-anchor="end">${esc(r.label)}</text>`);
         for (let k = 0; k < r.n; k++) {
           const on = r.shaded != null && k < r.shaded;
-          out.push(`<rect class="dg-box${on ? ' on' : ''}" x="${(L + k * u).toFixed(1)}" y="${y}" width="${u.toFixed(1)}" height="${RH}" rx="3"/>`);
+          out.push(
+            `<rect class="dg-box${on ? ' on' : ''}" x="${(L + k * u).toFixed(1)}" y="${y}" width="${u.toFixed(1)}" height="${RH}" rx="3"/>`,
+          );
           if (spec.unit)
-            out.push(`<text class="dg-val" x="${(L + k * u + u / 2).toFixed(1)}" y="${y + RH / 2 + 5}" text-anchor="middle">${esc(clip(spec.unit, 8))}</text>`);
+            out.push(
+              `<text class="dg-val" x="${(L + k * u + u / 2).toFixed(1)}" y="${y + RH / 2 + 5}" text-anchor="middle">${esc(clip(spec.unit, 8))}</text>`,
+            );
         }
-        if (r.note) out.push(`<text class="dg-note" x="${(L + r.n * u + 8).toFixed(1)}" y="${y + RH / 2 + 5}">${esc(r.note)}</text>`);
+        if (r.note)
+          out.push(
+            `<text class="dg-note" x="${(L + r.n * u + 8).toFixed(1)}" y="${y + RH / 2 + 5}">${esc(r.note)}</text>`,
+          );
       });
     } else {
       const most =
         Math.max.apply(
           null,
-          spec.rows.map(r => r.n),
+          spec.rows.map((r) => r.n),
         ) || 1;
       spec.rows.forEach((r, i) => {
         const y = top + i * (RH + GAP),
           w = Math.max(28, (span * r.n) / most);
         out.push(`<text class="dg-label" x="${L - 10}" y="${y + RH / 2 + 5}" text-anchor="end">${esc(r.label)}</text>`);
         out.push(`<rect class="dg-box" x="${L}" y="${y}" width="${w.toFixed(1)}" height="${RH}" rx="3"/>`);
-        out.push(`<text class="dg-val" x="${(L + w / 2).toFixed(1)}" y="${y + RH / 2 + 5}" text-anchor="middle">${esc(fmt(r.n))}</text>`);
+        out.push(
+          `<text class="dg-val" x="${(L + w / 2).toFixed(1)}" y="${y + RH / 2 + 5}" text-anchor="middle">${esc(fmt(r.n))}</text>`,
+        );
       });
     }
     if (spec.total != null) {
@@ -325,7 +340,8 @@
       'a bar model: ' +
       spec.rows
         .map(
-          r => `${r.label} ${spec.mode === 'units' ? `${r.n} equal part${r.n === 1 ? '' : 's'}${r.shaded != null ? `, ${r.shaded} shaded` : ''}` : fmt(r.n)}`,
+          (r) =>
+            `${r.label} ${spec.mode === 'units' ? `${r.n} equal part${r.n === 1 ? '' : 's'}${r.shaded != null ? `, ${r.shaded} shaded` : ''}` : fmt(r.n)}`,
         )
         .join('; ') +
       (spec.unit ? `; each part ${spec.unit}` : '') +
@@ -334,7 +350,7 @@
   }
 
   /** a side length: a number (drawn to scale), or a short label such as x, 2x + 1 or ? */
-  const sideOf = t => {
+  const sideOf = (t) => {
     t = String(t == null ? '' : t)
       .trim()
       .replace(/^"|"$/g, '');
@@ -345,10 +361,10 @@
     const items = [];
     String(body || '')
       .split('\n')
-      .map(l => l.trim().replace(/\s+/g, ' '))
+      .map((l) => l.trim().replace(/\s+/g, ' '))
       .filter(Boolean)
       .slice(0, 4)
-      .forEach(line => {
+      .forEach((line) => {
         let m,
           unit = '';
         const um = /\s(cm|mm|m|km|in|ft|yd|mi|units?|inches|feet|meters|centimeters)\.?\s*$/i.exec(line);
@@ -383,19 +399,25 @@
         if ((m = /^triangle (\S+) (\S+) (\S+)$/.exec(low))) {
           const s3 = [sideOf(m[1]), sideOf(m[2]), sideOf(m[3])];
           if (s3.every(Boolean)) {
-            const v = s3.map(x => x.v);
+            const v = s3.map((x) => x.v);
             const ok = v.every(isNum) && v[0] + v[1] > v[2] && v[0] + v[2] > v[1] && v[1] + v[2] > v[0];
             items.push({ type: 'tri', s: s3, scale: ok, unit });
           }
           return;
         }
-        if ((m = /^circle (radius|r|diameter|d)\s*=?\s*(\S+)$/.exec(low)) || (m = /^circle (\S+) (radius|diameter)$/.exec(low))) {
+        if (
+          (m = /^circle (radius|r|diameter|d)\s*=?\s*(\S+)$/.exec(low)) ||
+          (m = /^circle (\S+) (radius|diameter)$/.exec(low))
+        ) {
           const isR = /^r/.test(m[1]) || /^r/.test(m[2]),
             val = sideOf(/^(radius|r|diameter|d)$/.test(m[1]) ? m[2] : m[1]);
           if (val) items.push({ type: 'circle', r: isR, val, unit });
           return;
         }
-        if ((m = /^angle (\d{1,3}(?:\.\d+)?)\s*(?:°|degrees?|deg)?$/.exec(low)) || (m = /^(\d{1,3}(?:\.\d+)?)\s*(?:°|degrees?|deg) angle$/.exec(low))) {
+        if (
+          (m = /^angle (\d{1,3}(?:\.\d+)?)\s*(?:°|degrees?|deg)?$/.exec(low)) ||
+          (m = /^(\d{1,3}(?:\.\d+)?)\s*(?:°|degrees?|deg) angle$/.exec(low))
+        ) {
           const a = Number(m[1]);
           if (a > 0 && a < 360) items.push({ type: 'angle', a });
           return;
@@ -403,7 +425,8 @@
       });
     return items.length ? items : null;
   }
-  const lab = (x, y, t, anchor) => `<text class="dg-label" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor || 'middle'}">${esc(t)}</text>`;
+  const lab = (x, y, t, anchor) =>
+    `<text class="dg-label" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor || 'middle'}">${esc(t)}</text>`;
   const withUnit = (s, unit) => (s.v != null && unit ? `${s.t} ${unit}` : s.t);
   /** a label for the side from p to q, set outside the shape (away from its center c) */
   function sideLabel(p, q, c, text) {
@@ -428,10 +451,10 @@
       P = 52;
     let body = '',
       note = '';
-    const fit = pts => {
+    const fit = (pts) => {
       // scale points into the box, y up
-      const xs = pts.map(p => p[0]),
-        ys = pts.map(p => p[1]);
+      const xs = pts.map((p) => p[0]),
+        ys = pts.map((p) => p[1]);
       const x0 = Math.min.apply(null, xs),
         x1 = Math.max.apply(null, xs),
         y0 = Math.min.apply(null, ys),
@@ -439,7 +462,7 @@
       const k = Math.min((W - 2 * P) / Math.max(1e-9, x1 - x0), (H - 2 * P) / Math.max(1e-9, y1 - y0));
       const ox = (W - (x1 - x0) * k) / 2,
         oy = (H - (y1 - y0) * k) / 2;
-      return pts.map(p => [ox + (p[0] - x0) * k, H - (oy + (p[1] - y0) * k)]);
+      return pts.map((p) => [ox + (p[0] - x0) * k, H - (oy + (p[1] - y0) * k)]);
     };
     if (it.type === 'rect') {
       const w = it.w.v != null && it.h.v != null ? it.w.v : 1.6,
@@ -453,10 +476,12 @@
         ]),
         ctr = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
       body =
-        `<polygon class="dg-shape" points="${[a, b, c, d].map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}"/>` +
+        `<polygon class="dg-shape" points="${[a, b, c, d].map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}"/>` +
         sideLabel(a, b, ctr, withUnit(it.w, it.unit)) +
         (it.square ? '' : sideLabel(b, c, ctr, withUnit(it.h, it.unit)));
-      note = it.square ? `a square with sides of ${withUnit(it.w, it.unit)}` : `a rectangle ${withUnit(it.w, it.unit)} by ${withUnit(it.h, it.unit)}`;
+      note = it.square
+        ? `a square with sides of ${withUnit(it.w, it.unit)}`
+        : `a rectangle ${withUnit(it.w, it.unit)} by ${withUnit(it.h, it.unit)}`;
     } else if (it.type === 'right') {
       const a = it.a.v != null && it.b.v != null ? it.a.v : 4,
         b = it.a.v != null && it.b.v != null ? it.b.v : 3;
@@ -468,7 +493,7 @@
         ctr = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
       const m = 12;
       body =
-        `<polygon class="dg-shape" points="${[A, B, C].map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}"/><path class="dg-mark" d="M${A[0] + m} ${A[1]} v${-m} h${-m}"/>` +
+        `<polygon class="dg-shape" points="${[A, B, C].map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}"/><path class="dg-mark" d="M${A[0] + m} ${A[1]} v${-m} h${-m}"/>` +
         sideLabel(A, B, ctr, withUnit(it.a, it.unit)) +
         sideLabel(A, C, ctr, withUnit(it.b, it.unit)) +
         (it.c ? sideLabel(B, C, ctr, withUnit(it.c, it.unit)) : '');
@@ -476,7 +501,7 @@
     } else if (it.type === 'tri') {
       // the longest side along the bottom; the third corner found from the other two sides
       const idx = [0, 1, 2].sort((i, j) => (it.s[j].v || 0) - (it.s[i].v || 0));
-      const [c, a, b] = it.scale ? idx.map(i => it.s[i].v) : [5, 4, 3.5];
+      const [c, a, b] = it.scale ? idx.map((i) => it.s[i].v) : [5, 4, 3.5];
       const x = (b * b - a * a + c * c) / (2 * c),
         y = Math.sqrt(Math.max(0, b * b - x * x));
       const [A, B, C] = fit([
@@ -486,11 +511,11 @@
         ]),
         ctr = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3];
       body =
-        `<polygon class="dg-shape" points="${[A, B, C].map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}"/>` +
+        `<polygon class="dg-shape" points="${[A, B, C].map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}"/>` +
         sideLabel(A, B, ctr, withUnit(it.s[idx[0]], it.unit)) +
         sideLabel(B, C, ctr, withUnit(it.s[idx[1]], it.unit)) +
         sideLabel(A, C, ctr, withUnit(it.s[idx[2]], it.unit));
-      note = `a triangle with sides ${it.s.map(s => withUnit(s, it.unit)).join(', ')}`;
+      note = `a triangle with sides ${it.s.map((s) => withUnit(s, it.unit)).join(', ')}`;
     } else if (it.type === 'circle') {
       const cx = W / 2,
         cy = H / 2,
@@ -519,7 +544,10 @@
         lab(vx + (ar + 22) * Math.cos(mid), vy - (ar + 22) * Math.sin(mid) + 5, fmt(it.a) + '°');
       note = `an angle of ${fmt(it.a)} degrees`;
     }
-    return { svg: `<svg class="dg-svg dg-one" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(note)}">${body}</svg>`, note };
+    return {
+      svg: `<svg class="dg-svg dg-one" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(note)}">${body}</svg>`,
+      note,
+    };
   }
 
   /** HTML for a ```barmodel or ```shape block (a placeholder while it is still arriving) */
@@ -534,9 +562,12 @@
     if (!items) return `<pre class="code">${esc(body)}</pre>`;
     const drawn = items.map(shapeSvg),
       scaled = items.some(
-        it => (it.type === 'rect' && it.w.v != null && it.h.v != null) || (it.type === 'right' && it.a.v != null) || (it.type === 'tri' && it.scale),
+        (it) =>
+          (it.type === 'rect' && it.w.v != null && it.h.v != null) ||
+          (it.type === 'right' && it.a.v != null) ||
+          (it.type === 'tri' && it.scale),
       );
-    return `<figure class="viz dg dg-shapes"><div class="dg-row">${drawn.map(d => d.svg).join('')}</div>${scaled ? '<figcaption class="tiny muted">Drawn to scale by Procademy</figcaption>' : ''}</figure>`;
+    return `<figure class="viz dg dg-shapes"><div class="dg-row">${drawn.map((d) => d.svg).join('')}</div>${scaled ? '<figcaption class="tiny muted">Drawn to scale by Procademy</figcaption>' : ''}</figure>`;
   }
   /** a drawing in words, for the tutor's context */
   function describe(viz) {
@@ -547,7 +578,7 @@
       return spec ? describeBars(spec) : '';
     }
     const items = parseShapes(m[2]);
-    return items ? items.map(it => shapeSvg(it).note).join('; ') : '';
+    return items ? items.map((it) => shapeSvg(it).note).join('; ') : '';
   }
   /** a bar model or a shape asked for in words ("draw a bar model for 3/5 of 40", "draw a rectangle 8 by 5 cm"), as a block, or null */
   function diagramFromRequest(text) {
@@ -563,15 +594,23 @@
         /(\d+(?:\.\d+)?)\s*(?:[a-z]+\s+){0,2}(?:in all|altogether|in total|total)\b/i.exec(s);
       const t = total ? total[1] : null;
       let m = /(\d+)\s*\/\s*(\d+)\s+of\s+(\d+(?:\.\d+)?)/i.exec(s);
-      if (m && Number(m[2]) <= 12 && Number(m[1]) <= Number(m[2])) return fence('barmodel', [`Whole: ${m[2]} parts, ${m[1]} shaded`, `total: ${m[3]}`]);
+      if (m && Number(m[2]) <= 12 && Number(m[1]) <= Number(m[2]))
+        return fence('barmodel', [`Whole: ${m[2]} parts, ${m[1]} shaded`, `total: ${m[3]}`]);
       m = /(\d{1,2})\s*(?::|to)\s*(\d{1,2})(?:\s*(?::|to)\s*(\d{1,2}))?/i.exec(s);
       if (m) {
         const names = (
-          /\bof\s+([a-z][\w ]{0,20}?)\s+to\s+([a-z][\w ]{0,20}?)(?:\s+to\s+([a-z][\w ]{0,20}?))?(?:\s+is|\s+was|\s*[,.:]|\s+\d|$)/i.exec(s) || []
+          /\bof\s+([a-z][\w ]{0,20}?)\s+to\s+([a-z][\w ]{0,20}?)(?:\s+to\s+([a-z][\w ]{0,20}?))?(?:\s+is|\s+was|\s*[,.:]|\s+\d|$)/i.exec(
+            s,
+          ) || []
         ).slice(1);
         const nums = [m[1], m[2], m[3]].filter(Boolean);
-        const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
-        return fence('barmodel', nums.map((n, i) => `${cap(clip(names[i] || String.fromCharCode(65 + i), 20))}: ${n}`).concat(t ? [`total: ${t}`] : []));
+        const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+        return fence(
+          'barmodel',
+          nums
+            .map((n, i) => `${cap(clip(names[i] || String.fromCharCode(65 + i), 20))}: ${n}`)
+            .concat(t ? [`total: ${t}`] : []),
+        );
       }
       return null;
     }
@@ -579,15 +618,33 @@
     let m;
     if ((m = new RegExp(`\\bsquare (?:with sides? (?:of )?)?${NUM}\\s*(cm|mm|m|in|ft|units?)?\\b`, 'i').exec(s)))
       return fence('shape', [`square ${m[1]}${m[2] ? ' ' + m[2] : ''}`]);
-    if ((m = new RegExp(`\\brectangle\\b[^\\d]{0,24}${NUM}\\s*(cm|mm|m|in|ft|units?)?\\s*(?:by|x|×|and)\\s*${NUM}\\s*(cm|mm|m|in|ft|units?)?`, 'i').exec(s)))
+    if (
+      (m = new RegExp(
+        `\\brectangle\\b[^\\d]{0,24}${NUM}\\s*(cm|mm|m|in|ft|units?)?\\s*(?:by|x|×|and)\\s*${NUM}\\s*(cm|mm|m|in|ft|units?)?`,
+        'i',
+      ).exec(s))
+    )
       return fence('shape', [`rectangle ${m[1]} by ${m[3]}${m[4] || m[2] ? ' ' + (m[4] || m[2]) : ''}`]);
     if (
-      (m = new RegExp(`\\bright triangle\\b[^\\d]{0,30}${NUM}\\s*(?:cm|mm|m|in|ft|units?)?\\s*(?:,|and|by)\\s*${NUM}\\s*(cm|mm|m|in|ft|units?)?`, 'i').exec(s))
+      (m = new RegExp(
+        `\\bright triangle\\b[^\\d]{0,30}${NUM}\\s*(?:cm|mm|m|in|ft|units?)?\\s*(?:,|and|by)\\s*${NUM}\\s*(cm|mm|m|in|ft|units?)?`,
+        'i',
+      ).exec(s))
     )
       return fence('shape', [`right triangle ${m[1]} ${m[2]}${m[3] ? ' ' + m[3] : ''}`]);
-    if ((m = new RegExp(`\\btriangle\\b[^\\d]{0,30}${NUM}\\s*,?\\s*${NUM}\\s*,?\\s*(?:and\\s*)?${NUM}\\s*(cm|mm|m|in|ft|units?)?`, 'i').exec(s)))
+    if (
+      (m = new RegExp(
+        `\\btriangle\\b[^\\d]{0,30}${NUM}\\s*,?\\s*${NUM}\\s*,?\\s*(?:and\\s*)?${NUM}\\s*(cm|mm|m|in|ft|units?)?`,
+        'i',
+      ).exec(s))
+    )
       return fence('shape', [`triangle ${m[1]} ${m[2]} ${m[3]}${m[4] ? ' ' + m[4] : ''}`]);
-    if ((m = new RegExp(`\\bcircle\\b[^\\d]{0,30}(radius|diameter)\\s*(?:of|is|=)?\\s*${NUM}\\s*(cm|mm|m|in|ft|units?)?`, 'i').exec(s)))
+    if (
+      (m = new RegExp(
+        `\\bcircle\\b[^\\d]{0,30}(radius|diameter)\\s*(?:of|is|=)?\\s*${NUM}\\s*(cm|mm|m|in|ft|units?)?`,
+        'i',
+      ).exec(s))
+    )
       return fence('shape', [`circle ${m[1].toLowerCase()} ${m[2]}${m[3] ? ' ' + m[3] : ''}`]);
     if ((m = /\b(\d{1,3})\s*(?:°|-?\s*degrees?)\s*angle\b|\bangle\b[^\d]{0,16}(\d{1,3})\s*(?:°|degrees?)/i.exec(s)))
       return fence('shape', [`angle ${m[1] || m[2]}`]);

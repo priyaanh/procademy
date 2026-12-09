@@ -11,7 +11,9 @@ test('a challenge link shows who sent it and starts the same questions', async (
 
 test('a move link adds its progress to this computer', async ({ page }) => {
   await open(page, links.move!);
-  await page.getByRole('button', { name: /Add to this computer’s progress|Use this progress on this computer/ }).click();
+  await page
+    .getByRole('button', { name: /Add to this computer’s progress|Use this progress on this computer/ })
+    .click();
   await open(page, '#/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Good afternoon, Sam');
   await open(page, '#/progress');
@@ -29,7 +31,7 @@ test('once opened, the site works with the network off', async ({ page, context,
   await open(page, '#/');
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
-    for (let i = 0; i < 100 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 100));
+    for (let i = 0; i < 100 && !navigator.serviceWorker.controller; i++) await new Promise((r) => setTimeout(r, 100));
   });
   await page.reload();
   await ready(page);

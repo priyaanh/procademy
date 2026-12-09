@@ -14,8 +14,10 @@
     if (p.blue && p.blue !== 'classic') document.documentElement.setAttribute('data-blue', p.blue);
     if (p.contrast === 'high') document.documentElement.setAttribute('data-contrast', 'high');
     // reading and access (Settings): line and word spacing, a bigger focus outline, fewer extras on screen
-    if (p.lineSpace === 'more' || p.lineSpace === 'most') document.documentElement.setAttribute('data-lines', p.lineSpace);
-    if (p.wordSpace === 'more' || p.wordSpace === 'most') document.documentElement.setAttribute('data-words', p.wordSpace);
+    if (p.lineSpace === 'more' || p.lineSpace === 'most')
+      document.documentElement.setAttribute('data-lines', p.lineSpace);
+    if (p.wordSpace === 'more' || p.wordSpace === 'most')
+      document.documentElement.setAttribute('data-words', p.wordSpace);
     if (p.focusRing) document.documentElement.setAttribute('data-focus', 'strong');
     if (p.calm) document.documentElement.setAttribute('data-clutter', 'less');
     // the menu on a computer: down the right instead of the left, or folded to icons (src/shell/app.js); a menu once put along the top folds to icons

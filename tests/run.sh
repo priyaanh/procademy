@@ -85,8 +85,8 @@ unit() {
 }
 
 lint() {
-  echo "▶ format and lint (biome ci)"
-  if ./node_modules/.bin/biome ci --diagnostic-level=error . >"$TMP/lint.out" 2>&1; then echo "  ✓ formatted, no lint errors"
+  echo "▶ format and lint (prettier --check, biome lint)"
+  if ./node_modules/.bin/prettier --check . >"$TMP/lint.out" 2>&1 && ./node_modules/.bin/biome lint --diagnostic-level=error . >>"$TMP/lint.out" 2>&1; then echo "  ✓ formatted, no lint errors"
   else failed lint; head -30 "$TMP/lint.out" | sed 's/^/  /'; fi
 }
 

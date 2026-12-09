@@ -23,13 +23,20 @@ const ok = (c, m) => {
     console.log('FAIL ' + m);
   }
 };
-const wait = ms => new Promise(r => setTimeout(r, ms));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function browser(extraFlags) {
   const port = 9800 + Math.floor(Math.random() * 150);
   const chrome = spawn(
     CHROME,
-    ['--headless=new', '--disable-gpu', '--no-first-run', '--allow-file-access-from-files', '--remote-debugging-port=' + port, '--window-size=1280,1000']
+    [
+      '--headless=new',
+      '--disable-gpu',
+      '--no-first-run',
+      '--allow-file-access-from-files',
+      '--remote-debugging-port=' + port,
+      '--window-size=1280,1000',
+    ]
       .concat(process.env.CI ? ['--no-sandbox'] : [])
       .concat(extraFlags || [], ['about:blank']),
     { stdio: 'ignore' },
@@ -51,7 +58,7 @@ async function browser(extraFlags) {
   let id = 0;
   const pending = new Map();
   const logs = [];
-  ws.onmessage = ev => {
+  ws.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
     if (msg.id && pending.has(msg.id)) {
       pending.get(msg.id)(msg.result || msg.error);
@@ -59,12 +66,19 @@ async function browser(extraFlags) {
       return;
     }
     if (msg.method === 'Log.entryAdded')
-      logs.push(msg.params.entry.level + ': ' + msg.params.entry.text + (msg.params.entry.url ? ' ' + msg.params.entry.url : ''));
+      logs.push(
+        msg.params.entry.level +
+          ': ' +
+          msg.params.entry.text +
+          (msg.params.entry.url ? ' ' + msg.params.entry.url : ''),
+      );
     if (msg.method === 'Runtime.exceptionThrown')
-      logs.push('error: ' + ((msg.params.exceptionDetails.exception || {}).description || msg.params.exceptionDetails.text));
+      logs.push(
+        'error: ' + ((msg.params.exceptionDetails.exception || {}).description || msg.params.exceptionDetails.text),
+      );
   };
   const send = (method, params, sessionId) =>
-    new Promise(res => {
+    new Promise((res) => {
       const m = ++id;
       pending.set(m, res);
       ws.send(JSON.stringify({ id: m, method, params, sessionId }));
@@ -74,12 +88,16 @@ async function browser(extraFlags) {
   await send('Runtime.enable', {}, sessionId);
   await send('Page.enable', {}, sessionId);
   await send('Log.enable', {}, sessionId);
-  const go = async url => {
+  const go = async (url) => {
     await send('Page.navigate', { url }, sessionId);
     await wait(900);
   };
-  const js = async expr => {
-    const r = await send('Runtime.evaluate', { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true }, sessionId);
+  const js = async (expr) => {
+    const r = await send(
+      'Runtime.evaluate',
+      { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true },
+      sessionId,
+    );
     return r && r.result ? r.result.value : undefined;
   };
   return {
@@ -105,11 +123,20 @@ async function browser(extraFlags) {
     'offline file: it opens from disk and shows Home',
   );
   await b.go(file + '#/courses');
-  ok(await b.js(`return document.querySelectorAll('main .course-card').length >= 16`), 'offline file: every course is there');
+  ok(
+    await b.js(`return document.querySelectorAll('main .course-card').length >= 16`),
+    'offline file: every course is there',
+  );
   await b.go(file + '#/course/math-7');
-  ok(await b.js(`return document.querySelectorAll('main .sm-unit').length >= 10`), 'offline file: a course page with its units');
+  ok(
+    await b.js(`return document.querySelectorAll('main .sm-unit').length >= 10`),
+    'offline file: a course page with its units',
+  );
   await b.go(file + '#/cpm/cc2');
-  ok(await b.js(`return /Core Connections, Course 2/.test(document.querySelector('main').textContent)`), 'offline file: the CPM books');
+  ok(
+    await b.js(`return /Core Connections, Course 2/.test(document.querySelector('main').textContent)`),
+    'offline file: the CPM books',
+  );
   await b.go(file + '#/practice/math7.add-negatives');
   ok(
     await b.js(`
@@ -131,17 +158,30 @@ async function browser(extraFlags) {
   await b.js(`STORE.setProfile({ name: 'Offline tester' }); return true`);
   await b.go(file + '#/settings');
   ok(
-    await b.js(`return document.getElementById('name').value === 'Offline tester' && /offline file/.test(document.getElementById('offline-card').textContent)`),
+    await b.js(
+      `return document.getElementById('name').value === 'Offline tester' && /offline file/.test(document.getElementById('offline-card').textContent)`,
+    ),
     'offline file: progress is kept after it is opened again, and Settings says what it is',
   );
   await b.js(`STORE.setProfile({ name: '' }); return true`);
   await b.go(file + '#/tutor');
-  ok(await b.js(`return document.querySelectorAll('.ai-starter').length >= 6`), 'offline file: the tutor page opens (it answers when there is internet)');
-  const net = b.logs.filter(l => /ERR_NAME_NOT_RESOLVED|ERR_INTERNET|Failed to load/.test(l));
-  const csp = b.logs.filter(l => /Content Security Policy|Refused/.test(l));
-  const errs = b.logs.filter(l => /^error/.test(l) && !net.includes(l) && !csp.includes(l));
-  ok(!net.length, 'offline file: it never reaches for the network on its own' + (net.length ? ': ' + net.slice(0, 3).join(' | ') : ''));
-  ok(!csp.length, 'offline file: its security policy allows exactly its own scripts' + (csp.length ? ': ' + csp.slice(0, 3).join(' | ') : ''));
+  ok(
+    await b.js(`return document.querySelectorAll('.ai-starter').length >= 6`),
+    'offline file: the tutor page opens (it answers when there is internet)',
+  );
+  const net = b.logs.filter((l) => /ERR_NAME_NOT_RESOLVED|ERR_INTERNET|Failed to load/.test(l));
+  const csp = b.logs.filter((l) => /Content Security Policy|Refused/.test(l));
+  const errs = b.logs.filter((l) => /^error/.test(l) && !net.includes(l) && !csp.includes(l));
+  ok(
+    !net.length,
+    'offline file: it never reaches for the network on its own' +
+      (net.length ? ': ' + net.slice(0, 3).join(' | ') : ''),
+  );
+  ok(
+    !csp.length,
+    'offline file: its security policy allows exactly its own scripts' +
+      (csp.length ? ': ' + csp.slice(0, 3).join(' | ') : ''),
+  );
   ok(!errs.length, 'offline file: no errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   b.close();
 
@@ -151,7 +191,8 @@ async function browser(extraFlags) {
   // a longer queue and kept-alive connections make the test about the site, not the test server
   const serve = `import http.server as h; h.ThreadingHTTPServer.request_queue_size = 256; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, protocol='HTTP/1.1', port=${port}, bind='127.0.0.1')`;
   const DIST = path.join(ROOT, 'dist');
-  if (!require('fs').existsSync(path.join(DIST, 'index.html'))) throw new Error('dist/ is missing: run bun run build first');
+  if (!require('fs').existsSync(path.join(DIST, 'index.html')))
+    throw new Error('dist/ is missing: run bun run build first');
   const server = spawn('python3', ['-c', serve], { cwd: DIST, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) {
     try {
@@ -163,7 +204,9 @@ async function browser(extraFlags) {
   }
   const w = await browser();
   // every file the build told the service worker to keep (sw.js SHELL)
-  const shell = JSON.parse(/const SHELL = (\[[^\]]*\]);/.exec(require('fs').readFileSync(path.join(DIST, 'sw.js'), 'utf8'))[1]);
+  const shell = JSON.parse(
+    /const SHELL = (\[[^\]]*\]);/.exec(require('fs').readFileSync(path.join(DIST, 'sw.js'), 'utf8'))[1],
+  );
   await w.go(`http://127.0.0.1:${port}/index.html#/`);
   const saved = await w.js(`
     for (let i = 0; i < 80; i++) { const keys = (await caches.keys()).filter(k => /^procademy-b[0-9a-f]+$/.test(k)); if (keys.length) { const n = (await (await caches.open(keys[0])).keys()).length; if (n >= ${shell.length} && navigator.serviceWorker.controller) return n; } await new Promise(r => setTimeout(r, 150)); if (i === 20) location.reload(); }
@@ -173,14 +216,16 @@ async function browser(extraFlags) {
   await wait(400);
   await w.go(`http://127.0.0.1:${port}/?again#/course/math-7`);
   ok(
-    await w.js(`return document.querySelectorAll('main .sm-unit').length >= 10 && /7th grade math/.test(document.querySelector('main h1').textContent)`),
+    await w.js(
+      `return document.querySelectorAll('main .sm-unit').length >= 10 && /7th grade math/.test(document.querySelector('main h1').textContent)`,
+    ),
     'website: with the server gone it still opens and works',
   );
   w.close();
 
   console.log(`RESULTS ${fail} failed of ${pass + fail}`);
   process.exit(fail ? 1 : 0);
-})().catch(e => {
+})().catch((e) => {
   console.log('FAIL offline check threw: ' + (e.stack || e.message));
   console.log('RESULTS 1 failed of 1');
   process.exit(1);

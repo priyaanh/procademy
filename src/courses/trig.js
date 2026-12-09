@@ -29,23 +29,24 @@ import { M } from '../core/math.ts';
     'Uma',
     'Zoe',
   ];
-  const p = s => `<p>${s}</p>`;
+  const p = (s) => `<p>${s}</p>`;
   const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = s => `<div class="big">${s}</div>`;
-  const key = s => A.normText(A.stripTags(s));
+  const big = (s) => `<div class="big">${s}</div>`;
+  const key = (s) => A.normText(A.stripTags(s));
   const X = V('x'),
     TH = V('θ');
-  const D = d => `${N(d)}°`;
-  const rad = d => (d * Math.PI) / 180,
-    degOf = r => (r * 180) / Math.PI;
+  const D = (d) => `${N(d)}°`;
+  const rad = (d) => (d * Math.PI) / 180,
+    degOf = (r) => (r * 180) / Math.PI;
   const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol);
-  const r1 = x => M.round(x, 1),
-    r2 = x => M.round(x, 2);
+  const r1 = (x) => M.round(x, 1),
+    r2 = (x) => M.round(x, 2);
   /** a stacked fraction with any HTML on top */
-  const fr = (num, den) => (den === 1 ? num : `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`);
+  const fr = (num, den) =>
+    den === 1 ? num : `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`;
   const R2 = M.sqrt(2),
     R3 = M.sqrt(3);
-  const clean = v => (Math.abs(v) < 1e-12 ? 0 : v);
+  const clean = (v) => (Math.abs(v) < 1e-12 ? 0 : v);
   /** sin, cos or tan of an angle in degrees; tan at an odd multiple of 90° is Infinity */
   function trig(f, d) {
     const r = rad(d);
@@ -91,7 +92,7 @@ import { M } from '../core/math.ts';
     const top = (n < 0 ? '−' : '') + (Math.abs(n) === 1 ? '' : Math.abs(n)) + 'π';
     return fr(top, den);
   }
-  const radText = d => {
+  const radText = (d) => {
     if (d === 0) return '0';
     const [n, den] = M.simp(d, 180);
     return (n < 0 ? '−' : '') + (Math.abs(n) === 1 ? '' : Math.abs(n)) + 'π' + (den === 1 ? '' : '/' + den);
@@ -121,10 +122,10 @@ import { M } from '../core/math.ts';
     }
     return out;
   }
-  const fname = f => `${f} `;
+  const fname = (f) => `${f} `;
   const QUAD = ['I', 'II', 'III', 'IV'];
   /** quadrant of an angle in degrees that isn't on an axis */
-  const quadOf = d => {
+  const quadOf = (d) => {
     const t = ((d % 360) + 360) % 360;
     return t < 90 ? 0 : t < 180 ? 1 : t < 270 ? 2 : 3;
   };
@@ -143,19 +144,24 @@ import { M } from '../core/math.ts';
       Cy = 168,
       Bx = 258,
       By = 40;
-    const t = (x, y, s, anchor) => (s ? `<text x="${x}" y="${y}" font-size="15" text-anchor="${anchor || 'middle'}">${s}</text>` : '');
+    const t = (x, y, s, anchor) =>
+      s ? `<text x="${x}" y="${y}" font-size="15" text-anchor="${anchor || 'middle'}">${s}</text>` : '';
     let g = `<polygon class="fill" points="${Ax},${Ay} ${Cx},${Cy} ${Bx},${By}"/>`;
     g += `<polyline class="stroke" points="${Cx - 14},${Cy} ${Cx - 14},${Cy - 14} ${Cx},${Cy - 14}" stroke-width="1.5"/>`;
     g += `<path class="stroke" d="M ${Ax + 34} ${Ay} A 34 34 0 0 0 ${Ax + 34 * Math.cos(Math.atan2(Ay - By, Bx - Ax))} ${Ay - 34 * Math.sin(Math.atan2(Ay - By, Bx - Ax))}" stroke-width="1.5"/>`;
     g += t(Ax - 12, Ay + 6, 'A') + t(Cx + 12, Cy + 6, 'C') + t(Bx + 12, By, 'B');
-    g += t((Ax + Cx) / 2, Ay + 22, lab.b) + t(Cx + 14, (Cy + By) / 2 + 5, lab.a, 'start') + t((Ax + Bx) / 2 - 14, (Ay + By) / 2 - 10, lab.c, 'end');
+    g +=
+      t((Ax + Cx) / 2, Ay + 22, lab.b) +
+      t(Cx + 14, (Cy + By) / 2 + 5, lab.a, 'start') +
+      t((Ax + Bx) / 2 - 14, (Ay + By) / 2 - 10, lab.c, 'end');
     if (lab.A) g += t(Ax + 52, Ay - 8, lab.A, 'start');
     return `<svg class="figure" viewBox="0 0 320 196" width="320" role="img" aria-label="right triangle ABC with the right angle at C">${g}</svg>`;
   }
   /** any triangle ABC (not to scale), with labels on its sides and angles */
   function anyTri(lab) {
     const P = { A: [40, 160], B: [290, 160], C: [190, 40] };
-    const t = (x, y, s, anchor) => (s ? `<text x="${x}" y="${y}" font-size="15" text-anchor="${anchor || 'middle'}">${s}</text>` : '');
+    const t = (x, y, s, anchor) =>
+      s ? `<text x="${x}" y="${y}" font-size="15" text-anchor="${anchor || 'middle'}">${s}</text>` : '';
     let g = `<polygon class="fill" points="${P.A} ${P.B} ${P.C}"/>`;
     g += t(26, 168, 'A') + t(304, 168, 'B') + t(190, 30, 'C');
     g += t(165, 180, lab.c) + t(254, 96, lab.a, 'start') + t(104, 94, lab.b, 'end');
@@ -213,7 +219,8 @@ import { M } from '../core/math.ts';
       {
         id: 'any-triangle',
         title: 'Solving any triangle',
-        blurb: 'The laws of sines and cosines, the area of a triangle from two sides and an angle, and the ambiguous case.',
+        blurb:
+          'The laws of sines and cosines, the area of a triangle from two sides and an angle, and the ambiguous case.',
         skills: ['trig.law-of-sines', 'trig.law-of-cosines', 'trig.triangle-area', 'trig.ambiguous-case'],
       },
       {
@@ -282,7 +289,10 @@ import { M } from '../core/math.ts';
       p(
         `If the unknown is on top, multiply: opposite = hypotenuse × sin ${TH}. If it's on the bottom, divide: hypotenuse = opposite ÷ sin ${TH}. Make sure your calculator is in <b>degree mode</b>.`,
       ) +
-      example('Example', `Angle ${V('A')} = 35° and the hypotenuse is 20. The side opposite ${V('A')} is 20 × sin 35° ≈ 20 × 0.5736 ≈ <b>11.47</b>.`),
+      example(
+        'Example',
+        `Angle ${V('A')} = 35° and the hypotenuse is 20. The side opposite ${V('A')} is 20 × sin 35° ≈ 20 × 0.5736 ≈ <b>11.47</b>.`,
+      ),
     make(rng) {
       const th = rng.int(15, 75),
         known = rng.pick(['hyp', 'adj', 'opp']),
@@ -309,7 +319,9 @@ import { M } from '../core/math.ts';
       const eq = `${f} ${D(th)} = ${top === want ? V('x') : N(len)} ÷ ${bottom === want ? V('x') : N(len)}`;
       const val = M.round(f === 'sin' ? s : f === 'cos' ? co : tn, 4);
       const solve =
-        top === want ? `${V('x')} = ${N(len)} × ${f} ${D(th)} ≈ ${N(len)} × ${N(val)}` : `${V('x')} = ${N(len)} ÷ ${f} ${D(th)} ≈ ${N(len)} ÷ ${N(val)}`;
+        top === want
+          ? `${V('x')} = ${N(len)} × ${f} ${D(th)} ≈ ${N(len)} × ${N(val)}`
+          : `${V('x')} = ${N(len)} ÷ ${f} ${D(th)} ≈ ${N(len)} ÷ ${N(val)}`;
       return {
         prompt: `Find ${V('x')} to the nearest hundredth.${rightTri(lab)}`,
         type: 'number',
@@ -343,7 +355,10 @@ import { M } from '../core/math.ts';
       p(
         `<b>Choose sin<sup>−1</sup>, cos<sup>−1</sup> or tan<sup>−1</sup> by which two sides you know</b>, just as you pick a ratio. The answer is in degrees when the calculator is in degree mode.`,
       ) +
-      example('Example', `The side opposite ${V('A')} is 7 and the adjacent side is 10. tan A = 7 ÷ 10 = 0.7, so A = tan<sup>−1</sup>(0.7) ≈ <b>35.0°</b>.`),
+      example(
+        'Example',
+        `The side opposite ${V('A')} is 7 and the adjacent side is 10. tan A = 7 ÷ 10 = 0.7, so A = tan<sup>−1</sup>(0.7) ≈ <b>35.0°</b>.`,
+      ),
     make(rng) {
       const kind = rng.pick(['tan', 'sin', 'cos']);
       let a, b, c;
@@ -359,9 +374,15 @@ import { M } from '../core/math.ts';
       const ang = degOf(kind === 'tan' ? Math.atan(a / b) : kind === 'sin' ? Math.asin(a / c) : Math.acos(a / c));
       const ans = r1(ang);
       const lab =
-        kind === 'tan' ? { a: N(a), b: N(b), c: '', A: '?' } : kind === 'sin' ? { a: N(a), b: '', c: N(c), A: '?' } : { a: '', b: N(a), c: N(c), A: '?' };
+        kind === 'tan'
+          ? { a: N(a), b: N(b), c: '', A: '?' }
+          : kind === 'sin'
+            ? { a: N(a), b: '', c: N(c), A: '?' }
+            : { a: '', b: N(a), c: N(c), A: '?' };
       const ratio = kind === 'tan' ? `${N(a)} ÷ ${N(b)}` : `${N(a)} ÷ ${N(c)}`;
-      const nm = { tan: ['opposite', 'adjacent'], sin: ['opposite', 'hypotenuse'], cos: ['adjacent', 'hypotenuse'] }[kind];
+      const nm = { tan: ['opposite', 'adjacent'], sin: ['opposite', 'hypotenuse'], cos: ['adjacent', 'hypotenuse'] }[
+        kind
+      ];
       return {
         prompt: `Find the measure of angle ${V('A')}, to the nearest tenth of a degree.${rightTri(lab)}`,
         type: 'number',
@@ -481,26 +502,41 @@ import { M } from '../core/math.ts';
     id: 'trig.radians',
     title: 'Degrees and radians',
     learn:
-      p(`A <b>radian</b> is the angle that cuts off an arc as long as the radius. A full turn is 2π radians, so <b>180° = π radians</b>.`) +
+      p(
+        `A <b>radian</b> is the angle that cuts off an arc as long as the radius. A full turn is 2π radians, so <b>180° = π radians</b>.`,
+      ) +
       p(
         `<b>To change degrees to radians, multiply by π/180. To change radians to degrees, multiply by 180/π.</b> Radians are usually left as a fraction of π: 150° × π/180 = 5π/6.`,
       ) +
-      example('Example', `135° = 135 × π/180 = ${radHtml(135)} radians, and ${radHtml(240)} radians = 4/3 × 180° = 240°.`),
+      example(
+        'Example',
+        `135° = 135 × π/180 = ${radHtml(135)} radians, and ${radHtml(240)} radians = 4/3 × 180° = 240°.`,
+      ),
     make(rng) {
       const d = rng.pick([
-        15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 225, 240, 270, 300, 315, 330, 360, 390, 420, 450, 540, -30, -45, -60, -90, -120, -135, -150,
-        -210,
+        15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 225, 240, 270, 300, 315, 330, 360, 390, 420, 450,
+        540, -30, -45, -60, -90, -120, -135, -150, -210,
       ]);
       if (rng.bool()) {
         const answer = radHtml(d);
-        const wrong = [radHtml(2 * d), d % 2 === 0 ? radHtml(d / 2) : null, radHtml(180 - d), radHtml(-d), radHtml(d + 180), radHtml(d + 30)];
+        const wrong = [
+          radHtml(2 * d),
+          d % 2 === 0 ? radHtml(d / 2) : null,
+          radHtml(180 - d),
+          radHtml(-d),
+          radHtml(d + 180),
+          radHtml(d + 30),
+        ];
         return {
           prompt: `Write ${D(d)} in radians.`,
           type: 'choice',
           answer,
           choices: options(answer, wrong),
           params: { kind: 'toRad', d },
-          hints: [`Multiply by ${fr('π', 180)}: ${N(d)} × π/180.`, `${N(d)}/180 simplifies to ${M.fracText(d, 180)}, so ${D(d)} = <b>${answer}</b>.`],
+          hints: [
+            `Multiply by ${fr('π', 180)}: ${N(d)} × π/180.`,
+            `${N(d)}/180 simplifies to ${M.fracText(d, 180)}, so ${D(d)} = <b>${answer}</b>.`,
+          ],
         };
       }
       return {
@@ -509,7 +545,10 @@ import { M } from '../core/math.ts';
         answer: d,
         unit: '°',
         params: { kind: 'toDeg', d },
-        hints: [`Replace π with 180°, or multiply by 180/π.`, `${radText(d)} = ${M.fracText(d, 180)} × 180° = <b>${D(d)}</b>.`],
+        hints: [
+          `Replace π with 180°, or multiply by 180/π.`,
+          `${radText(d)} = ${M.fracText(d, 180)} × 180° = <b>${D(d)}</b>.`,
+        ],
       };
     },
     verify(q) {
@@ -536,7 +575,10 @@ import { M } from '../core/math.ts';
       p(
         `The <b>reference angle</b> is the acute angle between the ending side and the ${X}-axis. First find the coterminal angle between 0° and 360°. Then: in quadrant I it is the angle itself; in II, 180° minus it; in III, it minus 180°; in IV, 360° minus it.`,
       ) +
-      example('Example', `For 510°: subtract 360° to get 150°, which is in quadrant II, so the reference angle is 180° − 150° = <b>30°</b>.`),
+      example(
+        'Example',
+        `For 510°: subtract 360° to get 150°, which is in quadrant II, so the reference angle is 180° − 150° = <b>30°</b>.`,
+      ),
     make(rng) {
       const base = rng.int(1, 359),
         k = rng.pick([-2, -1, 1, 2]),
@@ -564,7 +606,9 @@ import { M } from '../core/math.ts';
         unit: '°',
         params: { kind: 'ref', th: show },
         hints: [
-          show === base ? `${D(base)} is in quadrant ${QUAD[q]}.` : `${D(show)} is coterminal with ${D(base)}, which is in quadrant ${QUAD[q]}.`,
+          show === base
+            ? `${D(base)} is in quadrant ${QUAD[q]}.`
+            : `${D(show)} is coterminal with ${D(base)}, which is in quadrant ${QUAD[q]}.`,
           `In quadrant ${QUAD[q]}, the reference angle is ${['the angle itself', '180° minus the angle', 'the angle minus 180°', '360° minus the angle'][q]}: <b>${D(ref)}</b>.`,
         ],
       };
@@ -606,7 +650,9 @@ import { M } from '../core/math.ts';
         tolerance: 0.02,
         params: { r, d, what },
         hints: [
-          inRad ? `The angle is already in radians: ${TH} = ${radText(d)}.` : `Change to radians: ${N(d)} × π/180 = ${radText(d)}.`,
+          inRad
+            ? `The angle is already in radians: ${TH} = ${radText(d)}.`
+            : `Change to radians: ${N(d)} × π/180 = ${radText(d)}.`,
           what === 'arc'
             ? `${V('s')} = ${V('r')}${TH} = ${r} × ${radText(d)} ≈ <b>${N(ans)} cm</b>.`
             : `${V('A')} = ½${V('r')}²${TH} = ½ × ${r * r} × ${radText(d)} ≈ <b>${N(ans)} cm²</b>.`,
@@ -632,15 +678,30 @@ import { M } from '../core/math.ts';
       p(
         `<b>For any other special angle, use its reference angle for the size and its quadrant for the sign.</b> Where cos ${TH} = 0 (at 90° and 270°), tan ${TH} is undefined.`,
       ) +
-      example('Example', `cos 210°: the reference angle is 30° and 210° is in quadrant III, where cosine is negative, so cos 210° = <b>−${fr(R3, 2)}</b>.`),
+      example(
+        'Example',
+        `cos 210°: the reference angle is 30° and 210° is in quadrant III, where cosine is negative, so cos 210° = <b>−${fr(R3, 2)}</b>.`,
+      ),
     make(rng) {
       const d = rng.pick(SPECIAL),
         f = rng.pick(['sin', 'cos', 'tan']),
         useRad = rng.bool();
       const v = trig(f, d),
         answer = exactHtml(v);
-      const other = f === 'sin' ? trig('cos', d) : f === 'cos' ? trig('sin', d) : trig('sin', d) === 0 ? Infinity : trig('cos', d) / trig('sin', d);
-      const wrong = [exactHtml(-v), exactHtml(other), exactHtml(-other), isFinite(v) && v !== 0 ? exactHtml(1 / v) : null]
+      const other =
+        f === 'sin'
+          ? trig('cos', d)
+          : f === 'cos'
+            ? trig('sin', d)
+            : trig('sin', d) === 0
+              ? Infinity
+              : trig('cos', d) / trig('sin', d);
+      const wrong = [
+        exactHtml(-v),
+        exactHtml(other),
+        exactHtml(-other),
+        isFinite(v) && v !== 0 ? exactHtml(1 / v) : null,
+      ]
         .filter(Boolean)
         .concat(rng.shuffle(EXACTS));
       const angle = useRad ? radHtml(d) : D(d);
@@ -663,7 +724,9 @@ import { M } from '../core/math.ts';
       };
     },
     verify(q) {
-      return exactHtml(trig(q.params.f, q.params.d)) === q.answer && q.choices.filter(c => c === q.answer).length === 1;
+      return (
+        exactHtml(trig(q.params.f, q.params.d)) === q.answer && q.choices.filter((c) => c === q.answer).length === 1
+      );
     },
   });
 
@@ -687,13 +750,13 @@ import { M } from '../core/math.ts';
         sg = { sin: sy, cos: sx, tan: sx * sy };
       if (rng.bool()) {
         const [f1, f2] = rng.sample(['sin', 'cos', 'tan'], 2);
-        const cmp = f => `${f} ${TH} ${sg[f] > 0 ? '&gt;' : '&lt;'} 0`;
+        const cmp = (f) => `${f} ${TH} ${sg[f] > 0 ? '&gt;' : '&lt;'} 0`;
         return {
           prompt: `If ${cmp(f1)} and ${cmp(f2)}, in which quadrant is ${TH}?`,
           type: 'choice',
           keepOrder: true,
           answer: `Quadrant ${QUAD[qd]}`,
-          choices: QUAD.map(x => `Quadrant ${x}`),
+          choices: QUAD.map((x) => `Quadrant ${x}`),
           params: { kind: 'which', qd, f1, f2 },
           hints: [
             `${f1} is ${sg[f1] > 0 ? 'positive' : 'negative'} in quadrants ${QUAD.filter((_, i) => ({ sin: SIGNS[i][1], cos: SIGNS[i][0], tan: SIGNS[i][0] * SIGNS[i][1] })[f1] === sg[f1]).join(' and ')}.`,
@@ -720,9 +783,13 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'sign') return (trig(P.f, P.d) > 0 ? 'Positive' : 'Negative') === q.answer;
-      const ok = [0, 1, 2, 3].filter(i => {
+      const ok = [0, 1, 2, 3].filter((i) => {
         const d = i * 90 + 45;
-        return [P.f1, P.f2].every(f => Math.sign(trig(f, d)) === { sin: SIGNS[P.qd][1], cos: SIGNS[P.qd][0], tan: SIGNS[P.qd][0] * SIGNS[P.qd][1] }[f]);
+        return [P.f1, P.f2].every(
+          (f) =>
+            Math.sign(trig(f, d)) ===
+            { sin: SIGNS[P.qd][1], cos: SIGNS[P.qd][0], tan: SIGNS[P.qd][0] * SIGNS[P.qd][1] }[f],
+        );
       });
       return ok.length === 1 && q.answer === `Quadrant ${QUAD[ok[0]]}`;
     },
@@ -831,7 +898,10 @@ import { M } from '../core/math.ts';
       p(
         `The graph goes up to ${V('d')} + |${V('a')}| and down to ${V('d')} − |${V('a')}|. A negative ${V('a')} flips the graph, but the amplitude is still positive.`,
       ) +
-      example('Example', `${V('y')} = −3 sin(2${X}) + 1 has amplitude 3, period 2π ÷ 2 = π, midline ${V('y')} = 1, maximum 4 and minimum −2.`),
+      example(
+        'Example',
+        `${V('y')} = −3 sin(2${X}) + 1 has amplitude 3, period 2π ÷ 2 = π, midline ${V('y')} = 1, maximum 4 and minimum −2.`,
+      ),
     make(rng) {
       const a = rng.pick([1, 2, 3, 4, 5, -1, -2, -3, -4]),
         b = rng.pick([1, 2, 3, 4, 6]),
@@ -852,7 +922,12 @@ import { M } from '../core/math.ts';
         };
       }
       const ans = { amp: Math.abs(a), mid: d, max: d + Math.abs(a), min: d - Math.abs(a) }[kind];
-      const what = { amp: 'amplitude', mid: `midline (the ${V('y')}-value of the line ${V('y')} = ?)`, max: 'maximum value', min: 'minimum value' }[kind];
+      const what = {
+        amp: 'amplitude',
+        mid: `midline (the ${V('y')}-value of the line ${V('y')} = ?)`,
+        max: 'maximum value',
+        min: 'minimum value',
+      }[kind];
       return {
         prompt: `What is the ${what} of this graph?${prompt0}`,
         type: 'number',
@@ -870,14 +945,14 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { kind, a, b, d, f } = q.params,
-        g = x => a * (f === 'sin' ? Math.sin(b * x) : Math.cos(b * x)) + d;
+        g = (x) => a * (f === 'sin' ? Math.sin(b * x) : Math.cos(b * x)) + d;
       const xs = Array.from({ length: 2001 }, (_, i) => (i * 2 * Math.PI) / 2000),
         ys = xs.map(g);
       const mx = Math.max(...ys),
         mn = Math.min(...ys);
       if (kind === 'period') {
         const per = (2 * Math.PI) / b;
-        const ok = xs.every(x => near(g(x + per), g(x), 1e-9)) && !near(g(0.37 + per / 2), g(0.37), 1e-6);
+        const ok = xs.every((x) => near(g(x + per), g(x), 1e-9)) && !near(g(0.37 + per / 2), g(0.37), 1e-6);
         const m = A.stripTags(q.answer)
           .replace(/\s+/g, ' ')
           .trim()
@@ -898,7 +973,10 @@ import { M } from '../core/math.ts';
       p(
         `<b>If the equation is written as sin(${V('b')}${X} − ${V('k')}), factor out ${V('b')} first:</b> sin(${V('b')}(${X} − ${V('k')}/${V('b')})), so the shift is ${V('k')}/${V('b')}, not ${V('k')}.`,
       ) +
-      example('Example', `${V('y')} = cos(2${X} − ${radHtml(60)}) = cos(2(${X} − ${radHtml(30)})), so the phase shift is ${radHtml(30)} to the right.`),
+      example(
+        'Example',
+        `${V('y')} = cos(2${X} − ${radHtml(60)}) = cos(2(${X} − ${radHtml(30)})), so the phase shift is ${radHtml(30)} to the right.`,
+      ),
     make(rng) {
       const b = rng.pick([1, 2, 3, 4]),
         cd = rng.pick([30, 45, 60, 90, 120, 135, 150, -30, -45, -60, -90]),
@@ -908,7 +986,7 @@ import { M } from '../core/math.ts';
         ? `${N(b)}${X} ${cd * b > 0 ? '−' : '+'} ${radHtml(Math.abs(cd * b))}`
         : `${bArg(b, '')}${b === 1 ? '' : '('}${X} ${cd > 0 ? '−' : '+'} ${radHtml(Math.abs(cd))}${b === 1 ? '' : ')'}`;
       const eq = `${V('y')} = ${f}(${inner})`;
-      const say = deg => `${radHtml(Math.abs(deg))} to the ${deg > 0 ? 'right' : 'left'}`;
+      const say = (deg) => `${radHtml(Math.abs(deg))} to the ${deg > 0 ? 'right' : 'left'}`;
       const answer = say(cd);
       const wrong = [say(-cd), say(cd * b), say(cd * 2), say(-cd * b), say(cd / 2)];
       return {
@@ -927,11 +1005,13 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { b, cd, f } = q.params,
-        g = x => (f === 'sin' ? Math.sin : Math.cos)(b * x - b * rad(cd)),
-        base = x => (f === 'sin' ? Math.sin : Math.cos)(b * x);
+        g = (x) => (f === 'sin' ? Math.sin : Math.cos)(b * x - b * rad(cd)),
+        base = (x) => (f === 'sin' ? Math.sin : Math.cos)(b * x);
       // the graph is the base graph moved by cd: g(x) = base(x − c)
-      if (![0.3, 1.1, 2.4].every(x => near(g(x), base(x - rad(cd)), 1e-9))) return 'shift mismatch';
-      return q.answer.includes(cd > 0 ? 'right' : 'left') && near(degOf((t => t)(rad(Math.abs(cd)))), Math.abs(cd), 1e-9);
+      if (![0.3, 1.1, 2.4].every((x) => near(g(x), base(x - rad(cd)), 1e-9))) return 'shift mismatch';
+      return (
+        q.answer.includes(cd > 0 ? 'right' : 'left') && near(degOf(((t) => t)(rad(Math.abs(cd)))), Math.abs(cd), 1e-9)
+      );
     },
   });
 
@@ -945,8 +1025,8 @@ import { M } from '../core/math.ts';
       T = 10,
       PW = W - L - 10,
       PH = H - T - 26;
-    const px = x => L + (x / (2 * Math.PI)) * PW,
-      py = y => T + ((hi - y) / (hi - lo)) * PH;
+    const px = (x) => L + (x / (2 * Math.PI)) * PW,
+      py = (y) => T + ((hi - y) / (hi - lo)) * PH;
     let g = '';
     for (let y = lo; y <= hi; y++)
       g += `<line class="light" x1="${L}" y1="${py(y)}" x2="${L + PW}" y2="${py(y)}" stroke-width="1"/><text x="${L - 6}" y="${py(y) + 4}" font-size="11" text-anchor="end">${N(y)}</text>`;
@@ -954,7 +1034,8 @@ import { M } from '../core/math.ts';
       const x = px(((i + 1) * Math.PI) / 2);
       g += `<line class="light" x1="${x}" y1="${T}" x2="${x}" y2="${T + PH}" stroke-width="1"/><text x="${x}" y="${H - 8}" font-size="11" text-anchor="middle">${s}</text>`;
     });
-    if (lo <= 0 && hi >= 0) g += `<line class="stroke" x1="${L}" y1="${py(0)}" x2="${L + PW}" y2="${py(0)}" stroke-width="1.4"/>`;
+    if (lo <= 0 && hi >= 0)
+      g += `<line class="stroke" x1="${L}" y1="${py(0)}" x2="${L + PW}" y2="${py(0)}" stroke-width="1.4"/>`;
     g += `<line class="stroke" x1="${L}" y1="${T}" x2="${L}" y2="${T + PH}" stroke-width="1.4"/>`;
     const pts = Array.from({ length: 241 }, (_, i) => {
       const x = (i / 240) * 2 * Math.PI;
@@ -990,7 +1071,7 @@ import { M } from '../core/math.ts';
         [a, f, b, d === 0 ? 1 : 0],
         [a + (a > 0 ? 1 : -1), f, b, d],
       ];
-      const html = o => sinus(o[0], o[1], o[2], o[3]);
+      const html = (o) => sinus(o[0], o[1], o[2], o[3]);
       const answer = html(opts[0]);
       return {
         prompt: `Which equation matches the graph?${sinusoidPic(a, f, b, d)}`,
@@ -1006,10 +1087,12 @@ import { M } from '../core/math.ts';
       };
     },
     verify(q) {
-      const ev = o => x => o[0] * (o[1] === 'sin' ? Math.sin(o[2] * x) : Math.cos(o[2] * x)) + o[3];
+      const ev = (o) => (x) => o[0] * (o[1] === 'sin' ? Math.sin(o[2] * x) : Math.cos(o[2] * x)) + o[3];
       const t = ev(q.params.opts[0]),
         xs = [0.2, 0.9, 1.7, 2.6, 3.9, 5.1];
-      const match = q.params.opts.filter(o => q.choices.includes(sinus(o[0], o[1], o[2], o[3])) && xs.every(x => near(ev(o)(x), t(x), 1e-9)));
+      const match = q.params.opts.filter(
+        (o) => q.choices.includes(sinus(o[0], o[1], o[2], o[3])) && xs.every((x) => near(ev(o)(x), t(x), 1e-9)),
+      );
       return match.length === 1 && sinus(...match[0]) === q.answer;
     },
   });
@@ -1024,7 +1107,10 @@ import { M } from '../core/math.ts';
       p(
         `<b>For ${V('y')} = ${V('a')} tan(${V('b')}${X}), the period is π ÷ ${V('b')}</b>, and the asymptotes are at ${X} = π/(2${V('b')}) plus any multiple of the period. The ${V('a')} stretches the graph but doesn't move the asymptotes.`,
       ) +
-      example('Example', `${V('y')} = 3 tan(2${X}) has period π/2, and its first asymptote to the right of 0 is at ${X} = π/4.`),
+      example(
+        'Example',
+        `${V('y')} = 3 tan(2${X}) has period π/2, and its first asymptote to the right of 0 is at ${X} = π/4.`,
+      ),
     make(rng) {
       const a = rng.pick([1, 2, 3, -1, -2]),
         b = rng.pick([1, 2, 3, 4, 6]),
@@ -1043,19 +1129,27 @@ import { M } from '../core/math.ts';
         };
       }
       const answer = `${X} = ${piFrac(1, 2 * b)}`,
-        wrong = [`${X} = ${piFrac(1, b)}`, `${X} = ${piFrac(1, 4 * b)}`, `${X} = ${piFrac(2, b)}`, `${X} = ${piFrac(3, 2 * b)}`];
+        wrong = [
+          `${X} = ${piFrac(1, b)}`,
+          `${X} = ${piFrac(1, 4 * b)}`,
+          `${X} = ${piFrac(2, b)}`,
+          `${X} = ${piFrac(3, 2 * b)}`,
+        ];
       return {
         prompt: `Where is the first vertical asymptote to the right of ${X} = 0?${eq}`,
         type: 'choice',
         answer,
         choices: options(answer, wrong),
         params: { kind, a, b },
-        hints: [`Asymptotes are where cos(${bArg(b, X)}) = 0, first when ${bArg(b, X)} = π/2.`, `${X} = π/2 ÷ ${b}, so the asymptote is at <b>${answer}</b>.`],
+        hints: [
+          `Asymptotes are where cos(${bArg(b, X)}) = 0, first when ${bArg(b, X)} = π/2.`,
+          `${X} = π/2 ÷ ${b}, so the asymptote is at <b>${answer}</b>.`,
+        ],
       };
     },
     verify(q) {
       const { kind, b } = q.params,
-        read = s => {
+        read = (s) => {
           const m = A.stripTags(s)
             .replace(/\s+/g, ' ')
             .trim()
@@ -1064,81 +1158,114 @@ import { M } from '../core/math.ts';
         };
       const v = read(q.answer);
       if (kind === 'period')
-        return [0.1, 0.25].every(x => near(Math.tan(b * (x + v)), Math.tan(b * x), 1e-6)) && !near(Math.tan(b * (0.1 + v / 2)), Math.tan(b * 0.1), 1e-3);
-      return near(Math.cos(b * v), 0, 1e-9) && [0.25, 0.5, 0.75].every(t => Math.abs(Math.cos(b * v * t)) > 1e-6);
+        return (
+          [0.1, 0.25].every((x) => near(Math.tan(b * (x + v)), Math.tan(b * x), 1e-6)) &&
+          !near(Math.tan(b * (0.1 + v / 2)), Math.tan(b * 0.1), 1e-3)
+        );
+      return near(Math.cos(b * v), 0, 1e-9) && [0.25, 0.5, 0.75].every((t) => Math.abs(Math.cos(b * v * t)) > 1e-6);
     },
   });
 
   /* ---------- Unit 5: identities ---------- */
-  const SQ = s => `${s}<sup>2</sup>`;
+  const SQ = (s) => `${s}<sup>2</sup>`;
   /** trig expressions by name: how they print, and their value at an angle in radians */
   const EXPR = {
-    sin: ['sin x', t => Math.sin(t)],
-    cos: ['cos x', t => Math.cos(t)],
-    tan: ['tan x', t => Math.tan(t)],
-    sec: ['sec x', t => 1 / Math.cos(t)],
-    csc: ['csc x', t => 1 / Math.sin(t)],
-    cot: ['cot x', t => Math.cos(t) / Math.sin(t)],
+    sin: ['sin x', (t) => Math.sin(t)],
+    cos: ['cos x', (t) => Math.cos(t)],
+    tan: ['tan x', (t) => Math.tan(t)],
+    sec: ['sec x', (t) => 1 / Math.cos(t)],
+    csc: ['csc x', (t) => 1 / Math.sin(t)],
+    cot: ['cot x', (t) => Math.cos(t) / Math.sin(t)],
     one: ['1', () => 1],
-    sin2: [`${SQ('sin')} x`, t => Math.sin(t) ** 2],
-    cos2: [`${SQ('cos')} x`, t => Math.cos(t) ** 2],
-    tan2: [`${SQ('tan')} x`, t => Math.tan(t) ** 2],
-    sec2: [`${SQ('sec')} x`, t => 1 / Math.cos(t) ** 2],
-    cot2: [`${SQ('cot')} x`, t => (Math.cos(t) / Math.sin(t)) ** 2],
-    csc2: [`${SQ('csc')} x`, t => 1 / Math.sin(t) ** 2],
-    cosCot: ['cos x cot x', t => Math.cos(t) ** 2 / Math.sin(t)],
-    sinTan: ['sin x tan x', t => Math.sin(t) ** 2 / Math.cos(t)],
+    sin2: [`${SQ('sin')} x`, (t) => Math.sin(t) ** 2],
+    cos2: [`${SQ('cos')} x`, (t) => Math.cos(t) ** 2],
+    tan2: [`${SQ('tan')} x`, (t) => Math.tan(t) ** 2],
+    sec2: [`${SQ('sec')} x`, (t) => 1 / Math.cos(t) ** 2],
+    cot2: [`${SQ('cot')} x`, (t) => (Math.cos(t) / Math.sin(t)) ** 2],
+    csc2: [`${SQ('csc')} x`, (t) => 1 / Math.sin(t) ** 2],
+    cosCot: ['cos x cot x', (t) => Math.cos(t) ** 2 / Math.sin(t)],
+    sinTan: ['sin x tan x', (t) => Math.sin(t) ** 2 / Math.cos(t)],
     zero: ['0', () => 0],
   };
   const IDS = [
-    [`1 − ${SQ('sin')} x`, t => 1 - Math.sin(t) ** 2, 'cos2', `${SQ('sin')} x + ${SQ('cos')} x = 1, so 1 − ${SQ('sin')} x = ${SQ('cos')} x.`],
-    [`1 − ${SQ('cos')} x`, t => 1 - Math.cos(t) ** 2, 'sin2', `${SQ('sin')} x + ${SQ('cos')} x = 1, so 1 − ${SQ('cos')} x = ${SQ('sin')} x.`],
-    [`${SQ('sec')} x − 1`, t => 1 / Math.cos(t) ** 2 - 1, 'tan2', `1 + ${SQ('tan')} x = ${SQ('sec')} x, so ${SQ('sec')} x − 1 = ${SQ('tan')} x.`],
-    [`${SQ('csc')} x − 1`, t => 1 / Math.sin(t) ** 2 - 1, 'cot2', `1 + ${SQ('cot')} x = ${SQ('csc')} x, so ${SQ('csc')} x − 1 = ${SQ('cot')} x.`],
-    ['sin x cot x', t => (Math.sin(t) * Math.cos(t)) / Math.sin(t), 'cos', 'cot x = cos x ÷ sin x, so the sines cancel: cos x.'],
-    ['cos x tan x', t => Math.cos(t) * Math.tan(t), 'sin', 'tan x = sin x ÷ cos x, so the cosines cancel: sin x.'],
-    ['sin x csc x', t => Math.sin(t) / Math.sin(t), 'one', 'csc x = 1 ÷ sin x, so the product is 1.'],
-    ['cos x sec x', t => Math.cos(t) / Math.cos(t), 'one', 'sec x = 1 ÷ cos x, so the product is 1.'],
+    [
+      `1 − ${SQ('sin')} x`,
+      (t) => 1 - Math.sin(t) ** 2,
+      'cos2',
+      `${SQ('sin')} x + ${SQ('cos')} x = 1, so 1 − ${SQ('sin')} x = ${SQ('cos')} x.`,
+    ],
+    [
+      `1 − ${SQ('cos')} x`,
+      (t) => 1 - Math.cos(t) ** 2,
+      'sin2',
+      `${SQ('sin')} x + ${SQ('cos')} x = 1, so 1 − ${SQ('cos')} x = ${SQ('sin')} x.`,
+    ],
+    [
+      `${SQ('sec')} x − 1`,
+      (t) => 1 / Math.cos(t) ** 2 - 1,
+      'tan2',
+      `1 + ${SQ('tan')} x = ${SQ('sec')} x, so ${SQ('sec')} x − 1 = ${SQ('tan')} x.`,
+    ],
+    [
+      `${SQ('csc')} x − 1`,
+      (t) => 1 / Math.sin(t) ** 2 - 1,
+      'cot2',
+      `1 + ${SQ('cot')} x = ${SQ('csc')} x, so ${SQ('csc')} x − 1 = ${SQ('cot')} x.`,
+    ],
+    [
+      'sin x cot x',
+      (t) => (Math.sin(t) * Math.cos(t)) / Math.sin(t),
+      'cos',
+      'cot x = cos x ÷ sin x, so the sines cancel: cos x.',
+    ],
+    ['cos x tan x', (t) => Math.cos(t) * Math.tan(t), 'sin', 'tan x = sin x ÷ cos x, so the cosines cancel: sin x.'],
+    ['sin x csc x', (t) => Math.sin(t) / Math.sin(t), 'one', 'csc x = 1 ÷ sin x, so the product is 1.'],
+    ['cos x sec x', (t) => Math.cos(t) / Math.cos(t), 'one', 'sec x = 1 ÷ cos x, so the product is 1.'],
     [
       `${fr('sin x', 'tan x')}`,
-      t => Math.sin(t) / Math.tan(t),
+      (t) => Math.sin(t) / Math.tan(t),
       'cos',
       'Dividing by tan x = sin x ÷ cos x is multiplying by cos x ÷ sin x: the sines cancel, leaving cos x.',
     ],
     [
       `${fr(`1 − ${SQ('cos')} x`, 'sin x')}`,
-      t => (1 - Math.cos(t) ** 2) / Math.sin(t),
+      (t) => (1 - Math.cos(t) ** 2) / Math.sin(t),
       'sin',
       `1 − ${SQ('cos')} x = ${SQ('sin')} x, and ${SQ('sin')} x ÷ sin x = sin x.`,
     ],
     [
       `${SQ('sin')} x + ${SQ('cos')} x + ${SQ('tan')} x`,
-      t => 1 + Math.tan(t) ** 2,
+      (t) => 1 + Math.tan(t) ** 2,
       'sec2',
       `${SQ('sin')} x + ${SQ('cos')} x = 1, and 1 + ${SQ('tan')} x = ${SQ('sec')} x.`,
     ],
     [
       `(1 + ${SQ('tan')} x)${SQ('cos')} x`,
-      t => (1 + Math.tan(t) ** 2) * Math.cos(t) ** 2,
+      (t) => (1 + Math.tan(t) ** 2) * Math.cos(t) ** 2,
       'one',
       `1 + ${SQ('tan')} x = ${SQ('sec')} x = 1 ÷ ${SQ('cos')} x, so the product is 1.`,
     ],
     [
       'sec x − sin x tan x',
-      t => 1 / Math.cos(t) - Math.sin(t) * Math.tan(t),
+      (t) => 1 / Math.cos(t) - Math.sin(t) * Math.tan(t),
       'cos',
       `Over cos x: (1 − ${SQ('sin')} x) ÷ cos x = ${SQ('cos')} x ÷ cos x = cos x.`,
     ],
     [
       'csc x − sin x',
-      t => 1 / Math.sin(t) - Math.sin(t),
+      (t) => 1 / Math.sin(t) - Math.sin(t),
       'cosCot',
       `Over sin x: (1 − ${SQ('sin')} x) ÷ sin x = ${SQ('cos')} x ÷ sin x = cos x · (cos x ÷ sin x) = cos x cot x.`,
     ],
-    ['sec x − cos x', t => 1 / Math.cos(t) - Math.cos(t), 'sinTan', `Over cos x: (1 − ${SQ('cos')} x) ÷ cos x = ${SQ('sin')} x ÷ cos x = sin x tan x.`],
+    [
+      'sec x − cos x',
+      (t) => 1 / Math.cos(t) - Math.cos(t),
+      'sinTan',
+      `Over cos x: (1 − ${SQ('cos')} x) ÷ cos x = ${SQ('sin')} x ÷ cos x = sin x tan x.`,
+    ],
     [
       `${SQ('tan')} x − ${SQ('sec')} x`,
-      t => Math.tan(t) ** 2 - 1 / Math.cos(t) ** 2,
+      (t) => Math.tan(t) ** 2 - 1 / Math.cos(t) ** 2,
       null,
       `1 + ${SQ('tan')} x = ${SQ('sec')} x, so ${SQ('tan')} x − ${SQ('sec')} x = −1.`,
     ],
@@ -1151,22 +1278,32 @@ import { M } from '../core/math.ts';
       p(
         `Three kinds of identities do most of the work. <b>Ratio:</b> tan ${X} = sin ${X}/cos ${X} and cot ${X} = cos ${X}/sin ${X}. <b>Reciprocal:</b> sec ${X} = 1/cos ${X}, csc ${X} = 1/sin ${X}. <b>Pythagorean:</b> ${SQ('sin')} ${X} + ${SQ('cos')} ${X} = 1, and its cousins 1 + ${SQ('tan')} ${X} = ${SQ('sec')} ${X} and 1 + ${SQ('cot')} ${X} = ${SQ('csc')} ${X}.`,
       ) +
-      p(`<b>A reliable plan: rewrite everything in sines and cosines, combine over a common denominator, then look for ${SQ('sin')} + ${SQ('cos')} = 1.</b>`) +
-      example('Example', `sec ${X} − cos ${X} = 1/cos ${X} − cos ${X} = (1 − ${SQ('cos')} ${X})/cos ${X} = ${SQ('sin')} ${X}/cos ${X} = sin ${X} tan ${X}.`),
+      p(
+        `<b>A reliable plan: rewrite everything in sines and cosines, combine over a common denominator, then look for ${SQ('sin')} + ${SQ('cos')} = 1.</b>`,
+      ) +
+      example(
+        'Example',
+        `sec ${X} − cos ${X} = 1/cos ${X} − cos ${X} = (1 − ${SQ('cos')} ${X})/cos ${X} = ${SQ('sin')} ${X}/cos ${X} = sin ${X} tan ${X}.`,
+      ),
     make(rng) {
       const k = rng.int(0, IDS.length - 1),
         [expr, f, ansKey, why] = IDS[k];
       const answer = ansKey ? EXPR[ansKey][0] : '−1';
       const target = ansKey ? EXPR[ansKey][1] : () => -1;
-      const pool = rng.shuffle(Object.keys(EXPR).filter(n => n !== ansKey && !TS.every(t => near(EXPR[n][1](t), target(t), 1e-9))));
-      const wrongs = pool.map(n => EXPR[n][0]).concat(ansKey ? [] : ['1']);
+      const pool = rng.shuffle(
+        Object.keys(EXPR).filter((n) => n !== ansKey && !TS.every((t) => near(EXPR[n][1](t), target(t), 1e-9))),
+      );
+      const wrongs = pool.map((n) => EXPR[n][0]).concat(ansKey ? [] : ['1']);
       return {
         prompt: `Simplify.${big(expr)}`,
         type: 'choice',
         answer,
         choices: options(answer, wrongs),
         params: { k },
-        hints: [`Rewrite in sines and cosines, or use a Pythagorean identity.`, `${why} The answer is <b>${answer}</b>.`],
+        hints: [
+          `Rewrite in sines and cosines, or use a Pythagorean identity.`,
+          `${why} The answer is <b>${answer}</b>.`,
+        ],
       };
     },
     verify(q) {
@@ -1176,17 +1313,30 @@ import { M } from '../core/math.ts';
             .map(([h, g]) => [h, g])
             .concat([['−1', () => -1]]),
         );
-      const good = q.choices.filter(c => fns[c] && TS.every(t => near(fns[c](t), f(t), 1e-7)));
+      const good = q.choices.filter((c) => fns[c] && TS.every((t) => near(fns[c](t), f(t), 1e-7)));
       return good.length === 1 && good[0] === q.answer;
     },
   });
 
   const R6 = M.sqrt(6);
-  const SUMFORMS = { pp: fr(`${R6} + ${R2}`, 4), pm: fr(`${R6} − ${R2}`, 4), mp: '−' + fr(`${R6} + ${R2}`, 4), mm: '−' + fr(`${R6} − ${R2}`, 4) };
-  const formOf = v => {
+  const SUMFORMS = {
+    pp: fr(`${R6} + ${R2}`, 4),
+    pm: fr(`${R6} − ${R2}`, 4),
+    mp: '−' + fr(`${R6} + ${R2}`, 4),
+    mm: '−' + fr(`${R6} − ${R2}`, 4),
+  };
+  const formOf = (v) => {
     const s = (Math.sqrt(6) + Math.sqrt(2)) / 4,
       d = (Math.sqrt(6) - Math.sqrt(2)) / 4;
-    return near(v, s, 1e-9) ? SUMFORMS.pp : near(v, d, 1e-9) ? SUMFORMS.pm : near(v, -s, 1e-9) ? SUMFORMS.mp : near(v, -d, 1e-9) ? SUMFORMS.mm : null;
+    return near(v, s, 1e-9)
+      ? SUMFORMS.pp
+      : near(v, d, 1e-9)
+        ? SUMFORMS.pm
+        : near(v, -s, 1e-9)
+          ? SUMFORMS.mp
+          : near(v, -d, 1e-9)
+            ? SUMFORMS.mm
+            : null;
   };
   A.skill({
     id: 'trig.sum-difference',
@@ -1195,8 +1345,13 @@ import { M } from '../core/math.ts';
       p(
         `<b>sin(A ± B) = sin A cos B ± cos A sin B</b> and <b>cos(A ± B) = cos A cos B ∓ sin A sin B</b> (the sign flips for cosine). They give exact values for angles like 15°, 75° and 105°, which are sums or differences of 30°, 45° and 60°.`,
       ) +
-      p(`Write the angle as a sum or difference of two special angles, put in their exact values, and multiply out: √2 × √3 = √6.`) +
-      example('Example', `sin 75° = sin(45° + 30°) = ${fr(R2, 2)} · ${fr(R3, 2)} + ${fr(R2, 2)} · ${F(1, 2)} = ${SUMFORMS.pp}.`),
+      p(
+        `Write the angle as a sum or difference of two special angles, put in their exact values, and multiply out: √2 × √3 = √6.`,
+      ) +
+      example(
+        'Example',
+        `sin 75° = sin(45° + 30°) = ${fr(R2, 2)} · ${fr(R3, 2)} + ${fr(R2, 2)} · ${F(1, 2)} = ${SUMFORMS.pp}.`,
+      ),
     make(rng) {
       const [ang, A1, B1, op] = rng.pick([
         [15, 45, 30, '−'],
@@ -1290,7 +1445,7 @@ import { M } from '../core/math.ts';
     }
     return out;
   };
-  const listHtml = (ds, useRad) => (ds.length ? M.list(ds.map(d => (useRad ? radHtml(d) : D(d)))) : 'No solutions');
+  const listHtml = (ds, useRad) => (ds.length ? M.list(ds.map((d) => (useRad ? radHtml(d) : D(d)))) : 'No solutions');
   const SPECIAL_V = {
     sin: [0, 0.5, -0.5, Math.SQRT2 / 2, -Math.SQRT2 / 2, Math.sqrt(3) / 2, -Math.sqrt(3) / 2, 1, -1],
     cos: [0, 0.5, -0.5, Math.SQRT2 / 2, -Math.SQRT2 / 2, Math.sqrt(3) / 2, -Math.sqrt(3) / 2, 1, -1],
@@ -1320,8 +1475,8 @@ import { M } from '../core/math.ts';
         solveSet(f, -v),
         solveSet(f === 'sin' ? 'cos' : 'sin', v),
         sol.slice(0, 1),
-        sol.map(d => (d + 180) % 360).sort((a, b) => a - b),
-        sol.map(d => (360 - d) % 360).sort((a, b) => a - b),
+        sol.map((d) => (d + 180) % 360).sort((a, b) => a - b),
+        sol.map((d) => (360 - d) % 360).sort((a, b) => a - b),
       ];
       const range = useRad ? `0 ≤ ${X} &lt; 2π` : `0° ≤ ${X} &lt; 360°`;
       const ref = Math.round(degOf(f === 'tan' ? Math.atan(Math.abs(v)) : Math.asin(Math.min(1, Math.abs(v)))));
@@ -1332,7 +1487,7 @@ import { M } from '../core/math.ts';
         answer,
         choices: options(
           answer,
-          alt.map(s => listHtml(s, useRad)),
+          alt.map((s) => listHtml(s, useRad)),
         ),
         params: { f, v, useRad },
         hints: [
@@ -1372,7 +1527,10 @@ import { M } from '../core/math.ts';
       p(
         `<b>Then solve each basic equation separately and collect all the angles.</b> A factor like sin ${X} = 2 gives no angles, because sine is never bigger than 1.`,
       ) +
-      example('Example', `sin ${X} = −${F(1, 2)} gives 210° and 330°; sin ${X} = 1 gives 90°. So ${X} = 90°, 210° or 330°.`),
+      example(
+        'Example',
+        `sin ${X} = −${F(1, 2)} gives 210° and 330°; sin ${X} = 1 gives 90°. So ${X} = 90°, 210° or 330°.`,
+      ),
     make(rng) {
       const f = rng.pick(['sin', 'cos']),
         [r1x, r2x] = rng.sample(ROOTS, 2);
@@ -1380,7 +1538,7 @@ import { M } from '../core/math.ts';
         [p2, q2] = r2x;
       const co = [q1 * q2, -(q1 * p2 + q2 * p1), p1 * p2]; // (q1u − p1)(q2u − p2)
       const g = M.gcd(M.gcd(co[0], co[1]), co[2]) || 1,
-        cc = co.map(c => c / g);
+        cc = co.map((c) => c / g);
       const u = `${f} ${X}`,
         poly = M.poly(cc, 'U')
           .replace(/<i>U<\/i><sup>2<\/sup>/, `${SQ(f)} ${X}`)
@@ -1392,7 +1550,11 @@ import { M } from '../core/math.ts';
         solveSet(f, p1 / q1),
         solveSet(f, p2 / q2),
         neg,
-        [...new Set(solveSet(f === 'sin' ? 'cos' : 'sin', p1 / q1).concat(solveSet(f === 'sin' ? 'cos' : 'sin', p2 / q2)))].sort((a, b) => a - b),
+        [
+          ...new Set(
+            solveSet(f === 'sin' ? 'cos' : 'sin', p1 / q1).concat(solveSet(f === 'sin' ? 'cos' : 'sin', p2 / q2)),
+          ),
+        ].sort((a, b) => a - b),
       ];
       const fac = (pp, qq) => `${qq === 1 ? '' : qq}${V('u')} ${pp > 0 ? '−' : '+'} ${Math.abs(pp)}`;
       return {
@@ -1401,7 +1563,7 @@ import { M } from '../core/math.ts';
         answer,
         choices: options(
           answer,
-          alt.map(s => listHtml(s, false)),
+          alt.map((s) => listHtml(s, false)),
         ),
         params: { f, roots: [p1 / q1, p2 / q2] },
         hints: [
@@ -1416,7 +1578,7 @@ import { M } from '../core/math.ts';
         ok = [];
       for (let d = 0; d < 360; d += 5) {
         const u = f === 'sin' ? Math.sin((d * Math.PI) / 180) : Math.cos((d * Math.PI) / 180);
-        if (roots.some(r => near(u, r, 1e-9))) ok.push(d);
+        if (roots.some((r) => near(u, r, 1e-9))) ok.push(d);
       }
       return listHtml(ok, false) === q.answer;
     },
@@ -1430,15 +1592,21 @@ import { M } from '../core/math.ts';
       p(
         `In any triangle, each side divided by the sine of the angle across from it gives the same number: <b>${V('a')}/sin A = ${V('b')}/sin B = ${V('c')}/sin C</b>. Use it when you know an angle and the side across from it, plus one more side or angle.`,
       ) +
-      p(`If you know two angles, the third is 180° minus their sum. Then set up one proportion with the side you want and solve.`) +
-      example('Example', `A = 40°, B = 65°, ${V('a')} = 12. Then ${V('b')} = 12 · sin 65° ÷ sin 40° ≈ 12 × 0.9063 ÷ 0.6428 ≈ <b>16.92</b>.`),
+      p(
+        `If you know two angles, the third is 180° minus their sum. Then set up one proportion with the side you want and solve.`,
+      ) +
+      example(
+        'Example',
+        `A = 40°, B = 65°, ${V('a')} = 12. Then ${V('b')} = 12 · sin 65° ÷ sin 40° ≈ 12 × 0.9063 ÷ 0.6428 ≈ <b>16.92</b>.`,
+      ),
     make(rng) {
       const Aa = rng.int(25, 80),
         Bb = rng.int(25, 80),
         Cc = 180 - Aa - Bb,
         a = rng.int(6, 30),
         kind = rng.pick(['b', 'c']);
-      const want = kind === 'b' ? (a * Math.sin(rad(Bb))) / Math.sin(rad(Aa)) : (a * Math.sin(rad(Cc))) / Math.sin(rad(Aa));
+      const want =
+        kind === 'b' ? (a * Math.sin(rad(Bb))) / Math.sin(rad(Aa)) : (a * Math.sin(rad(Cc))) / Math.sin(rad(Aa));
       const ans = r2(want);
       return {
         prompt: `In triangle ABC, A = ${D(Aa)}, B = ${D(Bb)} and ${V('a')} = ${a}. Find ${V(kind)} to the nearest hundredth.${anyTri({ A: D(Aa), B: D(Bb), a: N(a), [kind]: V(kind) })}`,
@@ -1471,8 +1639,13 @@ import { M } from '../core/math.ts';
       p(
         `<b>${V('c')}² = ${V('a')}² + ${V('b')}² − 2${V('a')}${V('b')} cos C.</b> It's the Pythagorean theorem with a correction for angles that aren't 90°. Use it when you know two sides and the angle between them (to find the third side), or all three sides (to find an angle).`,
       ) +
-      p(`To find an angle, rearrange: cos C = (${V('a')}² + ${V('b')}² − ${V('c')}²) ÷ (2${V('a')}${V('b')}), then take cos<sup>−1</sup>.`) +
-      example('Example', `${V('a')} = 8, ${V('b')} = 11, C = 50°: ${V('c')}² = 64 + 121 − 176 cos 50° ≈ 71.87, so ${V('c')} ≈ <b>8.48</b>.`),
+      p(
+        `To find an angle, rearrange: cos C = (${V('a')}² + ${V('b')}² − ${V('c')}²) ÷ (2${V('a')}${V('b')}), then take cos<sup>−1</sup>.`,
+      ) +
+      example(
+        'Example',
+        `${V('a')} = 8, ${V('b')} = 11, C = 50°: ${V('c')}² = 64 + 121 − 176 cos 50° ≈ 71.87, so ${V('c')} ≈ <b>8.48</b>.`,
+      ),
     make(rng) {
       if (rng.bool()) {
         const a = rng.int(4, 25),
@@ -1534,8 +1707,13 @@ import { M } from '../core/math.ts';
       p(
         `The usual area formula is ½ × base × height. If you know two sides and the angle between them, the height is the second side times the sine of the angle, so <b>Area = ½${V('a')}${V('b')} sin C</b>.`,
       ) +
-      p(`The angle must be the one <b>between</b> the two sides you use. The formula works for obtuse angles too, since sin C is still positive.`) +
-      example('Example', `Sides 9 and 14 with a 38° angle between them: Area = ½ × 9 × 14 × sin 38° ≈ 63 × 0.6157 ≈ <b>38.79</b>.`),
+      p(
+        `The angle must be the one <b>between</b> the two sides you use. The formula works for obtuse angles too, since sin C is still positive.`,
+      ) +
+      example(
+        'Example',
+        `Sides 9 and 14 with a 38° angle between them: Area = ½ × 9 × 14 × sin 38° ≈ 63 × 0.6157 ≈ <b>38.79</b>.`,
+      ),
     make(rng) {
       const a = rng.int(4, 30),
         b = rng.int(4, 30),
@@ -1579,7 +1757,10 @@ import { M } from '../core/math.ts';
       p(
         `<b>If A is acute:</b> ${V('a')} &lt; ${V('h')} gives none, ${V('a')} = ${V('h')} gives one (a right triangle), ${V('h')} &lt; ${V('a')} &lt; ${V('b')} gives two, and ${V('a')} ≥ ${V('b')} gives one. <b>If A is right or obtuse:</b> one triangle if ${V('a')} &gt; ${V('b')}, otherwise none.`,
       ) +
-      example('Example', `A = 30°, ${V('a')} = 6, ${V('b')} = 10: ${V('h')} = 10 sin 30° = 5, and 5 &lt; 6 &lt; 10, so there are <b>two</b> triangles.`),
+      example(
+        'Example',
+        `A = 30°, ${V('a')} = 6, ${V('b')} = 10: ${V('h')} = 10 sin 30° = 5, and 5 &lt; 6 &lt; 10, so there are <b>two</b> triangles.`,
+      ),
     make(rng) {
       const kind = rng.pick(['none', 'one-right', 'two', 'one-big', 'obtuse']);
       let Aa, a, b;
@@ -1631,7 +1812,7 @@ import { M } from '../core/math.ts';
         n = Aa < 90 ? 1 : 0; // sin B = 1: B is a right angle, one triangle
       else if (s < 1) {
         const B1 = degOf(Math.asin(s));
-        [B1, 180 - B1].forEach(B => {
+        [B1, 180 - B1].forEach((B) => {
           if (Aa + B < 180 - 1e-9) n++;
         });
       }
@@ -1657,7 +1838,10 @@ import { M } from '../core/math.ts';
       p(
         `So sin<sup>−1</sup>(−${F(1, 2)}) = −30° (not 210°), but cos<sup>−1</sup>(−${F(1, 2)}) = 120°, because cosine's range stays on the top half of the circle.`,
       ) +
-      example('Example', `tan<sup>−1</sup>(−√3): tan 60° = √3, and tan<sup>−1</sup> answers between −90° and 90°, so the answer is <b>−60°</b>.`),
+      example(
+        'Example',
+        `tan<sup>−1</sup>(−√3): tan 60° = √3, and tan<sup>−1</sup> answers between −90° and 90°, so the answer is <b>−60°</b>.`,
+      ),
     make(rng) {
       const f = rng.pick(['sin', 'cos', 'tan']),
         v = rng.pick(SPECIAL_V[f]);
@@ -1689,7 +1873,9 @@ import { M } from '../core/math.ts';
       p(
         `A point can be named by its distance ${V('r')} from the origin and its angle ${TH} from the positive ${X}-axis: the polar coordinates (${V('r')}, ${TH}). <b>To go to rectangular: ${X} = ${V('r')} cos ${TH} and ${V('y')} = ${V('r')} sin ${TH}.</b>`,
       ) +
-      p(`<b>To go back: ${V('r')} = √(${X}² + ${V('y')}²) and tan ${TH} = ${V('y')}/${X}</b>, choosing ${TH} in the quadrant where the point actually is.`) +
+      p(
+        `<b>To go back: ${V('r')} = √(${X}² + ${V('y')}²) and tan ${TH} = ${V('y')}/${X}</b>, choosing ${TH} in the quadrant where the point actually is.`,
+      ) +
       example(
         'Example',
         `(6, 150°) is ${X} = 6 cos 150° ≈ −5.20, ${V('y')} = 6 sin 150° = 3. The point (−5, 12) has ${V('r')} = 13 and ${TH} = 180° − tan<sup>−1</sup>(12/5) ≈ 112.6°.`,
@@ -1697,7 +1883,7 @@ import { M } from '../core/math.ts';
     make(rng) {
       if (rng.bool()) {
         const r = rng.int(2, 12),
-          d = rng.pick(SPECIAL.filter(x => x % 90)),
+          d = rng.pick(SPECIAL.filter((x) => x % 90)),
           w = rng.pick(['x', 'y']);
         const ans = r2(w === 'x' ? r * Math.cos(rad(d)) : r * Math.sin(rad(d)));
         return {
@@ -1742,7 +1928,8 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      if (P.kind === 'rect') return near(P.w === 'x' ? P.r * Math.sin(rad(90 - P.d)) : P.r * Math.cos(rad(90 - P.d)), q.answer, 0.006);
+      if (P.kind === 'rect')
+        return near(P.w === 'x' ? P.r * Math.sin(rad(90 - P.d)) : P.r * Math.cos(rad(90 - P.d)), q.answer, 0.006);
       if (P.kind === 'r') return near(Math.sqrt(P.x * P.x + P.y * P.y), q.answer, 1e-9);
       const t = rad(q.answer);
       return near(Math.cos(t) * Math.hypot(P.x, P.y), P.x, 0.05) && near(Math.sin(t) * Math.hypot(P.x, P.y), P.y, 0.05);

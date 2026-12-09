@@ -12,19 +12,27 @@
   /* ---------- matching a prompt to a pattern ---------- */
   // in a pattern: # a number ($12.50, −3, 1,250, 0.5), @ a piece kept as it is (a drawing, a table, a fraction,
   // the math on its own line), ~ a name, * a few words (passed to a function); everything else must match exactly
-  const TOKENS = { '#': '([−-]?\\$?\\d+(?:,\\d{3})*(?:\\.\\d+)?)', '@': '(\\{\\{\\d+\\}\\})', '~': '([A-Z][a-z]+)', '*': '(.+?)' };
-  const compile = t => new RegExp('^' + [...t].map(ch => TOKENS[ch] || ch.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('') + '$');
-  const words = html => html.replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ');
+  const TOKENS = {
+    '#': '([−-]?\\$?\\d+(?:,\\d{3})*(?:\\.\\d+)?)',
+    '@': '(\\{\\{\\d+\\}\\})',
+    '~': '([A-Z][a-z]+)',
+    '*': '(.+?)',
+  };
+  const compile = (t) =>
+    new RegExp('^' + [...t].map((ch) => TOKENS[ch] || ch.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('') + '$');
+  const words = (html) => html.replace(/<[^>]*>/g, ' ').replace(/&[a-z]+;/g, ' ');
   /** the prompt with the parts that stay as they are swapped for {{n}} */
   function protect(html) {
     const kept = [];
-    const keep = s => `{{${kept.push(s) - 1}}}`;
+    const keep = (s) => `{{${kept.push(s) - 1}}}`;
     let s = String(html)
       .replace(/<svg[\s\S]*?<\/svg>/g, keep)
       .replace(/<table[\s\S]*?<\/table>/g, keep)
       .replace(/<span class="frac">(?:(?!<span class="frac">)[\s\S])*?<\/span><\/span>/g, keep)
       .replace(/(\d+)?<span class="mixed">(\{\{\d+\}\})<\/span>/g, keep)
-      .replace(/<div class="big">([\s\S]*?)<\/div>/g, (m, x) => (/[A-Za-z]{2,}/.test(words(x).replace(/\{\{\d+\}\}/g, '')) ? m : keep(m)));
+      .replace(/<div class="big">([\s\S]*?)<\/div>/g, (m, x) =>
+        /[A-Za-z]{2,}/.test(words(x).replace(/\{\{\d+\}\}/g, '')) ? m : keep(m),
+      );
     s = s.replace(/\s+/g, ' ').trim();
     return { s, kept };
   }
@@ -91,13 +99,13 @@
     if (!c) throw new Error('no Spanish for ' + en);
     return c[(pl ? 2 : 0) + (g === 'f' ? 1 : 0)];
   };
-  const cuantos = g => (g === 'f' ? 'Cuántas' : 'Cuántos');
-  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const cuantos = (g) => (g === 'f' ? 'Cuántas' : 'Cuántos');
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   /** "6 red circles" (an M.items picture's label) → "6 círculos rojos" */
-  const itemsLabel = label =>
+  const itemsLabel = (label) =>
     label
       .split(' and ')
-      .map(part => {
+      .map((part) => {
         const m = part.match(/^(\d+) (empty |crossed out )?(red|blue|green|orange|purple) (\w+)$/);
         if (!m) throw new Error('label');
         const n = noun(m[4]);
@@ -109,30 +117,46 @@
     return c ? `${n.many} ${color(c, n.g, true)}` : n.many;
   };
   const LABELS = [
-    [/^(\d+) (tens?) and (\d+) (ones?)$/, m => `${m[1]} ${place(m[2])} y ${m[3]} ${place(m[4])}`],
+    [/^(\d+) (tens?) and (\d+) (ones?)$/, (m) => `${m[1]} ${place(m[2])} y ${m[3]} ${place(m[4])}`],
     [/^clock$/, () => 'reloj'],
     [/^a number line$/, () => 'una recta numérica'],
     [/^a shape$/, () => 'una figura'],
     [/^rectangle$/, () => 'rectángulo'],
     [
       /^a (bar|circle) split into (\d+) equal parts$/,
-      m => (m[1] === 'bar' ? `una barra dividida en ${m[2]} partes iguales` : `un círculo dividido en ${m[2]} partes iguales`),
+      (m) =>
+        m[1] === 'bar'
+          ? `una barra dividida en ${m[2]} partes iguales`
+          : `un círculo dividido en ${m[2]} partes iguales`,
     ],
     [
       /^a ten frame with (\d+) dots? and (\d+) empty spots?$/,
-      m => `un marco de diez con ${m[1]} ${m[1] === '1' ? 'punto' : 'puntos'} y ${m[2]} ${m[2] === '1' ? 'espacio vacío' : 'espacios vacíos'}`,
+      (m) =>
+        `un marco de diez con ${m[1]} ${m[1] === '1' ? 'punto' : 'puntos'} y ${m[2]} ${m[2] === '1' ? 'espacio vacío' : 'espacios vacíos'}`,
     ],
     [
       /^(\d+) (red|blue|green|orange|purple) (\w+), (\d+) of them crossed out$/,
-      m => {
+      (m) => {
         const n = noun(m[3], m[1]);
         return `${m[1]} ${n.word} ${color(m[2], n.g, n.pl)}, ${m[4]} ${n.g === 'f' ? 'de ellas tachadas' : 'de ellos tachados'}`;
       },
     ],
-    [/^an array of (\w+): (\d+) rows with (\d+) in each row$/, m => `un arreglo de ${shapes(m[1])}: ${m[2]} filas con ${m[3]} en cada fila`],
-    [/^an array of (red|blue|green|orange|purple) (\w+): (\d+) rows of (\d+)$/, m => `un arreglo de ${shapes(m[2], m[1])}: ${m[3]} filas de ${m[4]}`],
-    [/^number line with a ray starting at ([−-]?\d+(?:\.\d+)?)$/, m => `recta numérica con un rayo que empieza en ${m[1]}`],
-    [/^number line from ([−-]?\d+) to ([−-]?\d+) with point A$/, m => `recta numérica de ${m[1]} a ${m[2]} con el punto A`],
+    [
+      /^an array of (\w+): (\d+) rows with (\d+) in each row$/,
+      (m) => `un arreglo de ${shapes(m[1])}: ${m[2]} filas con ${m[3]} en cada fila`,
+    ],
+    [
+      /^an array of (red|blue|green|orange|purple) (\w+): (\d+) rows of (\d+)$/,
+      (m) => `un arreglo de ${shapes(m[2], m[1])}: ${m[3]} filas de ${m[4]}`,
+    ],
+    [
+      /^number line with a ray starting at ([−-]?\d+(?:\.\d+)?)$/,
+      (m) => `recta numérica con un rayo que empieza en ${m[1]}`,
+    ],
+    [
+      /^number line from ([−-]?\d+) to ([−-]?\d+) with point A$/,
+      (m) => `recta numérica de ${m[1]} a ${m[2]} con el punto A`,
+    ],
   ];
   /** a drawing's spoken label in Spanish, where it's one of the labels written here; else as it was */
   function labelEs(label) {
@@ -153,9 +177,11 @@
     }
   }
   /** a kept drawing, with its spoken label in Spanish too */
-  const drawing = svg =>
+  const drawing = (svg) =>
     /^<svg/.test(svg)
-      ? svg.replace(/aria-label="([^"]*)"/, (m, l) => `aria-label="${labelEs(l)}"`).replace(/<desc>([^<]*)<\/desc>/, (m, l) => `<desc>${labelEs(l)}</desc>`)
+      ? svg
+          .replace(/aria-label="([^"]*)"/, (m, l) => `aria-label="${labelEs(l)}"`)
+          .replace(/<desc>([^<]*)<\/desc>/, (m, l) => `<desc>${labelEs(l)}</desc>`)
       : svg;
 
   /* ---------- the patterns, skill by skill ---------- */
@@ -179,7 +205,7 @@
   ];
   const R = {};
   const add = (ids, rules) =>
-    ids.split(' ').forEach(id => {
+    ids.split(' ').forEach((id) => {
       R[id] = (R[id] || []).concat(rules);
     });
 
@@ -200,12 +226,12 @@
     thousandths: 'milésimas',
     thousandth: 'milésima',
   };
-  const place = w => {
+  const place = (w) => {
     if (!PLACE[w]) throw new Error('place ' + w);
     return PLACE[w];
   };
   /** "3 hundreds, 4 tens, and 5 ones" → "3 centenas, 4 decenas y 5 unidades" */
-  const placeList = s => s.replace(/,? and /, ' y ').replace(/(\d+) ([a-z]+)/g, (m, k, w) => `${k} ${place(w)}`);
+  const placeList = (s) => s.replace(/,? and /, ' y ').replace(/(\d+) ([a-z]+)/g, (m, k, w) => `${k} ${place(w)}`);
   const NEAREST = {
     ten: 'a la decena más cercana',
     hundred: 'a la centena más cercana',
@@ -217,7 +243,7 @@
     '1,000': 'al millar más cercano',
     1000: 'al millar más cercano',
   };
-  const nearest = w => {
+  const nearest = (w) => {
     if (!NEAREST[w]) throw new Error('nearest ' + w);
     return NEAREST[w];
   };
@@ -230,12 +256,12 @@
     Saturday: 'el sábado',
     Sunday: 'el domingo',
   };
-  const day = w => {
+  const day = (w) => {
     if (!DAY[w]) throw new Error('day ' + w);
     return DAY[w];
   };
   /** a noun with its article: "the pencil" → "el lápiz" */
-  const the = en => {
+  const the = (en) => {
     const n = noun(en);
     return `${n.g === 'f' ? (n.pl ? 'las' : 'la') : n.pl ? 'los' : 'el'} ${n.word}`;
   };
@@ -260,7 +286,7 @@
     box: ['caja', 'cajas', 'f'],
     spoon: ['cuchara', 'cucharas', 'f'],
   });
-  Object.keys(NOUN).forEach(k => {
+  Object.keys(NOUN).forEach((k) => {
     PLURALS[k] = k;
     PLURALS[k === 'fish' ? 'fish' : k === 'berry' ? 'berries' : k === 'box' ? 'boxes' : k + 's'] = k;
   });
@@ -269,7 +295,7 @@
   add('k.count-objects', [
     [
       'How many * *?@',
-      m => {
+      (m) => {
         const n = noun(m[2]);
         return `¿${cuantos(n.g)} ${n.many} ${color(m[1], n.g, true)} hay?${m[3]}`;
       },
@@ -284,14 +310,14 @@
   add('k.add-within-10', [
     [
       'How many * in all?@',
-      m => {
+      (m) => {
         const n = noun(m[1]);
         return `¿${cuantos(n.g)} ${n.many} hay en total?${m[2]}`;
       },
     ],
     [
       '~ has # *. ~ gets # more. How many * does ~ have now?',
-      m => {
+      (m) => {
         const n = noun(m[3], m[2]);
         return `${m[1]} tiene ${m[2]} ${n.word}. ${m[4]} consigue ${m[5]} más. ¿${cuantos(n.g)} ${n.many} tiene ${m[7]} ahora?`;
       },
@@ -300,14 +326,14 @@
   add('k.sub-within-10', [
     [
       '~ has # *. ~ eats #. How many * are left?',
-      m => {
+      (m) => {
         const n = noun(m[3], m[2]);
         return `${m[1]} tiene ${m[2]} ${n.word}. ${m[4]} se come ${m[5]}. ¿${cuantos(n.g)} ${n.many} quedan?`;
       },
     ],
     [
       'Take away # *. How many are left?@',
-      m => {
+      (m) => {
         const n = noun(m[2], m[1]);
         return `Quita ${m[1]} ${n.word}. ¿${cuantos(n.g)} quedan?${m[3]}`;
       },
@@ -320,8 +346,8 @@
   add('k.sides-corners', [
     ['How many sides does this shape have?@', '¿Cuántos lados tiene esta figura?$1'],
     ['How many corners does this shape have?@', '¿Cuántas esquinas tiene esta figura?$1'],
-    ['How many sides does a * have?', m => `¿Cuántos lados tiene un ${noun(m[1]).one}?`],
-    ['How many corners does a * have?', m => `¿Cuántas esquinas tiene un ${noun(m[1]).one}?`],
+    ['How many sides does a * have?', (m) => `¿Cuántos lados tiene un ${noun(m[1]).one}?`],
+    ['How many corners does a * have?', (m) => `¿Cuántas esquinas tiene un ${noun(m[1]).one}?`],
   ]);
 
   /* 1st grade */
@@ -330,10 +356,18 @@
     ['What number do the blocks show?@', '¿Qué número muestran los bloques?$1'],
     ['How many <b>ones</b> are in this number?@', '¿Cuántas <b>unidades</b> hay en este número?$1'],
     ['How many <b>tens</b> are in this number?@', '¿Cuántas <b>decenas</b> hay en este número?$1'],
-    ['What number is this?<div class="big">*</div>', m => `¿Qué número es este?<div class="big">${placeList(m[1])}</div>`],
+    [
+      'What number is this?<div class="big">*</div>',
+      (m) => `¿Qué número es este?<div class="big">${placeList(m[1])}</div>`,
+    ],
   ]);
-  add('g1.compare-two-digit g2.compare-numbers', [['Which sign makes this true?@', '¿Qué signo hace que esto sea verdadero?$1']]);
-  add('g1.add-within-20 g1.sub-within-20 g1.missing-number g1.add-sub-tens g1.add-two-digit g2.add-sub-20 g2.add-sub-100', []);
+  add('g1.compare-two-digit g2.compare-numbers', [
+    ['Which sign makes this true?@', '¿Qué signo hace que esto sea verdadero?$1'],
+  ]);
+  add(
+    'g1.add-within-20 g1.sub-within-20 g1.missing-number g1.add-sub-tens g1.add-two-digit g2.add-sub-20 g2.add-sub-100',
+    [],
+  );
   add('g1.ten-more-less', [
     ['What is <b># less</b> than #?@', '¿Qué número es <b>$1 menos</b> que $2?$3'],
     ['What is <b># more</b> than #?@', '¿Qué número es <b>$1 más</b> que $2?$3'],
@@ -341,14 +375,23 @@
 
   /* 2nd grade */
   add('g2.even-odd', [
-    ['# is even. Which shows # as two <b>equal</b> numbers added together?', '$1 es par. ¿Qué suma muestra $2 como dos números <b>iguales</b> sumados?'],
+    [
+      '# is even. Which shows # as two <b>equal</b> numbers added together?',
+      '$1 es par. ¿Qué suma muestra $2 como dos números <b>iguales</b> sumados?',
+    ],
     ['Which number is <b>odd</b>?', '¿Qué número es <b>impar</b>?'],
     ['Which number is <b>even</b>?', '¿Qué número es <b>par</b>?'],
   ]);
   add('g2.place-value', [
-    ['What number is this?<div class="big">*</div>', m => `¿Qué número es este?<div class="big">${placeList(m[1])}</div>`],
+    [
+      'What number is this?<div class="big">*</div>',
+      (m) => `¿Qué número es este?<div class="big">${placeList(m[1])}</div>`,
+    ],
     ['What is the value of the <b>#</b> in #?', '¿Cuál es el valor del <b>$1</b> en $2?'],
-    ['What digit is in the <b>*</b> place?@', m => `¿Qué dígito está en el lugar de las <b>${place(m[1])}</b>?${m[2]}`],
+    [
+      'What digit is in the <b>*</b> place?@',
+      (m) => `¿Qué dígito está en el lugar de las <b>${place(m[1])}</b>?${m[2]}`,
+    ],
   ]);
   add('g2.expanded-form', [
     ['Which is # in expanded form?', '¿Cuál es $1 en forma desarrollada?'],
@@ -357,21 +400,21 @@
   add('g2.word-problems-100', [
     [
       '~ has # *. ~ gets # more. How many * does ~ have now?',
-      m => {
+      (m) => {
         const n = noun(m[3], m[2]);
         return `${m[1]} tiene ${m[2]} ${n.word}. ${m[4]} consigue ${m[5]} más. ¿${cuantos(n.g)} ${n.many} tiene ${m[7]} ahora?`;
       },
     ],
     [
       '~ wants # *. ~ has # now. How many more * does ~ need?',
-      m => {
+      (m) => {
         const n = noun(m[3], m[2]);
         return `${m[1]} quiere ${m[2]} ${n.word}. Ahora ${m[4]} tiene ${m[5]}. ¿${cuantos(n.g)} ${n.many} más necesita ${m[7]}?`;
       },
     ],
     [
       '~ has # *. ~ has # *. How many more * does ~ have than ~?',
-      m => {
+      (m) => {
         const n = noun(m[3], m[2]),
           n2 = noun(m[6], m[5]);
         return `${m[1]} tiene ${m[2]} ${n.word}. ${m[4]} tiene ${m[5]} ${n2.word}. ¿${cuantos(n.g)} ${n.many} más tiene ${m[8]} que ${m[9]}?`;
@@ -379,14 +422,14 @@
     ],
     [
       '~ has # *. ~ gives # to ~. How many * does ~ have left?',
-      m => {
+      (m) => {
         const n = noun(m[3], m[2]);
         return `${m[1]} tiene ${m[2]} ${n.word}. ${m[4]} le da ${m[5]} a ${m[6]}. ¿${cuantos(n.g)} ${n.many} le quedan a ${m[8]}?`;
       },
     ],
     [
       '~ has # *. ~ has # *. How many * do they have in all?',
-      m => {
+      (m) => {
         const n = noun(m[3], m[2]),
           n2 = noun(m[6], m[5]);
         return `${m[1]} tiene ${m[2]} ${n.word}. ${m[4]} tiene ${m[5]} ${n2.word}. ¿${cuantos(n.g)} ${n.many} tienen en total?`;
@@ -394,7 +437,7 @@
     ],
     [
       '~ has # *. ~ gives ~ some more. Now ~ has #. How many * did ~ give?',
-      m => {
+      (m) => {
         const n = noun(m[3], m[2]);
         return `${m[1]} tiene ${m[2]} ${n.word}. ${m[4]} le da ${n.g === 'f' ? 'algunas' : 'algunos'} más. Ahora ${m[6]} tiene ${m[7]}. ¿${cuantos(n.g)} ${n.many} le dio ${m[9]}?`;
       },
@@ -404,7 +447,12 @@
     ['What is # less than #?', '¿Qué número es $1 menos que $2?'],
     ['What is # more than #?', '¿Qué número es $1 más que $2?'],
   ]);
-  add('g2.skip-count', [['Skip count by #s. What number goes in the blank?@', 'Cuenta de $1 en $1. ¿Qué número va en el espacio en blanco?$2']]);
+  add('g2.skip-count', [
+    [
+      'Skip count by #s. What number goes in the blank?@',
+      'Cuenta de $1 en $1. ¿Qué número va en el espacio en blanco?$2',
+    ],
+  ]);
   add('g2.tell-time', [['What time does the clock show?@', '¿Qué hora marca el reloj?$1']]);
   add('g2.arrays', [
     [
@@ -414,7 +462,7 @@
     ['Which addition adds the <b>rows</b> of this array?@', '¿Qué suma junta las <b>filas</b> de este arreglo?$1'],
     [
       'How many * are there in all?@',
-      m => {
+      (m) => {
         const n = noun(m[1]);
         return `¿${cuantos(n.g)} ${n.many} hay en total?${m[2]}`;
       },
@@ -426,14 +474,14 @@
     ['Which multiplication matches the picture?@', '¿Qué multiplicación corresponde al dibujo?$1'],
     [
       'How many * are there in all?@',
-      m => {
+      (m) => {
         const n = noun(m[1]);
         return `¿${cuantos(n.g)} ${n.many} hay en total?${m[2]}`;
       },
     ],
     [
       '~ has # *. Each * has # *. How many * does ~ have in all?',
-      m => {
+      (m) => {
         const a = noun(m[3], m[2]),
           b = noun(m[4], 1),
           c = noun(m[6], m[5]);
@@ -448,7 +496,7 @@
     ],
     [
       'How many * are in this array?@',
-      m => {
+      (m) => {
         const n = noun(m[1]);
         return `¿${cuantos(n.g)} ${n.many} hay en este arreglo?${m[2]}`;
       },
@@ -473,18 +521,27 @@
   add('g3.mult-facts', [['What is # groups of #?@', '¿Cuánto es $1 grupos de $2?$3']]);
   add('g3.mult-properties', [
     ['# × # = #. Use this to find the answer.@', '$1 × $2 = $3. Usa esto para hallar la respuesta.$4'],
-    ['Fill in the missing number.@<p>Hint: # is # × #.</p>', 'Escribe el número que falta.$1<p>Pista: $2 es $3 × $4.</p>'],
+    [
+      'Fill in the missing number.@<p>Hint: # is # × #.</p>',
+      'Escribe el número que falta.$1<p>Pista: $2 es $3 × $4.</p>',
+    ],
     ['Break # into # + # to find the answer.@', 'Descompón $1 en $2 + $3 para hallar la respuesta.$4'],
     ['Which one has the same answer as # × #?', '¿Cuál tiene el mismo resultado que $1 × $2?'],
   ]);
-  add('g3.rounding', [['Round to the nearest #.@', m => `Redondea ${nearest(m[1])}.${m[2]}`]]);
+  add('g3.rounding', [['Round to the nearest #.@', (m) => `Redondea ${nearest(m[1])}.${m[2]}`]]);
   add('g3.add-sub-1000', [
-    ['A farm has # chickens and # ducks. How many birds are there in all?', 'Una granja tiene $1 gallinas y $2 patos. ¿Cuántas aves hay en total?'],
+    [
+      'A farm has # chickens and # ducks. How many birds are there in all?',
+      'Una granja tiene $1 gallinas y $2 patos. ¿Cuántas aves hay en total?',
+    ],
     [
       '~ needs # points to win a game. ~ has # points so far. How many more points does ~ need?',
       '$1 necesita $2 puntos para ganar un juego. Hasta ahora, $3 tiene $4 puntos. ¿Cuántos puntos más necesita $5?',
     ],
-    ['A library had # books. It gave away # books. How many books are left?', 'Una biblioteca tenía $1 libros. Regaló $2 libros. ¿Cuántos libros quedan?'],
+    [
+      'A library had # books. It gave away # books. How many books are left?',
+      'Una biblioteca tenía $1 libros. Regaló $2 libros. ¿Cuántos libros quedan?',
+    ],
     [
       '~ read # pages last month and # pages this month. How many pages did ~ read in all?',
       '$1 leyó $2 páginas el mes pasado y $3 páginas este mes. ¿Cuántas páginas leyó $4 en total?',
@@ -496,10 +553,22 @@
       : `Hay ${m[1]} galletas. Ponlas en ${m[3]} platos, con la misma cantidad en cada uno. ¿Cuántas galletas van en cada plato?${tail}`;
   add('g3.div-facts', [
     ['# × # = #. Use this to divide.@', '$1 × $2 = $3. Usa esto para dividir.$4'],
-    ['There are # *. Put them in # bags with the same number in each. How many apples go in each bag?', m => shareOut(m, '')],
-    ['There are # *. Put them in # bags with the same number in each. How many apples go in each bag?@', m => shareOut(m, m[4])],
-    ['There are # *. Put them in # plates with the same number on each. How many cookies go on each plate?', m => shareOut(m, '')],
-    ['There are # *. Put them in # plates with the same number on each. How many cookies go on each plate?@', m => shareOut(m, m[4])],
+    [
+      'There are # *. Put them in # bags with the same number in each. How many apples go in each bag?',
+      (m) => shareOut(m, ''),
+    ],
+    [
+      'There are # *. Put them in # bags with the same number in each. How many apples go in each bag?@',
+      (m) => shareOut(m, m[4]),
+    ],
+    [
+      'There are # *. Put them in # plates with the same number on each. How many cookies go on each plate?',
+      (m) => shareOut(m, ''),
+    ],
+    [
+      'There are # *. Put them in # plates with the same number on each. How many cookies go on each plate?@',
+      (m) => shareOut(m, m[4]),
+    ],
   ]);
   add('g3.mult-div-word-problems', [
     ['Find the missing number.@', 'Halla el número que falta.$1'],
@@ -546,7 +615,7 @@
     ],
     [
       'A * is cut into # equal *. ~ eats # *. What fraction of the * does ~ eat?',
-      m => {
+      (m) => {
         const f = FOOD[m[1]];
         if (!f) return null;
         const cut = f[0].startsWith('una') ? 'cortada' : 'cortado';
@@ -572,22 +641,31 @@
       '~ saves # cents each week for # weeks. How many cents does ~ save?',
       '$1 ahorra $2 centavos cada semana durante $3 semanas. ¿Cuántos centavos ahorra $4?',
     ],
-    ['Each box holds # crayons. How many crayons are in # boxes?', 'En cada caja caben $1 crayones. ¿Cuántos crayones hay en $2 cajas?'],
+    [
+      'Each box holds # crayons. How many crayons are in # boxes?',
+      'En cada caja caben $1 crayones. ¿Cuántos crayones hay en $2 cajas?',
+    ],
   ]);
 
   /* 4th grade */
   add('g4.place-value', [
-    ['What is the value of the digit <b>#</b> in this number?@', '¿Cuál es el valor del dígito <b>$1</b> en este número?$2'],
+    [
+      'What is the value of the digit <b>#</b> in this number?@',
+      '¿Cuál es el valor del dígito <b>$1</b> en este número?$2',
+    ],
     ['Which symbol makes this true?@', '¿Qué símbolo hace que esto sea verdadero?$1'],
     ['Write this number in standard form.@', 'Escribe este número en forma estándar.$1'],
   ]);
   add('g4.round-whole', [
-    ['Round # to the nearest *.', m => `Redondea ${m[1]} ${nearest(m[2])}.`],
+    ['Round # to the nearest *.', (m) => `Redondea ${m[1]} ${nearest(m[2])}.`],
     [
       'A stadium had # visitors this year. Round that number to the nearest *.',
-      m => `Un estadio tuvo ${m[1]} visitantes este año. Redondea ese número ${nearest(m[2])}.`,
+      (m) => `Un estadio tuvo ${m[1]} visitantes este año. Redondea ese número ${nearest(m[2])}.`,
     ],
-    ["~'s class collected # bottle caps. Round to the nearest *.", m => `La clase de ${m[1]} juntó ${m[2]} tapas de botella. Redondea ${nearest(m[3])}.`],
+    [
+      "~'s class collected # bottle caps. Round to the nearest *.",
+      (m) => `La clase de ${m[1]} juntó ${m[2]} tapas de botella. Redondea ${nearest(m[3])}.`,
+    ],
   ]);
   add('g4.add-sub-multi-digit', [
     [
@@ -612,21 +690,33 @@
       'A theater has # rows with # seats in each row. How many seats are there?',
       'Un teatro tiene $1 filas con $2 asientos en cada fila. ¿Cuántos asientos hay?',
     ],
-    ['A box holds # paper clips. How many paper clips are in # boxes?', 'En una caja caben $1 clips. ¿Cuántos clips hay en $2 cajas?'],
-    ['~ walks # steps to school. How many steps is that in # trips?', '$1 camina $2 pasos para llegar a la escuela. ¿Cuántos pasos son en $3 viajes?'],
+    [
+      'A box holds # paper clips. How many paper clips are in # boxes?',
+      'En una caja caben $1 clips. ¿Cuántos clips hay en $2 cajas?',
+    ],
+    [
+      '~ walks # steps to school. How many steps is that in # trips?',
+      '$1 camina $2 pasos para llegar a la escuela. ¿Cuántos pasos son en $3 viajes?',
+    ],
   ]);
   add('g4.multiply-2-digit', [
-    ['A bus can carry # students. How many students can # buses carry?', 'En un autobús caben $1 estudiantes. ¿Cuántos estudiantes caben en $2 autobuses?'],
+    [
+      'A bus can carry # students. How many students can # buses carry?',
+      'En un autobús caben $1 estudiantes. ¿Cuántos estudiantes caben en $2 autobuses?',
+    ],
     [
       'A garden has # rows of tulips with # tulips in each row. How many tulips are there?',
       'Un jardín tiene $1 hileras de tulipanes con $2 tulipanes en cada hilera. ¿Cuántos tulipanes hay?',
     ],
-    ['~ reads # pages every day. How many pages does ~ read in # days?', '$1 lee $2 páginas cada día. ¿Cuántas páginas lee $3 en $4 días?'],
+    [
+      '~ reads # pages every day. How many pages does ~ read in # days?',
+      '$1 lee $2 páginas cada día. ¿Cuántas páginas lee $3 en $4 días?',
+    ],
   ]);
   add('g4.divide-remainders', [
     [
       '~ has # *. Each * holds # *. How many * does ~ need to fit all of them?',
-      m => {
+      (m) => {
         const it = noun(m[3], m[2]),
           b = noun(m[4], 1);
         return `${m[1]} tiene ${m[2]} ${it.word}. En cada ${b.one} caben ${m[5]} ${noun(m[6], m[5]).word}. ¿${cuantos(b.g)} ${b.many} necesita ${m[8]} para que quepan ${it.g === 'f' ? 'todas' : 'todos'}?`;
@@ -634,7 +724,7 @@
     ],
     [
       '~ has # *. Each * holds # *. How many * can ~ fill all the way?',
-      m => {
+      (m) => {
         const it = noun(m[3], m[2]),
           b = noun(m[4], 1);
         return `${m[1]} tiene ${m[2]} ${it.word}. En cada ${b.one} caben ${m[5]} ${noun(m[6], m[5]).word}. ¿${cuantos(b.g)} ${b.many} puede llenar por completo ${m[8]}?`;
@@ -642,7 +732,7 @@
     ],
     [
       '~ has # *. Each * holds # *. ~ fills as many * as possible. How many * are left over?',
-      m => {
+      (m) => {
         const it = noun(m[3], m[2]),
           b = noun(m[4], 1);
         return `${m[1]} tiene ${m[2]} ${it.word}. En cada ${b.one} caben ${m[5]} ${noun(m[6], m[5]).word}. ${m[7]} llena ${b.g === 'f' ? 'todas las' : 'todos los'} ${b.many} que puede. ¿${cuantos(it.g)} ${it.many} sobran?`;
@@ -699,7 +789,10 @@
   add('g4.decimal-fractions', [
     ['Write this as a decimal.@', 'Escríbelo como número decimal.$1'],
     ['Add. Give the number that goes on top.@', 'Suma. Escribe el número que va arriba.$1'],
-    ['What digit is in the <b>*</b> place?@', m => `¿Qué dígito está en el lugar de las <b>${place(m[1])}</b>?${m[2]}`],
+    [
+      'What digit is in the <b>*</b> place?@',
+      (m) => `¿Qué dígito está en el lugar de las <b>${place(m[1])}</b>?${m[2]}`,
+    ],
   ]);
   add('g4.compare-decimals', [
     ['Which symbol makes this true?@', '¿Qué símbolo hace que esto sea verdadero?$1'],
@@ -709,27 +802,38 @@
   add('g4.estimate-sum-diff', [
     ['Which is the best estimate of the sum?@', '¿Cuál es la mejor estimación de la suma?$1'],
     ['Which is the best estimate of the difference?@', '¿Cuál es la mejor estimación de la diferencia?$1'],
-    ['Estimate by rounding each number to the nearest *.@', m => `Estima redondeando cada número ${nearest(m[1])}.${m[2]}`],
+    [
+      'Estimate by rounding each number to the nearest *.@',
+      (m) => `Estima redondeando cada número ${nearest(m[1])}.${m[2]}`,
+    ],
     [
       "~'s school collected # cans in March and # cans in April. Estimate how many more cans were collected in March, rounding each number to the nearest *.",
-      m =>
+      (m) =>
         `La escuela de ${m[1]} juntó ${m[2]} latas en marzo y ${m[3]} latas en abril. Estima cuántas latas más se juntaron en marzo, redondeando cada número ${nearest(m[4])}.`,
     ],
     [
       'A theater sold # tickets on ~ and # on ~. Estimate the total, rounding each number to the nearest *.',
-      m => `Un teatro vendió ${m[1]} boletos ${day(m[2])} y ${m[3]} ${day(m[4])}. Estima el total, redondeando cada número ${nearest(m[5])}.`,
+      (m) =>
+        `Un teatro vendió ${m[1]} boletos ${day(m[2])} y ${m[3]} ${day(m[4])}. Estima el total, redondeando cada número ${nearest(m[5])}.`,
     ],
   ]);
   add('g4.mental-math', []);
 
   /* 5th grade */
   add('g5.decimal-place-value', [
-    ['What is the value of the digit <b>#</b> in this number?@', '¿Cuál es el valor del dígito <b>$1</b> en este número?$2'],
+    [
+      'What is the value of the digit <b>#</b> in this number?@',
+      '¿Cuál es el valor del dígito <b>$1</b> en este número?$2',
+    ],
     ['Write this as a decimal number.@', 'Escríbelo como número decimal.$1'],
-    ['Write this as a decimal number.<div class="big">*</div>', m => `Escríbelo como número decimal.<div class="big">${placeList(m[1])}</div>`],
+    [
+      'Write this as a decimal number.<div class="big">*</div>',
+      (m) => `Escríbelo como número decimal.<div class="big">${placeList(m[1])}</div>`,
+    ],
     [
       'In #, the # in the * place is worth how many times as much as the # in the * place?@',
-      m => `En ${m[1]}, ¿cuántas veces vale el ${m[2]} del lugar de las ${place(m[3])} lo que vale el ${m[4]} del lugar de las ${place(m[5])}?${m[6]}`,
+      (m) =>
+        `En ${m[1]}, ¿cuántas veces vale el ${m[2]} del lugar de las ${place(m[3])} lo que vale el ${m[4]} del lugar de las ${place(m[5])}?${m[6]}`,
     ],
   ]);
   add('g5.compare-round-decimals', [
@@ -739,7 +843,10 @@
     ['Round to the nearest <b>tenth</b>.@', 'Redondea a la <b>décima</b> más cercana.$1'],
   ]);
   add('g5.add-sub-decimals', [
-    ['~ buys a book for # and a snack for #. How much does ~ spend in all?', '$1 compra un libro por $2 y un refrigerio por $3. ¿Cuánto gasta $4 en total?'],
+    [
+      '~ buys a book for # and a snack for #. How much does ~ spend in all?',
+      '$1 compra un libro por $2 y un refrigerio por $3. ¿Cuánto gasta $4 en total?',
+    ],
     [
       '~ has #. A kite costs #. How much money will ~ have left after buying the kite?',
       '$1 tiene $2. Una cometa cuesta $3. ¿Cuánto dinero le quedará a $4 después de comprar la cometa?',
@@ -758,13 +865,18 @@
       'A farm packs # crates of apples. Each crate holds # apples. How many apples is that in all?',
       'Una granja empaca $1 cajas de manzanas. En cada caja caben $2 manzanas. ¿Cuántas manzanas son en total?',
     ],
-    ['A train travels # miles every day. How many miles does it travel in # days?', 'Un tren recorre $1 millas cada día. ¿Cuántas millas recorre en $2 días?'],
+    [
+      'A train travels # miles every day. How many miles does it travel in # days?',
+      'Un tren recorre $1 millas cada día. ¿Cuántas millas recorre en $2 días?',
+    ],
     [
       "~'s school orders # boxes of pencils. Each box holds # pencils. How many pencils does the school get?",
       'La escuela de $1 pide $2 cajas de lápices. En cada caja caben $3 lápices. ¿Cuántos lápices recibe la escuela?',
     ],
   ]);
-  add('g5.powers-of-ten', [['Write # as a power of ten. What is the exponent?@', 'Escribe $1 como potencia de diez. ¿Cuál es el exponente?$2']]);
+  add('g5.powers-of-ten', [
+    ['Write # as a power of ten. What is the exponent?@', 'Escribe $1 como potencia de diez. ¿Cuál es el exponente?$2'],
+  ]);
   add('g5.order-of-operations', [
     [
       'Without calculating, how many times as large is the first expression as the second?<div class="big"># × (# + #) &nbsp;&nbsp; and &nbsp;&nbsp; # + #</div>',
@@ -788,7 +900,7 @@
     ],
   ]);
   const ORD = /^(\d+)(?:st|nd|rd|th)$/;
-  const nth = s => {
+  const nth = (s) => {
     const m = String(s).match(ORD);
     if (!m) throw new Error('ordinal');
     return m[1];
@@ -801,12 +913,12 @@
     ],
     [
       'Pattern A starts at # and adds #. Pattern B starts at # and adds #. Which ordered pair is made from the * term of A and the * term of B?',
-      m =>
+      (m) =>
         `El patrón A empieza en ${m[1]} y suma ${m[2]}. El patrón B empieza en ${m[3]} y suma ${m[4]}. ¿Qué par ordenado se forma con el término número ${nth(m[5])} de A y el término número ${nth(m[6])} de B?`,
     ],
     [
       'The rule is “start at # and add #.” The pattern begins * What is the * number in the pattern?',
-      m =>
+      (m) =>
         `La regla es “empieza en ${m[1]} y suma ${m[2]}”. El patrón comienza así: ${m[3]} ¿Cuál es el número que ocupa la posición ${nth(m[4])} en el patrón?`,
     ],
   ]);
@@ -831,7 +943,10 @@
       'A test has # questions. ~ got #% of them right. How many questions did ~ get right?',
       'Un examen tiene $1 preguntas. $2 contestó bien el $3% de ellas. ¿Cuántas preguntas contestó bien $4?',
     ],
-    ['What is #% of #?<div class="big">#% of # = ?</div>', '¿Cuánto es el $1% de $2?<div class="big">$3% de $4 = ?</div>'],
+    [
+      'What is #% of #?<div class="big">#% of # = ?</div>',
+      '¿Cuánto es el $1% de $2?<div class="big">$3% de $4 = ?</div>',
+    ],
   ]);
   add('g6.decimals', []);
   // the newer word problems in 6th grade percents, means and percents in your head
@@ -846,7 +961,10 @@
   add('g6.percents', [
     [
       '~ has saved #. That is #% of the price of *. How much does it cost?',
-      m => (PRICED[m[4]] ? `${m[1]} ha ahorrado ${m[2]}. Eso es el ${m[3]}% del precio de ${PRICED[m[4]]}. ¿Cuánto cuesta?` : null),
+      (m) =>
+        PRICED[m[4]]
+          ? `${m[1]} ha ahorrado ${m[2]}. Eso es el ${m[3]}% del precio de ${PRICED[m[4]]}. ¿Cuánto cuesta?`
+          : null,
     ],
     [
       'A community garden has # plots. #% of them are growing tomatoes. How many plots are growing tomatoes?',
@@ -856,7 +974,10 @@
       'The school library has # new books. #% of them are mysteries. How many new books are mysteries?',
       'La biblioteca de la escuela tiene $1 libros nuevos. El $2% de ellos son de misterio. ¿Cuántos libros nuevos son de misterio?',
     ],
-    ['~ planted # seeds, and #% of them sprouted. How many seeds sprouted?', '$1 sembró $2 semillas y el $3% de ellas germinó. ¿Cuántas semillas germinaron?'],
+    [
+      '~ planted # seeds, and #% of them sprouted. How many seeds sprouted?',
+      '$1 sembró $2 semillas y el $3% de ellas germinó. ¿Cuántas semillas germinaron?',
+    ],
     [
       'A farmers market has # stalls. #% of them sell fruit. How many stalls sell fruit?',
       'Un mercado de agricultores tiene $1 puestos. El $2% de ellos vende fruta. ¿Cuántos puestos venden fruta?',
@@ -905,20 +1026,44 @@
     'board game': 'un juego de mesa',
   };
   add('g6.percent-in-head', [
-    ['* costs #. Work out a #% tip in your head.', m => (COSTS[m[1]] ? `${COSTS[m[1]]} cuesta ${m[2]}. Calcula mentalmente una propina del ${m[3]}%.` : null)],
-    ['* costs #. What is a #% tip?', m => (COSTS[m[1]] ? `${COSTS[m[1]]} cuesta ${m[2]}. ¿Cuánto es una propina del ${m[3]}%?` : null)],
+    [
+      '* costs #. Work out a #% tip in your head.',
+      (m) => (COSTS[m[1]] ? `${COSTS[m[1]]} cuesta ${m[2]}. Calcula mentalmente una propina del ${m[3]}%.` : null),
+    ],
+    [
+      '* costs #. What is a #% tip?',
+      (m) => (COSTS[m[1]] ? `${COSTS[m[1]]} cuesta ${m[2]}. ¿Cuánto es una propina del ${m[3]}%?` : null),
+    ],
     [
       '* costs # and is #% off. How much is taken off the price?',
-      m => (COSTS[m[1]] ? `${COSTS[m[1]]} cuesta ${m[2]} y tiene ${m[3]}% de descuento. ¿Cuánto se descuenta del precio?` : null),
+      (m) =>
+        COSTS[m[1]]
+          ? `${COSTS[m[1]]} cuesta ${m[2]} y tiene ${m[3]}% de descuento. ¿Cuánto se descuenta del precio?`
+          : null,
     ],
-    ['* costs #. How much is #% of the price?', m => (COSTS[m[1]] ? `${COSTS[m[1]]} cuesta ${m[2]}. ¿Cuánto es el ${m[3]}% del precio?` : null)],
+    [
+      '* costs #. How much is #% of the price?',
+      (m) => (COSTS[m[1]] ? `${COSTS[m[1]]} cuesta ${m[2]}. ¿Cuánto es el ${m[3]}% del precio?` : null),
+    ],
     [
       'Sales tax is #%. How much tax is added to a # *?',
-      m => (TAXED[m[3]] ? `El impuesto sobre la venta es del ${m[1]}%. ¿Cuánto impuesto se suma a ${TAXED[m[3]]} de ${m[2]}?` : null),
+      (m) =>
+        TAXED[m[3]]
+          ? `El impuesto sobre la venta es del ${m[1]}%. ¿Cuánto impuesto se suma a ${TAXED[m[3]]} de ${m[2]}?`
+          : null,
     ],
-    ['A coat costs #. It’s #% off. What is the sale price?', 'Un abrigo cuesta $1. Tiene $2% de descuento. ¿Cuál es el precio de oferta?'],
-    ['Headphones cost #. They are #% off. What is the sale price?', 'Unos audífonos cuestan $1. Tienen $2% de descuento. ¿Cuál es el precio de oferta?'],
-    ['A scooter costs #. It’s #% off. What is the sale price?', 'Un scooter cuesta $1. Tiene $2% de descuento. ¿Cuál es el precio de oferta?'],
+    [
+      'A coat costs #. It’s #% off. What is the sale price?',
+      'Un abrigo cuesta $1. Tiene $2% de descuento. ¿Cuál es el precio de oferta?',
+    ],
+    [
+      'Headphones cost #. They are #% off. What is the sale price?',
+      'Unos audífonos cuestan $1. Tienen $2% de descuento. ¿Cuál es el precio de oferta?',
+    ],
+    [
+      'A scooter costs #. It’s #% off. What is the sale price?',
+      'Un scooter cuesta $1. Tiene $2% de descuento. ¿Cuál es el precio de oferta?',
+    ],
   ]);
 
   add('g6.distributive-factor', [
@@ -926,12 +1071,18 @@
       'Use the greatest common factor and the distributive property to write the sum as a product.@',
       'Usa el máximo común divisor y la propiedad distributiva para escribir la suma como un producto.$1',
     ],
-    ['Fill in the missing number. Use the greatest common factor.@', 'Escribe el número que falta. Usa el máximo común divisor.$1'],
+    [
+      'Fill in the missing number. Use the greatest common factor.@',
+      'Escribe el número que falta. Usa el máximo común divisor.$1',
+    ],
     ['Use the distributive property to find the product.@', 'Usa la propiedad distributiva para hallar el producto.$1'],
   ]);
   add('g6.evaluate-expressions', [
     ['Evaluate the expression when <i>x</i> = #.@', 'Evalúa la expresión cuando <i>x</i> = $1.$2'],
-    ['Evaluate the expression when <i>x</i> = # and <i>y</i> = #.@', 'Evalúa la expresión con <i>x</i> = $1 y con <i>y</i> = $2.$3'],
+    [
+      'Evaluate the expression when <i>x</i> = # and <i>y</i> = #.@',
+      'Evalúa la expresión con <i>x</i> = $1 y con <i>y</i> = $2.$3',
+    ],
   ]);
   const INEQ = [
     [
@@ -970,7 +1121,10 @@
   add(
     'g6.inequalities',
     [
-      ['Which value of <i>x</i> is a solution of the inequality?@', '¿Qué valor de <i>x</i> es una solución de la desigualdad?$1'],
+      [
+        'Which value of <i>x</i> is a solution of the inequality?@',
+        '¿Qué valor de <i>x</i> es una solución de la desigualdad?$1',
+      ],
       ['Which inequality does the number line show?@', '¿Qué desigualdad muestra la recta numérica?$1'],
     ].concat(INEQ),
   );
@@ -987,9 +1141,18 @@
     ],
   ]);
   add('g6.percent-in-head', [
-    ['Sneakers cost #. They are #% off. What is the sale price?', 'Unos tenis cuestan $1. Tienen $2% de descuento. ¿Cuál es el precio de oferta?'],
-    ['A meal costs #. Work out a #% tip in your head.', 'Una comida cuesta $1. Calcula mentalmente una propina del $2%.'],
-    ['A jacket costs # and is #% off. How much is taken off the price?', 'Una chaqueta cuesta $1 y tiene $2% de descuento. ¿Cuánto se descuenta del precio?'],
+    [
+      'Sneakers cost #. They are #% off. What is the sale price?',
+      'Unos tenis cuestan $1. Tienen $2% de descuento. ¿Cuál es el precio de oferta?',
+    ],
+    [
+      'A meal costs #. Work out a #% tip in your head.',
+      'Una comida cuesta $1. Calcula mentalmente una propina del $2%.',
+    ],
+    [
+      'A jacket costs # and is #% off. How much is taken off the price?',
+      'Una chaqueta cuesta $1 y tiene $2% de descuento. ¿Cuánto se descuenta del precio?',
+    ],
     [
       'Sales tax is #%. How much tax is added to a # bike helmet?',
       'El impuesto sobre la venta es del $1%. ¿Cuánto impuesto se suma a un casco de bicicleta de $2?',
@@ -1016,7 +1179,7 @@
   add('g6.recipe-scaling', [
     [
       "~'s recipe for * makes # * and uses # *. How many * are needed for # *?",
-      m => {
+      (m) => {
         const r = RECIPE[m[2]],
           s = STUFF[m[6]];
         if (!r || !s || STUFF[m[7]] !== s) return null;
@@ -1041,7 +1204,7 @@
   add('g6.money-plans', [
     [
       '~ has #. ~ buys # * at # each and * for #. How much money is left?',
-      m => {
+      (m) => {
         const b = BUY[m[5]];
         if (!b || b[1] !== m[7]) return null;
         return `${m[1]} tiene ${m[2]}. ${m[3]} compra ${m[4]} ${b[0]} a ${m[6]} ${b[3] === 'f' ? 'cada una' : 'cada uno'} y ${b[2]} por ${m[8]}. ¿Cuánto dinero le queda?`;
@@ -1049,7 +1212,7 @@
     ],
     [
       '~ wants * that costs #. ~ has # saved and saves # each week. How many weeks until ~ has enough?',
-      m => {
+      (m) => {
         const w = WANT[m[2]];
         if (!w) return null;
         return `${m[1]} quiere ${w[0]} que ${w[1]} ${m[3]}. ${m[4]} tiene ${m[5]} ahorrados y ahorra ${m[6]} cada semana. ¿Cuántas semanas faltan para que ${m[7]} tenga suficiente?`;
@@ -1066,7 +1229,7 @@
     'as a fraction': 'como fracción',
     'as a percent': 'como porcentaje',
   };
-  const giveAs = w => {
+  const giveAs = (w) => {
     if (!SIMPLE[w]) throw new Error('give ' + w);
     return SIMPLE[w];
   };
@@ -1075,11 +1238,11 @@
     [],
   );
   const GIVE = [
-    ['Add. Give your answer *.@', m => `Suma. Da tu respuesta ${giveAs(m[1])}.${m[2]}`],
-    ['Subtract. Give your answer *.@', m => `Resta. Da tu respuesta ${giveAs(m[1])}.${m[2]}`],
-    ['Multiply. Give your answer *.@', m => `Multiplica. Da tu respuesta ${giveAs(m[1])}.${m[2]}`],
-    ['Divide. Give your answer *.@', m => `Divide. Da tu respuesta ${giveAs(m[1])}.${m[2]}`],
-    ['Evaluate. Give your answer *.@', m => `Calcula. Da tu respuesta ${giveAs(m[1])}.${m[2]}`],
+    ['Add. Give your answer *.@', (m) => `Suma. Da tu respuesta ${giveAs(m[1])}.${m[2]}`],
+    ['Subtract. Give your answer *.@', (m) => `Resta. Da tu respuesta ${giveAs(m[1])}.${m[2]}`],
+    ['Multiply. Give your answer *.@', (m) => `Multiplica. Da tu respuesta ${giveAs(m[1])}.${m[2]}`],
+    ['Divide. Give your answer *.@', (m) => `Divide. Da tu respuesta ${giveAs(m[1])}.${m[2]}`],
+    ['Evaluate. Give your answer *.@', (m) => `Calcula. Da tu respuesta ${giveAs(m[1])}.${m[2]}`],
   ];
   add('math7.add-sub-fractions math7.mul-div-fractions', GIVE);
   add('math7.abs-distance', [
@@ -1099,12 +1262,18 @@
   ]);
   add('math7.percent-of', [
     ['What is #% of #?', '¿Cuánto es el $1% de $2?'],
-    ['~ has saved # and spends #% of it on a game. How much does the game cost?', '$1 ha ahorrado $2 y gasta el $3% en un juego. ¿Cuánto cuesta el juego?'],
+    [
+      '~ has saved # and spends #% of it on a game. How much does the game cost?',
+      '$1 ha ahorrado $2 y gasta el $3% en un juego. ¿Cuánto cuesta el juego?',
+    ],
     [
       'A class has # students and #% of them walk to school. How many students walk?',
       'Una clase tiene $1 estudiantes y el $2% de ellos va caminando a la escuela. ¿Cuántos estudiantes van caminando?',
     ],
-    ['A #-page book is #% read. How many pages have been read?', 'Ya se leyó el $2% de un libro de $1 páginas. ¿Cuántas páginas se han leído?'],
+    [
+      'A #-page book is #% read. How many pages have been read?',
+      'Ya se leyó el $2% de un libro de $1 páginas. ¿Cuántas páginas se han leído?',
+    ],
   ]);
   add('math7.constant-k', [
     [
@@ -1119,11 +1288,20 @@
       '~ pays # for # kg of apples. Apples cost the same per kilogram. What is the constant of proportionality, in dollars per kilogram?',
       '$1 paga $2 por $3 kg de manzanas. Las manzanas cuestan lo mismo por kilogramo. ¿Cuál es la constante de proporcionalidad, en dólares por kilogramo?',
     ],
-    ['What is the constant of proportionality in <i>y</i> = #<i>x</i>?', '¿Cuál es la constante de proporcionalidad en <i>y</i> = $1<i>x</i>?'],
-    ['What is the constant of proportionality in <i>y</i> = <i>x</i> × #?', '¿Cuál es la constante de proporcionalidad en <i>y</i> = <i>x</i> × $1?'],
+    [
+      'What is the constant of proportionality in <i>y</i> = #<i>x</i>?',
+      '¿Cuál es la constante de proporcionalidad en <i>y</i> = $1<i>x</i>?',
+    ],
+    [
+      'What is the constant of proportionality in <i>y</i> = <i>x</i> × #?',
+      '¿Cuál es la constante de proporcionalidad en <i>y</i> = <i>x</i> × $1?',
+    ],
   ]);
   add('math7.percent-change', [
-    ['~ buys a # pair of shoes at #% off. What is the sale price?', '$1 compra un par de zapatos de $2 con $3% de descuento. ¿Cuál es el precio de oferta?'],
+    [
+      '~ buys a # pair of shoes at #% off. What is the sale price?',
+      '$1 compra un par de zapatos de $2 con $3% de descuento. ¿Cuál es el precio de oferta?',
+    ],
     [
       "A town's population changed from # to #. What was the percent increase?",
       'La población de un pueblo pasó de $1 a $2. ¿Cuál fue el porcentaje de aumento?',
@@ -1132,10 +1310,22 @@
       "A town's population changed from # to #. What was the percent decrease?",
       'La población de un pueblo pasó de $1 a $2. ¿Cuál fue el porcentaje de disminución?',
     ],
-    ['A price went from # to #. What was the percent decrease?', 'Un precio pasó de $1 a $2. ¿Cuál fue el porcentaje de disminución?'],
-    ['A price went from # to #. What was the percent increase?', 'Un precio pasó de $1 a $2. ¿Cuál fue el porcentaje de aumento?'],
-    ['A meal costs # and ~ adds a #% tip. What is the total?', 'Una comida cuesta $1 y $2 agrega una propina del $3%. ¿Cuál es el total?'],
-    ['A # item has #% tax added. What is the total price?', 'A un artículo de $1 se le suma un impuesto del $2%. ¿Cuál es el precio total?'],
+    [
+      'A price went from # to #. What was the percent decrease?',
+      'Un precio pasó de $1 a $2. ¿Cuál fue el porcentaje de disminución?',
+    ],
+    [
+      'A price went from # to #. What was the percent increase?',
+      'Un precio pasó de $1 a $2. ¿Cuál fue el porcentaje de aumento?',
+    ],
+    [
+      'A meal costs # and ~ adds a #% tip. What is the total?',
+      'Una comida cuesta $1 y $2 agrega una propina del $3%. ¿Cuál es el total?',
+    ],
+    [
+      'A # item has #% tax added. What is the total price?',
+      'A un artículo de $1 se le suma un impuesto del $2%. ¿Cuál es el precio total?',
+    ],
   ]);
   add('math7.two-step-equations', [
     [
@@ -1144,7 +1334,10 @@
     ],
   ]);
   add('math7.angle-pairs', [
-    ['Two angles of a triangle measure #° and #°. What is the third angle?', 'Dos ángulos de un triángulo miden $1° y $2°. ¿Cuánto mide el tercer ángulo?'],
+    [
+      'Two angles of a triangle measure #° and #°. What is the third angle?',
+      'Dos ángulos de un triángulo miden $1° y $2°. ¿Cuánto mide el tercer ángulo?',
+    ],
     [
       'Two angles sit side by side on a straight line. One measures #°. What is the other?',
       'Dos ángulos están uno junto al otro sobre una línea recta. Uno mide $1°. ¿Cuánto mide el otro?',
@@ -1153,8 +1346,14 @@
       'Two lines cross. One of the angles formed measures #°. What is the measure of the angle directly opposite it (its vertical angle)?',
       'Dos rectas se cruzan. Uno de los ángulos que se forman mide $1°. ¿Cuánto mide el ángulo directamente opuesto (su ángulo opuesto por el vértice)?',
     ],
-    ['Two angles are complementary. One measures #°. What is the other?', 'Dos ángulos son complementarios. Uno mide $1°. ¿Cuánto mide el otro?'],
-    ['Two angles are supplementary. One measures #°. What is the other?', 'Dos ángulos son suplementarios. Uno mide $1°. ¿Cuánto mide el otro?'],
+    [
+      'Two angles are complementary. One measures #°. What is the other?',
+      'Dos ángulos son complementarios. Uno mide $1°. ¿Cuánto mide el otro?',
+    ],
+    [
+      'Two angles are supplementary. One measures #°. What is the other?',
+      'Dos ángulos son suplementarios. Uno mide $1°. ¿Cuánto mide el otro?',
+    ],
   ]);
   add('math7.scale-drawings', [
     [
@@ -1215,7 +1414,7 @@
     ],
     [
       'You flip a coin and roll a six-sided die. What is the probability of getting * and an * number? Give your answer as a fraction.',
-      m =>
+      (m) =>
         /^(heads|tails)$/.test(m[1]) && /^(even|odd)$/.test(m[2])
           ? `Lanzas una moneda y un dado de seis caras. ¿Cuál es la probabilidad de que salga ${m[1] === 'heads' ? 'cara' : 'cruz'} y un número ${m[2] === 'even' ? 'par' : 'impar'}? Da tu respuesta como fracción.`
           : null,
@@ -1232,12 +1431,12 @@
   add('math7.repeating-decimals', [
     [
       'Write this repeating decimal as a fraction in simplest form.@The * # repeats forever. In bar notation the number is *.',
-      m =>
+      (m) =>
         `Escribe este decimal periódico como fracción en su mínima expresión.${m[1]}${m[2] === 'digit' ? 'El dígito' : m[2] === 'block' ? 'El bloque' : null} ${m[3]} se repite sin fin. Con la barra, el número se escribe ${m[4]}.`,
     ],
     [
       'Write this repeating decimal as a fraction in simplest form (it is greater than #, so the fraction will be too).@The * # repeats forever. In bar notation the number is *.',
-      m =>
+      (m) =>
         `Escribe este decimal periódico como fracción en su mínima expresión (es mayor que ${m[1]}, así que la fracción también lo será).${m[2]}${m[3] === 'digit' ? 'El dígito' : m[3] === 'block' ? 'El bloque' : null} ${m[4]} se repite sin fin. Con la barra, el número se escribe ${m[5]}.`,
     ],
     [
@@ -1274,7 +1473,7 @@
     ],
     [
       'Scientists want to estimate the number of * in a *. They catch #, tag them and release them. A week later they catch #, and # of those have tags. About how many * are there in all?',
-      m => {
+      (m) => {
         const A = {
           fish: ['peces', 'lake', 'un lago', 'm'],
           rabbits: ['conejos', 'park', 'un parque', 'm'],
@@ -1293,7 +1492,7 @@
     GIVE.concat([
       [
         'At # a.m. the temperature was #°C. By noon it had * by #°C. What was the temperature at noon?',
-        m =>
+        (m) =>
           /^(risen|fallen)$/.test(m[3])
             ? `A las ${m[1]} a. m., la temperatura era de ${m[2]} °C. Al mediodía había ${m[3] === 'risen' ? 'subido' : 'bajado'} ${m[4]} °C. ¿Cuál era la temperatura al mediodía?`
             : null,
@@ -1327,8 +1526,8 @@
       'Dos lados de un triángulo miden $1 cm y $2 cm. ¿Cuál es la <b>mayor</b> cantidad entera de centímetros que podría medir el tercer lado?',
     ],
   ]);
-  const mathOnly = s => (/[A-Za-z]{2,}/.test(M.untag(s, /<[^>]+>/g)) ? null : s);
-  const yList = s => s.replace(/,? and /, ' y ');
+  const mathOnly = (s) => (/[A-Za-z]{2,}/.test(M.untag(s, /<[^>]+>/g)) ? null : s);
+  const yList = (s) => s.replace(/,? and /, ' y ');
   const SPORT = {
     'In soccer, ~ made # of # penalty kicks.': 'En fútbol, $1 anotó $2 de $3 penales.',
     'In hockey, ~ made # of # shots on goal.': 'En hockey, $1 anotó $2 de $3 tiros a gol.',
@@ -1340,12 +1539,13 @@
     [
       [
         '~ has scored * points in # games. How many points does ~ need in the next game to average # points per game?',
-        m =>
+        (m) =>
           `${m[1]} ha anotado ${yList(m[2])} puntos en ${m[3]} partidos. ¿Cuántos puntos necesita ${m[4]} en el próximo partido para tener un promedio de ${m[5]} puntos por partido?`,
       ],
       [
         "~ scored * points in # games. What is ~'s average number of points per game?",
-        m => `${m[1]} anotó ${yList(m[2])} puntos en ${m[3]} partidos. ¿Cuál es el promedio de puntos por partido de ${m[4]}?`,
+        (m) =>
+          `${m[1]} anotó ${yList(m[2])} puntos en ${m[3]} partidos. ¿Cuál es el promedio de puntos por partido de ${m[4]}?`,
       ],
     ].concat(Object.entries(SPORT).map(([en, es]) => [en + ' What percent is that?', es + ' ¿Qué porcentaje es?'])),
   );
@@ -1366,11 +1566,16 @@
     ['~’s bank balance is #. How far is that from #?', 'El saldo bancario de $1 es $2. ¿A qué distancia está de $3?'],
   ]);
 
-  const DIE = { 'a prime number': 'un número primo', 'an even number': 'un número par', 'an odd number': 'un número impar' };
-  const dieWhat = w => {
+  const DIE = {
+    'a prime number': 'un número primo',
+    'an even number': 'un número par',
+    'an odd number': 'un número impar',
+  };
+  const dieWhat = (w) => {
     let m;
     if (DIE[w]) return DIE[w];
-    if ((m = w.match(/^a number (greater|less) than (\d+)$/))) return `un número ${m[1] === 'greater' ? 'mayor' : 'menor'} que ${m[2]}`;
+    if ((m = w.match(/^a number (greater|less) than (\d+)$/)))
+      return `un número ${m[1] === 'greater' ? 'mayor' : 'menor'} que ${m[2]}`;
     if ((m = w.match(/^a multiple of (\d+)$/))) return `un múltiplo de ${m[1]}`;
     if ((m = w.match(/^an? (\d+)$/))) return `un ${m[1]}`;
     throw new Error('die ' + w);
@@ -1379,16 +1584,17 @@
   add('math7.simple-probability', [
     [
       'You roll a fair six-sided die. What is the probability of rolling *? Give your answer as a fraction.',
-      m => `Lanzas un dado de seis caras sin trucos. ¿Cuál es la probabilidad de sacar ${dieWhat(m[1])}? Da tu respuesta como fracción.`,
+      (m) =>
+        `Lanzas un dado de seis caras sin trucos. ¿Cuál es la probabilidad de sacar ${dieWhat(m[1])}? Da tu respuesta como fracción.`,
     ],
     [
       'A bag has # *, # *, and # * marbles. You pick one without looking. What is the probability that it is *? Give your answer as a fraction.',
-      m =>
+      (m) =>
         `Una bolsa tiene ${m[1]} ${m[1] === '1' ? 'canica' : 'canicas'} ${fcol(m[2], m[1])}, ${m[3]} ${fcol(m[4], m[3])} y ${m[5]} ${fcol(m[6], m[5])}. Sacas una sin mirar. ¿Cuál es la probabilidad de que ${/^<b>not/.test(m[7]) ? '<b>no</b> sea ' + color(m[7].replace(/^<b>not<\/b> /, ''), 'f', false) : 'sea ' + color(m[7], 'f', false)}? Da tu respuesta como fracción.`,
     ],
     [
       'A spinner has # equal sections: # *, # *, and # *. What is the probability that it lands on *? Give your answer as a fraction.',
-      m =>
+      (m) =>
         `Una ruleta tiene ${m[1]} secciones iguales: ${m[2]} ${fcol(m[3], m[2])}, ${m[4]} ${fcol(m[5], m[4])} y ${m[6]} ${fcol(m[7], m[6])}. ¿Cuál es la probabilidad de que ${/^<b>not/.test(m[8]) ? '<b>no</b> caiga en ' + color(m[8].replace(/^<b>not<\/b> /, ''), 'm', false) : 'caiga en ' + color(m[8], 'm', false)}? Da tu respuesta como fracción.`,
     ],
   ]);
@@ -1401,40 +1607,40 @@
     'a sticker': 'una calcomanía',
     'a pencil': 'un lápiz',
   };
-  const prize = w => {
+  const prize = (w) => {
     if (!PRIZE[w]) throw new Error('prize');
     return PRIZE[w];
   };
   add('math7.or-probability', [
     [
       'You roll a fair six-sided die once. What is the probability of rolling * or *? Give your answer as a fraction.',
-      m =>
+      (m) =>
         `Lanzas una vez un dado de seis caras sin trucos. ¿Cuál es la probabilidad de sacar ${dieWhat(m[1])} o ${dieWhat(m[2])}? Da tu respuesta como fracción.`,
     ],
     [
       'A bag has # *, # *, # *, and # * marbles. You pick one without looking. What is the probability that it is *? Give your answer as a fraction.',
-      m =>
+      (m) =>
         `Una bolsa tiene ${m[1]} ${m[1] === '1' ? 'canica' : 'canicas'} ${fcol(m[2], m[1])}, ${m[3]} ${fcol(m[4], m[3])}, ${m[5]} ${fcol(m[6], m[5])} y ${m[7]} ${fcol(m[8], m[7])}. Sacas una sin mirar. ¿Cuál es la probabilidad de que ${
           /^<b>neither<\/b> /.test(m[9])
             ? '<b>no</b> sea ' +
               m[9]
                 .replace(/^<b>neither<\/b> /, '')
                 .split(' nor ')
-                .map(c => 'ni ' + color(c, 'f', false))
+                .map((c) => 'ni ' + color(c, 'f', false))
                 .join(' ')
-            : 'sea ' + either(m[9], c => color(c, 'f', false))
+            : 'sea ' + either(m[9], (c) => color(c, 'f', false))
         }? Da tu respuesta como fracción.`,
     ],
     [
       'A spinner is colored *, * and *. It lands on * with probability @ and on * with probability @. What is the probability that it lands on *? Give your answer as a fraction.',
-      m => {
-        const c = w => color(w, 'm', false);
+      (m) => {
+        const c = (w) => color(w, 'm', false);
         return `Una ruleta está pintada de ${c(m[1])}, ${c(m[2])} y ${c(m[3])}. Cae en ${c(m[4])} con probabilidad ${m[5]} y en ${c(m[6])} con probabilidad ${m[7]}. ¿Cuál es la probabilidad de que caiga en ${either(m[8], c)}? Da tu respuesta como fracción.`;
       },
     ],
     [
       'On one spin of a prize wheel, the chance of winning * is #% and the chance of winning * is #%. A spin can win at most one prize. What is the chance that a spin wins *?',
-      m =>
+      (m) =>
         `En un giro de una rueda de premios, la probabilidad de ganar ${prize(m[1])} es del ${m[2]}% y la probabilidad de ganar ${prize(m[3])} es del ${m[4]}%. En un giro se puede ganar como máximo un premio. ¿Cuál es la probabilidad de que un giro ${m[5] === '<b>neither</b> prize' ? 'no gane <b>ninguno</b> de los dos premios' : 'gane ' + either(m[5], prize)}?`,
     ],
   ]);
@@ -1462,10 +1668,15 @@
   };
   add(
     'g6.ratio-language',
-    [['What is the ratio of <b>*</b> to <b>*</b>?@', m => `¿Cuál es la razón de <b>${noun(m[1]).many}</b> a <b>${noun(m[2]).many}</b>?${m[3]}`]].concat(
+    [
+      [
+        'What is the ratio of <b>*</b> to <b>*</b>?@',
+        (m) => `¿Cuál es la razón de <b>${noun(m[1]).many}</b> a <b>${noun(m[2]).many}</b>?${m[3]}`,
+      ],
+    ].concat(
       Object.entries(RATIO).map(([en, [es, w]]) => [
         en + ' What is the ratio of * to *?',
-        m => {
+        (m) => {
           const a = w[m[3]],
             all = m[4].match(/^<b>all<\/b> (.+)$/),
             b = all ? w[all[1]] : w[m[4]];
@@ -1488,7 +1699,10 @@
     ['Write in standard form (as an ordinary number).@', 'Escríbelo en forma estándar (como un número común).$1'],
   ]);
   add('math8.slope-intercept-form', [
-    ['Which equation describes the line that passes through (#, #) and (#, #)?', '¿Qué ecuación describe la recta que pasa por ($1, $2) y ($3, $4)?'],
+    [
+      'Which equation describes the line that passes through (#, #) and (#, #)?',
+      '¿Qué ecuación describe la recta que pasa por ($1, $2) y ($3, $4)?',
+    ],
     [
       'Which equation describes the line that has slope # and passes through (#, #)?',
       '¿Qué ecuación describe la recta que tiene pendiente $1 y pasa por ($2, $3)?',
@@ -1503,31 +1717,35 @@
     ['Solve the system. What is the value of <i>x</i>?@', 'Resuelve el sistema. ¿Cuál es el valor de <i>x</i>?$1'],
   ]);
   add('math8.point-on-line', [
-    ['Which point lies on the line *?', m => (mathOnly(m[1]) ? `¿Qué punto está sobre la recta ${m[1]}?` : null)],
+    ['Which point lies on the line *?', (m) => (mathOnly(m[1]) ? `¿Qué punto está sobre la recta ${m[1]}?` : null)],
     [
       'The point * lies on the line *. What is the value of <i>k</i>?',
-      m => (mathOnly(m[1] + m[2]) ? `El punto ${m[1]} está sobre la recta ${m[2]}. ¿Cuál es el valor de <i>k</i>?` : null),
+      (m) =>
+        mathOnly(m[1] + m[2]) ? `El punto ${m[1]} está sobre la recta ${m[2]}. ¿Cuál es el valor de <i>k</i>?` : null,
     ],
   ]);
   const SOLID = { cone: 'un cono', sphere: 'una esfera', cylinder: 'un cilindro' };
-  const solid = w => {
+  const solid = (w) => {
     if (!SOLID[w]) throw new Error('solid');
     return SOLID[w];
   };
   add('math8.volume', [
     [
       'What is the volume of a * with * # cm and height # cm? Use # for π and round to two decimal places.',
-      m =>
+      (m) =>
         `¿Cuál es el volumen de ${solid(m[1])} con ${m[2] === 'radius' ? 'radio' : m[2] === 'diameter' ? 'diámetro' : null} de ${m[3]} cm y altura de ${m[4]} cm? Usa ${m[5]} para π y redondea a dos decimales.`,
     ],
     [
       'What is the volume of a * with * # cm? Use # for π and round to two decimal places.',
-      m =>
+      (m) =>
         `¿Cuál es el volumen de ${solid(m[1])} con ${m[2] === 'radius' ? 'radio' : m[2] === 'diameter' ? 'diámetro' : null} de ${m[3]} cm? Usa ${m[4]} para π y redondea a dos decimales.`,
     ],
   ]);
   add('math8.triangle-angles', [
-    ['Two angles of a triangle measure #° and #°. What is the third angle?', 'Dos ángulos de un triángulo miden $1° y $2°. ¿Cuánto mide el tercer ángulo?'],
+    [
+      'Two angles of a triangle measure #° and #°. What is the third angle?',
+      'Dos ángulos de un triángulo miden $1° y $2°. ¿Cuánto mide el tercer ángulo?',
+    ],
     [
       'The angles of a triangle are #°, <i>x</i>°, and (#<i>x</i> + #)°. What is the value of <i>x</i>?',
       'Los ángulos de un triángulo miden $1°, <i>x</i>° y ($2<i>x</i> + $3)°. ¿Cuál es el valor de <i>x</i>?',
@@ -1568,8 +1786,8 @@
     ],
     [
       'The point (#, #) is translated # * * and # * *. What are the coordinates of its image?',
-      m => {
-        const u = k => (m[k] === '1' ? 'unidad' : 'unidades'),
+      (m) => {
+        const u = (k) => (m[k] === '1' ? 'unidad' : 'unidades'),
           dir = { left: 'a la izquierda', right: 'a la derecha', up: 'hacia arriba', down: 'hacia abajo' };
         if (!/^units?$/.test(m[4]) || !/^units?$/.test(m[7]) || !dir[m[5]] || !dir[m[8]]) return null;
         return `El punto (${m[1]}, ${m[2]}) se traslada ${m[3]} ${u(3)} ${dir[m[5]]} y ${m[6]} ${u(6)} ${dir[m[8]]}. ¿Cuáles son las coordenadas de su imagen?`;
@@ -1590,7 +1808,9 @@
     if (!rules) return null;
     const { s, kept } = protect(q.prompt);
     // a drawing (or several) after the words: match the words alone and keep the drawing as it is
-    const tail = s.match(/^([\s\S]*?)(\s*(?:<[^>{}]+>)*\{\{\d+\}\}(?:(?:(?:<\/[a-z]+>)*\s+)?(?:<[^>{}]+>)*\{\{\d+\}\})*(?:<\/[a-z]+>)*)\s*$/i);
+    const tail = s.match(
+      /^([\s\S]*?)(\s*(?:<[^>{}]+>)*\{\{\d+\}\}(?:(?:(?:<\/[a-z]+>)*\s+)?(?:<[^>{}]+>)*\{\{\d+\}\})*(?:<\/[a-z]+>)*)\s*$/i,
+    );
     for (const [text, end] of tail && tail[1].trim()
       ? [
           [s, ''],
@@ -1615,7 +1835,7 @@
     const p = window.STORE && STORE.get().profile.player;
     return !!(p && p.es);
   };
-  const covers = id => !!R[id];
+  const covers = (id) => !!R[id];
   let n = 0;
   const shown = new Map(); // id → { es, en }: the last few, for Show in English
   /** what the player draws: the Spanish (with the English a tap away) when the learner chose it and it's written, else the prompt */
@@ -1629,7 +1849,7 @@
     return `<div class="es-q" lang="es" id="${id}">${es}</div><button type="button" class="btn ghost sm es-switch" data-es="${id}" aria-pressed="false" aria-label="Show this question in English">Show in English</button>`;
   }
   if (typeof document !== 'undefined') {
-    document.addEventListener('click', ev => {
+    document.addEventListener('click', (ev) => {
       const b = ev.target.closest && ev.target.closest('.es-switch');
       if (!b) return;
       const box = document.getElementById(b.dataset.es),
@@ -1645,7 +1865,7 @@
     // Enter on the switch changes the language; it doesn't also check the answer
     document.addEventListener(
       'keydown',
-      ev => {
+      (ev) => {
         if (ev.key === 'Enter' && ev.target.closest && ev.target.closest('.es-switch')) ev.stopPropagation();
       },
       true,

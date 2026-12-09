@@ -32,7 +32,9 @@ function markPlainTags(html: string): string {
 }
 
 const walk = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
+  );
 
 // kept out of the offline copy: the worker itself, the 7 MB one-file build, and files the site never loads
 const NOT_CACHED = /^(sw\.js|procademy-offline\.html|badges\/)/;
@@ -81,16 +83,22 @@ function offlineShell(): Plugin {
       handler() {
         const swPath = join(outDir, 'sw.js');
         const files = walk(outDir)
-          .map(f => relative(outDir, f).split(sep).join('/'))
-          .filter(f => !NOT_CACHED.test(f))
+          .map((f) => relative(outDir, f).split(sep).join('/'))
+          .filter((f) => !NOT_CACHED.test(f))
           .sort();
         const hash = createHash('sha256');
         for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
         const sw = readFileSync(swPath, 'utf8');
         const marker = /\[\s*\/\* build:shell \*\/\s*\]/; // a formatter may put the comment on its own line
-        if (!marker.test(sw) || !sw.includes("'procademy-dev'")) throw new Error('build: public/sw.js has no build:shell marker or dev VERSION');
-        const shell = ['./', ...files.map(f => './' + f)];
-        writeFileSync(swPath, sw.replace(marker, JSON.stringify(shell)).replace("'procademy-dev'", `'procademy-b${hash.digest('hex').slice(0, 10)}'`));
+        if (!marker.test(sw) || !sw.includes("'procademy-dev'"))
+          throw new Error('build: public/sw.js has no build:shell marker or dev VERSION');
+        const shell = ['./', ...files.map((f) => './' + f)];
+        writeFileSync(
+          swPath,
+          sw
+            .replace(marker, JSON.stringify(shell))
+            .replace("'procademy-dev'", `'procademy-b${hash.digest('hex').slice(0, 10)}'`),
+        );
       },
     },
   };
@@ -100,7 +108,7 @@ function offlineShell(): Plugin {
 function tidyIgnoredTags(): Plugin {
   return {
     name: 'procademy-tidy-ignored-tags',
-    transformIndexHtml: { order: 'post', handler: html => html.replace(/<(script|link) {2}(?=\S)/gi, '<$1 ') },
+    transformIndexHtml: { order: 'post', handler: (html) => html.replace(/<(script|link) {2}(?=\S)/gi, '<$1 ') },
   };
 }
 

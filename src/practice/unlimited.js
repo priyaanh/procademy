@@ -12,8 +12,8 @@
     H = V._h,
     esc = H.esc;
   const enc = encodeURIComponent;
-  const inCourse = id => A.skills[id] && A.whereIs(id);
-  const lessonSkills = l => l.skills.filter(inCourse);
+  const inCourse = (id) => A.skills[id] && A.whereIs(id);
+  const lessonSkills = (l) => l.skills.filter(inCourse);
   const lessonTitle = (b, l) => `${b.short} ${window.CPMVIEWS ? CPMVIEWS.lessonName(l) : l.id}`;
 
   /** what a link practices: { title, skills, cpm } or null */
@@ -31,42 +31,60 @@
     if (kind === 'lesson') {
       const ls = [...new Set(String(b || '').split(','))]
         .slice(0, 16)
-        .map(x => A.cpmLesson(a, x))
+        .map((x) => A.cpmLesson(a, x))
         .filter(Boolean);
       if (ls.length < 2) {
         const f = ls[0];
-        return f ? { title: lessonTitle(f.book, f.lesson), skills: lessonSkills(f.lesson), cpm: { book: f.book.id, lesson: f.lesson.id } } : null;
+        return f
+          ? {
+              title: lessonTitle(f.book, f.lesson),
+              skills: lessonSkills(f.lesson),
+              cpm: { book: f.book.id, lesson: f.lesson.id },
+            }
+          : null;
       }
       // some lessons of a chapter (the lesson filter on the Courses tab)
       const bk = ls[0].book,
-        ch = bk.chapters.find(c => c.lessons.includes(ls[0].lesson));
+        ch = bk.chapters.find((c) => c.lessons.includes(ls[0].lesson));
       return {
-        title: ls.length <= 3 || !ch ? `${bk.short} lessons ${andList(ls.map(f => f.lesson.id))}` : `${bk.short} chapter ${ch.n}: ${ls.length} lessons`,
-        skills: [...new Set(ls.flatMap(f => lessonSkills(f.lesson)))],
+        title:
+          ls.length <= 3 || !ch
+            ? `${bk.short} lessons ${andList(ls.map((f) => f.lesson.id))}`
+            : `${bk.short} chapter ${ch.n}: ${ls.length} lessons`,
+        skills: [...new Set(ls.flatMap((f) => lessonSkills(f.lesson)))],
         cpm: ch ? { book: bk.id, chapter: ch.n } : null,
       };
     }
     // two (or three) courses or CPM books, mixed: "math-7,math-6", "algebra-1,cpm:int1"
     if (kind === 'mix') {
       const parts = [...new Set(String(a || '').split(','))].slice(0, 3).map(partOf).filter(Boolean);
-      return parts.length >= 2 ? { title: andList(parts.map(x => x.title)), skills: [...new Set(parts.flatMap(x => x.ids))] } : null;
+      return parts.length >= 2
+        ? { title: andList(parts.map((x) => x.title)), skills: [...new Set(parts.flatMap((x) => x.ids))] }
+        : null;
     }
     if (kind === 'chapter') {
       const bk = A.cpmById(a),
-        ch = bk && bk.chapters.find(c => c.n === Number(b));
+        ch = bk && bk.chapters.find((c) => c.n === Number(b));
       return ch
-        ? { title: `${bk.short} Chapter ${ch.n}: ${ch.title}`, skills: A.cpmSkills(ch.lessons).filter(inCourse), cpm: { book: bk.id, chapter: ch.n } }
+        ? {
+            title: `${bk.short} Chapter ${ch.n}: ${ch.title}`,
+            skills: A.cpmSkills(ch.lessons).filter(inCourse),
+            cpm: { book: bk.id, chapter: ch.n },
+          }
         : null;
     }
     if (kind === 'mine')
-      return { title: 'Everything you have practiced', skills: Object.keys(st.skills).filter(id => inCourse(id) && st.skills[id].tries > 0) };
+      return {
+        title: 'Everything you have practiced',
+        skills: Object.keys(st.skills).filter((id) => inCourse(id) && st.skills[id].tries > 0),
+      };
     if (kind === 'due') return { title: 'Due for review', skills: E.dueSkills() };
     if (kind === 'saved') {
       const ids = [];
-      st.profile.enrolled.forEach(id => {
+      st.profile.enrolled.forEach((id) => {
         if (id.startsWith('cpm:')) {
           const bk = A.cpmById(id.slice(4));
-          if (bk) bk.chapters.forEach(ch => ids.push(...A.cpmSkills(ch.lessons)));
+          if (bk) bk.chapters.forEach((ch) => ids.push(...A.cpmSkills(ch.lessons)));
         } else {
           const c = A.courseById(id);
           if (c) ids.push(...A.courseSkills(c));
@@ -76,7 +94,7 @@
     }
     if (kind === 'grade') {
       const cs = gradeCourses();
-      return { title: `Everything for ${gradeName()}`, skills: [].concat(...cs.map(c => A.courseSkills(c))) };
+      return { title: `Everything for ${gradeName()}`, skills: [].concat(...cs.map((c) => A.courseSkills(c))) };
     }
     if (kind === 'all') return { title: 'Everything', skills: Object.keys(A.skills).filter(inCourse) };
     // the skills that need it most: practiced and still Attempted or Familiar, or with a mistake to fix
@@ -86,8 +104,8 @@
         skills: [
           ...new Set(
             Object.keys(st.skills)
-              .filter(id => inCourse(id) && st.skills[id].tries > 0 && st.skills[id].level <= 2)
-              .concat(st.missed.map(m => m.skill).filter(inCourse)),
+              .filter((id) => inCourse(id) && st.skills[id].tries > 0 && st.skills[id].level <= 2)
+              .concat(st.missed.map((m) => m.skill).filter(inCourse)),
           ),
         ],
       };
@@ -95,21 +113,28 @@
     if (kind === 'test') {
       const t = testChapter();
       return t
-        ? { title: `Chapter ${t.ch.n} test`, skills: [...new Set(t.lessons.flatMap(x => x.ids))].filter(inCourse), cpm: { book: t.b.id, chapter: t.ch.n } }
+        ? {
+            title: `Chapter ${t.ch.n} test`,
+            skills: [...new Set(t.lessons.flatMap((x) => x.ids))].filter(inCourse),
+            cpm: { book: t.b.id, chapter: t.ch.n },
+          }
         : null;
     }
     // five minutes of what has been practiced (or the saved courses, or the learner's grade)
     if (kind === 'quick') {
-      const from = ['mine', 'saved', 'grade', 'all'].map(k => pool(k)).find(x => x && x.skills.length);
+      const from = ['mine', 'saved', 'grade', 'all'].map((k) => pool(k)).find((x) => x && x.skills.length);
       return { title: 'Five minutes', skills: from.skills, limit: { minutes: 5 } };
     }
     // one question a day at the learner's level, the same one all day
     if (kind === 'day') {
       const id = dayskill();
-      return id ? { title: 'Problem of the day', skills: [id], limit: { questions: 1 }, seed: 'pod:' + S.today(), day: true } : null;
+      return id
+        ? { title: 'Problem of the day', skills: [id], limit: { questions: 1 }, seed: 'pod:' + S.today(), day: true }
+        : null;
     }
     // one question to try, from the welcome
-    if (kind === 'sample') return inCourse(a) ? { title: A.stripTags(A.skills[a].title), skills: [a], limit: { questions: 1 } } : null;
+    if (kind === 'sample')
+      return inCourse(a) ? { title: A.stripTags(A.skills[a].title), skills: [a], limit: { questions: 1 } } : null;
     // a worksheet from a picture: every skill on it, mixed
     // questions like one in a picture (or typed): the closest skill, with the next closest a tap away
     // a hand-picked set (a parent's or teacher's link): up to 40 skills, with the title they gave it
@@ -142,17 +167,18 @@
     // a math topic typed in Practice any topic: the skills that match it, near the learner's grade when there are some
     if (kind === 'find') {
       const g = /^\d+$/.test(b || '') ? Number(b) : st.profile.grade,
-        gradeOf = id => A.whereIs(id).course.grade;
+        gradeOf = (id) => A.whereIs(id).course.grade;
       const ids = (V.mathTopic(a).length ? V.mathTopic(a) : V.findSkills(a, { whole: true })).filter(inCourse);
-      const near = g == null ? [] : ids.filter(id => Math.abs(gradeOf(id) - g) <= 1);
+      const near = g == null ? [] : ids.filter((id) => Math.abs(gradeOf(id) - g) <= 1);
       return { title: a, skills: near.length ? near : ids, find: true };
     }
     return null;
   }
-  const andList = list => (list.length < 3 ? list.join(' and ') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]);
-  const bookSkills = bk => [...new Set(bk.chapters.flatMap(ch => A.cpmSkills(ch.lessons)))].filter(inCourse);
+  const andList = (list) =>
+    list.length < 3 ? list.join(' and ') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+  const bookSkills = (bk) => [...new Set(bk.chapters.flatMap((ch) => A.cpmSkills(ch.lessons)))].filter(inCourse);
   /** a course ("math-7") or a CPM book ("cpm:cc2") to mix: { title, ids } */
-  const partOf = id => {
+  const partOf = (id) => {
     if (/^cpm:/.test(id)) {
       const bk = A.cpmById(id.slice(4));
       return bk ? { title: bk.title, ids: bookSkills(bk) } : null;
@@ -167,7 +193,7 @@
     const c = PREP.chapterOf(pr.book, pr.ch);
     return c && c.lessons.length ? c : null;
   }
-  const hashOf = t => {
+  const hashOf = (t) => {
     let h = 0;
     for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     return h;
@@ -175,10 +201,13 @@
   /** the skill for the problem of the day: one the learner has met in their course (else one of its first few) */
   function dayskill() {
     const st = S.get(),
-      c = st.profile.enrolled.map(id => A.courseById(id)).filter(Boolean)[0] || gradeCourses()[0] || A.courseById('math-7');
+      c =
+        st.profile.enrolled.map((id) => A.courseById(id)).filter(Boolean)[0] ||
+        gradeCourses()[0] ||
+        A.courseById('math-7');
     if (!c) return null;
     const order = E.courseOrder(c).filter(inCourse),
-      met = order.filter(id => S.skill(id).tries > 0);
+      met = order.filter((id) => S.skill(id).tries > 0);
     const list = met.length >= 3 ? met : order.slice(0, Math.max(3, met.length + 3));
     return list.length ? list[hashOf(S.today()) % list.length] : null;
   }
@@ -186,37 +215,42 @@
      with an account to another device). A set from a teacher's or parent's link can be kept too. ---------- */
   const SETS_MAX = 20,
     SET_SKILLS = 40;
-  const tidyName = t =>
+  const tidyName = (t) =>
     String(t || '')
       .replace(/[\u0000-\u001f<>]/g, '')
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 60);
-  const sameIds = (x, y) => x.length === y.length && x.every(id => y.includes(id));
+  const sameIds = (x, y) => x.length === y.length && x.every((id) => y.includes(id));
   /** the learner's sets, newest first: [{ id, name, ids, t }] (skills no longer in a course left out) */
   function mySets() {
     const v = S.get().profile.sets;
     return (Array.isArray(v) ? v : [])
-      .filter(x => x && typeof x === 'object' && Array.isArray(x.ids))
-      .map(x => ({
+      .filter((x) => x && typeof x === 'object' && Array.isArray(x.ids))
+      .map((x) => ({
         id: String(x.id || '').slice(0, 24),
         name: tidyName(x.name) || 'My set',
         ids: [...new Set(x.ids.map(String))].filter(inCourse).slice(0, SET_SKILLS),
         t: Number(x.t) || 0,
       }))
-      .filter(x => x.id && x.ids.length);
+      .filter((x) => x.id && x.ids.length);
   }
   /** keep a set: a new one, or one changed (found by its id). Returns it, or null when it has no skills */
   function keepSet(o) {
     const ids = [...new Set((o.ids || []).filter(inCourse))].slice(0, SET_SKILLS);
     if (!ids.length) return null;
-    const set = { id: o.id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: tidyName(o.name) || 'My set', ids, t: Date.now() };
-    const list = [set].concat(mySets().filter(x => x.id !== set.id));
+    const set = {
+      id: o.id || 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      name: tidyName(o.name) || 'My set',
+      ids,
+      t: Date.now(),
+    };
+    const list = [set].concat(mySets().filter((x) => x.id !== set.id));
     S.setProfile({ sets: list.slice(0, SETS_MAX) });
     return set;
   }
-  const dropSet = id => S.setProfile({ sets: mySets().filter(x => x.id !== id) });
-  const setHref = x => `#/unlimited/set/${x.ids.map(enc).join(',')}/${enc(x.name)}`;
+  const dropSet = (id) => S.setProfile({ sets: mySets().filter((x) => x.id !== id) });
+  const setHref = (x) => `#/unlimited/set/${x.ids.map(enc).join(',')}/${enc(x.name)}`;
 
   /* ---------- how long a session lasts: without end, a number of questions, or a number of minutes ---------- */
   const LEN = 'procademy.ullen.v1',
@@ -231,12 +265,13 @@
   const lenPref = () => {
     try {
       const v = localStorage.getItem(LEN) || '';
-      return LENS.some(x => x[0] === v) ? v : '';
+      return LENS.some((x) => x[0] === v) ? v : '';
     } catch (e) {
       return '';
     }
   };
-  const limitOf = v => (/^q\d+$/.test(v) ? { questions: Number(v.slice(1)) } : /^m\d+$/.test(v) ? { minutes: Number(v.slice(1)) } : null);
+  const limitOf = (v) =>
+    /^q\d+$/.test(v) ? { questions: Number(v.slice(1)) } : /^m\d+$/.test(v) ? { minutes: Number(v.slice(1)) } : null;
   /** watch a running session: show what is left, and end it (with its summary) once the limit is reached and the
       question on screen hasn't been tried; onAnswer hears the running tally */
   function limitSession(root, limit, onAnswer) {
@@ -341,8 +376,8 @@
      minutes each (a break isn't practice), as Progress counts time. ---------- */
   function pacer(root) {
     const p = { last: Date.now(), ms: 0, n: 0 };
-    const doneOf = s => s.results.filter(r => r && r.done).length;
-    p.sample = s => {
+    const doneOf = (s) => s.results.filter((r) => r && r.done).length;
+    p.sample = (s) => {
       const n = doneOf(s);
       if (n > p.n) {
         const now = Date.now();
@@ -360,7 +395,7 @@
       p.sample(s);
     }, 300);
     /** the line for the summary (moved up under the score once it is drawn), or '' when there's too little to say */
-    p.line = s => {
+    p.line = (s) => {
       p.sample(s);
       clearInterval(timer);
       if (p.n < 2 || p.ms < 15000) return '';
@@ -380,7 +415,7 @@
   const EXTRA = /^(int-|sat-act$|competition-math$|personal-finance$|coding-logic$|hindi$)/;
   const gradeCourses = () => {
     const g = S.get().profile.grade;
-    return g == null ? [] : A.courses.filter(c => c.grade === g && !EXTRA.test(c.id));
+    return g == null ? [] : A.courses.filter((c) => c.grade === g && !EXTRA.test(c.id));
   };
   const gradeName = () => {
     const g = S.get().profile.grade;
@@ -389,7 +424,7 @@
       : g <= 8
         ? `${g}${['th', 'st', 'nd', 'rd'][g % 10 > 3 || Math.floor(g / 10) === 1 ? 0 : g % 10]} grade`
         : gradeCourses()
-            .map(c => c.title)
+            .map((c) => c.title)
             .join(' and ');
   };
 
@@ -408,9 +443,10 @@
       ? r
       : null;
   };
-  const leftText = l => (!l ? '' : l.questions ? H.plural(l.questions, 'question') : `${Math.max(1, Math.round(l.ms / 60000))} min`);
+  const leftText = (l) =>
+    !l ? '' : l.questions ? H.plural(l.questions, 'question') : `${Math.max(1, Math.round(l.ms / 60000))} min`;
   /** where Back goes from a session: the tab it was chosen on */
-  const backOf = kind =>
+  const backOf = (kind) =>
     ['skill', 'unit', 'course', 'lesson', 'chapter', 'mix', 'exam'].includes(kind)
       ? '#/unlimited/courses'
       : kind === 'similar'
@@ -421,7 +457,7 @@
   function play(root, kind, a, b) {
     if (leaving) leaving();
     if (kind === 'topic' && window.TOPICS) return TOPICS.page(root, a, b); // any topic, in its own player
-    if (TABS.some(t => t[0] === kind)) return page(root, kind); // a tab of the Practice page
+    if (TABS.some((t) => t[0] === kind)) return page(root, kind); // a tab of the Practice page
     if (kind === 'exam') return exam(root, a);
     if (kind === 'round') return round(root, a, b);
     if (kind === 'vs') return vsPage(root, a);
@@ -453,7 +489,8 @@
     if (resume) S.setProfile({ ulLast: null });
     let limit = p.limit || limitOf(lenPref()),
       first = true;
-    if (resume && resume.left) limit = resume.left.questions ? { questions: resume.left.questions } : { minutes: resume.left.ms / 60000 };
+    if (resume && resume.left)
+      limit = resume.left.questions ? { questions: resume.left.questions } : { minutes: resume.left.ms / 60000 };
     const start = () => {
       const pace = pacer(root),
         prior = first && resume ? resume : null;
@@ -472,7 +509,14 @@
           return;
         }
         S.setProfile({
-          ulLast: { href: here, title: p.title, n: t.n + (prior ? prior.n : 0), right: t.right + (prior ? prior.right : 0), left, t: Date.now() },
+          ulLast: {
+            href: here,
+            title: p.title,
+            n: t.n + (prior ? prior.n : 0),
+            right: t.right + (prior ? prior.right : 0),
+            left,
+            t: Date.now(),
+          },
         });
       };
       const onLeave = () => {
@@ -481,13 +525,18 @@
       };
       H.exercise(
         root,
-        E.endless({ skills: p.skills, title: (p.day ? '' : 'Unlimited · ') + p.title, cpm: p.cpm, seed: first && p.seed ? p.seed : undefined }),
+        E.endless({
+          skills: p.skills,
+          title: (p.day ? '' : 'Unlimited · ') + p.title,
+          cpm: p.cpm,
+          seed: first && p.seed ? p.seed : undefined,
+        }),
         {
           back: p.day ? '#/' : backOf(kind),
           backLabel: p.day ? 'Home' : 'Unlimited practice',
           again: start,
           againLabel: p.day ? 'More like it' : 'Continue practicing',
-          onFinish: s => note(s, true),
+          onFinish: (s) => note(s, true),
           summaryExtra: (s, f) =>
             pace.line(s) +
             (prior && f.total
@@ -501,7 +550,7 @@
         root,
         limit,
         p.day
-          ? t => {
+          ? (t) => {
               if (t.n >= 1 && S.get().profile.pod !== S.today()) S.setProfile({ pod: S.today() });
             }
           : null,
@@ -531,7 +580,7 @@
     // a hand-picked set (a teacher's link, a worksheet): kept in My sets with one tap
     if (kind === 'set') {
       const head = root.querySelector('.ex-head'),
-        kept = mySets().find(x => sameIds(x.ids, p.skills));
+        kept = mySets().find((x) => sameIds(x.ids, p.skills));
       if (head)
         head.insertAdjacentHTML(
           'afterend',
@@ -542,18 +591,19 @@
         kb.addEventListener('click', () => {
           const k = keepSet({ name: p.title, ids: p.skills });
           if (!k) return;
-          root.querySelector('#set-note').innerHTML = `Saved to My sets as <b>${esc(k.name)}</b>. You can rename it there.`;
+          root.querySelector('#set-note').innerHTML =
+            `Saved to My sets as <b>${esc(k.name)}</b>. You can rename it there.`;
           V.toast('Saved to My sets');
         });
     }
     // questions like a picture: what was read, and the other close matches
     if (p.similar) {
       const head = root.querySelector('.ex-head'),
-        seen = lastShot && p.similar.every(id => lastShot.ids.includes(id)) ? lastShot : null;
+        seen = lastShot && p.similar.every((id) => lastShot.ids.includes(id)) ? lastShot : null;
       const others = p.similar.slice(1).map(
-        id =>
+        (id) =>
           `<a href="#/unlimited/similar/${[id]
-            .concat(p.similar.filter(x => x !== id))
+            .concat(p.similar.filter((x) => x !== id))
             .map(enc)
             .join(',')}">${A.skills[id].title}</a>`,
       );
@@ -579,8 +629,11 @@
   const EXAM_N = 12,
     EXAM_MIN = 20;
   function examSkills(c) {
-    const units = c.units.filter(u => u.skills.some(id => inCourse(id) && S.skill(id).tries > 0));
-    return { units: units.length, ids: [...new Set((units.length ? units : c.units).flatMap(u => u.skills.filter(inCourse)))] };
+    const units = c.units.filter((u) => u.skills.some((id) => inCourse(id) && S.skill(id).tries > 0));
+    return {
+      units: units.length,
+      ids: [...new Set((units.length ? units : c.units).flatMap((u) => u.skills.filter(inCourse)))],
+    };
   }
   function exam(root, cid) {
     const c = A.courseById(cid),
@@ -601,7 +654,7 @@
         minutes: EXAM_MIN,
         again: start,
         againLabel: 'Another practice test',
-        summaryExtra: sx => {
+        summaryExtra: (sx) => {
           if (sx.timedOut) bell();
           return pace.line(sx);
         },
@@ -616,8 +669,8 @@
      same seed) with your score; they see who scored higher when they finish. Everything is in the link: no account,
      no server. A name goes in only if the box is ticked. A link is untrusted, so every field is checked. ---------- */
   const ROUND_N = 10;
-  const roundHref = x => `#/unlimited/round/${x.ids.map(enc).join(',')}/${enc(x.name)}`;
-  const vsWhat = c => `${c.title} · ${H.plural(c.n, 'question')}`;
+  const roundHref = (x) => `#/unlimited/round/${x.ids.map(enc).join(',')}/${enc(x.name)}`;
+  const vsWhat = (c) => `${c.title} · ${H.plural(c.n, 'question')}`;
   /** a friend's link, checked: { ids, title, seed, n, score, name } or null */
   function readVs(code) {
     let o;
@@ -626,11 +679,22 @@
     } catch (e) {
       return null;
     }
-    if (!o || typeof o !== 'object' || !Array.isArray(o.ids) || !/^[a-z0-9-]{1,40}$/i.test(String(o.seed || ''))) return null;
+    if (!o || typeof o !== 'object' || !Array.isArray(o.ids) || !/^[a-z0-9-]{1,40}$/i.test(String(o.seed || '')))
+      return null;
     const ids = o.ids.map(String).slice(0, SET_SKILLS),
       n = Number(o.n),
       score = Number(o.score);
-    if (!ids.length || !ids.every(inCourse) || !Number.isInteger(n) || n < 1 || n > 30 || !Number.isInteger(score) || score < 0 || score > n) return null; // a missing skill would change the questions
+    if (
+      !ids.length ||
+      !ids.every(inCourse) ||
+      !Number.isInteger(n) ||
+      n < 1 ||
+      n > 30 ||
+      !Number.isInteger(score) ||
+      score < 0 ||
+      score > n
+    )
+      return null; // a missing skill would change the questions
     return {
       ids,
       n,
@@ -674,7 +738,8 @@
           );
         };
         const sent = () => {
-          if (window.CHALLENGE) CHALLENGE.remember({ dir: 'sent', what: vsWhat(info), mine: `${info.score} / ${info.n}` });
+          if (window.CHALLENGE)
+            CHALLENGE.remember({ dir: 'sent', what: vsWhat(info), mine: `${info.score} / ${info.n}` });
           if (window.BADGES) BADGES.flag('challenge');
         };
         if (window.MOVE) box.querySelector('.btn-row').appendChild(MOVE.qrButton(box, link));
@@ -694,7 +759,13 @@
         const sh = box.querySelector('#ulvs-share');
         if (sh)
           sh.addEventListener('click', () =>
-            navigator.share({ title: 'A Procademy challenge', text: `Can you beat my score of ${info.score} / ${info.n}?`, url: link() }).then(sent, () => {}),
+            navigator
+              .share({
+                title: 'A Procademy challenge',
+                text: `Can you beat my score of ${info.score} / ${info.n}?`,
+                url: link(),
+              })
+              .then(sent, () => {}),
           );
       });
     });
@@ -711,14 +782,22 @@
     }
     const start = () => {
       const pace = pacer(root);
-      H.exercise(root, E.start('mix', { skills: p.skills, n: ROUND_N, seed: Math.random().toString(36).slice(2, 9), title: p.title }), {
-        back: '#/unlimited',
-        backLabel: 'Unlimited practice',
-        again: start,
-        againLabel: 'Ten more',
-        banner: `<b>A set to share:</b> ${ROUND_N} questions. When you finish, send them to a friend: they get exactly the same questions and see your score.`,
-        summaryExtra: (sx, f) => pace.line(sx) + (f.total ? shareBox(root, { ids: p.skills, title: p.title, seed: sx.seed, n: f.total, score: f.right }) : ''),
-      });
+      H.exercise(
+        root,
+        E.start('mix', { skills: p.skills, n: ROUND_N, seed: Math.random().toString(36).slice(2, 9), title: p.title }),
+        {
+          back: '#/unlimited',
+          backLabel: 'Unlimited practice',
+          again: start,
+          againLabel: 'Ten more',
+          banner: `<b>A set to share:</b> ${ROUND_N} questions. When you finish, send them to a friend: they get exactly the same questions and see your score.`,
+          summaryExtra: (sx, f) =>
+            pace.line(sx) +
+            (f.total
+              ? shareBox(root, { ids: p.skills, title: p.title, seed: sx.seed, n: f.total, score: f.right })
+              : ''),
+        },
+      );
       pace.s = root.__session;
     };
     start();
@@ -748,7 +827,7 @@
           summaryExtra(sx, f) {
             const win = f.right > c.score,
               tie = f.right === c.score,
-              kept = mySets().some(x => sameIds(x.ids, c.ids));
+              kept = mySets().some((x) => sameIds(x.ids, c.ids));
             if (window.CHALLENGE)
               CHALLENGE.remember({
                 dir: 'got',
@@ -769,8 +848,14 @@
             return (
               pace.line(sx) +
               `<div class="vs-result ${win ? 'win' : tie ? 'tie' : 'lose'}">You <b>${f.right} / ${f.total}</b> · ${esc(who)} <b>${c.score} / ${c.n}</b>: ${win ? 'you have the higher score.' : tie ? 'the scores are tied.' : `${esc(who)} has the higher score. You can try the same questions again.`}</div>` +
-              (kept ? '' : '<p class="small sum-note"><button type="button" class="btn-link" id="vs-keep">Save this set to My sets</button></p>') +
-              shareBox(root, { ids: c.ids, title: c.title, seed: c.seed, n: f.total, score: f.right }, `Challenge ${who === 'A friend' ? 'them' : who} back`)
+              (kept
+                ? ''
+                : '<p class="small sum-note"><button type="button" class="btn-link" id="vs-keep">Save this set to My sets</button></p>') +
+              shareBox(
+                root,
+                { ids: c.ids, title: c.title, seed: c.seed, n: f.total, score: f.right },
+                `Challenge ${who === 'A friend' ? 'them' : who} back`,
+              )
             );
           },
         });
@@ -799,7 +884,7 @@
       return {};
     }
   };
-  const uiSet = patch => {
+  const uiSet = (patch) => {
     try {
       localStorage.setItem(UI, JSON.stringify(Object.assign(uiGet(), patch)));
     } catch (e) {
@@ -807,10 +892,11 @@
     }
   };
   /** on a wide screen, rows of 3 or 4 cards, whichever leaves fewer gaps in the last row */
-  const cols = n => ((4 - (n % 4)) % 4 <= (3 - (n % 3)) % 3 ? 4 : 3);
+  const cols = (n) => ((4 - (n % 4)) % 4 <= (3 - (n % 3)) % 3 ? 4 : 3);
   const pickHtml = ([href, name, line, ic]) =>
     `<a class="card tight ul-pick" href="${href}"><span class="tool-ic">${ICONS.svg(ic, 22)}</span><span><b>${esc(name)}</b><span class="small muted">${esc(line)}</span></span></a>`;
-  const skillLink = id => `<li><a href="#/unlimited/skill/${enc(id)}">${H.lvl(S.skill(id).level)} <span>${A.skills[id].title}</span></a></li>`;
+  const skillLink = (id) =>
+    `<li><a href="#/unlimited/skill/${enc(id)}">${H.lvl(S.skill(id).level)} <span>${A.skills[id].title}</span></a></li>`;
 
   /** For you: the picks that fit this learner, how long a session lasts, and the other ways to practice */
   function forYouHtml(ui) {
@@ -826,8 +912,18 @@
       gc = gradeCourses();
     const picks = [
       ['#/unlimited/quick', 'Five minutes', 'A quick mix that stops after five minutes', 'timer'],
-      mine.length && ['#/unlimited/mine', 'Everything you’ve practiced', `${H.plural(mine.length, 'skill')}, with weaker skills more often`, 'target'],
-      weak.length && ['#/unlimited/weak', 'Mix my weak skills', `${H.plural(weak.length, 'skill')} still Attempted or Familiar, or with a mistake`, 'review'],
+      mine.length && [
+        '#/unlimited/mine',
+        'Everything you’ve practiced',
+        `${H.plural(mine.length, 'skill')}, with weaker skills more often`,
+        'target',
+      ],
+      weak.length && [
+        '#/unlimited/weak',
+        'Mix my weak skills',
+        `${H.plural(weak.length, 'skill')} still Attempted or Familiar, or with a mistake`,
+        'review',
+      ],
       due.length && ['#/unlimited/due', 'Due for review', `${H.plural(due.length, 'skill')} due`, 'calendar'],
       test && [
         '#/unlimited/test',
@@ -836,9 +932,19 @@
         'flag',
       ],
       f &&
-        lessonSkills(f.lesson).length && [`#/unlimited/lesson/${f.book.id}/${enc(f.lesson.id)}`, 'Your class lesson', lessonTitle(f.book, f.lesson), 'school'],
+        lessonSkills(f.lesson).length && [
+          `#/unlimited/lesson/${f.book.id}/${enc(f.lesson.id)}`,
+          'Your class lesson',
+          lessonTitle(f.book, f.lesson),
+          'school',
+        ],
       saved.length && ['#/unlimited/saved', 'Your saved courses', H.plural(saved.length, 'skill'), 'bookmark'],
-      gc.length && ['#/unlimited/grade', `Everything for ${gradeName()}`, H.plural([].concat(...gc.map(x => A.courseSkills(x))).length, 'skill'), 'book'],
+      gc.length && [
+        '#/unlimited/grade',
+        `Everything for ${gradeName()}`,
+        H.plural([].concat(...gc.map((x) => A.courseSkills(x))).length, 'skill'),
+        'book',
+      ],
       ['#/unlimited/all', 'Everything', `All ${all.length} skills, Kindergarten to Calculus, mixed`, 'globe'],
     ].filter(Boolean);
     const len = lenPref(),
@@ -881,21 +987,56 @@
       test = testChapter();
     const c = st.profile.cpm,
       f = c && A.cpmLesson(c.book, c.lesson),
-      missed = st.missed.filter(x => A.skills[x.skill]).length,
+      missed = st.missed.filter((x) => A.skills[x.skill]).length,
       today = st.days[S.today()] || {};
-    const course = st.profile.enrolled.map(id => A.courseById(id)).filter(Boolean)[0] || gradeCourses()[0];
+    const course = st.profile.enrolled.map((id) => A.courseById(id)).filter(Boolean)[0] || gradeCourses()[0];
     const P = {
-      five: missed >= 3 && ['#/review/five', 'Quick round: 5 mistakes', `${H.plural(missed, 'mistake')} saved; fix five of them`, 'review'],
-      pod: st.profile.pod !== S.today() && ['#/unlimited/day', 'Problem of the day', 'One new question at your level', 'target'],
+      five: missed >= 3 && [
+        '#/review/five',
+        'Quick round: 5 mistakes',
+        `${H.plural(missed, 'mistake')} saved; fix five of them`,
+        'review',
+      ],
+      pod: st.profile.pod !== S.today() && [
+        '#/unlimited/day',
+        'Problem of the day',
+        'One new question at your level',
+        'target',
+      ],
       due: due.length && ['#/unlimited/due', 'Due for review', `${H.plural(due.length, 'skill')} due`, 'calendar'],
-      weak: weak.length && ['#/unlimited/weak', 'Mix my weak skills', `${H.plural(weak.length, 'skill')} that need it most`, 'review'],
+      weak: weak.length && [
+        '#/unlimited/weak',
+        'Mix my weak skills',
+        `${H.plural(weak.length, 'skill')} that need it most`,
+        'review',
+      ],
       sprint: ['#/sprint', 'Speed sprints', 'One-minute rounds of math facts', 'timer'],
       test: test && ['#/unlimited/test', 'Practice for my test', `${test.b.short} chapter ${test.ch.n}`, 'flag'],
       lesson: f &&
-        lessonSkills(f.lesson).length && [`#/unlimited/lesson/${f.book.id}/${enc(f.lesson.id)}`, 'Your class lesson', lessonTitle(f.book, f.lesson), 'school'],
-      daily: !today.daily && ['#/daily', 'Today’s practice', 'Review, corrections and new skills, picked for you', 'calendar'],
-      exam: course && ['#/unlimited/exam/' + course.id, 'Practice like the test', `${course.title}: ${EXAM_N} questions in ${EXAM_MIN} minutes`, 'flag'],
-      mine: mine.length && ['#/unlimited/mine', 'Everything you’ve practiced', H.plural(mine.length, 'skill'), 'target'],
+        lessonSkills(f.lesson).length && [
+          `#/unlimited/lesson/${f.book.id}/${enc(f.lesson.id)}`,
+          'Your class lesson',
+          lessonTitle(f.book, f.lesson),
+          'school',
+        ],
+      daily: !today.daily && [
+        '#/daily',
+        'Today’s practice',
+        'Review, corrections and new skills, picked for you',
+        'calendar',
+      ],
+      exam: course && [
+        '#/unlimited/exam/' + course.id,
+        'Practice like the test',
+        `${course.title}: ${EXAM_N} questions in ${EXAM_MIN} minutes`,
+        'flag',
+      ],
+      mine: mine.length && [
+        '#/unlimited/mine',
+        'Everything you’ve practiced',
+        H.plural(mine.length, 'skill'),
+        'target',
+      ],
       quick: ['#/unlimited/quick', 'Five minutes', 'A quick mix', 'timer'],
       all: ['#/unlimited/all', 'Everything', 'Every skill, mixed', 'globe'],
     };
@@ -907,13 +1048,15 @@
           : ['test', 'daily', 'exam', 'lesson', 'weak', 'mine'];
     const out = order
       .concat('mine', 'all')
-      .map(k => P[k])
+      .map((k) => P[k])
       .filter(Boolean);
-    return out.filter((x, k) => out.findIndex(y => y[0] === x[0]) === k).slice(0, 3);
+    return out.filter((x, k) => out.findIndex((y) => y[0] === x[0]) === k).slice(0, 3);
   }
-  const suggestHtml = len => {
-    const l = (LENS.find(x => x[0] === len) || LENS[0])[1].toLowerCase();
-    return `<h3 class="ul-sug-h">${len ? `Good for ${l}` : 'Suggested for you'}</h3><div class="ul-sug">${suggestions(len)
+  const suggestHtml = (len) => {
+    const l = (LENS.find((x) => x[0] === len) || LENS[0])[1].toLowerCase();
+    return `<h3 class="ul-sug-h">${len ? `Good for ${l}` : 'Suggested for you'}</h3><div class="ul-sug">${suggestions(
+      len,
+    )
       .map(
         ([href, name, line, ic]) =>
           `<a class="ul-sug-item" href="${href}"><span class="tool-ic">${ICONS.svg(ic, 20)}</span><span><b>${esc(name)}</b><span class="small muted">${esc(line)}</span></span></a>`,
@@ -923,9 +1066,11 @@
   /** My sets: each with Practice, and Edit (rename, add or take away skills, delete); Make a set opens the maker */
   function setsHtml() {
     const sets = mySets();
-    const row = x => `<li class="ul-set"><div class="ul-set-text"><b>${esc(x.name)}</b><span class="small muted">${H.plural(x.ids.length, 'skill')}: ${x.ids
+    const row = (
+      x,
+    ) => `<li class="ul-set"><div class="ul-set-text"><b>${esc(x.name)}</b><span class="small muted">${H.plural(x.ids.length, 'skill')}: ${x.ids
       .slice(0, 3)
-      .map(id => esc(H.plain(A.skills[id].title)))
+      .map((id) => esc(H.plain(A.skills[id].title)))
       .join(', ')}${x.ids.length > 3 ? ' and more' : ''}</span></div>
       <div class="ul-set-acts"><a class="btn sm primary" href="${setHref(x)}">Practice</a><a class="btn sm" href="${roundHref(x)}" title="Ten questions, then a link for a friend to try the same ones">Challenge a friend</a><button type="button" class="btn sm ghost" data-set-edit="${esc(x.id)}">Edit</button></div></li>`;
     return `<section class="ul-sets" id="ul-sets" aria-labelledby="ul-sets-h"><div class="ul-sec-head"><h2 id="ul-sets-h">My sets</h2><button type="button" class="btn sm" id="set-new">${ICONS.svg('plus', 16)} Make a set</button></div>
@@ -944,18 +1089,18 @@
       at.outerHTML = setsHtml();
       wireSets(root, index);
     };
-    const title = id => esc(H.plain(A.skills[id].title));
+    const title = (id) => esc(H.plain(A.skills[id].title));
     function drawChosen() {
       make.querySelector('#set-count').textContent = chosen.length
         ? `${H.plural(chosen.length, 'skill')} chosen${chosen.length >= SET_SKILLS ? ' (the most a set can hold)' : ''}`
         : 'No skills chosen yet. Search above, then add them.';
       make.querySelector('#set-chosen').innerHTML = chosen
         .map(
-          id =>
+          (id) =>
             `<span class="set-chip">${title(id)}<button type="button" data-rm="${esc(id)}" aria-label="Take away ${title(id)}" title="Take away">${ICONS.svg('close', 14)}</button></span>`,
         )
         .join('');
-      make.querySelectorAll('#set-found [data-add]').forEach(b => {
+      make.querySelectorAll('#set-found [data-add]').forEach((b) => {
         const on = chosen.includes(b.dataset.add);
         b.setAttribute('aria-pressed', String(on));
         b.querySelector('.set-add-w').textContent = on ? 'Added' : 'Add';
@@ -970,14 +1115,17 @@
         out.innerHTML = '';
         return;
       }
-      const hits = index.filter(x => words.every(w => x.text.includes(w))).slice(0, 12);
+      const hits = index.filter((x) => words.every((w) => x.text.includes(w))).slice(0, 12);
       out.innerHTML = hits.length
         ? hits
             .map(
-              x =>
+              (x) =>
                 `<li><button type="button" class="set-add" data-add="${esc(x.id)}" aria-pressed="false"><span class="set-add-w">Add</span><span>${A.skills[x.id].title} <span class="muted small">· ${esc(A.whereIs(x.id).course.title)}</span></span></button></li>`,
             )
-            .join('') + (hits.length > 1 ? `<li><button type="button" class="btn-link small" id="set-all">Add all ${hits.length} shown</button></li>` : '')
+            .join('') +
+          (hits.length > 1
+            ? `<li><button type="button" class="btn-link small" id="set-all">Add all ${hits.length} shown</button></li>`
+            : '')
         : '<li class="muted small">No skill matches. Try fewer or shorter words.</li>';
       drawChosen();
     }
@@ -998,7 +1146,8 @@
       });
       make.querySelector('#set-save').addEventListener('click', () => {
         const name =
-          tidyName(make.querySelector('#set-name').value) || (chosen.length === 1 ? H.plain(A.skills[chosen[0]].title) : `My set ${mySets().length + 1}`);
+          tidyName(make.querySelector('#set-name').value) ||
+          (chosen.length === 1 ? H.plain(A.skills[chosen[0]].title) : `My set ${mySets().length + 1}`);
         const k = keepSet({ id: editing && editing.id, name, ids: chosen });
         if (!k) return;
         redraw();
@@ -1020,25 +1169,31 @@
       drawChosen();
       make.querySelector(set ? '#set-q' : '#set-name').focus();
     }
-    make.addEventListener('click', ev => {
+    make.addEventListener('click', (ev) => {
       const add = ev.target.closest('[data-add]'),
         rm = ev.target.closest('[data-rm]');
       if (add) {
         const id = add.dataset.add;
-        chosen = chosen.includes(id) ? chosen.filter(x => x !== id) : chosen.length < SET_SKILLS ? chosen.concat(id) : chosen;
+        chosen = chosen.includes(id)
+          ? chosen.filter((x) => x !== id)
+          : chosen.length < SET_SKILLS
+            ? chosen.concat(id)
+            : chosen;
         drawChosen();
       } else if (rm) {
-        chosen = chosen.filter(x => x !== rm.dataset.rm);
+        chosen = chosen.filter((x) => x !== rm.dataset.rm);
         drawChosen();
       } else if (ev.target.closest('#set-all')) {
-        make.querySelectorAll('#set-found [data-add]').forEach(b => {
+        make.querySelectorAll('#set-found [data-add]').forEach((b) => {
           if (!chosen.includes(b.dataset.add) && chosen.length < SET_SKILLS) chosen.push(b.dataset.add);
         });
         drawChosen();
       }
     });
     sec.querySelector('#set-new').addEventListener('click', () => open(null));
-    sec.querySelectorAll('[data-set-edit]').forEach(b => b.addEventListener('click', () => open(mySets().find(x => x.id === b.dataset.setEdit))));
+    sec
+      .querySelectorAll('[data-set-edit]')
+      .forEach((b) => b.addEventListener('click', () => open(mySets().find((x) => x.id === b.dataset.setEdit))));
   }
   /** Courses: a search over every skill, then every course and CPM book */
   function coursesHtml() {
@@ -1047,21 +1202,25 @@
       <div class="ul-sec-head"><h2>Every course</h2><span class="muted small">A whole course, a unit or one skill</span></div>
       ${A.courses
         .map(
-          co => `<details class="card tight ul-course" ${H.courseVar(co)}><summary>${H.mono(co.icon, 'mono-sm')} <b>${esc(co.title)}</b> <span class="muted small">${H.plural(A.courseSkills(co).length, 'skill')}</span></summary>
+          (
+            co,
+          ) => `<details class="card tight ul-course" ${H.courseVar(co)}><summary>${H.mono(co.icon, 'mono-sm')} <b>${esc(co.title)}</b> <span class="muted small">${H.plural(A.courseSkills(co).length, 'skill')}</span></summary>
         <div class="btn-row"><a class="btn sm primary" href="#/unlimited/course/${co.id}">Practice the whole course</a><a class="btn sm" href="#/unlimited/exam/${co.id}" title="${EXAM_N} questions, ${EXAM_MIN} minutes, no hints">Practice like the test</a></div>
-        ${co.units.map(u => `<div class="ul-unit"><div class="ul-unit-head"><h3>${esc(u.title)}</h3><a class="btn sm" href="#/unlimited/unit/${co.id}/${u.id}">Practice this unit</a></div><ul class="ul-skills">${u.skills.filter(inCourse).map(skillLink).join('')}</ul></div>`).join('')}</details>`,
+        ${co.units.map((u) => `<div class="ul-unit"><div class="ul-unit-head"><h3>${esc(u.title)}</h3><a class="btn sm" href="#/unlimited/unit/${co.id}/${u.id}">Practice this unit</a></div><ul class="ul-skills">${u.skills.filter(inCourse).map(skillLink).join('')}</ul></div>`).join('')}</details>`,
         )
         .join('')}
       <div class="ul-sec-head"><h2>CPM books</h2><span class="muted small">A chapter or one lesson</span></div>
       ${A.cpm
         .map(
-          bk => `<details class="card tight ul-course" ${H.courseVar(bk)}><summary>${H.mono(bk.icon, 'mono-sm')} <b>${esc(bk.title)}</b></summary>
+          (
+            bk,
+          ) => `<details class="card tight ul-course" ${H.courseVar(bk)}><summary>${H.mono(bk.icon, 'mono-sm')} <b>${esc(bk.title)}</b></summary>
         ${bk.chapters
-          .map(ch => {
-            const ls = ch.lessons.filter(l => lessonSkills(l).length);
+          .map((ch) => {
+            const ls = ch.lessons.filter((l) => lessonSkills(l).length);
             return ls.length
               ? `<div class="ul-unit"><div class="ul-unit-head"><h3>Chapter ${ch.n}: ${esc(ch.title)}</h3><a class="btn sm" href="#/unlimited/chapter/${bk.id}/${ch.n}">Practice this chapter</a></div>
-          <div class="ul-lessons">${ls.map(l => `<a class="chip-btn" href="#/unlimited/lesson/${bk.id}/${enc(l.id)}" title="${esc(l.title || '')}">${esc(window.CPMVIEWS ? CPMVIEWS.lessonName(l) : l.id)}</a>`).join('')}</div></div>`
+          <div class="ul-lessons">${ls.map((l) => `<a class="chip-btn" href="#/unlimited/lesson/${bk.id}/${enc(l.id)}" title="${esc(l.title || '')}">${esc(window.CPMVIEWS ? CPMVIEWS.lessonName(l) : l.id)}</a>`).join('')}</div></div>`
               : '';
           })
           .join('')}</details>`,
@@ -1072,14 +1231,18 @@
   function mixHtml() {
     const ui = uiGet(),
       st = S.get(),
-      ok = id => !!partOf(id);
-    const mine = st.profile.enrolled.find(id => !/^cpm:/.test(id) && A.courseById(id)) || (gradeCourses()[0] || A.courseById('math-7') || A.courses[0]).id;
+      ok = (id) => !!partOf(id);
+    const mine =
+      st.profile.enrolled.find((id) => !/^cpm:/.test(id) && A.courseById(id)) ||
+      (gradeCourses()[0] || A.courseById('math-7') || A.courses[0]).id;
     const c0 = A.courseById(mine),
-      before = c0 && A.courses.filter(c => c.grade === c0.grade - 1 && !EXTRA.test(c.id))[0];
+      before = c0 && A.courses.filter((c) => c.grade === c0.grade - 1 && !EXTRA.test(c.id))[0];
     const [a, b] =
-      Array.isArray(ui.mix) && ui.mix.length === 2 && ui.mix.every(ok) ? ui.mix : [mine, before ? before.id : (A.courses.find(c => c.id !== mine) || {}).id];
-    const opts = v =>
-      `<optgroup label="Courses">${A.courses.map(c => `<option value="${c.id}"${c.id === v ? ' selected' : ''}>${esc(c.title)}</option>`).join('')}</optgroup>${A.cpm.length ? `<optgroup label="CPM books">${A.cpm.map(bk => `<option value="cpm:${bk.id}"${'cpm:' + bk.id === v ? ' selected' : ''}>${esc(bk.title)}</option>`).join('')}</optgroup>` : ''}`;
+      Array.isArray(ui.mix) && ui.mix.length === 2 && ui.mix.every(ok)
+        ? ui.mix
+        : [mine, before ? before.id : (A.courses.find((c) => c.id !== mine) || {}).id];
+    const opts = (v) =>
+      `<optgroup label="Courses">${A.courses.map((c) => `<option value="${c.id}"${c.id === v ? ' selected' : ''}>${esc(c.title)}</option>`).join('')}</optgroup>${A.cpm.length ? `<optgroup label="CPM books">${A.cpm.map((bk) => `<option value="cpm:${bk.id}"${'cpm:' + bk.id === v ? ' selected' : ''}>${esc(bk.title)}</option>`).join('')}</optgroup>` : ''}`;
     return `<section class="card tight ul-tool" id="ul-mix2" aria-labelledby="mx-h"><h3 id="mx-h">Mix two courses</h3>
       <p class="small muted">Questions from both, mixed together: good for keeping last year fresh while you learn this year’s.</p>
       <div class="ul-tool-row"><label class="visually-hidden" for="mx-a">First course</label><select id="mx-a">${opts(a)}</select><span class="small muted">and</span><label class="visually-hidden" for="mx-b">Second course</label><select id="mx-b">${opts(b)}</select></div>
@@ -1089,7 +1252,9 @@
   const mixCount = (a, b) => {
     const x = partOf(a),
       y = partOf(b);
-    return x && y ? `${H.plural(new Set(x.ids.concat(y.ids)).size, 'skill')} in all, with your weaker ones more often.` : '';
+    return x && y
+      ? `${H.plural(new Set(x.ids.concat(y.ids)).size, 'skill')} in all, with your weaker ones more often.`
+      : '';
   };
   /** a CPM chapter with the lessons to include: all of them to start with */
   function chapterHtml() {
@@ -1097,24 +1262,36 @@
       c = st.profile.cpm,
       ui = uiGet();
     const byGrade = { 6: 'cc1', 7: 'cc2', 8: 'cc3', 9: 'int1', 10: 'int2', 11: 'int3' }[st.profile.grade];
-    const enrolled = (st.profile.enrolled.find(id => /^cpm:/.test(id)) || '').slice(4);
-    const bk = A.cpmById(Array.isArray(ui.cpmch) && ui.cpmch[0]) || A.cpmById(c && c.book) || A.cpmById(enrolled) || A.cpmById(byGrade) || A.cpm[0];
+    const enrolled = (st.profile.enrolled.find((id) => /^cpm:/.test(id)) || '').slice(4);
+    const bk =
+      A.cpmById(Array.isArray(ui.cpmch) && ui.cpmch[0]) ||
+      A.cpmById(c && c.book) ||
+      A.cpmById(enrolled) ||
+      A.cpmById(byGrade) ||
+      A.cpm[0];
     const f = c && c.book === bk.id ? A.cpmLesson(c.book, c.lesson) : null;
     const want =
-      Array.isArray(ui.cpmch) && ui.cpmch[0] === bk.id ? Number(ui.cpmch[1]) : f ? (bk.chapters.find(ch => ch.lessons.includes(f.lesson)) || {}).n : null;
-    const chs = bk.chapters.filter(ch => ch.lessons.some(l => lessonSkills(l).length)),
-      ch = chs.find(x => x.n === want) || chs[0];
+      Array.isArray(ui.cpmch) && ui.cpmch[0] === bk.id
+        ? Number(ui.cpmch[1])
+        : f
+          ? (bk.chapters.find((ch) => ch.lessons.includes(f.lesson)) || {}).n
+          : null;
+    const chs = bk.chapters.filter((ch) => ch.lessons.some((l) => lessonSkills(l).length)),
+      ch = chs.find((x) => x.n === want) || chs[0];
     return `<section class="card tight ul-tool" id="ul-cpmch" aria-labelledby="cc-h"><h3 id="cc-h">A CPM chapter, your way</h3>
       <p class="small muted">Choose a chapter, then the lessons to include.</p>
-      <div class="ul-tool-row"><label class="visually-hidden" for="cc-book">Book</label><select id="cc-book">${A.cpm.map(b => `<option value="${b.id}"${b === bk ? ' selected' : ''}>${esc(b.short)}</option>`).join('')}</select>
-        <label class="visually-hidden" for="cc-ch">Chapter</label><select id="cc-ch">${chs.map(x => `<option value="${x.n}"${x === ch ? ' selected' : ''}>Chapter ${x.n}: ${esc(x.title)}</option>`).join('')}</select></div>
+      <div class="ul-tool-row"><label class="visually-hidden" for="cc-book">Book</label><select id="cc-book">${A.cpm.map((b) => `<option value="${b.id}"${b === bk ? ' selected' : ''}>${esc(b.short)}</option>`).join('')}</select>
+        <label class="visually-hidden" for="cc-ch">Chapter</label><select id="cc-ch">${chs.map((x) => `<option value="${x.n}"${x === ch ? ' selected' : ''}>Chapter ${x.n}: ${esc(x.title)}</option>`).join('')}</select></div>
       <div class="ul-lesson-pick" id="cc-lessons" role="group" aria-label="Lessons to include">${ch ? lessonChecks(bk, ch) : ''}</div>
       <div class="btn-row"><a class="btn sm primary" id="cc-go" href="#/unlimited/chapter/${bk.id}/${ch ? ch.n : 1}">Practice the whole chapter</a><button type="button" class="btn-link small" id="cc-all">Clear all</button></div></section>`;
   }
   const lessonChecks = (bk, ch) =>
     ch.lessons
-      .filter(l => lessonSkills(l).length)
-      .map(l => `<label class="chip-check" title="${esc(l.title || '')}"><input type="checkbox" value="${esc(l.id)}" checked><span>${esc(l.id)}</span></label>`)
+      .filter((l) => lessonSkills(l).length)
+      .map(
+        (l) =>
+          `<label class="chip-check" title="${esc(l.title || '')}"><input type="checkbox" value="${esc(l.id)}" checked><span>${esc(l.id)}</span></label>`,
+      )
       .join('');
   function wireTools(root) {
     const ma = root.querySelector('#mx-a'),
@@ -1132,7 +1309,9 @@
             : `#/unlimited/mix/${enc(ma.value)},${enc(mb.value)}`,
         );
         mg.textContent = same ? 'Practice this one' : 'Practice both, mixed';
-        root.querySelector('#mx-n').textContent = same ? 'Choose two different ones to mix them.' : mixCount(ma.value, mb.value);
+        root.querySelector('#mx-n').textContent = same
+          ? 'Choose two different ones to mix them.'
+          : mixCount(ma.value, mb.value);
         uiSet({ mix: [ma.value, mb.value] });
       };
       ma.addEventListener('change', upd);
@@ -1145,13 +1324,13 @@
       all = root.querySelector('#cc-all');
     if (!cb) return;
     const bookOf = () => A.cpmById(cb.value),
-      chOf = () => bookOf().chapters.find(x => x.n === Number(cc.value));
-    const upd = keep => {
+      chOf = () => bookOf().chapters.find((x) => x.n === Number(cc.value));
+    const upd = (keep) => {
       const bk = bookOf(),
         ch = chOf(),
         boxes = [...box.querySelectorAll('input')],
-        on = boxes.filter(x => x.checked).map(x => x.value);
-      box.querySelectorAll('.chip-check').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+        on = boxes.filter((x) => x.checked).map((x) => x.value);
+      box.querySelectorAll('.chip-check').forEach((l) => l.classList.toggle('on', l.querySelector('input').checked));
       const whole = on.length === boxes.length;
       if (!on.length) {
         go.removeAttribute('href');
@@ -1159,15 +1338,18 @@
         go.textContent = 'Choose a lesson';
       } else {
         go.removeAttribute('aria-disabled');
-        go.setAttribute('href', whole ? `#/unlimited/chapter/${bk.id}/${ch.n}` : `#/unlimited/lesson/${bk.id}/${on.map(enc).join(',')}`);
+        go.setAttribute(
+          'href',
+          whole ? `#/unlimited/chapter/${bk.id}/${ch.n}` : `#/unlimited/lesson/${bk.id}/${on.map(enc).join(',')}`,
+        );
         go.textContent = whole ? 'Practice the whole chapter' : `Practice ${H.plural(on.length, 'lesson')}`;
       }
       all.textContent = whole ? 'Clear all' : 'Choose all';
       if (keep) uiSet({ cpmch: [bk.id, ch.n] }); // the book and chapter chosen here are remembered on this device
     };
     cb.addEventListener('change', () => {
-      const chs = bookOf().chapters.filter(ch => ch.lessons.some(l => lessonSkills(l).length));
-      cc.innerHTML = chs.map(x => `<option value="${x.n}">Chapter ${x.n}: ${esc(x.title)}</option>`).join('');
+      const chs = bookOf().chapters.filter((ch) => ch.lessons.some((l) => lessonSkills(l).length));
+      cc.innerHTML = chs.map((x) => `<option value="${x.n}">Chapter ${x.n}: ${esc(x.title)}</option>`).join('');
       box.innerHTML = chs.length ? lessonChecks(bookOf(), chs[0]) : '';
       upd(true);
     });
@@ -1178,8 +1360,8 @@
     box.addEventListener('change', () => upd());
     all.addEventListener('click', () => {
       const boxes = [...box.querySelectorAll('input')],
-        to = !boxes.every(x => x.checked);
-      boxes.forEach(x => {
+        to = !boxes.every((x) => x.checked);
+      boxes.forEach((x) => {
         x.checked = to;
       });
       upd();
@@ -1188,8 +1370,8 @@
   }
   function page(root, tab) {
     if (leaving) leaving();
-    const tabs = TABS.filter(t => t[0] !== 'topics' || topicsOn());
-    if (!tabs.some(t => t[0] === tab)) tab = 'foryou';
+    const tabs = TABS.filter((t) => t[0] !== 'topics' || topicsOn());
+    if (!tabs.some((t) => t[0] === tab)) tab = 'foryou';
     const st = S.get(),
       today = (st.days[S.today()] || {}).q || 0,
       ui = uiGet();
@@ -1203,21 +1385,21 @@
       ${panel('foryou', forYouHtml(ui))}
       ${panel('courses', coursesHtml())}
       ${
-        tabs.some(t => t[0] === 'topics')
-          ? (
-              () => {
-                const mine = TOPICS.mineHtml ? TOPICS.mineHtml() : '';
-                return panel('topics', TOPICS.card({ recent: !mine }) + mine);
-              }
-            )()
+        tabs.some((t) => t[0] === 'topics')
+          ? (() => {
+              const mine = TOPICS.mineHtml ? TOPICS.mineHtml() : '';
+              return panel('topics', TOPICS.card({ recent: !mine }) + mine);
+            })()
           : ''
       }
       ${panel('pictures', shotCard())}
     </div>`;
     // the search: every skill whose title (or course) has all the words typed
-    const index = pool('all').skills.map(id => ({
+    const index = pool('all').skills.map((id) => ({
       id,
-      text: A.normText(A.stripTags(A.skills[id].title) + ' ' + A.whereIs(id).course.title + ' ' + A.whereIs(id).unit.title),
+      text: A.normText(
+        A.stripTags(A.skills[id].title) + ' ' + A.whereIs(id).course.title + ' ' + A.whereIs(id).unit.title,
+      ),
     }));
     const q = root.querySelector('#ul-q'),
       found = root.querySelector('#ul-found');
@@ -1227,20 +1409,20 @@
         found.innerHTML = '';
         return;
       }
-      const hits = index.filter(x => words.every(w => x.text.includes(w))).slice(0, 30);
+      const hits = index.filter((x) => words.every((w) => x.text.includes(w))).slice(0, 30);
       found.innerHTML = hits.length
         ? hits
             .map(
-              x =>
+              (x) =>
                 `<li><a href="#/unlimited/skill/${enc(x.id)}">${H.lvl(S.skill(x.id).level)} <span>${A.skills[x.id].title} <span class="muted small">· ${esc(A.whereIs(x.id).course.title)}</span></span></a></li>`,
             )
             .join('')
         : '<li class="muted small">No skill matches. Try fewer or shorter words.</li>';
     });
-    root.querySelector('#ul-len').addEventListener('click', ev => {
+    root.querySelector('#ul-len').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-v]');
       if (!b) return;
-      root.querySelectorAll('#ul-len [data-v]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+      root.querySelectorAll('#ul-len [data-v]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
       try {
         localStorage.setItem(LEN, b.dataset.v);
       } catch (e) {
@@ -1249,7 +1431,7 @@
       root.querySelector('#ul-sug').innerHTML = suggestHtml(b.dataset.v);
       V.toast(b.dataset.v ? `Sessions last ${b.textContent.trim().toLowerCase()}` : 'Sessions have no limit');
     });
-    root.querySelector('#ul-bell').addEventListener('change', ev => {
+    root.querySelector('#ul-bell').addEventListener('change', (ev) => {
       uiSet({ bell: ev.target.checked });
       if (ev.target.checked) V.toast('A sound plays when a timed session’s time is up');
     });
@@ -1265,7 +1447,7 @@
       });
     }
     // the open sections are remembered on this device
-    root.querySelector('#ul-more').addEventListener('toggle', ev => uiSet({ more: ev.target.open }));
+    root.querySelector('#ul-more').addEventListener('toggle', (ev) => uiSet({ more: ev.target.open }));
     wireSets(root, index);
     wireTools(root);
     root.__ulTab = wireTabs(root);
@@ -1279,13 +1461,13 @@
     const show = (k, focus) => {
       const t = list.querySelector(`[data-ultab="${k}"]`);
       if (!t) return;
-      list.querySelectorAll('[role="tab"]').forEach(x => {
+      list.querySelectorAll('[role="tab"]').forEach((x) => {
         const on = x === t;
         x.classList.toggle('on', on);
         x.setAttribute('aria-selected', String(on));
         x.tabIndex = on ? 0 : -1;
       });
-      root.querySelectorAll('.ul-panel').forEach(p => {
+      root.querySelectorAll('.ul-panel').forEach((p) => {
         p.hidden = p.id !== 'ul-p-' + k;
       });
       const href = t.getAttribute('href');
@@ -1298,13 +1480,13 @@
       }
       if (focus) t.focus();
     };
-    list.addEventListener('click', ev => {
+    list.addEventListener('click', (ev) => {
       const t = ev.target.closest('[data-ultab]');
       if (!t || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return; // a new tab or window opens as usual
       ev.preventDefault();
       show(t.dataset.ultab);
     });
-    list.addEventListener('keydown', ev => {
+    list.addEventListener('keydown', (ev) => {
       const all = [...list.querySelectorAll('[role="tab"]')],
         at = all.indexOf(document.activeElement);
       if (at < 0) return;
@@ -1327,7 +1509,7 @@
 
   /* ---------- questions like one in a picture or typed in: matched to Procademy's own skills, so they begin at once ---------- */
   let lastShot = null; // the last picture or question, for the note above its questions
-  const clipText = t => {
+  const clipText = (t) => {
     const s = String(t)
       .replace(/\s+/g, ' ')
       .trim()
@@ -1345,17 +1527,25 @@
       w = [];
     const F = '\\d+\\s*/\\s*\\d+',
       frac = new RegExp(F).test(t);
-    const pair = op => new RegExp(`${F}\\s*(?:${op})\\s*\\(?\\s*-?\\s*(?:\\d+\\s+)?${F}`).test(t);
+    const pair = (op) => new RegExp(`${F}\\s*(?:${op})\\s*\\(?\\s*-?\\s*(?:\\d+\\s+)?${F}`).test(t);
     const vars = /(\d|[=+\-<>≤≥^(*/])\s*[a-z](?![a-z])|(^|[^a-z])[a-z]\s*(?=[=<>≤≥^²³]|[+-]\s*\d)/i.test(t);
     const neg = /(^|[(=+*×÷/,:])\s*-\s*\d/.test(t) || /[+\-*×÷]\s*\(\s*-/.test(t);
-    const ops = (t.match(/[\d)]\s*[+\-*×÷·]\s*[(\d-]/g) || []).map(x => x.replace(/[\d()\s]/g, '').charAt(0));
+    const ops = (t.match(/[\d)]\s*[+\-*×÷·]\s*[(\d-]/g) || []).map((x) => x.replace(/[\d()\s]/g, '').charAt(0));
     const words = (t.match(/[a-z]{3,}/gi) || []).length;
     if (frac)
-      w.push(pair('\\+|-') ? 'adding subtracting fractions' : pair('\\*|×|·') ? 'multiplying fractions' : pair('÷') ? 'dividing fractions' : 'fractions');
+      w.push(
+        pair('\\+|-')
+          ? 'adding subtracting fractions'
+          : pair('\\*|×|·')
+            ? 'multiplying fractions'
+            : pair('÷')
+              ? 'dividing fractions'
+              : 'fractions',
+      );
     if (/\d+\s+\d+\s*\/\s*\d+/.test(t)) w.push('mixed numbers');
     if (neg && !vars && !frac)
       w.push(
-        ops.some(o => '*×÷·'.includes(o)) || /\)\s*\(/.test(t)
+        ops.some((o) => '*×÷·'.includes(o)) || /\)\s*\(/.test(t)
           ? 'multiplying dividing negative'
           : ops.includes('+') && !ops.includes('-')
             ? 'adding negative'
@@ -1365,25 +1555,39 @@
       );
     if (/%|percent/i.test(t))
       w.push(
-        /interest/i.test(t) ? 'simple interest' : /discount|sale|\boff\b|increase|decrease|markup|change/i.test(t) ? 'percent increase decrease' : 'percent',
+        /interest/i.test(t)
+          ? 'simple interest'
+          : /discount|sale|\boff\b|increase|decrease|markup|change/i.test(t)
+            ? 'percent increase decrease'
+            : 'percent',
       );
     if (/√|sqrt|square root/i.test(t)) w.push('square roots');
     const quad = vars && /=/.test(t) && /[a-z]\s*(\^\s*2|²)/i.test(t);
     if (/\d\s*[*×x]\s*10\s*(\^|[⁰¹²³⁴⁵⁶⁷⁸⁹⁻])/.test(t)) w.push('scientific notation');
     else if (quad) w.push('solving quadratic equations');
-    else if (/\^|[²³⁴⁵]/.test(t)) w.push(vars ? 'exponent properties' : /\^\s*-|⁻/.test(t) ? 'negative exponents' : 'exponents');
+    else if (/\^|[²³⁴⁵]/.test(t))
+      w.push(vars ? 'exponent properties' : /\^\s*-|⁻/.test(t) ? 'negative exponents' : 'exponents');
     if (/\|[^|]+\|/.test(t)) w.push('absolute value');
     if (vars && !quad) {
       if (/[<>≤≥]/.test(t)) w.push(/\d\s*[a-z]\s*[+-]\s*\d/i.test(t) ? 'two-step inequalities' : 'inequalities');
-      else if (/\by\s*=/.test(t) && /x/.test(t)) w.push((t.match(/=/g) || []).length > 1 ? 'solving systems equations' : 'slope graphing lines');
-      else if (/=/.test(t)) w.push('solving equations' + (/\(/.test(t) ? ' parentheses' : /\d\s*[a-z]\s*[+-]\s*\d/i.test(t) ? ' two-step' : ''));
+      else if (/\by\s*=/.test(t) && /x/.test(t))
+        w.push((t.match(/=/g) || []).length > 1 ? 'solving systems equations' : 'slope graphing lines');
+      else if (/=/.test(t))
+        w.push(
+          'solving equations' + (/\(/.test(t) ? ' parentheses' : /\d\s*[a-z]\s*[+-]\s*\d/i.test(t) ? ' two-step' : ''),
+        );
       else w.push(/\(/.test(t) ? 'distributive property' : 'expressions');
-    } else if (!vars && !frac && !neg && (new Set(ops).size > 1 || (/\(/.test(t) && ops.length))) w.push('order operations');
+    } else if (!vars && !frac && !neg && (new Set(ops).size > 1 || (/\(/.test(t) && ops.length)))
+      w.push('order operations');
     if ((t.match(/\(\s*-?\d+\s*,\s*-?\d+\s*\)/g) || []).length >= 2) w.push('slope rate change');
     if (/\d+\s*:\s*\d+|\bratio|unit rate|for every/i.test(t)) w.push('ratio language rates');
     if (/\bmean\b|average|median|\bmode\b/i.test(t)) w.push('median mode range');
     if (/probabilit|chance|likel/i.test(t))
-      w.push(/\band\b|both|then|twice|two (coins|dice|number cubes)/i.test(t) ? 'compound probability' : 'simple probability');
+      w.push(
+        /\band\b|both|then|twice|two (coins|dice|number cubes)/i.test(t)
+          ? 'compound probability'
+          : 'simple probability',
+      );
     if (!w.length && /\d\.\d/.test(t) && !/\d\.\d+\.\d/.test(t) && words < 3) w.push('decimals');
     return w.join(' ');
   }
@@ -1393,8 +1597,8 @@
     const g = S.get().profile.grade,
       hint = mathWords(text),
       out = [];
-    const add = ids =>
-      ids.forEach(id => {
+    const add = (ids) =>
+      ids.forEach((id) => {
         if (inCourse(id) && !out.includes(id)) out.push(id);
       });
     add(TUTORPAGE.related(text + ' ' + hint, g));
@@ -1406,14 +1610,16 @@
   const recentShots = () => {
     try {
       const v = JSON.parse(localStorage.getItem(SHOTS) || '[]');
-      return Array.isArray(v) ? v.filter(x => x && typeof x.text === 'string' && Array.isArray(x.ids)).slice(0, 6) : [];
+      return Array.isArray(v)
+        ? v.filter((x) => x && typeof x.text === 'string' && Array.isArray(x.ids)).slice(0, 6)
+        : [];
     } catch (e) {
       return [];
     }
   };
   function rememberShot(text, ids) {
     const t = clipText(text),
-      list = [{ text: t, ids: ids.slice(0, 3), t: Date.now() }].concat(recentShots().filter(x => x.text !== t));
+      list = [{ text: t, ids: ids.slice(0, 3), t: Date.now() }].concat(recentShots().filter((x) => x.text !== t));
     try {
       localStorage.setItem(SHOTS, JSON.stringify(list.slice(0, 6)));
     } catch (e) {
@@ -1424,13 +1630,13 @@
   function splitQuestions(text) {
     const lines = String(text || '').split(/\n+/),
       out = [];
-    lines.forEach(l => {
+    lines.forEach((l) => {
       if (/^\s*\(?\d{1,2}[.)]\s+\S/.test(l)) out.push(l.replace(/^\s*\(?\d{1,2}[.)]\s+/, ''));
       else if (out.length && l.trim()) out[out.length - 1] += ' ' + l.trim();
     });
     return out.length >= 2
       ? out
-          .map(x => x.trim())
+          .map((x) => x.trim())
           .filter(Boolean)
           .slice(0, 12)
       : [String(text || '').trim()];
@@ -1450,7 +1656,7 @@
       }
         <form class="ul-shot-type" id="shot-form"><label class="visually-hidden" for="shot-text">Type a question</label><input id="shot-text" type="text" autocomplete="off" placeholder="Or type one, like 3/4 + 1/6"><button class="btn" type="submit">Find</button></form></div>
       ${window.FILES ? '<p class="tiny muted shot-paste" style="margin:10px 0 0">You can also paste a screenshot (Ctrl+V, or Command+V on a Mac) or drop a picture or PDF here, even a whole worksheet. It stays on this device.</p>' + tipsHtml() : ''}
-      ${recent.length ? `<div class="shot-recent"><span class="tiny muted">Recent</span>${recent.map(x => `<a class="chip-btn" data-raw href="#/unlimited/similar/${x.ids.map(enc).join(',')}" title="${esc(x.text)}">${esc(x.text.length > 34 ? x.text.slice(0, 32) + '…' : x.text)}</a>`).join('')}</div>` : ''}
+      ${recent.length ? `<div class="shot-recent"><span class="tiny muted">Recent</span>${recent.map((x) => `<a class="chip-btn" data-raw href="#/unlimited/similar/${x.ids.map(enc).join(',')}" title="${esc(x.text)}">${esc(x.text.length > 34 ? x.text.slice(0, 32) + '…' : x.text)}</a>`).join('')}</div>` : ''}
       <div id="shot-out" aria-live="polite"></div></section>`;
   }
   /** tips for a photo the reader can read, handwriting most of all */
@@ -1476,7 +1682,7 @@
     return `<div class="shot-sure${c != null && c < 60 ? ' low' : ''}">${c != null ? `<div class="sure-line"><span class="sure-meter" aria-hidden="true"><span style="width:${c}%"></span></span><span class="small">${said} <span class="muted">(${c}%)</span></span></div>` : ''}
       ${sure.unsure.length ? `<div class="shot-alts"><span class="tiny muted">${c == null ? 'Could it be' : 'Not sure of these. Could it be'}</span>${sure.unsure.map((u, k) => `<span class="shot-alt" data-w="${k}">${u.alts.map((a, j) => `<button type="button" class="chip-btn" data-alt="${k}:${j}" title="Change “${esc(u.word)}” to “${esc(a)}”">${esc(u.word)} → ${esc(a)}</button>`).join('')}</span>`).join('')}</div>` : ''}</div>`;
   }
-  const reEsc = t => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const reEsc = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   function wireShot(root) {
     const box = root.querySelector('#ul-shot');
     if (!box) return;
@@ -1484,37 +1690,43 @@
       file = box.querySelector('#shot-file'),
       cam = box.querySelector('#shot-cam');
     // the text reader is fetched the first time, so start it as soon as the learner heads for the box
-    if (window.FILES) ['pointerenter', 'focusin', 'touchstart'].forEach(e => box.addEventListener(e, () => FILES.warm(), { once: true, passive: true }));
+    if (window.FILES)
+      ['pointerenter', 'focusin', 'touchstart'].forEach((e) =>
+        box.addEventListener(e, () => FILES.warm(), { once: true, passive: true }),
+      );
     const g = S.get().profile.grade;
     const card = (ids, k) => {
       const id = ids[k],
         w = A.whereIs(id);
       return `<a class="card tight shot-match${k ? '' : ' best'}" href="#/unlimited/similar/${[id]
-        .concat(ids.filter(x => x !== id))
+        .concat(ids.filter((x) => x !== id))
         .map(enc)
         .join(
           ',',
         )}">${k ? '' : '<span class="chip up">Best match</span>'}<b>${A.skills[id].title}</b><span class="small muted">${esc(w.course.title)} · ${esc(w.unit.title)}</span><span class="shot-go">${k ? 'Practice this one' : 'Start practicing'}</span></a>`;
     };
-    const none =
-      text => `<div class="shot-none"><p class="small" style="margin:0 0 8px">${text ? `No math skill matched “${esc(clipText(text))}”.` : 'Type or read a question first.'}</p>
+    const none = (
+      text,
+    ) => `<div class="shot-none"><p class="small" style="margin:0 0 8px">${text ? `No math skill matched “${esc(clipText(text))}”.` : 'Type or read a question first.'}</p>
       <div class="btn-row" style="margin-top:0">${text && window.TOPICS && !window.PROCADEMY_OFFLINE ? `<a class="btn sm primary" href="${TOPICS.href(TOPICS.clip(text), g)}">Practice it as a topic</a>` : ''}<button class="btn sm" type="button" data-find>Find a skill instead</button></div></div>`;
     /** the skills a question (or each question of a worksheet) matches, as cards to pick from */
-    const matchHtml = text => {
+    const matchHtml = (text) => {
       const qs = splitQuestions(text);
       if (qs.length > 1) {
-        const rows = qs.map(q => ({ q, id: likeThis(q)[0] })),
-          ids = [...new Set(rows.map(r => r.id).filter(Boolean))];
+        const rows = qs.map((q) => ({ q, id: likeThis(q)[0] })),
+          ids = [...new Set(rows.map((r) => r.id).filter(Boolean))];
         if (!ids.length) return { html: none(text), ids: [] };
         return {
           ids,
           html: `<div class="shot-sheet"><p class="small" style="margin:0 0 8px"><b>${H.plural(qs.length, 'question')}</b> on this worksheet.</p>
-          <ol class="shot-qs">${rows.map(r => `<li><span class="shot-q">${esc(clipText(r.q))}</span>${r.id ? `<a class="btn sm" href="#/unlimited/similar/${enc(r.id)}">${A.skills[r.id].title}</a>` : '<span class="tiny muted">No skill found</span>'}</li>`).join('')}</ol>
+          <ol class="shot-qs">${rows.map((r) => `<li><span class="shot-q">${esc(clipText(r.q))}</span>${r.id ? `<a class="btn sm" href="#/unlimited/similar/${enc(r.id)}">${A.skills[r.id].title}</a>` : '<span class="tiny muted">No skill found</span>'}</li>`).join('')}</ol>
           <div class="btn-row"><a class="btn primary" href="#/unlimited/set/${ids.map(enc).join(',')}/${enc('Your worksheet')}">Practice all of them, mixed</a></div></div>`,
         };
       }
       const ids = likeThis(text);
-      return ids.length ? { ids, html: `<div class="shot-matches">${ids.map((id, k) => card(ids, k)).join('')}</div>` } : { html: none(text), ids: [] };
+      return ids.length
+        ? { ids, html: `<div class="shot-matches">${ids.map((id, k) => card(ids, k)).join('')}</div>` }
+        : { html: none(text), ids: [] };
     };
     const showMatches = (where, text, thumb) => {
       const m = matchHtml(text);
@@ -1555,12 +1767,14 @@
           if (part && part !== src && box.isConnected) read(part);
         });
       // another way to read a word: it goes into the box, and the matches follow
-      out.querySelectorAll('[data-alt]').forEach(b =>
+      out.querySelectorAll('[data-alt]').forEach((b) =>
         b.addEventListener('click', () => {
           const [k, j] = b.dataset.alt.split(':').map(Number),
             u = sure.unsure[k],
             re = new RegExp('(^|\\s)' + reEsc(u.word) + '(?=\\s|$)');
-          ta.value = re.test(ta.value) ? ta.value.replace(re, (m0, pre) => pre + u.alts[j]) : ta.value.replace(u.word, u.alts[j]);
+          ta.value = re.test(ta.value)
+            ? ta.value.replace(re, (m0, pre) => pre + u.alts[j])
+            : ta.value.replace(u.word, u.alts[j]);
           const g = out.querySelector(`.shot-alt[data-w="${k}"]`);
           if (g) g.remove();
           const left = out.querySelector('.shot-alts');
@@ -1579,7 +1793,7 @@
     async function read(f) {
       if (box.closest('[hidden]') && root.__ulTab) root.__ulTab('pictures'); // pasted on another tab: show it being read
       out.innerHTML = `<div class="shot-reading"><span class="small" id="shot-say">${/pdf/i.test(f.type || '') || /\.pdf$/i.test(f.name || '') ? 'Reading your PDF…' : 'Reading your picture…'}</span><span class="pbar"><span id="shot-bar" style="width:4%"></span></span></div>`;
-      const r = await FILES.read(f, pr => {
+      const r = await FILES.read(f, (pr) => {
         const say = out.querySelector('#shot-say'),
           bar = out.querySelector('#shot-bar');
         if (say && pr.text) say.textContent = pr.text;
@@ -1606,7 +1820,8 @@
     box.__read = read;
     /** a photo (from a camera, so often sideways) is checked first: turned the right way up, or cropped, then read.
         A screenshot or PDF is read at once. */
-    const isPhoto = f => /^image\/(jpe?g|heic|heif)$/i.test(f.type || '') || /\.(jpe?g|heic|heif)$/i.test(f.name || '');
+    const isPhoto = (f) =>
+      /^image\/(jpe?g|heic|heif)$/i.test(f.type || '') || /\.(jpe?g|heic|heif)$/i.test(f.name || '');
     function prepare(f) {
       if (!isPhoto(f) || !FILES.rotate) return read(f);
       if (box.closest('[hidden]') && root.__ulTab) root.__ulTab('pictures');
@@ -1620,7 +1835,7 @@
       out.innerHTML = `<div class="shot-check"><div class="shot-prev-box"><img class="shot-prev" id="shot-prev" src="${url}" alt="Your photo"></div><div class="shot-check-side"><p class="small" style="margin:0"><b>Check your photo first.</b> Turn it so the writing is upright, or crop it to one question.</p>
         <div class="btn-row"><button type="button" class="btn primary" id="shot-go">Read it</button><button type="button" class="btn" id="shot-left">Turn left</button><button type="button" class="btn" id="shot-right">Turn right</button><button type="button" class="btn ghost" id="shot-cropb">Crop</button></div></div></div>`;
       const img = out.querySelector('#shot-prev'),
-        turn = by => {
+        turn = (by) => {
           turns += by;
           img.style.transform = `rotate(${turns * 90}deg)`;
         };
@@ -1658,28 +1873,28 @@
         });
       }
       // a screenshot pasted anywhere on the page, or dropped on the box
-      const onPaste = ev => {
+      const onPaste = (ev) => {
         if (!box.isConnected) {
           document.removeEventListener('paste', onPaste);
           return;
         }
-        const f = ev.clipboardData && [...ev.clipboardData.files].find(x => /^image\//.test(x.type));
+        const f = ev.clipboardData && [...ev.clipboardData.files].find((x) => /^image\//.test(x.type));
         if (f) {
           ev.preventDefault();
           read(f);
         }
       };
       document.addEventListener('paste', onPaste);
-      box.addEventListener('dragover', ev => {
+      box.addEventListener('dragover', (ev) => {
         if (ev.dataTransfer && [...ev.dataTransfer.types].includes('Files')) {
           ev.preventDefault();
           box.classList.add('dropping');
         }
       });
-      box.addEventListener('dragleave', ev => {
+      box.addEventListener('dragleave', (ev) => {
         if (!box.contains(ev.relatedTarget)) box.classList.remove('dropping');
       });
-      box.addEventListener('drop', ev => {
+      box.addEventListener('drop', (ev) => {
         box.classList.remove('dropping');
         const f = ev.dataTransfer && ev.dataTransfer.files[0];
         if (f) {
@@ -1688,7 +1903,7 @@
         }
       });
     }
-    box.querySelector('#shot-form').addEventListener('submit', ev => {
+    box.querySelector('#shot-form').addEventListener('submit', (ev) => {
       ev.preventDefault();
       const t = box.querySelector('#shot-text').value.trim();
       if (t) showMatches(out, t, null);
@@ -1697,13 +1912,13 @@
   /** Home: a screenshot pasted there opens the Practice page and is read like one chosen there */
   function wirePaste(root) {
     if (!window.FILES) return;
-    const onPaste = ev => {
+    const onPaste = (ev) => {
       if (!root.isConnected || root.querySelector('#ul-shot')) {
         document.removeEventListener('paste', onPaste);
         return;
       }
       if (ev.target && /INPUT|TEXTAREA/.test(ev.target.tagName)) return;
-      const f = ev.clipboardData && [...ev.clipboardData.files].find(x => /^image\//.test(x.type));
+      const f = ev.clipboardData && [...ev.clipboardData.files].find((x) => /^image\//.test(x.type));
       if (f) {
         ev.preventDefault();
         pending = f;
@@ -1713,6 +1928,20 @@
     document.addEventListener('paste', onPaste);
     window.addEventListener('hashchange', () => document.removeEventListener('paste', onPaste), { once: true });
   }
-  const U = { page, play, pool, likeThis, mathWords, splitQuestions, wirePaste, dayskill, mySets, keepSet, readVs, _bell: null, _lastVs: null };
+  const U = {
+    page,
+    play,
+    pool,
+    likeThis,
+    mathWords,
+    splitQuestions,
+    wirePaste,
+    dayskill,
+    mySets,
+    keepSet,
+    readVs,
+    _bell: null,
+    _lastVs: null,
+  };
   window.UNLIMITED = U;
 })();

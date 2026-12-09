@@ -19,7 +19,7 @@
     esc = H.esc,
     A = window.ACADEMY,
     S = window.STORE;
-  const pref = patch => (V.tools && V.tools.pref ? V.tools.pref('graph', patch) : {});
+  const pref = (patch) => (V.tools && V.tools.pref ? V.tools.pref('graph', patch) : {});
   const KEY = 'procademy.graph.v1';
   const DEFAULT = ['y = 2x + 1', ''];
   /** the starters: [name, what it shows, its lines, a little picture (SVG inside a 24 × 24 box), what it means in a sentence] */
@@ -88,7 +88,7 @@
       'The best-fit line passes as close as it can to every point. Drag a point and the line follows; r near 1 or −1 means the points lie close to a line.',
     ],
   ];
-  const EXAMPLES = STARTERS.map(s => [s[0], s[2]]);
+  const EXAMPLES = STARTERS.map((s) => [s[0], s[2]]);
   /** the keypad, in three blocks: algebra, digits, and moving about. [label, typed, back (keys to step back), aria-label]
       or [label, action, aria-label] for the actions */
   const PAD = [
@@ -151,19 +151,25 @@
   };
   const savedList = () => {
     const v = raw();
-    return v && Array.isArray(v.saved) ? v.saved.filter(g => g && typeof g.name === 'string' && Array.isArray(g.lines)) : [];
+    return v && Array.isArray(v.saved)
+      ? v.saved.filter((g) => g && typeof g.name === 'string' && Array.isArray(g.lines))
+      : [];
   };
   const store = (lines, saved) => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ lines: lines.slice(0, 60), saved: (saved || savedList()).slice(0, 40) }));
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({ lines: lines.slice(0, 60), saved: (saved || savedList()).slice(0, 40) }),
+      );
     } catch (e) {
       /* fine */
     }
   };
 
   /* ---------- help for a line that can't be read ---------- */
-  const FNS = /sqrt|cbrt|abs|arcsin|arccos|arctan|asin|acos|atan|sin|cos|tan|sec|csc|cot|ln|log|exp|floor|ceil|round|pi|tau/g;
-  const and = xs => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
+  const FNS =
+    /sqrt|cbrt|abs|arcsin|arccos|arctan|asin|acos|atan|sin|cos|tan|sec|csc|cot|ln|log|exp|floor|ceil|round|pi|tau/g;
+  const and = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
   /** the letters a line uses that have no value yet, when giving them sliders would make it draw */
   function missing(line, lines) {
     const s = line
@@ -172,13 +178,13 @@
       .replace(/π/g, 'pi')
       .toLowerCase();
     if (/^\s*[a-z]{3,}\b/.test(s.replace(FNS, ''))) return null; // a command: point, circle, title…
-    const params = lines.filter(l => D.paramOf(l)),
-      have = new Set(params.map(l => D.paramOf(l).name));
-    const letters = [...new Set(s.replace(FNS, ' ').match(/[a-df-wz]/g) || [])].filter(c => !have.has(c));
+    const params = lines.filter((l) => D.paramOf(l)),
+      have = new Set(params.map((l) => D.paramOf(l).name));
+    const letters = [...new Set(s.replace(FNS, ' ').match(/[a-df-wz]/g) || [])].filter((c) => !have.has(c));
     if (!letters.length || letters.length > 4) return null;
     return D.lineStatus(
       params.concat(
-        letters.map(c => c + ' = 1'),
+        letters.map((c) => c + ' = 1'),
         [line],
       ),
     ).pop() === 'ok'
@@ -190,8 +196,9 @@
     const s = line.trim(),
       last = s.slice(-1);
     const miss = missing(s, lines);
-    if (miss) return { text: `${and(miss)} ${miss.length > 1 ? 'don’t have values' : 'doesn’t have a value'} yet.`, add: miss };
-    const count = re => (s.match(re) || []).length;
+    if (miss)
+      return { text: `${and(miss)} ${miss.length > 1 ? 'don’t have values' : 'doesn’t have a value'} yet.`, add: miss };
+    const count = (re) => (s.match(re) || []).length;
     let text;
     if (/≠|!=/.test(s)) text = 'A line with ≠ can’t be drawn. Try <, >, ≤ or ≥.';
     else if (/^[=<>≤≥]/.test(s)) text = 'Put y in front, like y = 2x + 1.';
@@ -211,12 +218,12 @@
   /* ---------- a best-fit line: the line "best fit" becomes y = ax + b through every point on the graph ---------- */
   const PAIR = /\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g;
   const FIT = /^\s*(?:best[\s-]*fit|fit)(?:\s+line)?\s*$/i;
-  const isPoints = l => /^\s*(?:points?\b|[A-Z][\w']*\s*\(|\()/i.test(l) && !FIT.test(l);
-  const n3 = x => String(Number(x.toFixed(3))).replace('-', '−');
+  const isPoints = (l) => /^\s*(?:points?\b|[A-Z][\w']*\s*\(|\()/i.test(l) && !FIT.test(l);
+  const n3 = (x) => String(Number(x.toFixed(3))).replace('-', '−');
   /** the least-squares line through the points, or null: { a, b, r, n, text } */
   function bestFit(lines) {
     const pts = [];
-    lines.filter(isPoints).forEach(l => {
+    lines.filter(isPoints).forEach((l) => {
       for (const m of l.matchAll(PAIR)) pts.push([Number(m[1]), Number(m[2])]);
     });
     const n = pts.length;
@@ -241,9 +248,9 @@
     return { a, b, r, n, text: `y = ${Number(a.toFixed(3))}x ${B < 0 ? '-' : '+'} ${Math.abs(B)}` };
   }
   /** the lines as drawn: "best fit" swapped for its equation */
-  const expand = lines => {
-    const f = lines.some(l => FIT.test(l)) ? bestFit(lines) : null;
-    return lines.map(l => (FIT.test(l) && f ? f.text : l));
+  const expand = (lines) => {
+    const f = lines.some((l) => FIT.test(l)) ? bestFit(lines) : null;
+    return lines.map((l) => (FIT.test(l) && f ? f.text : l));
   };
 
   /* ---------- a table pasted from a spreadsheet: two columns of numbers become points ---------- */
@@ -251,14 +258,17 @@
   function pointsFromTable(text) {
     const rows = String(text || '')
       .split(/\r?\n/)
-      .map(r => r.trim())
+      .map((r) => r.trim())
       .filter(Boolean);
     if (rows.length < 2) return null;
-    const unthou = t => t.replace(/(\d),(\d{3})(?!\d)/g, '$1$2'); // 1,250 is one number
-    const tabbed = rows.some(r => /\t/.test(r)),
-      commas = !tabbed && rows.some(r => /[;,]/.test(unthou(r)));
-    const split = r => (tabbed ? r.split('\t') : commas ? unthou(r).split(/[;,]/) : r.split(/\s+/)).map(c => c.trim()).filter(c => c !== '');
-    const cell = c => {
+    const unthou = (t) => t.replace(/(\d),(\d{3})(?!\d)/g, '$1$2'); // 1,250 is one number
+    const tabbed = rows.some((r) => /\t/.test(r)),
+      commas = !tabbed && rows.some((r) => /[;,]/.test(unthou(r)));
+    const split = (r) =>
+      (tabbed ? r.split('\t') : commas ? unthou(r).split(/[;,]/) : r.split(/\s+/))
+        .map((c) => c.trim())
+        .filter((c) => c !== '');
+    const cell = (c) => {
       const t = unthou(String(c).trim().replace(/[−–]/g, '-').replace(/^\$/, ''));
       return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : null;
     };
@@ -271,20 +281,45 @@
       cells.shift();
     }
     const pts = cells
-      .map(c => [cell(c[0]), cell(c[1])])
-      .filter(q => q[0] !== null && q[1] !== null)
+      .map((c) => [cell(c[0]), cell(c[1])])
+      .filter((q) => q[0] !== null && q[1] !== null)
       .slice(0, 200);
     return pts.length >= 2 && pts.length >= cells.length * 0.6 ? { pts, xl, yl } : null;
   }
 
   /* ---------- starters for each unit of the learner's own course ---------- */
   const UNIT_GRAPHS = [
-    [/proportion|ratio|rate/i, 'y = kx', 'y = k x\nk = 2', 'A proportional relationship is a line through (0, 0); k is the unit rate.'],
+    [
+      /proportion|ratio|rate/i,
+      'y = kx',
+      'y = k x\nk = 2',
+      'A proportional relationship is a line through (0, 0); k is the unit rate.',
+    ],
     [/system/i, 'Two lines meeting', 'y = 2x + 1\ny = -x + 4', 'The solution of the system is where the lines cross.'],
-    [/inequalit/i, 'Shaded inequality', 'y < 2x - 1\ny >= -x - 3', 'Each shaded side is where an inequality is true; both shadings overlap where both are.'],
-    [/slope|linear|line|intercept/i, 'Slope and intercept', 'y = m x + b\nm = 2\nb = 1', 'm is the slope and b the y-intercept: drag the sliders.'],
-    [/quadratic|parabola/i, 'A parabola', 'y = a(x - h)² + k\na = 1\nh = 2\nk = -3', 'The vertex is (h, k); a sets the width and direction.'],
-    [/exponent|growth|decay/i, 'Growth and decay', 'y = a(b)^x\na = 1\nb = 2 {0.1 to 4}', 'b more than 1 grows, b less than 1 decays.'],
+    [
+      /inequalit/i,
+      'Shaded inequality',
+      'y < 2x - 1\ny >= -x - 3',
+      'Each shaded side is where an inequality is true; both shadings overlap where both are.',
+    ],
+    [
+      /slope|linear|line|intercept/i,
+      'Slope and intercept',
+      'y = m x + b\nm = 2\nb = 1',
+      'm is the slope and b the y-intercept: drag the sliders.',
+    ],
+    [
+      /quadratic|parabola/i,
+      'A parabola',
+      'y = a(x - h)² + k\na = 1\nh = 2\nk = -3',
+      'The vertex is (h, k); a sets the width and direction.',
+    ],
+    [
+      /exponent|growth|decay/i,
+      'Growth and decay',
+      'y = a(b)^x\na = 1\nb = 2 {0.1 to 4}',
+      'b more than 1 grows, b less than 1 decays.',
+    ],
     [/absolute/i, 'Absolute value', 'y = a|x - h| + k\na = 1\nh = 0\nk = -2', 'The V turns at (h, k).'],
     [/circle/i, 'A circle', 'x² + y² = r²\nr = 4', 'Every point is r from the center.'],
     [
@@ -311,7 +346,12 @@
       'A(2, 3)\nB(-3, 1)\nC(-2, -4)\nD(4, -2)',
       'The signs of x and y say which quadrant a point is in.',
     ],
-    [/trig|sine|cosine|periodic/i, 'A sine wave', 'y = a sin(b x)\na = 2\nb = 1', 'a stretches it up and down, b squeezes it side to side.'],
+    [
+      /trig|sine|cosine|periodic/i,
+      'A sine wave',
+      'y = a sin(b x)\na = 2\nb = 1',
+      'a stretches it up and down, b squeezes it side to side.',
+    ],
     [/polynomial|factor/i, 'A cubic', 'y = x³ - 4x', 'It crosses the x-axis at its zeros: −2, 0 and 2.'],
     [/logarithm/i, 'A logarithm', 'y = log(x)', 'log(x) is the power of 10 that gives x.'],
     [/radical|square root/i, 'A square root', 'y = √x', 'It starts at (0, 0) and grows slower and slower.'],
@@ -323,15 +363,15 @@
     if (!A || !S) return null;
     const p = S.get().profile;
     let c = p.enrolled
-      .filter(id => !String(id).startsWith('cpm:'))
-      .map(id => A.courseById(id))
+      .filter((id) => !String(id).startsWith('cpm:'))
+      .map((id) => A.courseById(id))
       .find(Boolean);
-    if (!c && p.grade != null) c = A.courses.find(x => x.grade === p.grade && !/^int-/.test(x.id));
+    if (!c && p.grade != null) c = A.courses.find((x) => x.grade === p.grade && !/^int-/.test(x.id));
     if (!c) return null;
     const out = [],
       used = new Set();
-    c.units.forEach(u => {
-      const g = UNIT_GRAPHS.find(m => m[0].test(u.title));
+    c.units.forEach((u) => {
+      const g = UNIT_GRAPHS.find((m) => m[0].test(u.title));
       if (g && !used.has(g[1]) && out.length < 6) {
         used.add(g[1]);
         out.push({ unit: u.title, name: g[1], lines: g[2], why: g[3] });
@@ -342,12 +382,12 @@
   /** y = lines as the calculator's Y= (X, ×, −; a slider's letter becomes its value) */
   function toCalculator(lines) {
     const vals = {};
-    lines.forEach(l => {
+    lines.forEach((l) => {
       const p = D.paramOf(l);
       if (p) vals[p.name] = p.value;
     });
     const ys = [];
-    expand(lines).forEach(l => {
+    expand(lines).forEach((l) => {
       const m = /^\s*(?:y|[a-z]\s*\(\s*x\s*\))\s*=\s*(.+)$/i.exec(l);
       if (!m || /[<>≤≥]/.test(m[1]) || ys.length >= 6) return;
       let e = m[1].replace(/\s+for\s.*$/i, '');
@@ -428,12 +468,13 @@
       const old = graph.querySelector('.viz'),
         kept = old ? D.getView(old) : null;
       const body = expand(lines)
-        .filter(l => l.trim())
+        .filter((l) => l.trim())
         .join('\n');
       const html = body ? D.figure('graph', body, { calc: true, grid: pref().grid || null }) : null;
       fitNote();
       graph.innerHTML =
-        html || `<div class="calc-empty"><p class="muted">Type an equation, such as <b>y = 2x + 1</b>, or tap a starter, and it will be drawn here.</p></div>`;
+        html ||
+        `<div class="calc-empty"><p class="muted">Type an equation, such as <b>y = 2x + 1</b>, or tap a starter, and it will be drawn here.</p></div>`;
       const fig = graph.querySelector('.viz');
       if (fig && kept && kept.moved) D.setView(fig, kept.view); // keep the learner's own zoom while they edit
       store(lines);
@@ -442,7 +483,7 @@
       below();
     }
     /* ---------- undo and redo: what the lines were, a moment after each change ---------- */
-    const norm = ls => ls.filter(l => l.trim()).join('\n');
+    const norm = (ls) => ls.filter((l) => l.trim()).join('\n');
     let past = [],
       future = [],
       saved0 = norm(lines),
@@ -489,18 +530,18 @@
     }
     /* ---------- under the graph: its key points, or a table of values ---------- */
     let belowTab = 'keys';
-    const num = v => (Number.isFinite(v) ? String(Number(v.toPrecision(5))).replace(/-/g, '−') : '–');
+    const num = (v) => (Number.isFinite(v) ? String(Number(v.toPrecision(5))).replace(/-/g, '−') : '–');
     function below() {
       const box = root.querySelector('#calc-below-body'),
         fig = graph.querySelector('.viz');
-      root.querySelectorAll('[data-below]').forEach(b => {
+      root.querySelectorAll('[data-below]').forEach((b) => {
         const on = b.dataset.below === belowTab;
         b.classList.toggle('on', on);
         b.setAttribute('aria-selected', String(on));
       });
       if (belowTab === 'view') {
         const grid = pref().grid || 'normal',
-          deg = lines.some(l => /^\s*(?:angles?\s*(?:in|:)?\s*)?deg(?:ree)?s?(?:\s+mode)?\s*$/i.test(l));
+          deg = lines.some((l) => /^\s*(?:angles?\s*(?:in|:)?\s*)?deg(?:ree)?s?(?:\s+mode)?\s*$/i.test(l));
         const seg = (name, opts, on) => H.choice({ label: name, opts, cur: on, attr: `data-${name.toLowerCase()}` });
         box.innerHTML = `<div class="calc-view"><div class="calc-view-row"><span class="small"><b>Grid</b></span>${seg(
           'Grid',
@@ -538,19 +579,21 @@
       const fs = D.fnsOf(fig).slice(0, 4),
         v = D.getView(fig);
       if (!fs.length || !v) {
-        box.innerHTML = '<p class="small muted">Add an equation with y in it, like <b>y = 2x + 1</b>, and its table of values appears here.</p>';
+        box.innerHTML =
+          '<p class="small muted">Add an equation with y in it, like <b>y = 2x + 1</b>, and its table of values appears here.</p>';
         return;
       }
       const span = v.view.x1 - v.view.x0,
         raw0 = span / 8,
         mag = Math.pow(10, Math.floor(Math.log10(raw0))),
-        step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw0) || mag * 10;
+        step = [1, 2, 5, 10].map((k) => k * mag).find((k) => k >= raw0) || mag * 10;
       const xs = [];
-      for (let x = Math.ceil(v.view.x0 / step) * step; x <= v.view.x1 + 1e-9 && xs.length < 11; x += step) xs.push(Math.round(x / step) * step);
-      box.innerHTML = `<div class="calc-table-wrap"><table class="calc-table"><thead><tr><th>x</th>${fs.map(f => `<th><span class="calc-sw" style="background:var(--${esc(f.color || 'vz1')})"></span>${esc(f.text || 'y')}</th>`).join('')}</tr></thead>
-        <tbody>${xs.map(x => `<tr><td>${num(x)}</td>${fs.map(f => `<td>${f.has(x) ? num(f.f(x)) : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      for (let x = Math.ceil(v.view.x0 / step) * step; x <= v.view.x1 + 1e-9 && xs.length < 11; x += step)
+        xs.push(Math.round(x / step) * step);
+      box.innerHTML = `<div class="calc-table-wrap"><table class="calc-table"><thead><tr><th>x</th>${fs.map((f) => `<th><span class="calc-sw" style="background:var(--${esc(f.color || 'vz1')})"></span>${esc(f.text || 'y')}</th>`).join('')}</tr></thead>
+        <tbody>${xs.map((x) => `<tr><td>${num(x)}</td>${fs.map((f) => `<td>${f.has(x) ? num(f.f(x)) : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     }
-    root.querySelector('#calc-below').addEventListener('click', ev => {
+    root.querySelector('#calc-below').addEventListener('click', (ev) => {
       const t = ev.target.closest('[data-below]'),
         k = ev.target.closest('[data-key]'),
         gr = ev.target.closest('[data-grid]'),
@@ -566,9 +609,9 @@
         return;
       }
       if (an) {
-        const isDeg = l => /^\s*(?:angles?\s*(?:in|:)?\s*)?(deg(?:ree)?s?|rad(?:ian)?s?)(?:\s+mode)?\s*$/i.test(l);
+        const isDeg = (l) => /^\s*(?:angles?\s*(?:in|:)?\s*)?(deg(?:ree)?s?|rad(?:ian)?s?)(?:\s+mode)?\s*$/i.test(l);
         remember();
-        lines = lines.filter(l => !isDeg(l));
+        lines = lines.filter((l) => !isDeg(l));
         if (an.dataset.angles === 'deg') lines.splice(Math.max(0, lines.length - 1), 0, 'degrees');
         if (!lines.length || lines[lines.length - 1].trim()) lines.push('');
         graph.innerHTML = '';
@@ -585,7 +628,7 @@
     });
     // the graph's own zoom and drag change what is in view, so the key points and table follow
     graph.addEventListener('pointerup', () => setTimeout(below, 60));
-    graph.addEventListener('click', ev => {
+    graph.addEventListener('click', (ev) => {
       if (ev.target.closest('.viz-btn')) setTimeout(below, 60);
     });
     graph.addEventListener(
@@ -600,19 +643,20 @@
       `${esc(h.text)}${h.add ? ` <button type="button" class="btn xs calc-fix" data-fix="${i}" data-add="${h.add.join('')}">Add ${h.add.length > 1 ? 'sliders' : 'a slider'} for ${esc(and(h.add))}</button>` : ''}`;
     function colorsFor(status) {
       let k = 0;
-      return status.map(st => (st === 'ok' ? D.COLORS[k++ % D.COLORS.length] : null));
+      return status.map((st) => (st === 'ok' ? D.COLORS[k++ % D.COLORS.length] : null));
     }
     /** under the list: the best-fit line's equation and how well it fits, with a button to add one */
     function fitNote() {
       const box = root.querySelector('#calc-fit'),
-        has = lines.some(l => FIT.test(l)),
+        has = lines.some((l) => FIT.test(l)),
         f = bestFit(lines),
         pts = lines.filter(isPoints).join(' ').match(PAIR);
       if (has && f) {
         box.innerHTML = `Best fit: <b>${esc(f.text)}</b> · r = ${n3(f.r)} (${f.n} points). Drag a point to move it.`;
         box.hidden = false;
       } else if (!has && pts && pts.length >= 2) {
-        box.innerHTML = 'Drag a point to move it. <button type="button" class="btn sm" id="calc-addfit">Add a best-fit line</button>';
+        box.innerHTML =
+          'Drag a point to move it. <button type="button" class="btn sm" id="calc-addfit">Add a best-fit line</button>';
         box.hidden = false;
       } else if (pts && pts.length) {
         box.textContent = 'Drag a point to move it.';
@@ -659,7 +703,7 @@
       if (now.join() !== was.join() || now.length !== was.length) drawList({ i, at: inp ? inp.selectionStart : null });
       else if (now.includes('value')) {
         const vs = D.values(expand(lines));
-        list.querySelectorAll('.calc-row').forEach(r => {
+        list.querySelectorAll('.calc-row').forEach((r) => {
           const v = r.querySelector('.calc-val'),
             k = Number(r.dataset.i);
           if (v && vs[k]) v.textContent = vs[k];
@@ -669,7 +713,7 @@
         if (e) e.innerHTML = hintHtml(hint(lines[i], lines), i);
       } // still unreadable: a hint for what it is now
     }
-    list.addEventListener('input', ev => {
+    list.addEventListener('input', (ev) => {
       const inp = ev.target.closest('.calc-in'),
         slide = ev.target.closest('[data-slide]');
       if (inp) {
@@ -696,7 +740,7 @@
         store(lines);
       }
     });
-    list.addEventListener('change', ev => {
+    list.addEventListener('change', (ev) => {
       if (ev.target.closest('[data-slide]')) drawGraph();
     });
     /* ---------- Play: a slider moves back and forth by itself, end to end in about four seconds ---------- */
@@ -705,7 +749,7 @@
       if (!playing) return;
       cancelAnimationFrame(playing.raf);
       playing = null;
-      list.querySelectorAll('[data-play]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+      list.querySelectorAll('[data-play]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
       if (!quiet && wrap.isConnected) {
         drawList();
         drawGraph();
@@ -715,10 +759,21 @@
       const p = D.paramOf(lines[i]);
       if (!p) return;
       if (window.BADGES) BADGES.flag('grapher');
-      playing = { i, dir: p.value >= p.max ? -1 : 1, v: p.value, min: p.min, max: p.max, step: p.step, name: p.name, custom: p.custom, t: 0, raf: 0 };
+      playing = {
+        i,
+        dir: p.value >= p.max ? -1 : 1,
+        v: p.value,
+        min: p.min,
+        max: p.max,
+        step: p.step,
+        name: p.name,
+        custom: p.custom,
+        t: 0,
+        raf: 0,
+      };
       const b = list.querySelector(`[data-play="${i}"]`);
       if (b) b.setAttribute('aria-pressed', 'true');
-      const frame = ts => {
+      const frame = (ts) => {
         if (!playing || !wrap.isConnected) {
           playing = null;
           return;
@@ -749,7 +804,7 @@
       };
       playing.raf = requestAnimationFrame(frame);
     }
-    list.addEventListener('pointerdown', ev => {
+    list.addEventListener('pointerdown', (ev) => {
       if (playing && ev.target.closest('[data-slide], .calc-in')) stopPlay();
     });
     const newLine = (i, at) => {
@@ -764,13 +819,13 @@
         timer = setTimeout(drawGraph, 120);
       }
     };
-    const dropLine = i => {
+    const dropLine = (i) => {
       lines.splice(i, 1);
       if (!lines.length || lines[lines.length - 1].trim()) lines.push('');
       drawList({ i: Math.max(0, i - 1) });
       drawGraph();
     };
-    list.addEventListener('keydown', ev => {
+    list.addEventListener('keydown', (ev) => {
       const inp = ev.target.closest('.calc-in');
       if (!inp) return;
       const i = Number(inp.closest('.calc-row').dataset.i);
@@ -788,7 +843,7 @@
         drawList({ i: i - 1 });
       }
     });
-    list.addEventListener('click', ev => {
+    list.addEventListener('click', (ev) => {
       const pb = ev.target.closest('[data-play]');
       if (pb) {
         const i = Number(pb.dataset.play),
@@ -808,7 +863,7 @@
       if (fix) {
         // sliders for the letters that have no value yet
         const i = Number(fix.dataset.fix);
-        lines.splice(i + 1, 0, ...fix.dataset.add.split('').map(c => `${c} = 1`));
+        lines.splice(i + 1, 0, ...fix.dataset.add.split('').map((c) => `${c} = 1`));
         drawList();
         drawGraph();
         return;
@@ -820,7 +875,7 @@
       drawList();
       drawGraph();
     });
-    list.addEventListener('focusin', ev => {
+    list.addEventListener('focusin', (ev) => {
       const inp = ev.target.closest('.calc-in');
       if (!inp) return;
       last = { i: Number(inp.closest('.calc-row').dataset.i), at: inp.selectionStart };
@@ -836,11 +891,11 @@
       }, 160),
     );
     // keep track of the cursor, so a key tapped after clicking away still types where the learner was
-    list.addEventListener('keyup', ev => {
+    list.addEventListener('keyup', (ev) => {
       const inp = ev.target.closest('.calc-in');
       if (inp) last = { i: Number(inp.closest('.calc-row').dataset.i), at: inp.selectionStart };
     });
-    list.addEventListener('pointerup', ev => {
+    list.addEventListener('pointerup', (ev) => {
       const inp = ev.target.closest('.calc-in');
       if (inp)
         setTimeout(() => {
@@ -849,23 +904,23 @@
     });
 
     /* ---------- starters ---------- */
-    root.querySelector('.calc-starters').addEventListener('click', ev => {
+    root.querySelector('.calc-starters').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-start]');
       if (!b) return;
       const add = STARTERS[Number(b.dataset.start)][2].split('\n'),
-        mine = lines.filter(l => l.trim());
+        mine = lines.filter((l) => l.trim());
       if (!mine.length || mine.join('\n') === DEFAULT[0])
         lines = add.concat(['']); // nothing of theirs yet: start fresh
       else {
         // add to what is there; a slider already there keeps its value
         const have = new Set(
           mine
-            .map(l => D.paramOf(l))
+            .map((l) => D.paramOf(l))
             .filter(Boolean)
-            .map(p => p.name),
+            .map((p) => p.name),
         );
         lines = mine.concat(
-          add.filter(l => !(D.paramOf(l) && have.has(D.paramOf(l).name)) && !mine.includes(l)),
+          add.filter((l) => !(D.paramOf(l) && have.has(D.paramOf(l).name)) && !mine.includes(l)),
           [''],
         );
       }
@@ -882,10 +937,10 @@
       if (lines[lines.length - 1].trim()) lines.push('');
       drawList({ i: lines.length - 1 });
     });
-    root.querySelector('#calc-fit').addEventListener('click', ev => {
+    root.querySelector('#calc-fit').addEventListener('click', (ev) => {
       if (!ev.target.closest('#calc-addfit')) return;
       remember();
-      lines = lines.filter(l => l.trim()).concat(['best fit', '']);
+      lines = lines.filter((l) => l.trim()).concat(['best fit', '']);
       drawList();
       drawGraph();
     });
@@ -894,7 +949,7 @@
       cbox = root.querySelector('#calc-course');
     if (cs) {
       cbox.innerHTML = `<span class="tiny muted">For ${esc(cs.course)}:</span>${cs.list.map((g, k) => `<button type="button" class="chip-btn" data-unit="${k}" title="${esc(g.unit)}">${esc(g.name)}</button>`).join('')}`;
-      cbox.addEventListener('click', ev => {
+      cbox.addEventListener('click', (ev) => {
         const b = ev.target.closest('[data-unit]');
         if (!b) return;
         const g = cs.list[Number(b.dataset.unit)];
@@ -932,8 +987,8 @@
       const P = plotOf();
       if (!P) return null;
       const { v, r } = P,
-        X = x => r.left + ((x - v.x0) / (v.x1 - v.x0)) * r.width,
-        Y = y => r.top + ((v.y1 - y) / (v.y1 - v.y0)) * r.height;
+        X = (x) => r.left + ((x - v.x0) / (v.x1 - v.x0)) * r.width,
+        Y = (y) => r.top + ((v.y1 - y) / (v.y1 - v.y0)) * r.height;
       let best = null,
         bd = 18;
       lines.forEach((l, i) => {
@@ -956,12 +1011,12 @@
       const { v, r } = P,
         w = v.x1 - v.x0,
         step = w <= 14 ? 0.5 : w <= 40 ? 1 : w <= 120 ? 5 : 10,
-        snap = t => Math.round(t / step) * step;
+        snap = (t) => Math.round(t / step) * step;
       const x = snap(v.x0 + ((cx - r.left) / r.width) * w),
         y = snap(v.y1 - ((cy - r.top) / r.height) * (v.y1 - v.y0)),
-        f = t => String(Number(t.toFixed(2)));
+        f = (t) => String(Number(t.toFixed(2)));
       let k = 0;
-      const next = lines[pull.i].replace(PAIR, m => (k++ === pull.k ? `(${f(x)}, ${f(y)})` : m));
+      const next = lines[pull.i].replace(PAIR, (m) => (k++ === pull.k ? `(${f(x)}, ${f(y)})` : m));
       if (next === lines[pull.i]) return;
       lines[pull.i] = next;
       const inp = list.querySelector(`.calc-row[data-i="${pull.i}"] .calc-in`);
@@ -971,7 +1026,7 @@
           pullFrame = 0;
           const view = P.v,
             body = expand(lines)
-              .filter(l => l.trim())
+              .filter((l) => l.trim())
               .join('\n');
           graph.innerHTML = D.figure('graph', body, { calc: true, grid: pref().grid || null }) || '';
           const fig = graph.querySelector('.viz');
@@ -982,7 +1037,7 @@
     }
     graph.addEventListener(
       'pointerdown',
-      ev => {
+      (ev) => {
         if (ev.button > 0) return;
         const h = handleAt(ev.clientX, ev.clientY);
         if (!h) return;
@@ -996,19 +1051,20 @@
     );
     graph.addEventListener(
       'touchstart',
-      ev => {
+      (ev) => {
         const t = ev.touches[0];
         if (t && handleAt(t.clientX, t.clientY)) ev.preventDefault();
       },
       { passive: false },
     );
-    const onMove = ev => {
+    const onMove = (ev) => {
       if (pull) {
         ev.preventDefault();
         pullTo(ev.clientX, ev.clientY);
         return;
       }
-      if (ev.pointerType === 'mouse' && graph.contains(ev.target)) graph.classList.toggle('can-pull', !!handleAt(ev.clientX, ev.clientY));
+      if (ev.pointerType === 'mouse' && graph.contains(ev.target))
+        graph.classList.toggle('can-pull', !!handleAt(ev.clientX, ev.clientY));
     };
     const endPull = () => {
       if (!pull) return;
@@ -1031,7 +1087,7 @@
     });
     root.querySelector('#calc-undo').addEventListener('click', undo);
     root.querySelector('#calc-redo').addEventListener('click', redo);
-    wrap.addEventListener('keydown', ev => {
+    wrap.addEventListener('keydown', (ev) => {
       if (!(ev.ctrlKey || ev.metaKey) || ev.target.closest('input, textarea')) return;
       if (ev.key.toLowerCase() === 'z' && !ev.shiftKey) {
         ev.preventDefault();
@@ -1052,7 +1108,7 @@
           (g, k) =>
             `<li><button type="button" class="calc-open" data-open="${k}"><b>${esc(g.name)}</b><span class="tiny muted">${esc(
               g.lines
-                .filter(l => l.trim())
+                .filter((l) => l.trim())
                 .slice(0, 2)
                 .join('; '),
             )}</span></button><button type="button" class="iconbtn sm" data-unsave="${k}" aria-label="Delete ${esc(g.name)}">${ICONS.svg('close', 18)}</button></li>`,
@@ -1065,21 +1121,21 @@
         box.innerHTML = '';
         return;
       }
-      const first = lines.find(l => l.trim()) || '';
+      const first = lines.find((l) => l.trim()) || '';
       box.innerHTML = `<form class="calc-save-form" id="calc-save-form"><label class="visually-hidden" for="calc-save-name">Name</label><input id="calc-save-name" maxlength="50" value="${esc(first.slice(0, 40))}" placeholder="A name for this graph"><button class="btn sm primary" type="submit">Save graph</button></form>`;
       const f = box.querySelector('form'),
         inp = box.querySelector('input');
       inp.focus();
       inp.select();
-      f.addEventListener('submit', ev => {
+      f.addEventListener('submit', (ev) => {
         ev.preventDefault();
         const name = inp.value.replace(/\s+/g, ' ').trim() || 'My graph',
-          mine = lines.filter(l => l.trim());
+          mine = lines.filter((l) => l.trim());
         if (!mine.length) {
           window.VIEWS.toast('Draw something first.');
           return;
         }
-        const list = savedList().filter(g => g.name !== name);
+        const list = savedList().filter((g) => g.name !== name);
         list.unshift({ name, lines: mine, t: Date.now() });
         store(lines, list);
         box.innerHTML = '';
@@ -1088,7 +1144,7 @@
         window.VIEWS.toast('Saved as “' + name + '”');
       });
     });
-    root.querySelector('#calc-saved').addEventListener('click', ev => {
+    root.querySelector('#calc-saved').addEventListener('click', (ev) => {
       const o = ev.target.closest('[data-open]'),
         x = ev.target.closest('[data-unsave]');
       if (o) {
@@ -1107,7 +1163,7 @@
       }
     });
     root.querySelector('#calc-share').addEventListener('click', () => {
-      const url = location.href.split('#')[0] + '#/graph/' + D.encode(lines.filter(l => l.trim()).join('\n'));
+      const url = location.href.split('#')[0] + '#/graph/' + D.encode(lines.filter((l) => l.trim()).join('\n'));
       try {
         navigator.clipboard.writeText(url).then(
           () => window.VIEWS.toast('Link copied. It opens this graph.'),
@@ -1118,13 +1174,19 @@
       }
     });
     root.querySelector('#calc-ask').addEventListener('click', () => {
-      const mine = lines.filter(l => l.trim()),
+      const mine = lines.filter((l) => l.trim()),
         body = mine.join('; ');
-      if (mine.length) H.tutorCtx({ notes: `The student is on the graphing calculator, looking at this graph. ${D.words(expand(mine).join('\n'))}` }); // what is drawn, and its key points
-      if (window.TUTORUI) TUTORUI.open({ ask: body ? `Explain this graph to me: ${body}` : 'How do I use a graphing calculator to graph a line?' });
+      if (mine.length)
+        H.tutorCtx({
+          notes: `The student is on the graphing calculator, looking at this graph. ${D.words(expand(mine).join('\n'))}`,
+        }); // what is drawn, and its key points
+      if (window.TUTORUI)
+        TUTORUI.open({
+          ask: body ? `Explain this graph to me: ${body}` : 'How do I use a graphing calculator to graph a line?',
+        });
     });
     /* ---------- a table pasted from a spreadsheet becomes points ---------- */
-    list.addEventListener('paste', ev => {
+    list.addEventListener('paste', (ev) => {
       const inp = ev.target.closest('.calc-in'),
         t = ev.clipboardData && ev.clipboardData.getData('text');
       if (!inp || !t || !/\n/.test(t.trim())) return;
@@ -1134,9 +1196,9 @@
       remember();
       const i = Number(inp.closest('.calc-row').dataset.i),
         add = [];
-      if (tab.xl && !lines.some(l => /^\s*x\s*label/i.test(l))) add.push(`x label: ${tab.xl}`);
-      if (tab.yl && !lines.some(l => /^\s*y\s*label/i.test(l))) add.push(`y label: ${tab.yl}`);
-      add.push('points ' + tab.pts.map(q => `(${q[0]}, ${q[1]})`).join(' '));
+      if (tab.xl && !lines.some((l) => /^\s*x\s*label/i.test(l))) add.push(`x label: ${tab.xl}`);
+      if (tab.yl && !lines.some((l) => /^\s*y\s*label/i.test(l))) add.push(`y label: ${tab.yl}`);
+      add.push('points ' + tab.pts.map((q) => `(${q[0]}, ${q[1]})`).join(' '));
       lines.splice(i, lines[i].trim() ? 0 : 1, ...add);
       if (!lines.length || lines[lines.length - 1].trim()) lines.push('');
       graph.innerHTML = '';
@@ -1151,20 +1213,20 @@
         ids = [],
         c = st.profile.cpm,
         f = c && A.cpmLesson ? A.cpmLesson(c.book, c.lesson) : null;
-      (st.recent || []).forEach(id => {
+      (st.recent || []).forEach((id) => {
         if (A.skills[id] && !ids.includes(id)) ids.push(id);
       });
       if (f)
-        f.lesson.skills.forEach(id => {
+        f.lesson.skills.forEach((id) => {
           if (A.skills[id] && !ids.includes(id)) ids.push(id);
         });
       return ids.slice(0, 10);
     }
     function noteText() {
-      const mine = lines.filter(l => l.trim()),
+      const mine = lines.filter((l) => l.trim()),
         fig = graph.querySelector('.viz'),
         keys = fig ? D.keysOf(fig).slice(0, 6) : [];
-      return `Graph: ${mine.join('; ')}${keys.length ? `\nKey points: ${keys.map(k => `${k.name} ${k.label}`).join('; ')}` : ''}`;
+      return `Graph: ${mine.join('; ')}${keys.length ? `\nKey points: ${keys.map((k) => `${k.name} ${k.label}`).join('; ')}` : ''}`;
     }
     root.querySelector('#calc-note').addEventListener('click', () => {
       if (sendBox.dataset.open === 'note') {
@@ -1172,18 +1234,18 @@
         sendBox.dataset.open = '';
         return;
       }
-      if (!lines.some(l => l.trim())) {
+      if (!lines.some((l) => l.trim())) {
         V.toast('Draw something first.');
         return;
       }
       const ids = noteSkills();
       sendBox.dataset.open = 'note';
       sendBox.innerHTML = ids.length
-        ? `<form class="calc-send" id="calc-note-form"><label class="small" for="calc-note-skill"><b>Add this graph to your note on</b></label><select id="calc-note-skill">${ids.map(id => `<option value="${esc(id)}">${esc(H.plain(A.skills[id].title))}</option>`).join('')}</select><button class="btn sm primary" type="submit">Add to my notes</button></form>`
+        ? `<form class="calc-send" id="calc-note-form"><label class="small" for="calc-note-skill"><b>Add this graph to your note on</b></label><select id="calc-note-skill">${ids.map((id) => `<option value="${esc(id)}">${esc(H.plain(A.skills[id].title))}</option>`).join('')}</select><button class="btn sm primary" type="submit">Add to my notes</button></form>`
         : '<p class="small muted calc-send">Notes go with a lesson. Practice any skill, then come back here to add this graph to its note.</p>';
       const f = sendBox.querySelector('form');
       if (f)
-        f.addEventListener('submit', ev => {
+        f.addEventListener('submit', (ev) => {
           ev.preventDefault();
           const id = f.querySelector('select').value,
             old = S.note(id).trim(),
@@ -1206,18 +1268,18 @@
         return;
       }
       sendBox.dataset.open = 'pic';
-      const first = (lines.find(l => l.trim()) || '').trim();
+      const first = (lines.find((l) => l.trim()) || '').trim();
       sendBox.innerHTML = `<form class="calc-send" id="calc-pic-form"><label class="small" for="calc-pic-title"><b>A title for the picture</b></label><input id="calc-pic-title" maxlength="80" value="${esc(first.length <= 40 ? 'The graph of ' + first : 'My graph')}"><button class="btn sm primary" type="submit">Share</button></form>`;
       const f = sendBox.querySelector('form'),
         inp = f.querySelector('input');
       inp.focus();
       inp.select();
-      f.addEventListener('submit', ev => {
+      f.addEventListener('submit', (ev) => {
         ev.preventDefault();
         const g2 = graph.querySelector('.viz');
         if (!g2) return;
         D.shareImage(g2, inp.value.trim()).then(
-          r => {
+          (r) => {
             if (r === 'cancelled') return;
             sendBox.innerHTML = '';
             sendBox.dataset.open = '';
@@ -1236,7 +1298,7 @@
     kp.innerHTML = PAD.map(
       (block, k) =>
         `<div class="kp-${['a', 'n', 'x'][k]}">${block
-          .map(key => {
+          .map((key) => {
             const act = String(key[1]).startsWith('@'),
               label = act ? key[2] : key[3];
             return `<button type="button" class="kp-key${act ? ' act kp-' + key[1].slice(1) : /^\d$/.test(key[1]) ? ' digit' : ''}${key[0] === 'sin' ? ' kp-sin' : ''}" ${act ? `data-act="${key[1].slice(1)}"` : `data-ins="${esc(key[1])}" data-back="${key[2] || 0}"`}${label ? ` aria-label="${esc(label)}"` : ''}>${esc(key[0])}</button>`;
@@ -1257,13 +1319,13 @@
       }
       return inp;
     }
-    kp.addEventListener('pointerdown', ev => {
+    kp.addEventListener('pointerdown', (ev) => {
       if (ev.target.closest('button')) ev.preventDefault();
     }); // keep the cursor in the line
-    kp.addEventListener('mousedown', ev => {
+    kp.addEventListener('mousedown', (ev) => {
       if (ev.target.closest('button')) ev.preventDefault();
     });
-    kp.addEventListener('click', ev => {
+    kp.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b) return;
       const inp = target();
@@ -1334,7 +1396,7 @@
       if (!kp.classList.contains('sheet')) return;
       document.body.classList.remove('calc-kp-open');
       wrap.classList.remove('kp-open');
-      list.querySelectorAll('.calc-in').forEach(x => {
+      list.querySelectorAll('.calc-in').forEach((x) => {
         if (isSheet() && !native) x.inputMode = 'none';
       });
     }
@@ -1352,7 +1414,7 @@
         document.body.appendChild(kp);
         kp.classList.add('sheet');
       }
-      list.querySelectorAll('.calc-in').forEach(x => {
+      list.querySelectorAll('.calc-in').forEach((x) => {
         if (sheet && !native) x.inputMode = 'none';
         else if (!sheet) x.removeAttribute('inputmode');
       });
@@ -1378,7 +1440,15 @@
     drawGraph();
     drawSaved();
     undoState();
-    root.__calc = { lines: () => lines, undo, redo, handleAt, fit: () => bestFit(lines), playing: () => playing && playing.v, stopPlay }; // for the test suite
+    root.__calc = {
+      lines: () => lines,
+      undo,
+      redo,
+      handleAt,
+      fit: () => bestFit(lines),
+      playing: () => playing && playing.v,
+      stopPlay,
+    }; // for the test suite
   }
 
   window.CALC = { page, EXAMPLES, STARTERS, hint, bestFit, expand, toCalculator, courseStarters, pointsFromTable };

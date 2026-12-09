@@ -13,13 +13,13 @@ import { M } from '../core/math.ts';
   const N = M.n;
   const p = (s, fig) => `<p>${s}${fig || ''}</p>`; // a figure goes inside its paragraph, so a lesson's summary reads the words
   const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = s => `<div class="big">${s}</div>`;
-  const key = s => A.normText(A.stripTags(s));
+  const big = (s) => `<div class="big">${s}</div>`;
+  const key = (s) => A.normText(A.stripTags(s));
   const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 1e-9 * Math.max(1, Math.abs(b)) : tol);
-  const r1 = x => M.round(x, 1),
-    r2 = x => M.round(x, 2),
-    r0 = x => Math.round(x);
-  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const r1 = (x) => M.round(x, 1),
+    r2 = (x) => M.round(x, 2),
+    r0 = (x) => Math.round(x);
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
   const NAMES = [
     'Ana',
     'Ben',
@@ -57,7 +57,8 @@ import { M } from '../core/math.ts';
     }
     return out;
   }
-  const lab = (id, what) => p(`<a href="#/lab/${id}">${what}</a> in the science lab: change the numbers and watch what happens.`);
+  const lab = (id, what) =>
+    p(`<a href="#/lab/${id}">${what}</a> in the science lab: change the numbers and watch what happens.`);
   const CU = 'cm³'; // cubic centimeters
 
   const COURSE = {
@@ -180,8 +181,8 @@ import { M } from '../core/math.ts';
       // units at most three places apart (km and m, g and mg), so the numbers stay sensible
       const fam = rng.pick(Object.keys(FAMILY)),
         pairs = [];
-      FAMILY[fam].forEach(a =>
-        FAMILY[fam].forEach(b => {
+      FAMILY[fam].forEach((a) =>
+        FAMILY[fam].forEach((b) => {
           if (a !== b && Math.abs(EXP10[a] - EXP10[b]) <= 3) pairs.push([a, b]);
         }),
       );
@@ -206,7 +207,12 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const v = rng.pick([rng.int(2, 95), rng.int(1, 9) + rng.pick([0.5, 0.25, 0.2]), rng.int(12, 900) * 10, rng.int(2, 9) / 10]);
+      const v = rng.pick([
+        rng.int(2, 95),
+        rng.int(1, 9) + rng.pick([0.5, 0.25, 0.2]),
+        rng.int(12, 900) * 10,
+        rng.int(2, 9) / 10,
+      ]);
       const f = IN_BASE[from] / IN_BASE[to],
         ans = M.round(v * f, 6),
         mult = f > 1,
@@ -228,7 +234,8 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params,
         inTo = (x, a, b) => x * Math.pow(10, EXP10[a] - EXP10[b]);
-      if (P.t === 'more') return q.answer === (inTo(P.a, P.from, P.to) > P.b ? `${N(P.a)} ${P.from}` : `${N(P.b)} ${P.to}`);
+      if (P.t === 'more')
+        return q.answer === (inTo(P.a, P.from, P.to) > P.b ? `${N(P.a)} ${P.from}` : `${N(P.b)} ${P.to}`);
       return near(inTo(P.v, P.from, P.to), q.answer, 1e-9 * Math.max(1, Math.abs(q.answer)));
     },
   });
@@ -289,20 +296,23 @@ import { M } from '../core/math.ts';
     make(rng) {
       const t = rng.pick(['unit', 'what', 'tool']);
       if (t === 'unit') {
-        const [qn, unit] = rng.pick(QTY.filter(x => x[1])),
-          others = QTY.filter(x => x[1] && x[1] !== unit).map(x => x[1]);
+        const [qn, unit] = rng.pick(QTY.filter((x) => x[1])),
+          others = QTY.filter((x) => x[1] && x[1] !== unit).map((x) => x[1]);
         return {
           prompt: `What is the SI unit of ${qn}?`,
           type: 'choice',
           answer: unit,
           choices: options(unit, rng.shuffle(others)),
           params: { t, qn },
-          hints: ['Each quantity has one SI unit, often named after a scientist.', `${cap(qn)} is measured in the <b>${unit}</b>.`],
+          hints: [
+            'Each quantity has one SI unit, often named after a scientist.',
+            `${cap(qn)} is measured in the <b>${unit}</b>.`,
+          ],
         };
       }
       if (t === 'what') {
-        const [qn, unit] = rng.pick(QTY.filter(x => x[1])),
-          others = QTY.filter(x => x[0] !== qn && x[1]).map(x => x[0]),
+        const [qn, unit] = rng.pick(QTY.filter((x) => x[1])),
+          others = QTY.filter((x) => x[0] !== qn && x[1]).map((x) => x[0]),
           sym = unit.match(/\((.*)\)/)[1];
         return {
           prompt: `The ${unit.replace(/ \(.*\)/, '')} (${sym}) is a unit of what?`,
@@ -310,17 +320,23 @@ import { M } from '../core/math.ts';
           answer: qn,
           choices: options(qn, rng.shuffle(others)),
           params: { t, unit },
-          hints: [`Think of where you see the unit ${sym}: on a label, a meter or in a formula.`, `The ${unit} measures <b>${qn}</b>.`],
+          hints: [
+            `Think of where you see the unit ${sym}: on a label, a meter or in a formula.`,
+            `The ${unit} measures <b>${qn}</b>.`,
+          ],
         };
       }
-      const [qn, , tool] = rng.pick(QTY.filter(x => x[2])),
-        others = QTY.filter(x => x[2] && x[2] !== tool).map(x => x[2]);
+      const [qn, , tool] = rng.pick(QTY.filter((x) => x[2])),
+        others = QTY.filter((x) => x[2] && x[2] !== tool).map((x) => x[2]);
       const ask = qn === 'force' ? 'the weight of a bag, as a force' : qn === 'mass' ? 'the mass of a rock' : qn;
       return {
         prompt: `Which tool measures ${ask}?`,
         type: 'choice',
         answer: tool,
-        choices: options(tool, (qn === 'mass' ? ['a spring scale'] : qn === 'force' ? ['a balance'] : []).concat(rng.shuffle(others))),
+        choices: options(
+          tool,
+          (qn === 'mass' ? ['a spring scale'] : qn === 'force' ? ['a balance'] : []).concat(rng.shuffle(others)),
+        ),
         params: { t, qn },
         hints: [
           qn === 'mass' || qn === 'force'
@@ -352,7 +368,10 @@ import { M } from '../core/math.ts';
       p(
         `<b>°F = °C × 9/5 + 32</b> and <b>°C = (°F − 32) × 5/9</b>. The <b>kelvin</b> scale starts at absolute zero, the coldest anything can be: <b>K = °C + 273.15</b>. A kelvin is the same size as a Celsius degree, and it’s written without the degree sign.`,
       ) +
-      example('Example', `A warm day of 30 °C is 30 × 9/5 + 32 = 54 + 32 = <b>86 °F</b>, and 30 + 273.15 = <b>303.15 K</b>.`),
+      example(
+        'Example',
+        `A warm day of 30 °C is 30 × 9/5 + 32 = 54 + 32 = <b>86 °F</b>, and 30 + 273.15 = <b>303.15 K</b>.`,
+      ),
     make(rng) {
       const t = rng.pick(['c2f', 'f2c', 'c2k', 'k2c']);
       if (t === 'c2f') {
@@ -409,7 +428,14 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { t, x } = q.params;
       // −40 is the same on both scales: scale the distance from −40 by 9/5 or 5/9
-      const got = t === 'c2f' ? ((x + 40) * 9) / 5 - 40 : t === 'f2c' ? ((x + 40) * 5) / 9 - 40 : t === 'c2k' ? x - -273.15 : x + -273.15;
+      const got =
+        t === 'c2f'
+          ? ((x + 40) * 9) / 5 - 40
+          : t === 'f2c'
+            ? ((x + 40) * 5) / 9 - 40
+            : t === 'c2k'
+              ? x - -273.15
+              : x + -273.15;
       return near(got, q.answer, t === 'c2k' || t === 'k2c' ? 0.006 : 0.051);
     },
   });
@@ -530,7 +556,7 @@ import { M } from '../core/math.ts';
         h = rng.int(1, 4),
         v = l * w * h,
         m = r1(d * v);
-      const others = rng.shuffle(MATERIALS.slice(2).filter(x => x[0] !== mat)).slice(0, 3),
+      const others = rng.shuffle(MATERIALS.slice(2).filter((x) => x[0] !== mat)).slice(0, 3),
         shown = rng.shuffle([[mat, d]].concat(others));
       return {
         prompt: `A block measures ${l} cm × ${w} cm × ${h} cm and has a mass of ${N(m)} g. Which metal is it most likely made of?${M.table(
@@ -540,9 +566,13 @@ import { M } from '../core/math.ts';
         )}`,
         type: 'choice',
         answer: mat,
-        choices: shown.map(x => x[0]),
+        choices: shown.map((x) => x[0]),
         params: { t, m, v, shown },
-        hints: [`Volume = ${l} × ${w} × ${h} = ${v} ${CU}.`, `Density = ${N(m)} ÷ ${v} ≈ ${N(r2(m / v))} g/${CU}.`, `That matches <b>${mat}</b>.`],
+        hints: [
+          `Volume = ${l} × ${w} × ${h} = ${v} ${CU}.`,
+          `Density = ${N(m)} ÷ ${v} ≈ ${N(r2(m / v))} g/${CU}.`,
+          `That matches <b>${mat}</b>.`,
+        ],
       };
     },
     verify(q) {
@@ -601,7 +631,7 @@ import { M } from '../core/math.ts';
         };
       }
       if (t === 'percent') {
-        const [liq, ld] = rng.pick(LIQUIDS.filter(x => x[1] >= 1)),
+        const [liq, ld] = rng.pick(LIQUIDS.filter((x) => x[1] >= 1)),
           od = r2(rng.int(4, 18) * 0.05),
           ans = r0((od / ld) * 100);
         return {
@@ -621,10 +651,10 @@ import { M } from '../core/math.ts';
         sorted = three.slice().sort((a, b) => a[1] - b[1]),
         ans = (top ? sorted[0] : sorted[2])[0];
       return {
-        prompt: `${three.map(x => `${cap(x[0])} (${N(x[1])} g/${CU})`).join(', ')} are poured gently into a jar and settle into layers. Which liquid ends up on the ${top ? 'top' : 'bottom'}?`,
+        prompt: `${three.map((x) => `${cap(x[0])} (${N(x[1])} g/${CU})`).join(', ')} are poured gently into a jar and settle into layers. Which liquid ends up on the ${top ? 'top' : 'bottom'}?`,
         type: 'choice',
         answer: ans,
-        choices: three.map(x => x[0]),
+        choices: three.map((x) => x[0]),
         params: { t, three, top },
         hints: [
           'Liquids that don’t mix settle with the densest at the bottom and the least dense on top.',
@@ -636,9 +666,9 @@ import { M } from '../core/math.ts';
       const P = q.params;
       if (P.t === 'float') return q.answer === (P.m < P.ld * P.v ? 'It floats.' : 'It sinks.');
       if (P.t === 'percent') return Math.abs(q.answer * P.ld - P.od * 100) <= 0.5 * P.ld + 1e-9;
-      const ds = P.three.map(x => x[1]),
+      const ds = P.three.map((x) => x[1]),
         want = P.top ? Math.min(...ds) : Math.max(...ds);
-      return P.three.find(x => x[1] === want)[0] === q.answer;
+      return P.three.find((x) => x[1] === want)[0] === q.answer;
     },
   });
 
@@ -658,7 +688,10 @@ import { M } from '../core/math.ts';
       p(
         `Keep the units matched: kilometers and hours give km/h; meters and seconds give m/s. To change m/s to km/h, multiply by 3.6 (an hour is 3,600 seconds and a kilometer is 1,000 meters).`,
       ) +
-      example('Example', `A train goes 270 km in 1.5 h. Its average speed is 270 ÷ 1.5 = <b>180 km/h</b>, which is 180 ÷ 3.6 = 50 m/s.`) +
+      example(
+        'Example',
+        `A train goes 270 km in 1.5 h. Its average speed is 270 ÷ 1.5 = <b>180 km/h</b>, which is 180 ÷ 3.6 = 50 m/s.`,
+      ) +
       lab('motion', 'Race two runners on a distance–time graph'),
     make(rng) {
       const t = rng.pick(['speed', 'distance', 'time', 'convert']),
@@ -763,7 +796,10 @@ import { M } from '../core/math.ts';
           answer: ans,
           choices: [ans, `${v} m/s`, `${v} m ${dir}`, `${v} s`],
           params: { t },
-          hints: ['A velocity is a speed together with a direction.', `<b>${ans}</b> has a speed (m/s) and a direction.`],
+          hints: [
+            'A velocity is a speed together with a direction.',
+            `<b>${ans}</b> has a speed (m/s) and a direction.`,
+          ],
         };
       }
       const a = rng.int(10, 90),
@@ -785,7 +821,9 @@ import { M } from '../core/math.ts';
           unit: 'm/s',
           params: { t, vb, vc, down },
           hints: [
-            down ? 'Going with the current, the velocities add.' : 'Going against the current, the current takes away from the boat’s velocity.',
+            down
+              ? 'Going with the current, the velocities add.'
+              : 'Going against the current, the current takes away from the boat’s velocity.',
             `${vb} ${down ? '+' : '−'} ${vc} = <b>${ans} m/s</b>.`,
           ],
         };
@@ -800,7 +838,10 @@ import { M } from '../core/math.ts';
           answer: ans,
           unit: 'm',
           params: { t, a, b },
-          hints: ['The two moves are in opposite directions, so subtract.', `The difference of ${a} and ${b} is <b>${ans} m</b>${side ? ' ' + side : ''}.`],
+          hints: [
+            'The two moves are in opposite directions, so subtract.',
+            `The difference of ${a} and ${b} is <b>${ans} m</b>${side ? ' ' + side : ''}.`,
+          ],
         };
       }
       if (t === 'speed') {
@@ -812,7 +853,10 @@ import { M } from '../core/math.ts';
           unit: 'm/s',
           tolerance: 0.05,
           params: { t, a, b, tt },
-          hints: [`Speed uses the total distance: ${a} + ${b} = ${a + b} m.`, `${a + b} ÷ ${tt} ≈ <b>${N(ans)} m/s</b>.`],
+          hints: [
+            `Speed uses the total distance: ${a} + ${b} = ${a + b} m.`,
+            `${a + b} ÷ ${tt} ≈ <b>${N(ans)} m/s</b>.`,
+          ],
         };
       }
       const ans = r1((a - b) / tt);
@@ -898,7 +942,10 @@ import { M } from '../core/math.ts';
           answer: ans,
           unit: 'm/s',
           params: { t, vi, a, tt },
-          hints: ['Final velocity = starting velocity + acceleration × time.', `${vi} + ${N(a)} × ${tt} = <b>${N(ans)} m/s</b>.`],
+          hints: [
+            'Final velocity = starting velocity + acceleration × time.',
+            `${vi} + ${N(a)} × ${tt} = <b>${N(ans)} m/s</b>.`,
+          ],
         };
       }
       if (t === 'time') {
@@ -1024,7 +1071,10 @@ import { M } from '../core/math.ts';
     id: 'sci.newtons-second-law',
     title: 'Newton’s second law: F = ma',
     real: 'Engineers use F = ma to work out how strong a car’s brakes must be and how much thrust a rocket needs.',
-    mistakes: ['Using the push when there is friction: use the net force.', 'Mixing up mass and weight: m is the mass in kilograms.'],
+    mistakes: [
+      'Using the push when there is friction: use the net force.',
+      'Mixing up mass and weight: m is the mass in kilograms.',
+    ],
     learn:
       p(
         `<b>Newton’s second law</b>: an object’s acceleration depends on the net force on it and on its mass. <b>Net force = mass × acceleration</b>, or <b>F = ma</b>, with F in newtons, m in kilograms and a in m/s². One newton is the force that gives 1 kg an acceleration of 1 m/s².`,
@@ -1032,7 +1082,10 @@ import { M } from '../core/math.ts';
       p(
         `So <b>a = F ÷ m</b>: the same push gives a light cart a bigger acceleration than a heavy one, and a bigger push gives a bigger acceleration. When friction acts too, use the net force: the push minus the friction.`,
       ) +
-      example('Example', `A 40 kg cart is pushed with 120 N, and friction is 20 N. The net force is 100 N, so a = 100 ÷ 40 = <b>2.5 m/s²</b>.`) +
+      example(
+        'Example',
+        `A 40 kg cart is pushed with 120 N, and friction is 20 N. The net force is 100 N, so a = 100 ÷ 40 = <b>2.5 m/s²</b>.`,
+      ) +
       lab('forces', 'Change the mass and the push'),
     make(rng) {
       const t = rng.pick(['force', 'accel', 'mass', 'friction']);
@@ -1119,7 +1172,10 @@ import { M } from '../core/math.ts';
       p(
         `<b>Weight = mass × gravitational field strength</b>, W = mg. On Earth, g is about <b>9.8 N/kg</b>, so each kilogram weighs 9.8 N. On the Moon, g is about 1.6 N/kg; on Mars about 3.7 N/kg.`,
       ) +
-      example('Example', `A 50 kg student weighs 50 × 9.8 = <b>490 N</b> on Earth and 50 × 1.6 = <b>80 N</b> on the Moon. Their mass is still 50 kg.`),
+      example(
+        'Example',
+        `A 50 kg student weighs 50 × 9.8 = <b>490 N</b> on Earth and 50 × 1.6 = <b>80 N</b> on the Moon. Their mass is still 50 kg.`,
+      ),
     make(rng) {
       const t = rng.pick(['earth', 'earth', 'mass', 'world', 'same']),
         m = rng.int(2, 90);
@@ -1167,7 +1223,10 @@ import { M } from '../core/math.ts';
         answer: m,
         unit: 'kg',
         params: { t, m },
-        hints: ['Mass is the amount of matter, which doesn’t change from place to place.', `Still <b>${m} kg</b> (only the weight changes).`],
+        hints: [
+          'Mass is the amount of matter, which doesn’t change from place to place.',
+          `Still <b>${m} kg</b> (only the weight changes).`,
+        ],
       };
     },
     verify(q) {
@@ -1212,7 +1271,7 @@ import { M } from '../core/math.ts';
           answer: ans,
           choices: options(
             ans,
-            rng.shuffle([2, 3, 4, 6, 8, 9, 0.5, 0.25]).map(k => `${N(k)} times as much`),
+            rng.shuffle([2, 3, 4, 6, 8, 9, 0.5, 0.25]).map((k) => `${N(k)} times as much`),
           ),
           params: { t, what: what[0], k: what[1] },
           hints: [
@@ -1264,7 +1323,10 @@ import { M } from '../core/math.ts';
     id: 'sci.potential-energy',
     title: 'Gravitational potential energy',
     real: 'A roller coaster’s first hill stores the energy for the whole ride, and dams hold water high up to make electricity.',
-    mistakes: ['Forgetting g: PE = m × 9.8 × h, not just m × h.', 'Using a height in centimeters: change it to meters first.'],
+    mistakes: [
+      'Forgetting g: PE = m × 9.8 × h, not just m × h.',
+      'Using a height in centimeters: change it to meters first.',
+    ],
     learn:
       p(
         `<b>Gravitational potential energy</b> is energy stored by height: <b>PE = m × g × h</b>, with m in kilograms, g = 9.8 N/kg, h in meters, and PE in joules. The higher or heavier something is, the more it stores.`,
@@ -1331,7 +1393,10 @@ import { M } from '../core/math.ts';
     id: 'sci.work-power',
     title: 'Work and power',
     real: 'A light bulb’s watts, a car engine’s horsepower and a sprinter running up stairs are all measures of power.',
-    mistakes: ['Counting work when nothing moves: holding a heavy box still does no work on it.', 'Mixing up work and power: power is work divided by time.'],
+    mistakes: [
+      'Counting work when nothing moves: holding a heavy box still does no work on it.',
+      'Mixing up work and power: power is work divided by time.',
+    ],
     learn:
       p(
         `In science, <b>work</b> is done when a force moves something: <b>work = force × distance</b>, in joules (1 J = 1 N × 1 m). Pushing on a wall that doesn’t move does no work on it.`,
@@ -1339,7 +1404,10 @@ import { M } from '../core/math.ts';
       p(
         `<b>Power</b> is how fast work is done: <b>power = work ÷ time</b>, in watts (1 W = 1 J each second). Two people can do the same work climbing stairs, but the faster one uses more power.`,
       ) +
-      example('Example', `Lifting a 300 N box onto a 2 m shelf takes 300 × 2 = <b>600 J</b> of work. Done in 4 s, that’s 600 ÷ 4 = <b>150 W</b>.`),
+      example(
+        'Example',
+        `Lifting a 300 N box onto a 2 m shelf takes 300 × 2 = <b>600 J</b> of work. Done in 4 s, that’s 600 ÷ 4 = <b>150 W</b>.`,
+      ),
     make(rng) {
       const t = rng.pick(['work', 'power', 'time', 'stairs']),
         who = rng.pick(NAMES);
@@ -1394,7 +1462,10 @@ import { M } from '../core/math.ts';
         unit: 'W',
         tolerance: 0.05,
         params: { t, wt, h, s },
-        hints: [`Work = weight × height = ${wt} × ${h} = ${N(wt * h)} J.`, `Power = ${N(wt * h)} ÷ ${s} ≈ <b>${N(ans)} W</b>.`],
+        hints: [
+          `Work = weight × height = ${wt} × ${h} = ${N(wt * h)} J.`,
+          `Power = ${N(wt * h)} ÷ ${s} ≈ <b>${N(ans)} W</b>.`,
+        ],
       };
     },
     verify(q) {
@@ -1415,7 +1486,10 @@ import { M } from '../core/math.ts';
       b = len * 0.75,
       seg = (b - a) / 6;
     let d = hor ? `M${x1} ${y1}H${x1 + a}` : `M${x1} ${y1}V${y1 + a}`;
-    for (let i = 0; i < 6; i++) d += hor ? `L${x1 + a + seg * (i + 0.5)} ${y1 + (i % 2 ? 7 : -7)}` : `L${x1 + (i % 2 ? 7 : -7)} ${y1 + a + seg * (i + 0.5)}`;
+    for (let i = 0; i < 6; i++)
+      d += hor
+        ? `L${x1 + a + seg * (i + 0.5)} ${y1 + (i % 2 ? 7 : -7)}`
+        : `L${x1 + (i % 2 ? 7 : -7)} ${y1 + a + seg * (i + 0.5)}`;
     d += hor ? `L${x1 + b} ${y1}H${x2}` : `L${x1} ${y1 + b}V${y2}`;
     return `<path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`;
   };
@@ -1446,13 +1520,16 @@ import { M } from '../core/math.ts';
       });
     }
     const W = kind === 'series' ? 312 : 150 + (rs.length - 1) * 80 + 56;
-    return `<svg class="figure sci-circuit" viewBox="0 8 ${W} 130" width="${W}" role="img" aria-label="a ${v} volt battery with resistors of ${rs.join(' and ')} ohms in ${kind}"><desc>${kind} circuit: ${v} V, ${rs.map(r => r + ' ohms').join(', ')}</desc>${body}</svg>`;
+    return `<svg class="figure sci-circuit" viewBox="0 8 ${W} 130" width="${W}" role="img" aria-label="a ${v} volt battery with resistors of ${rs.join(' and ')} ohms in ${kind}"><desc>${kind} circuit: ${v} V, ${rs.map((r) => r + ' ohms').join(', ')}</desc>${body}</svg>`;
   }
   A.skill({
     id: 'sci.ohms-law',
     title: 'Ohm’s law',
     real: 'Electricians use Ohm’s law to choose wires and fuses, and every phone charger is designed around it.',
-    mistakes: ['Multiplying when you should divide: current = voltage ÷ resistance.', 'Forgetting to change milliamperes to amperes: 250 mA = 0.25 A.'],
+    mistakes: [
+      'Multiplying when you should divide: current = voltage ÷ resistance.',
+      'Forgetting to change milliamperes to amperes: 250 mA = 0.25 A.',
+    ],
     learn:
       p(
         `A battery’s <b>voltage</b> (in volts, V) pushes electric <b>current</b> (in amperes, A) around a circuit, and <b>resistance</b> (in ohms, Ω) holds it back. They’re linked by <b>Ohm’s law: V = I × R</b>, where I is the current.`,
@@ -1460,7 +1537,10 @@ import { M } from '../core/math.ts';
       p(
         `Turned around: <b>I = V ÷ R</b> and <b>R = V ÷ I</b>. More voltage gives more current; more resistance gives less. A covering triangle helps: V on top, I and R below.`,
       ) +
-      example('Example', `A 9 V battery is connected to a 30 Ω resistor. The current is 9 ÷ 30 = <b>0.3 A</b>, which is 300 mA.`) +
+      example(
+        'Example',
+        `A 9 V battery is connected to a 30 Ω resistor. The current is 9 ÷ 30 = <b>0.3 A</b>, which is 300 mA.`,
+      ) +
       lab('circuit', 'Build a circuit and read the meters'),
     make(rng) {
       const t = rng.pick(['current', 'voltage', 'resistance', 'milli']);
@@ -1514,7 +1594,10 @@ import { M } from '../core/math.ts';
         answer: ans,
         unit: 'V',
         params: { t, ma, r },
-        hints: [`Change milliamperes to amperes: ${ma} mA = ${N(ma / 1000)} A.`, `V = ${N(ma / 1000)} × ${r} = <b>${N(ans)} V</b>.`],
+        hints: [
+          `Change milliamperes to amperes: ${ma} mA = ${N(ma / 1000)} A.`,
+          `V = ${N(ma / 1000)} × ${r} = <b>${N(ans)} V</b>.`,
+        ],
       };
     },
     verify(q) {
@@ -1577,7 +1660,10 @@ import { M } from '../core/math.ts';
           answer: ans,
           choices: ['All the bulbs go out.', 'The other bulbs stay on.'],
           params: { t, ser },
-          hints: [ser ? 'A series circuit has only one path for the current.' : 'In parallel, each bulb has its own path.', `<b>${ans}</b>`],
+          hints: [
+            ser ? 'A series circuit has only one path for the current.' : 'In parallel, each bulb has its own path.',
+            `<b>${ans}</b>`,
+          ],
         };
       }
       if (t === 'series') {
@@ -1610,7 +1696,9 @@ import { M } from '../core/math.ts';
           tolerance: askI ? 0.005 : 0.05,
           params: { t, rs: [ra, rb], v, askI },
           hints: [`R = (${ra} × ${rb}) ÷ (${ra} + ${rb}) = ${ra * rb} ÷ ${ra + rb} = ${N(r2(tot))} Ω.`].concat(
-            askI ? [`I = ${v} ÷ ${N(r2(tot))} ≈ <b>${N(ans)} A</b>.`] : [`The total is <b>${N(ans)} Ω</b>, less than either resistor.`],
+            askI
+              ? [`I = ${v} ÷ ${N(r2(tot))} ≈ <b>${N(ans)} A</b>.`]
+              : [`The total is <b>${N(ans)} Ω</b>, less than either resistor.`],
           ),
         };
       }
@@ -1642,11 +1730,16 @@ import { M } from '../core/math.ts';
     real: 'An electric bill charges for kilowatt-hours, so knowing a device’s watts tells you what it costs to run.',
     mistakes: ['Forgetting to change watts to kilowatts: divide by 1,000.', 'Multiplying by minutes instead of hours.'],
     learn:
-      p(`<b>Electric power = voltage × current</b>: P = V × I, in watts. A 120 V lamp drawing 0.5 A uses 60 W. Turned around, I = P ÷ V.`) +
+      p(
+        `<b>Electric power = voltage × current</b>: P = V × I, in watts. A 120 V lamp drawing 0.5 A uses 60 W. Turned around, I = P ÷ V.`,
+      ) +
       p(
         `Energy companies charge for <b>kilowatt-hours (kWh)</b>: <b>energy in kWh = power in kilowatts × time in hours</b>. A 1,500 W heater (1.5 kW) running for 2 hours uses 3 kWh. Multiply by the price per kWh to find the cost.`,
       ) +
-      example('Example', `A 2,000 W oven runs for 1.5 h: 2 kW × 1.5 h = 3 kWh. At $0.16 per kWh it costs 3 × 0.16 = <b>$0.48</b>.`),
+      example(
+        'Example',
+        `A 2,000 W oven runs for 1.5 h: 2 kW × 1.5 h = 3 kWh. At $0.16 per kWh it costs 3 × 0.16 = <b>$0.48</b>.`,
+      ),
     make(rng) {
       const t = rng.pick(['power', 'current', 'kwh', 'cost']);
       if (t === 'power') {
@@ -1697,7 +1790,10 @@ import { M } from '../core/math.ts';
         unit: '$',
         tolerance: 0.005,
         params: { t, pw, h, price },
-        hints: [`Energy = ${N(pw / 1000)} kW × ${N(h)} h = ${N(kwh)} kWh.`, `Cost = ${N(kwh)} × $${price.toFixed(2)} ≈ <b>$${ans.toFixed(2)}</b>.`],
+        hints: [
+          `Energy = ${N(pw / 1000)} kW × ${N(h)} h = ${N(kwh)} kWh.`,
+          `Cost = ${N(kwh)} × $${price.toFixed(2)} ≈ <b>$${ans.toFixed(2)}</b>.`,
+        ],
       };
     },
     verify(q) {
@@ -1719,10 +1815,16 @@ import { M } from '../core/math.ts';
     { org: 'guinea pigs', trait: 'fur length', dom: 'short', rec: 'long', L: 'S', thing: 'fur' },
   ];
   const geno = (T, k) => [T.L + T.L, T.L + T.L.toLowerCase(), T.L.toLowerCase() + T.L.toLowerCase()][k]; // 0 homozygous dominant, 1 heterozygous, 2 homozygous recessive
-  const gi = s => `<i class="sci-g">${s}</i>`;
-  const traitLine = T => `In ${T.org}, ${T.dom} ${T.thing} (${gi(T.L)}) are dominant over ${T.rec} ${T.thing} (${gi(T.L.toLowerCase())}).`;
-  const one = T => T.org.replace(/s$/, '');
-  const GSETS = ['homozygous dominant only', 'heterozygous only', 'homozygous dominant or heterozygous', 'homozygous recessive only'];
+  const gi = (s) => `<i class="sci-g">${s}</i>`;
+  const traitLine = (T) =>
+    `In ${T.org}, ${T.dom} ${T.thing} (${gi(T.L)}) are dominant over ${T.rec} ${T.thing} (${gi(T.L.toLowerCase())}).`;
+  const one = (T) => T.org.replace(/s$/, '');
+  const GSETS = [
+    'homozygous dominant only',
+    'heterozygous only',
+    'homozygous dominant or heterozygous',
+    'homozygous recessive only',
+  ];
   A.skill({
     id: 'sci.genotypes',
     title: 'Dominant and recessive traits',
@@ -1773,7 +1875,10 @@ import { M } from '../core/math.ts';
           answer: ans,
           choices: ['homozygous dominant', 'heterozygous', 'homozygous recessive'],
           params: { t, g },
-          hints: ['Homozygous means two matching letters; heterozygous means two different letters.', `${gi(g)} is <b>${ans}</b>.`],
+          hints: [
+            'Homozygous means two matching letters; heterozygous means two different letters.',
+            `${gi(g)} is <b>${ans}</b>.`,
+          ],
         };
       }
       const want = rng.bool(),
@@ -1786,8 +1891,12 @@ import { M } from '../core/math.ts';
         choices: GSETS.slice(),
         params: { t, want },
         hints: [
-          want ? 'A recessive trait shows only when both alleles are recessive.' : 'A dominant trait shows with at least one capital letter.',
-          want ? `Only ${gi(geno(T, 2))}: <b>${ans}</b>.` : `Both ${gi(geno(T, 0))} and ${gi(geno(T, 1))}: <b>${ans}</b>.`,
+          want
+            ? 'A recessive trait shows only when both alleles are recessive.'
+            : 'A dominant trait shows with at least one capital letter.',
+          want
+            ? `Only ${gi(geno(T, 2))}: <b>${ans}</b>.`
+            : `Both ${gi(geno(T, 0))} and ${gi(geno(T, 1))}: <b>${ans}</b>.`,
         ],
       };
     },
@@ -1795,7 +1904,14 @@ import { M } from '../core/math.ts';
       const P = q.params;
       if (P.t === 'phenotype') return q.answer === (/[A-Z]/.test(P.g) ? P.dom : P.rec);
       if (P.t === 'zygous')
-        return q.answer === (P.g[0] !== P.g[1] ? 'heterozygous' : P.g[0] === P.g[0].toUpperCase() ? 'homozygous dominant' : 'homozygous recessive');
+        return (
+          q.answer ===
+          (P.g[0] !== P.g[1]
+            ? 'heterozygous'
+            : P.g[0] === P.g[0].toUpperCase()
+              ? 'homozygous dominant'
+              : 'homozygous recessive')
+        );
       return q.answer === (P.want ? 'homozygous recessive only' : 'homozygous dominant or heterozygous');
     },
   });
@@ -1803,7 +1919,8 @@ import { M } from '../core/math.ts';
   /** a Punnett square: one parent's alleles down the side, the other's across the top; cells filled, or left for the learner */
   function punnett(g1, g2, fill) {
     const cell = (a, b) => (a === a.toUpperCase() ? a + b : b + a);
-    const row = a => `<tr><th>${gi(a)}</th>${[g2[0], g2[1]].map(b => `<td>${fill ? gi(cell(a, b)) : ''}</td>`).join('')}</tr>`;
+    const row = (a) =>
+      `<tr><th>${gi(a)}</th>${[g2[0], g2[1]].map((b) => `<td>${fill ? gi(cell(a, b)) : ''}</td>`).join('')}</tr>`;
     return `<table class="mtable sci-punnett" aria-label="Punnett square for ${g1} and ${g2}"><thead><tr><th></th><th>${gi(g2[0])}</th><th>${gi(g2[1])}</th></tr></thead><tbody>${row(g1[0])}${row(g1[1])}</tbody></table>`;
   }
   A.skill({
@@ -1837,7 +1954,7 @@ import { M } from '../core/math.ts';
       const shown = `${traitLine(T)} Two ${T.org} with genotypes ${gi(g1)} and ${gi(g2)} are crossed.${punnett(g1, g2, false)}`;
       if (t === 'geno') {
         const target = rng.pick([geno(T, 0), geno(T, 1), geno(T, 2)]),
-          n = kids.filter(k => k === target).length,
+          n = kids.filter((k) => k === target).length,
           ans = n * 25;
         return {
           prompt: `${shown} What is the chance that an offspring has the genotype ${gi(target)}?`,
@@ -1854,7 +1971,7 @@ import { M } from '../core/math.ts';
       }
       if (t === 'pheno') {
         const rec = rng.bool(),
-          n = kids.filter(k => (k === k.toLowerCase()) === rec).length,
+          n = kids.filter((k) => (k === k.toLowerCase()) === rec).length,
           ans = n * 25;
         return {
           prompt: `${shown} What is the chance that an offspring has ${rec ? T.rec : T.dom} ${T.thing}?`,
@@ -1869,7 +1986,7 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const d = kids.filter(k => k !== k.toLowerCase()).length,
+      const d = kids.filter((k) => k !== k.toLowerCase()).length,
         ans = `${d} ${T.dom} : ${4 - d} ${T.rec}`;
       return {
         prompt: `${shown} In what ratio do you expect ${T.dom} and ${T.rec} ${T.thing} among the offspring?`,
@@ -1877,15 +1994,18 @@ import { M } from '../core/math.ts';
         answer: ans,
         choices: options(
           ans,
-          rng.shuffle([0, 1, 2, 3, 4]).map(k => `${k} ${T.dom} : ${4 - k} ${T.rec}`),
+          rng.shuffle([0, 1, 2, 3, 4]).map((k) => `${k} ${T.dom} : ${4 - k} ${T.rec}`),
         ),
         params: { t, g1, g2 },
-        hints: [`The boxes: ${kids.map(gi).join(', ')}.`, `${d} show the dominant trait and ${4 - d} the recessive: <b>${ans}</b>.`],
+        hints: [
+          `The boxes: ${kids.map(gi).join(', ')}.`,
+          `${d} show the dominant trait and ${4 - d} the recessive: <b>${ans}</b>.`,
+        ],
       };
     },
     verify(q) {
       const P = q.params,
-        pr = (g, capital) => [...g].filter(c => (c === c.toUpperCase()) === capital).length / 2; // the chance a parent passes on a capital (or small) letter
+        pr = (g, capital) => [...g].filter((c) => (c === c.toUpperCase()) === capital).length / 2; // the chance a parent passes on a capital (or small) letter
       const pDD = pr(P.g1, true) * pr(P.g2, true),
         pdd = pr(P.g1, false) * pr(P.g2, false),
         pDd = 1 - pDD - pdd;
@@ -1963,10 +2083,10 @@ import { M } from '../core/math.ts';
     ['S', -2],
   ];
   const SYMBOL_ORDER = 'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca'.split(' '); // for verify(): the atomic number is the place in this list
-  const zOf = sym => (SYMBOL_ORDER.includes(sym) ? SYMBOL_ORDER.indexOf(sym) + 1 : { Fe: 26, Cu: 29, Zn: 30 }[sym]);
-  const el = sym => ELEMENTS.find(e => e[1] === sym);
-  const ELNAME = Object.fromEntries(ELEMENTS.map(e => [e[1], e[2]]));
-  const charge = c => (c > 0 ? (c > 1 ? c : '') + '+' : (c < -1 ? -c : '') + '−');
+  const zOf = (sym) => (SYMBOL_ORDER.includes(sym) ? SYMBOL_ORDER.indexOf(sym) + 1 : { Fe: 26, Cu: 29, Zn: 30 }[sym]);
+  const el = (sym) => ELEMENTS.find((e) => e[1] === sym);
+  const ELNAME = Object.fromEntries(ELEMENTS.map((e) => [e[1], e[2]]));
+  const charge = (c) => (c > 0 ? (c > 1 ? c : '') + '+' : (c < -1 ? -c : '') + '−');
   /** an element's square from the periodic table */
   function tile(e) {
     const [z, sym, name, mass] = e;
@@ -2003,7 +2123,10 @@ import { M } from '../core/math.ts';
           type: 'number',
           answer: z,
           params: { t, sym },
-          hints: ['The atomic number (top left) is the number of protons, and a neutral atom has the same number of electrons.', `<b>${z}</b>.`],
+          hints: [
+            'The atomic number (top left) is the number of protons, and a neutral atom has the same number of electrons.',
+            `<b>${z}</b>.`,
+          ],
         };
       }
       if (t === 'neutrons') {
@@ -2037,9 +2160,15 @@ import { M } from '../core/math.ts';
         prompt: `An atom has ${M.plural(z, 'proton')} and ${M.plural(a - z, 'neutron')}. Which element is it?`,
         type: 'choice',
         answer: name,
-        choices: options(name, rng.shuffle(ELEMENTS.filter(x => Math.abs(x[0] - z) <= 4 || x[0] === a - z || x[0] === a).map(x => x[2]))),
+        choices: options(
+          name,
+          rng.shuffle(ELEMENTS.filter((x) => Math.abs(x[0] - z) <= 4 || x[0] === a - z || x[0] === a).map((x) => x[2])),
+        ),
         params: { t, z },
-        hints: ['The number of protons (the atomic number) decides the element; neutrons don’t.', `Atomic number ${z} is <b>${name}</b>.`],
+        hints: [
+          'The number of protons (the atomic number) decides the element; neutrons don’t.',
+          `Atomic number ${z} is <b>${name}</b>.`,
+        ],
       };
     },
     verify(q) {
@@ -2047,7 +2176,7 @@ import { M } from '../core/math.ts';
       if (P.t === 'protons') return q.answer === zOf(P.sym);
       if (P.t === 'neutrons') return q.answer + zOf(P.sym) === P.a;
       if (P.t === 'ion') return q.answer + P.c === zOf(P.sym);
-      const e = ELEMENTS.find(x => x[2] === q.answer);
+      const e = ELEMENTS.find((x) => x[2] === q.answer);
       return !!e && zOf(e[1]) === P.z;
     },
   });
@@ -2076,7 +2205,7 @@ import { M } from '../core/math.ts';
     Ca: [2, 'metal'],
   };
   const GROUP_NAME = { 1: 'alkali metals', 2: 'alkaline earth metals', 17: 'halogens', 18: 'noble gases' };
-  const periodOf = z => (z <= 2 ? 1 : z <= 10 ? 2 : z <= 18 ? 3 : 4);
+  const periodOf = (z) => (z <= 2 ? 1 : z <= 10 ? 2 : z <= 18 ? 3 : 4);
   /** the first 20 elements laid out as in the periodic table, one marked */
   function miniTable(mark) {
     const cols = [1, 2, 13, 14, 15, 16, 17, 18],
@@ -2094,7 +2223,7 @@ import { M } from '../core/math.ts';
     cols.forEach((g, i) => {
       s += `<text x="${30 + i * cw + (cw - 3) / 2}" y="15" text-anchor="middle" font-size="10">${g}</text>`;
     });
-    [1, 2, 3, 4].forEach(r => {
+    [1, 2, 3, 4].forEach((r) => {
       s += `<text x="14" y="${22 + (r - 1) * ch + 21}" text-anchor="middle" font-size="10">${r}</text>`;
     });
     const W = 30 + cols.length * cw;
@@ -2134,7 +2263,10 @@ import { M } from '../core/math.ts';
           type: 'number',
           answer: ans,
           params: { t, sym },
-          hints: ['Groups 1 and 2 have 1 and 2; groups 13 to 18 have 3 to 8 (helium has 2).', `${sym} is in group ${g}: <b>${ans}</b>.`],
+          hints: [
+            'Groups 1 and 2 have 1 and 2; groups 13 to 18 have 3 to 8 (helium has 2).',
+            `${sym} is in group ${g}: <b>${ans}</b>.`,
+          ],
         };
       }
       if (t === 'period')
@@ -2153,17 +2285,20 @@ import { M } from '../core/math.ts';
           answer: kind,
           choices: ['metal', 'metalloid', 'nonmetal'],
           params: { t, sym },
-          hints: ['Metals are on the left, nonmetals on the right, and boron and silicon are metalloids.', `${cap(name)} is a <b>${kind}</b>.`],
+          hints: [
+            'Metals are on the left, nonmetals on the right, and boron and silicon are metalloids.',
+            `${cap(name)} is a <b>${kind}</b>.`,
+          ],
         };
       if (t === 'family') {
         const gg = rng.pick([1, 2, 17, 18]),
           two = rng.sample(
-            SYMBOL_ORDER.filter(s => PLACE[s][0] === gg && s !== 'H'),
+            SYMBOL_ORDER.filter((s) => PLACE[s][0] === gg && s !== 'H'),
             2,
           ),
           ans = GROUP_NAME[gg];
         return {
-          prompt: `${two.map(s => cap(ELNAME[s])).join(' and ')} belong to which family of elements?`,
+          prompt: `${two.map((s) => cap(ELNAME[s])).join(' and ')} belong to which family of elements?`,
           type: 'choice',
           answer: ans,
           choices: options(ans, Object.values(GROUP_NAME)),
@@ -2171,24 +2306,28 @@ import { M } from '../core/math.ts';
           hints: [`They’re in group ${gg}.`, `Group ${gg} is the <b>${ans}</b>.`],
         };
       }
-      const ans = ELNAME[rng.pick(SYMBOL_ORDER.filter(s => s !== sym && s !== 'H' && PLACE[s][0] === g))];
+      const ans = ELNAME[rng.pick(SYMBOL_ORDER.filter((s) => s !== sym && s !== 'H' && PLACE[s][0] === g))];
       const others = rng
-        .shuffle(SYMBOL_ORDER.filter(s => s !== sym && periodOf(zOf(s)) === periodOf(z) && PLACE[s][0] !== g))
-        .concat(rng.shuffle(SYMBOL_ORDER.filter(s => PLACE[s][0] !== g)))
-        .map(s => ELNAME[s]);
+        .shuffle(SYMBOL_ORDER.filter((s) => s !== sym && periodOf(zOf(s)) === periodOf(z) && PLACE[s][0] !== g))
+        .concat(rng.shuffle(SYMBOL_ORDER.filter((s) => PLACE[s][0] !== g)))
+        .map((s) => ELNAME[s]);
       return {
         prompt: `Which element has properties most like ${name} (${sym})?`,
         type: 'choice',
         answer: ans,
         choices: options(ans, others),
         params: { t, sym },
-        hints: ['Elements in the same group (column) have similar properties.', `${sym} is in group ${g}, and so is <b>${ans}</b>.`],
+        hints: [
+          'Elements in the same group (column) have similar properties.',
+          `${sym} is in group ${g}, and so is <b>${ans}</b>.`,
+        ],
       };
     },
     verify(q) {
       const P = q.params;
       // the group from the atomic number: rows of 2, 8 and 8, then potassium and calcium
-      const groupOf = z => (z === 1 ? 1 : z === 2 ? 18 : z <= 18 ? [1, 2, 13, 14, 15, 16, 17, 18][(z - 3) % 8] : z - 18);
+      const groupOf = (z) =>
+        z === 1 ? 1 : z === 2 ? 18 : z <= 18 ? [1, 2, 13, 14, 15, 16, 17, 18][(z - 3) % 8] : z - 18;
       if (P.t === 'valence') {
         const g = groupOf(zOf(P.sym));
         return q.answer === (P.sym === 'He' ? 2 : g > 12 ? g - 10 : g);
@@ -2198,9 +2337,17 @@ import { M } from '../core/math.ts';
         return q.answer === 1 + (z > 2) + (z > 10) + (z > 18);
       }
       if (P.t === 'kind')
-        return q.answer === (['B', 'Si'].includes(P.sym) ? 'metalloid' : ['Li', 'Be', 'Na', 'Mg', 'Al', 'K', 'Ca'].includes(P.sym) ? 'metal' : 'nonmetal');
-      if (P.t === 'family') return q.answer === { 1: 'alkali metals', 2: 'alkaline earth metals', 17: 'halogens', 18: 'noble gases' }[P.gg];
-      const e = ELEMENTS.find(x => x[2] === q.answer);
+        return (
+          q.answer ===
+          (['B', 'Si'].includes(P.sym)
+            ? 'metalloid'
+            : ['Li', 'Be', 'Na', 'Mg', 'Al', 'K', 'Ca'].includes(P.sym)
+              ? 'metal'
+              : 'nonmetal')
+        );
+      if (P.t === 'family')
+        return q.answer === { 1: 'alkali metals', 2: 'alkaline earth metals', 17: 'halogens', 18: 'noble gases' }[P.gg];
+      const e = ELEMENTS.find((x) => x[2] === q.answer);
       return !!e && groupOf(e[0]) === groupOf(zOf(P.sym));
     },
   });
@@ -2250,7 +2397,7 @@ import { M } from '../core/math.ts';
         const n = /^\d+/.exec(f.slice(i)),
           k = n ? Number(n[0]) : 1;
         if (n) i += n[0].length;
-        Object.keys(part).forEach(s => {
+        Object.keys(part).forEach((s) => {
           out[s] = (out[s] || 0) + part[s] * k;
         });
       }
@@ -2264,12 +2411,12 @@ import { M } from '../core/math.ts';
     while (/\(/.test(s)) s = s.replace(/\(([^()]*)\)(\d*)/, (m, inside, n) => inside.repeat(Number(n || 1)));
     s = s.replace(/([A-Z][a-z]?)(\d+)/g, (m, sym, n) => sym.repeat(Number(n)));
     const out = {};
-    (s.match(/[A-Z][a-z]?/g) || []).forEach(x => {
+    (s.match(/[A-Z][a-z]?/g) || []).forEach((x) => {
       out[x] = (out[x] || 0) + 1;
     });
     return out;
   }
-  const fmt = f => f.replace(/(\d+)/g, '<sub>$1</sub>');
+  const fmt = (f) => f.replace(/(\d+)/g, '<sub>$1</sub>');
   const withCoef = (k, f) => `${k > 1 ? k : ''}${fmt(f)}`;
   A.skill({
     id: 'sci.counting-atoms',
@@ -2286,7 +2433,10 @@ import { M } from '../core/math.ts';
       p(
         `<b>A subscript after parentheses multiplies everything inside</b>: Ca(OH)₂ has 1 calcium, 2 oxygen and 2 hydrogen atoms. <b>A coefficient in front multiplies the whole formula</b>: 3H₂O is three water molecules, with 6 hydrogen atoms and 3 oxygen atoms.`,
       ) +
-      example('Example', `How many oxygen atoms are in 2Al₂(SO₄)₃? In one unit, (SO₄)₃ has 4 × 3 = 12 oxygen atoms. Two units: 2 × 12 = <b>24</b>.`),
+      example(
+        'Example',
+        `How many oxygen atoms are in 2Al₂(SO₄)₃? In one unit, (SO₄)₃ has 4 × 3 = 12 oxygen atoms. Two units: 2 × 12 = <b>24</b>.`,
+      ),
     make(rng) {
       const f = rng.pick(FORMULAS),
         k = rng.pick([1, 1, 2, 3, 4]),
@@ -2302,7 +2452,9 @@ import { M } from '../core/math.ts';
           answer: ans,
           params: { t, f, k, sym },
           hints: [
-            /\(/.test(f) ? 'A number after parentheses multiplies every atom inside them.' : `Read the subscript after ${sym} (no number means 1).`,
+            /\(/.test(f)
+              ? 'A number after parentheses multiplies every atom inside them.'
+              : `Read the subscript after ${sym} (no number means 1).`,
             `One ${fmt(f)} has ${at[sym]} ${sym}${k > 1 ? `; the ${k} in front multiplies it: ${at[sym]} × ${k}` : ''}.`,
             `<b>${ans}</b> ${ELNAME[sym]} atoms.`,
           ],
@@ -2317,7 +2469,7 @@ import { M } from '../core/math.ts';
           answer: ans,
           params: { t, f, k },
           hints: [
-            `Count each element: ${syms.map(s => `${s} ${at[s]}`).join(', ')}.`,
+            `Count each element: ${syms.map((s) => `${s} ${at[s]}`).join(', ')}.`,
             `That’s ${each} atoms in one ${fmt(f)}${k > 1 ? `, times ${k}` : ''}: <b>${ans}</b>.`,
           ],
         };
@@ -2327,7 +2479,10 @@ import { M } from '../core/math.ts';
         type: 'number',
         answer: syms.length,
         params: { t, f },
-        hints: ['Each capital letter starts a new element symbol.', `The elements are ${syms.map(s => ELNAME[s]).join(', ')}: <b>${syms.length}</b>.`],
+        hints: [
+          'Each capital letter starts a new element symbol.',
+          `The elements are ${syms.map((s) => ELNAME[s]).join(', ')}: <b>${syms.length}</b>.`,
+        ],
       };
     },
     verify(q) {
@@ -2489,25 +2644,26 @@ import { M } from '../core/math.ts';
       [[2, 'CuO']],
     ],
   ];
-  const sideHtml = (terms, blank) => terms.map(([k, f], i) => (i === blank ? `☐${fmt(f)}` : withCoef(k, f))).join(' + ');
+  const sideHtml = (terms, blank) =>
+    terms.map(([k, f], i) => (i === blank ? `☐${fmt(f)}` : withCoef(k, f))).join(' + ');
   const show = (eq, blank) =>
     `${sideHtml(eq[0], blank != null && blank < eq[0].length ? blank : null)} → ${sideHtml(eq[1], blank != null && blank >= eq[0].length ? blank - eq[0].length : null)}`;
-  const tally = terms => {
+  const tally = (terms) => {
     const out = {};
     terms.forEach(([k, f]) => {
       const c = spellOut(f);
-      Object.keys(c).forEach(s => {
+      Object.keys(c).forEach((s) => {
         out[s] = (out[s] || 0) + c[s] * k;
       });
     });
     return out;
   };
-  const balanced = eq => {
+  const balanced = (eq) => {
     const a = tally(eq[0]),
       b = tally(eq[1]);
-    return Object.keys(Object.assign({}, a, b)).every(s => a[s] === b[s]);
+    return Object.keys(Object.assign({}, a, b)).every((s) => a[s] === b[s]);
   };
-  const molar = f => Object.entries(atoms(f)).reduce((s, [sym, n]) => s + n * el(sym)[3], 0); // grams per mole, from the atomic masses
+  const molar = (f) => Object.entries(atoms(f)).reduce((s, [sym, n]) => s + n * el(sym)[3], 0); // grams per mole, from the atomic masses
   A.skill({
     id: 'sci.balancing-equations',
     title: 'Balanced equations and conservation of mass',
@@ -2547,7 +2703,7 @@ import { M } from '../core/math.ts';
       }
       if (t === 'balanced') {
         const off = rng.bool(),
-          shown = [eq[0].map(x => x.slice()), eq[1].map(x => x.slice())];
+          shown = [eq[0].map((x) => x.slice()), eq[1].map((x) => x.slice())];
         if (off) {
           const s = rng.int(0, 1),
             j = rng.int(0, shown[s].length - 1);
@@ -2556,7 +2712,7 @@ import { M } from '../core/math.ts';
         const ans = balanced(shown) ? 'Balanced' : 'Not balanced',
           a = tally(shown[0]),
           b = tally(shown[1]),
-          bad = Object.keys(a).find(s => a[s] !== b[s]);
+          bad = Object.keys(a).find((s) => a[s] !== b[s]);
         return {
           prompt: `Is this equation balanced?${big(show(shown))}`,
           type: 'choice',
@@ -2591,7 +2747,7 @@ import { M } from '../core/math.ts';
       const s = rng.pick([0.1, 0.2, 0.5, 1, 2]),
         mass = ([k, f]) => r1(s * k * molar(f));
       if (rng.bool()) {
-        const e = rng.pick(EQS.filter(x => x[0].length === 2 && x[1].length === 1)),
+        const e = rng.pick(EQS.filter((x) => x[0].length === 2 && x[1].length === 1)),
           [ma, mb] = e[0].map(mass),
           ans = r1(ma + mb);
         return {
@@ -2600,10 +2756,13 @@ import { M } from '../core/math.ts';
           answer: ans,
           unit: 'g',
           params: { t, total: [ma, mb], known: [] },
-          hints: ['Mass is conserved: the product has the same mass as the reactants.', `${N(ma)} + ${N(mb)} = <b>${N(ans)} g</b>.`],
+          hints: [
+            'Mass is conserved: the product has the same mass as the reactants.',
+            `${N(ma)} + ${N(mb)} = <b>${N(ans)} g</b>.`,
+          ],
         };
       }
-      const e = rng.pick(EQS.filter(x => x[0].length === 1 && x[1].length === 2)),
+      const e = rng.pick(EQS.filter((x) => x[0].length === 1 && x[1].length === 2)),
         mr = mass(e[0][0]),
         m1 = mass(e[1][0]),
         ans = r1(mr - m1);
@@ -2613,13 +2772,16 @@ import { M } from '../core/math.ts';
         answer: ans,
         unit: 'g',
         params: { t, total: [mr], known: [m1] },
-        hints: ['Mass is conserved: the products together have the same mass as the reactant.', `${N(mr)} − ${N(m1)} = <b>${N(ans)} g</b>.`],
+        hints: [
+          'Mass is conserved: the products together have the same mass as the reactant.',
+          `${N(mr)} − ${N(m1)} = <b>${N(ans)} g</b>.`,
+        ],
       };
     },
     verify(q) {
       const P = q.params;
       if (P.t === 'blank') {
-        const eq = [P.eq[0].map(x => x.slice()), P.eq[1].map(x => x.slice())];
+        const eq = [P.eq[0].map((x) => x.slice()), P.eq[1].map((x) => x.slice())];
         eq[0].concat(eq[1])[P.i][0] = q.answer;
         return balanced(eq);
       }
@@ -2639,8 +2801,16 @@ import { M } from '../core/math.ts';
   /* ---------- Unit 10: states of matter ---------- */
   const STATES = [
     ['solid', 'Its particles are packed tightly and vibrate in fixed places.', 'It keeps its own shape and volume.'],
-    ['liquid', 'Its particles are close together but slide past each other.', 'It has a fixed volume but takes the shape of its container.'],
-    ['gas', 'Its particles are far apart and move fast in all directions.', 'It spreads out to fill its whole container.'],
+    [
+      'liquid',
+      'Its particles are close together but slide past each other.',
+      'It has a fixed volume but takes the shape of its container.',
+    ],
+    [
+      'gas',
+      'Its particles are far apart and move fast in all directions.',
+      'It spreads out to fill its whole container.',
+    ],
   ];
   const CHANGES = [
     ['melting', 'solid', 'liquid', 'absorbs', 'an ice cube turning to water in a glass'],
@@ -2682,11 +2852,14 @@ import { M } from '../core/math.ts';
           answer: st,
           choices: ['solid', 'liquid', 'gas'],
           params: { t, say },
-          hints: ['Solid: fixed shape. Liquid: fixed volume, any shape. Gas: fills its container.', `That describes a <b>${st}</b>.`],
+          hints: [
+            'Solid: fixed shape. Liquid: fixed volume, any shape. Gas: fills its container.',
+            `That describes a <b>${st}</b>.`,
+          ],
         };
       }
       const [nm, from, to, energy, ex] = rng.pick(CHANGES),
-        names = CHANGES.map(c => c[0]);
+        names = CHANGES.map((c) => c[0]);
       if (t === 'name')
         return {
           prompt: `What is the change from a ${from} to a ${to} called?`,
@@ -2703,7 +2876,10 @@ import { M } from '../core/math.ts';
           answer: nm,
           choices: options(nm, rng.shuffle(names)),
           params: { t, ex },
-          hints: ['What state does it start in, and what state does it end in?', `${cap(from)} to ${to}: <b>${nm}</b>.`],
+          hints: [
+            'What state does it start in, and what state does it end in?',
+            `${cap(from)} to ${to}: <b>${nm}</b>.`,
+          ],
         };
       const ans = energy === 'absorbs' ? 'It takes in energy.' : 'It gives off energy.';
       return {
@@ -2730,9 +2906,13 @@ import { M } from '../core/math.ts';
         sublimation: ['solid', 'gas'],
         deposition: ['gas', 'solid'],
       };
-      if (P.t === 'state') return (/fixed places|own shape/.test(P.say) ? 'solid' : /slide|fixed volume/.test(P.say) ? 'liquid' : 'gas') === q.answer;
+      if (P.t === 'state')
+        return (
+          (/fixed places|own shape/.test(P.say) ? 'solid' : /slide|fixed volume/.test(P.say) ? 'liquid' : 'gas') ===
+          q.answer
+        );
       if (P.t === 'name') return !!named[q.answer] && named[q.answer][0] === P.from && named[q.answer][1] === P.to;
-      if (P.t === 'example') return !!named[q.answer] && CHANGES.find(c => c[4] === P.ex)[0] === q.answer;
+      if (P.t === 'example') return !!named[q.answer] && CHANGES.find((c) => c[4] === P.ex)[0] === q.answer;
       const [a, b] = named[P.nm];
       return q.answer === (ORDER.indexOf(b) > ORDER.indexOf(a) ? 'It takes in energy.' : 'It gives off energy.');
     },
@@ -2753,7 +2933,7 @@ import { M } from '../core/math.ts';
   function heatingCurve(name, mp, bp) {
     const lo = mp - Math.max(20, (bp - mp) * 0.3),
       hi = bp + Math.max(20, (bp - mp) * 0.3),
-      y = T => 150 - ((T - lo) / (hi - lo)) * 130,
+      y = (T) => 150 - ((T - lo) / (hi - lo)) * 130,
       X = [50, 90, 150, 190, 290, 330];
     const pts = [
       [X[0], y(lo)],
@@ -2763,9 +2943,9 @@ import { M } from '../core/math.ts';
       [X[4], y(bp)],
       [X[5], y(hi)],
     ];
-    const tick = T =>
+    const tick = (T) =>
       `<path d="M44 ${y(T)}h6" stroke="currentColor"/><text x="40" y="${y(T) + 4}" text-anchor="end" font-size="12">${N(T)} °C</text><path d="M50 ${y(T)}H330" stroke="currentColor" stroke-dasharray="3 4" opacity=".35"/>`;
-    return `<svg class="figure sci-curve" viewBox="-30 0 370 186" width="370" role="img" aria-label="a heating curve for ${name}, flat at ${mp} and at ${bp} degrees Celsius"><desc>heating curve of ${name}</desc><path d="M50 10V150H336" fill="none" stroke="currentColor" stroke-width="1.5"/>${tick(mp)}${tick(bp)}<polyline points="${pts.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--primary)" stroke-width="3" stroke-linejoin="round"/><text x="190" y="176" text-anchor="middle" font-size="12">time (heat added) →</text><text x="-24" y="10" font-size="12">temperature</text></svg>`;
+    return `<svg class="figure sci-curve" viewBox="-30 0 370 186" width="370" role="img" aria-label="a heating curve for ${name}, flat at ${mp} and at ${bp} degrees Celsius"><desc>heating curve of ${name}</desc><path d="M50 10V150H336" fill="none" stroke="currentColor" stroke-width="1.5"/>${tick(mp)}${tick(bp)}<polyline points="${pts.map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--primary)" stroke-width="3" stroke-linejoin="round"/><text x="190" y="176" text-anchor="middle" font-size="12">time (heat added) →</text><text x="-24" y="10" font-size="12">temperature</text></svg>`;
   }
   A.skill({
     id: 'sci.melting-boiling',
@@ -2783,7 +2963,10 @@ import { M } from '../core/math.ts';
         `A <b>heating curve</b> shows the temperature as heat is added. It has two flat parts: <b>while a substance melts or boils, its temperature stays the same</b>, because the energy goes into pulling the particles apart instead of making them move faster.`,
         heatingCurve('water', 0, 100),
       ) +
-      example('Example', `Ethanol melts at −114 °C and boils at 78 °C. At room temperature, 20 °C, it’s between the two, so it’s a <b>liquid</b>.`) +
+      example(
+        'Example',
+        `Ethanol melts at −114 °C and boils at 78 °C. At room temperature, 20 °C, it’s between the two, so it’s a <b>liquid</b>.`,
+      ) +
       lab('heating', 'Run the heating curve experiment'),
     make(rng) {
       const t = rng.pick(['state', 'state', 'read', 'which', 'flat']),
@@ -2791,7 +2974,10 @@ import { M } from '../core/math.ts';
       if (t === 'state') {
         let T;
         do {
-          T = rng.pick([rng.int(Math.round(mp - 150), Math.round(bp + 150)), rng.pick([-50, 0, 20, 25, 37, 100, 500, 1000, 2000])]);
+          T = rng.pick([
+            rng.int(Math.round(mp - 150), Math.round(bp + 150)),
+            rng.pick([-50, 0, 20, 25, 37, 100, 500, 1000, 2000]),
+          ]);
         } while (Math.abs(T - mp) < 5 || Math.abs(T - bp) < 5);
         const ans = T < mp ? 'solid' : T < bp ? 'liquid' : 'gas';
         return {
@@ -2837,21 +3023,24 @@ import { M } from '../core/math.ts';
           hints: ['Think about where the added energy goes while a solid becomes a liquid.', `<b>${ans}</b>`],
         };
       }
-      const liquid = SUBSTANCES.filter(s => s[1] < 20 && s[2] > 20),
-        others = SUBSTANCES.filter(s => !(s[1] < 20 && s[2] > 20));
+      const liquid = SUBSTANCES.filter((s) => s[1] < 20 && s[2] > 20),
+        others = SUBSTANCES.filter((s) => !(s[1] < 20 && s[2] > 20));
       const ans = rng.pick(liquid),
         shown = rng.shuffle([ans].concat(rng.sample(others, 3)));
       return {
         prompt: `Which of these is a liquid at room temperature (20 °C)?${M.table(
           ['Substance', 'Melts at', 'Boils at'],
-          shown.map(s => [s[0], `${N(s[1])} °C`, `${N(s[2])} °C`]),
+          shown.map((s) => [s[0], `${N(s[1])} °C`, `${N(s[2])} °C`]),
           { compact: true },
         )}`,
         type: 'choice',
         answer: ans[0],
-        choices: shown.map(s => s[0]),
+        choices: shown.map((s) => s[0]),
         params: { t, shown },
-        hints: ['A liquid at 20 °C melts below 20 °C and boils above it.', `<b>${cap(ans[0])}</b> melts at ${N(ans[1])} °C and boils at ${N(ans[2])} °C.`],
+        hints: [
+          'A liquid at 20 °C melts below 20 °C and boils above it.',
+          `<b>${cap(ans[0])}</b> melts at ${N(ans[1])} °C and boils at ${N(ans[2])} °C.`,
+        ],
       };
     },
     verify(q) {
@@ -2859,10 +3048,26 @@ import { M } from '../core/math.ts';
       if (P.t === 'state') return q.answer === ['solid', 'liquid', 'gas'][(P.T > P.mp) + (P.T > P.bp)];
       if (P.t === 'read') return q.answer === (P.boil ? Math.max(P.mp, P.bp) : Math.min(P.mp, P.bp));
       if (P.t === 'flat') return /pulling the particles apart/.test(q.answer);
-      const fits = P.shown.filter(s => s[1] < 20 && 20 < s[2]);
+      const fits = P.shown.filter((s) => s[1] < 20 && 20 < s[2]);
       return fits.length === 1 && fits[0][0] === q.answer;
     },
   });
 
-  window.SCIENCE = { atoms, spellOut, balanced, molar, EQS, ELEMENTS, MATERIALS, LIQUIDS, LAYERS, SUBSTANCES, circuit, heatingCurve, punnett, miniTable, tile };
+  window.SCIENCE = {
+    atoms,
+    spellOut,
+    balanced,
+    molar,
+    EQS,
+    ELEMENTS,
+    MATERIALS,
+    LIQUIDS,
+    LAYERS,
+    SUBSTANCES,
+    circuit,
+    heatingCurve,
+    punnett,
+    miniTable,
+    tile,
+  };
 })();

@@ -24,19 +24,19 @@
   const LIMIT = 600; // digits: an exact number longer than this becomes a decimal
 
   class CalcError extends Error {}
-  const fail = m => {
+  const fail = (m) => {
     throw new CalcError(m);
   };
 
   // ---- numbers
-  const babs = x => (x < 0n ? -x : x);
+  const babs = (x) => (x < 0n ? -x : x);
   const bgcd = (a, b) => {
     a = babs(a);
     b = babs(b);
     while (b) [a, b] = [b, a % b];
     return a;
   };
-  const digits = x => babs(x).toString().length;
+  const digits = (x) => babs(x).toString().length;
   function toNum(n, d) {
     const ln = digits(n),
       ld = digits(d);
@@ -63,8 +63,8 @@
     if (digits(n) > LIMIT || digits(d) > LIMIT) return F(toNum(n, d));
     return { q: true, n, d };
   }
-  const num = x => (x.q ? toNum(x.n, x.d) : x.v);
-  const isInt = x => x.q && x.d === 1n;
+  const num = (x) => (x.q ? toNum(x.n, x.d) : x.v);
+  const isInt = (x) => x.q && x.d === 1n;
   /** a decimal that is a simple fraction to 11 places becomes that fraction (sin 30° → 1/2, √2 × √2 → 2) */
   function snap(x) {
     if (x.q) return x;
@@ -193,7 +193,8 @@
       const r = Math[name](x);
       return F(deg ? (r * 180) / Math.PI : r);
     }
-    if (name === 'tan' && deg && Math.abs((((x % 180) + 180) % 180) - 90) < 1e-9) fail('tan 90° isn’t defined: the line would be vertical.');
+    if (name === 'tan' && deg && Math.abs((((x % 180) + 180) % 180) - 90) < 1e-9)
+      fail('tan 90° isn’t defined: the line would be vertical.');
     return F(Math[name](deg ? (x * Math.PI) / 180 : x));
   }
 
@@ -220,7 +221,15 @@
     not: 'not',
   };
   /** functions of two numbers, written name(a, b): the math menu's NUM and PROB items, and the angle menu's conversions */
-  const FN2 = { round: 'round', min: 'min', max: 'max', lcm: 'lcm', gcd: 'gcd', remainder: 'remainder', randint: 'randint' };
+  const FN2 = {
+    round: 'round',
+    min: 'min',
+    max: 'max',
+    lcm: 'lcm',
+    gcd: 'gcd',
+    remainder: 'remainder',
+    randint: 'randint',
+  };
   const NAMES2 = {
     round: 'round',
     min: 'min',
@@ -286,7 +295,12 @@
   /** tokens; a slash between two whole numbers is a fraction that stays together (2/3 ÷ 4/9 is ⅔ ÷ 4/9), while ÷ divides */
   function tokenize(src, opts) {
     const vars = !!(opts && opts.vars);
-    const s = String(src).replace(/[−–—]/g, '-').replace(/[×·∙]/g, '*').replace(/\*\*/g, '^').replace(/[[{]/g, '(').replace(/[\]}]/g, ')');
+    const s = String(src)
+      .replace(/[−–—]/g, '-')
+      .replace(/[×·∙]/g, '*')
+      .replace(/\*\*/g, '^')
+      .replace(/[[{]/g, '(')
+      .replace(/[\]}]/g, ')');
     const out = [];
     let i = 0,
       m;
@@ -335,11 +349,13 @@
       if (vars && (m = /^[a-zA-Z]+/.exec(rest))) {
         const word = m[0];
         i += word.length;
-        for (let j = 0; j < word.length; ) {
-          const hit = WORDS.find(k => word.startsWith(k, j));
+        for (let j = 0; j < word.length;) {
+          const hit = WORDS.find((k) => word.startsWith(k, j));
           if (!hit) {
             if (!/[A-Zx]/.test(word[j]))
-              fail(`This calculator doesn’t recognize “${word}”. Use +, −, ×, ÷, ^, √, sin, cos, tan, log, ln or π, and capital letters for stored numbers.`);
+              fail(
+                `This calculator doesn’t recognize “${word}”. Use +, −, ×, ÷, ^, √, sin, cos, tan, log, ln or π, and capital letters for stored numbers.`,
+              );
             out.push({ t: 'const', s: word[j].toUpperCase() });
             j++;
             continue;
@@ -386,7 +402,8 @@
       else if (c === 'π') out.push({ t: 'const', s: 'π' });
       else if (c === '²' || c === '³') out.push({ t: 'sq', s: c === '²' ? '2' : '3' });
       else if (c === ',') out.push({ t: 'op', s: ',' });
-      else if (c === '°' || c === 'ʳ' || c === "'" || c === '′') out.push({ t: 'op', s: c === '°' ? '°' : c === 'ʳ' ? 'ʳ' : "'" });
+      else if (c === '°' || c === 'ʳ' || c === "'" || c === '′')
+        out.push({ t: 'op', s: c === '°' ? '°' : c === 'ʳ' ? 'ʳ' : "'" });
       else fail(`This calculator doesn’t recognize “${c}”.`);
     }
     return out;
@@ -413,8 +430,8 @@
     const peek = () => T[p],
       next = () => T[p++];
     const isOp = (tk, s) => tk && tk.t === 'op' && tk.s === s;
-    const starts = tk => tk && (tk.t === 'num' || tk.t === 'const' || tk.t === 'fn' || isOp(tk, '('));
-    const shown = s => ({ '*': '×', '/': '÷', '-': '−' })[s] || s;
+    const starts = (tk) => tk && (tk.t === 'num' || tk.t === 'const' || tk.t === 'fn' || isOp(tk, '('));
+    const shown = (s) => ({ '*': '×', '/': '÷', '-': '−' })[s] || s;
     function logic() {
       let a = rel();
       while (['and', 'or', 'xor'].includes((peek() || {}).s) && peek().t === 'op') {
@@ -498,7 +515,12 @@
           a = { k: 'bin', op: '^', a, b: { k: 'num', val: Q(BigInt(tk.s)), src: tk.s }, dp };
         } else if (isOp(tk, '°') || isOp(tk, 'ʳ') || isOp(tk, "'")) {
           next();
-          a = { k: tk.s === 'ʳ' ? 'rad' : 'deg', a: tk.s === "'" ? { k: 'bin', op: '÷', a, b: { k: 'num', val: Q(60n), src: '60' }, dp } : a, mark: tk.s, dp };
+          a = {
+            k: tk.s === 'ʳ' ? 'rad' : 'deg',
+            a: tk.s === "'" ? { k: 'bin', op: '÷', a, b: { k: 'num', val: Q(60n), src: '60' }, dp } : a,
+            mark: tk.s,
+            dp,
+          };
         } else return a;
       }
     }
@@ -516,7 +538,10 @@
           k: 'deg',
           a: {
             k: 'num',
-            val: add(add(literal(tk.d), tk.m ? div(literal(tk.m), Q(60n)) : Q(0n)), tk.sec ? div(literal(tk.sec), Q(3600n)) : Q(0n)),
+            val: add(
+              add(literal(tk.d), tk.m ? div(literal(tk.m), Q(60n)) : Q(0n)),
+              tk.sec ? div(literal(tk.sec), Q(3600n)) : Q(0n),
+            ),
             src: tk.s.replace(/°.*/, ''),
           },
           mark: tk.s.slice(tk.s.indexOf('°')),
@@ -539,7 +564,9 @@
           );
         dp--;
         close();
-        return b ? { k: 'fn2', name: tk.s, a, b, dp } : { k: 'fn2', name: tk.s, a, b: { k: 'num', val: Q(9n), src: '9', hidden: true }, dp };
+        return b
+          ? { k: 'fn2', name: tk.s, a, b, dp }
+          : { k: 'fn2', name: tk.s, a, b: { k: 'num', val: Q(9n), src: '9', hidden: true }, dp };
       }
       if (tk.t === 'fn') {
         let a;
@@ -567,10 +594,19 @@
       }
       if (tk.t === 'sq') fail('² needs a number before it.');
       if (isOp(tk, ','))
-        fail('Use a decimal point for decimals (2.5). Commas go in large numbers (1,000) or between a function’s numbers, as in round(2.345, 2).');
-      if (tk.t === 'op' && (RELS[tk.s] || tk.s === 'nPr' || tk.s === 'nCr' || tk.s === 'xroot' || /^(and|or|xor)$/.test(tk.s)))
+        fail(
+          'Use a decimal point for decimals (2.5). Commas go in large numbers (1,000) or between a function’s numbers, as in round(2.345, 2).',
+        );
+      if (
+        tk.t === 'op' &&
+        (RELS[tk.s] || tk.s === 'nPr' || tk.s === 'nCr' || tk.s === 'xroot' || /^(and|or|xor)$/.test(tk.s))
+      )
         fail(`Something is missing before “${tk.s === 'xroot' ? 'ˣ√' : tk.s}”.`);
-      fail(isOp(tk, ')') ? 'There is a “)” without a matching “(” before it.' : `Something is missing before “${shown(tk.s)}”.`);
+      fail(
+        isOp(tk, ')')
+          ? 'There is a “)” without a matching “(” before it.'
+          : `Something is missing before “${shown(tk.s)}”.`,
+      );
     }
     const tree = logic();
     if (p < T.length)
@@ -585,7 +621,7 @@
   }
 
   // ---- working it out
-  const isLeaf = nd => nd.k === 'num' || nd.k === 'const' || nd.k === 'val';
+  const isLeaf = (nd) => nd.k === 'num' || nd.k === 'const' || nd.k === 'val';
   function leaf(nd, ctx) {
     if (nd.k !== 'const') return nd.val;
     if (nd.name === 'π') return F(Math.PI);
@@ -612,7 +648,17 @@
       const x = num(a) !== 0,
         y = num(b) !== 0;
       r = Q((nd.op === 'and' ? x && y : nd.op === 'or' ? x || y : x !== y) ? 1n : 0n);
-    } else r = nd.op === '+' ? add(a, b) : nd.op === '−' ? sub(a, b) : nd.op === '÷' ? div(a, b) : nd.op === '^' ? pow(a, b) : mul(a, b);
+    } else
+      r =
+        nd.op === '+'
+          ? add(a, b)
+          : nd.op === '−'
+            ? sub(a, b)
+            : nd.op === '÷'
+              ? div(a, b)
+              : nd.op === '^'
+                ? pow(a, b)
+                : mul(a, b);
     return snap(r);
   }
   /** a < b and the rest, exactly when both are fractions */
@@ -699,7 +745,7 @@
   }
 
   // ---- showing numbers and expressions (html: stacked fractions and superscripts; text: 7/12 and ^)
-  const group = x =>
+  const group = (x) =>
     babs(x)
       .toString()
       .replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -738,7 +784,11 @@
     if (v.d === 1n) return { s: neg + group(v.n), p: neg ? 3 : 6, neg: !!neg };
     const k = asDec ? places(v.d) : -1;
     if (k >= 0 && k <= 12) return { s: decText(v.n, v.d), p: neg ? 3 : 6, neg: !!neg };
-    return { s: neg + (html ? fracHtml(group(v.n), group(v.d)) : `${group(v.n)}/${group(v.d)}`), p: neg ? 3 : html ? 4 : 2, neg: !!neg };
+    return {
+      s: neg + (html ? fracHtml(group(v.n), group(v.d)) : `${group(v.n)}/${group(v.d)}`),
+      p: neg ? 3 : html ? 4 : 2,
+      neg: !!neg,
+    };
   }
   const BIN = {
     and: 0.2,
@@ -774,7 +824,8 @@
     if (nd.k === 'neg') return { s: '−' + wrap(a, a.p <= 3), p: 3, neg: true };
     if (nd.k === 'pct' || nd.k === 'fact') return { s: wrap(a, a.p < 6) + (nd.k === 'pct' ? '%' : '!'), p: 5 };
     if (nd.k === 'deg' || nd.k === 'rad') {
-      if (nd.mark && nd.mark.length > 1) return { s: esc(nd.a.src + nd.mark.replace(/'/g, '′').replace(/"/g, '″')), p: 6 }; // 30°15′20″
+      if (nd.mark && nd.mark.length > 1)
+        return { s: esc(nd.a.src + nd.mark.replace(/'/g, '′').replace(/"/g, '″')), p: 6 }; // 30°15′20″
       if (nd.mark === "'") {
         const m = out(nd.a.a, html, ctx);
         return { s: wrap(m, m.p < 6) + '′', p: 5 };
@@ -787,14 +838,16 @@
     }
     if (nd.k === 'fn') {
       if (nd.name === 'abs') return { s: `|${a.s}|`, p: 6 };
-      if (nd.name === 'sqrt' || nd.name === 'cbrt') return { s: NAMES[nd.name] + wrap(a, !(isLeaf(nd.a) && a.p === 6)), p: 6 };
+      if (nd.name === 'sqrt' || nd.name === 'cbrt')
+        return { s: NAMES[nd.name] + wrap(a, !(isLeaf(nd.a) && a.p === 6)), p: 6 };
       const deg = ctx && ctx.deg && /^(sin|cos|tan)$/.test(nd.name) && isLeaf(nd.a) ? '°' : '';
       return { s: `${NAMES[nd.name]}(${a.s}${deg})`, p: 6 };
     }
     const b = out(html && nd.op === '^' && nd.b.k === 'paren' ? nd.b.a : nd.b, html, ctx),
       P = BIN[nd.op]; // a raised power needs no parentheses: e^(2x) is e²ˣ
     if (nd.op === '^') return { s: wrap(a, a.p <= 4) + (html ? `<sup>${b.s}</sup>` : '^' + wrap(b, b.p < 6)), p: 4 };
-    if (nd.op === 'ˣ√') return { s: html ? `<sup>${a.s}</sup>√${wrap(b, b.p < 6)}` : `${wrap(a, a.p < 6)}ˣ√${wrap(b, b.p < 6)}`, p: 4 };
+    if (nd.op === 'ˣ√')
+      return { s: html ? `<sup>${a.s}</sup>√${wrap(b, b.p < 6)}` : `${wrap(a, a.p < 6)}ˣ√${wrap(b, b.p < 6)}`, p: 4 };
     return { s: `${wrap(a, a.p < P)} ${nd.op} ${wrap(b, b.p < P || (b.p === P && P === 2) || b.neg)}`, p: P };
   }
 
@@ -827,12 +880,12 @@
     or: 0.2,
     xor: 0.2,
   };
-  const prio = nd => (nd.dp || 0) * 10 + CLS[nd.k === 'bin' ? nd.op : nd.k];
+  const prio = (nd) => (nd.dp || 0) * 10 + CLS[nd.k === 'bin' ? nd.op : nd.k];
   function ready(nd, list) {
     if (isLeaf(nd)) return list;
     const kids = nd.b ? [nd.a, nd.b] : [nd.a];
     if (kids.every(isLeaf)) list.push(nd);
-    else kids.forEach(k => ready(k, list));
+    else kids.forEach((k) => ready(k, list));
     return list;
   }
   function rebuild(nd, f) {
@@ -843,29 +896,36 @@
     if (nd.b) o.b = rebuild(nd.b, f);
     return o;
   }
-  const ft = v => valOut(v, false).s;
-  const fp = v => (v.q && v.n < 0n ? `(${ft(v)})` : ft(v)); // a negative on the right of a sign: 3 × (−2)
+  const ft = (v) => valOut(v, false).s;
+  const fp = (v) => (v.q && v.n < 0n ? `(${ft(v)})` : ft(v)); // a negative on the right of a sign: 3 × (−2)
   const fr = (n, d) => (n < 0n ? '−' : '') + group(n) + '/' + group(d);
   const lcm = (a, b) => (a / bgcd(a, b)) * b;
   /** how a step with fractions was done, in words; sa and sb are the numbers as they were shown */
   function note(nd, a, b, r, sa, sb) {
     if (!a || !a.q || (b && !b.q) || !r.q) return '';
     if (nd.k === 'pct')
-      return a.d === 1n ? `${sa}% means ${sa} out of 100: ${sa}/100${r.d !== 100n ? ` = ${ft(r)}` : ''}.` : `${sa}% = ${sa} ÷ 100 = ${ft(r)}.`;
+      return a.d === 1n
+        ? `${sa}% means ${sa} out of 100: ${sa}/100${r.d !== 100n ? ` = ${ft(r)}` : ''}.`
+        : `${sa}% = ${sa} ÷ 100 = ${ft(r)}.`;
     if (nd.k !== 'bin' || nd.op === '^' || (a.d === 1n && b.d === 1n && nd.op !== '÷' && nd.op !== 'of')) return '';
     if (nd.op === 'of') return `“of” means times: ${sa} × ${sb} = ${ft(r)}.`;
     if (nd.op === '+' || nd.op === '−') {
-      if (a.d === b.d) return `Same denominator, so ${nd.op === '+' ? 'add' : 'subtract'} the numerators: ${ft(a)} ${nd.op} ${fp(b)} = ${ft(r)}.`;
+      if (a.d === b.d)
+        return `Same denominator, so ${nd.op === '+' ? 'add' : 'subtract'} the numerators: ${ft(a)} ${nd.op} ${fp(b)} = ${ft(r)}.`;
       const L = lcm(a.d, b.d),
         x = a.n * (L / a.d),
         y = b.n * (L / b.d),
         t = nd.op === '+' ? x + y : x - y;
       return `Common denominator ${group(L)}: ${fr(x, L)} ${nd.op} ${y < 0n ? `(${fr(y, L)})` : fr(y, L)} = ${fr(t, L)}${Q(t, L).d !== L ? ` = ${ft(r)}` : ''}.`;
     }
-    if (nd.op === '×') return `Multiply the numerators and the denominators: ${fr(a.n * b.n, a.d * b.d)}${a.d * b.d !== r.d ? ` = ${ft(r)}` : ''}.`;
+    if (nd.op === '×')
+      return `Multiply the numerators and the denominators: ${fr(a.n * b.n, a.d * b.d)}${a.d * b.d !== r.d ? ` = ${ft(r)}` : ''}.`;
     if (nd.op === '÷') {
       if (b.n === 0n) return '';
-      if (a.d === 1n && b.d === 1n) return r.d === 1n ? '' : `${sa} ÷ ${sb} as a fraction is ${fr(a.n, b.n)}${r.d !== babs(b.n) ? ` = ${ft(r)}` : ''}.`;
+      if (a.d === 1n && b.d === 1n)
+        return r.d === 1n
+          ? ''
+          : `${sa} ÷ ${sb} as a fraction is ${fr(a.n, b.n)}${r.d !== babs(b.n) ? ` = ${ft(r)}` : ''}.`;
       const rec = Q(b.d, b.n);
       return `Dividing by ${sb.includes('.') ? sb : fp(b)} is multiplying by its reciprocal, ${ft(rec)}: ${sa.includes('.') ? sa : ft(a)} × ${fp(rec)} = ${ft(r)}.`;
     }
@@ -879,7 +939,7 @@
       const list = ready(cur, []),
         top = Math.max(...list.map(prio)),
         notes = [];
-      cur = rebuild(cur, nd => {
+      cur = rebuild(cur, (nd) => {
         if (!list.includes(nd) || prio(nd) !== top) return null;
         const a = leaf(nd.a, ctx),
           b = nd.b ? leaf(nd.b, ctx) : null,
@@ -889,7 +949,7 @@
         if (t) notes.push(t);
         return { k: 'val', val: r };
       });
-      cur = rebuild(cur, nd => (nd.k === 'paren' && isLeaf(nd.a) ? nd.a : null));
+      cur = rebuild(cur, (nd) => (nd.k === 'paren' && isLeaf(nd.a) ? nd.a : null));
       const html = out(cur, true, ctx).s,
         last = lines[lines.length - 1];
       if (html !== last.html) lines.push({ html, notes, approx });
@@ -927,7 +987,12 @@
   }
   const decText = (n, d) => {
     const x = decimalParts(n, d, 12);
-    return (x.neg ? '−' : '') + group(x.whole) + (x.fix || x.rep ? '.' + x.fix + (x.rep ? x.rep + x.rep + '…' : '') : '') + (x.cut ? '…' : '');
+    return (
+      (x.neg ? '−' : '') +
+      group(x.whole) +
+      (x.fix || x.rep ? '.' + x.fix + (x.rep ? x.rep + x.rep + '…' : '') : '') +
+      (x.cut ? '…' : '')
+    );
   };
   /** the answer: { text, html (the big line), forms: [[label, html]], exact, int }; asDec when decimals were typed */
   /** p/q close to v (within a hair), with q at most maxD, or null */
@@ -1020,10 +1085,29 @@
     forms.push(['Decimal', decHtml(v.n, v.d)]);
     forms.push(['Percent', decHtml(v.n * 100n, v.d) + '%']);
     const k = asDec ? places(v.d) : -1;
-    if (k >= 0 && k <= 12) return { text: '= ' + decText(v.n, v.d), html: `<span class="cx-eq">=</span> ${decText(v.n, v.d)}`, forms, exact: true, value: v };
+    if (k >= 0 && k <= 12)
+      return {
+        text: '= ' + decText(v.n, v.d),
+        html: `<span class="cx-eq">=</span> ${decText(v.n, v.d)}`,
+        forms,
+        exact: true,
+        value: v,
+      };
     if (asDec === 'always')
-      return { text: '≈ ' + dec(toNum(v.n, v.d), 10, false), html: `<span class="cx-eq">=</span> ${decHtml(v.n, v.d)}`, forms, exact: true, value: v }; // repeating digits under a bar; Copy gives 10 digits
-    return { text: '= ' + ft(v), html: `<span class="cx-eq">=</span> ${valOut(v, true).s}`, forms, exact: true, value: v };
+      return {
+        text: '≈ ' + dec(toNum(v.n, v.d), 10, false),
+        html: `<span class="cx-eq">=</span> ${decHtml(v.n, v.d)}`,
+        forms,
+        exact: true,
+        value: v,
+      }; // repeating digits under a bar; Copy gives 10 digits
+    return {
+      text: '= ' + ft(v),
+      html: `<span class="cx-eq">=</span> ${valOut(v, true).s}`,
+      forms,
+      exact: true,
+      value: v,
+    };
   }
   /** work out an expression: { tree, value, answer, steps } or { error } (empty input gives {}) */
   function calc(src, ctx) {
@@ -1038,7 +1122,14 @@
       } catch (e) {
         if (!(e instanceof CalcError)) throw e;
       }
-      return { tree, value, answer: answer(value, ctx.dec), steps: st, echo: out(tree, true, ctx).s, plain: out(tree, false, ctx).s };
+      return {
+        tree,
+        value,
+        answer: answer(value, ctx.dec),
+        steps: st,
+        echo: out(tree, true, ctx).s,
+        plain: out(tree, false, ctx).s,
+      };
     } catch (e) {
       if (e instanceof CalcError) return { error: e.message };
       if (e instanceof RangeError) return { error: 'That number is too large for this calculator.' };
@@ -1047,13 +1138,13 @@
   }
 
   // ---- graphing: a Y= line as a function of x, worked in ordinary decimals so a graph draws quickly
-  const hasX = nd => (nd.k === 'const' ? nd.name === 'X' : !!((nd.a && hasX(nd.a)) || (nd.b && hasX(nd.b))));
+  const hasX = (nd) => (nd.k === 'const' ? nd.name === 'X' : !!((nd.a && hasX(nd.a)) || (nd.b && hasX(nd.b))));
   const FLOAT = {
-    sqrt: v => (v < 0 ? NaN : Math.sqrt(v)),
+    sqrt: (v) => (v < 0 ? NaN : Math.sqrt(v)),
     cbrt: Math.cbrt,
     abs: Math.abs,
-    log: v => (v > 0 ? Math.log10(v) : NaN),
-    ln: v => (v > 0 ? Math.log(v) : NaN),
+    log: (v) => (v > 0 ? Math.log10(v) : NaN),
+    ln: (v) => (v > 0 ? Math.log(v) : NaN),
     sin: (v, D) => Math.sin(v * D),
     cos: (v, D) => Math.cos(v * D),
     tan: (v, D) => Math.tan(v * D),
@@ -1061,11 +1152,11 @@
     acos: (v, D) => Math.acos(v) / D,
     atan: (v, D) => Math.atan(v) / D,
     ipart: Math.trunc,
-    fpart: v => v - Math.trunc(v),
+    fpart: (v) => v - Math.trunc(v),
     int: Math.floor,
-    not: v => (v === 0 ? 1 : 0),
+    not: (v) => (v === 0 ? 1 : 0),
   };
-  const fact64 = v => {
+  const fact64 = (v) => {
     if (!(v >= 0) || v !== Math.floor(v) || v > 170) return NaN;
     let r = 1;
     for (let i = 2; i <= v; i++) r *= i;
@@ -1097,16 +1188,23 @@
     prx: (a, b, D) => a * Math.cos(b * D),
     pry: (a, b, D) => a * Math.sin(b * D),
   };
-  const REL64 = { '=': (a, b) => a === b, '≠': (a, b) => a !== b, '>': (a, b) => a > b, '<': (a, b) => a < b, '≥': (a, b) => a >= b, '≤': (a, b) => a <= b };
+  const REL64 = {
+    '=': (a, b) => a === b,
+    '≠': (a, b) => a !== b,
+    '>': (a, b) => a > b,
+    '<': (a, b) => a < b,
+    '≥': (a, b) => a >= b,
+    '≤': (a, b) => a <= b,
+  };
   function compile(nd, ctx) {
-    const c = n => compile(n, ctx),
+    const c = (n) => compile(n, ctx),
       D = ctx.deg ? Math.PI / 180 : 1;
     if (nd.k === 'num' || nd.k === 'val') {
       const v = num(nd.val);
       return () => v;
     }
     if (nd.k === 'const') {
-      if (nd.name === 'X') return x => x;
+      if (nd.name === 'X') return (x) => x;
       let v;
       try {
         v = num(leaf(nd, ctx));
@@ -1117,29 +1215,29 @@
     }
     if (nd.k === 'paren') return c(nd.a);
     const f = c(nd.a);
-    if (nd.k === 'neg') return x => -f(x);
-    if (nd.k === 'pct') return x => f(x) / 100;
-    if (nd.k === 'fact') return x => fact64(f(x));
+    if (nd.k === 'neg') return (x) => -f(x);
+    if (nd.k === 'pct') return (x) => f(x) / 100;
+    if (nd.k === 'fact') return (x) => fact64(f(x));
     if (nd.k === 'fn') {
       const g = FLOAT[nd.name];
-      return x => g(f(x), D);
+      return (x) => g(f(x), D);
     }
-    if (nd.k === 'deg') return ctx.deg ? f : x => (f(x) * Math.PI) / 180;
-    if (nd.k === 'rad') return ctx.deg ? x => (f(x) * 180) / Math.PI : f;
+    if (nd.k === 'deg') return ctx.deg ? f : (x) => (f(x) * Math.PI) / 180;
+    if (nd.k === 'rad') return ctx.deg ? (x) => (f(x) * 180) / Math.PI : f;
     const g = c(nd.b);
     if (nd.k === 'fn2') {
       const h = FLOAT2[nd.name];
-      return x => h(f(x), g(x), D);
+      return (x) => h(f(x), g(x), D);
     }
     if (REL64[nd.op]) {
       const r = REL64[nd.op];
-      return x => (r(f(x), g(x)) ? 1 : 0);
+      return (x) => (r(f(x), g(x)) ? 1 : 0);
     }
-    if (nd.op === 'and') return x => (f(x) !== 0 && g(x) !== 0 ? 1 : 0);
-    if (nd.op === 'or') return x => (f(x) !== 0 || g(x) !== 0 ? 1 : 0);
-    if (nd.op === 'xor') return x => ((f(x) !== 0) !== (g(x) !== 0) ? 1 : 0);
+    if (nd.op === 'and') return (x) => (f(x) !== 0 && g(x) !== 0 ? 1 : 0);
+    if (nd.op === 'or') return (x) => (f(x) !== 0 || g(x) !== 0 ? 1 : 0);
+    if (nd.op === 'xor') return (x) => ((f(x) !== 0) !== (g(x) !== 0) ? 1 : 0);
     if (nd.op === 'nPr' || nd.op === 'nCr')
-      return x => {
+      return (x) => {
         const n = f(x),
           r = g(x);
         if (n !== Math.floor(n) || r !== Math.floor(r) || n < 0 || r < 0) return NaN;
@@ -1149,17 +1247,17 @@
         return nd.op === 'nCr' ? Math.round(p / fact64(r)) : p;
       };
     if (nd.op === 'ˣ√')
-      return x => {
+      return (x) => {
         const k = f(x),
           v = g(x);
         if (v < 0) return Math.round(k) === k && k % 2 ? -Math.pow(-v, 1 / k) : NaN;
         return Math.pow(v, 1 / k);
       };
-    if (nd.op === '+') return x => f(x) + g(x);
-    if (nd.op === '−') return x => f(x) - g(x);
-    if (nd.op === '×' || nd.op === 'of') return x => f(x) * g(x);
+    if (nd.op === '+') return (x) => f(x) + g(x);
+    if (nd.op === '−') return (x) => f(x) - g(x);
+    if (nd.op === '×' || nd.op === 'of') return (x) => f(x) * g(x);
     if (nd.op === '÷')
-      return x => {
+      return (x) => {
         const d = g(x);
         return d === 0 ? NaN : f(x) / d;
       };
@@ -1173,7 +1271,7 @@
         q = null;
       }
     }
-    return x => {
+    return (x) => {
       const a = f(x),
         b = g(x);
       if (a < 0 && q) {
@@ -1210,7 +1308,7 @@
   }
   /** the lowest point of f (sign 1) or the highest (sign −1) between a and b, or null */
   function extreme(f, a, b, sign) {
-    const g = x => {
+    const g = (x) => {
         const y = f(x) * sign;
         return Number.isFinite(y) ? y : Infinity;
       },
@@ -1249,13 +1347,13 @@
     }
     if (y0 === 0) found.push(b);
     if (!found.length) {
-      const m = extreme(x => Math.abs(f(x)), a, b, 1);
+      const m = extreme((x) => Math.abs(f(x)), a, b, 1);
       if (m !== null && Math.abs(f(m)) < 1e-7) found.push(m);
     } // a graph that only touches 0
     return found.length ? found.reduce((p, x) => (Math.abs(x - guess) < Math.abs(p - guess) ? x : p)) : null;
   }
   /** a number found by searching, without the last-digit noise: 1.9999999998 → 2 */
-  const clean = x => (Math.abs(x - Math.round(x)) < 1e-7 ? Math.round(x) : Number(x.toPrecision(10))) || 0;
+  const clean = (x) => (Math.abs(x - Math.round(x)) < 1e-7 ? Math.round(x) : Number(x.toPrecision(10))) || 0;
 
   // ---- the page: laid out like the graphing calculator used in class
   function load() {
@@ -1273,7 +1371,7 @@
       /* a private window: nothing is kept */
     }
   }
-  const ansFrom = a =>
+  const ansFrom = (a) =>
     a && typeof a === 'object'
       ? typeof a.v === 'number'
         ? F(a.v)
@@ -1281,7 +1379,7 @@
           ? Q(BigInt(a.n), BigInt(a.d))
           : null
       : null;
-  const ansTo = v => (v.q ? { n: v.n.toString(), d: v.d.toString() } : { v: v.v });
+  const ansTo = (v) => (v.q ? { n: v.n.toString(), d: v.d.toString() } : { v: v.v });
 
   const NY = 6,
     ROWS = 8,
@@ -1638,7 +1736,7 @@
     trace: 'fkey',
     graph: 'fkey',
   };
-  const NOT_HERE = n => `${n} isn’t on this calculator.`;
+  const NOT_HERE = (n) => `${n} isn’t on this calculator.`;
   /** keys with nothing behind them here: what the screen says instead */
   const GONE = {
     apps: NOT_HERE('APPS'),
@@ -1717,9 +1815,9 @@
   /** the keypad of one model */
   function keysHtml(model) {
     return (model === 'evo' ? KEYS_EVO : KEYS_CE)
-      .map(k =>
+      .map((k) =>
         k === 'pad'
-          ? `<div class="cx-pad"><div class="cx-ring">${['up', 'left', 'right', 'down'].map(d => `<button type="button" class="cx-arrow ${d}" data-k="${d}" aria-label="${ARIA[d]}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${ARROW[d]}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('')}</div></div>`
+          ? `<div class="cx-pad"><div class="cx-ring">${['up', 'left', 'right', 'down'].map((d) => `<button type="button" class="cx-arrow ${d}" data-k="${d}" aria-label="${ARIA[d]}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${ARROW[d]}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`).join('')}</div></div>`
           : `<button type="button" class="cx-k ${k[4] || 'dark'}" data-k="${k[0]}" aria-label="${ARIA[k[0]] || k[0]}"${k[0] === '2nd' || k[0] === 'alpha' ? ' aria-pressed="false"' : ''}>${k[2] || k[3] ? `<span class="cx-kt"><span class="s">${k[2]}</span><span class="a">${k[3]}</span></span>` : ''}<span class="m">${k[1]}</span></button>`,
       )
       .join('');
@@ -1743,7 +1841,10 @@
         ['alpha'],
         ['xt'],
         ['4'],
-        ['enter', 'enter works it out: 0.5833333333 with Decimal chosen, or 7/12 with Fraction. The steps show beside the calculator.'],
+        [
+          'enter',
+          'enter works it out: 0.5833333333 with Decimal chosen, or 7/12 with Fraction. The steps show beside the calculator.',
+        ],
       ],
       evo: [
         ['quit', 'Start on the home screen.'],
@@ -1865,14 +1966,19 @@
 
   function page(root, start) {
     const st = load();
-    const okNum = v => typeof v === 'number' && Number.isFinite(v);
+    const okNum = (v) => typeof v === 'number' && Number.isFinite(v);
     st.deg = st.deg !== false;
-    st.hist = Array.isArray(st.hist) ? st.hist.filter(h => h && typeof h.e === 'string' && typeof h.r === 'string').slice(0, HIST) : [];
+    st.hist = Array.isArray(st.hist)
+      ? st.hist.filter((h) => h && typeof h.e === 'string' && typeof h.r === 'string').slice(0, HIST)
+      : [];
     st.shown = Number.isInteger(st.shown) ? Math.min(Math.max(0, st.shown), st.hist.length) : st.hist.length;
-    st.ys = Array.isArray(st.ys) ? st.ys.slice(0, NY).map(y => String(y).slice(0, 120)) : [];
+    st.ys = Array.isArray(st.ys) ? st.ys.slice(0, NY).map((y) => String(y).slice(0, 120)) : [];
     while (st.ys.length < NY) st.ys.push('');
     st.on = Array.isArray(st.on) && st.on.length === NY ? st.on.map(Boolean) : st.ys.map(() => true);
-    st.win = st.win && WIN.every(([k]) => okNum(st.win[k])) && st.win.xmin < st.win.xmax && st.win.ymin < st.win.ymax ? st.win : Object.assign({}, STD);
+    st.win =
+      st.win && WIN.every(([k]) => okNum(st.win[k])) && st.win.xmin < st.win.xmax && st.win.ymin < st.win.ymax
+        ? st.win
+        : Object.assign({}, STD);
     st.tbl = st.tbl && okNum(st.tbl.start) && okNum(st.tbl.step) && st.tbl.step ? st.tbl : { start: 0, step: 1 };
     st.sci = st.sci === true;
     st.fix = Number.isInteger(st.fix) && st.fix >= 0 && st.fix <= 9 ? st.fix : null;
@@ -1883,16 +1989,16 @@
     st.axes = st.axes !== false;
     st.labels = st.labels === true;
     const LISTS = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
-    const okList = l => Array.isArray(l) && l.every(x => typeof x === 'string' && x.length < 40);
+    const okList = (l) => Array.isArray(l) && l.every((x) => typeof x === 'string' && x.length < 40);
     st.lists = st.lists && typeof st.lists === 'object' ? st.lists : {};
-    LISTS.forEach(k => {
+    LISTS.forEach((k) => {
       st.lists[k] = okList(st.lists[k]) ? st.lists[k].slice(0, 99) : [];
     });
     st.plot = st.plot === true;
     st.plotType = st.plotType === 'line' ? 'line' : 'scatter';
     const vars = {};
     if (st.vars && typeof st.vars === 'object')
-      Object.keys(st.vars).forEach(k => {
+      Object.keys(st.vars).forEach((k) => {
         const v = /^[A-Zθ]$/.test(k) && ansFrom(st.vars[k]);
         if (v) vars[k] = v;
       });
@@ -1923,7 +2029,7 @@
     const ctx = () => ({ deg: st.deg, ans, vars });
     const persist = () => {
       st.vars = {};
-      Object.keys(vars).forEach(k => {
+      Object.keys(vars).forEach((k) => {
         st.vars[k] = ansTo(vars[k]);
       });
       save(st);
@@ -1932,15 +2038,22 @@
     root.innerHTML = `<div class="cx-page${st.large ? ' cx-large' : ''}">
       <div class="cx-head"><h1>Calculator</h1><p class="muted">Choose the model you use in class, and it works the same way. Answers come out as decimals; choose Fraction to see 1/3 + 1/4 as 7/12. Press the keys or type on your keyboard.</p>${V.tools && V.tools.how ? V.tools.how('calc') : ''}</div>
       <div class="cx-col">
-      <div class="cx-model"><div class="seg" role="radiogroup" aria-label="Calculator model" id="cx-model">${Object.keys(MODELS)
-        .map(k => `<button type="button" role="radio" aria-checked="${k === st.model}" data-model="${k}">${MODELS[k]}</button>`)
+      <div class="cx-model"><div class="seg" role="radiogroup" aria-label="Calculator model" id="cx-model">${Object.keys(
+        MODELS,
+      )
+        .map(
+          (k) =>
+            `<button type="button" role="radio" aria-checked="${k === st.model}" data-model="${k}">${MODELS[k]}</button>`,
+        )
         .join('')}</div></div>
       <div class="cx-bar" role="group" aria-label="Shortcuts">
         <div class="seg cx-form-seg" role="radiogroup" aria-label="Answers as" id="cx-am">${[
           ['dec', 'Decimal'],
           ['frac', 'Fraction'],
         ]
-          .map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === st.am}" data-am="${k}">${l}</button>`)
+          .map(
+            ([k, l]) => `<button type="button" role="radio" aria-checked="${k === st.am}" data-am="${k}">${l}</button>`,
+          )
           .join('')}</div>
         <button type="button" class="btn sm" data-x="pct" title="Type 20, then % of, then 50: 20% of 50 is 10">% of</button>
         <button type="button" class="btn sm" data-x="large" aria-pressed="${st.large ? 'true' : 'false'}">Large keys</button>
@@ -1962,7 +2075,7 @@
           <h3 class="cx-demo-h">Watch it work</h3>
           <p class="small muted" style="margin:0 0 8px">The calculator presses each key for you, one at a time, and says why. Press any key to stop. The graph lessons use Y1 and Y2, and the statistics lesson uses L1.</p>
           <div class="cx-demos">${Object.keys(DEMOS)
-            .map(k => `<button type="button" class="btn sm" data-demo="${k}">${DEMOS[k].label}</button>`)
+            .map((k) => `<button type="button" class="btn sm" data-demo="${k}">${DEMOS[k].label}</button>`)
             .join('')}</div>
           <ol class="cx-demo-steps small" id="cx-demo-steps" hidden></ol>
         </section>
@@ -1989,7 +2102,7 @@
           <li>Practicing? Work it out here, then go back: the answer box offers your answer.</li>`;
     }
     tips();
-    const live = t => {
+    const live = (t) => {
       root.querySelector('#cx-live').textContent = t;
     };
 
@@ -2003,13 +2116,13 @@
       E.s = E.s.slice(0, E.p) + t + E.s.slice(E.p);
       E.p += t.length;
     };
-    const back = E => {
+    const back = (E) => {
       E.fresh = false;
       const n = tokBefore(E.s, E.p);
       E.s = E.s.slice(0, E.p - n) + E.s.slice(E.p);
       E.p -= n;
     };
-    const delAt = E => {
+    const delAt = (E) => {
       E.fresh = false;
       if (E.p >= E.s.length) return back(E);
       const n = tokAt(E.s, E.p);
@@ -2020,7 +2133,7 @@
       E.p = d < 0 ? E.p - tokBefore(E.s, E.p) : E.p + tokAt(E.s, E.p);
     };
     /** typed text with each whole fraction (2/3, 15/4) stacked, as the classroom calculator shows it */
-    const stack = t => esc(t).replace(/(^|[^\d.])(\d+)\/(\d+)(?![\d.])/g, (m, pre, a, b) => pre + fracHtml(a, b));
+    const stack = (t) => esc(t).replace(/(^|[^\d.])(\d+)\/(\d+)(?![\d.])/g, (m, pre, a, b) => pre + fracHtml(a, b));
     function edHtml(E) {
       const n = tokAt(E.s, E.p),
         under = E.s.slice(E.p, E.p + n),
@@ -2061,13 +2174,14 @@
       if (how === 'dms') return dmsText(num(v));
       if (!v.q) return fmtNum(v.v);
       const floatMode = !st.sci && st.fix === null;
-      if (v.d === 1n) return floatMode && digits(v.n) <= 10 ? (v.n < 0n ? '−' : '') + babs(v.n).toString() : fmtNum(toNum(v.n, 1n));
+      if (v.d === 1n)
+        return floatMode && digits(v.n) <= 10 ? (v.n < 0n ? '−' : '') + babs(v.n).toString() : fmtNum(toNum(v.n, 1n));
       const k = places(v.d),
         asFrac = how === 'frac' || (how === 'auto' && !(typedDec && k >= 0 && k <= 12));
       if (floatMode && asFrac && digits(v.n) + digits(v.d) <= 16) return `${v.n < 0n ? '−' : ''}${babs(v.n)}/${v.d}`;
       return fmtNum(toNum(v.n, v.d));
     }
-    const valHtml = r => {
+    const valHtml = (r) => {
       const m = /^(−?)(\d+)\/(\d+)$/.exec(r);
       return m ? m[1] + fracHtml(m[2], m[3]) : esc(r);
     };
@@ -2100,7 +2214,8 @@
         to = m[1];
         src = src.slice(0, m.index).trim();
       }
-      if (/→/.test(src) || (!to && /→/.test(text))) return { error: 'Store a number in one letter, as in 5→A (alpha gives the letters).' };
+      if (/→/.test(src) || (!to && /→/.test(text)))
+        return { error: 'Store a number in one letter, as in 5→A (alpha gives the letters).' };
       if (/►(Frac|Dec|DMS)/.test(src)) return { error: '►Frac, ►Dec and ►DMS go at the end of a calculation.' };
       const r = calc(src, ctx());
       if (r.error) return r;
@@ -2216,7 +2331,7 @@
       }
       return list;
     }
-    const lineOk = s => {
+    const lineOk = (s) => {
       if (!s.trim()) return true;
       try {
         parse(s, { vars: true });
@@ -2225,9 +2340,9 @@
         return false;
       }
     };
-    const fnOf = i => {
+    const fnOf = (i) => {
       const l = funcs();
-      return Array.isArray(l) ? (l.find(o => o.i === i) || {}).f : null;
+      return Array.isArray(l) ? (l.find((o) => o.i === i) || {}).f : null;
     };
     const dx = () => (st.win.xmax - st.win.xmin) / STEPS,
       dy = () => (st.win.ymax - st.win.ymin) / 164;
@@ -2324,7 +2439,10 @@
                     ['SCI', true],
                   ],
                 },
-                { key: 'fix', opts: [['FLOAT', null]].concat([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => [String(k), k])) },
+                {
+                  key: 'fix',
+                  opts: [['FLOAT', null]].concat([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => [String(k), k])),
+                },
                 {
                   key: 'deg',
                   opts: [
@@ -2372,7 +2490,7 @@
         r: 0,
         c: Math.max(
           0,
-          rows[0].opts.findIndex(o => o[1] === st[rows[0].key]),
+          rows[0].opts.findIndex((o) => o[1] === st[rows[0].key]),
         ),
       };
       scr = 'opt';
@@ -2388,24 +2506,24 @@
       echoCache.clear();
       if (row.key === 'deg') live(o[1] ? 'Degrees' : 'Radians');
     }
-    const insertBack = t => () => {
+    const insertBack = (t) => () => {
       scr = menu.back;
       text(t);
     };
 
     // ---- statistics: lists L1 to L6, worked exactly where the numbers allow
-    const valsOf = k =>
+    const valsOf = (k) =>
       st.lists[k]
-        .map(t => {
+        .map((t) => {
           const r = calc(t, ctx());
           return r.value;
         })
         .filter(Boolean);
-    const shownV = v => (v.q ? screenVal(v, true) : fmtNum(v.v));
-    const sumOf = a => a.reduce((x, y) => add(x, y), Q(0n));
-    const sqrtV = v => (num(v) < 0 ? F(NaN) : snap(pow(v, Q(1n, 2n))));
-    const sorted = a => a.slice().sort((x, y) => num(x) - num(y));
-    const medOf = a => {
+    const shownV = (v) => (v.q ? screenVal(v, true) : fmtNum(v.v));
+    const sumOf = (a) => a.reduce((x, y) => add(x, y), Q(0n));
+    const sqrtV = (v) => (num(v) < 0 ? F(NaN) : snap(pow(v, Q(1n, 2n))));
+    const sorted = (a) => a.slice().sort((x, y) => num(x) - num(y));
+    const medOf = (a) => {
       const n = a.length,
         h = n >> 1;
       return n % 2 ? a[h] : div(add(a[h - 1], a[h]), Q(2n));
@@ -2419,7 +2537,10 @@
       // the list under the cursor if it has data, else L1
       const k = st.lists[LISTS[ED.c]].length >= min ? LISTS[ED.c] : 'L1';
       if (st.lists[k].length < min) {
-        note = min > 1 ? `Enter at least ${min} numbers in ${k} first: press stat, then 1.` : 'Enter some numbers first: press stat, then 1.';
+        note =
+          min > 1
+            ? `Enter at least ${min} numbers in ${k} first: press stat, then 1.`
+            : 'Enter some numbers first: press stat, then 1.';
         return null;
       }
       return k;
@@ -2432,7 +2553,7 @@
         s = sorted(xs),
         sx = sumOf(xs),
         mean = div(sx, Q(BigInt(n))),
-        ss = sumOf(xs.map(x => mul(sub(x, mean), sub(x, mean))));
+        ss = sumOf(xs.map((x) => mul(sub(x, mean), sub(x, mean))));
       const lo = s.slice(0, n >> 1),
         hi = s.slice((n + 1) >> 1);
       res = {
@@ -2441,7 +2562,7 @@
         lines: [
           ['x̄', shownV(mean)],
           ['Σx', shownV(sx)],
-          ['Σx²', shownV(sumOf(xs.map(x => mul(x, x))))],
+          ['Σx²', shownV(sumOf(xs.map((x) => mul(x, x))))],
           ['Sx', n > 1 ? shownV(sqrtV(div(ss, Q(BigInt(n - 1))))) : '—'],
           ['σx', shownV(sqrtV(div(ss, Q(BigInt(n)))))],
           ['n', String(n)],
@@ -2472,11 +2593,11 @@
         part = (a, name) => {
           const sm = sumOf(a),
             mean = div(sm, N),
-            ss = sumOf(a.map(v => mul(sub(v, mean), sub(v, mean))));
+            ss = sumOf(a.map((v) => mul(sub(v, mean), sub(v, mean))));
           return [
             [name + '̄', shownV(mean)],
             ['Σ' + name, shownV(sm)],
-            ['Σ' + name + '²', shownV(sumOf(a.map(v => mul(v, v))))],
+            ['Σ' + name + '²', shownV(sumOf(a.map((v) => mul(v, v))))],
             ['S' + name, shownV(sqrtV(div(ss, Q(BigInt(n - 1)))))],
             ['σ' + name, shownV(sqrtV(div(ss, N)))],
           ];
@@ -2497,31 +2618,36 @@
       scr = 'res';
     }
     /** a number as Y= text: exact fractions in parentheses, so (3/4)X reads right */
-    const yText = v => (v.q ? (v.d === 1n ? (v.n < 0n ? '−' : '') + babs(v.n) : `(${v.n < 0n ? '−' : ''}${babs(v.n)}/${v.d})`) : fmtNum(v.v));
+    const yText = (v) =>
+      v.q
+        ? v.d === 1n
+          ? (v.n < 0n ? '−' : '') + babs(v.n)
+          : `(${v.n < 0n ? '−' : ''}${babs(v.n)}/${v.d})`
+        : fmtNum(v.v);
     function regress(kind) {
       const P = pairs();
       if (!P) return;
       const { xs, ys, n } = P,
         N = Q(BigInt(n)),
-        S = a => sumOf(a);
+        S = (a) => sumOf(a);
       let lines, eq;
       if (kind === 'lin' || kind === 'exp') {
         const Y =
           kind === 'exp'
-            ? ys.map(y => {
+            ? ys.map((y) => {
                 if (num(y) <= 0) return null;
                 return F(Math.log(num(y)));
               })
             : ys;
-        if (Y.some(y => !y)) {
+        if (Y.some((y) => !y)) {
           note = 'ExpReg needs every value in L2 to be more than 0.';
           return;
         }
         const sx = S(xs),
           sy = S(Y),
           sxy = S(xs.map((x, i) => mul(x, Y[i]))),
-          sxx = S(xs.map(x => mul(x, x))),
-          syy = S(Y.map(y => mul(y, y)));
+          sxx = S(xs.map((x) => mul(x, x))),
+          syy = S(Y.map((y) => mul(y, y)));
         const top = sub(mul(N, sxy), mul(sx, sy)),
           dx2 = sub(mul(N, sxx), mul(sx, sx)),
           dy2 = sub(mul(N, syy), mul(sy, sy));
@@ -2560,17 +2686,23 @@
           return;
         }
         // the normal equations for y = ax² + bx + c, solved exactly by Cramer's rule
-        const p = k => S(xs.map(x => pow(x, Q(BigInt(k))))),
-          q = k => S(xs.map((x, i) => mul(pow(x, Q(BigInt(k))), ys[i])));
+        const p = (k) => S(xs.map((x) => pow(x, Q(BigInt(k))))),
+          q = (k) => S(xs.map((x, i) => mul(pow(x, Q(BigInt(k))), ys[i])));
         const M = [
             [p(4), p(3), p(2)],
             [p(3), p(2), p(1)],
             [p(2), p(1), N],
           ],
           R = [q(2), q(1), q(0)];
-        const det = m =>
+        const det = (m) =>
           sub(
-            add(add(mul(m[0][0], sub(mul(m[1][1], m[2][2]), mul(m[1][2], m[2][1]))), mul(m[0][2], sub(mul(m[1][0], m[2][1]), mul(m[1][1], m[2][0])))), Q(0n)),
+            add(
+              add(
+                mul(m[0][0], sub(mul(m[1][1], m[2][2]), mul(m[1][2], m[2][1]))),
+                mul(m[0][2], sub(mul(m[1][0], m[2][1]), mul(m[1][1], m[2][0]))),
+              ),
+              Q(0n),
+            ),
             mul(m[0][1], sub(mul(m[1][0], m[2][2]), mul(m[1][2], m[2][0]))),
           );
         const D = det(M);
@@ -2578,10 +2710,12 @@
           note = 'These points don’t fix one parabola. Try values of L1 that differ.';
           return;
         }
-        const [a, b, c] = [0, 1, 2].map(j => snap(div(det(M.map((row, i) => row.map((v, k) => (k === j ? R[i] : v)))), D)));
+        const [a, b, c] = [0, 1, 2].map((j) =>
+          snap(div(det(M.map((row, i) => row.map((v, k) => (k === j ? R[i] : v)))), D)),
+        );
         const mean = div(S(ys), N),
-          tot = S(ys.map(y => mul(sub(y, mean), sub(y, mean)))),
-          fit = x => add(add(mul(a, mul(x, x)), mul(b, x)), c);
+          tot = S(ys.map((y) => mul(sub(y, mean), sub(y, mean)))),
+          fit = (x) => add(add(mul(a, mul(x, x)), mul(b, x)), c);
         const rs = S(
             ys.map((y, i) => {
               const e = sub(y, fit(xs[i]));
@@ -2599,27 +2733,33 @@
         eq = `${yText(a)}X²${num(b) < 0 ? '' : '+'}${yText(b)}X${num(c) < 0 ? '' : '+'}${yText(c)}`;
       }
       // the equation goes into the first empty Y= line (or Y6), with the points plotted, ready for graph
-      let slot = st.ys.findIndex(y => !y.trim());
+      let slot = st.ys.findIndex((y) => !y.trim());
       if (slot < 0) slot = NY - 1;
       st.ys[slot] = eq;
       st.on[slot] = true;
       st.plot = true;
       persist();
       lines.push(['', `Saved as Y${slot + 1}. Press graph.`]);
-      res = { title: kind === 'lin' ? 'LinReg(ax+b) L1, L2' : kind === 'quad' ? 'QuadReg L1, L2' : 'ExpReg L1, L2', at: 0, lines };
+      res = {
+        title: kind === 'lin' ? 'LinReg(ax+b) L1, L2' : kind === 'quad' ? 'QuadReg L1, L2' : 'ExpReg L1, L2',
+        at: 0,
+        lines,
+      };
       scr = 'res';
     }
     function sortL1(dir) {
       const xs = st.lists.L1,
-        idx = xs.map((t, i) => i).sort((i, j) => dir * (num(calc(xs[i], ctx()).value || Q(0n)) - num(calc(xs[j], ctx()).value || Q(0n))));
+        idx = xs
+          .map((t, i) => i)
+          .sort((i, j) => dir * (num(calc(xs[i], ctx()).value || Q(0n)) - num(calc(xs[j], ctx()).value || Q(0n))));
       const carry = st.lists.L2.length === xs.length;
-      st.lists.L1 = idx.map(i => xs[i]);
-      if (carry) st.lists.L2 = idx.map(i => st.lists.L2[i]);
+      st.lists.L1 = idx.map((i) => xs[i]);
+      if (carry) st.lists.L2 = idx.map((i) => st.lists.L2[i]);
       persist();
       note = `L1 sorted ${dir > 0 ? 'from least to greatest' : 'from greatest to least'}${carry ? ', with L2 moved along' : ''}.`;
     }
     function clearLists() {
-      LISTS.forEach(k => {
+      LISTS.forEach((k) => {
         st.lists[k] = [];
       });
       ED.r = 0;
@@ -2641,10 +2781,10 @@
       };
       const [x0, x1] = fit(xs),
         [y0, y1] = fit(ys),
-        step = r => {
+        step = (r) => {
           const raw = r / 10,
             e = Math.pow(10, Math.floor(Math.log10(raw)));
-          return [1, 2, 5, 10].map(m => m * e).find(v => v >= raw);
+          return [1, 2, 5, 10].map((m) => m * e).find((v) => v >= raw);
         };
       zoomTo({ xmin: x0, xmax: x1, xscl: step(x1 - x0), ymin: y0, ymax: y1, yscl: step(y1 - y0) });
     }
@@ -2693,7 +2833,7 @@
       }
       let lo = Infinity,
         hi = -Infinity;
-      fs.forEach(o => {
+      fs.forEach((o) => {
         for (let k = 0; k <= STEPS; k++) {
           const y = o.f(st.win.xmin + k * dx());
           if (Number.isFinite(y) && Math.abs(y) < 1e12) {
@@ -2845,7 +2985,14 @@
                 zoomTo(
                   st.deg
                     ? { xmin: -352.5, xmax: 352.5, xscl: 90, ymin: -4, ymax: 4, yscl: 1 }
-                    : { xmin: (-47 / 24) * Math.PI, xmax: (47 / 24) * Math.PI, xscl: Math.PI / 2, ymin: -4, ymax: 4, yscl: 1 },
+                    : {
+                        xmin: (-47 / 24) * Math.PI,
+                        xmax: (47 / 24) * Math.PI,
+                        xscl: Math.PI / 2,
+                        ymin: -4,
+                        ymax: 4,
+                        yscl: 1,
+                      },
                 ),
             ],
             [
@@ -2880,7 +3027,10 @@
     };
     function openMenu(name) {
       const back = scr === 'menu' ? menu.back : scr;
-      if ((name === 'math' || name === 'test' || name === 'angle' || name === 'frac') && !['home', 'yeq', 'window', 'tblset'].includes(back)) {
+      if (
+        (name === 'math' || name === 'test' || name === 'angle' || name === 'frac') &&
+        !['home', 'yeq', 'window', 'tblset'].includes(back)
+      ) {
         note = `The ${name} menu works on the home screen and in y=.`;
         return;
       }
@@ -2897,7 +3047,7 @@
     };
     function choose(n) {
       const items = menu.tabs[menu.tab][1],
-        it = n === undefined ? items[menu.at] : items.find(x => x[0] === n);
+        it = n === undefined ? items[menu.at] : items.find((x) => x[0] === n);
       if (!it) return;
       scr = menu.back === 'menu' ? 'home' : menu.back;
       it[2]();
@@ -2935,7 +3085,7 @@
           return;
         }
         if (!G.tr) G.x = clean((st.win.xmin + st.win.xmax) / 2);
-        if (!fs.some(o => o.i === G.fi)) G.fi = fs[0].i;
+        if (!fs.some((o) => o.i === G.fi)) G.fi = fs[0].i;
         G.tr = true;
       }
     }
@@ -2993,7 +3143,12 @@
             y = fn ? fn(G.x) : NaN,
             hx = (w.xmax - w.xmin) / 2,
             hy = (w.ymax - w.ymin) / 2;
-          st.win = Object.assign({}, w, { xmin: G.x - hx, xmax: G.x + hx }, Number.isFinite(y) ? { ymin: y - hy, ymax: y + hy } : {});
+          st.win = Object.assign(
+            {},
+            w,
+            { xmin: G.x - hx, xmax: G.x + hx },
+            Number.isFinite(y) ? { ymin: y - hy, ymax: y + hy } : {},
+          );
           persist();
         }
         return;
@@ -3013,7 +3168,14 @@
         }
         G.flow = null;
         G.free = null;
-        return zoomTo(Object.assign({}, w, { xmin: Math.min(a.x, b.x), xmax: Math.max(a.x, b.x), ymin: Math.min(a.y, b.y), ymax: Math.max(a.y, b.y) }));
+        return zoomTo(
+          Object.assign({}, w, {
+            xmin: Math.min(a.x, b.x),
+            xmax: Math.max(a.x, b.x),
+            ymin: Math.min(a.y, b.y),
+            ymax: Math.max(a.y, b.y),
+          }),
+        );
       }
       const fn = fnOf(G.fi);
       if (!fn) return;
@@ -3027,7 +3189,7 @@
       if (f.kind === 'inter' && f.step === 0) {
         f.f1 = G.fi;
         const l = funcs(),
-          k = l.findIndex(o => o.i === G.fi);
+          k = l.findIndex((o) => o.i === G.fi);
         G.fi = l[(k + 1) % l.length].i;
         f.step = 1;
         f.prompt = PROMPTS.inter[1];
@@ -3083,7 +3245,7 @@
       if (f.kind === 'inter') {
         const f1 = fnOf(f.f1),
           f2 = fnOf(f.f2);
-        x = zeroNear(t => f1(t) - f2(t), w.xmin, w.xmax, G.x);
+        x = zeroNear((t) => f1(t) - f2(t), w.xmin, w.xmax, G.x);
         label = 'Intersection';
         if (x !== null) G.fi = f.f1;
       } else {
@@ -3134,7 +3296,7 @@
       if (d === 'up' || d === 'down') {
         const l = funcs();
         if (!Array.isArray(l) || !l.length) return;
-        const k = l.findIndex(o => o.i === G.fi);
+        const k = l.findIndex((o) => o.i === G.fi);
         G.fi = l[(k + (d === 'down' ? 1 : l.length - 1)) % l.length].i;
         return;
       }
@@ -3158,11 +3320,11 @@
       // in words, for a screen reader: what is graphed, and the window
       cv.setAttribute(
         'aria-label',
-        `The graph${Array.isArray(fs) && fs.length ? ' of ' + fs.map(o => `Y${o.i + 1} = ${st.ys[o.i]}`).join(', ') : ''}, with X from ${fmtNum(w.xmin, 4)} to ${fmtNum(w.xmax, 4)} and Y from ${fmtNum(w.ymin, 4)} to ${fmtNum(w.ymax, 4)}.${G.tr && G.fi >= 0 && fnOf(G.fi) ? ` The trace cursor is on Y${G.fi + 1} at X = ${fmtNum(G.x, 6)}, Y = ${fmtNum(clean(fnOf(G.fi)(G.x)), 6)}.` : ''}`,
+        `The graph${Array.isArray(fs) && fs.length ? ' of ' + fs.map((o) => `Y${o.i + 1} = ${st.ys[o.i]}`).join(', ') : ''}, with X from ${fmtNum(w.xmin, 4)} to ${fmtNum(w.xmax, 4)} and Y from ${fmtNum(w.ymin, 4)} to ${fmtNum(w.ymax, 4)}.${G.tr && G.fi >= 0 && fnOf(G.fi) ? ` The trace cursor is on Y${G.fi + 1} at X = ${fmtNum(G.x, 6)}, Y = ${fmtNum(clean(fnOf(G.fi)(G.x)), 6)}.` : ''}`,
       );
       cv.setAttribute('role', 'img');
-      const X = x => ((x - w.xmin) / (w.xmax - w.xmin)) * W,
-        Y = y => Hh - ((y - w.ymin) / (w.ymax - w.ymin)) * Hh;
+      const X = (x) => ((x - w.xmin) / (w.xmax - w.xmin)) * W,
+        Y = (y) => Hh - ((y - w.ymin) / (w.ymax - w.ymin)) * Hh;
       g.fillStyle = '#fff';
       g.fillRect(0, 0, W, Hh);
       const marks = (lo, hi, step) => {
@@ -3173,26 +3335,28 @@
       };
       const tx = marks(w.xmin, w.xmax, w.xscl),
         ty = marks(w.ymin, w.ymax, w.yscl),
-        px = v => Math.round(v) + 0.5;
+        px = (v) => Math.round(v) + 0.5;
       if (st.grid === 'line') {
         g.strokeStyle = '#d5dae2';
         g.lineWidth = dpr;
         g.beginPath();
-        tx.forEach(t => {
+        tx.forEach((t) => {
           g.moveTo(px(X(t)), 0);
           g.lineTo(px(X(t)), Hh);
         });
-        ty.forEach(t => {
+        ty.forEach((t) => {
           g.moveTo(0, px(Y(t)));
           g.lineTo(W, px(Y(t)));
         });
         g.stroke();
       } else if (st.grid === 'dot') {
         g.fillStyle = '#8b93a1';
-        tx.forEach(a => ty.forEach(b => g.fillRect(Math.round(X(a)) - dpr, Math.round(Y(b)) - dpr, 2 * dpr, 2 * dpr)));
+        tx.forEach((a) =>
+          ty.forEach((b) => g.fillRect(Math.round(X(a)) - dpr, Math.round(Y(b)) - dpr, 2 * dpr, 2 * dpr)),
+        );
       }
       const shade = G.res && G.res.shade,
-        fnI = i => Array.isArray(fs) && (fs.find(o => o.i === i) || {}).f;
+        fnI = (i) => Array.isArray(fs) && (fs.find((o) => o.i === i) || {}).f;
       if (shade && fnI(shade[2])) {
         const f = fnI(shade[2]);
         g.fillStyle = COLORS[shade[2]] + '55';
@@ -3201,7 +3365,10 @@
         for (let k = 0; k <= 300; k++) {
           const x = shade[0] + ((shade[1] - shade[0]) * k) / 300,
             y = f(x);
-          g.lineTo(X(x), Y(Number.isFinite(y) ? Math.max(w.ymin - (w.ymax - w.ymin), Math.min(w.ymax + (w.ymax - w.ymin), y)) : 0));
+          g.lineTo(
+            X(x),
+            Y(Number.isFinite(y) ? Math.max(w.ymin - (w.ymax - w.ymin), Math.min(w.ymax + (w.ymax - w.ymin), y)) : 0),
+          );
         }
         g.lineTo(X(shade[1]), Y(0));
         g.closePath();
@@ -3217,7 +3384,7 @@
         if (w.ymin <= 0 && w.ymax >= 0) {
           g.moveTo(0, ax);
           g.lineTo(W, ax);
-          tx.forEach(t => {
+          tx.forEach((t) => {
             g.moveTo(px(X(t)), ax - t3);
             g.lineTo(px(X(t)), ax + t3);
           });
@@ -3225,7 +3392,7 @@
         if (w.xmin <= 0 && w.xmax >= 0) {
           g.moveTo(ay, 0);
           g.lineTo(ay, Hh);
-          ty.forEach(t => {
+          ty.forEach((t) => {
             g.moveTo(ay - t3, px(Y(t)));
             g.lineTo(ay + t3, px(Y(t)));
           });
@@ -3238,7 +3405,7 @@
           g.fillText('y', Math.min(W - 10 * dpr, Math.max(3 * dpr, ay + 6 * dpr)), 14 * dpr);
         }
       }
-      (Array.isArray(fs) ? fs : []).forEach(o => {
+      (Array.isArray(fs) ? fs : []).forEach((o) => {
         g.strokeStyle = COLORS[o.i];
         g.lineWidth = 2 * dpr;
         g.lineJoin = 'round';
@@ -3278,7 +3445,8 @@
             o.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))));
             g.stroke();
           }
-          for (let i = 0; i < n; i++) g.strokeRect(Math.round(X(xs[i])) - s + 0.5, Math.round(Y(ys[i])) - s + 0.5, 2 * s, 2 * s);
+          for (let i = 0; i < n; i++)
+            g.strokeRect(Math.round(X(xs[i])) - s + 0.5, Math.round(Y(ys[i])) - s + 0.5, 2 * s, 2 * s);
         }
       }
       const f = G.flow;
@@ -3337,13 +3505,13 @@
       const rows = [];
       for (let r = 0; r < ROWS; r++) {
         const x = clean(st.tbl.start + (T.top + r) * st.tbl.step);
-        rows.push([x].concat(shown.map(o => o.f(x))));
+        rows.push([x].concat(shown.map((o) => o.f(x))));
       }
       return { cols, shown, off, rows };
     }
 
     /** the Y= lines, written for the graphing page: X², × and − become x^2-style text it reads */
-    const toGraph = y =>
+    const toGraph = (y) =>
       'y = ' +
       y
         .replace(/X/g, 'x')
@@ -3356,11 +3524,11 @@
         .replace(/ᴇ/g, '*10^');
     function graphsCard() {
       const card = root.querySelector('#cx-tograph'),
-        ys = st.ys.map((y, i) => ({ y: y.trim(), i })).filter(o => o.y && st.on[o.i]);
+        ys = st.ys.map((y, i) => ({ y: y.trim(), i })).filter((o) => o.y && st.on[o.i]);
       card.hidden = !ys.length || !window.DRAW;
       if (card.hidden) return;
-      card.querySelector('#cx-tograph-list').textContent = ys.map(o => `Y${o.i + 1} = ${o.y}`).join('   ');
-      card.querySelector('#cx-tograph-btn').href = '#/graph/' + DRAW.encode(ys.map(o => toGraph(o.y)).join('\n'));
+      card.querySelector('#cx-tograph-list').textContent = ys.map((o) => `Y${o.i + 1} = ${o.y}`).join('   ');
+      card.querySelector('#cx-tograph-btn').href = '#/graph/' + DRAW.encode(ys.map((o) => toGraph(o.y)).join('\n'));
     }
 
     // ---- drawing the screen
@@ -3372,7 +3540,7 @@
       m.className = 'cx-mod' + (mod === '2nd' ? ' second' : mod ? ' alpha' : '');
       root.querySelector('[data-k="2nd"]').setAttribute('aria-pressed', String(mod === '2nd'));
       root.querySelector('[data-k="alpha"]').setAttribute('aria-pressed', String(mod === 'alpha' || mod === 'lock'));
-      root.querySelectorAll('[data-am]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.am === st.am)));
+      root.querySelectorAll('[data-am]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.am === st.am)));
       const graphing = scr === 'graph';
       cv.hidden = !graphing;
       lcd.classList.toggle('over', graphing);
@@ -3392,7 +3560,10 @@
         h =
           `<div class="cx-tabs">${menu.tabs.map((t, k) => `<span class="${k === menu.tab ? 'on' : ''}" data-tab="${k}">${esc(t[0])}</span>`).join('')}</div>` +
           menu.tabs[menu.tab][1]
-            .map((it, k) => `<div class="cx-item" data-item="${it[0]}"><b class="${k === menu.at ? 'on' : ''}">${it[0]}:</b>${esc(it[1])}</div>`)
+            .map(
+              (it, k) =>
+                `<div class="cx-item" data-item="${it[0]}"><b class="${k === menu.at ? 'on' : ''}">${it[0]}:</b>${esc(it[1])}</div>`,
+            )
             .join('');
       } else if (scr === 'opt') {
         h = opt.rows
@@ -3414,12 +3585,15 @@
         h =
           `<div class="cx-title">${scr === 'window' ? 'WINDOW' : 'TABLE SETUP'}</div>` +
           list
-            .map(([k, l], i) => `<div class="cx-field${i === fl ? ' at' : ''}" data-f="${i}">${l}=${i === fl && fe ? edHtml(fe) : esc(fmtNum(obj[k]))}</div>`)
+            .map(
+              ([k, l], i) =>
+                `<div class="cx-field${i === fl ? ' at' : ''}" data-f="${i}">${l}=${i === fl && fe ? edHtml(fe) : esc(fmtNum(obj[k]))}</div>`,
+            )
             .join('');
       } else if (scr === 'stat') {
         const off = Math.max(0, Math.min(ED.c - 2, 3)),
           cols = LISTS.slice(off, off + 3),
-          longest = Math.max(...LISTS.map(k => st.lists[k].length));
+          longest = Math.max(...LISTS.map((k) => st.lists[k].length));
         if (ED.r - ED.top >= ROWS - 2) ED.top = ED.r - (ROWS - 3);
         if (ED.r >= 0 && ED.r < ED.top) ED.top = ED.r;
         h = `<div class="cx-tbl cx-lists" style="--cols:3">${cols.map((k, c) => `<span class="hd${ED.r < 0 && off + c === ED.c ? ' on' : ''}" data-cell="${off + c}:-1">${k}</span>`).join('')}`;
@@ -3438,19 +3612,27 @@
           `<div class="cx-title">${esc(res.title)}</div>` +
           res.lines
             .slice(res.at, res.at + ROWS)
-            .map(([l, v]) => `<div class="cx-res">${l ? `<span>${esc(l)}${v ? '=' : ''}</span>` : ''}<span>${esc(v)}</span></div>`)
+            .map(
+              ([l, v]) =>
+                `<div class="cx-res">${l ? `<span>${esc(l)}${v ? '=' : ''}</span>` : ''}<span>${esc(v)}</span></div>`,
+            )
             .join('') +
           (res.lines.length > ROWS ? `<div class="cx-more">${res.at + ROWS < res.lines.length ? '↓' : ''}</div>` : '');
       } else if (scr === 'table') {
         const d = tableData();
         if (!d.cols.length) h = '<div class="cx-err-m">Enter a function in y= to see its table.</div>';
         else {
-          const cell = v => (Number.isFinite(v) ? fmtNum(v, 6) : 'ERROR');
+          const cell = (v) => (Number.isFinite(v) ? fmtNum(v, 6) : 'ERROR');
           h =
-            `<div class="cx-tbl" style="--cols:${d.shown.length + 1}"><span class="hd">X</span>${d.shown.map(o => `<span class="hd" style="box-shadow:inset 0 -.8cqw 0 ${COLORS[o.i]}">Y<sub>${o.i + 1}</sub></span>`).join('')}` +
+            `<div class="cx-tbl" style="--cols:${d.shown.length + 1}"><span class="hd">X</span>${d.shown.map((o) => `<span class="hd" style="box-shadow:inset 0 -.8cqw 0 ${COLORS[o.i]}">Y<sub>${o.i + 1}</sub></span>`).join('')}` +
             d.rows
               .map((row, r) =>
-                row.map((v, c) => `<span class="${r === T.r && c === Math.min(T.c, 0) + (T.c ? T.c - d.off : 0) ? 'on' : ''}">${esc(cell(v))}</span>`).join(''),
+                row
+                  .map(
+                    (v, c) =>
+                      `<span class="${r === T.r && c === Math.min(T.c, 0) + (T.c ? T.c - d.off : 0) ? 'on' : ''}">${esc(cell(v))}</span>`,
+                  )
+                  .join(''),
               )
               .join('') +
             '</div>';
@@ -3468,11 +3650,14 @@
         if (G.flow && G.flow.prompt) lines.push(esc(G.flow.prompt));
         if (G.res) lines.push(esc(G.res.label));
         if (G.xe) lines.push('X=' + edHtml(G.xe));
-        else if (show) lines.push(`<span>X=${esc(fmtNum(at.x, 8))}</span><span>Y=${Number.isFinite(at.y) ? esc(fmtNum(clean(at.y), 8)) : ''}</span>`);
+        else if (show)
+          lines.push(
+            `<span>X=${esc(fmtNum(at.x, 8))}</span><span>Y=${Number.isFinite(at.y) ? esc(fmtNum(clean(at.y), 8)) : ''}</span>`,
+          );
         h =
           (G.tr && G.fi >= 0
             ? `<div class="cx-gtop"><span class="cx-sw" style="background:${COLORS[G.fi]}"></span><span>Y<sub>${G.fi + 1}</sub>=${esc(st.ys[G.fi])}</span></div>`
-            : '') + (lines.length ? `<div class="cx-gbot">${lines.map(l => `<div>${l}</div>`).join('')}</div>` : '');
+            : '') + (lines.length ? `<div class="cx-gbot">${lines.map((l) => `<div>${l}</div>`).join('')}</div>` : '');
       }
       lcd.innerHTML = h;
       graphsCard();
@@ -3484,7 +3669,8 @@
         const s = lcd.querySelector('.sel');
         if (s) {
           if (s.offsetTop < lcd.scrollTop) lcd.scrollTop = s.offsetTop;
-          else if (s.offsetTop + s.offsetHeight > lcd.scrollTop + lcd.clientHeight) lcd.scrollTop = s.offsetTop + s.offsetHeight - lcd.clientHeight;
+          else if (s.offsetTop + s.offsetHeight > lcd.scrollTop + lcd.clientHeight)
+            lcd.scrollTop = s.offsetTop + s.offsetHeight - lcd.clientHeight;
         } else lcd.scrollTop = lcd.scrollHeight;
       } else lcd.scrollTop = 0;
       const fn = G.tr ? fnOf(G.fi) : null;
@@ -3495,7 +3681,7 @@
         error: err && scr === 'error' ? err.msg : null,
         text: last && last.answer ? last.answer.text : null,
         shown: st.shown && st.hist[0] ? st.hist[0].r : null,
-        forms: last && last.answer ? last.answer.forms.map(f => f[0]) : [],
+        forms: last && last.answer ? last.answer.forms.map((f) => f[0]) : [],
         steps: last && last.steps ? last.steps.length : 0,
         deg: st.deg,
         mod,
@@ -3509,8 +3695,8 @@
         ys: st.ys.slice(),
         win: Object.assign({}, st.win),
         lists: JSON.parse(JSON.stringify(st.lists)),
-        stats: res && scr === 'res' ? res.lines.map(l => l.join('=')) : null,
-        menu: scr === 'menu' ? menu.tabs.map(t => t[0]) : null,
+        stats: res && scr === 'res' ? res.lines.map((l) => l.join('=')) : null,
+        menu: scr === 'menu' ? menu.tabs.map((t) => t[0]) : null,
       };
     }
 
@@ -3695,7 +3881,7 @@
           const nr = opt.rows[opt.r];
           opt.c = Math.max(
             0,
-            nr.opts.findIndex(o => o[1] === st[nr.key]),
+            nr.opts.findIndex((o) => o[1] === st[nr.key]),
           );
         } else if (n === 'enter') pick(opt.r, opt.c);
         else if (n === 'clear') scr = 'home';
@@ -3791,7 +3977,8 @@
       if (n === 'format') return openOpt('format');
       if (n === 'yeq') return openYeq();
       if (n === 'window' || n === 'tblset') return openFields(n);
-      if (n === 'zoom' || n === 'calc' || n === 'math' || n === 'test' || n === 'angle' || n === 'stat') return openMenu(n);
+      if (n === 'zoom' || n === 'calc' || n === 'math' || n === 'test' || n === 'angle' || n === 'stat')
+        return openMenu(n);
       if (n === 'statplot') return openOpt('statplot');
       if (n === 'graph' || n === 'trace') return openGraph(n === 'trace');
       if (n === 'table') {
@@ -3853,10 +4040,10 @@
     }
 
     // ---- the keys, taps on the screen, and the keyboard
-    calcEl.addEventListener('mousedown', ev => {
+    calcEl.addEventListener('mousedown', (ev) => {
       if (ev.target.closest('button')) ev.preventDefault();
     }); // keys don't take the focus from the calculator
-    calcEl.addEventListener('click', ev => {
+    calcEl.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-k]');
       if (b) {
         if (fine) calcEl.focus({ preventScroll: true });
@@ -3896,7 +4083,7 @@
       }
       draw();
     });
-    cv.addEventListener('click', ev => {
+    cv.addEventListener('click', (ev) => {
       // a tap on the graph moves the cursor there
       const r = cv.getBoundingClientRect(),
         w = st.win,
@@ -3913,12 +4100,12 @@
         }
         if (!G.tr) {
           G.tr = true;
-          if (!fs.some(o => o.i === G.fi)) G.fi = fs[0].i;
+          if (!fs.some((o) => o.i === G.fi)) G.fi = fs[0].i;
         }
         let best = G.fi,
           bd = Infinity; // the curve nearest the tap
         if (!G.flow || G.flow.kind !== 'inter' || G.flow.step === 2)
-          fs.forEach(o => {
+          fs.forEach((o) => {
             const d = Math.abs(o.f(x) - y);
             if (d < bd) {
               bd = d;
@@ -3930,7 +4117,7 @@
       }
       draw();
     });
-    calcEl.addEventListener('keydown', ev => {
+    calcEl.addEventListener('keydown', (ev) => {
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       if (ev.target.closest('button') && (ev.key === 'Enter' || ev.key === ' ')) return; // a key reached with Tab: the browser presses it
       const map = {
@@ -3968,7 +4155,7 @@
       text(c);
       draw();
     });
-    calcEl.addEventListener('paste', ev => {
+    calcEl.addEventListener('paste', (ev) => {
       const t = ev.clipboardData && ev.clipboardData.getData('text');
       if (!t) return;
       ev.preventDefault();
@@ -3984,7 +4171,7 @@
       new ResizeObserver(() => {
         if (scr === 'graph' && root.isConnected) plot();
       }).observe(cv);
-    root.querySelector('.cx-page').addEventListener('click', ev => {
+    root.querySelector('.cx-page').addEventListener('click', (ev) => {
       const c = ev.target.closest('[data-copy]');
       if (!c) return;
       const t = c.dataset.copy,
@@ -4082,19 +4269,21 @@
       calcEl.classList.toggle('evo', m === 'evo');
       calcEl.setAttribute('aria-label', 'Calculator, ' + MODELS[m]);
       root.querySelector('.cx-keys').innerHTML = keysHtml(m);
-      root.querySelectorAll('[data-model]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.model === m)));
+      root
+        .querySelectorAll('[data-model]')
+        .forEach((b) => b.setAttribute('aria-checked', String(b.dataset.model === m)));
       tips();
       live(`Keys laid out like the ${MODELS[m]}.`);
       draw();
     }
-    root.querySelector('#cx-model').addEventListener('click', ev => {
+    root.querySelector('#cx-model').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-model]');
       if (b) {
         stopDemo();
         setModel(b.dataset.model);
       }
     });
-    root.querySelector('#cx-am').addEventListener('click', ev => {
+    root.querySelector('#cx-am').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-am]');
       if (!b) return;
       stopDemo();
@@ -4116,7 +4305,7 @@
       wasDone = false;
       text('% of ');
     }
-    root.querySelector('.cx-bar').addEventListener('click', ev => {
+    root.querySelector('.cx-bar').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-x]');
       if (!b) return;
       stopDemo();
@@ -4137,16 +4326,18 @@
     let memTab = 'hist',
       memFind = '';
     const memBody = root.querySelector('#cx-mem-body');
-    const fold = t => String(t).toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '');
+    const fold = (t) => String(t).toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '');
     function memPanel() {
-      root.querySelectorAll('[data-mem]').forEach(b => {
+      root.querySelectorAll('[data-mem]').forEach((b) => {
         const on = b.dataset.mem === memTab;
         b.classList.toggle('on', on);
         b.setAttribute('aria-selected', String(on));
       });
       if (memTab === 'hist') {
         const q = fold(memFind),
-          hits = st.hist.map((h, k) => ({ h, k })).filter(({ h }) => !q || fold(h.e).includes(q) || fold(h.r).includes(q));
+          hits = st.hist
+            .map((h, k) => ({ h, k }))
+            .filter(({ h }) => !q || fold(h.e).includes(q) || fold(h.r).includes(q));
         const find = memBody.querySelector('#cx-find');
         if (!find || !!memBody.querySelector('#cx-hist-clear') !== st.hist.length > 0)
           memBody.innerHTML = `<div class="cx-find-row">${H.searchBox({ id: 'cx-find', label: 'Search your history', value: memFind })}${st.hist.length ? '<button type="button" class="btn sm ghost" id="cx-hist-clear">Clear</button>' : ''}</div><div id="cx-hist-list"></div>`;
@@ -4170,12 +4361,14 @@
       const row = (name, v, del) =>
         `<li><span class="cx-vn">${name}</span><span class="cx-vv">${valHtml(screenVal(v))}</span><button type="button" class="btn sm" data-use="${name}" aria-label="Use ${name}">Use</button>${del ? `<button type="button" class="iconbtn sm" data-unstore="${name}" aria-label="Forget ${name}">${ICONS.svg('close', 18)}</button>` : '<span></span>'}</li>`;
       memBody.innerHTML =
-        (letters.length || ans ? `<ul class="cx-vars">${ans ? row('Ans', ans, false) : ''}${letters.map(k => row(k, vars[k], true)).join('')}</ul>` : '') +
+        (letters.length || ans
+          ? `<ul class="cx-vars">${ans ? row('Ans', ans, false) : ''}${letters.map((k) => row(k, vars[k], true)).join('')}</ul>`
+          : '') +
         (letters.length
           ? ''
           : '<p class="small muted" style="margin:8px 0 0">No letters hold a number yet. To store 5 in A: type 5, press <b>sto→</b>, then <b>alpha</b> and <b>math</b> (the A key), then <b>enter</b>.</p>');
     }
-    root.querySelector('.cx-mem').addEventListener('click', ev => {
+    root.querySelector('.cx-mem').addEventListener('click', (ev) => {
       const t = ev.target.closest('[data-mem]'),
         he = ev.target.closest('[data-he]'),
         hr = ev.target.closest('[data-hr]'),
@@ -4216,7 +4409,7 @@
       if (fine) calcEl.focus({ preventScroll: true });
       else calcEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
-    memBody.addEventListener('input', ev => {
+    memBody.addEventListener('input', (ev) => {
       if (ev.target.id === 'cx-find') {
         memFind = ev.target.value;
         memPanel();
@@ -4227,8 +4420,8 @@
     let demoRun = 0;
     const stopDemo = () => {
       demoRun++;
-      root.querySelectorAll('.cx-k.cx-demo, .cx-arrow.cx-demo').forEach(b => b.classList.remove('cx-demo'));
-      root.querySelectorAll('[data-demo]').forEach(b => b.classList.remove('on'));
+      root.querySelectorAll('.cx-k.cx-demo, .cx-arrow.cx-demo').forEach((b) => b.classList.remove('cx-demo'));
+      root.querySelectorAll('[data-demo]').forEach((b) => b.classList.remove('on'));
     };
     async function demo(name) {
       const D = Object.assign({}, DEMOS[name]),
@@ -4236,10 +4429,10 @@
         list = root.querySelector('#cx-demo-steps'),
         btn = root.querySelector(`[data-demo="${name}"]`);
       if (st.model === 'evo' && D.evo) D.steps = D.evo;
-      root.querySelectorAll('[data-demo]').forEach(b => b.classList.toggle('on', b === btn));
-      const says = D.steps.filter(x => x[1]);
+      root.querySelectorAll('[data-demo]').forEach((b) => b.classList.toggle('on', b === btn));
+      const says = D.steps.filter((x) => x[1]);
       list.hidden = false;
-      list.innerHTML = says.map(x => `<li>${esc(x[1])}</li>`).join('');
+      list.innerHTML = says.map((x) => `<li>${esc(x[1])}</li>`).join('');
       mod = '';
       note = '';
       draw();
@@ -4254,7 +4447,7 @@
         }
         const key = root.querySelector(`[data-k="${k === 'quit' ? 'mode' : k}"]`);
         if (key) key.classList.add('cx-demo');
-        await new Promise(r => setTimeout(r, why ? 900 : 420));
+        await new Promise((r) => setTimeout(r, why ? 900 : 420));
         if (run !== demoRun) return;
         if (key) key.classList.remove('cx-demo');
         if (k === 'quit') {
@@ -4270,10 +4463,10 @@
         } // y= opens on Y1, as on the classroom calculator
         else press(k);
       }
-      list.querySelectorAll('li').forEach(li => li.classList.remove('on'));
-      root.querySelectorAll('[data-demo]').forEach(b => b.classList.remove('on'));
+      list.querySelectorAll('li').forEach((li) => li.classList.remove('on'));
+      root.querySelectorAll('[data-demo]').forEach((b) => b.classList.remove('on'));
     }
-    root.querySelector('.cx-demos').addEventListener('click', ev => {
+    root.querySelector('.cx-demos').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-demo]');
       if (b) {
         stopDemo();
@@ -4282,14 +4475,14 @@
     });
     calcEl.addEventListener(
       'pointerdown',
-      ev => {
+      (ev) => {
         if (ev.isTrusted) stopDemo();
       },
       true,
     );
     calcEl.addEventListener(
       'keydown',
-      ev => {
+      (ev) => {
         if (ev.isTrusted) stopDemo();
       },
       true,
@@ -4379,9 +4572,9 @@
   /** lines from the graphing page go into Y=, and the calculator opens on their graph */
   function receive(ys) {
     const st = load();
-    st.ys = ys.slice(0, 6).map(y => String(y).slice(0, 120));
+    st.ys = ys.slice(0, 6).map((y) => String(y).slice(0, 120));
     while (st.ys.length < 6) st.ys.push('');
-    st.on = st.ys.map(y => !!y);
+    st.on = st.ys.map((y) => !!y);
     st.openGraph = true;
     save(st);
   }

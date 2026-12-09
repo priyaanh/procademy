@@ -3,22 +3,24 @@
 // The build writes both: VERSION from what is in the build, SHELL as every file of it (vite.config.mts). Served
 // from the dev server they stay as they are, and the page doesn't register this worker there.
 const VERSION = 'procademy-dev';
-const SHELL = [
-  /* build:shell */
-];
-self.addEventListener('install', e => {
+const SHELL = [/* build:shell */];
+self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(VERSION)
-      .then(c => c.addAll(SHELL))
+      .then((c) => c.addAll(SHELL))
       .then(() => self.skipWaiting()),
   );
 });
-self.addEventListener('activate', e => {
+self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then(keys => Promise.all(keys.filter(k => /^procademy-(v\d+|b[0-9a-f]+|dev)$/.test(k) && k !== VERSION).map(k => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(
+          keys.filter((k) => /^procademy-(v\d+|b[0-9a-f]+|dev)$/.test(k) && k !== VERSION).map((k) => caches.delete(k)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -27,19 +29,19 @@ self.addEventListener('activate', e => {
 const SLOW = 3000;
 // files answered from the kept copy because the network was down: fetched fresh once the page says it's back online
 const STALE = new Set();
-self.addEventListener('fetch', e => {
+self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  const net = fetch(e.request).then(res => {
+  const net = fetch(e.request).then((res) => {
     if (res.ok) {
       const copy = res.clone();
-      caches.open(VERSION).then(c => c.put(e.request, copy));
+      caches.open(VERSION).then((c) => c.put(e.request, copy));
     }
     return res;
   });
   e.respondWith(
-    new Promise(resolve => {
+    new Promise((resolve) => {
       let done = false;
-      const answer = r => {
+      const answer = (r) => {
         if (!done && r) {
           done = true;
           resolve(r);
@@ -47,7 +49,7 @@ self.addEventListener('fetch', e => {
       };
       const timer = setTimeout(() => caches.match(e.request).then(answer), SLOW); // slow: only this file's own copy will do
       net.then(
-        r => {
+        (r) => {
           clearTimeout(timer);
           answer(r);
         },
@@ -56,8 +58,8 @@ self.addEventListener('fetch', e => {
           STALE.add(e.request.url);
           caches
             .match(e.request)
-            .then(r => r || caches.match('./index.html'))
-            .then(r => answer(r || Response.error()));
+            .then((r) => r || caches.match('./index.html'))
+            .then((r) => answer(r || Response.error()));
         },
       );
     }),
@@ -65,17 +67,17 @@ self.addEventListener('fetch', e => {
   e.waitUntil(net.catch(() => {}));
 });
 // back online (the page tells it): the files given from the kept copy are fetched again, quietly, for next time
-self.addEventListener('message', e => {
+self.addEventListener('message', (e) => {
   if (e.origin !== self.location.origin) return; // only this site's own pages
   if (!e.data || e.data.type !== 'online' || !STALE.size) return;
   const urls = [...STALE];
   STALE.clear();
   e.waitUntil(
-    caches.open(VERSION).then(c =>
+    caches.open(VERSION).then((c) =>
       Promise.all(
-        urls.map(u =>
+        urls.map((u) =>
           fetch(u)
-            .then(res => (res.ok ? c.put(u, res) : null))
+            .then((res) => (res.ok ? c.put(u, res) : null))
             .catch(() => {
               STALE.add(u);
             }),

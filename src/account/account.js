@@ -66,7 +66,10 @@
     ['', 'Not set'],
     ['0', 'Kindergarten'],
   ].concat(
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(g => [String(g), `${g}${['th', 'st', 'nd', 'rd'][g % 10 > 3 || Math.floor(g / 10) === 1 ? 0 : g % 10]} grade`]),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => [
+      String(g),
+      `${g}${['th', 'st', 'nd', 'rd'][g % 10 > 3 || Math.floor(g / 10) === 1 ? 0 : g % 10]} grade`,
+    ]),
   );
 
   /* ---------- the backend: Firebase, behind a small interface (tests put a stand-in here) ---------- */
@@ -85,19 +88,24 @@
       ]);
       U = Au;
       F = Fs;
-      const app = A.initializeApp({ apiKey: cfg.apiKey, authDomain: cfg.authDomain, projectId: cfg.projectId, appId: cfg.appId });
+      const app = A.initializeApp({
+        apiKey: cfg.apiKey,
+        authDomain: cfg.authDomain,
+        projectId: cfg.projectId,
+        appId: cfg.appId,
+      });
       auth = U.initializeAuth(app, { persistence: [U.indexedDBLocalPersistence, U.browserLocalPersistence] }); // the pop-up helper is passed only for the sign-in buttons, so password sign-in loads no frames
       db = F.getFirestore(app);
-      await new Promise(res => {
-        const off = U.onAuthStateChanged(auth, u => {
+      await new Promise((res) => {
+        const off = U.onAuthStateChanged(auth, (u) => {
           user = u;
           off();
           res();
         });
       });
-      U.onAuthStateChanged(auth, u => {
+      U.onAuthStateChanged(auth, (u) => {
         user = u;
-        watchers.forEach(fn => fn());
+        watchers.forEach((fn) => fn());
       });
     })();
     let status = 'loading';
@@ -109,13 +117,13 @@
         status = 'failed';
       },
     );
-    const ref = uid => F.doc(db, 'users', uid);
+    const ref = (uid) => F.doc(db, 'users', uid);
     /** which sign-in button an account uses ('google', 'github', 'facebook'), or null for a password */
-    const via = u => {
-      const d = (u.providerData || []).find(x => Object.keys(SOCIAL).some(n => SOCIAL[n].id === x.providerId));
-      return d ? Object.keys(SOCIAL).find(n => SOCIAL[n].id === d.providerId) : null;
+    const via = (u) => {
+      const d = (u.providerData || []).find((x) => Object.keys(SOCIAL).some((n) => SOCIAL[n].id === x.providerId));
+      return d ? Object.keys(SOCIAL).find((n) => SOCIAL[n].id === d.providerId) : null;
     };
-    const provider = name => {
+    const provider = (name) => {
       if (name === 'github') return new U.GithubAuthProvider();
       if (name === 'facebook') {
         const p = new U.FacebookAuthProvider();
@@ -129,17 +137,21 @@
     return {
       ready,
       status: () => status,
-      providers: (cfg.signIn || ['google']).filter(n => SOCIAL[n]),
+      providers: (cfg.signIn || ['google']).filter((n) => SOCIAL[n]),
       /** sign-in with a link sent by email: only once the owner has switched it on (see the top of this file) */
       linkOn: (cfg.signIn || []).includes('emailLink') && /^https?:$/.test(location.protocol),
       /** the email with a sign-in link; the link comes back to this page */
       async sendLink(email) {
         await ready;
-        await U.sendSignInLinkToEmail(auth, email, { url: location.href.split('#')[0].split('?')[0], handleCodeInApp: true });
+        await U.sendSignInLinkToEmail(auth, email, {
+          url: location.href.split('#')[0].split('?')[0],
+          handleCodeInApp: true,
+        });
       },
       async finishLink(email, href) {
         await ready;
-        if (!U.isSignInWithEmailLink(auth, href)) throw Object.assign(new Error('Not a sign-in link'), { code: 'auth/invalid-action-code' });
+        if (!U.isSignInWithEmailLink(auth, href))
+          throw Object.assign(new Error('Not a sign-in link'), { code: 'auth/invalid-action-code' });
         const c = await U.signInWithEmailLink(auth, email, href);
         return { uid: c.user.uid, email: c.user.email, verified: true, via: 'link', name: c.user.displayName || '' };
       },
@@ -151,7 +163,16 @@
       onChange(fn) {
         watchers.add(fn);
       },
-      current: () => (user ? { uid: user.uid, email: user.email, via: via(user), verified: user.emailVerified, name: user.displayName || '' } : null),
+      current: () =>
+        user
+          ? {
+              uid: user.uid,
+              email: user.email,
+              via: via(user),
+              verified: user.emailVerified,
+              name: user.displayName || '',
+            }
+          : null,
       /** the username is kept on the account (displayName), so it survives until the first save, whichever
           computer that happens on (an account made with an email saves only once the email is confirmed) */
       async signUp(email, pw, username) {
@@ -179,7 +200,8 @@
         try {
           await U.sendEmailVerification(auth.currentUser, back);
         } catch (e) {
-          if (back && /continue-uri|unauthorized-domain/.test(e.code || '')) await U.sendEmailVerification(auth.currentUser);
+          if (back && /continue-uri|unauthorized-domain/.test(e.code || ''))
+            await U.sendEmailVerification(auth.currentUser);
           else throw e;
         }
       },
@@ -212,7 +234,10 @@
       },
       async reauth(pw) {
         await ready;
-        await U.reauthenticateWithCredential(auth.currentUser, U.EmailAuthProvider.credential(auth.currentUser.email, pw));
+        await U.reauthenticateWithCredential(
+          auth.currentUser,
+          U.EmailAuthProvider.credential(auth.currentUser.email, pw),
+        );
       },
       async changePassword(oldPw, newPw) {
         await this.reauth(oldPw);
@@ -221,7 +246,12 @@
       /** pw null: an account from a sign-in button, which proves who it is in that service's pop-up instead */
       async remove(pw) {
         if (pw != null) await this.reauth(pw);
-        else if (via(auth.currentUser)) await U.reauthenticateWithPopup(auth.currentUser, provider(via(auth.currentUser)), U.browserPopupRedirectResolver);
+        else if (via(auth.currentUser))
+          await U.reauthenticateWithPopup(
+            auth.currentUser,
+            provider(via(auth.currentUser)),
+            U.browserPopupRedirectResolver,
+          );
         // signed in with an email link: no password and no pop-up; Firebase allows it soon after signing in
         await F.deleteDoc(ref(auth.currentUser.uid));
         await U.deleteUser(auth.currentUser);
@@ -237,22 +267,31 @@
     const c = (e && e.code) || '',
       w = who || 'sign-in';
     if (/email-already-in-use/.test(c)) return 'That username (or email) is already taken. Try another, or log in.';
-    if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return 'That username and password don’t match.';
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))
+      return 'That username and password don’t match.';
     if (/too-many-requests/.test(c)) return 'Too many tries. Wait a few minutes, then try again.';
     if (/weak-password|password-does-not-meet/.test(c)) return 'Choose a longer password: at least 8 characters.';
-    if (/network-request-failed|unavailable/.test(c)) return 'No connection to the internet right now. Try again when you are online.';
+    if (/network-request-failed|unavailable/.test(c))
+      return 'No connection to the internet right now. Try again when you are online.';
     if (/invalid-email/.test(c)) return 'That email doesn’t look right.';
     if (/requires-recent-login/.test(c)) return 'For safety, log in again first.';
-    if (/popup-closed-by-user|cancelled-popup-request/.test(c)) return `The ${w} window was closed before signing in finished.`;
-    if (/popup-blocked/.test(c)) return `Your browser blocked the ${w} window. Allow pop-ups for this site, then try again.`;
+    if (/popup-closed-by-user|cancelled-popup-request/.test(c))
+      return `The ${w} window was closed before signing in finished.`;
+    if (/popup-blocked/.test(c))
+      return `Your browser blocked the ${w} window. Allow pop-ups for this site, then try again.`;
     if (/account-exists-with-different-credential/.test(c))
       return 'That email already has a Procademy account, made another way (with a password, or a different button). Sign in that way instead.';
     if (/user-mismatch/.test(c)) return `That is a different ${w} account from the one signed in here.`;
-    if (/operation-not-allowed/.test(c)) return `${who || 'This'} sign-in isn’t switched on for this copy of Procademy.`;
-    if (/unauthorized-domain|operation-not-supported/.test(c)) return `${who || 'This'} sign-in works on the Procademy website, not on this copy.`;
-    if (/invalid-action-code|expired-action-code/.test(c)) return 'That sign-in link has expired or was already used. Ask for a new one.';
-    if (/missing-continue-uri|invalid-continue-uri|unauthorized-continue-uri/.test(c)) return 'Sign-in links work on the Procademy website, not on this copy.';
-    if (/permission-denied/.test(c)) return 'The account storage refused this. (Has the owner published the security rules from SETUP-ACCOUNTS.md?)';
+    if (/operation-not-allowed/.test(c))
+      return `${who || 'This'} sign-in isn’t switched on for this copy of Procademy.`;
+    if (/unauthorized-domain|operation-not-supported/.test(c))
+      return `${who || 'This'} sign-in works on the Procademy website, not on this copy.`;
+    if (/invalid-action-code|expired-action-code/.test(c))
+      return 'That sign-in link has expired or was already used. Ask for a new one.';
+    if (/missing-continue-uri|invalid-continue-uri|unauthorized-continue-uri/.test(c))
+      return 'Sign-in links work on the Procademy website, not on this copy.';
+    if (/permission-denied/.test(c))
+      return 'The account storage refused this. (Has the owner published the security rules from SETUP-ACCOUNTS.md?)';
     return e && e.message ? 'Something went wrong: ' + e.message.replace(/^Firebase:\s*/, '') : 'Something went wrong.';
   }
 
@@ -263,11 +302,11 @@
     const x = S.migrate(JSON.parse(JSON.stringify(a || {}))),
       y = S.migrate(JSON.parse(JSON.stringify(b || {})));
     // the newer copy gives the settings, but an empty copy (a new computer, or one just cleared) never wins
-    const weight = st => (hasProgress(st) || (st.profile && st.profile.name) ? (st.saved || 0) + 1 : 0);
+    const weight = (st) => (hasProgress(st) || (st.profile && st.profile.name) ? (st.saved || 0) + 1 : 0);
     const newer = weight(x) >= weight(y) ? x : y,
       older = newer === x ? y : x;
     const out = JSON.parse(JSON.stringify(newer));
-    Object.keys(older.skills).forEach(id => {
+    Object.keys(older.skills).forEach((id) => {
       const p = older.skills[id],
         q = out.skills[id];
       if (!q) {
@@ -285,10 +324,14 @@
         due: later.due,
       };
     });
-    Object.keys(older.days).forEach(d => {
+    Object.keys(older.days).forEach((d) => {
       const p = older.days[d],
         q = out.days[d] || {};
-      out.days[d] = { q: Math.max(p.q || 0, q.q || 0), right: Math.max(p.right || 0, q.right || 0), pts: Math.max(p.pts || 0, q.pts || 0) };
+      out.days[d] = {
+        q: Math.max(p.q || 0, q.q || 0),
+        right: Math.max(p.right || 0, q.right || 0),
+        pts: Math.max(p.pts || 0, q.pts || 0),
+      };
       if (p.daily || q.daily) out.days[d].daily = Math.max(p.daily || 0, q.daily || 0);
       if (p.sec || q.sec) out.days[d].sec = Math.max(p.sec || 0, q.sec || 0); // seconds practiced, kept from whichever copy has more
     });
@@ -297,7 +340,7 @@
     out.log
       .concat(older.log)
       .sort((m, n) => n.t - m.t)
-      .forEach(e => {
+      .forEach((e) => {
         const k = e.t + '|' + e.kind;
         if (!seen.has(k)) {
           seen.add(k);
@@ -305,27 +348,27 @@
         }
       });
     out.log = log.slice(0, 500);
-    Object.keys(older.mistakes).forEach(k => {
+    Object.keys(older.mistakes).forEach((k) => {
       const p = older.mistakes[k],
         q = out.mistakes[k] || { n: 0, skills: {} };
       const skills = Object.assign({}, q.skills);
-      Object.keys(p.skills || {}).forEach(id => {
+      Object.keys(p.skills || {}).forEach((id) => {
         skills[id] = Math.max(skills[id] || 0, p.skills[id]);
       });
       out.mistakes[k] = { n: Math.max(p.n || 0, q.n || 0), skills };
     });
-    ['badges', 'flags'].forEach(f =>
-      Object.keys(older[f]).forEach(k => {
+    ['badges', 'flags'].forEach((f) =>
+      Object.keys(older[f]).forEach((k) => {
         out[f][k] = out[f][k] ? Math.min(out[f][k], older[f][k]) : older[f][k];
       }),
     );
     out.savers.used = Object.assign({}, older.savers.used, out.savers.used); // a day a saver kept, on either computer, stays kept
-    Object.keys(older.notes || {}).forEach(k => {
+    Object.keys(older.notes || {}).forEach((k) => {
       const p = older.notes[k],
         q = out.notes[k];
       if (!q || (p.t || 0) > (q.t || 0)) out.notes[k] = p;
     }); // the newer note wins
-    Object.keys(older.words).forEach(k => {
+    Object.keys(older.words).forEach((k) => {
       const p = older.words[k],
         q = out.words[k];
       if (!q || (p.ivl || 0) > (q.ivl || 0)) out.words[k] = p;
@@ -338,7 +381,7 @@
     if (Object.keys(dv).length) out.profile.devices = dv;
     // a course started over in Settings stays started over: its practice from before then, in either copy, is left out
     const resets = {};
-    [older, newer].forEach(c =>
+    [older, newer].forEach((c) =>
       Object.entries(c.profile.resets || {}).forEach(([cid, t]) => {
         resets[cid] = Math.max(resets[cid] || 0, Number(t) || 0);
       }),
@@ -348,7 +391,7 @@
       Object.entries(resets).forEach(([cid, t]) => {
         const c = window.ACADEMY && ACADEMY.courseById(cid);
         if (c)
-          ACADEMY.courseSkills(c).forEach(id => {
+          ACADEMY.courseSkills(c).forEach((id) => {
             const k = out.skills[id];
             if (k && (k.last || 0) < t) delete out.skills[id];
           });
@@ -365,7 +408,7 @@
         b = out.profile[k] && out.profile[k][f];
       if (!a || typeof a !== 'object') return;
       const both = Object.assign({}, b && typeof b === 'object' ? b : {});
-      Object.keys(a).forEach(id => {
+      Object.keys(a).forEach((id) => {
         const p = a[id],
           q = both[id];
         if (p && typeof p === 'object' && (!q || (p.t || 0) > (q.t || 0))) both[id] = p;
@@ -390,7 +433,7 @@
       /* none */
     }
     const out = Object.assign({}, y, x);
-    Object.keys(y).forEach(id => {
+    Object.keys(y).forEach((id) => {
       if (x[id]) {
         const p = x[id],
           q = y[id];
@@ -404,7 +447,7 @@
     });
     return JSON.stringify(out);
   }
-  const hasProgress = st => Object.values(st.days || {}).some(d => d.q) || Object.keys(st.skills || {}).length > 0;
+  const hasProgress = (st) => Object.values(st.days || {}).some((d) => d.q) || Object.keys(st.skills || {}).length > 0;
 
   /* ---------- the session: who is signed in, and keeping their copy in step ---------- */
   let backend = null,
@@ -420,7 +463,7 @@
     askDoc = null; // a sign-in link waiting for its email; a merge question for the Profile page
   const watchers = new Set();
   const emit = () => {
-    watchers.forEach(fn => {
+    watchers.forEach((fn) => {
       try {
         fn();
       } catch (e) {
@@ -460,7 +503,8 @@
     /** is this the account's password? */
     async check(pw) {
       pw = String(pw || '');
-      if (Date.now() < waitUntil) throw new Error(`Too many tries. Wait ${Math.ceil((waitUntil - Date.now()) / 1000)} seconds, then try again.`);
+      if (Date.now() < waitUntil)
+        throw new Error(`Too many tries. Wait ${Math.ceil((waitUntil - Date.now()) / 1000)} seconds, then try again.`);
       if (!pw || !LOCK.locked()) return false;
       try {
         await getBackend().reauth(pw);
@@ -477,7 +521,7 @@
       return false;
     },
   };
-  const emailFor = id =>
+  const emailFor = (id) =>
     id.includes('@')
       ? id.trim().toLowerCase()
       : `${id.trim().toLowerCase()}@${(CFG && (CFG.usernameDomain || CFG.projectId + '.firebaseapp.com')) || 'learners.procademy.invalid'}`;
@@ -516,7 +560,15 @@
                   : /Linux/.test(ua)
                     ? 'Linux computer'
                     : 'Computer';
-    const app = /Edg\//.test(ua) ? 'Edge' : /Firefox\/|FxiOS/.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+    const app = /Edg\//.test(ua)
+      ? 'Edge'
+      : /Firefox\/|FxiOS/.test(ua)
+        ? 'Firefox'
+        : /Chrome\/|CriOS/.test(ua)
+          ? 'Chrome'
+          : /Safari\//.test(ua)
+            ? 'Safari'
+            : '';
     return app ? `${kind}, ${app}` : kind;
   }
   /** what is saved online: this device's progress, with this device marked as saving now (only the copy sent is
@@ -530,7 +582,14 @@
         .sort((a, b) => b[1].at - a[1].at)
         .slice(0, 8),
     );
-    return { v: 1, username, created: created || Date.now(), updated: Date.now(), state: JSON.stringify(st), sprints: localStorage.getItem(SPRINTS) || '{}' };
+    return {
+      v: 1,
+      username,
+      created: created || Date.now(),
+      updated: Date.now(),
+      state: JSON.stringify(st),
+      sprints: localStorage.getItem(SPRINTS) || '{}',
+    };
   }
   function setSync(state, error) {
     sync = { state, at: state === 'saved' ? Date.now() : sync.at, error: error || '' };
@@ -584,7 +643,12 @@
         if (JSON.stringify(S.get()) !== before && window.APP) {
           APP.applyPrefs();
           APP.refreshStats();
-          if (!/^#\/(practice|test|challenge|mastery|daily|review|sprint\/|unlimited\/|cpm-practice|prep\/[^/]+\/\d+\/)/.test(location.hash)) APP.render();
+          if (
+            !/^#\/(practice|test|challenge|mastery|daily|review|sprint\/|unlimited\/|cpm-practice|prep\/[^/]+\/\d+\/)/.test(
+              location.hash,
+            )
+          )
+            APP.render();
         }
         if (JSON.stringify(merged) !== doc.state) await push();
         else setSync('saved');
@@ -595,8 +659,9 @@
     pulling = false;
   }
   /** an account made with a real email that hasn't been confirmed yet (usernames and sign-in buttons need nothing) */
-  const usernameDomain = () => '@' + ((CFG && (CFG.usernameDomain || CFG.projectId + '.firebaseapp.com')) || 'learners.procademy.invalid');
-  const needsConfirming = u => !!(u && u.email && !u.via && !u.verified && !u.email.endsWith(usernameDomain()));
+  const usernameDomain = () =>
+    '@' + ((CFG && (CFG.usernameDomain || CFG.projectId + '.firebaseapp.com')) || 'learners.procademy.invalid');
+  const needsConfirming = (u) => !!(u && u.email && !u.via && !u.verified && !u.email.endsWith(usernameDomain()));
   /** waiting for the email's link: nothing is saved online yet; progress stays on this device */
   function waitFor(u, username, sent) {
     me = { uid: u.uid, username, email: u.email, created: null, via: null, waiting: true, sent: !!sent };
@@ -655,7 +720,7 @@
         getBackend()
           .checkVerified()
           .then(
-            ok => {
+            (ok) => {
               const b = ok && document.querySelector('#ac-check');
               if (b) b.click();
             },
@@ -677,7 +742,12 @@
       }
     })();
     // back from a sign-in link sent by email
-    if (/[?&]oobCode=/.test(location.search) && /[?&]mode=signIn\b/.test(location.search) && getBackend() && getBackend().linkOn) {
+    if (
+      /[?&]oobCode=/.test(location.search) &&
+      /[?&]mode=signIn\b/.test(location.search) &&
+      getBackend() &&
+      getBackend().linkOn
+    ) {
       try {
         await finishLink(null, location.href);
       } catch (e) {
@@ -700,7 +770,8 @@
       return;
     }
     const u = b.current();
-    const username = (saved && saved.uid === u.uid && saved.username) || (u && u.name) || ((u && u.email) || '').split('@')[0];
+    const username =
+      (saved && saved.uid === u.uid && saved.username) || (u && u.name) || ((u && u.email) || '').split('@')[0];
     if (u && needsConfirming(u)) {
       waitFor(u, username, false);
       emit();
@@ -720,7 +791,14 @@
     try {
       localStorage.setItem(
         'procademy.account.v1',
-        JSON.stringify(me ? Object.assign({ uid: me.uid, username: me.username, created: me.created }, me.via === 'link' ? { via: 'link' } : {}) : null),
+        JSON.stringify(
+          me
+            ? Object.assign(
+                { uid: me.uid, username: me.username, created: me.created },
+                me.via === 'link' ? { via: 'link' } : {},
+              )
+            : null,
+        ),
       );
     } catch (e) {
       /* fine */
@@ -729,7 +807,7 @@
 
   /* ---------- signing in with a link sent by email ---------- */
   const LINKMAIL = 'procademy.linkemail.v1';
-  const nameFrom = t =>
+  const nameFrom = (t) =>
     String(t || '')
       .toLowerCase()
       .replace(/[^a-z0-9_-]+/g, '')
@@ -738,7 +816,8 @@
   /** send the link (the address is kept on this device, so opening the link here needs no typing) */
   async function sendLink(email) {
     email = String(email || '').trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw Object.assign(new Error('bad email'), { code: 'auth/invalid-email' });
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+      throw Object.assign(new Error('bad email'), { code: 'auth/invalid-email' });
     await getBackend().sendLink(email);
     try {
       localStorage.setItem(LINKMAIL, email);
@@ -779,7 +858,11 @@
     keepUser(email);
     if (r === 'ask') askLater = u;
     else {
-      V.toast(r === 'uploaded' ? `Welcome, @${me.username}. Your progress is now saved online.` : `Welcome back, @${me.username}.`);
+      V.toast(
+        r === 'uploaded'
+          ? `Welcome, @${me.username}. Your progress is now saved online.`
+          : `Welcome back, @${me.username}.`,
+      );
       if (window.BADGES) BADGES.check();
     }
     if (here && !fromPage && window.APP) {
@@ -800,7 +883,8 @@
       .replace(/^@/, '')
       .toLowerCase();
     if (!me || me.waiting) throw new Error('Sign in first.');
-    if (!USERNAME.test(name)) throw new Error('Usernames are 3 to 20 letters, numbers, - or _, starting with a letter or number.');
+    if (!USERNAME.test(name))
+      throw new Error('Usernames are 3 to 20 letters, numbers, - or _, starting with a letter or number.');
     if (name === me.username) return 'same';
     const b = getBackend(),
       byName = !me.via && !!me.email && me.email.endsWith(usernameDomain());
@@ -816,7 +900,8 @@
       return 'renamed';
     }
     if (!pw) throw new Error('Type your password to change the username you log in with.');
-    if (pw.toLowerCase().includes(name)) throw new Error('Your password includes the new username. Change the password first, or choose another name.');
+    if (pw.toLowerCase().includes(name))
+      throw new Error('Your password includes the new username. Change the password first, or choose another name.');
     const oldEmail = me.email,
       newEmail = emailFor(name);
     moving = true;
@@ -825,14 +910,20 @@
       try {
         await b.reauth(pw);
       } catch (e) {
-        throw new Error(/invalid-credential|wrong-password|invalid-login|missing-password/.test((e && e.code) || '') ? 'That isn’t your password.' : why(e));
+        throw new Error(
+          /invalid-credential|wrong-password|invalid-login|missing-password/.test((e && e.code) || '')
+            ? 'That isn’t your password.'
+            : why(e),
+        );
       }
       const data = pack(name, me.created);
       let nu;
       try {
         nu = await b.signUp(newEmail, pw, name);
       } catch (e) {
-        throw new Error(/email-already-in-use/.test((e && e.code) || '') ? 'That username is already taken. Try another.' : why(e));
+        throw new Error(
+          /email-already-in-use/.test((e && e.code) || '') ? 'That username is already taken. Try another.' : why(e),
+        );
       }
       try {
         await b.save(nu.uid, data);
@@ -870,7 +961,8 @@
     ['hex', 'Hexagon'],
     ['blob', 'Pebble'],
   ];
-  const fill = d => `<svg viewBox="0 0 24 24" width="56%" height="56%" fill="currentColor" aria-hidden="true">${d}</svg>`;
+  const fill = (d) =>
+    `<svg viewBox="0 0 24 24" width="56%" height="56%" fill="currentColor" aria-hidden="true">${d}</svg>`;
   const FACES = [
     ['initial', 'First letter', ''],
     ['pi', 'Pi', '<span class="av-glyph">π</span>'],
@@ -878,7 +970,11 @@
     ['sigma', 'Sigma', '<span class="av-glyph">Σ</span>'],
     ['star', 'Star', fill('<path d="m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/>')],
     ['bolt', 'Lightning', fill('<path d="M13.6 2 4.6 13.6h6.1L9.4 22l10-12.6h-6.3z"/>')],
-    ['heart', 'Heart', fill('<path d="M12 21s-8.6-5.3-8.6-11.5A4.7 4.7 0 0 1 12 6.9a4.7 4.7 0 0 1 8.6 2.6C20.6 15.7 12 21 12 21z"/>')],
+    [
+      'heart',
+      'Heart',
+      fill('<path d="M12 21s-8.6-5.3-8.6-11.5A4.7 4.7 0 0 1 12 6.9a4.7 4.7 0 0 1 8.6 2.6C20.6 15.7 12 21 12 21z"/>'),
+    ],
     ['moon', 'Moon', fill('<path d="M20.4 14.8A8.7 8.7 0 0 1 9.2 3.6a8.7 8.7 0 1 0 11.2 11.2z"/>')],
     [
       'leaf',
@@ -889,7 +985,16 @@
     ],
     ['note', 'Music note', fill('<path d="M20 3.4 9 5.9v9.4a3 3 0 1 0 2 2.8V9.5l7-1.6v5.4a3 3 0 1 0 2 2.8z"/>')],
   ];
-  const HUE_NAMES = { 215: 'Blue', 265: 'Purple', 330: 'Pink', 0: 'Red', 25: 'Orange', 45: 'Gold', 140: 'Green', 175: 'Teal' };
+  const HUE_NAMES = {
+    215: 'Blue',
+    265: 'Purple',
+    330: 'Pink',
+    0: 'Red',
+    25: 'Orange',
+    45: 'Gold',
+    140: 'Green',
+    175: 'Teal',
+  };
   function avatarOf(p) {
     p = p || S.get().profile;
     const a = p.avatar || {},
@@ -897,12 +1002,13 @@
     return {
       initial: n ? Array.from(n)[0].toUpperCase() : '',
       hue: a.hue == null ? 215 : Number(a.hue) || 0,
-      shape: SHAPES.some(x => x[0] === a.shape) ? a.shape : 'circle',
-      face: FACES.some(x => x[0] === a.face) ? a.face : 'initial',
+      shape: SHAPES.some((x) => x[0] === a.shape) ? a.shape : 'circle',
+      face: FACES.some((x) => x[0] === a.face) ? a.face : 'initial',
       looks: lookClasses(a),
     };
   }
-  const faceHtml = a => (a.face !== 'initial' ? FACES.find(x => x[0] === a.face)[2] : a.initial ? esc(a.initial) : PERSON);
+  const faceHtml = (a) =>
+    a.face !== 'initial' ? FACES.find((x) => x[0] === a.face)[2] : a.initial ? esc(a.initial) : PERSON;
   /** an avatar from a profile (or a learner: anything with a name and an avatar) */
   const avatarHtml = (p, big) => {
     const a = avatarOf(p);
@@ -912,9 +1018,9 @@
   /* ---------- avatar looks earned by practicing, beside the shape, color and inside chosen freely: patterns (streaks
      and mastered skills), frames and blue shades (points), and a profile banner (skills mastered). All drawn with
      CSS: no pictures, no emojis. Kept in profile.avatar { pattern, frame, shade } and profile.banner. ---------- */
-  const qTotal = st => Object.values(st.days).reduce((a, d) => a + (d.q || 0), 0);
-  const masteredN = st => Object.values(st.skills).filter(x => x.level >= 4).length;
-  const bestRun = st => (window.TROPHIES ? TROPHIES.longest(st) : S.streak().days);
+  const qTotal = (st) => Object.values(st.days).reduce((a, d) => a + (d.q || 0), 0);
+  const masteredN = (st) => Object.values(st.skills).filter((x) => x.level >= 4).length;
+  const bestRun = (st) => (window.TROPHIES ? TROPHIES.longest(st) : S.streak().days);
   /** each choice: [id, name, what earns it: [kind, amount] or null for free] */
   const LOOKS = {
     pattern: [
@@ -949,10 +1055,10 @@
     ],
   };
   const NEED = {
-    q: n => `Answer ${n.toLocaleString()} questions`,
-    run: n => `Practice ${n} days in a row`,
-    m: n => (n === 1 ? 'Master a skill' : `Master ${n} skills`),
-    pts: n => `Earn ${n.toLocaleString()} points`,
+    q: (n) => `Answer ${n.toLocaleString()} questions`,
+    run: (n) => `Practice ${n} days in a row`,
+    m: (n) => (n === 1 ? 'Master a skill' : `Master ${n} skills`),
+    pts: (n) => `Earn ${n.toLocaleString()} points`,
   };
   /** is a look earned? */
   function earned(need, st) {
@@ -961,7 +1067,7 @@
     const [k, n] = need;
     return (k === 'q' ? qTotal(st) : k === 'run' ? bestRun(st) : k === 'm' ? masteredN(st) : st.points) >= n;
   }
-  const pick = (kind, id) => LOOKS[kind].find(x => x[0] === id) || null;
+  const pick = (kind, id) => LOOKS[kind].find((x) => x[0] === id) || null;
   /** the classes a chosen look adds to an avatar */
   function lookClasses(a) {
     const c = [];
@@ -971,7 +1077,7 @@
     return c;
   }
   /** the profile banner's class, for the profile and the trophy room */
-  const bannerClass = p => {
+  const bannerClass = (p) => {
     p = p || S.get().profile;
     return pick('banner', p.banner) && p.banner !== 'none' ? 'bn-' + p.banner : '';
   };
@@ -980,8 +1086,13 @@
   function looksHtml(p) {
     const st = S.get(),
       a = p.avatar || {},
-      cur = { pattern: a.pattern || 'none', frame: a.frame || 'none', shade: a.shade || null, banner: p.banner || 'none' };
-    const n = Object.keys(LOOKS).reduce((x, k) => x + LOOKS[k].filter(l => earned(l[2], st)).length, 0),
+      cur = {
+        pattern: a.pattern || 'none',
+        frame: a.frame || 'none',
+        shade: a.shade || null,
+        banner: p.banner || 'none',
+      };
+    const n = Object.keys(LOOKS).reduce((x, k) => x + LOOKS[k].filter((l) => earned(l[2], st)).length, 0),
       all = Object.keys(LOOKS).reduce((x, k) => x + LOOKS[k].length, 0);
     const row = (kind, title, help) =>
       `<div class="lk-row"><span class="label">${title}</span>${help ? `<span class="help">${help}</span>` : ''}<div class="lk-opts" role="radiogroup" aria-label="${title}">${LOOKS[
@@ -1024,7 +1135,7 @@
       return '';
     }
   };
-  const keepUser = id => {
+  const keepUser = (id) => {
     try {
       if (id) localStorage.setItem(LASTUSER, String(id).slice(0, 80));
       else localStorage.removeItem(LASTUSER);
@@ -1035,7 +1146,7 @@
   /** a Show / Hide button on every password field in el */
   function reveal(el) {
     if (!el) return;
-    el.querySelectorAll('input[type="password"]:not([data-reveal])').forEach(inp => {
+    el.querySelectorAll('input[type="password"]:not([data-reveal])').forEach((inp) => {
       inp.dataset.reveal = '1';
       const wrap = document.createElement('span');
       wrap.className = 'pw-wrap';
@@ -1066,8 +1177,8 @@
         p = st.profile,
         a = avatarOf(p);
       const q = Object.values(st.days).reduce((x, d) => x + (d.q || 0), 0);
-      const badges = window.BADGES ? BADGES.all().filter(b => b.at) : [];
-      const mastered = Object.values(st.skills).filter(x => x.level === 4).length;
+      const badges = window.BADGES ? BADGES.all().filter((b) => b.at) : [];
+      const mastered = Object.values(st.skills).filter((x) => x.level === 4).length;
       root.innerHTML = `
         <div class="profile">
           ${V.meTabs ? V.meTabs('profile') : ''}
@@ -1075,14 +1186,14 @@
             ${avatarHtml(p, true)}
             <div class="profile-who"><h1>${esc(p.name.trim() || 'Your profile')}</h1>
               <div class="muted">${me ? `@${esc(me.username)}${me.created ? ` · member since ${new Date(me.created).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}` : ''}` : 'Not signed in · saved on this device'}</div>
-              ${p.favSubject && SUBJECTS.some(x => x[0] === p.favSubject) ? `<div class="profile-fav"><span class="chip">Favorite subject: ${esc(SUBJECTS.find(x => x[0] === p.favSubject)[1])}</span></div>` : ''}</div>
+              ${p.favSubject && SUBJECTS.some((x) => x[0] === p.favSubject) ? `<div class="profile-fav"><span class="chip">Favorite subject: ${esc(SUBJECTS.find((x) => x[0] === p.favSubject)[1])}</span></div>` : ''}</div>
             <div class="profile-sum"><h2 class="visually-hidden">Summary</h2>
               <div class="profile-stats"><div><b>${S.streak().days}</b><span>days in a row</span></div><div><b>${q}</b><span>questions</span></div><div><b>${mastered}</b><span>skills mastered</span></div><div><b>${badges.length}</b><span>badges</span></div></div>
               ${
                 badges.length
                   ? `<div class="profile-badges">${badges
                       .slice(-4)
-                      .map(b => `<span class="chip">${esc(b.name)}</span>`)
+                      .map((b) => `<span class="chip">${esc(b.name)}</span>`)
                       .join('')}</div>`
                   : ''
               }
@@ -1100,12 +1211,12 @@
             <div class="card av-card"><h2 id="av-l">Your avatar</h2><div class="field av-build">
                 <div class="avb-parts"><div class="avb-main"><span class="avb-now" id="avb-now">${avatarHtml(p, true)}</span>
                   <div class="avb-part"><span class="small muted" id="av-shape-l">Shape</span><div class="avb-row" role="radiogroup" aria-labelledby="av-shape-l">${SHAPES.map(([v, l]) => `<button type="button" role="radio" class="avb-btn" aria-checked="${a.shape === v}" aria-label="${l}" title="${l}" data-av-shape="${v}">${avatarHtml({ name: p.name, avatar: Object.assign({}, p.avatar, { shape: v }) })}</button>`).join('')}</div></div></div>
-                  <div class="avb-part"><span class="small muted" id="av-hue-l">Color</span><div class="av-hues" role="radiogroup" aria-labelledby="av-hue-l">${HUES.map(h => `<button type="button" role="radio" aria-checked="${a.hue === h && !a.looks.some(c => c.startsWith('av-sh-'))}" aria-label="${HUE_NAMES[h]}" title="${HUE_NAMES[h]}" class="av-hue${a.hue === h && !a.looks.some(c => c.startsWith('av-sh-')) ? ' on' : ''}" data-hue="${h}" style="--av:${h}"></button>`).join('')}</div></div>
+                  <div class="avb-part"><span class="small muted" id="av-hue-l">Color</span><div class="av-hues" role="radiogroup" aria-labelledby="av-hue-l">${HUES.map((h) => `<button type="button" role="radio" aria-checked="${a.hue === h && !a.looks.some((c) => c.startsWith('av-sh-'))}" aria-label="${HUE_NAMES[h]}" title="${HUE_NAMES[h]}" class="av-hue${a.hue === h && !a.looks.some((c) => c.startsWith('av-sh-')) ? ' on' : ''}" data-hue="${h}" style="--av:${h}"></button>`).join('')}</div></div>
                   <div class="avb-part"><span class="small muted" id="av-face-l">Inside</span><div class="avb-row" role="radiogroup" aria-labelledby="av-face-l">${FACES.map(([v, l]) => `<button type="button" role="radio" class="avb-btn" aria-checked="${a.face === v}" aria-label="${l}" title="${l}" data-av-face="${v}">${avatarHtml({ name: p.name, avatar: Object.assign({}, p.avatar, { face: v }) })}</button>`).join('')}</div></div></div></div>
               ${looksHtml(p)}
             </div>
             <div class="card reminder"><h2>Daily reminder</h2><p class="muted small">Short, regular practice works better than one long session. Add a reminder to the calendar on a phone, computer or tablet:</p>
-              <div class="row" style="gap:8px;flex-wrap:wrap"><label class="small">Every day at <select id="rm-time">${[15, 16, 17, 18, 19, 20].map(h => `<option value="${h}" ${h === 16 ? 'selected' : ''}>${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'pm' : 'am'}</option>`).join('')}</select></label><button class="btn sm" id="rm-ics" type="button">Add to calendar</button></div>
+              <div class="row" style="gap:8px;flex-wrap:wrap"><label class="small">Every day at <select id="rm-time">${[15, 16, 17, 18, 19, 20].map((h) => `<option value="${h}" ${h === 16 ? 'selected' : ''}>${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'pm' : 'am'}</option>`).join('')}</select></label><button class="btn sm" id="rm-ics" type="button">Add to calendar</button></div>
                 <p class="small muted" style="margin:10px 0 0">Only some days? Choose them in <a href="#/settings">Settings</a>, under Goals.</p></div>
           </div>
           <div class="card account" id="account">${accountCard()}</div>
@@ -1186,7 +1297,8 @@
           social().length
             ? `<div class="ac-social" id="ac-g">${social()
                 .map(
-                  n => `<button class="btn ac-social-btn" type="button" id="ac-${n}" data-social="${n}">${LOGO[n]} Continue with ${SOCIAL[n].label}</button>`,
+                  (n) =>
+                    `<button class="btn ac-social-btn" type="button" id="ac-${n}" data-social="${n}">${LOGO[n]} Continue with ${SOCIAL[n].label}</button>`,
                 )
                 .join('')}<p class="ac-msg" role="alert"></p>
           ${linkOn ? '' : '<div class="ac-or"><span>or use a username and password</span></div>'}</div>`
@@ -1215,7 +1327,10 @@
               ['user', 'Doesn’t include your username'],
               ['same', 'Both passwords match'],
             ]
-              .map(([k, t]) => `<li data-rule="${k}"><span class="pw-mark" aria-hidden="true">${window.ICONS ? ICONS.svg('check', 12) : ''}</span>${t}</li>`)
+              .map(
+                ([k, t]) =>
+                  `<li data-rule="${k}"><span class="pw-mark" aria-hidden="true">${window.ICONS ? ICONS.svg('check', 12) : ''}</span>${t}</li>`,
+              )
               .join('')}</ul></div>
           <div class="ac-step" data-step="3" hidden>
             <div class="field"><label for="ac-email">Email <span class="muted">(optional)</span></label><input id="ac-email" type="email" autocomplete="email" placeholder="A parent’s email is fine"><div class="help">With an email you can reset a forgotten password. We send a link to confirm it first. Without one, keep your password somewhere safe.</div></div>
@@ -1228,7 +1343,9 @@
           <button class="btn primary" type="submit">Log in</button> <button class="btn ghost sm" type="button" id="ac-forgot">Forgot your password?</button><p class="ac-msg" role="alert"></p></form></div></div>`;
     }
     function syncLine() {
-      const when = sync.at ? new Date(sync.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+      const when = sync.at
+        ? new Date(sync.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+        : '';
       return sync.state === 'saving'
         ? '⏳ Saving…'
         : sync.state === 'saved'
@@ -1241,16 +1358,16 @@
     }
     const social = () => {
       const b = getBackend();
-      return ((b && b.providers) || []).filter(n => SOCIAL[n]);
+      return ((b && b.providers) || []).filter((n) => SOCIAL[n]);
     };
-    const viaLabel = v => (SOCIAL[v] ? SOCIAL[v].label : v === 'link' ? 'an email link' : '');
+    const viaLabel = (v) => (SOCIAL[v] ? SOCIAL[v].label : v === 'link' ? 'an email link' : '');
     /** each device that saves to this account, and when it last did */
     function devicesHtml() {
       const mine = deviceId(),
         list = Object.assign({}, S.get().profile.devices);
       const here = list[mine] || { name: deviceName(), at: 0 };
       list[mine] = { name: here.name || deviceName(), at: Math.max(here.at || 0, sync.at || 0) };
-      const when = t => {
+      const when = (t) => {
         if (!t) return 'not yet';
         const d = new Date(t),
           today = new Date().toDateString() === d.toDateString();
@@ -1259,32 +1376,37 @@
           d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
         );
       };
-      const rows = Object.entries(list).sort((x, y) => (y[0] === mine) - (x[0] === mine) || (y[1].at || 0) - (x[1].at || 0));
+      const rows = Object.entries(list).sort(
+        (x, y) => (y[0] === mine) - (x[0] === mine) || (y[1].at || 0) - (x[1].at || 0),
+      );
       return `<div class="ac-devices"><h3>Devices</h3><ul>${rows.map(([id, d]) => `<li><span><b>${esc(d.name || 'A device')}</b>${id === mine ? ' <span class="chip">This device</span>' : ''}</span><span class="small muted">last synced ${when(d.at)}</span></li>`).join('')}</ul>
         ${rows.length === 1 ? '<p class="small muted">Log in on another device, and it shows here with the time it last synced.</p>' : ''}</div>`;
     }
-    const domain = () => '@' + ((CFG && (CFG.usernameDomain || CFG.projectId + '.firebaseapp.com')) || 'learners.procademy.invalid');
+    const domain = () =>
+      '@' + ((CFG && (CFG.usernameDomain || CFG.projectId + '.firebaseapp.com')) || 'learners.procademy.invalid');
     function bind() {
       bindProfile();
       bindAccount();
       if (window.LEARNERS) LEARNERS.wire(root, draw);
-      root.querySelector('#rm-ics').addEventListener('click', () => reminder(Number(root.querySelector('#rm-time').value)));
+      root
+        .querySelector('#rm-ics')
+        .addEventListener('click', () => reminder(Number(root.querySelector('#rm-time').value)));
     }
     function bindProfile() {
-      root.querySelector('#pf-name').addEventListener('input', ev => {
+      root.querySelector('#pf-name').addEventListener('input', (ev) => {
         S.setProfile({ name: ev.target.value.slice(0, 40) });
         if (window.APP) APP.applyPrefs();
         avatarButton();
         root.querySelector('.profile-who h1').textContent = ev.target.value.trim() || 'Your profile';
       });
-      root.querySelector('#pf-grade').addEventListener('change', ev => {
+      root.querySelector('#pf-grade').addEventListener('change', (ev) => {
         V.setGrade(ev.target.value);
         V.toast('Saved');
         draw();
         const sel = root.querySelector('#pf-grade');
         if (sel) sel.focus();
       });
-      root.querySelector('#pf-fav').addEventListener('change', ev => {
+      root.querySelector('#pf-fav').addEventListener('change', (ev) => {
         S.setProfile({ favSubject: ev.target.value || null });
         V.toast(ev.target.value ? 'Saved' : 'Favorite subject cleared');
         draw();
@@ -1301,14 +1423,24 @@
       };
       root
         .querySelectorAll('[data-hue]')
-        .forEach(b => b.addEventListener('click', () => setAv({ hue: Number(b.dataset.hue), shade: null }, `[data-hue="${b.dataset.hue}"]`)));
+        .forEach((b) =>
+          b.addEventListener('click', () =>
+            setAv({ hue: Number(b.dataset.hue), shade: null }, `[data-hue="${b.dataset.hue}"]`),
+          ),
+        );
       root
         .querySelectorAll('[data-av-shape]')
-        .forEach(b => b.addEventListener('click', () => setAv({ shape: b.dataset.avShape }, `[data-av-shape="${b.dataset.avShape}"]`)));
+        .forEach((b) =>
+          b.addEventListener('click', () =>
+            setAv({ shape: b.dataset.avShape }, `[data-av-shape="${b.dataset.avShape}"]`),
+          ),
+        );
       root
         .querySelectorAll('[data-av-face]')
-        .forEach(b => b.addEventListener('click', () => setAv({ face: b.dataset.avFace }, `[data-av-face="${b.dataset.avFace}"]`)));
-      root.querySelectorAll('[data-look]').forEach(b =>
+        .forEach((b) =>
+          b.addEventListener('click', () => setAv({ face: b.dataset.avFace }, `[data-av-face="${b.dataset.avFace}"]`)),
+        );
+      root.querySelectorAll('[data-look]').forEach((b) =>
         b.addEventListener('click', () => {
           const kind = b.dataset.look,
             id = b.dataset.id,
@@ -1322,7 +1454,9 @@
           if (kind === 'banner') S.setProfile({ banner: id });
           else
             S.setProfile({
-              avatar: Object.assign({}, S.get().profile.avatar, { [kind]: kind === 'shade' && (S.get().profile.avatar || {}).shade === id ? null : id }),
+              avatar: Object.assign({}, S.get().profile.avatar, {
+                [kind]: kind === 'shade' && (S.get().profile.avatar || {}).shade === id ? null : id,
+              }),
             });
           avatarButton();
           draw();
@@ -1336,9 +1470,9 @@
     function bindAccount() {
       const acc = root.querySelector('#account');
       if (window.MOVE) MOVE.wire(acc);
-      acc.querySelectorAll('[data-tab]').forEach(t =>
+      acc.querySelectorAll('[data-tab]').forEach((t) =>
         t.addEventListener('click', () => {
-          acc.querySelectorAll('[data-tab]').forEach(x => {
+          acc.querySelectorAll('[data-tab]').forEach((x) => {
             x.classList.toggle('on', x === t);
             x.setAttribute('aria-selected', String(x === t));
           });
@@ -1352,19 +1486,21 @@
         m.classList.toggle('good', !!good);
       };
       const busy = (form, on) =>
-        form.querySelectorAll('button, input').forEach(x => {
+        form.querySelectorAll('button, input').forEach((x) => {
           x.disabled = on;
         });
       const g = acc.querySelector('#ac-g');
       if (g)
-        g.querySelectorAll('[data-social]').forEach(btn =>
+        g.querySelectorAll('[data-social]').forEach((btn) =>
           btn.addEventListener('click', async () => {
             const name = btn.dataset.social,
               who = SOCIAL[name].label;
             // waiting for the SDK here would open the pop-up too long after the click, and browsers block that
             const st = getBackend().status ? getBackend().status() : 'ready';
-            if (st === 'loading') return say(g, `${who} sign-in is still loading. Press the button again in a moment.`, true);
-            if (st === 'failed') return say(g, `${who} sign-in can’t be reached right now. Check the internet, then reload the page.`);
+            if (st === 'loading')
+              return say(g, `${who} sign-in is still loading. Press the button again in a moment.`, true);
+            if (st === 'failed')
+              return say(g, `${who} sign-in can’t be reached right now. Check the internet, then reload the page.`);
             const gSel = acc.querySelector('#ac-grade');
             if (gSel && gSel.value) V.setGrade(gSel.value);
             busy(g, true);
@@ -1372,10 +1508,16 @@
             try {
               const u = await getBackend().social(name);
               // the username starts as the GitHub login or the email's first part (Facebook may give neither)
-              const r = await arrive(u, { username: (u.login || (u.email || '').split('@')[0] || name).toLowerCase().slice(0, 40) });
+              const r = await arrive(u, {
+                username: (u.login || (u.email || '').split('@')[0] || name).toLowerCase().slice(0, 40),
+              });
               remember();
               if (r === 'ask') return askMerge(u);
-              V.toast(r === 'uploaded' ? `Welcome, @${me.username}. Your progress is now saved online.` : `Welcome back, @${me.username}.`);
+              V.toast(
+                r === 'uploaded'
+                  ? `Welcome, @${me.username}. Your progress is now saved online.`
+                  : `Welcome back, @${me.username}.`,
+              );
               if (window.BADGES) BADGES.check();
               draw();
               const pf = S.get().profile;
@@ -1396,21 +1538,23 @@
         );
       const fNew = acc.querySelector('#ac-new');
       /** what's wrong with a step, as [message, field] or null */
-      const problem = n => {
+      const problem = (n) => {
         const user = fNew.querySelector('#ac-user').value.trim().toLowerCase(),
           pw = fNew.querySelector('#ac-pass').value,
           pw2 = fNew.querySelector('#ac-pass2').value;
-        if (n === 1 && !USERNAME.test(user)) return ['Usernames are 3 to 20 letters, numbers, - or _, starting with a letter or number.', '#ac-user'];
+        if (n === 1 && !USERNAME.test(user))
+          return ['Usernames are 3 to 20 letters, numbers, - or _, starting with a letter or number.', '#ac-user'];
         if (n === 2 && pw.length < 8) return ['Choose a password of at least 8 characters.', '#ac-pass'];
         if (n === 2 && pw !== pw2) return ['The two passwords are different.', '#ac-pass2'];
-        if (n === 2 && user && pw.toLowerCase().includes(user)) return ['Don’t put your username in your password.', '#ac-pass'];
+        if (n === 2 && user && pw.toLowerCase().includes(user))
+          return ['Don’t put your username in your password.', '#ac-pass'];
         return null;
       };
       let stepAt = 1;
       const stepNames = ['a username', 'a password', 'an email, if you like'];
-      const goStep = n => {
+      const goStep = (n) => {
         stepAt = n;
-        fNew.querySelectorAll('.ac-step').forEach(x => {
+        fNew.querySelectorAll('.ac-step').forEach((x) => {
           x.hidden = Number(x.dataset.step) !== n;
         });
         fNew.querySelectorAll('.ac-stepbar span').forEach((x, k) => x.classList.toggle('on', k < n));
@@ -1423,8 +1567,12 @@
         const user = fNew.querySelector('#ac-user').value.trim().toLowerCase(),
           pw = fNew.querySelector('#ac-pass').value,
           pw2 = fNew.querySelector('#ac-pass2').value;
-        const ok = { len: pw.length >= 8, user: !!pw && !(user && pw.toLowerCase().includes(user)), same: !!pw && pw === pw2 };
-        fNew.querySelectorAll('[data-rule]').forEach(li => li.classList.toggle('ok', ok[li.dataset.rule]));
+        const ok = {
+          len: pw.length >= 8,
+          user: !!pw && !(user && pw.toLowerCase().includes(user)),
+          same: !!pw && pw === pw2,
+        };
+        fNew.querySelectorAll('[data-rule]').forEach((li) => li.classList.toggle('ok', ok[li.dataset.rule]));
       };
       if (fNew) {
         fNew.querySelector('#ac-next').addEventListener('click', () => {
@@ -1443,16 +1591,18 @@
           say(fNew, '');
           goStep(stepAt - 1);
         });
-        fNew.addEventListener('keydown', ev => {
+        fNew.addEventListener('keydown', (ev) => {
           if (ev.key === 'Enter' && stepAt < 3 && ev.target.matches('input')) {
             ev.preventDefault();
             fNew.querySelector('#ac-next').click();
           }
         });
-        ['#ac-user', '#ac-pass', '#ac-pass2'].forEach(sel => fNew.querySelector(sel).addEventListener('input', rules));
+        ['#ac-user', '#ac-pass', '#ac-pass2'].forEach((sel) =>
+          fNew.querySelector(sel).addEventListener('input', rules),
+        );
       }
       if (fNew)
-        fNew.addEventListener('submit', async ev => {
+        fNew.addEventListener('submit', async (ev) => {
           ev.preventDefault();
           const user = fNew.querySelector('#ac-user').value.trim().toLowerCase(),
             pw = fNew.querySelector('#ac-pass').value,
@@ -1482,7 +1632,10 @@
               } catch (e) {
                 me.sent = false;
                 draw();
-                say(root.querySelector('#account'), 'The email couldn’t be sent just now (' + why(e) + ') Press “Send the link again” in a minute.');
+                say(
+                  root.querySelector('#account'),
+                  'The email couldn’t be sent just now (' + why(e) + ') Press “Send the link again” in a minute.',
+                );
               }
               return;
             }
@@ -1500,7 +1653,7 @@
         });
       const fIn = acc.querySelector('#ac-in');
       if (fIn) {
-        fIn.addEventListener('submit', async ev => {
+        fIn.addEventListener('submit', async (ev) => {
           ev.preventDefault();
           const id = fIn.querySelector('#ac-id').value.trim(),
             pw = fIn.querySelector('#ac-pw-in').value;
@@ -1549,7 +1702,11 @@
       on('#ac-check', async () => {
         try {
           const r = await confirmed();
-          if (!r) return say(acc, 'The email address hasn’t been confirmed yet. Open the email from Procademy, select the link, and then try again.');
+          if (!r)
+            return say(
+              acc,
+              'The email address hasn’t been confirmed yet. Open the email from Procademy, select the link, and then try again.',
+            );
           if (r === 'ask') return askMerge({ uid: me.uid, email: me.email, via: null });
           V.toast(`Your email address is confirmed. Welcome, @${me.username}.`);
           if (window.BADGES) BADGES.check();
@@ -1595,7 +1752,7 @@
         f.querySelector('#ac-pw-no').addEventListener('click', () => {
           more.innerHTML = '';
         });
-        f.addEventListener('submit', async ev => {
+        f.addEventListener('submit', async (ev) => {
           ev.preventDefault();
           const n = f.querySelector('#ac-new1').value;
           if (n.length < 8) return say(f, 'At least 8 characters.');
@@ -1610,7 +1767,7 @@
       });
       // deleting asks twice: the password (or the sign-in button's own window), then the username typed out. The
       // last button opens a sign-in button's pop-up straight from its click, as browsers require.
-      const sureDelete = pw => {
+      const sureDelete = (pw) => {
         const box = acc.querySelector('#ac-del-sure');
         box.innerHTML = `<form class="card tight ac-confirm" id="ac-del-form" novalidate><p><b>Delete @${esc(me.username)} for good?</b> Everything saved online is deleted, and this can’t be undone.</p>
           <div class="field"><label for="ac-del-type">To be sure, type your username: <b>${esc(me.username)}</b></label><input id="ac-del-type" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
@@ -1625,7 +1782,7 @@
           box.innerHTML = '';
         });
         typed.focus();
-        f.addEventListener('submit', async ev => {
+        f.addEventListener('submit', async (ev) => {
           ev.preventDefault();
           if (yes.disabled) return;
           const label = viaLabel(me.via);
@@ -1670,7 +1827,7 @@
         const inp = f.querySelector('#ac-name-new');
         inp.focus();
         inp.select();
-        f.addEventListener('submit', async ev => {
+        f.addEventListener('submit', async (ev) => {
           ev.preventDefault();
           busy(f, true);
           say(f, byName ? 'Changing your username…' : '', true);
@@ -1691,7 +1848,7 @@
       // a sign-in link by email
       const fLink = acc.querySelector('#ac-link');
       if (fLink)
-        fLink.addEventListener('submit', async ev => {
+        fLink.addEventListener('submit', async (ev) => {
           ev.preventDefault();
           const email = fLink.querySelector('#ac-link-email').value.trim(),
             gSel = acc.querySelector('#ac-grade');
@@ -1701,7 +1858,11 @@
           try {
             await sendLink(email);
             busy(fLink, false);
-            say(fLink, `We sent a link to ${email}. Open it on this device to sign in. It can take a minute; look in spam or junk too.`, true);
+            say(
+              fLink,
+              `We sent a link to ${email}. Open it on this device to sign in. It can take a minute; look in spam or junk too.`,
+              true,
+            );
           } catch (e) {
             busy(fLink, false);
             say(fLink, why(e));
@@ -1718,7 +1879,7 @@
           }
           draw();
         });
-        fDone.addEventListener('submit', async ev => {
+        fDone.addEventListener('submit', async (ev) => {
           ev.preventDefault();
           busy(fDone, true);
           say(fDone, 'Signing in…', true);
@@ -1743,9 +1904,9 @@
       const facts = (st, label) => {
         if (!st) return '';
         const q = Object.values(st.days || {}).reduce((x, d) => x + (d.q || 0), 0),
-          sk = Object.values(st.skills || {}).filter(k => k.tries).length,
+          sk = Object.values(st.skills || {}).filter((k) => k.tries).length,
           last = Object.keys(st.days || {})
-            .filter(d => st.days[d].q)
+            .filter((d) => st.days[d].q)
             .sort()
             .pop();
         return `<div class="mg-copy"><b>${label}</b><span>${H.plural(q, 'question')}, ${H.plural(sk, 'skill')} practiced</span><span class="small muted">${last ? 'Last practiced ' + new Date(last + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'No practice yet'}${st.profile && st.profile.name ? ` · ${esc(st.profile.name)}` : ''}</span></div>`;

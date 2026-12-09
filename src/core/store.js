@@ -42,7 +42,10 @@
         localStorage.setItem(k, v);
         return;
       }
-      if (memLimit && [...memory].reduce((n, [x, y]) => n + (x === k ? 0 : x.length + y.length), 0) + k.length + v.length > memLimit) {
+      if (
+        memLimit &&
+        [...memory].reduce((n, [x, y]) => n + (x === k ? 0 : x.length + y.length), 0) + k.length + v.length > memLimit
+      ) {
         const e = new Error('The storage is full');
         e.name = 'QuotaExceededError';
         throw e;
@@ -70,8 +73,8 @@
      told (STORE.onFull) so it can say so; progress carries on in memory meanwhile ---------- */
   const fullFns = new Set();
   let fullSince = 0; // when saving last failed for lack of room (0: saving works)
-  const tellFull = on =>
-    fullFns.forEach(fn => {
+  const tellFull = (on) =>
+    fullFns.forEach((fn) => {
       try {
         fn(on);
       } catch (e) {
@@ -79,8 +82,14 @@
       }
     });
   /** what Procademy can do without (it rebuilds them, or they only help find a problem) */
-  const SPARE = [DAMAGED, 'procademy.problems.v1', 'procademy.tutorcache.v1', 'procademy.speed.v1', 'procademy.recentpages.v1'];
-  const spareKeys = () => raw.keys().filter(k => SPARE.some(s => k === s || k.startsWith(s + '.')));
+  const SPARE = [
+    DAMAGED,
+    'procademy.problems.v1',
+    'procademy.tutorcache.v1',
+    'procademy.speed.v1',
+    'procademy.recentpages.v1',
+  ];
+  const spareKeys = () => raw.keys().filter((k) => SPARE.some((s) => k === s || k.startsWith(s + '.')));
   const storage = {
     get() {
       return raw.get(KEY);
@@ -166,10 +175,10 @@
     const out = Object.assign(b, s);
     out.profile = Object.assign(b.profile, s.profile || {});
     delete out.profile.pin; // a PIN lock was tried for a day (2026-11-08) and taken out
-    ['skills', 'days', 'mistakes', 'badges', 'flags', 'words', 'notes'].forEach(k => {
+    ['skills', 'days', 'mistakes', 'badges', 'flags', 'words', 'notes'].forEach((k) => {
       if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
     });
-    ['log', 'missed', 'recent'].forEach(k => {
+    ['log', 'missed', 'recent'].forEach((k) => {
       if (!Array.isArray(out[k])) out[k] = [];
     });
     if (!Array.isArray(out.profile.enrolled)) out.profile.enrolled = [];
@@ -192,7 +201,7 @@
     storage.set(text);
     weekly(st, text);
     if (!quiet)
-      listeners.forEach(fn => {
+      listeners.forEach((fn) => {
         try {
           fn(state);
         } catch (e) {
@@ -205,12 +214,12 @@
   const bget = () => {
     try {
       const v = JSON.parse(raw.get(BACKUPS) || '[]');
-      return Array.isArray(v) ? v.filter(b => b && b.t && typeof b.data === 'string') : [];
+      return Array.isArray(v) ? v.filter((b) => b && b.t && typeof b.data === 'string') : [];
     } catch (e) {
       return [];
     }
   };
-  const bset = list => {
+  const bset = (list) => {
     try {
       raw.set(BACKUPS, JSON.stringify(list));
       return true;
@@ -224,7 +233,7 @@
       const l = bget();
       newestCopy = l.length ? l[0].t : 0;
     }
-    if (Date.now() - newestCopy < WEEK || !Object.values(st.days).some(d => d.q) || fullSince) return;
+    if (Date.now() - newestCopy < WEEK || !Object.values(st.days).some((d) => d.q) || fullSince) return;
     copyNow(text);
   }
   function copyNow(text) {
@@ -235,13 +244,17 @@
 
   /** the learner's weekly rest day (profile.restDay, 0 Sunday to 6 Saturday): a day without practice that doesn't
       break the streak, nor count toward it */
-  const restOf = s => {
+  const restOf = (s) => {
     const r = s.profile.restDay;
-    return r == null || r === '' || isNaN(Number(r)) ? () => false : d => new Date(d + 'T12:00').getDay() === Number(r);
+    return r == null || r === '' || isNaN(Number(r))
+      ? () => false
+      : (d) => new Date(d + 'T12:00').getDay() === Number(r);
   };
-  const today = d => {
+  const today = (d) => {
     d = d || new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return (
+      d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+    );
   };
   const dayShift = (iso, delta) => {
     const [y, m, d] = iso.split('-').map(Number);
@@ -298,7 +311,7 @@
     },
     /** the copies kept on this device, newest first: [{ t, size }] */
     copies() {
-      return bget().map(b => ({ t: b.t, size: b.data.length }));
+      return bget().map((b) => ({ t: b.t, size: b.data.length }));
     },
     copyNow() {
       copyNow();
@@ -345,7 +358,7 @@
     },
     earnBadges(ids) {
       const s = load();
-      ids.forEach(id => {
+      ids.forEach((id) => {
         if (!s.badges[id]) s.badges[id] = Date.now();
       });
       save();
@@ -366,13 +379,13 @@
     },
     touchRecent(skillId) {
       const s = load();
-      s.recent = [skillId].concat(s.recent.filter(x => x !== skillId)).slice(0, 12);
+      s.recent = [skillId].concat(s.recent.filter((x) => x !== skillId)).slice(0, 12);
       save();
     },
     /** a question to review later; slip is the kind of mistake the coach saw in it (sign, flip, …), if any */
     addMissed(skillId, seed, slip) {
       const s = load(),
-        m = s.missed.find(x => x.skill === skillId && x.seed === seed);
+        m = s.missed.find((x) => x.skill === skillId && x.seed === seed);
       if (m) {
         if (slip && m.slip !== slip) {
           m.slip = slip;
@@ -386,12 +399,12 @@
     },
     clearMissed(skillId, seed) {
       const s = load();
-      s.missed = s.missed.filter(m => !(m.skill === skillId && m.seed === seed));
+      s.missed = s.missed.filter((m) => !(m.skill === skillId && m.seed === seed));
       save();
     },
     enroll(courseId, on) {
       const s = load();
-      s.profile.enrolled = s.profile.enrolled.filter(c => c !== courseId);
+      s.profile.enrolled = s.profile.enrolled.filter((c) => c !== courseId);
       if (on) s.profile.enrolled.unshift(courseId);
       save();
     },
@@ -400,7 +413,7 @@
       const s = load(),
         have = s.profile.enrolled;
       const first = (ids || []).filter((id, i, a) => have.includes(id) && a.indexOf(id) === i);
-      s.profile.enrolled = first.concat(have.filter(id => !first.includes(id)));
+      s.profile.enrolled = first.concat(have.filter((id) => !first.includes(id)));
       save();
     },
     setProfile(patch) {
@@ -414,7 +427,7 @@
     streak() {
       const s = load(),
         used = s.savers.used,
-        did = d => !!(s.days[d] && s.days[d].q),
+        did = (d) => !!(s.days[d] && s.days[d].q),
         rest = restOf(s);
       let day = today(),
         count = 0;
@@ -434,7 +447,7 @@
     keepStreak() {
       const s = load(),
         sv = s.savers,
-        did = d => !!(s.days[d] && s.days[d].q),
+        did = (d) => !!(s.days[d] && s.days[d].q),
         rest = restOf(s),
         out = { used: [], earned: 0 };
       const gap = [];
@@ -444,7 +457,7 @@
         d = dayShift(d, -1);
       } // a rest day needs no saver
       if (gap.length && gap.length <= sv.n && (did(d) || sv.used[d])) {
-        gap.forEach(x => {
+        gap.forEach((x) => {
           sv.used[x] = true;
         });
         sv.n -= gap.length;
@@ -469,16 +482,19 @@
     /** a backup: everything but the secret fields */
     exportJSON() {
       const s = JSON.parse(JSON.stringify(load()));
-      SECRET.forEach(k => delete s.profile[k]);
+      SECRET.forEach((k) => delete s.profile[k]);
       return JSON.stringify({ app: 'procademy', exported: new Date().toISOString(), data: s }, null, 2);
     },
     importJSON(text) {
       const parsed = JSON.parse(text);
-      const data = parsed && (parsed.app === 'procademy' || parsed.app === 'academy') && parsed.data ? parsed.data : parsed;
+      const data =
+        parsed && (parsed.app === 'procademy' || parsed.app === 'academy') && parsed.data ? parsed.data : parsed;
       if (!data || typeof data !== 'object' || !data.skills)
-        throw new Error('That file isn’t a Procademy backup. Choose a file made with Save a copy (its name starts with procademy-backup).');
+        throw new Error(
+          'That file isn’t a Procademy backup. Choose a file made with Save a copy (its name starts with procademy-backup).',
+        );
       const keep = {};
-      SECRET.forEach(k => {
+      SECRET.forEach((k) => {
         keep[k] = load().profile[k];
       });
       state = migrate(data);
@@ -534,28 +550,30 @@
     /** what Procademy keeps on this device, biggest first: [{ label, size (characters), spare }] (spare: it can go) */
     usage() {
       const kinds = [
-        [k => k === KEY, 'Your progress'],
-        [k => k === BACKUPS, 'Copies kept on this device'],
-        [k => k === 'procademy.chats.v1' || k.startsWith('procademy.chats.v1.'), 'Tutor chats'],
-        [k => k.startsWith('procademy.learner.') || k === 'procademy.learners.v1', 'Other learners on this device'],
-        [k => k.startsWith('procademy.drawings.v1'), 'Your drawings'],
-        [k => SPARE.some(s => k === s || k.startsWith(s + '.')), 'Things Procademy can rebuild'],
+        [(k) => k === KEY, 'Your progress'],
+        [(k) => k === BACKUPS, 'Copies kept on this device'],
+        [(k) => k === 'procademy.chats.v1' || k.startsWith('procademy.chats.v1.'), 'Tutor chats'],
+        [(k) => k.startsWith('procademy.learner.') || k === 'procademy.learners.v1', 'Other learners on this device'],
+        [(k) => k.startsWith('procademy.drawings.v1'), 'Your drawings'],
+        [(k) => SPARE.some((s) => k === s || k.startsWith(s + '.')), 'Things Procademy can rebuild'],
       ];
       const out = new Map();
       raw
         .keys()
-        .filter(k => /^procademy/.test(k))
-        .forEach(k => {
+        .filter((k) => /^procademy/.test(k))
+        .forEach((k) => {
           const kind = kinds.find(([t]) => t(k)),
             label = kind ? kind[1] : 'Everything else';
           out.set(label, (out.get(label) || 0) + k.length + (raw.get(k) || '').length);
         });
-      return [...out].map(([label, size]) => ({ label, size, spare: label === 'Things Procademy can rebuild' })).sort((a, b) => b.size - a.size);
+      return [...out]
+        .map(([label, size]) => ({ label, size, spare: label === 'Things Procademy can rebuild' }))
+        .sort((a, b) => b.size - a.size);
     },
     /** remove what Procademy can rebuild (never progress, copies, chats or drawings); returns the characters freed */
     freeUp() {
       let n = 0;
-      spareKeys().forEach(k => {
+      spareKeys().forEach((k) => {
         n += k.length + (raw.get(k) || '').length;
         raw.remove(k);
       });

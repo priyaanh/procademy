@@ -38,18 +38,18 @@
       if (out.total == null) return null;
     } else if (o.k === 'l') {
       const f = A.cpmLesson(String(o.book), String(o.lesson));
-      if (!f || !f.lesson.skills.some(id => A.skills[id])) return null;
+      if (!f || !f.lesson.skills.some((id) => A.skills[id])) return null;
       out.book = f.book.id;
       out.lesson = f.lesson.id;
       if (out.total == null) return null;
     } else if (o.k === 's') {
-      if (!window.SPRINT || !SPRINT.DECKS.some(d => d.id === o.id) || ![30, 60, 120].includes(o.secs)) return null;
+      if (!window.SPRINT || !SPRINT.DECKS.some((d) => d.id === o.id) || ![30, 60, 120].includes(o.secs)) return null;
       out.id = o.id;
       out.secs = o.secs;
     } else return null;
     return out;
   }
-  const what = c =>
+  const what = (c) =>
     c.k === 'p'
       ? `${H.plain(A.skills[c.id].title)} · ${H.plural(c.total, 'question')}`
       : c.k === 'l'
@@ -57,21 +57,21 @@
             const f = A.cpmLesson(c.book, c.lesson);
             return `${f.book.short} ${CPMVIEWS.lessonName(f.lesson)} · ${H.plural(c.total, 'question')}`;
           })()
-        : `Speed sprint: ${SPRINT.DECKS.find(d => d.id === c.id).title} · ${c.secs < 60 ? c.secs + ' seconds' : c.secs / 60 + ' minute' + (c.secs > 60 ? 's' : '')}`;
-  const scoreText = c => (c.k === 's' ? String(c.score) : `${c.score} / ${c.total}`);
+        : `Speed sprint: ${SPRINT.DECKS.find((d) => d.id === c.id).title} · ${c.secs < 60 ? c.secs + ' seconds' : c.secs / 60 + ' minute' + (c.secs > 60 ? 's' : '')}`;
+  const scoreText = (c) => (c.k === 's' ? String(c.score) : `${c.score} / ${c.total}`);
   /** challenges sent and played, newest first (this device, this learner): { t, dir: 'sent'|'got', what, mine, theirs, who, result } */
   const LOG = 'procademy.vs.v1';
   function history() {
     try {
       const v = JSON.parse(localStorage.getItem(LOG) || '[]');
-      return Array.isArray(v) ? v.filter(x => x && typeof x.what === 'string').slice(0, 20) : [];
+      return Array.isArray(v) ? v.filter((x) => x && typeof x.what === 'string').slice(0, 20) : [];
     } catch (e) {
       return [];
     }
   }
   function remember(e) {
     const list = [Object.assign({ t: Date.now() }, e)].concat(
-      history().filter(x => !(x.dir === 'sent' && e.dir === 'sent' && x.what === e.what && x.mine === e.mine)),
+      history().filter((x) => !(x.dir === 'sent' && e.dir === 'sent' && x.what === e.what && x.mine === e.mine)),
     );
     try {
       localStorage.setItem(LOG, JSON.stringify(list.slice(0, 20)));
@@ -86,7 +86,7 @@
       <span class="small muted">Your friend receives ${info.k === 's' ? 'the same facts' : 'exactly these questions'} and sees your score.</span><div class="vs-make" hidden></div></div>`;
   }
   function wire(root) {
-    root.querySelectorAll('[data-vs]').forEach(b =>
+    root.querySelectorAll('[data-vs]').forEach((b) =>
       b.addEventListener('click', () => {
         const info = JSON.parse(b.dataset.vs),
           box = b.parentElement.querySelector('.vs-make');
@@ -97,9 +97,13 @@
         <div class="btn-row"><button class="btn sm primary" id="vs-copy" type="button">Copy the link</button>${navigator.share ? '<button class="btn sm" id="vs-share" type="button">Share…</button>' : ''}</div>
         <p class="tiny muted">Send it to a friend. The link contains only the questions’ code and your score${name ? ' (and your name, if selected)' : ''}.</p>`;
         const link = () => {
-          const nm = box.querySelector('#vs-name-on').checked ? box.querySelector('#vs-name').value.trim().slice(0, 24) : '';
+          const nm = box.querySelector('#vs-name-on').checked
+            ? box.querySelector('#vs-name').value.trim().slice(0, 24)
+            : '';
           return (
-            (window.MOVE ? MOVE.siteBase() : location.href.split('#')[0]) + '#/vs/' + D.encode(JSON.stringify(Object.assign({}, info, nm ? { name: nm } : {})))
+            (window.MOVE ? MOVE.siteBase() : location.href.split('#')[0]) +
+            '#/vs/' +
+            D.encode(JSON.stringify(Object.assign({}, info, nm ? { name: nm } : {})))
           );
         };
         if (window.MOVE) box.querySelector('.btn-row').appendChild(MOVE.qrButton(box, link));
@@ -121,12 +125,18 @@
         if (sh)
           sh.addEventListener('click', () => {
             remember({ dir: 'sent', what: what(info), mine: scoreText(info) });
-            navigator.share({ title: 'A Procademy challenge', text: `Can you beat my score of ${scoreText(info)}?`, url: link() }).then(
-              () => {
-                if (window.BADGES) BADGES.flag('challenge');
-              },
-              () => {},
-            );
+            navigator
+              .share({
+                title: 'A Procademy challenge',
+                text: `Can you beat my score of ${scoreText(info)}?`,
+                url: link(),
+              })
+              .then(
+                () => {
+                  if (window.BADGES) BADGES.flag('challenge');
+                },
+                () => {},
+              );
           });
       }),
     );
@@ -150,7 +160,7 @@
           seed: c.seed,
           secs: c.secs,
           rival: { name: who, score: c.score },
-          onRival: mine =>
+          onRival: (mine) =>
             remember({
               dir: 'got',
               who,
@@ -170,7 +180,7 @@
         else {
           const f = A.cpmLesson(c.book, c.lesson);
           s = E.start('mix', {
-            skills: f.lesson.skills.filter(id => A.skills[id]),
+            skills: f.lesson.skills.filter((id) => A.skills[id]),
             title: `${f.book.short} · ${CPMVIEWS.lessonName(f.lesson)}`,
             cpm: { book: f.book.id, lesson: f.lesson.id },
             seed: c.seed,
@@ -185,7 +195,14 @@
           summaryExtra(sess, f) {
             const win = f.right > c.score,
               tie = f.right === c.score;
-            remember({ dir: 'got', who, what: what(c), mine: `${f.right} / ${f.total}`, theirs: scoreText(c), result: win ? 'win' : tie ? 'tie' : 'lose' });
+            remember({
+              dir: 'got',
+              who,
+              what: what(c),
+              mine: `${f.right} / ${f.total}`,
+              theirs: scoreText(c),
+              result: win ? 'win' : tie ? 'tie' : 'lose',
+            });
             return `<div class="vs-result ${win ? 'win' : tie ? 'tie' : 'lose'}">You <b>${f.right} / ${f.total}</b> · ${esc(who)} <b>${scoreText(c)}</b> — ${win ? 'you have the higher score.' : tie ? 'the scores are tied.' : `${esc(who)} has the higher score. You may try the same questions again.`}</div>`;
           },
         });
@@ -198,10 +215,12 @@
   function card() {
     const h = history().slice(0, 3),
       st = S.get();
-    if (!Object.keys(st.days).some(d => st.days[d].q) && !h.length) return '';
-    const deck = window.SPRINT ? SPRINT.DECKS.find(d => d.id === (st.profile.grade != null && st.profile.grade < 3 ? 'add' : 'times')) : null;
+    if (!Object.keys(st.days).some((d) => st.days[d].q) && !h.length) return '';
+    const deck = window.SPRINT
+      ? SPRINT.DECKS.find((d) => d.id === (st.profile.grade != null && st.profile.grade < 3 ? 'add' : 'times'))
+      : null;
     const rows = h
-      .map(e =>
+      .map((e) =>
         e.dir === 'sent'
           ? `<li>${ICONS.svg('flag', 18)}<span>You sent <b>${esc(e.mine)}</b> on ${esc(e.what)}</span></li>`
           : `<li class="${esc(e.result)}">${ICONS.svg(e.result === 'win' ? 'trophy' : e.result === 'tie' ? 'star' : 'target', 18)}<span>You <b>${esc(e.mine)}</b>, ${esc(e.who)} <b>${esc(e.theirs)}</b>: ${e.result === 'win' ? 'you’re ahead' : e.result === 'tie' ? 'a tie' : `${esc(e.who)} is ahead`}</span></li>`,

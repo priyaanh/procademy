@@ -227,37 +227,39 @@
       ],
     ],
   ];
-  const strip = s => M.untag(s, /<[^>]+>/g);
+  const strip = (s) => M.untag(s, /<[^>]+>/g);
   /** articles that match a search: [{ href, title, line }] */
   function find(q, n) {
     const words = window.ACADEMY
       ? ACADEMY.normText(String(q || ''))
           .split(' ')
-          .filter(w => w.length > 1)
+          .filter((w) => w.length > 1)
       : [];
     if (!words.length) return [];
-    const score = a => {
+    const score = (a) => {
       const head = ACADEMY.normText(a[1] + ' ' + a[2]),
         body = ACADEMY.normText(strip(a[4].join(' ')));
-      return words.every(w => head.includes(w) || body.includes(w)) ? words.filter(w => head.includes(w)).length + 1 : 0;
+      return words.every((w) => head.includes(w) || body.includes(w))
+        ? words.filter((w) => head.includes(w)).length + 1
+        : 0;
     };
-    return ARTICLES.map(a => [a, score(a)])
-      .filter(x => x[1])
+    return ARTICLES.map((a) => [a, score(a)])
+      .filter((x) => x[1])
       .sort((x, y) => y[1] - x[1])
       .slice(0, n || 6)
       .map(([a]) => ({ href: '#/help/' + a[0], title: a[1], line: a[2] }));
   }
   function page(root, id) {
-    const a = id && ARTICLES.find(x => x[0] === id);
+    const a = id && ARTICLES.find((x) => x[0] === id);
     if (id && !a) return V.notFound(root);
     if (!a) {
       root.innerHTML = `<h1>Help</h1><p class="muted">Short how-tos for every part of Procademy. For a math question, <a href="#/tutor">ask the tutor</a>.</p>
-        <div class="help-grid">${ARTICLES.map(x => `<a class="card help-card" href="#/help/${x[0]}"><span class="help-ic">${ICONS.svg(x[3], 22)}</span><span><b>${esc(x[1])}</b><span class="small muted">${esc(x[2])}</span></span></a>`).join('')}</div>`;
+        <div class="help-grid">${ARTICLES.map((x) => `<a class="card help-card" href="#/help/${x[0]}"><span class="help-ic">${ICONS.svg(x[3], 22)}</span><span><b>${esc(x[1])}</b><span class="small muted">${esc(x[2])}</span></span></a>`).join('')}</div>`;
     } else {
       const k = ARTICLES.indexOf(a),
         next = ARTICLES[(k + 1) % ARTICLES.length];
       root.innerHTML = `<article class="help-article"><h1>${esc(a[1])}</h1><p class="muted help-line">${esc(a[2])}.</p>
-        <ol class="help-steps">${a[4].map(t => `<li>${t}</li>`).join('')}</ol>
+        <ol class="help-steps">${a[4].map((t) => `<li>${t}</li>`).join('')}</ol>
         <div class="btn-row">${a[5].map(([h, l], i) => `<a class="btn${i ? '' : ' primary'}" href="${h}">${esc(l)}</a>`).join('')}</div>
         <p class="small muted help-next">Next: <a href="#/help/${next[0]}">${esc(next[1])}</a> · <a href="#/help">All help</a></p></article>`;
     }

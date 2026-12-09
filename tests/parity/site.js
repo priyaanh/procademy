@@ -86,7 +86,7 @@ async function still(b) {
 
 /** what a page offers: its title, headings, every control a person can reach (with its name and where a link
     goes), and a fingerprint of the text a person reads */
-const RECORD = scope => `
+const RECORD = (scope) => `
   const clean = s => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, 120);
   // the tutor button slides away while the page scrolls (.away) and comes back: it still counts
   const seen = el => (el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : !!el.offsetParent) || el.matches('.tutor-fab.away');

@@ -11,13 +11,13 @@
     H = V._h,
     esc = H.esc;
   const MAX = 1e12;
-  const nf = n => n.toLocaleString('en-US');
+  const nf = (n) => n.toLocaleString('en-US');
 
   /** [[prime, power], …], smallest prime first; 1 gives [] */
   function factorize(n) {
     const out = [];
     let m = n;
-    const take = p => {
+    const take = (p) => {
       let e = 0;
       while (m % p === 0) {
         m /= p;
@@ -34,7 +34,7 @@
     if (m > 1) out.push([m, 1]);
     return out;
   }
-  const isPrime = n => {
+  const isPrime = (n) => {
     if (n < 2) return false;
     const f = factorize(n);
     return f.length === 1 && f[0][1] === 1;
@@ -44,13 +44,16 @@
     for (let i = 1; i * i <= n; i++) if (n % i === 0) out.push([i, n / i]);
     return out;
   }
-  const countFactors = f => f.reduce((a, [, e]) => a * (e + 1), 1);
-  const sigma = f => f.reduce((a, [p, e]) => (a * (Math.pow(p, e + 1) - 1)) / (p - 1), 1);
+  const countFactors = (f) => f.reduce((a, [, e]) => a * (e + 1), 1);
+  const sigma = (f) => f.reduce((a, [p, e]) => (a * (Math.pow(p, e + 1) - 1)) / (p - 1), 1);
   const gcd = (a, b) => (b ? gcd(b, a % b) : a);
   const lcm = (a, b) => (a / gcd(a, b)) * b;
   /** 2<sup>2</sup> × 3 × 7 */
-  const powers = (f, html) => (f.length ? f.map(([p, e]) => (e > 1 ? (html ? `${nf(p)}<sup>${e}</sup>` : `${nf(p)}^${e}`) : nf(p))).join(' × ') : '1');
-  const longhand = f => f.flatMap(([p, e]) => Array(e).fill(nf(p))).join(' × ') || '1';
+  const powers = (f, html) =>
+    f.length
+      ? f.map(([p, e]) => (e > 1 ? (html ? `${nf(p)}<sup>${e}</sup>` : `${nf(p)}^${e}`) : nf(p))).join(' × ')
+      : '1';
+  const longhand = (f) => f.flatMap(([p, e]) => Array(e).fill(nf(p))).join(' × ') || '1';
 
   /** read "12, 18" or "84" or "12-18": whole numbers; a group like 1,000 is one number */
   function read(text) {
@@ -64,7 +67,7 @@
       else
         t.split(',')
           .filter(Boolean)
-          .forEach(x => out.push(Number(x)));
+          .forEach((x) => out.push(Number(x)));
     }
     return out;
   }
@@ -85,11 +88,11 @@
     (function walk(t, d) {
       t.d = d;
       depth = Math.max(depth, d);
-      if (t.kids) t.kids.forEach(k => walk(k, d + 1));
+      if (t.kids) t.kids.forEach((k) => walk(k, d + 1));
       else leaves.push(t);
       nodes.push(t);
     })(root, 0);
-    const w = Math.max(...nodes.map(t => nf(t.n).length)) * 9 + 22,
+    const w = Math.max(...nodes.map((t) => nf(t.n).length)) * 9 + 22,
       gap = Math.max(46, w);
     leaves.forEach((t, i) => {
       t.x = gap / 2 + 6 + i * gap;
@@ -102,25 +105,26 @@
     })(root);
     const W = leaves.length * gap + 12,
       Hh = (depth + 1) * 64 + 8,
-      Y = d => 28 + d * 64;
+      Y = (d) => 28 + d * 64;
     // each level grows in after the one above it (--d is the step it appears on); see .nm-tree.play in src/styles/app.css
     const lines = nodes
-      .filter(t => t.kids)
-      .flatMap(t =>
+      .filter((t) => t.kids)
+      .flatMap((t) =>
         t.kids.map(
-          k => `<line x1="${t.x}" y1="${Y(t.d) + 12}" x2="${k.x}" y2="${Y(k.d) - 18}" class="nm-branch nm-grow" style="--d:${k.d - 0.6}" pathLength="1"/>`,
+          (k) =>
+            `<line x1="${t.x}" y1="${Y(t.d) + 12}" x2="${k.x}" y2="${Y(k.d) - 18}" class="nm-branch nm-grow" style="--d:${k.d - 0.6}" pathLength="1"/>`,
         ),
       )
       .join('');
     const marks = nodes
       .map(
-        t =>
+        (t) =>
           `<g class="nm-grow" style="--d:${t.d}">${t.kids ? '' : `<rect x="${t.x - (nf(t.n).length * 9 + 18) / 2}" y="${Y(t.d) - 17}" width="${nf(t.n).length * 9 + 18}" height="34" rx="17" class="nm-prime"/>`}<text x="${t.x}" y="${Y(t.d) + 5}" text-anchor="middle" class="nm-num${t.kids ? '' : ' p'}">${nf(t.n)}</text></g>`,
       )
       .join('');
     return {
-      svg: `<svg class="nm-tree play" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="A factor tree for ${nf(root.n)}, ending in the primes ${leaves.map(t => nf(t.n)).join(', ')}">${lines}${marks}</svg>`,
-      leaves: leaves.map(t => t.n),
+      svg: `<svg class="nm-tree play" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="A factor tree for ${nf(root.n)}, ending in the primes ${leaves.map((t) => nf(t.n)).join(', ')}">${lines}${marks}</svg>`,
+      leaves: leaves.map((t) => t.n),
       depth,
     };
   }
@@ -139,7 +143,9 @@
       [
         4,
         n % 4 === 0,
-        s.length > 1 ? `the last two digits make ${two}, which ${two % 4 ? 'isn’t' : 'is'} a multiple of 4` : `${n} ${n % 4 ? 'isn’t' : 'is'} a multiple of 4`,
+        s.length > 1
+          ? `the last two digits make ${two}, which ${two % 4 ? 'isn’t' : 'is'} a multiple of 4`
+          : `${n} ${n % 4 ? 'isn’t' : 'is'} a multiple of 4`,
       ],
       [5, n % 5 === 0, `the last digit is ${last}${n % 5 ? ', not 0 or 5' : ''}`],
       [6, n % 6 === 0, `${n % 6 === 0 ? 'it passes' : 'it needs to pass'} the rules for both 2 and 3`],
@@ -187,7 +193,7 @@
       f,
       tree,
       html: `
-      <div class="card"><h2>${nf(n)}</h2><ul class="nm-facts">${facts.map(t => `<li>${t}</li>`).join('')}</ul>
+      <div class="card"><h2>${nf(n)}</h2><ul class="nm-facts">${facts.map((t) => `<li>${t}</li>`).join('')}</ul>
         ${n > 1 ? `<div class="nm-pf"><span class="tiny muted">Prime factorization</span><div class="nm-big">${nf(n)} = ${prime ? nf(n) : powers(f, true)}</div>${f.some(([, e]) => e > 1) ? `<div class="small muted">${longhand(f)}</div>` : ''}</div>` : ''}
       </div>
       ${
@@ -205,7 +211,7 @@
         <div class="nm-pairs">${shown.map(([a, b]) => `<span class="nm-pair">${nf(a)} × ${nf(b)}</span>`).join('')}${prs.length > shown.length ? `<span class="small muted">and ${nf(prs.length - shown.length)} more</span>` : ''}</div>
         <p class="small" style="margin:10px 0 0"><b>All ${nf(k)} factors:</b> ${
           k <= 120
-            ? [...prs.map(p => p[0]), ...prs.map(p => p[1]).reverse()]
+            ? [...prs.map((p) => p[0]), ...prs.map((p) => p[1]).reverse()]
                 .filter((x, i, a) => a.indexOf(x) === i)
                 .map(nf)
                 .join(', ')
@@ -221,12 +227,12 @@
   }
 
   function venn(a, b, fa, fb) {
-    const ex = (f, p) => (f.find(x => x[0] === p) || [0, 0])[1];
-    const primes = [...new Set([...fa, ...fb].map(x => x[0]))].sort((x, y) => x - y);
+    const ex = (f, p) => (f.find((x) => x[0] === p) || [0, 0])[1];
+    const primes = [...new Set([...fa, ...fb].map((x) => x[0]))].sort((x, y) => x - y);
     const L = [],
       M = [],
       R = [];
-    primes.forEach(p => {
+    primes.forEach((p) => {
       const ea = ex(fa, p),
         eb = ex(fb, p),
         m = Math.min(ea, eb);
@@ -247,7 +253,12 @@
         rows.length = 5;
         rows[4] = '…';
       }
-      return rows.map((t, i) => `<text x="${cx}" y="${112 - (rows.length - 1) * 9 + i * 18}" text-anchor="middle" class="nm-num">${t}</text>`).join('');
+      return rows
+        .map(
+          (t, i) =>
+            `<text x="${cx}" y="${112 - (rows.length - 1) * 9 + i * 18}" text-anchor="middle" class="nm-num">${t}</text>`,
+        )
+        .join('');
     };
     return {
       L,
@@ -264,27 +275,30 @@
     const fs = ns.map(factorize),
       G = ns.reduce(gcd),
       Lm = ns.reduce(lcm);
-    const primes = [...new Set(fs.flatMap(f => f.map(x => x[0])))].sort((x, y) => x - y);
-    const ex = (f, p) => (f.find(x => x[0] === p) || [0, 0])[1];
-    const gf = primes.map(p => [p, Math.min(...fs.map(f => ex(f, p)))]).filter(x => x[1]);
-    const lf = primes.map(p => [p, Math.max(...fs.map(f => ex(f, p)))]);
+    const primes = [...new Set(fs.flatMap((f) => f.map((x) => x[0])))].sort((x, y) => x - y);
+    const ex = (f, p) => (f.find((x) => x[0] === p) || [0, 0])[1];
+    const gf = primes.map((p) => [p, Math.min(...fs.map((f) => ex(f, p)))]).filter((x) => x[1]);
+    const lf = primes.map((p) => [p, Math.max(...fs.map((f) => ex(f, p)))]);
     const list = ns.join(', ').replace(/, (?=[^,]*$)/, ' and ');
-    const small = ns.every(n => n <= 10000 && countFactors(factorize(n)) <= 40);
+    const small = ns.every((n) => n <= 10000 && countFactors(factorize(n)) <= 40);
     let listing = '';
     if (small) {
-      const facs = ns.map(n => {
+      const facs = ns.map((n) => {
         const p = pairs(n);
-        return [...p.map(x => x[0]), ...p.map(x => x[1]).reverse()].filter((x, i, a) => a.indexOf(x) === i);
+        return [...p.map((x) => x[0]), ...p.map((x) => x[1]).reverse()].filter((x, i, a) => a.indexOf(x) === i);
       });
-      const common = facs[0].filter(x => facs.every(f => f.includes(x)));
-      listing += `<h3>Listing factors</h3>${ns.map((n, i) => `<div class="nm-list"><span class="small muted">Factors of ${nf(n)}:</span> ${facs[i].map(x => `<span class="nm-chip${common.includes(x) ? ' both' : ''}${x === G ? ' best' : ''}">${nf(x)}</span>`).join('')}</div>`).join('')}
+      const common = facs[0].filter((x) => facs.every((f) => f.includes(x)));
+      listing += `<h3>Listing factors</h3>${ns.map((n, i) => `<div class="nm-list"><span class="small muted">Factors of ${nf(n)}:</span> ${facs[i].map((x) => `<span class="nm-chip${common.includes(x) ? ' both' : ''}${x === G ? ' best' : ''}">${nf(x)}</span>`).join('')}</div>`).join('')}
         <p class="small" style="margin:6px 0 0">Common factors: ${common.map(nf).join(', ')}. The greatest is <b>${nf(G)}</b>.</p>`;
       if (Lm / Math.min(...ns) <= 15) {
         listing += `${ns
           .map(
-            n =>
-              `<div class="nm-list"><span class="small muted">Multiples of ${nf(n)}:</span> ${Array.from({ length: Lm / n }, (_, i) => (i + 1) * n)
-                .map(x => `<span class="nm-chip${x === Lm ? ' best' : ''}">${nf(x)}</span>`)
+            (n) =>
+              `<div class="nm-list"><span class="small muted">Multiples of ${nf(n)}:</span> ${Array.from(
+                { length: Lm / n },
+                (_, i) => (i + 1) * n,
+              )
+                .map((x) => `<span class="nm-chip${x === Lm ? ' best' : ''}">${nf(x)}</span>`)
                 .join('')}</div>`,
           )
           .join('')}
@@ -323,20 +337,20 @@
       }
       <div class="card"><h2>With prime factorizations</h2><ul class="nm-facts">${ns.map((n, i) => `<li>${nf(n)} = ${n === 1 ? '1' : powers(fs[i], true)}</li>`).join('')}</ul>
         <p class="small" style="margin:6px 0 0"><b>GCF:</b> the primes every number has, each to its smallest power: ${gf.length ? powers(gf, true) + ' = ' : ''}${nf(G)}.<br><b>LCM:</b> every prime any number has, each to its greatest power: ${powers(
-          lf.filter(x => x[1]),
+          lf.filter((x) => x[1]),
           true,
         )} = ${nf(Lm)}.</p></div>
       ${listing ? `<div class="card">${listing}</div>` : ''}
-      ${uses.length ? `<div class="card"><h2>How they are used</h2><ul class="nm-facts">${uses.map(u => `<li>${u}</li>`).join('')}</ul></div>` : ''}`,
+      ${uses.length ? `<div class="card"><h2>How they are used</h2><ul class="nm-facts">${uses.map((u) => `<li>${u}</li>`).join('')}</ul></div>` : ''}`,
     };
   }
 
   /* ---------- scientific notation, exactly: a number is digits × 10^e (whole-number digits, no rounding) ---------- */
   const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
-  const sup = n =>
+  const sup = (n) =>
     String(n)
       .split('')
-      .map(c => SUP[c])
+      .map((c) => SUP[c])
       .join('');
   /** "4.52 × 10^-4", "4.52e-4", "0.000452" or "93,000,000" → { neg, d (BigInt), e } or null */
   function sciRead(t) {
@@ -344,11 +358,11 @@
       .replace(/[−–]/g, '-')
       .replace(
         /[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,
-        m =>
+        (m) =>
           '^' +
           m
             .split('')
-            .map(c => Object.keys(SUP).find(k => SUP[k] === c))
+            .map((c) => Object.keys(SUP).find((k) => SUP[k] === c))
             .join(''),
       )
       .replace(/\s+/g, '')
@@ -389,7 +403,7 @@
     }
     return (x.neg ? '−' : '') + out;
   }
-  const sciHtml = x => {
+  const sciHtml = (x) => {
     const q = sciParts(x);
     return `${q.c} × 10<sup>${String(q.p).replace('-', '−')}</sup>`;
   };
@@ -444,7 +458,7 @@
     return `<div class="card nm-sci" id="nm-sci"><h2>Scientific notation</h2>
       <p class="muted small">Type a number either way, such as <b>0.000452</b>, <b>93,000,000</b> or <b>4.52 × 10^-4</b> (4.52e-4 works too).</p>
       <form class="nm-form" id="sci-form" autocomplete="off"><label class="visually-hidden" for="sci-in">A number</label><input id="sci-in" placeholder="For example, 0.000452"><button class="btn primary" type="submit">Convert</button></form>
-      <div class="nm-try"><span class="small muted">Examples:</span>${['93,000,000', '0.000452', '6.02 × 10^23', '1.5e-8'].map(t => `<button type="button" class="chip-btn" data-sci="${t}">${t}</button>`).join('')}</div>
+      <div class="nm-try"><span class="small muted">Examples:</span>${['93,000,000', '0.000452', '6.02 × 10^23', '1.5e-8'].map((t) => `<button type="button" class="chip-btn" data-sci="${t}">${t}</button>`).join('')}</div>
       <div id="sci-out" aria-live="polite"></div>
       <h3 style="margin-top:16px">Multiply or divide</h3>
       <form class="sci-op" id="sci-op" autocomplete="off"><input id="sci-a" aria-label="First number" value="3 × 10^5"><select id="sci-o" aria-label="Operation"><option>×</option><option>÷</option></select><input id="sci-b" aria-label="Second number" value="2 × 10^-2"><button class="btn sm" type="submit">Work it out</button></form>
@@ -467,7 +481,7 @@
       const fromSci = /[x×*]\s*10|e[-+]?\d|[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/i.test(t);
       out.innerHTML = `<div class="nm-sci-ans"><div><span class="tiny muted">Scientific notation</span><b>${sciHtml(x)}</b></div><div><span class="tiny muted">Standard form</span><b>${sciPlain(x)}</b></div></div>
         <ol class="small nm-sci-steps">${sciSteps(x, fromSci)
-          .map(t2 => `<li>${esc(t2)}</li>`)
+          .map((t2) => `<li>${esc(t2)}</li>`)
           .join('')}</ol>`;
       root.__sci = { sci: sciParts(x), plain: sciPlain(x) };
     };
@@ -498,16 +512,16 @@
         <p><b>${sciHtml(res.r)}</b> = ${sciPlain(res.r)}${res.exact ? '' : ' (rounded to 10 digits)'}</p>`;
       root.__sciOp = { sci: sciParts(res.r), plain: sciPlain(res.r) };
     };
-    root.querySelector('#sci-form').addEventListener('submit', ev => {
+    root.querySelector('#sci-form').addEventListener('submit', (ev) => {
       ev.preventDefault();
       conv();
     });
     root.querySelector('#sci-in').addEventListener('input', conv);
-    root.querySelector('#sci-op').addEventListener('submit', ev => {
+    root.querySelector('#sci-op').addEventListener('submit', (ev) => {
       ev.preventDefault();
       op();
     });
-    root.querySelector('#nm-sci').addEventListener('click', ev => {
+    root.querySelector('#nm-sci').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-sci]');
       if (b) {
         root.querySelector('#sci-in').value = b.dataset.sci;
@@ -524,7 +538,7 @@
         <p class="muted small" style="margin:4px 0 12px">Enter a whole number to see its factors, a factor tree and the divisibility rules, or two or three numbers (such as <b>12, 18</b>) to find their GCF and LCM.</p>
         ${V.tools && V.tools.how ? V.tools.how('numbers') : ''}
         <form class="nm-form" id="nm-form"><label class="visually-hidden" for="nm-in">Numbers</label><input id="nm-in" inputmode="numeric" autocomplete="off" placeholder="For example, 84 or 12, 18"><button class="btn primary" type="submit">Explore</button></form>
-        <div class="nm-try"><span class="small muted">Examples:</span>${['84', '97', '360', '1001', '12, 18', '24, 36, 60', '9, 16'].map(t => `<button type="button" class="chip-btn" data-try="${t}">${t}</button>`).join('')}</div>
+        <div class="nm-try"><span class="small muted">Examples:</span>${['84', '97', '360', '1001', '12, 18', '24, 36, 60', '9, 16'].map((t) => `<button type="button" class="chip-btn" data-try="${t}">${t}</button>`).join('')}</div>
       </div>
       <div id="nm-out" class="nm-out"></div>
       ${sciCard()}
@@ -541,7 +555,7 @@
         box.innerHTML = '';
         return;
       }
-      const bad = ns.find(n => !(n >= 1 && n <= MAX && Number.isInteger(n)));
+      const bad = ns.find((n) => !(n >= 1 && n <= MAX && Number.isInteger(n)));
       if (bad !== undefined) {
         box.innerHTML = `<div class="card"><p class="cx-err loud" style="margin:0">Use whole numbers from 1 to ${nf(MAX)}.</p></div>`;
         root.__numbers.error = true;
@@ -551,11 +565,16 @@
       if (ns.length === 1) {
         const r = one(ns[0], alt);
         box.innerHTML = r.html;
-        Object.assign(root.__numbers, { prime: r.prime, factorization: powers(r.f, false), leaves: r.tree ? r.tree.leaves : null });
+        Object.assign(root.__numbers, {
+          prime: r.prime,
+          factorization: powers(r.f, false),
+          leaves: r.tree ? r.tree.leaves : null,
+        });
         if (r.tree && window.BADGES) BADGES.flag('numbers');
       } else {
         const r = many(ns);
-        box.innerHTML = (read(input.value).length > 3 ? '<p class="small muted">Showing the first three numbers.</p>' : '') + r.html;
+        box.innerHTML =
+          (read(input.value).length > 3 ? '<p class="small muted">Showing the first three numbers.</p>' : '') + r.html;
         Object.assign(root.__numbers, { gcf: r.G, lcm: r.Lm });
         if (window.BADGES) BADGES.flag('numbers');
       }
@@ -565,7 +584,7 @@
         notes: `The student is on the number explorer, looking at ${ns.join(', ')}: ${ns.length === 1 ? `prime factorization ${root.__numbers.factorization || '1'}` : `GCF ${root.__numbers.gcf}, LCM ${root.__numbers.lcm}`}.`,
       });
     }
-    wrap.addEventListener('submit', ev => {
+    wrap.addEventListener('submit', (ev) => {
       if (ev.target.id !== 'nm-form') return;
       ev.preventDefault();
       alt = 0;
@@ -579,7 +598,7 @@
         show(true);
       }, 250);
     });
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b || !wrap.contains(b)) return;
       if (b.dataset.try) {
@@ -603,10 +622,13 @@
     else if (typeof mem.last === 'string' && /^[\d, ]{1,60}$/.test(mem.last)) input.value = mem.last;
     show(false);
     wireSci(root);
-    if (!start) H.tutorCtx({ notes: 'The student is on the number explorer: primes, factor trees, divisibility rules, GCF and LCM.' });
+    if (!start)
+      H.tutorCtx({
+        notes: 'The student is on the number explorer: primes, factor trees, divisibility rules, GCF and LCM.',
+      });
   }
 
-  const crumbs = t =>
+  const crumbs = (t) =>
     `<nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a> › <a href="#/tools">Tools</a> › <a href="#/numbers">Number explorer</a> › <span>${esc(t)}</span></nav>`;
 
   /* ---------- place value blocks (#/numbers/blocks): ones, tens, hundreds and thousands; ten of one trade for one of the next ---------- */
@@ -636,9 +658,14 @@
   /** a whole number from 0 to 999,999 in words: 1,234 is "one thousand two hundred thirty-four" */
   function words(n) {
     if (n === 0) return 'zero';
-    const under100 = k => (k < 20 ? ONES[k] : TENS[Math.floor(k / 10)] + (k % 10 ? '-' + ONES[k % 10] : ''));
-    const under1000 = k => [k >= 100 ? ONES[Math.floor(k / 100)] + ' hundred' : '', k % 100 ? under100(k % 100) : ''].filter(Boolean).join(' ');
-    return [n >= 1000 ? under1000(Math.floor(n / 1000)) + ' thousand' : '', n % 1000 ? under1000(n % 1000) : ''].filter(Boolean).join(' ');
+    const under100 = (k) => (k < 20 ? ONES[k] : TENS[Math.floor(k / 10)] + (k % 10 ? '-' + ONES[k % 10] : ''));
+    const under1000 = (k) =>
+      [k >= 100 ? ONES[Math.floor(k / 100)] + ' hundred' : '', k % 100 ? under100(k % 100) : '']
+        .filter(Boolean)
+        .join(' ');
+    return [n >= 1000 ? under1000(Math.floor(n / 1000)) + ' thousand' : '', n % 1000 ? under1000(n % 1000) : '']
+      .filter(Boolean)
+      .join(' ');
   }
   const PLACES = [
     ['th', 'Thousands', 1000, 'thousand'],
@@ -657,8 +684,17 @@
   }
   function blocks(root, code) {
     const mem = V.tools && V.tools.pref ? V.tools.pref('blocks') : {};
-    const start = /^\d{1,4}$/.test(String(code || '')) ? Number(code) : Number.isInteger(mem.n) && mem.n >= 0 && mem.n <= 9999 ? mem.n : 1234;
-    let cnt = { th: Math.floor(start / 1000), h: Math.floor(start / 100) % 10, t: Math.floor(start / 10) % 10, o: start % 10 },
+    const start = /^\d{1,4}$/.test(String(code || ''))
+      ? Number(code)
+      : Number.isInteger(mem.n) && mem.n >= 0 && mem.n <= 9999
+        ? mem.n
+        : 1234;
+    let cnt = {
+        th: Math.floor(start / 1000),
+        h: Math.floor(start / 100) % 10,
+        t: Math.floor(start / 10) % 10,
+        o: start % 10,
+      },
       target = null,
       note = '';
     root.innerHTML = `${crumbs('Place value blocks')}<div class="sh-page pv-page">
@@ -672,7 +708,7 @@
       <div class="card" id="pv-read" aria-live="polite"></div>
     </div>`;
     const wrap = root.querySelector('.pv-page'),
-      q = sel => root.querySelector(sel);
+      q = (sel) => root.querySelector(sel);
     const value = () => cnt.th * 1000 + cnt.h * 100 + cnt.t * 10 + cnt.o;
     function draw() {
       const v = value();
@@ -707,7 +743,7 @@
       note = '';
       draw();
     }
-    wrap.addEventListener('submit', ev => {
+    wrap.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const n = Number(q('#pv-in').value.replace(/,/g, ''));
       if (Number.isInteger(n) && n >= 0 && n <= 9999) set(n);
@@ -716,10 +752,10 @@
         draw();
       }
     });
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b || !wrap.contains(b)) return;
-      const ks = PLACES.map(x => x[0]);
+      const ks = PLACES.map((x) => x[0]);
       if (b.dataset.add) {
         if (cnt[b.dataset.add] < 99) cnt[b.dataset.add]++;
         note = '';
@@ -747,7 +783,8 @@
     });
     draw();
     H.tutorCtx({
-      notes: 'The student is on the place value blocks tool: ones, tens, hundreds and thousands, with trading ten of one place for one of the next.',
+      notes:
+        'The student is on the place value blocks tool: ones, tens, hundreds and thousands, with trading ten of one place for one of the next.',
     });
   }
 
@@ -755,7 +792,7 @@
   const N12 = 12;
   function times(root) {
     const mem = V.tools && V.tools.pref ? V.tools.pref('times') : {};
-    let at = Array.isArray(mem.at) && mem.at.every(x => Number.isInteger(x) && x >= 1 && x <= N12) ? mem.at : [7, 8],
+    let at = Array.isArray(mem.at) && mem.at.every((x) => Number.isInteger(x) && x >= 1 && x <= N12) ? mem.at : [7, 8],
       pat = typeof mem.pat === 'string' ? mem.pat : 'row',
       hide = false,
       shown = new Set();
@@ -770,7 +807,10 @@
           ['swap', 'Turned around'],
           ['even', 'Even answers'],
         ]
-          .map(([k, l]) => `<button type="button" class="chip-btn" role="radio" aria-checked="${k === pat}" data-pat="${k}">${l}</button>`)
+          .map(
+            ([k, l]) =>
+              `<button type="button" class="chip-btn" role="radio" aria-checked="${k === pat}" data-pat="${k}">${l}</button>`,
+          )
           .join('')}
           <label class="small tt-hide"><input type="checkbox" id="tt-hide"> Hide the answers (tap to check yourself)</label></div>
       </div>
@@ -820,7 +860,7 @@
       if (V.tools && V.tools.pref) V.tools.pref('times', { at, pat });
       root.__times = { at: at.slice(), pat, lit: grid.querySelectorAll('td.lit').length, hide };
     }
-    wrap.addEventListener('click', ev => {
+    wrap.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b || !wrap.contains(b)) return;
       if (b.dataset.rc) {
@@ -832,18 +872,18 @@
         if (nb) nb.focus();
       } else if (b.dataset.pat) {
         pat = b.dataset.pat;
-        wrap.querySelectorAll('[data-pat]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+        wrap.querySelectorAll('[data-pat]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
         draw();
       }
     });
-    wrap.addEventListener('change', ev => {
+    wrap.addEventListener('change', (ev) => {
       if (ev.target.id === 'tt-hide') {
         hide = ev.target.checked;
         shown = new Set();
         draw();
       }
     });
-    grid.addEventListener('keydown', ev => {
+    grid.addEventListener('keydown', (ev) => {
       const m = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[ev.key],
         f = ev.target.closest('[data-rc]');
       if (!m || !f) return;
@@ -855,9 +895,26 @@
       if (nb) nb.focus();
     });
     draw();
-    H.tutorCtx({ notes: 'The student is exploring the multiplication table (1 × 1 to 12 × 12): arrays, fact families and patterns.' });
+    H.tutorCtx({
+      notes:
+        'The student is exploring the multiplication table (1 × 1 to 12 × 12): arrays, fact families and patterns.',
+    });
   }
 
-  const NUMBERS = { page, factorize, pairs, read, rules, isPrime, sciRead, sciParts, sciPlain, sciOp, blocks, times, words };
+  const NUMBERS = {
+    page,
+    factorize,
+    pairs,
+    read,
+    rules,
+    isPrime,
+    sciRead,
+    sciParts,
+    sciPlain,
+    sciOp,
+    blocks,
+    times,
+    words,
+  };
   window.NUMBERS = NUMBERS;
 })();

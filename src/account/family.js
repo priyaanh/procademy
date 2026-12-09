@@ -25,8 +25,9 @@
   const NICK = /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,14}[\p{L}\p{N}]$/u;
   const DAY = 864e5;
   const R = () => window.REPORT;
-  const shortDate = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-  const monthDay = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const shortDate = (iso) =>
+    new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const monthDay = (iso) => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
   /* ---------- what this device keeps: { list: shared summaries, goal: { min }, links: class links made, plan, life } ---------- */
   function famGet() {
@@ -48,7 +49,7 @@
   /** a progress summary from a learner's saved state */
   function summarize(st, nameFallback) {
     const days = st.days || {},
-      did = d => !!(days[d] && days[d].q),
+      did = (d) => !!(days[d] && days[d].q),
       used = (st.savers && st.savers.used) || {};
     let day = S.today(),
       streak = 0;
@@ -78,34 +79,41 @@
     const since = new Date(monday + 'T00:00').getTime(),
       ups = [];
     (st.log || [])
-      .filter(e => e && e.t >= since)
-      .forEach(e =>
-        (e.changes || []).forEach(ch => {
-          if (ch.to > ch.from && A.skills[ch.skillId] && A.whereIs(ch.skillId) && !ups.includes(ch.skillId) && ups.length < 3) ups.push(ch.skillId);
+      .filter((e) => e && e.t >= since)
+      .forEach((e) =>
+        (e.changes || []).forEach((ch) => {
+          if (
+            ch.to > ch.from &&
+            A.skills[ch.skillId] &&
+            A.whereIs(ch.skillId) &&
+            !ups.includes(ch.skillId) &&
+            ups.length < 3
+          )
+            ups.push(ch.skillId);
         }),
       );
-    const lv = id => ((st.skills || {})[id] || {}).level || 0;
+    const lv = (id) => ((st.skills || {})[id] || {}).level || 0;
     const counts = [0, 0, 0, 0, 0];
-    Object.keys(st.skills || {}).forEach(id => {
+    Object.keys(st.skills || {}).forEach((id) => {
       if (A.skills[id]) counts[lv(id)]++;
     });
     const p = st.profile || {},
-      enrolled = (p.enrolled || []).map(id => A.courseById(id)).filter(Boolean);
-    const courses = enrolled.slice(0, 6).map(c => {
+      enrolled = (p.enrolled || []).map((id) => A.courseById(id)).filter(Boolean);
+    const courses = enrolled.slice(0, 6).map((c) => {
       const ids = A.courseSkills(c);
       return { id: c.id, pct: ids.length ? Math.round(ids.reduce((a, id) => a + PTS[lv(id)], 0) / ids.length) : 0 };
     });
     const next = [];
-    enrolled.forEach(c => {
+    enrolled.forEach((c) => {
       const placed = (p.placed || {})[c.id],
         list = A.courseSkills(c),
-        u = placed && placed.start ? c.units.find(x => x.id === placed.start) : null;
-      const at = u ? list.indexOf(u.skills.find(id => list.includes(id))) : -1,
+        u = placed && placed.start ? c.units.find((x) => x.id === placed.start) : null;
+      const at = u ? list.indexOf(u.skills.find((id) => list.includes(id))) : -1,
         order = at > 0 ? list.slice(at).concat(list.slice(0, at)) : list;
       order
-        .filter(id => lv(id) < 2)
+        .filter((id) => lv(id) < 2)
         .slice(0, 2)
-        .forEach(id => {
+        .forEach((id) => {
           if (next.length < 3 && !next.includes(id)) next.push(id);
         });
     });
@@ -139,7 +147,8 @@
       min,
     };
     const h = p.helpNote;
-    if (h && h.text && !h.seen) out.help = { text: String(h.text).slice(0, 160), skill: h.skill && A.skills[h.skill] ? h.skill : null };
+    if (h && h.text && !h.seen)
+      out.help = { text: String(h.text).slice(0, 160), skill: h.skill && A.skills[h.skill] ? h.skill : null };
     const sd = p.standing;
     if (sd && sd.on && NICK.test(String(sd.nick || '').trim())) {
       out.nick = String(sd.nick).trim();
@@ -166,16 +175,18 @@
     const w = o.week || {},
       week = { days: int(w.days, 7), q: int(w.q, 100000), right: int(w.right, 100000) };
     if (week.days == null || week.q == null || week.right == null || week.right > week.q) return null;
-    const counts = Array.isArray(o.counts) && o.counts.length === 4 ? o.counts.map(n => int(n, 5000)) : null;
+    const counts = Array.isArray(o.counts) && o.counts.length === 4 ? o.counts.map((n) => int(n, 5000)) : null;
     if (!counts || counts.includes(null)) return null;
     const streak = int(o.streak, 100000);
     if (streak == null) return null;
     const courses = (Array.isArray(o.courses) ? o.courses : [])
       .slice(0, 6)
-      .filter(c => c && A.courseById(c.id) && int(c.pct, 100) != null)
-      .map(c => ({ id: c.id, pct: c.pct }));
-    const next = (Array.isArray(o.next) ? o.next : []).slice(0, 3).filter(id => typeof id === 'string' && A.skills[id] && A.whereIs(id));
-    const slips = (Array.isArray(o.slips) ? o.slips : []).slice(0, 2).filter(k => SLIPS.includes(k));
+      .filter((c) => c && A.courseById(c.id) && int(c.pct, 100) != null)
+      .map((c) => ({ id: c.id, pct: c.pct }));
+    const next = (Array.isArray(o.next) ? o.next : [])
+      .slice(0, 3)
+      .filter((id) => typeof id === 'string' && A.skills[id] && A.whereIs(id));
+    const slips = (Array.isArray(o.slips) ? o.slips : []).slice(0, 2).filter((k) => SLIPS.includes(k));
     const clean = (v, n) =>
       typeof v === 'string'
         ? v
@@ -186,8 +197,10 @@
     const name = clean(o.name, 24);
     const grade = o.grade == null ? null : int(o.grade, 12);
     const last = typeof o.last === 'string' && /^\d{4}-\d\d-\d\d$/.test(o.last) ? o.last : null;
-    const w7 = Array.isArray(o.w7) && o.w7.length === 7 && o.w7.every(x => x === 0 || x === 1) ? o.w7 : null;
-    const ups = (Array.isArray(o.ups) ? o.ups : []).slice(0, 3).filter(id => typeof id === 'string' && A.skills[id] && A.whereIs(id));
+    const w7 = Array.isArray(o.w7) && o.w7.length === 7 && o.w7.every((x) => x === 0 || x === 1) ? o.w7 : null;
+    const ups = (Array.isArray(o.ups) ? o.ups : [])
+      .slice(0, 3)
+      .filter((id) => typeof id === 'string' && A.skills[id] && A.whereIs(id));
     const goal = int(o.goal, 200),
       today = int(o.today, 100000),
       gm = int(o.gm, 7),
@@ -213,7 +226,12 @@
       min,
     };
     const help = o.help && typeof o.help === 'object' ? clean(o.help.text, 160) : '';
-    if (help) out.help = { text: help, skill: typeof o.help.skill === 'string' && A.skills[o.help.skill] && A.whereIs(o.help.skill) ? o.help.skill : null };
+    if (help)
+      out.help = {
+        text: help,
+        skill:
+          typeof o.help.skill === 'string' && A.skills[o.help.skill] && A.whereIs(o.help.skill) ? o.help.skill : null,
+      };
     const nick = clean(o.nick, 16);
     if (o.rank === 1 && NICK.test(nick)) {
       out.nick = nick;
@@ -224,7 +242,7 @@
 
   function shared() {
     const v = famGet();
-    return Array.isArray(v.list) ? v.list.map(x => check(JSON.parse(JSON.stringify(x)))).filter(Boolean) : [];
+    return Array.isArray(v.list) ? v.list.map((x) => check(JSON.parse(JSON.stringify(x)))).filter(Boolean) : [];
   }
   function keep(list) {
     famSet({ list });
@@ -232,7 +250,7 @@
   /** add (or update) a shared learner; an older link never replaces a newer one */
   function add(sum) {
     const list = shared(),
-      at = list.findIndex(x => x.id === sum.id);
+      at = list.findIndex((x) => x.id === sum.id);
     if (at >= 0) {
       if (list[at].t >= sum.t) return false;
       list[at] = sum;
@@ -242,7 +260,7 @@
   }
 
   const siteBase = () => (window.MOVE ? MOVE.siteBase() : location.href.split('#')[0]);
-  const shareIdOf = p => (/^[a-z0-9]{6,16}$/.test(String((p || {}).shareId || '')) ? p.shareId : null);
+  const shareIdOf = (p) => (/^[a-z0-9]{6,16}$/.test(String((p || {}).shareId || '')) ? p.shareId : null);
   const newShareId = () => Math.random().toString(36).slice(2, 12).padEnd(8, '0');
   /** this learner's progress link, for a parent or teacher */
   function link() {
@@ -305,7 +323,9 @@
         navigator.share({ title: 'My Procademy progress', url: link() }).catch(() => {});
       });
     if (window.MOVE && MOVE.qrButton)
-      root.querySelector('#share-progress-row, .share-progress .btn-row').appendChild(MOVE.qrButton(root.querySelector('#fam-qr'), link));
+      root
+        .querySelector('#share-progress-row, .share-progress .btn-row')
+        .appendChild(MOVE.qrButton(root.querySelector('#fam-qr'), link));
   }
   const copy = (url, msg) => {
     try {
@@ -328,11 +348,11 @@
   ];
   const life = () => {
     const n = Number(famGet().life);
-    return LIVES.some(l => l[0] === n) ? n : 0;
+    return LIVES.some((l) => l[0] === n) ? n : 0;
   };
-  const lifeSelect = id =>
+  const lifeSelect = (id) =>
     `<label class="small fam-life">Links work for <select id="${id}">${LIVES.map(([n, l]) => `<option value="${n}" ${n === life() ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
-  const code = o => D.encode(JSON.stringify(o));
+  const code = (o) => D.encode(JSON.stringify(o));
   const PRACTICE = /^#\/unlimited\/(course|unit|skill|set)\/[A-Za-z0-9_.,%~\-/]{1,1500}$/;
   /** a class link: plain when it never stops working, otherwise wrapped with the day it stops (and remembered here) */
   function classLink(kind, title, body, days) {
@@ -340,20 +360,26 @@
       exp = days ? t + days * DAY : null;
     let url;
     if (kind === 'go' && !days) url = siteBase() + body.to;
-    else url = siteBase() + '#/family/add/' + code(Object.assign({ v: 1, k: kind, t, title: String(title || '').slice(0, 60) }, exp ? { exp } : {}, body));
-    if (kind !== 'go' || days) remember({ kind, title: String(title || '').slice(0, 60) || 'Class practice', url, t, exp, body, days });
+    else
+      url =
+        siteBase() +
+        '#/family/add/' +
+        code(Object.assign({ v: 1, k: kind, t, title: String(title || '').slice(0, 60) }, exp ? { exp } : {}, body));
+    if (kind !== 'go' || days)
+      remember({ kind, title: String(title || '').slice(0, 60) || 'Class practice', url, t, exp, body, days });
     return url;
   }
   function remember(x) {
-    const list = (famGet().links || []).filter(l => l && l.url !== x.url);
+    const list = (famGet().links || []).filter((l) => l && l.url !== x.url);
     famSet({ links: [x].concat(list).slice(0, 15) });
   }
-  const links = () => (Array.isArray(famGet().links) ? famGet().links.filter(l => l && typeof l.url === 'string' && l.t) : []);
+  const links = () =>
+    Array.isArray(famGet().links) ? famGet().links.filter((l) => l && typeof l.url === 'string' && l.t) : [];
   const KIND_NAME = { go: 'Practice link', plan: 'Plan by week', st: 'Class standings' };
   function linksCard() {
     const list = links();
     if (!list.length) return '';
-    const until = l =>
+    const until = (l) =>
       l.exp
         ? l.exp < Date.now()
           ? '<span class="chip">Expired</span>'
@@ -373,25 +399,30 @@
   }
   function wireLinks(root) {
     const list = links();
-    root.querySelectorAll('[data-cl-copy]').forEach(b =>
+    root.querySelectorAll('[data-cl-copy]').forEach((b) =>
       b.addEventListener('click', () => {
         const l = list[Number(b.dataset.clCopy)];
         FAMILY._assign = l.url;
         copy(l.url, 'Link copied.');
       }),
     );
-    root.querySelectorAll('[data-cl-del]').forEach(b =>
+    root.querySelectorAll('[data-cl-del]').forEach((b) =>
       b.addEventListener('click', () => {
         famSet({ links: list.filter((x, k) => k !== Number(b.dataset.clDel)) });
         page(root);
       }),
     );
-    root.querySelectorAll('[data-cl-fresh]').forEach(b =>
+    root.querySelectorAll('[data-cl-fresh]').forEach((b) =>
       b.addEventListener('click', () => {
         const l = list[Number(b.dataset.clFresh)];
         famSet({ links: list.filter((x, k) => k !== Number(b.dataset.clFresh)) });
         const body = l.kind === 'st' ? { rows: standRows(shared()) } : l.body || {};
-        const url = classLink(l.kind, l.title, body, l.days || (l.exp ? Math.max(1, Math.round((l.exp - l.t) / DAY)) : 0));
+        const url = classLink(
+          l.kind,
+          l.title,
+          body,
+          l.days || (l.exp ? Math.max(1, Math.round((l.exp - l.t) / DAY)) : 0),
+        );
         FAMILY._assign = url;
         copy(url, 'A fresh link was copied.');
         page(root);
@@ -402,10 +433,10 @@
   const todayIdx = () => (new Date(S.today() + 'T12:00').getDay() + 6) % 7;
   /** a practice link for a class: a whole course, a unit or one skill, with questions that never run out */
   function assignCard() {
-    const c0 = A.courses.find(c => c.id === 'math-7') || A.courses[0];
+    const c0 = A.courses.find((c) => c.id === 'math-7') || A.courses[0];
     return `<details class="card fam-tool fam-assign" open><summary><b>Share practice with a class</b> <span class="small muted">links, worksheets and a plan by week</span></summary>
         <div class="row between fam-assign-top"><p class="small muted" style="margin:0">Pick a course, a unit or one skill, and copy the link. Opening it starts practice right away, with questions that never run out, on the learner’s own device.</p>${lifeSelect('fa-life')}</div>
-        <div class="fam-pick"><label class="field"><span class="label">Course</span><select id="fa-course">${A.courses.map(c => `<option value="${c.id}" ${c === c0 ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select></label>
+        <div class="fam-pick"><label class="field"><span class="label">Course</span><select id="fa-course">${A.courses.map((c) => `<option value="${c.id}" ${c === c0 ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select></label>
           <label class="field"><span class="label">Unit</span><select id="fa-unit"></select></label>
           <label class="field"><span class="label">Skill</span><select id="fa-skill"></select></label></div>
         <div class="btn-row" style="margin-top:0"><button class="btn primary sm" type="button" id="fa-copy">Copy the practice link</button><a class="btn sm" id="fa-try" href="#/unlimited">Try it</a><a class="btn sm" id="fa-ws" href="#/worksheets" aria-disabled="true">Print a worksheet with answers</a></div>
@@ -450,8 +481,8 @@
         '</option>' +
         (u
           ? u.skills
-              .filter(id => A.skills[id])
-              .map(id => `<option value="${esc(id)}">${esc(H.plain(A.skills[id].title))}</option>`)
+              .filter((id) => A.skills[id])
+              .map((id) => `<option value="${esc(id)}">${esc(H.plain(A.skills[id].title))}</option>`)
               .join('')
           : '');
       ks.disabled = !u;
@@ -460,13 +491,14 @@
     const fillUnits = () => {
       const c = A.courseById(cs.value);
       us.innerHTML =
-        '<option value="">The whole course</option>' + c.units.map((u, k) => `<option value="${u.id}">Unit ${k + 1}: ${esc(u.title)}</option>`).join('');
+        '<option value="">The whole course</option>' +
+        c.units.map((u, k) => `<option value="${u.id}">Unit ${k + 1}: ${esc(u.title)}</option>`).join('');
       fillSkills();
     };
     cs.addEventListener('change', fillUnits);
     us.addEventListener('change', fillSkills);
     ks.addEventListener('change', upd);
-    ws.addEventListener('click', ev => {
+    ws.addEventListener('click', (ev) => {
       if (ws.getAttribute('aria-disabled') === 'true') {
         ev.preventDefault();
         V.toast('Choose a unit or a skill first.');
@@ -492,7 +524,7 @@
         tryIt.href = ids.length ? setHash(ids, ttl.value.trim()) : '#/unlimited';
         tryIt.setAttribute('aria-disabled', String(!ids.length));
       };
-      wirePicker(pick, v => {
+      wirePicker(pick, (v) => {
         ids = v;
         upd2();
       });
@@ -526,7 +558,7 @@
     });
     const back = root.querySelector('.ws-controls a.btn');
     if (back)
-      back.addEventListener('click', ev => {
+      back.addEventListener('click', (ev) => {
         ev.preventDefault();
         page(root);
         window.scrollTo(0, 0);
@@ -535,20 +567,20 @@
   }
 
   /* ---------- a plan of class practice by week: a unit a week, as one link that opens on this week ---------- */
-  const mondayOf = iso => S.dayShift(iso, -((new Date(iso + 'T12:00').getDay() + 6) % 7));
+  const mondayOf = (iso) => S.dayShift(iso, -((new Date(iso + 'T12:00').getDay() + 6) % 7));
   function planHtml() {
     const p = famGet().plan || {},
-      c0 = A.courseById(p.c) || A.courses.find(c => c.id === 'math-7') || A.courses[0],
+      c0 = A.courseById(p.c) || A.courses.find((c) => c.id === 'math-7') || A.courses[0],
       mon = mondayOf(S.today());
     return `<details class="fam-plan"><summary><b>Plan practice by week</b> <span class="small muted">a unit a week, in one link</span></summary>
-      <div class="fam-pick"><label class="field"><span class="label">Course</span><select id="fp-course">${A.courses.map(c => `<option value="${c.id}" ${c === c0 ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select></label>
+      <div class="fam-pick"><label class="field"><span class="label">Course</span><select id="fp-course">${A.courses.map((c) => `<option value="${c.id}" ${c === c0 ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select></label>
         <label class="field"><span class="label">First week</span><select id="fp-start">${[0, 1, 2, 3]
-          .map(k => {
+          .map((k) => {
             const d = S.dayShift(mon, 7 * k);
             return `<option value="${d}" ${d === p.start ? 'selected' : ''}>${k ? 'Week of' : 'This week,'} ${monthDay(d)}</option>`;
           })
           .join('')}</select></label>
-        <label class="field"><span class="label">Weeks</span><select id="fp-n">${[2, 3, 4, 5, 6, 8, 10, 12].map(n => `<option ${n === (p.n || 4) ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+        <label class="field"><span class="label">Weeks</span><select id="fp-n">${[2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<option ${n === (p.n || 4) ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
       <ol class="fam-plan-weeks" id="fp-weeks"></ol>
       <label class="field"><span class="label">A name for the plan</span><input id="fp-title" maxlength="60" value="${esc(p.title || '')}" placeholder="For example: Period 3, second quarter"></label>
       <div class="btn-row" style="margin-top:0"><button class="btn primary sm" type="button" id="fp-copy">Copy the plan link</button><button class="btn sm" type="button" id="fp-text">Copy as a list of links</button></div>
@@ -564,21 +596,21 @@
     let units = (famGet().plan || {}).units || [];
     const draw = () => {
       const c = A.courseById(cs.value),
-        us = c.units.filter(u => u.skills.some(id => A.skills[id]));
+        us = c.units.filter((u) => u.skills.some((id) => A.skills[id]));
       const k0 = Math.max(
         0,
-        us.findIndex(u => u.id === units[0]),
+        us.findIndex((u) => u.id === units[0]),
       );
       units = Array.from({ length: Number(n.value) }, (x, k) =>
-        us.some(u => u.id === units[k]) ? units[k] : (us[Math.min(us.length - 1, k0 + k)] || us[0]).id,
+        us.some((u) => u.id === units[k]) ? units[k] : (us[Math.min(us.length - 1, k0 + k)] || us[0]).id,
       );
       box.innerHTML = units
         .map(
           (uid, k) =>
-            `<li><span class="fam-plan-wk">Week of ${monthDay(S.dayShift(start.value, 7 * k))}</span><label class="visually-hidden" for="fp-u${k}">Unit for week ${k + 1}</label><select id="fp-u${k}" data-pw="${k}">${us.map(u => `<option value="${u.id}" ${u.id === uid ? 'selected' : ''}>Unit ${c.units.indexOf(u) + 1}: ${esc(u.title)}</option>`).join('')}</select></li>`,
+            `<li><span class="fam-plan-wk">Week of ${monthDay(S.dayShift(start.value, 7 * k))}</span><label class="visually-hidden" for="fp-u${k}">Unit for week ${k + 1}</label><select id="fp-u${k}" data-pw="${k}">${us.map((u) => `<option value="${u.id}" ${u.id === uid ? 'selected' : ''}>Unit ${c.units.indexOf(u) + 1}: ${esc(u.title)}</option>`).join('')}</select></li>`,
         )
         .join('');
-      box.querySelectorAll('[data-pw]').forEach(s =>
+      box.querySelectorAll('[data-pw]').forEach((s) =>
         s.addEventListener('change', () => {
           units[Number(s.dataset.pw)] = s.value;
           save();
@@ -586,7 +618,10 @@
       );
       save();
     };
-    const save = () => famSet({ plan: { c: cs.value, start: start.value, n: Number(n.value), units: units.slice(), title: ttl.value.trim() } });
+    const save = () =>
+      famSet({
+        plan: { c: cs.value, start: start.value, n: Number(n.value), units: units.slice(), title: ttl.value.trim() },
+      });
     cs.addEventListener('change', () => {
       units = [];
       draw();
@@ -604,7 +639,10 @@
     root.querySelector('#fp-text').addEventListener('click', () => {
       const c = A.courseById(cs.value),
         lines = [`${ttl.value.trim() || 'Practice plan'}: ${c.title}`].concat(
-          body().weeks.map(w => `Week of ${monthDay(w.mon)}: ${A.unitById(c.id, w.u).title}. ${siteBase()}#/unlimited/unit/${c.id}/${w.u}`),
+          body().weeks.map(
+            (w) =>
+              `Week of ${monthDay(w.mon)}: ${A.unitById(c.id, w.u).title}. ${siteBase()}#/unlimited/unit/${c.id}/${w.u}`,
+          ),
         );
       FAMILY._planText = lines.join('\n');
       copy(FAMILY._planText, 'The plan was copied as a list of links.');
@@ -619,16 +657,16 @@
     ['streak', 'Day streak'],
     ['m', 'Skills mastered'],
   ];
-  const standRows = list =>
+  const standRows = (list) =>
     list
-      .filter(x => x.rank === 1 && x.nick)
+      .filter((x) => x.rank === 1 && x.nick)
       .slice(0, 60)
-      .map(x => ({ n: x.nick, q: x.week.q, days: x.week.days, min: x.min || 0, streak: x.streak, m: x.counts[3] }));
+      .map((x) => ({ n: x.nick, q: x.week.q, days: x.week.days, min: x.min || 0, streak: x.streak, m: x.counts[3] }));
   const ranked = (rows, by) => rows.slice().sort((a, b) => (b[by] || 0) - (a[by] || 0) || a.n.localeCompare(b.n));
   const standList = (rows, by) =>
     `<ol class="fam-st-list">${ranked(rows, by)
       .map((r, k, all) => {
-        const place = all.findIndex(x => (x[by] || 0) === (r[by] || 0)) + 1;
+        const place = all.findIndex((x) => (x[by] || 0) === (r[by] || 0)) + 1;
         return `<li><span class="fam-st-n">${place}</span><b data-raw>${esc(r.n)}</b><span class="fam-st-v">${r[by] || 0}</span></li>`;
       })
       .join('')}</ol>`;
@@ -720,8 +758,8 @@
     const out = [],
       seen = new Set();
     (ids || [])
-      .filter(id => A.skills[id])
-      .forEach(id => {
+      .filter((id) => A.skills[id])
+      .forEach((id) => {
         const a = R() ? R().areaOf(id) : 'other';
         if (!seen.has(a) && TIPS[a]) {
           seen.add(a);
@@ -733,14 +771,23 @@
       .concat(ALWAYS)
       .slice(0, n || 3);
   }
-  const rightWord = pct => (pct >= 90 ? 'almost all' : pct >= 75 ? 'most' : pct >= 55 ? 'more than half' : pct >= 40 ? 'about half' : 'fewer than half');
+  const rightWord = (pct) =>
+    pct >= 90
+      ? 'almost all'
+      : pct >= 75
+        ? 'most'
+        : pct >= 55
+          ? 'more than half'
+          : pct >= 40
+            ? 'about half'
+            : 'fewer than half';
   /** a learner's week in plain words */
   function plainWords(sum) {
     const n = sum.name || 'This learner',
       pct = sum.week.q ? Math.round((sum.week.right / sum.week.q) * 100) : 0;
     if (!sum.week.q)
       return `${esc(n)} hasn’t practiced yet${sum.last ? ` (last time: ${esc(shortDate(sum.last))})` : ''}. A few minutes today is a good restart.`;
-    const ups = (sum.ups || []).map(id => A.skills[id].title);
+    const ups = (sum.ups || []).map((id) => A.skills[id].title);
     return `${esc(n)} practiced on ${H.plural(sum.week.days, 'day')}: ${H.plural(sum.week.q, 'question')}, ${rightWord(pct)} of them right the first time${sum.min ? `, in about ${H.plural(sum.min, 'minute')}` : ''}.${ups.length ? ` Getting better at ${ups.join(', ')}.` : ''}${sum.streak >= 3 ? ` That’s ${sum.streak} days in a row.` : ''}`;
   }
   /** what a parent could do next, most useful first (with a button where one helps) */
@@ -748,11 +795,16 @@
     const out = [],
       n = sum.name || 'them',
       nx = sum.next[0];
-    if (sum.help) out.push({ text: `Talk about the note asking for help${sum.help.skill ? ` with ${esc(H.plain(A.skills[sum.help.skill].title))}` : ''}.` });
+    if (sum.help)
+      out.push({
+        text: `Talk about the note asking for help${sum.help.skill ? ` with ${esc(H.plain(A.skills[sum.help.skill].title))}` : ''}.`,
+      });
     if (nx)
       out.push({
         text: `Suggest ten minutes on ${esc(H.plain(A.skills[nx].title))}.`,
-        act: local ? `<button type="button" class="btn sm" data-fam-quick="${esc(JSON.stringify([local, nx]))}">Assign it</button>` : '',
+        act: local
+          ? `<button type="button" class="btn sm" data-fam-quick="${esc(JSON.stringify([local, nx]))}">Assign it</button>`
+          : '',
       });
     if (sum.slips.length)
       out.push({
@@ -775,21 +827,33 @@
       : '';
     const steps = nextSteps(sum, local);
     const tips = helpTips((sum.help && sum.help.skill ? [sum.help.skill] : []).concat(sum.next, sum.ups || []), 3);
-    const flags = st ? (Array.isArray(p.flagged) ? p.flagged : []).filter(f => f && A.skills[f.skill]) : [];
-    const tests = st ? (Array.isArray(p.tests) ? p.tests : []).filter(t => t && t.date >= S.today()).sort((a, b) => (a.date < b.date ? -1 : 1)) : [];
+    const flags = st ? (Array.isArray(p.flagged) ? p.flagged : []).filter((f) => f && A.skills[f.skill]) : [];
+    const tests = st
+      ? (Array.isArray(p.tests) ? p.tests : [])
+          .filter((t) => t && t.date >= S.today())
+          .sort((a, b) => (a.date < b.date ? -1 : 1))
+      : [];
     const tutor = st && R() ? R().tutorUse(opts.chats, Date.now() - 7 * DAY) : null;
     const controls = st
-      ? [p.limit ? `Time limit: ${p.limit} minutes a day` : '', p.tutorOff ? 'Tutor off' : '', p.chatTitlesShared ? 'Chat titles shown here' : ''].filter(
-          Boolean,
-        )
+      ? [
+          p.limit ? `Time limit: ${p.limit} minutes a day` : '',
+          p.tutorOff ? 'Tutor off' : '',
+          p.chatTitlesShared ? 'Chat titles shown here' : '',
+        ].filter(Boolean)
       : [];
-    const help = st ? (p.helpNote && p.helpNote.text ? p.helpNote : null) : sum.help ? Object.assign({ seen: false }, sum.help) : null;
+    const help = st
+      ? p.helpNote && p.helpNote.text
+        ? p.helpNote
+        : null
+      : sum.help
+        ? Object.assign({ seen: false }, sum.help)
+        : null;
     return `<div class="card fam-card"><div class="row between fam-card-top"><div class="fam-who">${av}<h3 style="margin:0" data-raw>${esc(sum.name || 'A learner')}</h3></div><span class="small muted">${[grade, opts.where].filter(Boolean).map(esc).join(' · ')}</span></div>
       ${help && !help.seen ? `<div class="fam-helpnote"><p><b>Asked for help${help.skill && A.skills[help.skill] ? ` with <a href="${H.skillHref(help.skill)}">${A.skills[help.skill].title}</a>` : ''}:</b> <span data-raw>“${esc(help.text)}”</span></p>${local ? `<div class="btn-row" style="margin:0"><button type="button" class="btn sm primary" data-fam-reply="${esc(local)}">Reply</button><button type="button" class="btn sm" data-fam-seen="${esc(local)}">Mark as read</button></div>` : ''}</div>` : ''}
       <div class="fam-stats"><span><b>${sum.streak}</b> day streak</span><span><b>${sum.week.days}</b> of 7 days this week</span><span><b>${sum.week.q}</b> questions${sum.week.q ? `, ${pct}% right` : ''}</span>${sum.min != null ? `<span><b>${sum.min}</b> min this week</span>` : ''}<span><b>${sum.counts[3]}</b> mastered · <b>${sum.counts[2]}</b> proficient</span></div>
-      ${sum.courses.length ? `<ul class="fam-courses">${sum.courses.map(c => `<li><span>${esc(A.courseById(c.id).title)}</span><span class="pbar" role="img" aria-label="${c.pct}% mastered"><span style="width:${c.pct}%"></span></span><span class="small muted">${c.pct}%</span></li>`).join('')}</ul>` : ''}
+      ${sum.courses.length ? `<ul class="fam-courses">${sum.courses.map((c) => `<li><span>${esc(A.courseById(c.id).title)}</span><span class="pbar" role="img" aria-label="${c.pct}% mastered"><span style="width:${c.pct}%"></span></span><span class="small muted">${c.pct}%</span></li>`).join('')}</ul>` : ''}
       ${sum.w7 ? `<ol class="fam-week" aria-label="This week, Monday to Sunday">${sum.w7.map((x, k) => `<li class="${x ? 'did' : ''}${k === todayIdx() ? ' today' : ''}" title="${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][k]}: ${x ? 'practiced' : 'no practice'}"><span>${'MTWTFSS'[k]}</span><i aria-hidden="true"></i></li>`).join('')}</ol>` : ''}
-      ${sum.goal ? `<div class="fam-goal"><span class="small"><b>Today: ${sum.today || 0} of ${sum.goal}</b> questions${(sum.today || 0) >= sum.goal ? ' · goal met' : ''}${sum.gm != null ? ` · met on ${sum.gm} ${sum.gm === 1 ? 'day' : 'days'} this week` : ''}</span><span class="pbar" role="img" aria-label="${Math.min(100, Math.round(((sum.today || 0) / sum.goal) * 100))}% of today’s goal"><span style="width:${Math.min(100, Math.round(((sum.today || 0) / sum.goal) * 100))}%"></span></span>${opts.goalFor ? `<label class="small fam-goal-set">Daily goal <select data-fam-goal="${esc(opts.goalFor)}">${[10, 20, 30, 50].map(n => `<option value="${n}" ${n === sum.goal ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>` : ''}
+      ${sum.goal ? `<div class="fam-goal"><span class="small"><b>Today: ${sum.today || 0} of ${sum.goal}</b> questions${(sum.today || 0) >= sum.goal ? ' · goal met' : ''}${sum.gm != null ? ` · met on ${sum.gm} ${sum.gm === 1 ? 'day' : 'days'} this week` : ''}</span><span class="pbar" role="img" aria-label="${Math.min(100, Math.round(((sum.today || 0) / sum.goal) * 100))}% of today’s goal"><span style="width:${Math.min(100, Math.round(((sum.today || 0) / sum.goal) * 100))}%"></span></span>${opts.goalFor ? `<label class="small fam-goal-set">Daily goal <select data-fam-goal="${esc(opts.goalFor)}">${[10, 20, 30, 50].map((n) => `<option value="${n}" ${n === sum.goal ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>` : ''}
       <p class="small fam-high"><b>This week:</b> ${plainWords(sum)}</p>
       ${(() => {
         const id = (sum.ups && sum.ups[0]) || sum.next[0];
@@ -797,19 +861,19 @@
           ? `<p class="small fam-ask"><b>Ask about it:</b> “Can you show me how ${esc(H.plain(A.skills[id].title).toLowerCase())} works, with an example?”</p>`
           : '';
       })()}
-      ${steps.length ? `<div class="fam-next"><b class="small">Next steps</b><ol class="fam-steps">${steps.map(x => `<li><span>${x.text}</span>${x.act || ''}</li>`).join('')}</ol></div>` : ''}
-      ${sum.next.length ? `<p class="small" style="margin:8px 0 0"><b>Next to practice:</b> ${sum.next.map(id => `<a href="${H.skillHref(id)}">${A.skills[id].title}</a>`).join(', ')}</p>` : ''}
-      ${sum.slips.length ? `<p class="small muted" style="margin:4px 0 0">Watch for ${sum.slips.map(k => SLIP_WORDS[k]).join(' and ')}.</p>` : ''}
-      <details class="fam-more fam-tips"><summary>How to help at home</summary><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
-      ${tests.length ? `<div class="fam-more"><b class="small">Tests coming up</b><ul class="fam-tests">${tests.map(t => `<li><span><b data-raw>${esc(t.name)}</b> <span class="small muted">${esc(shortDate(t.date))}${t.ids && t.ids.length && R() ? ` · ${R().plannedReady(st, t)}% ready` : ''}</span></span><span class="btn-row" style="margin:0"><button type="button" class="btn sm ghost" data-fam-ics="${esc(JSON.stringify([local, t.id]))}">Add to calendar</button><button type="button" class="btn sm ghost" data-fam-test-del="${esc(JSON.stringify([local, t.id]))}">Remove</button></span></li>`).join('')}</ul></div>` : ''}
-      ${flags.length ? `<details class="fam-more fam-flags"><summary>Questions they flagged (${flags.length})</summary><ul>${flags.map(f => `<li><span><span data-raw>${esc(R() ? R().flaggedText(f) : H.plain(A.skills[f.skill].title))}</span> <span class="small muted">${esc(R() ? R().FLAG_WHY[f.why] || R().FLAG_WHY.confusing : '')}${f.note ? `: “${esc(f.note)}”` : ''} · <a href="${H.skillHref(f.skill)}">${A.skills[f.skill].title}</a></span></span><button type="button" class="btn sm ghost" data-fam-unflag="${esc(JSON.stringify([local, f.skill, f.seed]))}">Clear</button></li>`).join('')}</ul>${flags.length > 1 ? `<button type="button" class="btn sm ghost" data-fam-unflag-all="${esc(local)}">Clear them all</button>` : ''}</details>` : ''}
-      ${tutor ? `<p class="small muted fam-tutor">Tutor: ${p.tutorOff ? 'turned off by a parent.' : tutor.chats ? `${H.plural(tutor.asked, 'question')} in ${H.plural(tutor.chats, 'chat')} this week.` : 'no questions this week.'}</p>${p.chatTitlesShared && tutor.titles.length ? `<details class="fam-more"><summary>Tutor chat titles</summary><ul class="fam-titles">${tutor.titles.map(c => `<li><span data-raw>${esc(c.title)}</span> <span class="small muted">${new Date(c.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></li>`).join('')}</ul><p class="tiny muted" style="margin:0">Only the titles. What was said stays private.</p></details>` : ''}` : ''}
+      ${steps.length ? `<div class="fam-next"><b class="small">Next steps</b><ol class="fam-steps">${steps.map((x) => `<li><span>${x.text}</span>${x.act || ''}</li>`).join('')}</ol></div>` : ''}
+      ${sum.next.length ? `<p class="small" style="margin:8px 0 0"><b>Next to practice:</b> ${sum.next.map((id) => `<a href="${H.skillHref(id)}">${A.skills[id].title}</a>`).join(', ')}</p>` : ''}
+      ${sum.slips.length ? `<p class="small muted" style="margin:4px 0 0">Watch for ${sum.slips.map((k) => SLIP_WORDS[k]).join(' and ')}.</p>` : ''}
+      <details class="fam-more fam-tips"><summary>How to help at home</summary><ul>${tips.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>
+      ${tests.length ? `<div class="fam-more"><b class="small">Tests coming up</b><ul class="fam-tests">${tests.map((t) => `<li><span><b data-raw>${esc(t.name)}</b> <span class="small muted">${esc(shortDate(t.date))}${t.ids && t.ids.length && R() ? ` · ${R().plannedReady(st, t)}% ready` : ''}</span></span><span class="btn-row" style="margin:0"><button type="button" class="btn sm ghost" data-fam-ics="${esc(JSON.stringify([local, t.id]))}">Add to calendar</button><button type="button" class="btn sm ghost" data-fam-test-del="${esc(JSON.stringify([local, t.id]))}">Remove</button></span></li>`).join('')}</ul></div>` : ''}
+      ${flags.length ? `<details class="fam-more fam-flags"><summary>Questions they flagged (${flags.length})</summary><ul>${flags.map((f) => `<li><span><span data-raw>${esc(R() ? R().flaggedText(f) : H.plain(A.skills[f.skill].title))}</span> <span class="small muted">${esc(R() ? R().FLAG_WHY[f.why] || R().FLAG_WHY.confusing : '')}${f.note ? `: “${esc(f.note)}”` : ''} · <a href="${H.skillHref(f.skill)}">${A.skills[f.skill].title}</a></span></span><button type="button" class="btn sm ghost" data-fam-unflag="${esc(JSON.stringify([local, f.skill, f.seed]))}">Clear</button></li>`).join('')}</ul>${flags.length > 1 ? `<button type="button" class="btn sm ghost" data-fam-unflag-all="${esc(local)}">Clear them all</button>` : ''}</details>` : ''}
+      ${tutor ? `<p class="small muted fam-tutor">Tutor: ${p.tutorOff ? 'turned off by a parent.' : tutor.chats ? `${H.plural(tutor.asked, 'question')} in ${H.plural(tutor.chats, 'chat')} this week.` : 'no questions this week.'}</p>${p.chatTitlesShared && tutor.titles.length ? `<details class="fam-more"><summary>Tutor chat titles</summary><ul class="fam-titles">${tutor.titles.map((c) => `<li><span data-raw>${esc(c.title)}</span> <span class="small muted">${new Date(c.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></li>`).join('')}</ul><p class="tiny muted" style="margin:0">Only the titles. What was said stays private.</p></details>` : ''}` : ''}
       ${
         local
           ? `<div class="btn-row fam-acts"><button class="btn sm" type="button" data-fam-note="${esc(local)}">${opts.note ? 'Change the note' : 'Leave a note'}</button><button class="btn sm" type="button" data-fam-assign="${esc(local)}">Assign practice</button><button class="btn sm" type="button" data-fam-test="${esc(local)}">Add a test</button><button class="btn sm" type="button" data-fam-ctl="${esc(local)}">Parent controls</button>${opts.switchTo ? `<button class="btn sm ghost" type="button" data-fam-switch="${esc(local)}">Switch to ${esc(sum.name || 'them')}</button>` : ''}</div>
         ${controls.length ? `<p class="small muted fam-ctl-now">${esc(controls.join(' · '))}</p>` : ''}
         ${opts.note ? `<p class="small muted fam-note-was">Your note: “${esc(opts.note.text)}”${opts.note.reply ? ` · they replied: “${esc(opts.note.reply.text || '')}”` : opts.note.seen ? ' · read' : ' · not read yet'}</p>` : ''}
-        ${opts.assigned && opts.assigned.length ? `<ul class="fam-assigned">${opts.assigned.map(a => `<li><span>${esc(a.title)}</span><span class="small muted">${a.done ? 'done' : `${a.got} of ${a.ids.length} skills practiced`}</span></li>`).join('')}</ul>` : ''}
+        ${opts.assigned && opts.assigned.length ? `<ul class="fam-assigned">${opts.assigned.map((a) => `<li><span>${esc(a.title)}</span><span class="small muted">${a.done ? 'done' : `${a.got} of ${a.ids.length} skills practiced`}</span></li>`).join('')}</ul>` : ''}
         <div class="fam-panel" data-fam-panel="${esc(local)}"></div>`
           : ''
       }
@@ -820,16 +884,18 @@
   /** practice assigned to a learner, each with how many of its skills were practiced since */
   function assignedOf(st) {
     return ((st.profile || {}).assigned || [])
-      .filter(a => a && Array.isArray(a.ids))
-      .map(a => {
-        const got = a.ids.filter(id => (((st.skills || {})[id] || {}).last || 0) > a.t).length;
+      .filter((a) => a && Array.isArray(a.ids))
+      .map((a) => {
+        const got = a.ids.filter((id) => (((st.skills || {})[id] || {}).last || 0) > a.t).length;
         return Object.assign({}, a, { got, done: got >= a.ids.length });
       });
   }
   /** the skill picker: a course, then the skills of its units to tick (used for class links, assignments and tests) */
   function pickerHtml(prefix) {
-    const c0 = A.courses.find(c => c.id === (S.get().profile.enrolled.find(id => A.courseById(id)) || 'math-7')) || A.courses[0];
-    return `<div class="fam-picker" data-prefix="${prefix}"><label class="field"><span class="label">Course</span><select class="fp-course">${A.courses.map(c => `<option value="${c.id}" ${c === c0 ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select></label>
+    const c0 =
+      A.courses.find((c) => c.id === (S.get().profile.enrolled.find((id) => A.courseById(id)) || 'math-7')) ||
+      A.courses[0];
+    return `<div class="fam-picker" data-prefix="${prefix}"><label class="field"><span class="label">Course</span><select class="fp-course">${A.courses.map((c) => `<option value="${c.id}" ${c === c0 ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select></label>
       <div class="fp-units"></div><p class="small muted fp-count">No skills chosen yet.</p></div>`;
   }
   function wirePicker(box, onChange) {
@@ -850,22 +916,25 @@
           (
             u,
             k,
-          ) => `<details class="fp-unit"><summary><b>Unit ${k + 1}: ${esc(u.title)}</b> <span class="small muted">${u.skills.filter(id => A.skills[id]).length} skills</span></summary>
+          ) => `<details class="fp-unit"><summary><b>Unit ${k + 1}: ${esc(u.title)}</b> <span class="small muted">${u.skills.filter((id) => A.skills[id]).length} skills</span></summary>
         <label class="fp-all small"><input type="checkbox" data-unit="${u.id}"> The whole unit</label>
         <ul>${u.skills
-          .filter(id => A.skills[id])
-          .map(id => `<li><label><input type="checkbox" value="${esc(id)}" ${chosen.has(id) ? 'checked' : ''}> ${A.skills[id].title}</label></li>`)
+          .filter((id) => A.skills[id])
+          .map(
+            (id) =>
+              `<li><label><input type="checkbox" value="${esc(id)}" ${chosen.has(id) ? 'checked' : ''}> ${A.skills[id].title}</label></li>`,
+          )
           .join('')}</ul></details>`,
         )
         .join('');
     };
     sel.addEventListener('change', draw);
-    units.addEventListener('change', ev => {
+    units.addEventListener('change', (ev) => {
       const cb = ev.target;
       if (cb.dataset.unit) {
         cb.closest('.fp-unit')
           .querySelectorAll('input[value]')
-          .forEach(x => {
+          .forEach((x) => {
             x.checked = cb.checked;
             if (cb.checked) chosen.add(x.value);
             else chosen.delete(x.value);
@@ -926,14 +995,14 @@
     let ids = [];
     const pk = f.querySelector('.fam-picker');
     if (pk)
-      wirePicker(pk, v => {
+      wirePicker(pk, (v) => {
         ids = v;
       });
     f.querySelector('[data-fam-cancel]').addEventListener('click', () => {
       box.innerHTML = '';
     });
     f.querySelector('textarea, input, select').focus();
-    f.addEventListener('submit', ev => {
+    f.addEventListener('submit', (ev) => {
       ev.preventDefault();
       if (kind === 'note') {
         const text = f.querySelector('.fn-text').value.trim(),
@@ -942,10 +1011,17 @@
           f.querySelector('.fn-text').focus();
           return;
         }
-        LEARNERS.patch(id, q =>
+        LEARNERS.patch(id, (q) =>
           Object.assign(
             { parentNote: { text: text.slice(0, 200), by: by.slice(0, 24), t: Date.now(), seen: false } },
-            preset && q.helpNote ? { helpNote: Object.assign({}, q.helpNote, { seen: true, reply: { text: text.slice(0, 200), t: Date.now() } }) } : {},
+            preset && q.helpNote
+              ? {
+                  helpNote: Object.assign({}, q.helpNote, {
+                    seen: true,
+                    reply: { text: text.slice(0, 200), t: Date.now() },
+                  }),
+                }
+              : {},
           ),
         );
         V.toast('The note will show on their Home page.');
@@ -955,8 +1031,10 @@
           return;
         }
         const title = f.querySelector('.fa-title').value.trim() || 'Practice from a parent';
-        LEARNERS.patch(id, q => ({
-          assigned: [{ id: Date.now().toString(36), title: title.slice(0, 60), ids: ids.slice(0, 40), t: Date.now() }].concat(q.assigned || []).slice(0, 5),
+        LEARNERS.patch(id, (q) => ({
+          assigned: [{ id: Date.now().toString(36), title: title.slice(0, 60), ids: ids.slice(0, 40), t: Date.now() }]
+            .concat(q.assigned || [])
+            .slice(0, 5),
         }));
         V.toast('Assigned. It shows on their Home page.');
       } else if (kind === 'test') {
@@ -972,15 +1050,28 @@
           f.querySelector('.ft-date').focus();
           return;
         }
-        LEARNERS.patch(id, q => ({
-          tests: [{ id: Date.now().toString(36), name: name.slice(0, 60), date, ids: ids.slice(0, 40), by: by.slice(0, 24), t: Date.now() }]
-            .concat((q.tests || []).filter(t => t && t.date >= S.today()))
+        LEARNERS.patch(id, (q) => ({
+          tests: [
+            {
+              id: Date.now().toString(36),
+              name: name.slice(0, 60),
+              date,
+              ids: ids.slice(0, 40),
+              by: by.slice(0, 24),
+              t: Date.now(),
+            },
+          ]
+            .concat((q.tests || []).filter((t) => t && t.date >= S.today()))
             .slice(0, 8),
         }));
         V.toast('The test is on their calendar. Progress shows how ready they are.');
       } else {
         const limit = Number(f.querySelector('.fc-limit').value) || null;
-        LEARNERS.patch(id, () => ({ limit, tutorOff: !f.querySelector('.fc-tutor').checked, chatTitlesShared: f.querySelector('.fc-titles').checked }));
+        LEARNERS.patch(id, () => ({
+          limit,
+          tutorOff: !f.querySelector('.fc-tutor').checked,
+          chatTitlesShared: f.querySelector('.fc-titles').checked,
+        }));
         gate();
         V.toast('Parent controls saved.');
       }
@@ -995,9 +1086,9 @@
         .toISOString()
         .replace(/[-:]/g, '')
         .replace(/\.\d+Z$/, 'Z');
-    const safe = s =>
+    const safe = (s) =>
       String(s)
-        .replace(/[\\;,]/g, m => '\\' + m)
+        .replace(/[\\;,]/g, (m) => '\\' + m)
         .replace(/\n/g, ' ');
     return (
       [
@@ -1036,7 +1127,7 @@
   function compare(rows) {
     if (rows.length < 2) return '';
     return `<div class="card fam-compare"><div class="mtable-wrap"><table class="plain fam-table"><caption class="visually-hidden">Everyone this week</caption><thead><tr><th>Learner</th><th>Days</th><th>Questions</th><th>Right</th><th>Minutes</th><th>Goal met</th><th>Streak</th><th>Mastered</th></tr></thead>
-        <tbody>${rows.map(r => `<tr><td data-raw>${esc(r.name || 'A learner')}${r.where ? `<span class="small muted"> · ${esc(r.where)}</span>` : ''}</td><td>${r.week.days} of 7</td><td>${r.week.q}</td><td>${r.week.q ? Math.round((r.week.right / r.week.q) * 100) + '%' : '–'}</td><td>${r.min == null ? '–' : r.min}</td><td>${r.gm == null ? '–' : r.gm + ' days'}</td><td>${r.streak}</td><td>${r.counts[3]}</td></tr>`).join('')}</tbody></table></div></div>`;
+        <tbody>${rows.map((r) => `<tr><td data-raw>${esc(r.name || 'A learner')}${r.where ? `<span class="small muted"> · ${esc(r.where)}</span>` : ''}</td><td>${r.week.days} of 7</td><td>${r.week.q}</td><td>${r.week.q ? Math.round((r.week.right / r.week.q) * 100) + '%' : '–'}</td><td>${r.min == null ? '–' : r.min}</td><td>${r.gm == null ? '–' : r.gm + ' days'}</td><td>${r.streak}</td><td>${r.counts[3]}</td></tr>`).join('')}</tbody></table></div></div>`;
   }
   /** a teacher's class: paste several progress links at once */
   function pasteCard() {
@@ -1048,16 +1139,22 @@
     const b = root.querySelector('#fam-paste-go');
     if (!b) return;
     b.addEventListener('click', () => {
-      const codes = (root.querySelector('#fam-links').value.match(/#\/family\/add\/[A-Za-z0-9_\-~.%]+/g) || []).map(x => x.split('/').pop());
+      const codes = (root.querySelector('#fam-links').value.match(/#\/family\/add\/[A-Za-z0-9_\-~.%]+/g) || []).map(
+        (x) => x.split('/').pop(),
+      );
       let added = 0,
         bad = 0;
-      codes.forEach(c => {
+      codes.forEach((c) => {
         const sum = read(c);
         if (sum) {
           if (add(sum)) added++;
         } else bad++;
       });
-      V.toast(!codes.length ? 'No progress links found. Paste links that contain #/family/add/.' : `${added} added${bad ? `, ${bad} didn’t work` : ''}.`);
+      V.toast(
+        !codes.length
+          ? 'No progress links found. Paste links that contain #/family/add/.'
+          : `${added} added${bad ? `, ${bad} didn’t work` : ''}.`,
+      );
       page(root);
     });
   }
@@ -1072,22 +1169,25 @@
   const herePeople = () =>
     window.LEARNERS
       ? LEARNERS.list()
-          .map(l => ({ l, st: LEARNERS.stateOf(l.id) }))
-          .filter(x => x.st)
+          .map((l) => ({ l, st: LEARNERS.stateOf(l.id) }))
+          .filter((x) => x.st)
       : [{ l: { id: 'me', name: S.get().profile.name, avatar: S.get().profile.avatar }, st: S.get() }];
   function together(here) {
-    const parts = here.map(({ l, st }) => ({ name: (st.profile || {}).name || l.name || 'A learner', min: summarize(st, l.name).min || 0 }));
+    const parts = here.map(({ l, st }) => ({
+      name: (st.profile || {}).name || l.name || 'A learner',
+      min: summarize(st, l.name).min || 0,
+    }));
     return { parts, total: parts.reduce((a, p) => a + p.min, 0) };
   }
   function goalCard(here) {
     const g = famGoal(),
       { parts, total } = together(here),
       max = Math.max(g, total, 1);
-    return `<div class="card fam-goal-card"><div class="row between fam-goal-top"><div><b>Family goal</b> <span class="small muted">minutes practiced together this week, Monday to Sunday</span></div><label class="small">Goal <select id="fam-fgoal">${GOALS.map(n => `<option value="${n}" ${n === g ? 'selected' : ''}>${n ? n + ' minutes' : 'Off'}</option>`).join('')}</select></label></div>
+    return `<div class="card fam-goal-card"><div class="row between fam-goal-top"><div><b>Family goal</b> <span class="small muted">minutes practiced together this week, Monday to Sunday</span></div><label class="small">Goal <select id="fam-fgoal">${GOALS.map((n) => `<option value="${n}" ${n === g ? 'selected' : ''}>${n ? n + ' minutes' : 'Off'}</option>`).join('')}</select></label></div>
       ${
         g
           ? `<p class="fam-goal-now"><b>${total} of ${g} minutes</b>${total >= g ? ' · goal reached. Well done, everyone!' : ` · ${g - total} to go`}</p>
-        <div class="fam-stack" role="img" aria-label="${esc(parts.map(p => `${p.name}: ${p.min} minutes`).join('; '))}">${parts.map((p, k) => `<span class="fs${k % 4}" style="width:${((p.min / max) * 100).toFixed(2)}%"></span>`).join('')}${g > total ? `<i class="fam-stack-goal" style="left:${((g / max) * 100).toFixed(2)}%"></i>` : ''}</div>
+        <div class="fam-stack" role="img" aria-label="${esc(parts.map((p) => `${p.name}: ${p.min} minutes`).join('; '))}">${parts.map((p, k) => `<span class="fs${k % 4}" style="width:${((p.min / max) * 100).toFixed(2)}%"></span>`).join('')}${g > total ? `<i class="fam-stack-goal" style="left:${((g / max) * 100).toFixed(2)}%"></i>` : ''}</div>
         <ul class="fam-stack-key">${parts.map((p, k) => `<li><i class="fs${k % 4}" aria-hidden="true"></i><span data-raw>${esc(p.name)}</span> <span class="muted">${p.min} min</span></li>`).join('')}</ul>`
           : '<p class="small muted" style="margin:6px 0 0">Choose a weekly goal for the minutes everyone practices together. Each learner sees it on their Progress page.</p>'
       }</div>`;
@@ -1119,7 +1219,11 @@
   /* ---------- a poster of everyone's week, to print ---------- */
   function poster(root) {
     const here = herePeople(),
-      people = here.map(({ l, st }) => Object.assign(summarize(st, l.name), { hue: ((st.profile || {}).avatar || l.avatar || {}).hue })).concat(shared());
+      people = here
+        .map(({ l, st }) =>
+          Object.assign(summarize(st, l.name), { hue: ((st.profile || {}).avatar || l.avatar || {}).hue }),
+        )
+        .concat(shared());
     const g = famGoal(),
       { total } = together(here),
       mon = mondayOf(S.today());
@@ -1130,10 +1234,12 @@
         ${g ? `<div class="rp-streak"><b>${total} / ${g}</b><span>minutes together</span></div>` : ''}</header>
         <div class="fpo-grid">${people
           .map(
-            p => `<section class="fpo-tile"><div class="fpo-top"><span class="fpo-av" style="--av:${Number(p.hue) || 215}" aria-hidden="true">${esc((Array.from((p.name || '?').trim())[0] || '?').toUpperCase())}</span><div><h2 data-raw>${esc(p.name || 'A learner')}</h2>${p.grade != null ? `<p>${p.grade === 0 ? 'Kindergarten' : 'Grade ' + p.grade}</p>` : ''}</div></div>
+            (
+              p,
+            ) => `<section class="fpo-tile"><div class="fpo-top"><span class="fpo-av" style="--av:${Number(p.hue) || 215}" aria-hidden="true">${esc((Array.from((p.name || '?').trim())[0] || '?').toUpperCase())}</span><div><h2 data-raw>${esc(p.name || 'A learner')}</h2>${p.grade != null ? `<p>${p.grade === 0 ? 'Kindergarten' : 'Grade ' + p.grade}</p>` : ''}</div></div>
           <div class="fpo-big"><div><b>${p.streak}</b><span>day streak</span></div><div><b>${p.week.days}</b><span>days this week</span></div><div><b>${p.week.q}</b><span>questions</span></div></div>
           ${p.w7 ? `<ol class="fpo-week">${p.w7.map((x, k) => `<li class="${x ? 'did' : ''}"><i></i><span>${'MTWTFSS'[k]}</span></li>`).join('')}</ol>` : ''}
-          <p>${p.ups && p.ups.length ? `Got better at ${p.ups.map(id => esc(H.plain(A.skills[id].title))).join(', ')}.` : p.week.q ? 'Kept practicing all week.' : 'A fresh start this week.'}</p>
+          <p>${p.ups && p.ups.length ? `Got better at ${p.ups.map((id) => esc(H.plain(A.skills[id].title))).join(', ')}.` : p.week.q ? 'Kept practicing all week.' : 'A fresh start this week.'}</p>
           <p class="fpo-m">${H.plural(p.counts[3], 'skill')} mastered so far</p></section>`,
           )
           .join('')}</div>
@@ -1148,10 +1254,10 @@
 
   /* ---------- every learner's data on this device, in one file (and a spreadsheet of this week) ---------- */
   function exportAll() {
-    const own = id => {
+    const own = (id) => {
       const out = {};
       if (!window.LEARNERS) return out;
-      (LEARNERS.OWN || []).forEach(k => {
+      (LEARNERS.OWN || []).forEach((k) => {
         const v = LEARNERS.own(id, k);
         if (v != null) out[k] = v;
       });
@@ -1174,7 +1280,7 @@
         shared: shared(),
         family: {
           goal: famGoal(),
-          links: links().map(x => ({
+          links: links().map((x) => ({
             kind: x.kind,
             title: x.title,
             url: x.url,
@@ -1188,7 +1294,7 @@
     );
   }
   function exportCsv() {
-    const cell = v => {
+    const cell = (v) => {
       const t = String(v == null ? '' : v);
       return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
     };
@@ -1223,7 +1329,7 @@
         s.last || '',
       ]);
     });
-    shared().forEach(s =>
+    shared().forEach((s) =>
       rows.push([
         s.name,
         'Shared ' + new Date(s.t).toISOString().slice(0, 10),
@@ -1238,7 +1344,7 @@
         s.last || '',
       ]),
     );
-    return rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+    return rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
   }
   function keepCard(here) {
     return `<div class="section-title"><h2>Share, print and save</h2></div>
@@ -1252,15 +1358,15 @@
   /* ---------- Getting started, and Privacy, for parents ---------- */
   function guideHtml(here) {
     const many = window.LEARNERS ? LEARNERS.count() > 1 : false,
-      ps = here.map(x => x.st.profile || {});
+      ps = here.map((x) => x.st.profile || {});
     const step = (n, done, title, body, act) =>
       `<li class="fam-gstep${done ? ' done' : ''}"><span class="fam-gn" aria-hidden="true">${n}</span><div><h3>${title}${done ? ' <span class="chip fit-mine">Done</span>' : ''}</h3><p>${body}</p>${act || ''}</div></li>`;
     return `<p class="muted">Five short steps to set Procademy up for your family. Each takes a minute or two, and you can come back to this page any time.</p>
       <ol class="fam-guide">
-        ${step(1, many || ps.some(p => p.name), 'Add each child as a learner', 'Each learner gets their own progress, badges and tutor chats on this device. Open Profile and choose <b>Add a learner</b>. A 4-digit PIN stops anyone switching by mistake.', '<a class="btn sm" href="#/profile">Open Profile</a>')}
+        ${step(1, many || ps.some((p) => p.name), 'Add each child as a learner', 'Each learner gets their own progress, badges and tutor chats on this device. Open Profile and choose <b>Add a learner</b>. A 4-digit PIN stops anyone switching by mistake.', '<a class="btn sm" href="#/profile">Open Profile</a>')}
         ${step(
           2,
-          ps.some(p => p.goal || p.limit),
+          ps.some((p) => p.goal || p.limit),
           'Set a daily goal and gentle limits',
           'On the Overview, each card has a daily goal and <b>Parent controls</b>: a daily time limit that suggests a break, the tutor on or off, and whether you see tutor chat titles. A family goal counts everyone’s minutes together.',
           '<button type="button" class="btn sm" data-fam-tab="overview">Go to the overview</button>',
@@ -1268,7 +1374,7 @@
         ${step(3, false, 'Check in once a week', 'Each card says how the week went in plain words, with next steps. Progress shows last week’s recap on Mondays, and the report prints, saves as a picture, or copies as text.', '<a class="btn sm" href="#/report">Open the report</a>')}
         ${step(
           4,
-          ps.some(p => p.parentNote || (p.assigned || []).length || (p.tests || []).length),
+          ps.some((p) => p.parentNote || (p.assigned || []).length || (p.tests || []).length),
           'Encourage, and help a little',
           'Leave a short note for their Home page, assign a few skills, or put a test on their calendar. They can leave you a note asking for help, and it shows on their card.',
         )}
@@ -1302,13 +1408,13 @@
   ];
   function page(root, tab) {
     H.tutorCtx(null);
-    tab = TABS.some(t => t[0] === tab) ? tab : 'overview';
+    tab = TABS.some((t) => t[0] === tab) ? tab : 'overview';
     const here = herePeople();
     const tabs = `<nav class="tabs fam-tabs" aria-label="Family and class">${TABS.map(([id, label]) => `<button type="button" class="tab${id === tab ? ' on' : ''}" data-fam-tab="${id}" ${id === tab ? 'aria-current="page"' : ''}>${label}</button>`).join('')}</nav>`;
     if (tab !== 'overview') {
       root.innerHTML = `<h1>Family and class</h1>${tabs}${tab === 'guide' ? guideHtml(here) : privacyHtml()}${R() ? R().privateNote('family') : ''}`;
       if (tab === 'guide') famSet({ guided: true });
-      root.querySelectorAll('[data-fam-tab]').forEach(b =>
+      root.querySelectorAll('[data-fam-tab]').forEach((b) =>
         b.addEventListener('click', () => {
           page(root, b.dataset.famTab);
           window.scrollTo(0, 0);
@@ -1321,9 +1427,9 @@
     const active = window.LEARNERS ? LEARNERS.active() : 'me';
     const rows = here
       .map(({ l, st }) => Object.assign(summarize(st, l.name), { where: 'here' }))
-      .concat(away.map(x => Object.assign({}, x, { where: 'shared' })));
-    const stale = away.filter(x => Date.now() - x.t > 30 * DAY);
-    const chatsOf = l =>
+      .concat(away.map((x) => Object.assign({}, x, { where: 'shared' })));
+    const stale = away.filter((x) => Date.now() - x.t > 30 * DAY);
+    const chatsOf = (l) =>
       window.LEARNERS && l.id !== active
         ? LEARNERS.own(l.id, 'procademy.chats.v1')
         : (() => {
@@ -1344,7 +1450,7 @@
       <div class="section-title"><h2>Shared with you</h2>${stale.length ? `<button type="button" class="btn sm ghost" id="fam-stale">Remove ${H.plural(stale.length, 'link')} older than 30 days</button>` : ''}</div>
       ${
         away.length
-          ? `<div class="fam-grid">${away.map(s => card(s, { where: 'Updated ' + new Date(s.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + (Date.now() - s.t > 14 * DAY ? ' · ask for a new link' : ''), extra: `<div class="btn-row"><button class="btn sm ghost" type="button" data-fam-del="${esc(s.id)}">Remove</button></div>` })).join('')}</div>`
+          ? `<div class="fam-grid">${away.map((s) => card(s, { where: 'Updated ' + new Date(s.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + (Date.now() - s.t > 14 * DAY ? ' · ask for a new link' : ''), extra: `<div class="btn-row"><button class="btn sm ghost" type="button" data-fam-del="${esc(s.id)}">Remove</button></div>` })).join('')}</div>`
           : `<div class="card empty"><p>No one has shared their progress with you yet. On their device, a learner opens <b>Progress</b>, then <b>Report</b>, and sends you <b>my progress link</b>. Opening it here adds them.</p></div>`
       }
       ${standingsCard(away)}
@@ -1352,30 +1458,31 @@
       <div class="fam-tools">${assignCard()}${pasteCard()}${linksCard()}</div>
       ${keepCard(here)}
       ${R() ? R().privateNote('family') : ''}`;
-    root.querySelectorAll('[data-fam-tab]').forEach(b =>
+    root.querySelectorAll('[data-fam-tab]').forEach((b) =>
       b.addEventListener('click', () => {
         page(root, b.dataset.famTab);
         window.scrollTo(0, 0);
       }),
     );
-    root.querySelectorAll('[data-fam-del]').forEach(b =>
+    root.querySelectorAll('[data-fam-del]').forEach((b) =>
       b.addEventListener('click', () => {
-        keep(shared().filter(x => x.id !== b.dataset.famDel));
+        keep(shared().filter((x) => x.id !== b.dataset.famDel));
         page(root);
       }),
     );
     const st0 = root.querySelector('#fam-stale');
     if (st0)
       st0.addEventListener('click', () => {
-        keep(shared().filter(x => Date.now() - x.t <= 30 * DAY));
+        keep(shared().filter((x) => Date.now() - x.t <= 30 * DAY));
         V.toast('Old progress links removed.');
         page(root);
       });
-    root.querySelectorAll('[data-fam-goal]').forEach(sel =>
+    root.querySelectorAll('[data-fam-goal]').forEach((sel) =>
       sel.addEventListener('change', () => {
         const id = sel.dataset.famGoal,
           n = Number(sel.value);
-        if (window.LEARNERS ? LEARNERS.setGoal(id, n) : (S.setProfile({ goal: n }), true)) V.toast(`Daily goal: ${n} questions`);
+        if (window.LEARNERS ? LEARNERS.setGoal(id, n) : (S.setProfile({ goal: n }), true))
+          V.toast(`Daily goal: ${n} questions`);
         page(root);
       }),
     );
@@ -1386,23 +1493,40 @@
         V.toast(Number(fg.value) ? `Family goal: ${fg.value} minutes a week` : 'The family goal is off.');
         page(root);
       });
-    root.querySelectorAll('[data-fam-note]').forEach(b => b.addEventListener('click', () => panel(root, b.dataset.famNote, 'note')));
-    root.querySelectorAll('[data-fam-reply]').forEach(b => b.addEventListener('click', () => panel(root, b.dataset.famReply, 'note', 'reply')));
-    root.querySelectorAll('[data-fam-assign]').forEach(b => b.addEventListener('click', () => panel(root, b.dataset.famAssign, 'assign')));
-    root.querySelectorAll('[data-fam-test]').forEach(b => b.addEventListener('click', () => panel(root, b.dataset.famTest, 'test')));
-    root.querySelectorAll('[data-fam-ctl]').forEach(b => b.addEventListener('click', () => panel(root, b.dataset.famCtl, 'controls')));
-    root.querySelectorAll('[data-fam-seen]').forEach(b =>
+    root
+      .querySelectorAll('[data-fam-note]')
+      .forEach((b) => b.addEventListener('click', () => panel(root, b.dataset.famNote, 'note')));
+    root
+      .querySelectorAll('[data-fam-reply]')
+      .forEach((b) => b.addEventListener('click', () => panel(root, b.dataset.famReply, 'note', 'reply')));
+    root
+      .querySelectorAll('[data-fam-assign]')
+      .forEach((b) => b.addEventListener('click', () => panel(root, b.dataset.famAssign, 'assign')));
+    root
+      .querySelectorAll('[data-fam-test]')
+      .forEach((b) => b.addEventListener('click', () => panel(root, b.dataset.famTest, 'test')));
+    root
+      .querySelectorAll('[data-fam-ctl]')
+      .forEach((b) => b.addEventListener('click', () => panel(root, b.dataset.famCtl, 'controls')));
+    root.querySelectorAll('[data-fam-seen]').forEach((b) =>
       b.addEventListener('click', () => {
-        LEARNERS.patch(b.dataset.famSeen, q => ({ helpNote: Object.assign({}, q.helpNote, { seen: true }) }));
+        LEARNERS.patch(b.dataset.famSeen, (q) => ({ helpNote: Object.assign({}, q.helpNote, { seen: true }) }));
         V.toast('Marked as read. They’ll see that on their Progress page.');
         page(root);
       }),
     );
-    root.querySelectorAll('[data-fam-quick]').forEach(b =>
+    root.querySelectorAll('[data-fam-quick]').forEach((b) =>
       b.addEventListener('click', () => {
         const [id, sid] = JSON.parse(b.dataset.famQuick);
-        LEARNERS.patch(id, q => ({
-          assigned: [{ id: Date.now().toString(36), title: H.plain(A.skills[sid].title).slice(0, 60), ids: [sid], t: Date.now() }]
+        LEARNERS.patch(id, (q) => ({
+          assigned: [
+            {
+              id: Date.now().toString(36),
+              title: H.plain(A.skills[sid].title).slice(0, 60),
+              ids: [sid],
+              t: Date.now(),
+            },
+          ]
             .concat(q.assigned || [])
             .slice(0, 5),
         }));
@@ -1410,40 +1534,42 @@
         page(root);
       }),
     );
-    root.querySelectorAll('[data-fam-test-del]').forEach(b =>
+    root.querySelectorAll('[data-fam-test-del]').forEach((b) =>
       b.addEventListener('click', () => {
         const [id, tid] = JSON.parse(b.dataset.famTestDel);
-        LEARNERS.patch(id, q => ({ tests: (q.tests || []).filter(t => t && t.id !== tid) }));
+        LEARNERS.patch(id, (q) => ({ tests: (q.tests || []).filter((t) => t && t.id !== tid) }));
         page(root);
       }),
     );
-    root.querySelectorAll('[data-fam-ics]').forEach(b =>
+    root.querySelectorAll('[data-fam-ics]').forEach((b) =>
       b.addEventListener('click', () => {
         const [id, tid] = JSON.parse(b.dataset.famIcs),
           st = LEARNERS.stateOf(id),
-          t = ((st && st.profile.tests) || []).find(x => x && x.id === tid);
+          t = ((st && st.profile.tests) || []).find((x) => x && x.id === tid);
         if (t) download(`procademy-test-${t.date}.ics`, testIcs(t.name, t.date, st.profile.name), 'text/calendar');
       }),
     );
-    root.querySelectorAll('[data-fam-unflag]').forEach(b =>
+    root.querySelectorAll('[data-fam-unflag]').forEach((b) =>
       b.addEventListener('click', () => {
         const [id, skill, seed] = JSON.parse(b.dataset.famUnflag);
-        LEARNERS.patch(id, q => ({ flagged: (q.flagged || []).filter(f => !(f && f.skill === skill && f.seed === seed)) }));
+        LEARNERS.patch(id, (q) => ({
+          flagged: (q.flagged || []).filter((f) => !(f && f.skill === skill && f.seed === seed)),
+        }));
         V.toast('The flag is off.');
         page(root);
       }),
     );
-    root.querySelectorAll('[data-fam-unflag-all]').forEach(b =>
+    root.querySelectorAll('[data-fam-unflag-all]').forEach((b) =>
       b.addEventListener('click', () => {
         if (!confirm('Clear every flagged question for this learner?')) return;
         LEARNERS.patch(b.dataset.famUnflagAll, () => ({ flagged: [] }));
         page(root);
       }),
     );
-    root.querySelectorAll('[data-fam-switch]').forEach(b =>
+    root.querySelectorAll('[data-fam-switch]').forEach((b) =>
       b.addEventListener('click', async () => {
         const id = b.dataset.famSwitch,
-          t = LEARNERS.list().find(x => x.id === id);
+          t = LEARNERS.list().find((x) => x.id === id);
         if (t && t.pin) {
           V.toast(`${t.name || 'This learner'} has a PIN. Switch on the Profile page.`);
           location.hash = '#/profile';
@@ -1466,8 +1592,12 @@
         copy(url, 'Family link copied. Send it to another parent.');
       });
     root.querySelector('#fam-poster').addEventListener('click', () => poster(root));
-    root.querySelector('#fam-export').addEventListener('click', () => download(`procademy-family-${S.today()}.json`, exportAll(), 'application/json'));
-    root.querySelector('#fam-csv').addEventListener('click', () => download(`procademy-family-${S.today()}.csv`, exportCsv(), 'text/csv'));
+    root
+      .querySelector('#fam-export')
+      .addEventListener('click', () => download(`procademy-family-${S.today()}.json`, exportAll(), 'application/json'));
+    root
+      .querySelector('#fam-csv')
+      .addEventListener('click', () => download(`procademy-family-${S.today()}.csv`, exportCsv(), 'text/csv'));
     wireShare(root);
     wireAssign(root);
     wirePaste(root);
@@ -1483,15 +1613,23 @@
       return null;
     }
   }
-  const goodTime = t => Number(t) > Date.UTC(2026, 0, 1) && Number(t) < Date.now() + DAY;
-  const expired = o => o.exp != null && !(Number(o.exp) > Date.now());
-  const until = o => (o.exp ? ` It works until ${new Date(Number(o.exp)).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}.` : '');
+  const goodTime = (t) => Number(t) > Date.UTC(2026, 0, 1) && Number(t) < Date.now() + DAY;
+  const expired = (o) => o.exp != null && !(Number(o.exp) > Date.now());
+  const until = (o) =>
+    o.exp
+      ? ` It works until ${new Date(Number(o.exp)).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}.`
+      : '';
   function deadLink(root, title, msg) {
     root.innerHTML = `<div class="card empty"><h1>${title}</h1><p class="muted">${msg}</p><a class="btn primary" href="#/">Home</a></div>`;
   }
   function classPage(root, o) {
     const title = typeof o.title === 'string' ? o.title.replace(/[\u0000-\u001f<>]/g, '').slice(0, 60) : '';
-    if (!goodTime(o.t)) return deadLink(root, 'This link doesn’t work', 'It may have been shortened when it was copied. Ask for a new link.');
+    if (!goodTime(o.t))
+      return deadLink(
+        root,
+        'This link doesn’t work',
+        'It may have been shortened when it was copied. Ask for a new link.',
+      );
     if (expired(o))
       return deadLink(
         root,
@@ -1500,19 +1638,30 @@
       );
     if (o.k === 'go') {
       if (typeof o.to !== 'string' || !PRACTICE.test(o.to))
-        return deadLink(root, 'This link doesn’t work', 'It may have been shortened when it was copied. Ask for a new link.');
+        return deadLink(
+          root,
+          'This link doesn’t work',
+          'It may have been shortened when it was copied. Ask for a new link.',
+        );
       location.replace(o.to);
       return;
     }
     if (o.k === 'plan') {
       const c = A.courseById(o.c),
-        weeks = (Array.isArray(o.weeks) ? o.weeks : []).slice(0, 12).filter(w => w && /^\d{4}-\d\d-\d\d$/.test(w.mon) && c && A.unitById(c.id, w.u));
-      if (!c || !weeks.length) return deadLink(root, 'This plan link doesn’t work', 'It may have been shortened when it was copied. Ask for a new link.');
+        weeks = (Array.isArray(o.weeks) ? o.weeks : [])
+          .slice(0, 12)
+          .filter((w) => w && /^\d{4}-\d\d-\d\d$/.test(w.mon) && c && A.unitById(c.id, w.u));
+      if (!c || !weeks.length)
+        return deadLink(
+          root,
+          'This plan link doesn’t work',
+          'It may have been shortened when it was copied. Ask for a new link.',
+        );
       const mon = mondayOf(S.today()),
-        now = weeks.find(w => w.mon === mon) || weeks.find(w => w.mon > mon) || weeks[weeks.length - 1];
+        now = weeks.find((w) => w.mon === mon) || weeks.find((w) => w.mon > mon) || weeks[weeks.length - 1];
       root.innerHTML = `<h1>${esc(title || 'Practice plan')}</h1><p class="muted">${esc(c.title)}: a unit a week, from your teacher.${esc(until(o))}</p>
         <ol class="fam-plan-view">${weeks
-          .map(w => {
+          .map((w) => {
             const u = A.unitById(c.id, w.u),
               on = w === now;
             return `<li class="${on ? 'on' : ''}${w.mon < mon && !on ? ' past' : ''}"><div><span class="small muted">Week of ${esc(monthDay(w.mon))}${on ? ' · this week' : ''}</span><b>${esc(u.title)}</b></div><a class="btn sm${on ? ' primary' : ''}" href="#/unlimited/unit/${c.id}/${u.id}">${on ? 'Start this week’s practice' : 'Practice'}</a></li>`;
@@ -1521,16 +1670,28 @@
       return;
     }
     if (o.k === 'st') {
-      const int = v => (Number.isInteger(v) && v >= 0 && v <= 100000 ? v : 0);
+      const int = (v) => (Number.isInteger(v) && v >= 0 && v <= 100000 ? v : 0);
       const rows = (Array.isArray(o.rows) ? o.rows : [])
         .slice(0, 60)
-        .filter(r => r && typeof r.n === 'string' && NICK.test(r.n.trim()))
-        .map(r => ({ n: r.n.trim(), q: int(r.q), days: Math.min(7, int(r.days)), min: int(r.min), streak: int(r.streak), m: int(r.m) }));
-      if (!rows.length) return deadLink(root, 'This standings link doesn’t work', 'It may have been shortened when it was copied. Ask for a new link.');
+        .filter((r) => r && typeof r.n === 'string' && NICK.test(r.n.trim()))
+        .map((r) => ({
+          n: r.n.trim(),
+          q: int(r.q),
+          days: Math.min(7, int(r.days)),
+          min: int(r.min),
+          streak: int(r.streak),
+          m: int(r.m),
+        }));
+      if (!rows.length)
+        return deadLink(
+          root,
+          'This standings link doesn’t work',
+          'It may have been shortened when it was copied. Ask for a new link.',
+        );
       root.innerHTML = `<h1>${esc(title || 'Class standings')}</h1><p class="muted">Nicknames only, for students who chose to join. As of ${esc(new Date(Number(o.t)).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }))}.${esc(until(o))}</p>
         <div class="card fam-standings"><label class="small">Rank by <select id="fam-st-by">${BY.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label><div id="fam-st-box">${standList(rows, 'q')}</div></div>
         <p class="small muted">To join, copy your progress link on your Report page with <b>Show me in my class’s standings</b> ticked, and send it to your teacher.</p>`;
-      root.querySelector('#fam-st-by').addEventListener('change', ev => {
+      root.querySelector('#fam-st-by').addEventListener('change', (ev) => {
         root.querySelector('#fam-st-box').innerHTML = standList(rows, ev.target.value);
       });
       return;
@@ -1546,16 +1707,23 @@
         goodTime(o.t) && Array.isArray(o.list)
           ? o.list
               .slice(0, 8)
-              .map(x => check(x && typeof x === 'object' ? Object.assign({}, x, { k: undefined }) : null))
+              .map((x) => check(x && typeof x === 'object' ? Object.assign({}, x, { k: undefined }) : null))
               .filter(Boolean)
           : [];
-      if (!list.length) return deadLink(root, 'This family link doesn’t work', 'It may have been shortened when it was copied. Ask for a new link.');
+      if (!list.length)
+        return deadLink(
+          root,
+          'This family link doesn’t work',
+          'It may have been shortened when it was copied. Ask for a new link.',
+        );
       root.innerHTML = `<h1>Add this family’s progress?</h1><p class="muted">${H.plural(list.length, 'learner')}, kept on this device on your Family and class page. A newer family link updates them.</p>
-        <div class="fam-grid">${list.map(s => card(s, { where: 'Shared on ' + new Date(s.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) })).join('')}</div>
+        <div class="fam-grid">${list.map((s) => card(s, { where: 'Shared on ' + new Date(s.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) })).join('')}</div>
         <div class="btn-row"><button class="btn primary" type="button" id="fam-add">Add ${list.length === 1 ? 'them' : `all ${list.length}`} to Family and class</button><a class="btn" href="#/">Not now</a></div>`;
       root.querySelector('#fam-add').addEventListener('click', () => {
         const n = list.filter(add).length;
-        V.toast(n ? `Added ${H.plural(n, 'learner')} to Family and class.` : 'You already have newer updates from them.');
+        V.toast(
+          n ? `Added ${H.plural(n, 'learner')} to Family and class.` : 'You already have newer updates from them.',
+        );
         location.hash = '#/family';
       });
       return;
@@ -1613,7 +1781,7 @@
     document.body.appendChild(el);
     el.querySelector('button').addEventListener('click', () => el.remove());
   }
-  S.onChange(st => {
+  S.onChange((st) => {
     gate();
     const lim = Number(st.profile.limit),
       today = S.today();

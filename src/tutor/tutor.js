@@ -32,16 +32,31 @@
     return new URL('./tutor-worker.js', import.meta.url).href;
   })();
   const MODELS = [
-    { id: 'Qwen3-1.7B-q4f16_1-MLC', name: 'Standard', size: 'about 1 GB', note: 'Clear explanations. Right for most laptops and desktops.' },
+    {
+      id: 'Qwen3-1.7B-q4f16_1-MLC',
+      name: 'Standard',
+      size: 'about 1 GB',
+      note: 'Clear explanations. Right for most laptops and desktops.',
+    },
     {
       id: 'Qwen3-0.6B-q4f16_1-MLC',
       name: 'Light',
       size: 'about 350 MB',
       note: 'Quicker and smaller, with simpler answers. For phones, tablets and older computers.',
     },
-    { id: 'Qwen3-4B-q4f16_1-MLC', name: 'Best', size: 'about 2.3 GB', note: 'The most careful explanations. Needs a recent computer with plenty of memory.' },
+    {
+      id: 'Qwen3-4B-q4f16_1-MLC',
+      name: 'Best',
+      size: 'about 2.3 GB',
+      note: 'The most careful explanations. Needs a recent computer with plenty of memory.',
+    },
   ];
-  const BUILTIN = { id: 'builtin', name: 'Built into this browser', size: 'already on this device', note: 'Uses the AI model that ships with this browser.' };
+  const BUILTIN = {
+    id: 'builtin',
+    name: 'Built into this browser',
+    size: 'already on this device',
+    note: 'Uses the AI model that ships with this browser.',
+  };
   const CLOUD = {
     id: 'cloud',
     name: 'Free cloud tutor',
@@ -75,10 +90,14 @@
   const HISTORY = 6; // past messages sent with each question (the model's window is small)
   const CONTEXT_CHARS = 2200; // longest context block
   const FILE_CHARS = 3000; // room for text read from attached files
-  const LANG_OPTS = { expectedInputs: [{ type: 'text', languages: ['en'] }], expectedOutputs: [{ type: 'text', languages: ['en'] }] }; // Chrome's built-in model asks which language
+  const LANG_OPTS = {
+    expectedInputs: [{ type: 'text', languages: ['en'] }],
+    expectedOutputs: [{ type: 'text', languages: ['en'] }],
+  }; // Chrome's built-in model asks which language
 
   /** emojis and pictographs, which never appear in a reply (✓ ✗ ✕ ☐ are notation and stay) */
-  const EMOJI = /(?![\u2713\u2717\u2715\u2610])(?:[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]|\uFE0F|\u200D|\u20E3)/gu;
+  const EMOJI =
+    /(?![\u2713\u2717\u2715\u2610])(?:[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]|\uFE0F|\u200D|\u20E3)/gu;
   const SYSTEM = [
     'You are the Procademy tutor, a patient and knowledgeable teacher for students from kindergarten to 12th grade.',
     'You help with every school subject and any question a curious student has: math, science, reading and writing, history and social studies, geography, languages (such as Spanish or Hindi), computer science and coding, music, art, study skills and general knowledge.',
@@ -156,7 +175,7 @@
       return () => listeners.delete(fn);
     },
     _emit() {
-      listeners.forEach(fn => {
+      listeners.forEach((fn) => {
         try {
           fn(T);
         } catch (e) {
@@ -183,7 +202,7 @@
       }
     },
     model(id) {
-      return id === 'cloud' ? CLOUD : id === 'builtin' ? BUILTIN : MODELS.find(m => m.id === id) || MODELS[0];
+      return id === 'cloud' ? CLOUD : id === 'builtin' ? BUILTIN : MODELS.find((m) => m.id === id) || MODELS[0];
     },
     isCloud() {
       return engineKind === 'cloud';
@@ -239,7 +258,7 @@
       if (localLoading && T.local.modelId === modelId && T.local.state === 'loading') return localLoading;
       T.local = { state: 'loading', progress: { text: 'Starting…', fraction: 0 }, modelId, error: '' };
       T._emit();
-      const onProgress = p => {
+      const onProgress = (p) => {
         T.local.progress = { text: p.text || '', fraction: typeof p.progress === 'number' ? p.progress : 0 };
         T._emit();
       };
@@ -279,7 +298,7 @@
       T.error = '';
       T.progress = { text: 'Starting…', fraction: 0 };
       T._emit();
-      const onProgress = p => {
+      const onProgress = (p) => {
         T.progress = { text: p.text || '', fraction: typeof p.progress === 'number' ? p.progress : 0 };
         T._emit();
       };
@@ -335,7 +354,7 @@
     /** build the message list for one question: system, context, recent history, the question */
     messages(history, context) {
       const msgs = [{ role: 'system', content: SYSTEM + (context ? '\n\n' + T.contextText(context) : '') }];
-      history.slice(-HISTORY).forEach(m => msgs.push({ role: m.role, content: m.content }));
+      history.slice(-HISTORY).forEach((m) => msgs.push({ role: m.role, content: m.content }));
       return msgs;
     },
     /** what the learner is looking at, as text for the model. See VIEWS for the shapes. */
@@ -349,9 +368,14 @@
         if (c.choices && c.choices.length) lines.push('Choices: ' + c.choices.join(' | '));
         if (c.steps && c.steps.length)
           lines.push(
-            (c.answerShown ? 'Checked worked steps:\n' : 'Checked first step (the rest is hidden):\n') + c.steps.map((s, i) => `${i + 1}. ${s}`).join('\n'),
+            (c.answerShown ? 'Checked worked steps:\n' : 'Checked first step (the rest is hidden):\n') +
+              c.steps.map((s, i) => `${i + 1}. ${s}`).join('\n'),
           );
-        lines.push(c.answerShown ? 'Correct answer (checked): ' + c.answer : 'The answer is hidden: the student has not answered yet. Do not reveal it.');
+        lines.push(
+          c.answerShown
+            ? 'Correct answer (checked): ' + c.answer
+            : 'The answer is hidden: the student has not answered yet. Do not reveal it.',
+        );
         if (c.studentAnswer) lines.push('The student answered: ' + c.studentAnswer);
       }
       if (c.notes) lines.push('Lesson notes: ' + c.notes);
@@ -359,14 +383,16 @@
       if (c.files) lines.push(c.files);
       if (c.checked)
         lines.push(
-          'Procademy checked these lines of the student’s work with its own calculator (trust these results; explain any that are wrong):\n' + c.checked,
+          'Procademy checked these lines of the student’s work with its own calculator (trust these results; explain any that are wrong):\n' +
+            c.checked,
         );
       if (c.memory)
         lines.push(
           'What this student has found hard lately, worked out on their device (use it to pitch explanations and choose examples; mention it only when it helps): ' +
             c.memory,
         );
-      if (c.classLesson) lines.push('Their class is working on (background only; connect to it when it helps): ' + c.classLesson);
+      if (c.classLesson)
+        lines.push('Their class is working on (background only; connect to it when it helps): ' + c.classLesson);
       // how to explain: always kept, even when a long context is cut
       const how = [
         c.level && 'Explain at a level for: ' + c.level,
@@ -396,7 +422,7 @@
       const mine = controller;
       const msgs = T.messages(history, context);
       let text = '';
-      const push = chunk => {
+      const push = (chunk) => {
         text += chunk;
         if (onDelta) onDelta(T.guard(T.clean(text), context));
       };
@@ -405,7 +431,9 @@
           // the cloud gives the strongest answers; when it would make the learner wait, unlimited mode answers instead
           const viaLocal = () => T.localReady();
           const r =
-            viaLocal() && (!cloudFreeNow() || !T.online()) ? 'local' : await cloudAsk(msgs, push, mine, onStatus || (() => {}), viaLocal, opts && opts.prefer);
+            viaLocal() && (!cloudFreeNow() || !T.online())
+              ? 'local'
+              : await cloudAsk(msgs, push, mine, onStatus || (() => {}), viaLocal, opts && opts.prefer);
           if (r === 'local' && !mine.stopped) {
             text = '';
             await deviceAsk(localEngine, localKind, msgs, context, push, mine);
@@ -432,18 +460,19 @@
       opts = opts || {};
       const mine = opts.ctl || { stopped: false };
       let text = '';
-      const push = chunk => {
+      const push = (chunk) => {
         text += chunk;
         if (opts.onDelta) opts.onDelta(text);
       };
       const viaLocal = () => opts.local !== false && T.localReady();
       if (opts.noWait && !cloudFreeNow() && !viaLocal()) return '';
       const onStatus = opts.noWait
-        ? w => {
+        ? (w) => {
             if (w) mine.stopped = true;
           }
         : opts.onStatus || (() => {});
-      const r = viaLocal() && !cloudFreeNow() ? 'local' : await cloudAsk(msgs, push, mine, onStatus, viaLocal, opts.prefer);
+      const r =
+        viaLocal() && !cloudFreeNow() ? 'local' : await cloudAsk(msgs, push, mine, onStatus, viaLocal, opts.prefer);
       if (r === 'local' && !mine.stopped) {
         text = '';
         await deviceAsk(localEngine, localKind, msgs, null, push, mine);
@@ -454,7 +483,8 @@
     /** small models do not always keep a secret: before the learner has answered, remove any sentence
         that states the answer, and any echo of the instructions */
     guard(text, c) {
-      const echo = /do not reveal|don’t reveal|answer is hidden|context \(what the student|checked first step|the rest is hidden|final step is hidden/i;
+      const echo =
+        /do not reveal|don’t reveal|answer is hidden|context \(what the student|checked first step|the rest is hidden|final step is hidden/i;
       const hidden = !!(c && c.question && !c.answerShown && c.answer);
       const tests = [];
       if (hidden) {
@@ -465,29 +495,31 @@
           tests.push(new RegExp(`(=|≈|is|equals|get|gives|answer[^.\\n]*?)\\s*\\$?\\(?${n}(?![\\d/.]\\d)`, 'i'));
         }
         const words = A_norm(ans);
-        if (words.length >= 3 && !/^[\d\s./-]+$/.test(ans)) tests.push({ test: t => A_norm(t).includes(words) });
+        if (words.length >= 3 && !/^[\d\s./-]+$/.test(ans)) tests.push({ test: (t) => A_norm(t).includes(words) });
       }
       let removed = false;
       const lines = String(text || '')
         .split('\n')
-        .map(line => {
+        .map((line) => {
           const sentences = line.split(/(?<=[.!?])\s+(?=\S)/);
-          const kept = sentences.filter(sn => {
+          const kept = sentences.filter((sn) => {
             if (echo.test(sn)) return false; // an echo of the instructions: drop quietly
-            const hit = tests.some(x => x.test(sn.replace(/−/g, '-')));
+            const hit = tests.some((x) => x.test(sn.replace(/−/g, '-')));
             if (hit) removed = true;
             return !hit;
           });
           const joined = kept.join(' ');
           return kept.length < sentences.length && /^\s*(\d+[.)]|[-•*])?\s*$/.test(joined) ? null : joined; // a list marker left on its own goes too
         })
-        .filter(l => l !== null);
+        .filter((l) => l !== null);
       let body = lines
         .join('\n')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
       if (!removed) return body;
-      if (!body.replace(/[^a-z0-9]/gi, '')) body = c.steps && c.steps[0] ? 'Here is how to start: ' + c.steps[0] : 'Think about what the first step should be.';
+      if (!body.replace(/[^a-z0-9]/gi, ''))
+        body =
+          c.steps && c.steps[0] ? 'Here is how to start: ' + c.steps[0] : 'Think about what the first step should be.';
       return body + '\n\nNow try the last step yourself, then press Check.';
     },
     /** is the browser online? (false only when it says so for sure) */
@@ -549,7 +581,7 @@
     },
     text: markdown,
     /** one line of math as safe HTML (stacked fractions, exponents), for Procademy's own notes beside an answer */
-    mathHtml: s => inline(escHtml(String(s == null ? '' : s))),
+    mathHtml: (s) => inline(escHtml(String(s == null ? '' : s))),
   };
 
   /** text with fenced blocks: drawings where DRAW can draw them (bar models and labeled shapes: PICTURES), code
@@ -569,28 +601,44 @@
       const closed = m[3] === '```',
         body = m[2].replace(/\n$/, '');
       out.push(
-        P && P.isDiagram && P.isDiagram(m[1]) ? P.diagram(m[1], body, closed) : D ? D.block(m[1], body, closed) : `<pre class="code">${escHtml(body)}</pre>`,
+        P && P.isDiagram && P.isDiagram(m[1])
+          ? P.diagram(m[1], body, closed)
+          : D
+            ? D.block(m[1], body, closed)
+            : `<pre class="code">${escHtml(body)}</pre>`,
       );
       at = re.lastIndex;
     }
     out.push(markdown(s.slice(at)));
     return out.join('');
   }
-  const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const escHtml = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   /* ---------- math that reads like math: stacked fractions, raised exponents, square roots ----------
      Only plain cases are stacked: a number (or a number with a letter, like 3x) over a number or a letter, and
      (anything)/(anything). Dates such as 11/12/2026, units such as m/s and words such as and/or stay as written.
      The slash stays in the page, hidden, so copying or a screen reader still gets 3/4. */
-  const FRAC = (a, b) => `<span class="frac"><span class="num">${a}</span><span class="visually-hidden">/</span><span class="den">${b}</span></span>`;
+  const FRAC = (a, b) =>
+    `<span class="frac"><span class="num">${a}</span><span class="visually-hidden">/</span><span class="den">${b}</span></span>`;
   function mathText(t) {
     return t
-      .replace(/(^|[^\w^/.)\]])\(([^()]{1,40})\)\/\(([^()]{1,40})\)(?![\w/])/g, (m, pre, a, b) => pre + FRAC(a.trim(), b.trim()))
-      .replace(/(^|[^\w^/.\\)\]&#])(\d+(?:\.\d+)?[a-zA-Z]?|[a-zA-Z])\/(\d+(?:\.\d+)?|[a-zA-Z])(?![\w/]|\.\d)/g, (m, pre, a, b) =>
-        /\d/.test(a + b) ? pre + FRAC(a, b) : m,
+      .replace(
+        /(^|[^\w^/.)\]])\(([^()]{1,40})\)\/\(([^()]{1,40})\)(?![\w/])/g,
+        (m, pre, a, b) => pre + FRAC(a.trim(), b.trim()),
       )
-      .replace(/(?:sqrt|√)\s*\(([^()]{1,40})\)/g, (m, x) => `<span class="sqrt">√<span class="rad">${x.trim()}</span></span>`)
-      .replace(/√(\d+(?:\.\d+)?|[a-zA-Z])(?![\w(])/g, (m, x) => `<span class="sqrt">√<span class="rad">${x}</span></span>`)
+      .replace(
+        /(^|[^\w^/.\\)\]&#])(\d+(?:\.\d+)?[a-zA-Z]?|[a-zA-Z])\/(\d+(?:\.\d+)?|[a-zA-Z])(?![\w/]|\.\d)/g,
+        (m, pre, a, b) => (/\d/.test(a + b) ? pre + FRAC(a, b) : m),
+      )
+      .replace(
+        /(?:sqrt|√)\s*\(([^()]{1,40})\)/g,
+        (m, x) => `<span class="sqrt">√<span class="rad">${x.trim()}</span></span>`,
+      )
+      .replace(
+        /√(\d+(?:\.\d+)?|[a-zA-Z])(?![\w(])/g,
+        (m, x) => `<span class="sqrt">√<span class="rad">${x}</span></span>`,
+      )
       .replace(/\^(-?\d+(?:\.\d+)?|[a-zA-Z]\b|\([^()]*\))/g, (m, e) => '<sup>' + e.replace(/^\(|\)$/g, '') + '</sup>');
   }
   /** bold, italics and code, with math tidied outside code */
@@ -600,19 +648,24 @@
       .map((part, k) =>
         k % 2
           ? `<code>${part.slice(1, -1)}</code>`
-          : mathText(part.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')),
+          : mathText(
+              part.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>'),
+            ),
       )
       .join('');
   }
   /** every answer looks the same: "Step 2:" in bold, and a numbered step's first sentence (its key action) in
       bold when the model didn't bold anything itself */
-  const stepLabel = line => line.replace(/^(\s*)(step\s*\d+)\s*[:.)\u2013-]\s*/i, (m, sp, l) => `${sp}**${l.replace(/^s/, 'S')}:** `);
+  const stepLabel = (line) =>
+    line.replace(/^(\s*)(step\s*\d+)\s*[:.)\u2013-]\s*/i, (m, sp, l) => `${sp}**${l.replace(/^s/, 'S')}:** `);
   function keyStep(item) {
     if (/\*\*/.test(item)) return item;
     const labelled = stepLabel(item);
     if (labelled !== item) return labelled;
     const m = /^(.{3,70}?[.:!?])\s+(?=\S)/.exec(item);
-    return m && item.length > m[0].length + 8 && !/[([]/.test(m[1].slice(-3)) ? `**${m[1]}** ${item.slice(m[0].length)}` : item;
+    return m && item.length > m[0].length + 8 && !/[([]/.test(m[1].slice(-3))
+      ? `**${m[1]}** ${item.slice(m[0].length)}`
+      : item;
   }
   /** escaped first, then a little markdown: headings, bold, italics, code, math, lists, "Try this" and | tables | */
   function markdown(s) {
@@ -631,16 +684,16 @@
         const rows = [];
         while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]);
         i--;
-        const cells = r =>
+        const cells = (r) =>
           r
             .trim()
             .replace(/^\||\|$/g, '')
             .split('|')
-            .map(c => c.trim());
-        const body = rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r)).map(cells);
+            .map((c) => c.trim());
+        const body = rows.filter((r) => !/^\s*\|[\s:|-]+\|\s*$/.test(r)).map(cells);
         const head = rows.length > 1 && /^\s*\|[\s:|-]+\|\s*$/.test(rows[1]) ? body.shift() : null;
         out.push(
-          `<div class="md-table"><table>${head ? `<thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+          `<div class="md-table"><table>${head ? `<thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
         );
         continue;
       }
@@ -663,7 +716,9 @@
         const h = line.match(/^\s*#{1,6}\s+(.*?)\s*#*\s*$/) || line.match(/^\s*\*\*([^*=]{2,60})\*\*\s*:?\s*$/);
         if (h) out.push(`<h4 class="md-h">${inline(h[1].replace(/\*\*/g, '').replace(/:$/, ''))}</h4>`);
         else if (/^\s*(\*\*)?try this\s*:?/i.test(line))
-          out.push(`<p class="md-try">${inline(line.replace(/^\s*(\*\*)?try this\s*:?\s*(\*\*)?\s*:?\s*/i, '**Try this:** '))}</p>`);
+          out.push(
+            `<p class="md-try">${inline(line.replace(/^\s*(\*\*)?try this\s*:?\s*(\*\*)?\s*:?\s*/i, '**Try this:** '))}</p>`,
+          );
         else if (line.trim()) out.push(`<p>${inline(stepLabel(line))}</p>`);
       }
     }
@@ -709,7 +764,7 @@
     }
   };
   /** forget what a service said about waiting (a new key for it, say) */
-  T.clearWait = id => {
+  T.clearWait = (id) => {
     delete nextFree[id];
     saved.delete(id);
     keepWait(id, 0);
@@ -722,7 +777,7 @@
   /** is any switched-on cloud service free to answer right now? */
   function cloudFreeNow() {
     const now = Date.now();
-    return PROVIDERS.some(p => (T.cloud.use || []).includes(p.id) && (nextFree[p.id] || 0) <= now);
+    return PROVIDERS.some((p) => (T.cloud.use || []).includes(p.id) && (nextFree[p.id] || 0) <= now);
   }
   /** resolves to undefined when the cloud answered, or 'local' when unlimited mode should answer instead */
   async function cloudAsk(msgs, push, mine, onStatus, canUseLocal, prefer) {
@@ -732,11 +787,11 @@
       if (canUseLocal()) return 'local';
       throw tagged(new Error('You’re offline, and the free tutor needs the internet.'), { offline: true });
     }
-    const rank = p => {
+    const rank = (p) => {
       const i = (prefer || []).indexOf(p.id);
       return i < 0 ? 99 : i;
     };
-    const order = PROVIDERS.filter(p => (T.cloud.use || []).includes(p.id)).sort((a, b) => rank(a) - rank(b));
+    const order = PROVIDERS.filter((p) => (T.cloud.use || []).includes(p.id)).sort((a, b) => rank(a) - rank(b));
     if (!order.length) {
       if (canUseLocal()) return 'local';
       throw new Error('No free tutor service is switched on. Turn one on in the tutor’s settings.');
@@ -747,7 +802,7 @@
       failed = null; // failed: the first service that failed outright on this question
     for (let round = 0; round < 16; round++) {
       if (mine.stopped) return;
-      const open = order.filter(p => !off.has(p.id));
+      const open = order.filter((p) => !off.has(p.id));
       if (!open.length) {
         if (canUseLocal()) return 'local';
         break;
@@ -756,7 +811,7 @@
       const now = Date.now();
       let p = open.reduce((best, x) => ((nextFree[x.id] || 0) < (nextFree[best.id] || 0) ? x : best), open[0]);
       // rather than count down, try once a service whose wait an earlier visit saved: it may answer now
-      const retry = (nextFree[p.id] || 0) > now && open.find(x => saved.has(x.id));
+      const retry = (nextFree[p.id] || 0) > now && open.find((x) => saved.has(x.id));
       if (retry) {
         saved.delete(retry.id);
         delete nextFree[retry.id];
@@ -764,12 +819,17 @@
         p = retry;
       }
       // a short wait never lasts more than a minute, even if the clock moved back meanwhile
-      if (!saved.has(p.id) && (nextFree[p.id] || 0) - now > 60000 && (nextFree[p.id] || 0) - now < LONG * 1000) nextFree[p.id] = now + 60000;
+      if (!saved.has(p.id) && (nextFree[p.id] || 0) - now > 60000 && (nextFree[p.id] || 0) - now < LONG * 1000)
+        nextFree[p.id] = now + 60000;
       const waitMs = Math.max(0, (nextFree[p.id] || 0) - now);
       if (waitMs > 0 && canUseLocal()) return 'local'; // no waiting: unlimited mode answers now
       // one service failed and the other is resting: never make the learner wait; say so now, and help another way
       if (failed && waitMs > QUICK_RETRY)
-        throw tagged(new Error(lastError || 'The free tutor couldn’t answer just now.'), { failed: true, retry: p.id, wait: Math.ceil(waitMs / 1000) });
+        throw tagged(new Error(lastError || 'The free tutor couldn’t answer just now.'), {
+          failed: true,
+          retry: p.id,
+          wait: Math.ceil(waitMs / 1000),
+        });
       if (now + waitMs - started > CLOUD_WAIT_MAX * 1000) {
         if (waitMs >= LONG * 1000) {
           const h = Math.max(1, Math.round(waitMs / 3600000));
@@ -795,7 +855,7 @@
             T.waiting = { seconds: Math.ceil((until - Date.now()) / 1000) };
             onStatus(T.waiting);
           }
-          await new Promise(r => setTimeout(r, Math.min(500, Math.max(0, until - Date.now()))));
+          await new Promise((r) => setTimeout(r, Math.min(500, Math.max(0, until - Date.now()))));
         }
         if (show) {
           T.waiting = null;
@@ -831,13 +891,16 @@
     }
     if (canUseLocal()) return 'local';
     throw tagged(
-      new Error(lastError || 'The free tutor couldn’t be reached. Check the internet connection, or switch to the on-device tutor in the tutor’s settings.'),
+      new Error(
+        lastError ||
+          'The free tutor couldn’t be reached. Check the internet connection, or switch to the on-device tutor in the tutor’s settings.',
+      ),
       { failed: true },
     );
   }
   T._nextFree = nextFree; // for tests
   T.cloudFree = cloudFreeNow;
-  T.noEmoji = s =>
+  T.noEmoji = (s) =>
     String(s || '')
       .replace(/(\d)\uFE0F?\u20E3/g, '$1.')
       .replace(EMOJI, '')
@@ -853,13 +916,17 @@
         ...LANG_OPTS,
         initialPrompts: [{ role: 'system', content: SYSTEM }],
         monitor(m) {
-          m.addEventListener('downloadprogress', e => onProgress({ text: 'Downloading the browser’s model…', progress: e.loaded }));
+          m.addEventListener('downloadprogress', (e) =>
+            onProgress({ text: 'Downloading the browser’s model…', progress: e.loaded }),
+          );
         },
       });
       return { engine, kind: 'builtin' };
     }
     if (!navigator.gpu)
-      throw new Error('This browser can’t run the tutor: it needs WebGPU (Chrome or Edge on a computer, or Safari on a recent Mac, iPhone or iPad).');
+      throw new Error(
+        'This browser can’t run the tutor: it needs WebGPU (Chrome or Edge on a computer, or Safari on a recent Mac, iPhone or iPad).',
+      );
     const lib = await import(/* @vite-ignore */ LIB);
     if (/^https?:$/.test(location.protocol) && typeof Worker !== 'undefined' && !T.noWorker) {
       // a worker keeps the page smooth, but if it fails to load or goes silent, run the model on the page instead
@@ -868,7 +935,7 @@
         worker = new Worker(WORKER_URL, { type: 'module' });
         let lastSign = Date.now();
         const failed = new Promise((res, rej) => {
-          worker.addEventListener('error', e => rej(new Error('worker error: ' + (e && e.message))));
+          worker.addEventListener('error', (e) => rej(new Error('worker error: ' + (e && e.message))));
           const watch = setInterval(() => {
             if (Date.now() - lastSign > 20000) {
               clearInterval(watch);
@@ -879,7 +946,7 @@
         });
         const engine = await Promise.race([
           lib.CreateWebWorkerMLCEngine(worker, modelId, {
-            initProgressCallback: p => {
+            initProgressCallback: (p) => {
               lastSign = Date.now();
               onProgress(p);
             },
@@ -889,7 +956,8 @@
         clearInterval(worker.__watch);
         return { engine, kind: 'webllm' };
       } catch (e) {
-        if (typeof console !== 'undefined') console.warn('tutor: worker failed, running on the page: ' + (e && e.message));
+        if (typeof console !== 'undefined')
+          console.warn('tutor: worker failed, running on the page: ' + (e && e.message));
         try {
           if (worker) {
             clearInterval(worker.__watch);
@@ -908,7 +976,7 @@
       const session = await eng.clone();
       const prompt = msgs
         .slice(1)
-        .map(m => (m.role === 'user' ? 'Student: ' : 'Tutor: ') + m.content)
+        .map((m) => (m.role === 'user' ? 'Student: ' : 'Tutor: ') + m.content)
         .join('\n\n');
       const stream = session.promptStreaming((context ? T.contextText(context) + '\n\n' : '') + prompt + '\n\nTutor:');
       for await (const chunk of stream) {
@@ -951,14 +1019,14 @@
     if (mine.abort) mine.abort.signal.addEventListener('abort', onStop);
     let timedOut = false,
       timer = null;
-    const arm = seconds => {
+    const arm = (seconds) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         timedOut = true;
         if (ctrl) ctrl.abort();
       }, seconds * 1000);
     };
-    const done = r => {
+    const done = (r) => {
       clearTimeout(timer);
       if (mine.abort) mine.abort.signal.removeEventListener('abort', onStop);
       return r;
@@ -973,10 +1041,14 @@
         signal: ctrl ? ctrl.signal : undefined,
       });
     } catch (e) {
-      if (T.debug) console.log('tutor: ' + p.id + ' fetch threw ' + (e && e.message) + (timedOut ? ' (timed out)' : ''));
+      if (T.debug)
+        console.log('tutor: ' + p.id + ' fetch threw ' + (e && e.message) + (timedOut ? ' (timed out)' : ''));
       if (mine.stopped) return done({ stopped: true });
       if (timedOut) return done({ wait: 10, timedOut: true }); // no answer in time: busy, try the other service
-      return done({ error: 'The free tutor couldn’t be reached. Check the internet connection, or switch to the on-device tutor in the tutor’s settings.' });
+      return done({
+        error:
+          'The free tutor couldn’t be reached. Check the internet connection, or switch to the on-device tutor in the tutor’s settings.',
+      });
     }
     arm(T.limits.idle);
     if (res.status === 402 || res.status === 429 || res.status === 503) {
@@ -1000,10 +1072,15 @@
           /* not JSON */
         }
       }
-      return done({ wait: quota && wait > 60 ? Math.min(wait, 43200) : Math.max(1, Math.min(60, wait || (res.status === 429 ? 2 : 30))) });
+      return done({
+        wait:
+          quota && wait > 60 ? Math.min(wait, 43200) : Math.max(1, Math.min(60, wait || (res.status === 429 ? 2 : 30))),
+      });
     }
     if (res.status === 401 || res.status === 403)
-      return done({ error: `${p.name} now needs a free key. Paste one in the tutor’s settings, or the tutor will use the other service.` });
+      return done({
+        error: `${p.name} now needs a free key. Paste one in the tutor’s settings, or the tutor will use the other service.`,
+      });
     if (!res.ok) {
       let why = '';
       try {
@@ -1025,7 +1102,10 @@
       // a service that ignores stream: take the whole reply
       const j = await res.json().catch(() => null);
       const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-      if (!t) return done(timedOut ? { wait: 10, timedOut: true } : { error: `The free tutor gave an empty reply (${p.name}).` });
+      if (!t)
+        return done(
+          timedOut ? { wait: 10, timedOut: true } : { error: `The free tutor gave an empty reply (${p.name}).` },
+        );
       push(t);
       return done({ ok: true });
     }
@@ -1033,7 +1113,7 @@
       dec = new TextDecoder();
     let buf = '',
       got = false;
-    const line = raw => {
+    const line = (raw) => {
       const l = raw.trim();
       if (!l.startsWith('data:')) return;
       const data = l.slice(5).trim();
@@ -1090,10 +1170,14 @@
 
   function friendlyError(e) {
     const m = String((e && e.message) || e || '');
-    if (/WebGPU|gpu|adapter/i.test(m)) return 'This device couldn’t start the tutor’s graphics engine. Try the Light model, or Chrome or Edge on a computer.';
-    if (/quota|storage|space/i.test(m)) return 'There isn’t enough free storage on this device for the model. Try the Light model, or free some space.';
-    if (/fetch|network|Failed to load|import/i.test(m)) return 'The tutor couldn’t download. Check the internet connection and try again.';
-    if (/memory|OOM|allocation/i.test(m)) return 'This device ran out of memory loading the model. Try the Light model.';
+    if (/WebGPU|gpu|adapter/i.test(m))
+      return 'This device couldn’t start the tutor’s graphics engine. Try the Light model, or Chrome or Edge on a computer.';
+    if (/quota|storage|space/i.test(m))
+      return 'There isn’t enough free storage on this device for the model. Try the Light model, or free some space.';
+    if (/fetch|network|Failed to load|import/i.test(m))
+      return 'The tutor couldn’t download. Check the internet connection and try again.';
+    if (/memory|OOM|allocation/i.test(m))
+      return 'This device ran out of memory loading the model. Try the Light model.';
     return m || 'The tutor couldn’t start.';
   }
 

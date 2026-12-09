@@ -23,13 +23,13 @@ export const test = base.extend<{ learner: 'new' | 'sam'; setup: void }>({
   setup: [
     async ({ page, context, learner }, use) => {
       await context.route(
-        url => !['127.0.0.1', 'localhost'].includes(url.hostname),
-        route => route.abort(),
+        (url) => !['127.0.0.1', 'localhost'].includes(url.hostname),
+        (route) => route.abort(),
       );
       await page.clock.install({ time: NOW });
       if (learner === 'sam') {
         // once per tab, before the app reads it: a reload keeps whatever the test did since
-        await page.addInitScript(data => {
+        await page.addInitScript((data) => {
           if (sessionStorage.getItem('e2e-seeded')) return;
           localStorage.clear();
           for (const [k, v] of Object.entries(data)) localStorage.setItem(k, v);
@@ -65,7 +65,8 @@ export interface Question {
 /** the question on screen, from the practice player (the only peek inside the app) */
 export async function currentQuestion(page: Page): Promise<Question> {
   return page.evaluate(() => {
-    const s = (document.getElementById('main') as HTMLElement & { __session?: { items: { q: unknown }[]; i: number } }).__session;
+    const s = (document.getElementById('main') as HTMLElement & { __session?: { items: { q: unknown }[]; i: number } })
+      .__session;
     if (!s) throw new Error('no practice set on screen');
     return JSON.parse(JSON.stringify(s.items[s.i]!.q));
   });
@@ -78,7 +79,8 @@ export async function answer(page: Page, right: boolean) {
     const k = right ? q.answerIndex! : (q.answerIndex! + 1) % q.choices!.length;
     await page.locator(`#choices button[data-k="${k}"]`).click();
   } else {
-    const typed = q.type === 'number' ? String(right ? q.answer : (q.answer as number) + 1) : right ? String(q.answer) : 'not it';
+    const typed =
+      q.type === 'number' ? String(right ? q.answer : (q.answer as number) + 1) : right ? String(q.answer) : 'not it';
     await page.locator('#ans').fill(typed);
   }
   await page.getByRole('button', { name: /^Check/ }).click();

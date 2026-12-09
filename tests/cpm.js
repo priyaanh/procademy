@@ -19,7 +19,7 @@ if (!files.length) {
 }
 
 let fails = 0;
-const fail = m => {
+const fail = (m) => {
   fails++;
   console.log('FAIL ' + m);
 };
@@ -45,7 +45,9 @@ for (const f of files) {
     `${book.id}: ${book.chapters.length} chapters, ${r.lessons} lessons, ${r.titled} titled, ${r.linked} linked to practice (${Math.round((r.linked / Math.max(1, r.lessons)) * 100)}%)`,
   );
 }
-console.log(`${fails ? 'FAIL' : 'PASS'}: ${A.cpm.length} CPM book${A.cpm.length === 1 ? '' : 's'}; ${fails} problem${fails === 1 ? '' : 's'}`);
+console.log(
+  `${fails ? 'FAIL' : 'PASS'}: ${A.cpm.length} CPM book${A.cpm.length === 1 ? '' : 's'}; ${fails} problem${fails === 1 ? '' : 's'}`,
+);
 if (!A.cpm.length) {
   console.log('FAIL: no CPM books were checked');
   process.exit(1);

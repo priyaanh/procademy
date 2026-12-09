@@ -72,7 +72,10 @@
         'Continents and oceans',
       ],
     ],
-    ['English and languages', ['Parts of a sentence', 'Punctuation', 'Figurative language', 'Spanish vocabulary', 'Hindi vocabulary']],
+    [
+      'English and languages',
+      ['Parts of a sentence', 'Punctuation', 'Figurative language', 'Spanish vocabulary', 'Hindi vocabulary'],
+    ],
     ['Life skills', ['Nutrition', 'Economics', 'Internet safety']],
   ];
   const SUGGEST = [
@@ -96,7 +99,7 @@
       ['harder', 'Harder'],
     ],
     LEVEL = 'procademy.topiclevel.v1';
-  const levelOf = v => (LEVELS.some(x => x[0] === v) ? v : '');
+  const levelOf = (v) => (LEVELS.some((x) => x[0] === v) ? v : '');
   const levelPref = () => {
     try {
       return levelOf(localStorage.getItem(LEVEL) || '');
@@ -104,15 +107,20 @@
       return '';
     }
   };
-  const gradeName = g =>
-    g == null ? 'any grade' : g === 0 ? 'Kindergarten' : `${g}${['th', 'st', 'nd', 'rd'][g % 10 > 3 || Math.floor(g / 10) === 1 ? 0 : g % 10]} grade`;
-  const gradeOf = v => {
+  const gradeName = (g) =>
+    g == null
+      ? 'any grade'
+      : g === 0
+        ? 'Kindergarten'
+        : `${g}${['th', 'st', 'nd', 'rd'][g % 10 > 3 || Math.floor(g / 10) === 1 ? 0 : g % 10]} grade`;
+  const gradeOf = (v) => {
     const n = Number(v);
     return v !== '' && v != null && Number.isInteger(n) && n >= 0 && n <= 12 ? n : null;
   };
-  const href = (topic, g) => `#/unlimited/topic/${gradeOf(g) == null ? 'any' : gradeOf(g)}/${encodeURIComponent(topic)}`;
+  const href = (topic, g) =>
+    `#/unlimited/topic/${gradeOf(g) == null ? 'any' : gradeOf(g)}/${encodeURIComponent(topic)}`;
   /** a topic as typed, at most MAX_TOPIC characters, never cutting a character in half */
-  const clip = s =>
+  const clip = (s) =>
     Array.from(
       String(s || '')
         .replace(/\s+/g, ' ')
@@ -120,7 +128,7 @@
     )
       .slice(0, MAX_TOPIC)
       .join('');
-  const linkable = s => {
+  const linkable = (s) => {
     try {
       encodeURIComponent(s);
       return true;
@@ -211,9 +219,10 @@
     'digital citizenship': 'internet safety',
   };
   /** words around a topic that don't change it: “the water cycle for kids”, “5th grade volcanoes”, “cells quiz” */
-  const FILLER = /\b(for kids|for students|for beginners|basics|facts|quiz|introduction to|intro to|all about|grade \d+|\d+(st|nd|rd|th) grade)\b/g;
+  const FILLER =
+    /\b(for kids|for students|for beginners|basics|facts|quiz|introduction to|intro to|all about|grade \d+|\d+(st|nd|rd|th) grade)\b/g;
   /** the hand-written questions for a topic: a suggested one, another name for it, or either with filler words */
-  const bankFor = topic => {
+  const bankFor = (topic) => {
     const B = window.TOPIC_BANK || {},
       k = topic
         .toLowerCase()
@@ -237,7 +246,9 @@
         : `- Pitch every question at ${gradeName(grade)}: use only words and ideas a student learns in school by then. No terms beyond that level.`,
       '- Write the number of questions asked for, each about a different fact, idea, example or skill in the topic, from easier to harder.',
       ...(level === 'easier'
-        ? ['- Make every question a little easier than usual for that grade: key facts and words, asked simply and directly.']
+        ? [
+            '- Make every question a little easier than usual for that grade: key facts and words, asked simply and directly.',
+          ]
         : level === 'harder'
           ? [
               '- Make every question harder than usual for that grade: applying ideas, comparing, cause and effect, and reasoning in two steps, still with one clear answer.',
@@ -308,12 +319,18 @@
   /** a question as Procademy will use it, or null when anything about it is off */
   function valid(q) {
     if (!q || typeof q.question !== 'string' || !Array.isArray(q.choices) || q.choices.length !== 4) return null;
-    const tidy = x => (window.TUTOR && TUTOR.noEmoji ? TUTOR.noEmoji(x) : String(x).trim()); // formal: no emojis from the AI
+    const tidy = (x) => (window.TUTOR && TUTOR.noEmoji ? TUTOR.noEmoji(x) : String(x).trim()); // formal: no emojis from the AI
     const question = tidy(q.question),
-      choices = q.choices.map(c => (typeof c === 'string' || typeof c === 'number' ? tidy(c) : '')),
+      choices = q.choices.map((c) => (typeof c === 'string' || typeof c === 'number' ? tidy(c) : '')),
       answer = Number(q.answer);
-    if (question.length < 8 || question.length > 400 || choices.some(c => !c || c.length > 160)) return null;
-    if (new Set(choices.map(c => c.toLowerCase())).size !== 4 || !Number.isInteger(answer) || answer < 0 || answer > 3) return null;
+    if (question.length < 8 || question.length > 400 || choices.some((c) => !c || c.length > 160)) return null;
+    if (
+      new Set(choices.map((c) => c.toLowerCase())).size !== 4 ||
+      !Number.isInteger(answer) ||
+      answer < 0 ||
+      answer > 3
+    )
+      return null;
     return { question, choices, answer, why: typeof q.why === 'string' ? tidy(q.why).slice(0, 600) : '' };
   }
   /** write n questions; each one is handed to onQuestion as soon as it is complete. Resolves to all of them.
@@ -321,8 +338,8 @@
   async function write(topic, grade, n, earlier, ctl, onQuestion, level) {
     const seen = new Set(earlier),
       got = [];
-    const take = list =>
-      list.map(valid).forEach(q => {
+    const take = (list) =>
+      list.map(valid).forEach((q) => {
         if (q && !seen.has(q.question)) {
           seen.add(q.question);
           got.push(q);
@@ -351,7 +368,7 @@
       {
         ctl,
         prefer: ['pollinations'],
-        onDelta: t => {
+        onDelta: (t) => {
           const done = finished(t);
           if (done.length > given) {
             take(done.slice(given));
@@ -374,13 +391,18 @@
         await TUTOR.complete(
           [
             { role: 'system', content: CHECKER },
-            { role: 'user', content: qs.map((q, k) => `${k + 1}. ${q.question}\n${q.choices.map((ch, i) => `   ${i}: ${ch}`).join('\n')}`).join('\n') },
+            {
+              role: 'user',
+              content: qs
+                .map((q, k) => `${k + 1}. ${q.question}\n${q.choices.map((ch, i) => `   ${i}: ${ch}`).join('\n')}`)
+                .join('\n'),
+            },
           ],
           { noWait: true, local: false },
         ),
       );
       const a = c && Array.isArray(c.answers) ? c.answers.map(Number) : null;
-      return a && a.length === qs.length ? qs.map((q, k) => (a[k] === q.answer ? -1 : k)).filter(k => k >= 0) : null;
+      return a && a.length === qs.length ? qs.map((q, k) => (a[k] === q.answer ? -1 : k)).filter((k) => k >= 0) : null;
     } catch (e) {
       return null;
     }
@@ -392,7 +414,7 @@
       const j = Math.floor(Math.random() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
     }
-    return Object.assign({}, q, { choices: order.map(i => q.choices[i]), answer: order.indexOf(q.answer) });
+    return Object.assign({}, q, { choices: order.map((i) => q.choices[i]), answer: order.indexOf(q.answer) });
   }
 
   /* ---------- questions kept on this device, per topic and grade ---------- */
@@ -407,7 +429,7 @@
   }
   function savedPut(all) {
     const keys = Object.keys(all).sort((a, b) => (all[b].t || 0) - (all[a].t || 0));
-    keys.slice(KEEP_TOPICS).forEach(k => delete all[k]); // the topics used longest ago go first
+    keys.slice(KEEP_TOPICS).forEach((k) => delete all[k]); // the topics used longest ago go first
     try {
       localStorage.setItem(SAVED, JSON.stringify(all));
     } catch (e) {
@@ -419,7 +441,7 @@
     const e = savedAll()[savedKey(topic, grade)];
     if (!e || !Array.isArray(e.q)) return [];
     return e.q
-      .map(x =>
+      .map((x) =>
         Array.isArray(x)
           ? Object.assign(valid({ question: x[0], choices: x[1], answer: x[2], why: x[3] }) || {}, {
               checked: !!x[4],
@@ -428,7 +450,7 @@
             })
           : null,
       )
-      .filter(q => q && q.question && (level == null || q.level === levelOf(level)))
+      .filter((q) => q && q.question && (level == null || q.level === levelOf(level)))
       .sort((a, b) => a.used - b.used || Math.random() - 0.5);
   }
   /** keep a question (add), note that it was just shown (used), or forget it (drop: reported or failed the check) */
@@ -436,7 +458,7 @@
     const all = savedAll(),
       k = savedKey(topic, grade),
       e = all[k] || { t: 0, q: [] };
-    const at = e.q.findIndex(x => Array.isArray(x) && x[0] === q.question);
+    const at = e.q.findIndex((x) => Array.isArray(x) && x[0] === q.question);
     if (how === 'drop') {
       if (at < 0) return;
       e.q.splice(at, 1);
@@ -444,7 +466,7 @@
       if (at >= 0) return;
       e.q.push([q.question, q.choices, q.answer, q.why || '', q.checked ? 1 : 0, 0].concat(q.level ? [q.level] : []));
       if (e.q.length > KEEP_Q) {
-        const when = x => x[5] || 9e15;
+        const when = (x) => x[5] || 9e15;
         e.q.sort((a, b) => when(b) - when(a)).splice(KEEP_Q);
       }
     } // full: the questions seen longest ago make room
@@ -464,14 +486,16 @@
   function recent() {
     try {
       const v = JSON.parse(localStorage.getItem(RECENT) || '[]');
-      return Array.isArray(v) ? v.filter(x => x && typeof x.topic === 'string' && x.topic && linkable(x.topic)).slice(0, 8) : [];
+      return Array.isArray(v)
+        ? v.filter((x) => x && typeof x.topic === 'string' && x.topic && linkable(x.topic)).slice(0, 8)
+        : [];
     } catch (e) {
       return [];
     }
   }
   /** a topic goes on the list once questions about it came (so a refused one never shows); forget takes it off */
   function remember(topic, grade, forget) {
-    const list = recent().filter(x => x.topic.toLowerCase() !== topic.toLowerCase());
+    const list = recent().filter((x) => x.topic.toLowerCase() !== topic.toLowerCase());
     if (!forget) list.unshift({ topic, grade, t: Date.now() });
     try {
       localStorage.setItem(RECENT, JSON.stringify(list.slice(0, 8)));
@@ -490,21 +514,23 @@
       <h2>Practice any topic</h2>
       <p class="muted small">Science, history, languages, reading and more. Questions are written for your grade, and they keep coming for as long as you like.</p>
       <div class="ul-topic-row"><label class="visually-hidden" for="tp-q">Topic</label><input id="tp-q" maxlength="${MAX_TOPIC}" required placeholder="For example: the water cycle, Spanish colors, Ancient Rome">
-        <label class="visually-hidden" for="tp-g">Grade</label><select id="tp-g"><option value="">Any grade</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => `<option value="${n}" ${n === g ? 'selected' : ''}>${gradeName(n)}</option>`).join('')}</select>
+        <label class="visually-hidden" for="tp-g">Grade</label><select id="tp-g"><option value="">Any grade</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `<option value="${n}" ${n === g ? 'selected' : ''}>${gradeName(n)}</option>`).join('')}</select>
         <label class="visually-hidden" for="tp-d">How hard</label><select id="tp-d" title="How hard the questions are">${LEVELS.map(([v, l]) => `<option value="${v}"${v === lv ? ' selected' : ''}>${l}</option>`).join('')}</select>
         <button class="btn primary" type="submit">Start</button></div>
-      ${mine.length ? `<div class="ul-topic-chips"><span class="tiny muted">Recent topics</span>${mine.map(x => chip(x.topic, x.grade)).join('')}</div>` : ''}
-      <div class="ul-topic-chips"><span class="tiny muted">Suggested topics</span>${SUGGEST.map(t => chip(t, g)).join('')}</div>
+      ${mine.length ? `<div class="ul-topic-chips"><span class="tiny muted">Recent topics</span>${mine.map((x) => chip(x.topic, x.grade)).join('')}</div>` : ''}
+      <div class="ul-topic-chips"><span class="tiny muted">Suggested topics</span>${SUGGEST.map((t) => chip(t, g)).join('')}</div>
       <details class="ul-more-topics"><summary>More topics, ready right away</summary>${MORE.map(([group, list]) => {
         const ready = list.filter(bankFor);
-        return ready.length ? `<div class="ul-topic-chips"><span class="tiny muted">${group}</span>${ready.map(t => chip(t, g)).join('')}</div>` : '';
+        return ready.length
+          ? `<div class="ul-topic-chips"><span class="tiny muted">${group}</span>${ready.map((t) => chip(t, g)).join('')}</div>`
+          : '';
       }).join('')}</details>
     </form>`;
   }
   function wireCard(root) {
     const f = root.querySelector('#ul-topic');
     if (!f) return;
-    f.querySelector('#tp-d').addEventListener('change', ev => {
+    f.querySelector('#tp-d').addEventListener('change', (ev) => {
       try {
         localStorage.setItem(LEVEL, levelOf(ev.target.value));
       } catch (e) {
@@ -512,7 +538,7 @@
       }
     });
     wireMine(root);
-    f.addEventListener('submit', ev => {
+    f.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const t = clip(f.querySelector('#tp-q').value);
       if (!t) return;
@@ -532,7 +558,7 @@
   function stats() {
     const by = new Map(),
       rec = recent();
-    S.get().log.forEach(e => {
+    S.get().log.forEach((e) => {
       if (!e || e.kind !== 'topic' || typeof e.title !== 'string' || !e.title || !linkable(e.title)) return;
       const k = e.title.toLowerCase(),
         x = by.get(k) || { topic: e.title, n: 0, right: 0, sets: 0, last: 0 };
@@ -542,19 +568,19 @@
       x.last = Math.max(x.last, Number(e.t) || 0);
       by.set(k, x);
     });
-    rec.forEach(r => {
+    rec.forEach((r) => {
       const k = r.topic.toLowerCase();
       if (!by.has(k)) by.set(k, { topic: r.topic, n: 0, right: 0, sets: 0, last: Number(r.t) || 0 });
     });
     const g = S.get().profile.grade;
     return [...by.values()]
-      .map(x => {
-        const r = rec.find(y => y.topic.toLowerCase() === x.topic.toLowerCase());
+      .map((x) => {
+        const r = rec.find((y) => y.topic.toLowerCase() === x.topic.toLowerCase());
         return Object.assign(x, { grade: r ? r.grade : g });
       })
       .sort((a, b) => b.last - a.last);
   }
-  const when = t => {
+  const when = (t) => {
     const d = Math.floor((Date.now() - t) / 864e5);
     return !t
       ? ''
@@ -566,8 +592,9 @@
             ? `${d} days ago`
             : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   };
-  const statLine = x =>
-    (x.n ? `${H.plural(x.n, 'question')}, ${Math.round((x.right / x.n) * 100)}% right` : 'Not answered yet') + (x.last ? ` · ${when(x.last)}` : '');
+  const statLine = (x) =>
+    (x.n ? `${H.plural(x.n, 'question')}, ${Math.round((x.right / x.n) * 100)}% right` : 'Not answered yet') +
+    (x.last ? ` · ${when(x.last)}` : '');
   const cloudFine = () => {
     const e = (S.get().profile.tutor || {}).engine;
     return !window.PROCADEMY_OFFLINE && !!(window.TUTOR && TUTOR.complete) && (!e || e === 'cloud');
@@ -579,7 +606,10 @@
     return `<section class="card ul-mytopics" id="ul-mytopics" aria-labelledby="tp-mine-h"><h2 id="tp-mine-h">Your topics</h2>
       <ul class="tp-list">${list
         .map(
-          (x, k) => `<li class="tp-row" data-k="${k}"><span class="tp-row-text"><b>${esc(x.topic)}</b><span class="small muted">${statLine(x)}</span></span>
+          (
+            x,
+            k,
+          ) => `<li class="tp-row" data-k="${k}"><span class="tp-row-text"><b>${esc(x.topic)}</b><span class="small muted">${statLine(x)}</span></span>
         <span class="tp-row-acts"><a class="btn sm primary" data-raw href="${href(x.topic, x.grade)}">Practice</a><button type="button" class="btn sm" data-tp-off="${k}" aria-expanded="false">Offline</button></span>
         <div class="tp-off" hidden></div></li>`,
         )
@@ -590,7 +620,7 @@
     const sec = root.querySelector('#ul-mytopics');
     if (!sec) return;
     const list = stats().slice(0, 8);
-    sec.querySelectorAll('[data-tp-off]').forEach(b =>
+    sec.querySelectorAll('[data-tp-off]').forEach((b) =>
       b.addEventListener('click', () => {
         const x = list[Number(b.dataset.tpOff)],
           box = b.closest('.tp-row').querySelector('.tp-off'),
@@ -616,8 +646,8 @@
                   if (p) p.insertAdjacentHTML('beforeend', ` <span class="muted">${n} of ${of} kept…</span>`);
                 }
               }).then(
-                n => draw(false, n >= KEEP_OFF ? 'All set.' : 'More can be kept later.'),
-                e => draw(false, (e && e.message) || 'Questions couldn’t be kept just now. Try again later.'),
+                (n) => draw(false, n >= KEEP_OFF ? 'All set.' : 'More can be kept later.'),
+                (e) => draw(false, (e && e.message) || 'Questions couldn’t be kept just now. Try again later.'),
               );
             });
           const pb = box.querySelector('[data-print]');
@@ -639,9 +669,9 @@
         topic,
         grade,
         Math.min(BATCH, want - count()),
-        savedFor(topic, grade).map(q => q.question),
+        savedFor(topic, grade).map((q) => q.question),
         ctl,
-        q => {
+        (q) => {
           savedEdit(topic, grade, Object.assign({}, q, { level }), 'add');
           if (onProgress) onProgress(Math.min(count(), want), want);
         },
@@ -654,15 +684,27 @@
   /** a topic's questions as a worksheet to print or save as a PDF, with the answers and reasons on a page of their own */
   function printTopic(root, topic, grade) {
     const bank = bankFor(topic),
-      qs = (bank ? bank.map(([question, choices, answer, why]) => ({ question, choices, answer, why })) : savedFor(topic, grade)).slice(0, 30).map(shuffle);
+      qs = (
+        bank
+          ? bank.map(([question, choices, answer, why]) => ({ question, choices, answer, why }))
+          : savedFor(topic, grade)
+      )
+        .slice(0, 30)
+        .map(shuffle);
     if (!qs.length || !window.WORKSHEET || !WORKSHEET.sheet) return;
     WORKSHEET.sheet(root, {
       title: topic,
       sub: `Practice on a topic · ${gradeName(grade)}`,
       back: '#/unlimited/topics',
       backLabel: 'Topics',
-      items: qs.map(q => ({
-        q: { type: 'choice', prompt: esc(q.question), choices: q.choices.map(c => esc(c)), answerIndex: q.answer, hints: q.why ? [esc(q.why)] : [] },
+      items: qs.map((q) => ({
+        q: {
+          type: 'choice',
+          prompt: esc(q.question),
+          choices: q.choices.map((c) => esc(c)),
+          answerIndex: q.answer,
+          hints: q.why ? [esc(q.why)] : [],
+        },
       })),
     });
   }
@@ -670,12 +712,14 @@
   function progressCard(bare) {
     // bare: only the card, for Progress's own folding sections
     const list = stats()
-      .filter(x => x.n)
+      .filter((x) => x.n)
       .slice(0, 6);
     if (!list.length) return '';
     return `${bare ? '' : '<div class="section-title"><h2>Topics</h2></div>'}<div class="card tp-progress"><ul class="tp-list">${list
       .map(
-        x => `<li class="tp-row"><span class="tp-row-text"><a data-raw href="${href(x.topic, x.grade)}"><b>${esc(x.topic)}</b></a><span class="small muted">${statLine(x)}${x.sets > 1 ? ` · ${H.plural(x.sets, 'session')}` : ''}</span></span>
+        (
+          x,
+        ) => `<li class="tp-row"><span class="tp-row-text"><a data-raw href="${href(x.topic, x.grade)}"><b>${esc(x.topic)}</b></a><span class="small muted">${statLine(x)}${x.sets > 1 ? ` · ${H.plural(x.sets, 'session')}` : ''}</span></span>
       <span class="tp-meter" role="img" aria-label="${Math.round((x.right / x.n) * 100)}% right"><span style="width:${Math.round((x.right / x.n) * 100)}%"></span></span></li>`,
       )
       .join('')}</ul>
@@ -790,12 +834,21 @@
     live = st;
     if (bank) {
       // easier: the shorter questions first; harder: the longer ones first (a question's length and its choices' are a fair guide)
-      const size = q => q.question.length + q.choices.join(' ').length / 2 + Math.random() * 40;
+      const size = (q) => q.question.length + q.choices.join(' ').length / 2 + Math.random() * 40;
       bank
-        .map(([question, choices, answer, why]) => ({ question, choices: choices.slice(), answer, why, source: 'bank', size: 0 }))
-        .map(q => Object.assign(q, { size: size(q) }))
-        .sort((a, b) => (level === 'easier' ? a.size - b.size : level === 'harder' ? b.size - a.size : Math.random() - 0.5))
-        .forEach(q => {
+        .map(([question, choices, answer, why]) => ({
+          question,
+          choices: choices.slice(),
+          answer,
+          why,
+          source: 'bank',
+          size: 0,
+        }))
+        .map((q) => Object.assign(q, { size: size(q) }))
+        .sort((a, b) =>
+          level === 'easier' ? a.size - b.size : level === 'harder' ? b.size - a.size : Math.random() - 0.5,
+        )
+        .forEach((q) => {
           st.asked.push(q.question);
           st.queue.push(shuffle(q));
         });
@@ -805,7 +858,7 @@
     // questions written for this topic before start at once, while new ones are written
     if (useAi) {
       const kept = savedFor(topic, grade, level);
-      kept.forEach(q => {
+      kept.forEach((q) => {
         st.asked.push(q.question);
         st.queue.push(Object.assign(shuffle(q), { source: 'saved', orig: q }));
       });
@@ -813,7 +866,7 @@
         remember(topic, grade);
         st.remembered = true;
       }
-      verify(st.queue.filter(q => q.source === 'saved' && !q.checked).slice(0, 10)); // kept ones never checked (no service was free) get their turn
+      verify(st.queue.filter((q) => q.source === 'saved' && !q.checked).slice(0, 10)); // kept ones never checked (no service was free) get their turn
     }
     const tally = () =>
       `<div class="ul-tally"><span>Answered <b>${st.n}</b></span><span>Correct <b>${st.right}</b></span><span>Streak <b>${st.streak}</b>${st.best > st.streak ? ` (best ${st.best})` : ''}</span><button class="btn sm" id="stop" type="button">End session</button></div>`;
@@ -840,7 +893,7 @@
         st.asked.length ? BATCH : FIRST,
         st.asked,
         st.ctl,
-        q => {
+        (q) => {
           if (st.ctl.stopped) return;
           q = Object.assign(q, level ? { level } : {});
           st.asked.push(q.question);
@@ -856,13 +909,15 @@
         },
         level,
       )
-        .then(got => {
+        .then((got) => {
           st.loading = false;
           if (st.ctl.stopped) return;
           // after a few empty replies in a row, stop asking; the learner sees why once the questions run out
           if (!got.length) {
             st.empty += 1;
-            if (st.empty >= EMPTY_TRIES) st.error = 'Suitable questions couldn’t be written for this topic. Please try a different or broader wording.';
+            if (st.empty >= EMPTY_TRIES)
+              st.error =
+                'Suitable questions couldn’t be written for this topic. Please try a different or broader wording.';
           } else st.empty = 0;
           // the second check, in the background: questions it disagrees with are dropped before they are shown
           verify(fresh);
@@ -872,7 +927,7 @@
           }
           fill();
         })
-        .catch(e => {
+        .catch((e) => {
           st.loading = false;
           if (st.ctl.stopped) return;
           if (e && e.unsuitable) {
@@ -887,7 +942,7 @@
         Its verdict is kept even if the learner has moved on, so a rejected question can't return next time. */
     function verify(list) {
       if (!list.length) return;
-      doubts(list).then(bad => {
+      doubts(list).then((bad) => {
         if (!bad) return;
         list.forEach((q, k) => {
           if (bad.includes(k)) {
@@ -952,7 +1007,7 @@
         good = answered && st.chosen === q.answer;
       root.__tp = { source: q.source, checked: !!q.checked }; // for the test suite; the page doesn't label where a question came from
       root.innerHTML = `<div class="ex">${head()}<div class="card">
-        <div class="question"><div class="lead">${esc(topic)} · ${esc(gradeName(grade))}${level ? ` · ${LEVELS.find(x => x[0] === level)[1]}` : ''}</div><p>${esc(q.question)}</p></div>
+        <div class="question"><div class="lead">${esc(topic)} · ${esc(gradeName(grade))}${level ? ` · ${LEVELS.find((x) => x[0] === level)[1]}` : ''}</div><p>${esc(q.question)}</p></div>
         <div class="answer"><ul class="choices" id="choices">${q.choices.map((c, k) => `<li><button type="button" data-k="${k}" class="${answered ? (k === q.answer ? 'is-right' : k === st.chosen ? 'is-wrong' : '') : ''}" ${answered ? 'disabled' : ''}><span class="key" aria-hidden="true">${k + 1}</span><span>${esc(c)}</span></button></li>`).join('')}</ul></div>
         <div id="feedback" aria-live="polite">${
           !answered
@@ -968,7 +1023,9 @@
           ${answered ? '<button class="btn primary" id="next" type="button">Next question</button>' : ''}
         </div></div>
         <p class="tiny muted" style="margin-top:10px">These questions count toward today’s goal and your streak. Your skill levels come from Procademy’s own practice.</p></div>`;
-      root.querySelectorAll('#choices button').forEach(b => b.addEventListener('click', () => choose(Number(b.dataset.k))));
+      root
+        .querySelectorAll('#choices button')
+        .forEach((b) => b.addEventListener('click', () => choose(Number(b.dataset.k))));
       const nx = root.querySelector('#next');
       if (nx) {
         nx.addEventListener('click', next);
@@ -977,13 +1034,19 @@
       const fl = root.querySelector('#tp-flag');
       if (fl) fl.addEventListener('click', flag);
       const ex = root.querySelector('#tp-explain');
-      if (ex) ex.addEventListener('click', () => window.TUTORUI && TUTORUI.open({ ask: 'Please explain this answer step by step.' }));
+      if (ex)
+        ex.addEventListener(
+          'click',
+          () => window.TUTORUI && TUTORUI.open({ ask: 'Please explain this answer step by step.' }),
+        );
       root.querySelector('#ask-tutor').addEventListener(
         'click',
         () =>
           window.TUTORUI &&
           TUTORUI.open({
-            ask: answered ? 'Please explain this answer step by step.' : 'Please give me a hint for this question without telling me the answer.',
+            ask: answered
+              ? 'Please explain this answer step by step.'
+              : 'Please give me a hint for this question without telling me the answer.',
           }),
       );
       wireStop();
@@ -1029,7 +1092,7 @@
       st.flagged = 'out';
       st.pending = false;
       st.n -= 1;
-      st.missed = st.missed.filter(x => x.q !== st.cur);
+      st.missed = st.missed.filter((x) => x.q !== st.cur);
       if (st.chosen === st.cur.answer) st.right -= 1;
       if (st.prev) {
         st.streak = st.prev.streak;
@@ -1056,13 +1119,11 @@
         <div class="what">${st.n ? `${H.plural(st.n, 'question')} answered${st.best > 1 ? `. Longest streak: ${st.best}` : ''}.` : 'No questions were answered in this session.'}</div>
         ${
           st.n >= 2 && st.ms >= 15000
-            ? (
-                () => {
-                  const rate = st.n / (st.ms / 60000),
-                    r = rate >= 10 ? String(Math.round(rate)) : String(Math.round(rate * 10) / 10);
-                  return `<p class="sum-pace small">Your pace: about <b>${r}</b> ${r === '1' ? 'question' : 'questions'} a minute (${H.plural(st.n, 'question')} in ${st.ms < 60000 ? Math.round(st.ms / 1000) + ' seconds' : H.plural(Math.round(st.ms / 60000), 'minute')}).</p>`;
-                }
-              )()
+            ? (() => {
+                const rate = st.n / (st.ms / 60000),
+                  r = rate >= 10 ? String(Math.round(rate)) : String(Math.round(rate * 10) / 10);
+                return `<p class="sum-pace small">Your pace: about <b>${r}</b> ${r === '1' ? 'question' : 'questions'} a minute (${H.plural(st.n, 'question')} in ${st.ms < 60000 ? Math.round(st.ms / 1000) + ' seconds' : H.plural(Math.round(st.ms / 60000), 'minute')}).</p>`;
+              })()
             : ''
         }
         <div class="chip" style="font-size:1rem">Points earned: ${st.right * POINTS}</div>
@@ -1075,7 +1136,9 @@
                   ({ q, chosen }) =>
                     `<li><span class="sum-q">${esc(q.question)}</span><span class="small muted">You chose ${esc(q.choices[chosen])}. The answer is <b>${esc(q.choices[q.answer])}</b>.${q.why ? ' ' + esc(q.why) : ''}</span></li>`,
                 )
-                .join('')}</ol>${st.missed.length > 8 ? `<p class="small muted" style="margin:0">And ${st.missed.length - 8} more.</p>` : ''}</div>`
+                .join(
+                  '',
+                )}</ol>${st.missed.length > 8 ? `<p class="small muted" style="margin:0">And ${st.missed.length - 8} more.</p>` : ''}</div>`
             : ''
         }</div></div>`;
       root.querySelector('#tp-again').addEventListener('click', () => page(root, gArg, tArg, { cloudOk: true, level }));
@@ -1084,9 +1147,14 @@
     // keys: 1–4 choose, Enter goes on. The question player's key slot on the page root is shared, so a practice
     // page's listener never fires here too, and the next practice page removes this one.
     if (root.__onKey) root.removeEventListener('keydown', root.__onKey);
-    root.__onKey = ev => {
+    root.__onKey = (ev) => {
       if (live !== st) return;
-      if (/^[1-4]$/.test(ev.key) && st.cur && st.chosen == null && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))
+      if (
+        /^[1-4]$/.test(ev.key) &&
+        st.cur &&
+        st.chosen == null &&
+        !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))
+      )
         choose(Number(ev.key) - 1);
       else if (
         ev.key === 'Enter' &&

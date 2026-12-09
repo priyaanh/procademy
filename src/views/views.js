@@ -9,21 +9,24 @@
 
   /* ---------- small helpers ---------- */
   /** HTML as plain text, keeping math readable: fractions as 3/4, powers as x^2 (see COACH.text) */
-  const plain = html => {
+  const plain = (html) => {
     if (window.COACH) return COACH.text(html);
     const d = document.createElement('div');
     d.innerHTML = String(html || '').replace(/<(br|\/p|\/li|\/div|\/tr)\s*\/?>/gi, '$& ');
     return (d.textContent || '').replace(/\s+/g, ' ').trim();
   };
-  const tutorCtx = c => {
+  const tutorCtx = (c) => {
     if (window.TUTORUI) window.TUTORUI.setContext(c);
   };
-  const explainBtn = (label, ask) => `<button class="btn ghost tutor-ask" data-ask="${esc(ask)}">${esc(label)}</button>`;
+  const explainBtn = (label, ask) =>
+    `<button class="btn ghost tutor-ask" data-ask="${esc(ask)}">${esc(label)}</button>`;
   /** wire every "explain" button inside el to open the tutor with its question */
   function bindExplain(el) {
-    el.querySelectorAll('.tutor-ask').forEach(b => b.addEventListener('click', () => window.TUTORUI && window.TUTORUI.open({ ask: b.dataset.ask })));
+    el.querySelectorAll('.tutor-ask').forEach((b) =>
+      b.addEventListener('click', () => window.TUTORUI && window.TUTORUI.open({ ask: b.dataset.ask })),
+    );
   }
-  const possessive = name => name + (/s$/i.test(name) ? '’' : '’s');
+  const possessive = (name) => name + (/s$/i.test(name) ? '’' : '’s');
   const brand = () => 'Procademy';
   const greeting = () => {
     const h = new Date().getHours();
@@ -31,7 +34,7 @@
   };
   const lvl = (level, big) =>
     `<span class="lvl lvl-${level}${big ? ' big' : ''}" role="img" aria-label="${A.LEVELS[level]}" title="${A.LEVELS[level]}"></span>`;
-  const courseVar = c =>
+  const courseVar = (c) =>
     `style="--course-h:${c.hue == null ? 215 : c.hue};--course:hsl(${c.hue == null ? 215 : c.hue} 70% 45%);--course-deep:hsl(${c.hue == null ? 215 : c.hue} 65% 27%)"`;
   /** a course's or book's short label in a badge; a series and its number (CC2, INT1, IM3) stack, so every badge is the same size */
   const mono = (icon, cls) => {
@@ -51,7 +54,10 @@
       attributes]; labelledBy names the element that labels the group, or label is read out instead */
   const choice = ({ id, label, labelledBy, opts, cur, attr = 'data-v', cls = '', attrs = '' }) =>
     `<div class="seg${cls ? ` ${cls}` : ''}"${id ? ` id="${id}"` : ''}${attrs} role="radiogroup" ${labelledBy ? `aria-labelledby="${labelledBy}"` : `aria-label="${esc(label)}"`}>${opts
-      .map(([v, l, extra = '']) => `<button type="button" role="radio" aria-checked="${String(v) === String(cur)}" ${attr}="${v}"${extra}>${l}</button>`)
+      .map(
+        ([v, l, extra = '']) =>
+          `<button type="button" role="radio" aria-checked="${String(v) === String(cur)}" ${attr}="${v}"${extra}>${l}</button>`,
+      )
       .join('')}</div>`;
   /** a Settings row with a choice: its name, a line of help, then the choice */
   const setSeg = (id, label, help, opts, cur, keys) =>
@@ -60,30 +66,42 @@
   /** a Settings row that is on or off, as a switch */
   const setToggle = (id, label, help, on, keys) =>
     `<label class="set-row" for="${id}"${keys ? ` data-k="${keys}"` : ''}><span class="set-text"><span class="set-label">${label}</span>${help ? `<span class="set-help">${help}</span>` : ''}</span><input type="checkbox" class="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
-  const courseHref = c => `#/course/${c.id}`;
+  const courseHref = (c) => `#/course/${c.id}`;
   const unitHref = (c, u) => `#/unit/${c.id}/${u.id}`;
-  const skillHref = sid => `#/skill/${encodeURIComponent(sid)}`;
-  const practiceHref = sid => `#/practice/${encodeURIComponent(sid)}`;
+  const skillHref = (sid) => `#/skill/${encodeURIComponent(sid)}`;
+  const practiceHref = (sid) => `#/practice/${encodeURIComponent(sid)}`;
   /** links to the hands-on tools for a skill or a CPM lesson: algebra tiles, the probability simulator, the number explorer, data and statistics, shapes, percents and money, and Leap */
   function toolLinks(id, text) {
     const t = String(id || '') + ' ' + String(text || ''),
       out = [];
-    if (/compare-expressions|comparison mat|comparing (two )?expressions|which expression is greater|comparing quantities with variables/i.test(t))
+    if (
+      /compare-expressions|comparison mat|comparing (two )?expressions|which expression is greater|comparing quantities with variables/i.test(
+        t,
+      )
+    )
       out.push(['#/tiles/compare', 'Compare with algebra tiles']);
     else if (/one-step-equations|two-step-equations|variables-both-sides|equation mat|solving equations on/i.test(t))
       out.push(['#/tiles', 'Solve with algebra tiles']);
     if (/probab|simulation/i.test(t))
       out.push([
-        /compound|tables|trees|two independent/i.test(t) ? '#/chance/dice' : /coin/i.test(t) ? '#/chance/coin' : '#/chance/spinner',
+        /compound|tables|trees|two independent/i.test(t)
+          ? '#/chance/dice'
+          : /coin/i.test(t)
+            ? '#/chance/coin'
+            : '#/chance/spinner',
         'Probability simulator',
       ]);
     if (
-      /factors-primes|gcf-lcm|\bprimes?\b|factor pairs|greatest common factor|least common multiple|characteristics of numbers/i.test(t) &&
+      /factors-primes|gcf-lcm|\bprimes?\b|factor pairs|greatest common factor|least common multiple|characteristics of numbers/i.test(
+        t,
+      ) &&
       !/factoring/i.test(t)
     )
       out.push([/gcf|lcm|common (factor|multiple)/i.test(t) ? '#/numbers/12-18' : '#/numbers/84', 'Number explorer']);
     if (
-      /mean-median|g6\.spread|histogram|stem-and-leaf|dot plot|box plot|center-and-spread|distribution|absolute deviation|\bMAD\b|quartile/i.test(t) &&
+      /mean-median|g6\.spread|histogram|stem-and-leaf|dot plot|box plot|center-and-spread|distribution|absolute deviation|\bMAD\b|quartile/i.test(
+        t,
+      ) &&
       !/normal|z-score|percentile/i.test(t)
     )
       out.push(['#/data', 'Data and statistics']);
@@ -95,7 +113,7 @@
         t,
       )
     ) {
-      const n = ['add', 'subtract', 'multipl', 'divi'].filter(w => new RegExp(w, 'i').test(t)).length;
+      const n = ['add', 'subtract', 'multipl', 'divi'].filter((w) => new RegExp(w, 'i').test(t)).length;
       out.push([
         /composing|different ways/i.test(t)
           ? '#/integers/build'
@@ -134,7 +152,9 @@
     }
     if (
       /integer|negative|order-of-operations|order of operations|opposites/i.test(t) &&
-      !/exponent|root|polynomial|probabilit|coordinate|graph|coefficient|association|slope|scientific|inequalit|zero|tiles?\b/i.test(t)
+      !/exponent|root|polynomial|probabilit|coordinate|graph|coefficient|association|slope|scientific|inequalit|zero|tiles?\b/i.test(
+        t,
+      )
     )
       out.push(['#/leap', 'Leap puzzle']);
     return out.map(([h, l]) => `<a class="btn ghost" href="${h}">${l}</a>`).join('');
@@ -156,7 +176,8 @@
     )
       return 'simplify';
     if (/compar/i.test(t)) return 'compare';
-    if (/equivalent fractions|multiplicative identity|simplif(y|ying) fractions|lowest terms/i.test(t)) return 'simplify';
+    if (/equivalent fractions|multiplicative identity|simplif(y|ying) fractions|lowest terms/i.test(t))
+      return 'simplify';
     if (/divi|reciprocal|how many/i.test(t)) return 'div';
     if (/multipl|portions|parts of parts|area|times/i.test(t)) return 'mul';
     if (/subtract/i.test(t) && !/\badd/i.test(t)) return 'sub';
@@ -180,12 +201,15 @@
       [/triangular prism|non-rectangular prism/i, 'triprism'],
     ]
       .map(([re, k]) => [t.search(re), k])
-      .filter(x => x[0] >= 0)
+      .filter((x) => x[0] >= 0)
       .sort((a, b) => a[0] - b[0])[0];
     if (solid) return solid[1];
     const hit = [
       [/volume|surface area|\bprisms?\b|\bnets?\b|\bcubes?\b/i, 'box'],
-      [/triangle inequality|building triangles|constructing shapes|three side lengths|side lengths and triangles|missing parts of triangles/i, 'sides'],
+      [
+        /triangle inequality|building triangles|constructing shapes|three side lengths|side lengths and triangles|missing parts of triangles/i,
+        'sides',
+      ],
       [/area of (a )?triangles?|triangle area|areas? of triangles/i, 'tri'],
       [/composite (shape|figure)|area of composite/i, 'arch'],
       [/circumference|circles?\b|\bpi\b|diameter|radius/i, 'circle'],
@@ -200,12 +224,12 @@
     return hit ? hit[1] : null;
   }
   const plural = (k, one, many) => `${k} ${k === 1 ? one : many || one + 's'}`;
-  const fmt = k => k.toLocaleString('en-US');
+  const fmt = (k) => k.toLocaleString('en-US');
 
   function mbar(skillIds, thin) {
     const m = E.mastery(skillIds);
     const total = skillIds.length || 1;
-    const seg = l => (m.counts[l] ? `<span class="m${l}" style="width:${(m.counts[l] / total) * 100}%"></span>` : '');
+    const seg = (l) => (m.counts[l] ? `<span class="m${l}" style="width:${(m.counts[l] / total) * 100}%"></span>` : '');
     return `<div class="mbar${thin ? ' thin' : ''}" role="img" aria-label="${m.points} of ${m.possible} mastery points">${seg(4)}${seg(3)}${seg(2)}${seg(1)}</div>`;
   }
   /** every note the learner has written (and drawn), newest first, each with its skill; a search box finds words in
@@ -218,19 +242,19 @@
     const ids = [
       ...new Set(
         Object.keys(texts)
-          .filter(id => texts[id] && texts[id].text)
-          .concat(Object.keys(pics).filter(id => drawingOf(id))),
+          .filter((id) => texts[id] && texts[id].text)
+          .concat(Object.keys(pics).filter((id) => drawingOf(id))),
       ),
-    ].filter(id => A.skills[id] && A.whereIs(id));
-    const when = id => Math.max((texts[id] && texts[id].t) || 0, (pics[id] && pics[id].t) || 0);
+    ].filter((id) => A.skills[id] && A.whereIs(id));
+    const when = (id) => Math.max((texts[id] && texts[id].t) || 0, (pics[id] && pics[id].t) || 0);
     ids.sort((x, y) => when(y) - when(x));
     root.innerHTML = `<h1>My notes</h1><p class="muted">What you wrote on each lesson, in your own words. Add a note, or a drawing, at the bottom of any skill page.</p>
-      ${later.length ? `<section class="card tight study-later"><div class="row between"><h2>Study later</h2><span class="small muted">${plural(later.length, 'skill')} you saved</span></div><div class="sl-chips">${later.map(id => `<span class="sl-item"><a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a><button type="button" class="iconbtn sm sl-x" data-unlater="${esc(id)}" aria-label="Remove ${esc(plain(A.skills[id].title))} from Study later" title="Remove">${ICONS.svg('close', 18)}</button></span>`).join('')}</div></section>` : ''}
+      ${later.length ? `<section class="card tight study-later"><div class="row between"><h2>Study later</h2><span class="small muted">${plural(later.length, 'skill')} you saved</span></div><div class="sl-chips">${later.map((id) => `<span class="sl-item"><a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a><button type="button" class="iconbtn sm sl-x" data-unlater="${esc(id)}" aria-label="Remove ${esc(plain(A.skills[id].title))} from Study later" title="Remove">${ICONS.svg('close', 18)}</button></span>`).join('')}</div></section>` : ''}
       ${
         ids.length
           ? `<div class="notes-tools">${searchBox({ id: 'notes-find', label: 'Search your notes' })}<span class="small muted" id="notes-count" aria-live="polite">${plural(ids.length, 'note')}</span></div>
         <div class="notes-list">${ids
-          .map(id => {
+          .map((id) => {
             const w = A.whereIs(id),
               n = texts[id],
               d = drawingOf(id);
@@ -240,7 +264,7 @@
         <div class="card empty" id="notes-none" hidden>No notes match. Try another word.</div>`
           : `<div class="card empty"><p>No notes yet. Open any skill and write one under <b>My notes</b>, like a rule to remember or a mistake to watch for.</p><div class="btn-row" style="justify-content:center"><a class="btn primary" href="#/courses">Find a skill</a></div></div>`
       }`;
-    root.querySelectorAll('[data-unlater]').forEach(b =>
+    root.querySelectorAll('[data-unlater]').forEach((b) =>
       b.addEventListener('click', () => {
         setLater(b.dataset.unlater, false);
         toast('Removed from Study later');
@@ -251,7 +275,7 @@
     if (!find) return;
     const mark = (text, words) => {
       let h = esc(text);
-      words.forEach(w => {
+      words.forEach((w) => {
         if (w.length < 2) return;
         h = h.replace(new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'), '<mark>$1</mark>');
       });
@@ -260,8 +284,8 @@
     find.addEventListener('input', () => {
       const words = A.normText(find.value).split(' ').filter(Boolean);
       let shown = 0;
-      root.querySelectorAll('.note-item').forEach(el => {
-        const ok = words.every(w => el.dataset.find.includes(w));
+      root.querySelectorAll('.note-item').forEach((el) => {
+        const ok = words.every((w) => el.dataset.find.includes(w));
         el.hidden = !ok;
         if (ok) shown++;
         const p = el.querySelector('.note-text'),
@@ -269,7 +293,9 @@
         if (p && n) p.innerHTML = words.length ? mark(n.text, find.value.trim().split(/\s+/)) : esc(n.text);
       });
       root.querySelector('#notes-none').hidden = shown > 0;
-      root.querySelector('#notes-count').textContent = words.length ? `${shown} of ${plural(ids.length, 'note')}` : plural(ids.length, 'note');
+      root.querySelector('#notes-count').textContent = words.length
+        ? `${shown} of ${plural(ids.length, 'note')}`
+        : plural(ids.length, 'note');
     });
   }
   /** a course at a glance: a row per unit, a square per skill in the color of its level, the next skill ringed and
@@ -277,12 +303,12 @@
       name, shows what builds on what (src/core/prereq.js), and folds away units marked done for now (wireSkillMap). */
   function skillMap(c) {
     const order = E.courseOrder(c),
-      next = order.find(id => S.skill(id).level < 3),
+      next = order.find((id) => S.skill(id).level < 3),
       placed = (S.get().profile.placed || {})[c.id],
       test = testSoon(),
       done = doneUnits(c.id),
       links = prereqLinks(c);
-    const cell = id => {
+    const cell = (id) => {
       const l = S.skill(id).level,
         name = plain(A.skills[id].title),
         onTest = test && test.ids.has(id);
@@ -290,7 +316,7 @@
     };
     const rows = c.units
       .map((u, i) => {
-        const ids = u.skills.filter(id => A.skills[id]);
+        const ids = u.skills.filter((id) => A.skills[id]);
         if (!ids.length) return '';
         const folded = done.includes(u.id);
         return `<li class="${placed && placed.start === u.id ? 'start' : ''}${folded ? ' folded' : ''}" data-unit="${esc(u.id)}"${folded ? ' hidden' : ''}><a class="sm-unit" href="${unitHref(c, u)}"><span class="n">${i + 1}</span><span class="t">${esc(u.title)}</span>${placed && placed.start === u.id ? `<span class="chip up">Start here</span>` : ''}</a>
@@ -317,24 +343,24 @@
       why = map.querySelector('#sm-why'),
       linksBox = map.querySelector('#sm-links');
     const links = prereqLinks(c),
-      name = id => plain(A.skills[id].title);
+      name = (id) => plain(A.skills[id].title);
     let showFolded = false;
     // find a skill: matching squares stay bright and the matches are listed with their units
     find.addEventListener('input', () => {
       const words = A.normText(find.value).split(' ').filter(Boolean);
       const hits = words.length
-        ? A.courseSkills(c).filter(id => {
+        ? A.courseSkills(c).filter((id) => {
             const t = A.normText(name(id));
-            return words.every(w => t.includes(w));
+            return words.every((w) => t.includes(w));
           })
         : [];
       list.classList.toggle('finding', words.length > 0);
-      list.querySelectorAll('.sm-cell').forEach(el => el.classList.toggle('hit', hits.includes(el.dataset.sid)));
+      list.querySelectorAll('.sm-cell').forEach((el) => el.classList.toggle('hit', hits.includes(el.dataset.sid)));
       found.hidden = !words.length;
       found.innerHTML = hits.length
         ? hits
             .slice(0, 8)
-            .map(id => {
+            .map((id) => {
               const w = A.whereIs(id),
                 k = c.units.indexOf(w.unit) + 1;
               return `<li>${lvl(S.skill(id).level)}<a href="${skillHref(id)}">${A.skills[id].title}</a><span class="small muted">Unit ${k}</span><a class="btn sm ghost" href="${practiceHref(id)}">Practice</a></li>`;
@@ -342,8 +368,9 @@
             .join('') + (hits.length > 8 ? `<li class="small muted">and ${hits.length - 8} more</li>` : '')
         : `<li class="small muted">No skill in this course matches. Try another word, or <a href="#/search/${encodeURIComponent(find.value.trim())}">search everything</a>.</li>`;
       if (words.length && hits.length)
-        list.querySelectorAll('li[data-unit]').forEach(li => {
-          if (li.hidden && [...li.querySelectorAll('.sm-cell')].some(el => hits.includes(el.dataset.sid))) li.hidden = false;
+        list.querySelectorAll('li[data-unit]').forEach((li) => {
+          if (li.hidden && [...li.querySelectorAll('.sm-cell')].some((el) => hits.includes(el.dataset.sid)))
+            li.hidden = false;
         });
     });
     // what builds on what: a line from each skill to the skills in this course that build on it
@@ -352,7 +379,7 @@
       if (old) old.remove();
       if (!linksBox || !linksBox.checked || !list.isConnected) return;
       const box = list.getBoundingClientRect(),
-        at = id => {
+        at = (id) => {
           const el = list.querySelector(`.sm-cell[data-sid="${CSS.escape(id)}"]`);
           if (!el || !el.offsetParent) return null;
           const r = el.getBoundingClientRect();
@@ -370,24 +397,34 @@
           return `<path d="${path}" data-a="${esc(p)}" data-b="${esc(d)}"/>`;
         })
         .join('');
-      list.insertAdjacentHTML('afterbegin', `<svg class="sm-links" width="${box.width}" height="${box.height}" aria-hidden="true">${paths}</svg>`);
+      list.insertAdjacentHTML(
+        'afterbegin',
+        `<svg class="sm-links" width="${box.width}" height="${box.height}" aria-hidden="true">${paths}</svg>`,
+      );
     };
-    const say = id => {
+    const say = (id) => {
       if (!linksBox || !linksBox.checked || !id) {
         if (why) why.hidden = true;
         list.classList.remove('tracing');
-        list.querySelectorAll('.sm-links path.on, .sm-cell.lit').forEach(x => x.classList.remove('on', 'lit'));
+        list.querySelectorAll('.sm-links path.on, .sm-cell.lit').forEach((x) => x.classList.remove('on', 'lit'));
         return;
       }
       const into = links.into[id] || [],
         out = links.out[id] || [];
       list.classList.add('tracing');
-      list.querySelectorAll('.sm-links path').forEach(p => p.classList.toggle('on', p.dataset.a === id || p.dataset.b === id));
+      list
+        .querySelectorAll('.sm-links path')
+        .forEach((p) => p.classList.toggle('on', p.dataset.a === id || p.dataset.b === id));
       list
         .querySelectorAll('.sm-cell')
-        .forEach(el => el.classList.toggle('lit', el.dataset.sid === id || into.includes(el.dataset.sid) || out.includes(el.dataset.sid)));
+        .forEach((el) =>
+          el.classList.toggle(
+            'lit',
+            el.dataset.sid === id || into.includes(el.dataset.sid) || out.includes(el.dataset.sid),
+          ),
+        );
       why.hidden = false;
-      why.innerHTML = `<b>${A.skills[id].title}</b>${into.length ? ` builds on ${into.map(x => `<a href="${skillHref(x)}">${A.skills[x].title}</a>${A.whereIs(x).course !== c ? ` <span class="muted">(${esc(A.whereIs(x).course.title)})</span>` : ''}`).join(', ')}` : ' doesn’t need another skill first'}${out.length ? `, and leads to ${out.map(x => A.skills[x].title).join(', ')}` : ''}.`;
+      why.innerHTML = `<b>${A.skills[id].title}</b>${into.length ? ` builds on ${into.map((x) => `<a href="${skillHref(x)}">${A.skills[x].title}</a>${A.whereIs(x).course !== c ? ` <span class="muted">(${esc(A.whereIs(x).course.title)})</span>` : ''}`).join(', ')}` : ' doesn’t need another skill first'}${out.length ? `, and leads to ${out.map((x) => A.skills[x].title).join(', ')}` : ''}.`;
     };
     if (linksBox) {
       linksBox.addEventListener('change', () => {
@@ -399,11 +436,11 @@
           why.textContent = 'Point to a skill, or tab to it, to see what it builds on.';
         }
       });
-      list.addEventListener('pointerover', ev => {
+      list.addEventListener('pointerover', (ev) => {
         const el = ev.target.closest('.sm-cell');
         if (el) say(el.dataset.sid);
       });
-      list.addEventListener('focusin', ev => {
+      list.addEventListener('focusin', (ev) => {
         const el = ev.target.closest('.sm-cell');
         if (el) say(el.dataset.sid);
       });
@@ -422,10 +459,10 @@
     const refold = () => {
       const done = doneUnits(c.id),
         n = map.querySelector('.sm-folded');
-      list.querySelectorAll('li[data-unit]').forEach(li => {
+      list.querySelectorAll('li[data-unit]').forEach((li) => {
         const on = done.includes(li.dataset.unit),
           b = li.querySelector('[data-fold]'),
-          k = c.units.findIndex(u => u.id === li.dataset.unit) + 1;
+          k = c.units.findIndex((u) => u.id === li.dataset.unit) + 1;
         li.classList.toggle('folded', on);
         li.hidden = on && !showFolded;
         b.setAttribute('aria-pressed', String(on));
@@ -440,7 +477,7 @@
       sh.setAttribute('aria-expanded', String(showFolded));
       draw();
     };
-    list.addEventListener('click', ev => {
+    list.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-fold]');
       if (!b) return;
       const on = !doneUnits(c.id).includes(b.dataset.fold);
@@ -456,7 +493,8 @@
   }
   function legend(counts) {
     const items = [4, 3, 2, 1, 0].map(
-      l => `<span><i class="dot" style="background:var(--lvl${l})"></i>${A.LEVELS[l]}${counts ? ` <b>${counts[l]}</b>` : ''}</span>`,
+      (l) =>
+        `<span><i class="dot" style="background:var(--lvl${l})"></i>${A.LEVELS[l]}${counts ? ` <b>${counts[l]}</b>` : ''}</span>`,
     );
     return `<div class="legend">${items.join('')}</div>`;
   }
@@ -473,7 +511,7 @@
     return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
   function toast(msg) {
-    document.querySelectorAll('.toast').forEach(t => t.remove());
+    document.querySelectorAll('.toast').forEach((t) => t.remove());
     const el = document.createElement('div');
     el.className = 'toast';
     el.textContent = msg;
@@ -485,7 +523,7 @@
       (src/core/prereq.js), else the skill before it in its course */
   function prevSkill(sid) {
     const pre = window.PREREQ ? PREREQ.of(sid) : [];
-    if (pre.length) return pre.find(id => S.skill(id).level < 3) || pre[0];
+    if (pre.length) return pre.find((id) => S.skill(id).level < 3) || pre[0];
     const where = A.whereIs(sid);
     if (!where) return null;
     const all = A.courseSkills(where.course),
@@ -498,7 +536,7 @@
     const all = A.courseSkills(where.course);
     const i = all.indexOf(sid);
     const after = all.slice(i + 1).concat(all.slice(0, i));
-    return after.find(x => S.skill(x).level < 3) || after[0] || null;
+    return after.find((x) => S.skill(x).level < 3) || after[0] || null;
   }
   function skillRow(sid, opts) {
     opts = opts || {};
@@ -509,7 +547,7 @@
       <div class="actions"><a class="btn sm ghost" href="${skillHref(sid)}">Learn</a><a class="btn sm primary" href="${practiceHref(sid)}">Practice</a></div></li>`;
   }
   /* ---------- courses and skills: grades, time, a coming test, what to know first, the big idea ---------- */
-  const gradeLabel = g => (g === 0 ? 'Kindergarten' : `Grade ${g}`);
+  const gradeLabel = (g) => (g === 0 ? 'Kindergarten' : `Grade ${g}`);
   /** how a course's grade sits next to the learner's: [label, kind], or null when the grade isn't known */
   function fitFor(c) {
     const p = S.get().profile,
@@ -527,7 +565,7 @@
             : ['Easy review', 'review'];
   }
   /** about how many minutes a practice set takes: younger learners' questions are quicker */
-  const setMinutes = sid => {
+  const setMinutes = (sid) => {
     const w = A.whereIs(sid),
       g = w ? w.course.grade : 6;
     return Math.max(3, Math.round((E.PRACTICE_N * (g <= 2 ? 30 : g <= 5 ? 45 : g <= 8 ? 60 : 80)) / 60));
@@ -544,9 +582,11 @@
       name: `${c.b.short} chapter ${c.ch.n} test`,
     };
   }
-  const testChip = sid => {
+  const testChip = (sid) => {
     const t = testSoon();
-    return t && t.ids.has(sid) ? ` <span class="chip test-chip" title="On your ${esc(t.name)}">Test ${esc(t.when)}</span>` : '';
+    return t && t.ids.has(sid)
+      ? ` <span class="chip test-chip" title="On your ${esc(t.name)}">Test ${esc(t.when)}</span>`
+      : '';
   };
   /** skills worth knowing first: the two just before it in its course, and a close one from an earlier grade */
   function beforeThis(sid) {
@@ -558,7 +598,7 @@
       out = order.slice(Math.max(0, i - 2), i).reverse();
     if (window.TUTORPAGE && w.course.grade > 0) {
       const earlier = TUTORPAGE.related(plain(A.skills[sid].title), w.course.grade - 1).filter(
-        id => A.whereIs(id) && A.whereIs(id).course.grade < w.course.grade && !out.includes(id),
+        (id) => A.whereIs(id) && A.whereIs(id).course.grade < w.course.grade && !out.includes(id),
       );
       if (earlier[0]) out.push(earlier[0]);
     }
@@ -569,10 +609,12 @@
     const d = document.createElement('div');
     d.innerHTML = (A.skills[sid] && A.skills[sid].learn) || '';
     // as plain text, keeping powers (2⁴) and fractions (3/4) readable
-    d.querySelectorAll('sup').forEach(x => {
-      x.textContent = [...x.textContent].map(ch => '⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(ch)] || (ch === '-' || ch === '−' ? '⁻' : ch)).join('');
+    d.querySelectorAll('sup').forEach((x) => {
+      x.textContent = [...x.textContent]
+        .map((ch) => '⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(ch)] || (ch === '-' || ch === '−' ? '⁻' : ch))
+        .join('');
     });
-    d.querySelectorAll('.frac').forEach(x => {
+    d.querySelectorAll('.frac').forEach((x) => {
       const n = x.querySelector('.num'),
         m = x.querySelector('.den');
       if (n && m) x.textContent = `${n.textContent}/${m.textContent}`;
@@ -590,7 +632,7 @@
         if (ro) ro.disconnect();
         return;
       }
-      const n = [...grid.children].filter(x => !x.hidden).length;
+      const n = [...grid.children].filter((x) => !x.hidden).length;
       if (!n) return;
       const gap = parseFloat(getComputedStyle(grid).columnGap) || 16,
         max = Math.max(1, Math.min(n, Math.floor((grid.clientWidth + gap) / (minW + gap))));
@@ -614,7 +656,7 @@
   }
 
   /* ---------- saving courses to the home page ---------- */
-  const isSaved = id => S.get().profile.enrolled.includes(id);
+  const isSaved = (id) => S.get().profile.enrolled.includes(id);
   /** a Save / Saved toggle; id is a course id, or 'cpm:<book>' for a CPM book */
   const saveBtn = (id, title) => {
     const on = isSaved(id);
@@ -624,7 +666,7 @@
   function wireSaving() {
     if (saveWired) return;
     saveWired = true;
-    document.addEventListener('click', ev => {
+    document.addEventListener('click', (ev) => {
       const b = ev.target.closest && ev.target.closest('[data-save]');
       if (!b) return;
       ev.preventDefault();
@@ -633,7 +675,7 @@
         on = !isSaved(id);
       S.enroll(id, on);
       if (on && archivedIds().includes(id)) setArchived(id, false); // saved again: back from the archive
-      document.querySelectorAll(`[data-save="${CSS.escape(id)}"]`).forEach(x => {
+      document.querySelectorAll(`[data-save="${CSS.escape(id)}"]`).forEach((x) => {
         x.classList.toggle('on', on);
         x.setAttribute('aria-pressed', String(on));
         x.textContent = on ? 'Saved' : 'Save';
@@ -643,7 +685,7 @@
     });
   }
   /** the ⠿ on a saved course: drag it (or the card) to move the course; arrow keys move it too */
-  const dragHandle = title =>
+  const dragHandle = (title) =>
     `<button type="button" class="drag-handle" data-drag aria-label="Move ${esc(title)}: drag, or use the arrow keys" title="Drag to move">⠿</button>`;
   /** My courses can be put in any order: drag a card (on a phone, press and hold it, or drag ⠿), or
       focus ⠿ and use the arrow keys. The others slide out of the way; the order is kept in the profile, so it
@@ -655,19 +697,19 @@
       reorderOff = null;
     }
     if (!grid) return;
-    const cards = () => [...grid.children].filter(c => c.dataset.id);
-    const nameOf = c => (c.querySelector('h3') || c).textContent.trim();
-    const say = c => {
+    const cards = () => [...grid.children].filter((c) => c.dataset.id);
+    const nameOf = (c) => (c.querySelector('h3') || c).textContent.trim();
+    const say = (c) => {
       if (live) live.textContent = `${nameOf(c)}: position ${cards().indexOf(c) + 1} of ${cards().length}`;
     };
-    const persist = () => S.reorderEnrolled(cards().map(c => c.dataset.id));
+    const persist = () => S.reorderEnrolled(cards().map((c) => c.dataset.id));
     /** move a card in the page, letting the others glide to their new places (FLIP) */
     function moveTo(card, ref) {
-      const others = cards().filter(c => c !== card),
-        before = new Map(others.map(c => [c, [c.offsetLeft, c.offsetTop]]));
+      const others = cards().filter((c) => c !== card),
+        before = new Map(others.map((c) => [c, [c.offsetLeft, c.offsetTop]]));
       if (ref === card) return;
       grid.insertBefore(card, ref);
-      others.forEach(c => {
+      others.forEach((c) => {
         const [x, y] = before.get(c),
           dx = x - c.offsetLeft,
           dy = y - c.offsetTop;
@@ -681,14 +723,19 @@
     }
     let drag = null,
       press = null;
-    const follow = ev => {
+    const follow = (ev) => {
       const { card } = drag,
         g = grid.getBoundingClientRect();
       card.style.transform = `translate(${ev.clientX - drag.gx - (g.left + card.offsetLeft)}px, ${ev.clientY - drag.gy - (g.top + card.offsetTop)}px) scale(1.03)`;
     };
     function start(card, ev) {
       const g = grid.getBoundingClientRect();
-      drag = { card, gx: ev.clientX - (g.left + card.offsetLeft), gy: ev.clientY - (g.top + card.offsetTop), moved: false };
+      drag = {
+        card,
+        gx: ev.clientX - (g.left + card.offsetLeft),
+        gy: ev.clientY - (g.top + card.offsetTop),
+        moved: false,
+      };
       card.classList.add('lifted');
       grid.classList.add('sorting');
       document.body.classList.add('sorting-cards');
@@ -711,7 +758,12 @@
       const list = cards(),
         from = list.indexOf(drag.card);
       const target = list.find(
-        c => c !== drag.card && px >= c.offsetLeft && px <= c.offsetLeft + c.offsetWidth && py >= c.offsetTop && py <= c.offsetTop + c.offsetHeight,
+        (c) =>
+          c !== drag.card &&
+          px >= c.offsetLeft &&
+          px <= c.offsetLeft + c.offsetWidth &&
+          py >= c.offsetTop &&
+          py <= c.offsetTop + c.offsetHeight,
       );
       if (!target) return;
       const to = list.indexOf(target);
@@ -732,7 +784,7 @@
         persist();
         say(card);
         // the drag ends with a click on the card under it: swallow that one click (only on the cards, and only just after)
-        const stop = e => {
+        const stop = (e) => {
           if (grid.contains(e.target)) {
             e.preventDefault();
             e.stopPropagation();
@@ -743,8 +795,8 @@
         setTimeout(() => window.removeEventListener('click', stop, true), 250);
       }
     }
-    grid.addEventListener('dragstart', ev => ev.preventDefault());
-    grid.addEventListener('pointerdown', ev => {
+    grid.addEventListener('dragstart', (ev) => ev.preventDefault());
+    grid.addEventListener('pointerdown', (ev) => {
       const card = ev.target.closest('[data-id]');
       if (!card || ev.button > 0) return;
       const onHandle = !!ev.target.closest('[data-drag]');
@@ -768,7 +820,7 @@
               }, 380),
       };
     });
-    const onMove = ev => {
+    const onMove = (ev) => {
       if (!grid.isConnected) return;
       if (drag) {
         over(ev);
@@ -797,15 +849,15 @@
     // while a card is held, a finger moves it instead of scrolling the page
     grid.addEventListener(
       'touchmove',
-      ev => {
+      (ev) => {
         if (drag) ev.preventDefault();
       },
       { passive: false },
     );
-    grid.addEventListener('contextmenu', ev => {
+    grid.addEventListener('contextmenu', (ev) => {
       if (drag || press) ev.preventDefault();
     });
-    grid.addEventListener('keydown', ev => {
+    grid.addEventListener('keydown', (ev) => {
       const h = ev.target.closest('[data-drag]');
       if (!h) return;
       const card = h.closest('[data-id]'),
@@ -827,7 +879,7 @@
     });
   }
   /** the next skill to work on in a course: the first not yet Proficient */
-  const nextInCourse = c => E.courseOrder(c).find(id => S.skill(id).level < 3) || A.courseSkills(c)[0];
+  const nextInCourse = (c) => E.courseOrder(c).find((id) => S.skill(id).level < 3) || A.courseSkills(c)[0];
   /* a small line drawing for each course (and CPM book), beside its badge: what the course is about at a glance */
   const AXES = '<path d="M8 34H58M12 38V4" opacity=".45"/>';
   const ART = {
@@ -839,32 +891,42 @@
       '<rect x="8" y="4" width="8" height="32" rx="1.5"/><path d="M8 12h8M8 20h8M8 28h8" opacity=".6"/><rect x="22" y="4" width="8" height="32" rx="1.5"/><path d="M22 12h8M22 20h8M22 28h8" opacity=".6"/><rect x="38" y="28" width="8" height="8" rx="1.5"/><rect x="50" y="28" width="8" height="8" rx="1.5"/>',
     'math-3':
       '<g fill="currentColor" stroke="none">' +
-      [0, 1, 2].map(r => [0, 1, 2, 3].map(c => `<circle cx="${14 + c * 12}" cy="${9 + r * 11}" r="3.6"/>`).join('')).join('') +
+      [0, 1, 2]
+        .map((r) => [0, 1, 2, 3].map((c) => `<circle cx="${14 + c * 12}" cy="${9 + r * 11}" r="3.6"/>`).join(''))
+        .join('') +
       '</g>',
     'math-4':
       '<rect x="6" y="12" width="52" height="16" rx="3"/><path d="M23.3 12v16M40.6 12v16"/><rect x="6" y="12" width="17.3" height="16" rx="3" fill="currentColor" opacity=".25" stroke="none"/>',
     'math-5': '<path d="M14 16l18-8 18 8-18 8z"/><path d="M14 16v14l18 8V24M50 16v14l-18 8"/>',
     'math-6':
       '<rect x="6" y="8" width="52" height="10" rx="2"/><path d="M19 8v10M32 8v10M45 8v10" opacity=".6"/><rect x="6" y="24" width="26" height="10" rx="2"/><path d="M19 24v10" opacity=".6"/>',
-    'math-7': '<path d="M4 26H60"/><path d="M32 21v10" /><path d="M14 23v6M50 23v6" opacity=".6"/><path d="M32 14Q22 4 14 14M14 14l1-4.5M14 14l4.5 1"/>',
+    'math-7':
+      '<path d="M4 26H60"/><path d="M32 21v10" /><path d="M14 23v6M50 23v6" opacity=".6"/><path d="M32 14Q22 4 14 14M14 14l1-4.5M14 14l4.5 1"/>',
     'math-8': AXES + '<path d="M14 32L54 8"/><path d="M26 25H40V17" opacity=".7"/>',
     'algebra-1': AXES + '<path d="M16 6Q34 62 52 6"/>',
     geometry: '<path d="M10 34L52 34L22 8Z"/><path d="M44 34A8 8 0 0 0 46.3 28.6" />',
     'algebra-2': AXES + '<path d="M14 32Q36 30 44 20T56 4"/>',
     precalculus: '<path d="M4 20H60" opacity=".45"/><path d="M4 20Q11 4 18 20T32 20T46 20T60 20"/>',
-    calculus: AXES + '<path d="M14 30Q30 4 56 12"/><path d="M24 34V19Q30 12 38 10V34Z" fill="currentColor" opacity=".22" stroke="none"/>',
+    calculus:
+      AXES +
+      '<path d="M14 30Q30 4 56 12"/><path d="M24 34V19Q30 12 38 10V34Z" fill="currentColor" opacity=".22" stroke="none"/>',
     trigonometry:
       '<circle cx="24" cy="20" r="15"/><path d="M24 20L35 10" /><path d="M24 20H39" opacity=".6"/><path d="M31 20A7 7 0 0 0 29.6 15.6"/><path d="M46 20h12" opacity=".45"/>',
-    statistics: '<path d="M4 34H60" opacity=".45"/><path d="M6 33Q20 33 26 16Q32 0 38 16Q44 33 58 33"/><path d="M32 6v28" opacity=".45"/>',
+    statistics:
+      '<path d="M4 34H60" opacity=".45"/><path d="M6 33Q20 33 26 16Q32 0 38 16Q44 33 58 33"/><path d="M32 6v28" opacity=".45"/>',
     'calculus-bc':
       '<g transform="translate(32 20)"><ellipse rx="15" ry="5.5"/><ellipse rx="15" ry="5.5" transform="rotate(60)"/><ellipse rx="15" ry="5.5" transform="rotate(120)"/></g>',
-    'int-1': AXES + '<path d="M14 30L54 10"/><g fill="currentColor" stroke="none"><circle cx="22" cy="26" r="3"/><circle cx="38" cy="18" r="3"/></g>',
+    'int-1':
+      AXES +
+      '<path d="M14 30L54 10"/><g fill="currentColor" stroke="none"><circle cx="22" cy="26" r="3"/><circle cx="38" cy="18" r="3"/></g>',
     'int-2': '<path d="M8 34L40 34L40 10Z"/><path d="M34 34V28H40" opacity=".7"/><circle cx="52" cy="22" r="7"/>',
     'int-3': '<path d="M4 20H60" opacity=".45"/><path d="M4 26Q12 6 20 20T36 22T52 8"/>',
     // an answer sheet's bubbles, one filled in on each row
     'sat-act':
       '<g opacity=".7">' +
-      [0, 1, 2].map(r => [0, 1, 2, 3].map(c => `<circle cx="${14 + c * 12}" cy="${9 + r * 11}" r="3.6"/>`).join('')).join('') +
+      [0, 1, 2]
+        .map((r) => [0, 1, 2, 3].map((c) => `<circle cx="${14 + c * 12}" cy="${9 + r * 11}" r="3.6"/>`).join(''))
+        .join('') +
       '</g><g fill="currentColor" stroke="none"><circle cx="26" cy="9" r="3.6"/><circle cx="50" cy="20" r="3.6"/><circle cx="38" cy="31" r="3.6"/></g>',
     // a trophy
     'competition-math':
@@ -883,7 +945,7 @@
   };
   const ART_FOR = { cc1: 'math-6', cc2: 'math-7', cc3: 'math-8', int1: 'int-1', int2: 'int-2', int3: 'int-3' };
   /** the drawing for a course or book id, or '' */
-  const courseArt = id => {
+  const courseArt = (id) => {
     const k = ART[id] ? id : ART_FOR[id];
     return k
       ? `<svg class="course-art" viewBox="0 0 64 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ART[k]}</svg>`
@@ -900,22 +962,24 @@
     ['music', 'Music'],
     ['languages', 'Languages'],
   ];
-  const areaOf = c => (AREAS.some(a => a[0] === c.area) ? c.area : 'math');
+  const areaOf = (c) => (AREAS.some((a) => a[0] === c.area) ? c.area : 'math');
   /** a course added in the last week (its `added` date): it wears a New chip */
-  const freshCourse = c => {
+  const freshCourse = (c) => {
     if (!c.added) return false;
     const t = new Date(c.added + 'T00:00').getTime();
     return Date.now() >= t && Date.now() - t < 7 * 864e5;
   };
   /** minutes of practice a course still needs: about two sets for a skill not yet Familiar, one for a Familiar one */
-  const minutesLeft = c =>
+  const minutesLeft = (c) =>
     A.courseSkills(c).reduce((t, id) => {
       const l = S.skill(id).level;
       return t + (l >= 3 ? 0 : (l === 2 ? 1 : 2) * setMinutes(id));
     }, 0);
-  const timeText = min => {
+  const timeText = (min) => {
     const h = Math.round(min / 60);
-    return min < 55 ? `about ${Math.max(5, Math.round(min / 5) * 5)} minutes` : `about ${h} ${h === 1 ? 'hour' : 'hours'}`;
+    return min < 55
+      ? `about ${Math.max(5, Math.round(min / 5) * 5)} minutes`
+      : `about ${h} ${h === 1 ? 'hour' : 'hours'}`;
   };
   /** how long that is at the daily goal (a question takes about half a minute) */
   function paceText(min) {
@@ -928,11 +992,12 @@
         : `about ${Math.round(days / 7)} weeks at your daily goal`;
   }
   /** courses put away: their progress is kept, but they're off the home page (profile.archived) */
-  const archivedIds = () => (Array.isArray(S.get().profile.archived) ? S.get().profile.archived.filter(id => typeof id === 'string') : []);
+  const archivedIds = () =>
+    Array.isArray(S.get().profile.archived) ? S.get().profile.archived.filter((id) => typeof id === 'string') : [];
   function setArchived(id, on) {
     S.setProfile({
       archived: archivedIds()
-        .filter(x => x !== id)
+        .filter((x) => x !== id)
         .concat(on ? [id] : []),
     });
     if (on) S.enroll(id, false);
@@ -943,18 +1008,16 @@
       m = E.mastery(ids),
       nx = opts.continue ? nextInCourse(c) : null,
       left = opts.continue ? 0 : minutesLeft(c);
-    return `<div class="card course-card" ${courseVar(c)} data-filter="${esc(A.normText(c.title + ' ' + (c.blurb || '') + ' ' + c.subject + ' ' + AREAS.find(a => a[0] === areaOf(c))[1]))}" data-band="${esc(c.subject)}" data-area="${areaOf(c)}"${opts.drag ? ` data-id="${esc(c.id)}"` : ''}>
+    return `<div class="card course-card" ${courseVar(c)} data-filter="${esc(A.normText(c.title + ' ' + (c.blurb || '') + ' ' + c.subject + ' ' + AREAS.find((a) => a[0] === areaOf(c))[1]))}" data-band="${esc(c.subject)}" data-area="${areaOf(c)}"${opts.drag ? ` data-id="${esc(c.id)}"` : ''}>
       <div class="row between" style="align-items:flex-start"><span class="course-head">${mono(c.icon, 'icon mono')}${courseArt(c.id)}</span><span class="card-tools">${opts.drag ? dragHandle(c.title) : ''}${saveBtn(c.id, c.title)}</span></div>
       <h3><a class="card-link" href="${courseHref(c)}">${esc(c.title)}</a></h3>
       ${
         opts.continue
           ? ''
-          : (
-              () => {
-                const fit = fitFor(c);
-                return `<div class="course-meta">${freshCourse(c) ? '<span class="chip new-chip">New</span>' : ''}<span class="chip">${gradeLabel(c.grade)}</span>${fit ? `<span class="chip fit-${fit[1]}">${fit[0]}</span>` : ''}${archivedIds().includes(c.id) ? '<span class="chip">Archived</span>' : ''}</div>`;
-              }
-            )()
+          : (() => {
+              const fit = fitFor(c);
+              return `<div class="course-meta">${freshCourse(c) ? '<span class="chip new-chip">New</span>' : ''}<span class="chip">${gradeLabel(c.grade)}</span>${fit ? `<span class="chip fit-${fit[1]}">${fit[0]}</span>` : ''}${archivedIds().includes(c.id) ? '<span class="chip">Archived</span>' : ''}</div>`;
+            })()
       }
       ${opts.continue ? '' : `<p>${esc(c.blurb || '')}</p>`}
       <div class="row between small muted"><span>${plural(c.units.length, 'unit')} · ${plural(ids.length, 'skill')}${opts.continue ? '' : ` · <span class="nowrap">${left ? timeText(left) : 'all done'}</span>`}</span><span>${m.pct}% mastered</span></div>
@@ -979,12 +1042,16 @@
   ];
   function homeLayout() {
     const l = S.get().profile.homeLayout || {},
-      keys = HOME_SECS.map(x => x[0]);
+      keys = HOME_SECS.map((x) => x[0]);
     const order = (Array.isArray(l.order) ? l.order : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
     keys.forEach((k, i) => {
       if (!order.includes(k)) order.splice(Math.min(i, order.length), 0, k);
     });
-    return { order, hidden: Array.isArray(l.hidden) ? l.hidden.filter(k => keys.includes(k)) : [], compact: !!l.compact };
+    return {
+      order,
+      hidden: Array.isArray(l.hidden) ? l.hidden.filter((k) => keys.includes(k)) : [],
+      compact: !!l.compact,
+    };
   }
   let arrangeOpen = false;
   /** visits on this device, a new one after half an hour away (Home offers the app after the third) */
@@ -1024,23 +1091,29 @@
       p = s.profile;
     const name = p.name.trim();
     const st = S.streak();
-    const recent = s.recent.filter(id => A.skills[id]).slice(0, 3);
+    const recent = s.recent.filter((id) => A.skills[id]).slice(0, 3);
     wireSaving();
-    const courses = p.enrolled.map(id => A.courseById(id)).filter(Boolean);
+    const courses = p.enrolled.map((id) => A.courseById(id)).filter(Boolean);
     // skills mastered in the learner's saved courses (every course when none is saved)
-    const scope = courses.length ? [].concat(...courses.map(c => A.courseSkills(c))) : Object.keys(A.skills);
-    const mastered = scope.filter(id => S.skill(id).level === 4).length;
+    const scope = courses.length ? [].concat(...courses.map((c) => A.courseSkills(c))) : Object.keys(A.skills);
+    const mastered = scope.filter((id) => S.skill(id).level === 4).length;
     // saved courses and books together, in the order the learner put them (a handle to move them once there are two)
-    const saved = p.enrolled.filter(id => (id.startsWith('cpm:') ? !!(window.CPMVIEWS && A.cpmById(id.slice(4))) : !!A.courseById(id))),
+    const saved = p.enrolled.filter((id) =>
+        id.startsWith('cpm:') ? !!(window.CPMVIEWS && A.cpmById(id.slice(4))) : !!A.courseById(id),
+      ),
       drag = saved.length > 1;
-    const mine = saved.map(id =>
-      id.startsWith('cpm:') ? CPMVIEWS.bookCard(A.cpmById(id.slice(4)), { continue: true, drag }) : courseCard(A.courseById(id), { continue: true, drag }),
+    const mine = saved.map((id) =>
+      id.startsWith('cpm:')
+        ? CPMVIEWS.bookCard(A.cpmById(id.slice(4)), { continue: true, drag })
+        : courseCard(A.courseById(id), { continue: true, drag }),
     );
-    const practised = A.courses.filter(c => !courses.includes(c) && A.courseSkills(c).some(id => S.skill(id).level > 0));
+    const practised = A.courses.filter(
+      (c) => !courses.includes(c) && A.courseSkills(c).some((id) => S.skill(id).level > 0),
+    );
     // up next: the first unfinished skill in each course practiced but not saved (a saved course's card has Continue)
     const upNext = [];
-    (courses.length ? [] : practised).forEach(c => {
-      const sid = E.courseOrder(c).find(id => S.skill(id).level < 3 && !recent.includes(id));
+    (courses.length ? [] : practised).forEach((c) => {
+      const sid = E.courseOrder(c).find((id) => S.skill(id).level < 3 && !recent.includes(id));
       if (sid && upNext.length < 3) upNext.push({ sid, c });
     });
     const fresh = isNew(),
@@ -1049,10 +1122,10 @@
       roll = fresh ? 0 : goodRun();
     const earned = window.BADGES
         ? BADGES.all()
-            .filter(b => b.at)
+            .filter((b) => b.at)
             .sort((a, b) => b.at - a.at)
         : [],
-      nextBadge = window.BADGES ? BADGES.all().find(b => !b.at) : null;
+      nextBadge = window.BADGES ? BADGES.all().find((b) => !b.at) : null;
     const L = homeLayout();
     const sec = {
       today: () => todayCard(),
@@ -1066,11 +1139,11 @@
                   ? `<span class="badge-row" aria-label="Latest: ${esc(
                       earned
                         .slice(0, 4)
-                        .map(b => b.name)
+                        .map((b) => b.name)
                         .join(', '),
                     )}">${earned
                       .slice(0, 4)
-                      .map(b => `<span class="mini-medal" title="${esc(b.name)}">${icon('medal', 14)}</span>`)
+                      .map((b) => `<span class="mini-medal" title="${esc(b.name)}">${icon('medal', 14)}</span>`)
                       .join('')}<span class="tile-latest">${esc(earned[0].name)}</span></span>`
                   : ''
               }${nextBadge ? `<span class="tile-next">Next: ${esc(nextBadge.name)}</span>` : ''}</div></a>`
@@ -1086,7 +1159,7 @@
         recent.length
           ? `<div class="section-title"><h2>Pick up where you left off</h2></div>
         <div class="grid">${recent
-          .map(id => {
+          .map((id) => {
             const d = A.skills[id],
               w = A.whereIs(id),
               st2 = S.skill(id);
@@ -1097,26 +1170,28 @@
       next: () =>
         upNext.length
           ? `<div class="section-title"><h2>Up next</h2></div>
-        <div class="card"><ul class="skills">${upNext.map(x => skillRow(x.sid, { where: x.c.title + ' · ' + A.whereIs(x.sid).unit.title })).join('')}</ul></div>`
+        <div class="card"><ul class="skills">${upNext.map((x) => skillRow(x.sid, { where: x.c.title + ' · ' + A.whereIs(x.sid).unit.title })).join('')}</ul></div>`
           : '',
     };
     let body = '';
     if (fresh) body = welcomeCard();
     else {
       // the notes that come and go: the week's review follows Today; the rest follow the tiles (or Today, or come first)
-      const shown = L.order.filter(k => !L.hidden.includes(k));
+      const shown = L.order.filter((k) => !L.hidden.includes(k));
       const recap = weekRecap(),
         more = howNote() + (window.PREP ? PREP.homeCard() : '') + newsCard() + installOffer();
       const atA = shown.includes('today') ? 'today' : null,
         atB = shown.includes('tiles') ? 'tiles' : atA;
-      const notes = h => (h.trim() ? `<div class="home-sec" data-sec="notes">${h}</div>` : '');
+      const notes = (h) => (h.trim() ? `<div class="home-sec" data-sec="notes">${h}</div>` : '');
       body =
         (atA || atB ? '' : notes(recap)) +
         (atB ? '' : notes(more)) +
         shown
           .map(
-            k =>
-              `<div class="home-sec" data-sec="${k}">${sec[k]()}</div>` + (k === atA ? notes(recap) : '') + (k === atB ? notes((atA ? '' : recap) + more) : ''),
+            (k) =>
+              `<div class="home-sec" data-sec="${k}">${sec[k]()}</div>` +
+              (k === atA ? notes(recap) : '') +
+              (k === atB ? notes((atA ? '' : recap) + more) : ''),
           )
           .join('');
     }
@@ -1147,7 +1222,7 @@
     // Home's box asks the tutor, in its panel beside the page
     const askForm = root.querySelector('#home-ask');
     if (askForm)
-      askForm.addEventListener('submit', ev => {
+      askForm.addEventListener('submit', (ev) => {
         ev.preventDefault();
         const box = askForm.querySelector('input'),
           q = box.value.trim();
@@ -1166,14 +1241,15 @@
       dq = dd0.q || 0,
       gg = window.BADGES ? BADGES.goal() : 20,
       mins = S.minutes(dd0);
-    if (gl && dq < gg) gl.textContent = `today’s goal · ${mins ? `${mins} min practiced, ` : ''}about ${Math.max(1, Math.round((gg - dq) / 2))} min left`;
+    if (gl && dq < gg)
+      gl.textContent = `today’s goal · ${mins ? `${mins} min practiced, ` : ''}about ${Math.max(1, Math.round((gg - dq) / 2))} min left`;
     else if (gl && mins) gl.textContent += ` · ${mins} min`;
     // a day of the week, tapped: what was done that day
     const dd = root.querySelector('#day-detail');
-    root.querySelectorAll('.wk-day').forEach(b =>
+    root.querySelectorAll('.wk-day').forEach((b) =>
       b.addEventListener('click', () => {
         const open = b.getAttribute('aria-expanded') === 'true';
-        root.querySelectorAll('.wk-day').forEach(x => x.setAttribute('aria-expanded', 'false'));
+        root.querySelectorAll('.wk-day').forEach((x) => x.setAttribute('aria-expanded', 'false'));
         if (open) {
           dd.hidden = true;
           return;
@@ -1218,7 +1294,8 @@
     if (hg)
       hg.addEventListener('click', () => {
         const lastSet = S.get().profile.lastSet;
-        if (lastSet && lastSet.key === hg.dataset.resume && !pausedAll()[lastSet.key]) setPaused(lastSet.key, lastSet.packed);
+        if (lastSet && lastSet.key === hg.dataset.resume && !pausedAll()[lastSet.key])
+          setPaused(lastSet.key, lastSet.packed);
         window.addEventListener(
           'hashchange',
           () =>
@@ -1318,12 +1395,15 @@
   /** the Arrange Home panel: each section with up, down and show; and the phone Home of Today alone */
   function arrangeHtml() {
     const L = homeLayout(),
-      name = k => HOME_SECS.find(x => x[0] === k)[1];
+      name = (k) => HOME_SECS.find((x) => x[0] === k)[1];
     return `<div class="row between" style="flex-wrap:wrap;gap:8px"><h2 id="arrange-h" style="margin:0">Arrange Home</h2><button type="button" class="btn sm primary" id="arr-done">Done</button></div>
       <p class="small muted" style="margin:4px 0 12px">Move sections up or down, and hide the ones you don’t use. Hidden sections stay here, ready to show again.</p>
       <ol class="arr-list">${L.order
         .map(
-          (k, i) => `<li data-k="${k}" class="${L.hidden.includes(k) ? 'off' : ''}"><span class="arr-name">${name(k)}</span>
+          (
+            k,
+            i,
+          ) => `<li data-k="${k}" class="${L.hidden.includes(k) ? 'off' : ''}"><span class="arr-name">${name(k)}</span>
         <button type="button" class="btn sm ghost" data-move="-1" aria-label="Move ${name(k)} up"${i === 0 ? ' disabled' : ''}>Up</button><button type="button" class="btn sm ghost" data-move="1" aria-label="Move ${name(k)} down"${i === L.order.length - 1 ? ' disabled' : ''}>Down</button>
         <label class="arr-show"><input type="checkbox" class="switch" data-show ${L.hidden.includes(k) ? '' : 'checked'}${k === 'today' ? ' disabled' : ''}><span>Show</span></label></li>`,
         )
@@ -1344,7 +1424,7 @@
         if (d) d.focus();
       }
     };
-    box.querySelectorAll('[data-move]').forEach(b =>
+    box.querySelectorAll('[data-move]').forEach((b) =>
       b.addEventListener('click', () => {
         const L = homeLayout(),
           k = b.closest('[data-k]').dataset.k,
@@ -1356,15 +1436,22 @@
         save({ order: L.order }, `#arrange [data-k="${k}"] [data-move="${b.dataset.move}"]`);
       }),
     );
-    box.querySelectorAll('[data-show]').forEach(c =>
+    box.querySelectorAll('[data-show]').forEach((c) =>
       c.addEventListener('change', () => {
         const L = homeLayout(),
           k = c.closest('[data-k]').dataset.k;
-        save({ hidden: c.checked ? L.hidden.filter(x => x !== k) : L.hidden.concat(k) }, `#arrange [data-k="${k}"] [data-show]`);
+        save(
+          { hidden: c.checked ? L.hidden.filter((x) => x !== k) : L.hidden.concat(k) },
+          `#arrange [data-k="${k}"] [data-show]`,
+        );
       }),
     );
-    box.querySelector('#arr-compact').addEventListener('change', ev => save({ compact: ev.target.checked }, '#arr-compact'));
-    box.querySelector('#arr-reset').addEventListener('click', () => save({ order: HOME_SECS.map(x => x[0]), hidden: [] }, '#arr-reset'));
+    box
+      .querySelector('#arr-compact')
+      .addEventListener('change', (ev) => save({ compact: ev.target.checked }, '#arr-compact'));
+    box
+      .querySelector('#arr-reset')
+      .addEventListener('click', () => save({ order: HOME_SECS.map((x) => x[0]), hidden: [] }, '#arr-reset'));
     box.querySelector('#arr-done').addEventListener('click', () => {
       arrangeOpen = false;
       home(root);
@@ -1380,27 +1467,27 @@
       <div class="btn-row">${
         gc
           ? `<button type="button" class="btn primary" id="save-mine" data-course="${gc.id}">Save ${esc(gc.title)}</button>`
-          : `<label class="visually-hidden" for="pick-grade">Your grade</label><select id="pick-grade" class="set-input pick-grade"><option value="">Your grade</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(g => `<option value="${g}">${ordinal(g)}</option>`).join('')}<option value="adult">Adult learner</option></select><button type="button" class="btn primary" id="save-grade">Save my grade’s course</button>`
+          : `<label class="visually-hidden" for="pick-grade">Your grade</label><select id="pick-grade" class="set-input pick-grade"><option value="">Your grade</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => `<option value="${g}">${ordinal(g)}</option>`).join('')}<option value="adult">Adult learner</option></select><button type="button" class="btn primary" id="save-grade">Save my grade’s course</button>`
       }
         <a class="btn" href="#/courses">Browse courses</a><a class="btn" href="#/courses/cpm">CPM books</a></div>
-      ${practised.length ? `<p class="small muted" style="margin:14px 0 6px">You have practiced in:</p><div class="chips">${practised.map(c => `<span class="grade-chip" ${courseVar(c)}>${mono(c.icon, 'mono-sm')}<a href="${courseHref(c)}">${esc(c.title)}</a>${saveBtn(c.id, c.title)}</span>`).join('')}</div>` : ''}</div>`;
+      ${practised.length ? `<p class="small muted" style="margin:14px 0 6px">You have practiced in:</p><div class="chips">${practised.map((c) => `<span class="grade-chip" ${courseVar(c)}>${mono(c.icon, 'mono-sm')}<a href="${courseHref(c)}">${esc(c.title)}</a>${saveBtn(c.id, c.title)}</span>`).join('')}</div>` : ''}</div>`;
   }
   /** skills added to a saved course since the learner last looked (profile.courseSeen: course id → skill ids seen) */
   function newInCourses(courses) {
     const seen = S.get().profile.courseSeen || {},
       first = {};
     let note = '';
-    courses.forEach(c => {
+    courses.forEach((c) => {
       const ids = A.courseSkills(c);
       if (!Array.isArray(seen[c.id])) {
         first[c.id] = ids;
         return;
       } // the first look is just remembered
-      const add = ids.filter(id => !seen[c.id].includes(id) && A.skills[id]);
+      const add = ids.filter((id) => !seen[c.id].includes(id) && A.skills[id]);
       if (add.length && !note)
         note = `<div class="new-in small" id="new-in"><span><b>New in ${esc(c.title)}:</b> ${add
           .slice(0, 3)
-          .map(id => `<a href="${skillHref(id)}">${A.skills[id].title}</a>`)
+          .map((id) => `<a href="${skillHref(id)}">${A.skills[id].title}</a>`)
           .join(
             ', ',
           )}${add.length > 3 ? `, and ${add.length - 3} more` : ''}</span><button type="button" class="btn sm ghost" id="new-in-x">Got it</button></div>`;
@@ -1408,13 +1495,19 @@
     if (Object.keys(first).length) S.setProfile({ courseSeen: Object.assign({}, seen, first) });
     return note;
   }
-  const seeCourses = courses =>
-    S.setProfile({ courseSeen: Object.assign({}, S.get().profile.courseSeen, Object.fromEntries(courses.map(c => [c.id, A.courseSkills(c)]))) });
+  const seeCourses = (courses) =>
+    S.setProfile({
+      courseSeen: Object.assign(
+        {},
+        S.get().profile.courseSeen,
+        Object.fromEntries(courses.map((c) => [c.id, A.courseSkills(c)])),
+      ),
+    });
   /** good days in a row (the daily goal met), ending today, or yesterday while today is still open */
   function goodRun() {
     const st = S.get(),
       g = window.BADGES ? BADGES.goal() : 20,
-      good = iso => ((st.days[iso] || {}).q || 0) >= g;
+      good = (iso) => ((st.days[iso] || {}).q || 0) >= g;
     let d = S.today(),
       n = 0;
     if (!good(d)) d = S.dayShift(d, -1);
@@ -1458,7 +1551,7 @@
       t = S.today(),
       d = st.days[t] || {},
       out = [];
-    const work = window.FAMILY ? FAMILY.assignedOf(st).filter(a => !a.done && !a.hidden) : [];
+    const work = window.FAMILY ? FAMILY.assignedOf(st).filter((a) => !a.done && !a.hidden) : [];
     if (work[0])
       out.push({
         icon: 'target',
@@ -1535,7 +1628,13 @@
       href: '#/unlimited/quick',
       go: 'Start',
     });
-    out.push({ icon: 'flag', what: 'A puzzle', why: 'Leap and Balance are number puzzles with a new one every day.', href: '#/leap/daily', go: 'Play' });
+    out.push({
+      icon: 'flag',
+      what: 'A puzzle',
+      why: 'Leap and Balance are number puzzles with a new one every day.',
+      href: '#/leap/daily',
+      go: 'Play',
+    });
     return out;
   }
 
@@ -1553,28 +1652,32 @@
       by subject (the chips; #/courses/coding opens on one) and by the words typed. Saved lists archived courses last. */
   function courses(root, tab) {
     wireSaving();
-    const areas = AREAS.filter(([id]) => A.courses.some(c => areaOf(c) === id));
+    const areas = AREAS.filter(([id]) => A.courses.some((c) => areaOf(c) === id));
     let subject = 'all';
-    if (areas.some(a => a[0] === tab)) {
+    if (areas.some((a) => a[0] === tab)) {
       subject = tab;
       tab = 'all';
     } else {
       try {
         const k = localStorage.getItem(SUBJECT_KEY);
-        if (areas.some(a => a[0] === k)) subject = k;
+        if (areas.some((a) => a[0] === k)) subject = k;
       } catch (e) {
         /* All subjects */
       }
     }
-    tab = COURSE_TABS.some(t => t[0] === tab) ? tab : 'all';
+    tab = COURSE_TABS.some((t) => t[0] === tab) ? tab : 'all';
     const books = A.cpm || [],
       gone = archivedIds()
-        .map(id => A.courseById(id))
+        .map((id) => A.courseById(id))
         .filter(Boolean);
     const sections = A.subjects()
-      .map(band => [band, band, A.courses.filter(c => c.subject === band && areaOf(c) === 'math')])
-      .concat(areas.filter(([id]) => id !== 'math').map(([id, label]) => ['area-' + id, label, A.courses.filter(c => areaOf(c) === id)]))
-      .filter(x => x[2].length);
+      .map((band) => [band, band, A.courses.filter((c) => c.subject === band && areaOf(c) === 'math')])
+      .concat(
+        areas
+          .filter(([id]) => id !== 'math')
+          .map(([id, label]) => ['area-' + id, label, A.courses.filter((c) => areaOf(c) === id)]),
+      )
+      .filter((x) => x[2].length);
     root.innerHTML = `<h1>Courses</h1>
       <p class="muted">Math for every grade, from Kindergarten to Calculus, plus test prep, competition math, money, coding, science and music, and the CPM books chapter by chapter. Select <b>Save</b> on a course to keep it on your home page.</p>
       <div class="course-tools card tight">
@@ -1582,7 +1685,9 @@
         ${searchBox({ id: 'course-find', label: 'Find a course', placeholder: 'Find a course: “7th”, “algebra”, “geometry”…' })}
         ${
           areas.length > 1
-            ? `<div class="subject-row" role="group" aria-label="Subject"><span class="small muted">Subject</span>${[['all', 'All subjects']]
+            ? `<div class="subject-row" role="group" aria-label="Subject"><span class="small muted">Subject</span>${[
+                ['all', 'All subjects'],
+              ]
                 .concat(areas)
                 .map(
                   ([id, label]) =>
@@ -1593,29 +1698,29 @@
         }
       </div>
       ${(tab === 'all' || tab === 'saved') && subject === 'all' ? recCard() : ''}${studyLaterCard()}
-      <div id="course-list">${sections.map(([id, label, list]) => `<section class="band-section" data-band="${esc(id)}"><div class="section-title"><h2>${esc(label)}</h2></div><div class="grid balanced">${list.map(c => courseCard(c)).join('')}</div></section>`).join('')}
-        ${books.length && window.CPMVIEWS ? `<section class="band-section" data-band="cpm"><div class="section-title"><h2>CPM books</h2><a href="#/cpm">CPM page →</a></div><div class="grid balanced">${books.map(b => CPMVIEWS.bookCard(b)).join('')}</div></section>` : ''}
-        ${gone.length ? `<section class="band-section" data-band="archived"><div class="section-title"><h2>Archived</h2><span class="small muted">Progress kept. Select Save to bring one back to your home page.</span></div><div class="grid balanced">${gone.map(c => courseCard(c)).join('')}</div></section>` : ''}
+      <div id="course-list">${sections.map(([id, label, list]) => `<section class="band-section" data-band="${esc(id)}"><div class="section-title"><h2>${esc(label)}</h2></div><div class="grid balanced">${list.map((c) => courseCard(c)).join('')}</div></section>`).join('')}
+        ${books.length && window.CPMVIEWS ? `<section class="band-section" data-band="cpm"><div class="section-title"><h2>CPM books</h2><a href="#/cpm">CPM page →</a></div><div class="grid balanced">${books.map((b) => CPMVIEWS.bookCard(b)).join('')}</div></section>` : ''}
+        ${gone.length ? `<section class="band-section" data-band="archived"><div class="section-title"><h2>Archived</h2><span class="small muted">Progress kept. Select Save to bring one back to your home page.</span></div><div class="grid balanced">${gone.map((c) => courseCard(c)).join('')}</div></section>` : ''}
       </div>
       <div class="card empty" id="course-none" hidden></div>`;
     const find = root.querySelector('#course-find'),
       none = root.querySelector('#course-none'),
       list = root.querySelector('#course-list');
-    const fits = [...root.querySelectorAll('.grid.balanced')].map(g => balance(g, 250));
+    const fits = [...root.querySelectorAll('.grid.balanced')].map((g) => balance(g, 250));
     const apply = () => {
       const words = A.normText(find.value).split(' ').filter(Boolean);
       let shown = 0;
-      root.querySelectorAll('.band-section').forEach(sec => {
+      root.querySelectorAll('.band-section').forEach((sec) => {
         let inSec = 0;
         const inArchive = sec.dataset.band === 'archived';
-        sec.querySelectorAll('.course-card').forEach(card => {
+        sec.querySelectorAll('.course-card').forEach((card) => {
           const saveId = (card.querySelector('[data-save]') || { dataset: {} }).dataset.save || '',
             band = card.dataset.band;
           const bandOk = inArchive
             ? tab === 'saved' && !isSaved(saveId)
             : tab === 'all' || (tab === 'saved' ? isSaved(saveId) : tab === 'cpm' ? band === 'cpm' : band === tab);
           const subjectOk = subject === 'all' || (card.dataset.area || 'math') === subject;
-          const ok = bandOk && subjectOk && words.every(w => (card.dataset.filter || '').includes(w));
+          const ok = bandOk && subjectOk && words.every((w) => (card.dataset.filter || '').includes(w));
           card.hidden = !ok;
           if (ok) inSec++;
         });
@@ -1623,20 +1728,20 @@
         shown += inSec;
       });
       none.hidden = shown > 0;
-      fits.forEach(f => f());
+      fits.forEach((f) => f());
       none.innerHTML =
         !shown && tab === 'saved' && !words.length && subject === 'all'
           ? 'You haven’t saved any courses yet. Select <b>Save</b> on a course to show it here and on your home page.'
-          : `No courses match${subject !== 'all' ? ` in ${esc(AREAS.find(a => a[0] === subject)[1])}` : ''}.${subject !== 'all' ? ' <button type="button" class="btn-link" data-subject="all">Show all subjects</button>' : ' Try a shorter word, such as “grade” or “algebra”.'}`;
+          : `No courses match${subject !== 'all' ? ` in ${esc(AREAS.find((a) => a[0] === subject)[1])}` : ''}.${subject !== 'all' ? ' <button type="button" class="btn-link" data-subject="all">Show all subjects</button>' : ' Try a shorter word, such as “grade” or “algebra”.'}`;
     };
-    const pickSubject = id => {
+    const pickSubject = (id) => {
       subject = id;
       try {
         localStorage.setItem(SUBJECT_KEY, id);
       } catch (e) {
         /* this visit only */
       }
-      root.querySelectorAll('.subject-row [data-subject]').forEach(b => {
+      root.querySelectorAll('.subject-row [data-subject]').forEach((b) => {
         const on = b.dataset.subject === id;
         b.classList.toggle('on', on);
         b.setAttribute('aria-pressed', String(on));
@@ -1645,16 +1750,16 @@
       if (rec) rec.hidden = id !== 'all';
       apply();
     };
-    root.querySelector('.course-tools').addEventListener('click', ev => {
+    root.querySelector('.course-tools').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-subject]');
       if (b) pickSubject(b.dataset.subject);
     });
-    none.addEventListener('click', ev => {
+    none.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-subject]');
       if (b) pickSubject(b.dataset.subject);
     });
     find.addEventListener('input', apply);
-    list.addEventListener('click', ev => {
+    list.addEventListener('click', (ev) => {
       if (tab === 'saved' && ev.target.closest('[data-save]')) setTimeout(apply, 0);
     });
     apply();
@@ -1663,8 +1768,10 @@
   /** the course to suggest first on Courses: a saved course, else the one for the learner's grade */
   function recCard() {
     const p = S.get().profile,
-      saved = p.enrolled.map(id => A.courseById(id)).filter(Boolean)[0];
-    const c = saved || (p.grade != null && !p.adult ? A.courseById(COURSE_FOR[p.grade]) : p.adult ? A.courseById('math-6') : null);
+      saved = p.enrolled.map((id) => A.courseById(id)).filter(Boolean)[0];
+    const c =
+      saved ||
+      (p.grade != null && !p.adult ? A.courseById(COURSE_FOR[p.grade]) : p.adult ? A.courseById('math-6') : null);
     if (!c)
       return `<div class="card rec-course none"><div class="rec-text"><h2>Not sure where to start?</h2><p class="small muted">Choose your grade, and Procademy recommends a course.</p></div><a class="btn primary" href="#/settings">Choose my grade</a></div>`;
     const nx = nextInCourse(c),
@@ -1676,9 +1783,11 @@
 
   /* ---------- skills saved to study later (profile.later: skill ids, newest first) ---------- */
   const laterIds = () =>
-    Array.isArray(S.get().profile.later) ? S.get().profile.later.filter(id => typeof id === 'string' && A.skills[id] && A.whereIs(id)) : [];
+    Array.isArray(S.get().profile.later)
+      ? S.get().profile.later.filter((id) => typeof id === 'string' && A.skills[id] && A.whereIs(id))
+      : [];
   function setLater(sid, on) {
-    const now = laterIds().filter(x => x !== sid);
+    const now = laterIds().filter((x) => x !== sid);
     S.setProfile({ later: on ? [sid].concat(now).slice(0, 60) : now });
   }
   /** the skills saved to study later, as a short row on Courses (all of them are on My notes) */
@@ -1688,8 +1797,10 @@
     return `<div class="card tight study-later"><div class="row between"><h2>Study later</h2><a class="small" href="#/notes">See them all</a></div>
       <div class="sl-chips">${ids
         .slice(0, 8)
-        .map(id => `<a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a>`)
-        .join('')}${ids.length > 8 ? `<a class="small" href="#/notes">and ${ids.length - 8} more</a>` : ''}</div></div>`;
+        .map((id) => `<a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a>`)
+        .join(
+          '',
+        )}${ids.length > 8 ? `<a class="small" href="#/notes">and ${ids.length - 8} more</a>` : ''}</div></div>`;
   }
 
   /* ---------- a course ---------- */
@@ -1715,14 +1826,14 @@
     trigonometry: 'calculus',
   };
   /** units marked "done for now" on a course (profile.doneUnits = { course id: [unit ids] }): folded away on the skill map */
-  const doneUnits = cid => {
+  const doneUnits = (cid) => {
     const d = (S.get().profile.doneUnits || {})[cid];
     return Array.isArray(d) ? d : [];
   };
   function setDoneUnit(cid, uid, on) {
     const all = Object.assign({}, S.get().profile.doneUnits),
       now = doneUnits(cid)
-        .filter(x => x !== uid)
+        .filter((x) => x !== uid)
         .concat(on ? [uid] : []);
     if (now.length) all[cid] = now;
     else delete all[cid];
@@ -1735,8 +1846,8 @@
       out = {},
       pairs = [];
     if (window.PREREQ)
-      ids.forEach(id =>
-        PREREQ.of(id).forEach(p => {
+      ids.forEach((id) =>
+        PREREQ.of(id).forEach((p) => {
           (into[id] = into[id] || []).push(p);
           if (ids.has(p)) {
             (out[p] = out[p] || []).push(id);
@@ -1768,11 +1879,16 @@
   function courseActivity(c) {
     const ids = new Set(A.courseSkills(c));
     const rows = S.get()
-      .log.filter(e => e && (e.course === c.id || (e.skill && ids.has(e.skill)) || (e.changes || []).some(ch => ids.has(ch.skillId))))
+      .log.filter(
+        (e) =>
+          e &&
+          (e.course === c.id || (e.skill && ids.has(e.skill)) || (e.changes || []).some((ch) => ids.has(ch.skillId))),
+      )
       .slice(0, 5);
-    if (!rows.length) return '<p class="muted small" style="margin:0">Nothing yet. Your practice in this course will show up here.</p>';
+    if (!rows.length)
+      return '<p class="muted small" style="margin:0">Nothing yet. Your practice in this course will show up here.</p>';
     return `<ul class="log ca-log">${rows
-      .map(e => {
+      .map((e) => {
         const what =
           e.skill && A.skills[e.skill]
             ? A.skills[e.skill].title
@@ -1781,7 +1897,7 @@
               : e.title
                 ? esc(e.title)
                 : '';
-        const ups = (e.changes || []).filter(ch => ids.has(ch.skillId) && ch.to > ch.from).length;
+        const ups = (e.changes || []).filter((ch) => ids.has(ch.skillId) && ch.to > ch.from).length;
         return `<li><span class="when">${ago(e.t)}</span><span><b>${LOG_KINDS[e.kind] || 'Practice'}</b>${what ? ' · ' + what : ''} <span class="muted">${e.right}/${e.total}</span>${ups ? ` <span class="chip up">${ups === 1 ? 'a skill' : ups + ' skills'} up</span>` : ''}</span></li>`;
       })
       .join('')}</ul>`;
@@ -1790,8 +1906,8 @@
   function courseWeeks(c) {
     const ids = A.courseSkills(c),
       set = new Set(ids),
-      lv = Object.fromEntries(ids.map(id => [id, S.skill(id).level]));
-    const log = S.get().log.filter(e => e && (e.changes || []).some(ch => set.has(ch.skillId)));
+      lv = Object.fromEntries(ids.map((id) => [id, S.skill(id).level]));
+    const log = S.get().log.filter((e) => e && (e.changes || []).some((ch) => set.has(ch.skillId)));
     const pct = () => Math.round(ids.reduce((t, id) => t + A.LEVEL_POINTS[lv[id]], 0) / Math.max(1, ids.length));
     const mon = mondayOf(S.today()),
       out = [];
@@ -1799,7 +1915,7 @@
     for (let w = 0; w < 10; w++) {
       const end = w === 0 ? Date.now() : new Date(S.dayShift(mon, -7 * (w - 1)) + 'T00:00').getTime();
       while (k < log.length && log[k].t > end) {
-        log[k].changes.forEach(ch => {
+        log[k].changes.forEach((ch) => {
           if (set.has(ch.skillId) && ch.from != null) lv[ch.skillId] = ch.from;
         });
         k++;
@@ -1811,13 +1927,13 @@
   /** a line of course mastery week by week: hover or focus a week for its number; the numbers are also in a table */
   function courseTrend(c) {
     const weeks = courseWeeks(c);
-    if (!weeks.some(w => w.pct))
+    if (!weeks.some((w) => w.pct))
       return '<p class="muted small" style="margin:0">Practice a few skills and your progress in this course shows here, week by week.</p>';
-    const top = Math.max(10, Math.ceil(Math.max(...weeks.map(w => w.pct)) / 10) * 10),
+    const top = Math.max(10, Math.ceil(Math.max(...weeks.map((w) => w.pct)) / 10) * 10),
       n = weeks.length;
-    const label = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    const x = k => ((k + 0.5) / n) * 100,
-      y = p => 100 - (p / top) * 100;
+    const label = (iso) => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const x = (k) => ((k + 0.5) / n) * 100,
+      y = (p) => 100 - (p / top) * 100;
     const pts = weeks.map((w, k) => `${x(k).toFixed(2)},${y(w.pct).toFixed(2)}`);
     const gain = weeks[n - 1].pct - weeks[0].pct;
     return `<p class="small muted ct-sum">${gain > 0 ? `Up ${gain} points in ten weeks, to ${weeks[n - 1].pct}% mastered.` : `${weeks[n - 1].pct}% mastered.`}</p>
@@ -1829,18 +1945,18 @@
         </div>
         <div class="ct-x" aria-hidden="true">${weeks.map((w, k) => `<span>${k % 3 === (n - 1) % 3 ? label(w.start) : ''}</span>`).join('')}</div>
       </figure>
-      <details class="ct-table"><summary>See the numbers</summary><table><thead><tr><th scope="col">Week of</th><th scope="col">Mastered</th></tr></thead><tbody>${weeks.map(w => `<tr><td>${label(w.start)}</td><td>${w.pct}%</td></tr>`).join('')}</tbody></table></details>`;
+      <details class="ct-table"><summary>See the numbers</summary><table><thead><tr><th scope="col">Week of</th><th scope="col">Mastered</th></tr></thead><tbody>${weeks.map((w) => `<tr><td>${label(w.start)}</td><td>${w.pct}%</td></tr>`).join('')}</tbody></table></details>`;
   }
   /** this course next to the one after it: their units side by side, and what in the next one builds on this one */
   function compareNext(c) {
     const nx = A.courseById(NEXT_COURSE[c.id] || '');
     if (!nx) return '';
     const here = new Set(A.courseSkills(c)),
-      builds = window.PREREQ ? A.courseSkills(nx).filter(id => PREREQ.of(id).some(p => here.has(p))) : [];
+      builds = window.PREREQ ? A.courseSkills(nx).filter((id) => PREREQ.of(id).some((p) => here.has(p))) : [];
     const col = (co, tag) => {
       const ids = A.courseSkills(co),
         m = E.mastery(ids);
-      return `<div class="cmp-col"><div class="small muted">${tag}</div><h3><a href="${courseHref(co)}">${esc(co.title)}</a></h3><p class="small muted">${plural(co.units.length, 'unit')} · ${plural(ids.length, 'skill')} · ${m.pct}% mastered</p><ol class="cmp-units">${co.units.map(u => `<li>${esc(u.title)}</li>`).join('')}</ol></div>`;
+      return `<div class="cmp-col"><div class="small muted">${tag}</div><h3><a href="${courseHref(co)}">${esc(co.title)}</a></h3><p class="small muted">${plural(co.units.length, 'unit')} · ${plural(ids.length, 'skill')} · ${m.pct}% mastered</p><ol class="cmp-units">${co.units.map((u) => `<li>${esc(u.title)}</li>`).join('')}</ol></div>`;
     };
     return `<details class="card compare-next"><summary><span><b>Compare with ${esc(nx.title)}</b><span class="small muted"> · what comes next, unit by unit</span></span></summary>
       <div class="cmp-grid">${col(c, 'This course')}${col(nx, 'Next')}</div>
@@ -1848,7 +1964,10 @@
         builds.length
           ? `<p class="small" style="margin:12px 0 6px"><b>${plural(builds.length, 'skill')} in ${esc(nx.title)} build${builds.length === 1 ? 's' : ''} on this course:</b></p><div class="sl-chips" style="margin-top:0">${builds
               .slice(0, 8)
-              .map(id => `<a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a>`)
+              .map(
+                (id) =>
+                  `<a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a>`,
+              )
               .join('')}</div>`
           : ''
       }
@@ -1859,12 +1978,12 @@
     const t = testSoon(),
       pp = S.get().profile.prep;
     if (!t || !pp) return '';
-    const ids = A.courseSkills(c).filter(id => t.ids.has(id));
+    const ids = A.courseSkills(c).filter((id) => t.ids.has(id));
     if (!ids.length) return '';
-    const ready = ids.filter(id => S.skill(id).level >= 3).length;
+    const ready = ids.filter((id) => S.skill(id).level >= 3).length;
     return `<div class="card tight course-test"><div class="row between"><div><h2>On your ${esc(t.name)}, ${esc(t.when)}</h2><p class="small muted" style="margin:2px 0 0">${plural(ids.length, 'skill')} from this course, ${ready} of them Proficient or better.</p></div>
       <div class="btn-row" style="margin:0"><a class="btn sm primary" href="#/unlimited/test">Practice for the test</a><a class="btn sm" href="#/prep/${encodeURIComponent(pp.book)}/${pp.ch}">Test prep</a></div></div>
-      <div class="sl-chips">${ids.map(id => `<a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a>`).join('')}</div></div>`;
+      <div class="sl-chips">${ids.map((id) => `<a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a>`).join('')}</div></div>`;
   }
   /** where to start: at the beginning, or where you're ready (the placement check); after a check, its result */
   function startChoice(c) {
@@ -1872,24 +1991,27 @@
     const placed = (S.get().profile.placed || {})[c.id],
       ids = A.courseSkills(c),
       n = E.placementPlan(c).length;
-    if (placed || !n || ids.some(id => S.skill(id).tries > 0)) return PLACEMENT.courseCard(c);
+    if (placed || !n || ids.some((id) => S.skill(id).tries > 0)) return PLACEMENT.courseCard(c);
     return `<div class="start-choice"><b>Where would you like to start?</b>
       <div class="start-opts"><a class="start-opt" href="${skillHref(ids[0])}">${icon('flag', 22)}<span><b>Start at the beginning</b><span class="small muted">Unit 1, ${esc(c.units[0].title)}, one lesson at a time.</span></span></a>
         <a class="start-opt" href="#/placement/${c.id}">${icon('target', 22)}<span><b>Start where I’m ready</b><span class="small muted">One question from each unit, about ${Math.max(2, Math.round(n * 0.4))} minutes. Practice then starts where you need it.</span></span></a></div></div>`;
   }
   /** the whole course on paper: every unit and skill, with a box to tick and each skill's big idea */
   function printOutline(c) {
-    document.querySelectorAll('#skill-print').forEach(x => x.remove());
+    document.querySelectorAll('#skill-print').forEach((x) => x.remove());
     const sheet = document.createElement('article');
     sheet.id = 'skill-print';
     sheet.className = 'ws-sheet skill-print course-outline';
     sheet.innerHTML = `<header class="ws-head"><div><div class="ws-brand">Procademy · course outline · ${esc(new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }))}</div><h1>${esc(c.title)}</h1><p>${esc(c.blurb || '')}</p></div></header>
       ${c.units
         .map(
-          (u, i) => `<section class="co-unit"><h2>Unit ${i + 1}: ${esc(u.title)}</h2>${u.blurb ? `<p class="small">${esc(u.blurb)}</p>` : ''}
+          (
+            u,
+            i,
+          ) => `<section class="co-unit"><h2>Unit ${i + 1}: ${esc(u.title)}</h2>${u.blurb ? `<p class="small">${esc(u.blurb)}</p>` : ''}
         <ul class="co-skills">${u.skills
-          .filter(id => A.skills[id])
-          .map(id => {
+          .filter((id) => A.skills[id])
+          .map((id) => {
             const l = S.skill(id).level;
             return `<li><span class="co-box${l >= 3 ? ' on' : ''}" aria-hidden="true">${l >= 3 ? '✓' : ''}</span><span><b>${A.skills[id].title}</b> <span class="co-lvl">${A.LEVELS[l]}</span><br><span class="small">${esc(bigIdea(id))}</span></span></li>`;
           })
@@ -1929,7 +2051,7 @@
         ${mbar(ids)}
         <p class="small muted course-time">${left ? `About ${timeText(left).replace(/^about /, '')} of practice left, ${paceText(left)}.` : 'Every skill is Proficient or better. The mastery challenge can take them to Mastered.'}</p>
         ${startChoice(c)}
-        <div class="btn-row"><a class="btn" href="#/unlimited/course/${c.id}">${icon('unlimited', 18)} Practice the whole course, mixed</a><button type="button" class="btn ghost" id="print-outline">Print the course outline</button>${window.TROPHIES ? `<a class="btn ghost" href="#/map/${c.id}">${icon('flag', 18)} Treasure map</a>` : ''}${window.TROPHIES && TROPHIES.finished().some(f => f.kind === 'course' && f.course === c) ? `<a class="btn ghost" href="#/certificate/course/${c.id}">Print a certificate</a>` : ''}</div>
+        <div class="btn-row"><a class="btn" href="#/unlimited/course/${c.id}">${icon('unlimited', 18)} Practice the whole course, mixed</a><button type="button" class="btn ghost" id="print-outline">Print the course outline</button>${window.TROPHIES ? `<a class="btn ghost" href="#/map/${c.id}">${icon('flag', 18)} Treasure map</a>` : ''}${window.TROPHIES && TROPHIES.finished().some((f) => f.kind === 'course' && f.course === c) ? `<a class="btn ghost" href="#/certificate/course/${c.id}">Print a certificate</a>` : ''}</div>
       </div>
       ${courseTest(c)}
       ${skillMap(c)}
@@ -1955,11 +2077,11 @@
   function unitChapters(u) {
     const ids = new Set(u.skills),
       p = S.get().profile,
-      mine = (p.cpm && p.cpm.book) || ((p.enrolled || []).find(x => /^cpm:/.test(x)) || '').slice(4),
+      mine = (p.cpm && p.cpm.book) || ((p.enrolled || []).find((x) => /^cpm:/.test(x)) || '').slice(4),
       out = [];
-    (A.cpm || []).forEach(b =>
-      b.chapters.forEach(ch => {
-        const ls = ch.lessons.filter(l => l.skills.some(id => ids.has(id)));
+    (A.cpm || []).forEach((b) =>
+      b.chapters.forEach((ch) => {
+        const ls = ch.lessons.filter((l) => l.skills.some((id) => ids.has(id)));
         if (ls.length) out.push({ b, ch, lessons: ls });
       }),
     );
@@ -1969,8 +2091,8 @@
   function cheatOf(sid) {
     const d = document.createElement('div');
     d.innerHTML = (A.skills[sid] && A.skills[sid].learn) || '';
-    const paras = [...d.children].filter(x => !x.classList.contains('example'));
-    const startsBold = p => {
+    const paras = [...d.children].filter((x) => !x.classList.contains('example'));
+    const startsBold = (p) => {
       let f = p.firstChild;
       while (f && f.nodeType === 3 && !f.nodeValue.trim()) f = f.nextSibling;
       return !!f && f.nodeName === 'B';
@@ -1986,21 +2108,21 @@
         .slice(1)
         .filter(startsBold)
         .slice(0, 2)
-        .map(p => p.innerHTML),
+        .map((p) => p.innerHTML),
       example: ex ? ex.innerHTML : '',
     };
   }
   /** a unit on one page: each skill's key idea, rules and an example */
-  const cheatSheet = u =>
+  const cheatSheet = (u) =>
     `<div class="cheat-grid">${u.skills
-      .filter(id => A.skills[id])
-      .map(id => {
+      .filter((id) => A.skills[id])
+      .map((id) => {
         const k = cheatOf(id);
-        return `<section class="cheat-item"><h3>${A.skills[id].title}</h3><div class="cheat-idea">${k.idea}</div>${k.rules.map(r => `<div class="cheat-rule">${r}</div>`).join('')}${k.example ? `<div class="cheat-ex"><span class="cheat-ex-t">Example</span>${k.example}</div>` : ''}</section>`;
+        return `<section class="cheat-item"><h3>${A.skills[id].title}</h3><div class="cheat-idea">${k.idea}</div>${k.rules.map((r) => `<div class="cheat-rule">${r}</div>`).join('')}${k.example ? `<div class="cheat-ex"><span class="cheat-ex-t">Example</span>${k.example}</div>` : ''}</section>`;
       })
       .join('')}</div>`;
   function printCheat(c, u) {
-    document.querySelectorAll('#skill-print').forEach(x => x.remove());
+    document.querySelectorAll('#skill-print').forEach((x) => x.remove());
     const sheet = document.createElement('article');
     sheet.id = 'skill-print';
     sheet.className = 'ws-sheet skill-print cheat-print';
@@ -2018,10 +2140,10 @@
     }, 1000);
   }
   /** a unit's skills as small squares in the colors of their levels */
-  const miniMap = ids =>
+  const miniMap = (ids) =>
     `<span class="mini-map" aria-hidden="true">${ids
-      .filter(id => A.skills[id])
-      .map(id => `<i class="l${S.skill(id).level}"></i>`)
+      .filter((id) => A.skills[id])
+      .map((id) => `<i class="l${S.skill(id).level}"></i>`)
       .join('')}</span>`;
   function unit(root, cid, uid) {
     const c = A.courseById(cid),
@@ -2051,17 +2173,17 @@
             <div class="row between"><b>Unit mastery: ${m.pct}%</b><span class="muted small">${m.points} of ${m.possible} mastery points</span></div>
             ${mbar(u.skills)}
             <div style="margin-top:10px">${legend(m.counts)}</div>
-            ${chs.length ? `<div class="unit-cpm"><span class="small muted">In the CPM books:</span>${chs.map(x => `<a class="chip-btn" href="#/cpm/${x.b.id}/${encodeURIComponent(x.lessons[0].id)}" title="${esc(x.ch.title)}: lesson${x.lessons.length > 1 ? 's' : ''} ${esc(x.lessons.map(l => l.id).join(', '))}">${esc(x.b.short)}, chapter ${x.ch.n}</a>`).join('')}</div>` : ''}
+            ${chs.length ? `<div class="unit-cpm"><span class="small muted">In the CPM books:</span>${chs.map((x) => `<a class="chip-btn" href="#/cpm/${x.b.id}/${encodeURIComponent(x.lessons[0].id)}" title="${esc(x.ch.title)}: lesson${x.lessons.length > 1 ? 's' : ''} ${esc(x.lessons.map((l) => l.id).join(', '))}">${esc(x.b.short)}, chapter ${x.ch.n}</a>`).join('')}</div>` : ''}
           </div>
           <div class="card" style="margin-top:16px">
-            <ul class="skills">${u.skills.map(sid => skillRow(sid, { time: true })).join('')}
+            <ul class="skills">${u.skills.map((sid) => skillRow(sid, { time: true })).join('')}
               <li class="test"><span class="test-mark" aria-hidden="true"></span><div class="name">Unlimited practice<div class="sub">All skills in this unit, mixed, for as long as you wish.</div></div><div class="actions"><a class="btn sm" href="#/unlimited/unit/${c.id}/${u.id}">Start</a></div></li>
               <li class="test"><span class="test-mark" aria-hidden="true"></span><div class="name">Unit test<div class="sub">One question per skill you’re still learning, with a second chance on a miss.</div></div><div class="actions"><a class="btn sm primary" href="#/test/${c.id}/${u.id}">Start unit test</a></div></li>
               <li class="test"><span class="test-mark" aria-hidden="true"></span><div class="name">Timed quiz<div class="sub">${E.QUIZ_N} questions from this unit in ${E.QUIZ_MIN} minutes, no hints. Questions you don’t reach aren’t mistakes.</div></div><div class="actions"><a class="btn sm" href="#/quiz/${c.id}/${u.id}">Start the quiz</a></div></li>
               <li class="test boss-row"><span class="test-mark" aria-hidden="true"></span><div class="name">Boss level${(S.get().profile.bosses || {})[c.id + '/' + u.id] ? ' <span class="chip up">Beaten</span>' : ''}<div class="sub">The unit’s ${E.BOSS_N} hardest questions, no hints, and ${E.BOSS_LIVES} misses end it. Beat it for the Boss badge.</div></div><div class="actions"><a class="btn sm" href="#/boss/${c.id}/${u.id}">Face the boss</a></div></li>
               <li class="test"><span class="test-mark" aria-hidden="true"></span><div class="name">Printable worksheet<div class="sub">Questions from every skill in this unit, with an answer key.</div></div><div class="actions"><a class="btn sm" href="#/worksheet/unit/${c.id}/${u.id}">Create a worksheet</a></div></li>
               <li class="test"><span class="test-mark" aria-hidden="true"></span><div class="name">Cheat sheet<div class="sub">The key ideas, rules and an example for every skill in this unit, on one page.</div></div><div class="actions"><button type="button" class="btn sm" id="cheat-view" aria-expanded="false" aria-controls="cheat">Show it</button><button type="button" class="btn sm ghost" id="cheat-print">Print</button></div></li>
-              ${window.TROPHIES && u.skills.length && u.skills.every(id => S.skill(id).level >= 3) ? `<li class="test"><span class="test-mark" aria-hidden="true"></span><div class="name">Certificate<div class="sub">Every skill in this unit is Proficient or Mastered. Print a certificate to celebrate.</div></div><div class="actions"><a class="btn sm" href="#/certificate/unit/${c.id}/${u.id}">Print a certificate</a></div></li>` : ''}
+              ${window.TROPHIES && u.skills.length && u.skills.every((id) => S.skill(id).level >= 3) ? `<li class="test"><span class="test-mark" aria-hidden="true"></span><div class="name">Certificate<div class="sub">Every skill in this unit is Proficient or Mastered. Print a certificate to celebrate.</div></div><div class="actions"><a class="btn sm" href="#/certificate/unit/${c.id}/${u.id}">Print a certificate</a></div></li>` : ''}
             </ul>
           </div>
           <div class="card cheat" id="cheat" style="margin-top:16px" hidden><div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Cheat sheet: ${esc(u.title)}</h2><button type="button" class="btn sm" id="cheat-print-2">Print</button></div>${cheatSheet(u)}</div>
@@ -2077,7 +2199,9 @@
       view.textContent = cheat.hidden ? 'Show it' : 'Hide it';
       if (!cheat.hidden) cheat.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
-    root.querySelectorAll('#cheat-print, #cheat-print-2').forEach(b => b.addEventListener('click', () => printCheat(c, u)));
+    root
+      .querySelectorAll('#cheat-print, #cheat-print-2')
+      .forEach((b) => b.addEventListener('click', () => printCheat(c, u)));
     root.querySelector('#unit-done').addEventListener('click', () => {
       const on = !doneUnits(c.id).includes(u.id);
       setDoneUnit(c.id, u.id, on);
@@ -2091,17 +2215,38 @@
      title are matched in order, so the specific topics come before the broad ones (a skill's own `real` or `mistakes`
      in its course file comes first) */
   const REAL = [
-    [/mix-(algebra|data|full|act)/, 'Mixed sets feel like test day: switching quickly from one kind of question to the next, and pacing yourself.'],
-    [/sports-stats/, 'Batting averages and free-throw percentages are fractions written as decimals: 7 hits in 20 at-bats is .350.'],
-    [/^fin\.budget/, 'A budget shows where a paycheck goes before it’s spent, so rent, food and savings come first and the rest is yours to plan.'],
-    [/running-balance/, 'A running balance is how you avoid spending money that isn’t in your account yet, and catch a bank mistake early.'],
-    [/gross-pay|payroll|tax-brackets|commission/, 'A paycheck’s net pay is what’s left after taxes, so it’s the number to plan your spending with.'],
+    [
+      /mix-(algebra|data|full|act)/,
+      'Mixed sets feel like test day: switching quickly from one kind of question to the next, and pacing yourself.',
+    ],
+    [
+      /sports-stats/,
+      'Batting averages and free-throw percentages are fractions written as decimals: 7 hits in 20 at-bats is .350.',
+    ],
+    [
+      /^fin\.budget/,
+      'A budget shows where a paycheck goes before it’s spent, so rent, food and savings come first and the rest is yours to plan.',
+    ],
+    [
+      /running-balance/,
+      'A running balance is how you avoid spending money that isn’t in your account yet, and catch a bank mistake early.',
+    ],
+    [
+      /gross-pay|payroll|tax-brackets|commission/,
+      'A paycheck’s net pay is what’s left after taxes, so it’s the number to plan your spending with.',
+    ],
     [
       /^fin\.(loan|credit|amortization)/,
       'A loan’s total cost shows how much extra you pay for borrowing: a $20,000 car loan can cost thousands more by the end.',
     ],
-    [/^fin\.stocks/, 'Stock returns show how an investment grew or shrank, counting the dividends it paid along the way.'],
-    [/^fin\.inflation/, 'Inflation is why a dollar buys less today than it did 20 years ago, and why savings need to earn interest.'],
+    [
+      /^fin\.stocks/,
+      'Stock returns show how an investment grew or shrank, counting the dividends it paid along the way.',
+    ],
+    [
+      /^fin\.inflation/,
+      'Inflation is why a dollar buys less today than it did 20 years ago, and why savings need to earn interest.',
+    ],
     [
       /savings-plan|annuity|doubling/,
       'Saving a little every month, with interest, is how people build up money for college or a car: the interest earns interest too.',
@@ -2118,8 +2263,14 @@
       /^logic\.(binary|decimal-to-binary|other-bases|bits)/,
       'Every photo, song and message on a phone is stored as bits, 0s and 1s, and colors on web pages are written in base 16.',
     ],
-    [/^logic\.(sorting|searching|euclid|follow-steps)/, 'Sorting and searching are how a music app finds one song among millions in a blink.'],
-    [/work-rate/, 'Work rates answer questions like how long two friends take to mow a lawn together when each has their own speed.'],
+    [
+      /^logic\.(sorting|searching|euclid|follow-steps)/,
+      'Sorting and searching are how a music app finds one song among millions in a blink.',
+    ],
+    [
+      /work-rate/,
+      'Work rates answer questions like how long two friends take to mow a lawn together when each has their own speed.',
+    ],
     [
       /^comp\.(series|algebra-identities)/,
       'Shortcuts like these check a long calculation in your head: 1 + 2 + … + 100 is 50 pairs that each make 101, so 5,050.',
@@ -2132,7 +2283,10 @@
       /(?:^comp\.divisors)|(?:gcd-lcm|gcf-lcm|factors-primes|gcf-factoring)/,
       'Factors and multiples help you pack things evenly: 24 cookies fill equal boxes of 2, 3, 4, 6, 8 or 12, but not 5.',
     ],
-    [/(?:^(comp|calc)\.motion)|(?:vector-motion)/, 'Distance equals rate times time: at 60 miles per hour, a 150-mile trip takes 2.5 hours.'],
+    [
+      /(?:^(comp|calc)\.motion)|(?:vector-motion)/,
+      'Distance equals rate times time: at 60 miles per hour, a 150-mile trip takes 2.5 hours.',
+    ],
     [
       /integral|riemann|antideriv|area-under|area-between|average-value|net-change|u-substitution|integration-by-parts|partial-fractions|improper/,
       'Integrals add up a rate over time: from a car’s speed every second, they give the total distance it went.',
@@ -2149,27 +2303,51 @@
       /taylor|maclaurin|convergence|lagrange|known-series|sequence-limits|alternating|^bc\.geometric-series/,
       'Calculators use series like these to work out sin x and eˣ to many decimal places, adding terms until the answer stops changing.',
     ],
-    [/parametric|polar-slope|polar-area|arc-length/, 'Parametric and polar curves describe paths, like a drone’s route or the petals a spirograph draws.'],
+    [
+      /parametric|polar-slope|polar-area|arc-length/,
+      'Parametric and polar curves describe paths, like a drone’s route or the petals a spirograph draws.',
+    ],
     [/vector/, 'Vectors describe motion with a direction, like a plane flying north while the wind pushes it east.'],
     [
       /matri|determinant|three-variable/,
       'Matrices organize numbers in rows and columns; computer graphics use them to rotate and resize every picture on a screen.',
     ],
-    [/complex|imaginary/, 'Complex numbers are used by electrical engineers to describe alternating current, and by computers to process sound.'],
-    [/conic|focus-directrix/, 'Parabolas and ellipses are in satellite dishes, flashlight mirrors and the orbits of planets.'],
+    [
+      /complex|imaginary/,
+      'Complex numbers are used by electrical engineers to describe alternating current, and by computers to process sound.',
+    ],
+    [
+      /conic|focus-directrix/,
+      'Parabolas and ellipses are in satellite dishes, flashlight mirrors and the orbits of planets.',
+    ],
     [
       /logarithm|evaluate-logs|log-properties|exp-log|solve-exponential/,
       'Logarithms measure things that span huge ranges, like earthquakes on the Richter scale and sound in decibels.',
     ],
-    [/compound-interest|simple-vs-compound/, 'Compound interest is how savings grow faster each year: the interest itself starts earning interest.'],
-    [/simple-interest/, 'Simple interest is what a basic savings bond or a short loan pays: the same amount each year on the starting money.'],
-    [/exponential|growth|decay/, 'Exponential growth and decay describe a savings account, a phone’s battery draining, or how fast a video spreads online.'],
-    [/discount|sales-tax|\btips\b|unit-price|percent(?!ile)|markup/, 'Percents are on every sale sign and restaurant bill: 30% off a $40 jacket saves $12.'],
+    [
+      /compound-interest|simple-vs-compound/,
+      'Compound interest is how savings grow faster each year: the interest itself starts earning interest.',
+    ],
+    [
+      /simple-interest/,
+      'Simple interest is what a basic savings bond or a short loan pays: the same amount each year on the starting money.',
+    ],
+    [
+      /exponential|growth|decay/,
+      'Exponential growth and decay describe a savings account, a phone’s battery draining, or how fast a video spreads online.',
+    ],
+    [
+      /discount|sales-tax|\btips\b|unit-price|percent(?!ile)|markup/,
+      'Percents are on every sale sign and restaurant bill: 30% off a $40 jacket saves $12.',
+    ],
     [
       /sinusoid|amplitude|period|phase|tangent-graph|graph-equation|tangent-function/,
       'Sine waves describe things that repeat, like ocean tides, sound waves, and the hours of daylight over a year.',
     ],
-    [/polar/, 'Polar coordinates give a direction and a distance, the way a ship’s radar or a lighthouse beam finds things.'],
+    [
+      /polar/,
+      'Polar coordinates give a direction and a distance, the way a ship’s radar or a lighthouse beam finds things.',
+    ],
     [
       /tally|picture-graphs|bar-graphs|\.graphs|read-graphs|line-plots|line-graphs|histogram|stem-and-leaf|circle-graphs|axis-scales|interpret-graphs/,
       'Graphs turn numbers into pictures, like a weather app’s temperature chart or a team’s wins each season.',
@@ -2186,7 +2364,10 @@
       /elevation|trig-ratios|trig\.ratios|missing-side|missing-angle|law-of|ambiguous|triangle-area|solve-right|right-triangles|tangent-ratio|tangent-applications/,
       'Trigonometry measures what you can’t reach: the height of a tree from how far away you stand and the angle up to its top.',
     ],
-    [/pythag|distance-midpoint|special-right/, 'The Pythagorean theorem gives a TV’s diagonal size, or how long a ladder must be to reach a window.'],
+    [
+      /pythag|distance-midpoint|special-right/,
+      'The Pythagorean theorem gives a TV’s diagonal size, or how long a ladder must be to reach a window.',
+    ],
     [
       /similar|dilation|scale-(drawings|factors)|proportionality/,
       'Scale is how maps and models work: on a 1 : 24 model car, 1 inch stands for 2 feet of the real one.',
@@ -2199,7 +2380,10 @@
       /volume|surface|prism|cylinder|\bcones?\b|sphere|solid|cross-section|cavalieri|box-volume/,
       'Volume and surface area tell you how much water fills a fish tank, or how much wrapping paper covers a box.',
     ],
-    [/\barea\b|perimeter|lattice/, 'Area and perimeter tell you how much carpet covers a floor, and how much fence goes around a yard.'],
+    [
+      /\barea\b|perimeter|lattice/,
+      'Area and perimeter tell you how much carpet covers a floor, and how much fence goes around a yard.',
+    ],
     [
       /translation|reflection|rotation|rigid|transformation|symmetry|preserved/,
       'Slides, flips and turns are how designers repeat a pattern on wallpaper and how video games move characters.',
@@ -2236,7 +2420,10 @@
       /\bmean\b|median|\bmode\b|spread|center-and-spread|\bmad\b|iqr|deviation|outlier|distribution|z-score|normal|empirical|percentile|statistic|relative-frequency/,
       'The mean and the median describe a typical value, like your average quiz score or the middle price of the houses on a street.',
     ],
-    [/system/, 'A system finds where two plans meet, like when a $10-a-month plan and a $4-a-month plan plus $1 a day cost the same.'],
+    [
+      /system/,
+      'A system finds where two plans meet, like when a $10-a-month plan and a $4-a-month plan plus $1 a day cost the same.',
+    ],
     [
       /rational-irrational/,
       'Irrational numbers turn up in real measurements: a square tile 1 foot on a side has a diagonal of √2 feet, about 1.41 feet, a decimal that never ends or repeats.',
@@ -2253,13 +2440,22 @@
       /radical|square-roots|simplify-roots|rational-exponents|math8\.roots|solve-square-roots|exponents-radicals/,
       'Square roots turn up when you know an area and need a side: a square garden of 49 square feet is 7 feet along each side.',
     ],
-    [/stretches/, 'Stretching a graph is like zooming a picture in one direction: every height is multiplied by the same number.'],
+    [
+      /stretches/,
+      'Stretching a graph is like zooming a picture in one direction: every height is multiplied by the same number.',
+    ],
     [
       /composite|combine-functions/,
       'Combining functions is like a two-step sale: 20% comes off the price, then 8% tax is added to what’s left, one after the other.',
     ],
-    [/inverse-functions|shifts|transformations/, 'An inverse undoes a function, like turning a Celsius temperature back into Fahrenheit.'],
-    [/negative-exponents/, 'Negative exponents write tiny amounts, like a raindrop’s 10⁻⁵ cubic meters, without long strings of zeros.'],
+    [
+      /inverse-functions|shifts|transformations/,
+      'An inverse undoes a function, like turning a Celsius temperature back into Fahrenheit.',
+    ],
+    [
+      /negative-exponents/,
+      'Negative exponents write tiny amounts, like a raindrop’s 10⁻⁵ cubic meters, without long strings of zeros.',
+    ],
     [
       /negative|integer|absolute|abs-|g6\.number-line|opposite|rationals/,
       'Negative numbers measure temperatures below zero and money you owe: if it’s −4 °F and it warms up 7 degrees, it’s 3 °F.',
@@ -2268,32 +2464,65 @@
       /slope|linear|\blines?\b|function|rate-of-change|intercept|domain|range|point-on-line|piecewise|plane-intercepts/,
       'A steady rate makes a line: a taxi that charges $3 plus $2 a mile has a slope of 2 dollars per mile.',
     ],
-    [/exponent|powers|scientific/, 'Scientific notation writes huge and tiny numbers neatly, like the 93,000,000 miles to the Sun as 9.3 × 10⁷.'],
-    [/inequalit/, 'Inequalities describe limits, like a ride that needs riders at least 48 inches tall, or a budget of at most $50.'],
+    [
+      /exponent|powers|scientific/,
+      'Scientific notation writes huge and tiny numbers neatly, like the 93,000,000 miles to the Sun as 9.3 × 10⁷.',
+    ],
+    [
+      /inequalit/,
+      'Inequalities describe limits, like a ride that needs riders at least 48 inches tall, or a budget of at most $50.',
+    ],
     [
       /\bratios?\b|\brates?\b|unit-rate|proportion|recipe|constant-k|unit-conversion|convert/,
       'Rates help you compare prices: $3.60 for 12 ounces is 30 cents an ounce, so you can tell which size is the better buy.',
     ],
-    [/mult-properties/, 'Multiplying in any order, or in pieces, is how people do math in their heads: 7 × 12 is 7 × 10 plus 7 × 2, which is 84.'],
+    [
+      /mult-properties/,
+      'Multiplying in any order, or in pieces, is how people do math in their heads: 7 × 12 is 7 × 10 plus 7 × 2, which is 84.',
+    ],
     [
       /equation|literal|formula|expression|like-terms|distribut|five-d|fraction-busters|identities|properties|order-of-operations/,
       'Equations answer “how many” questions: if a phone plan costs $20 plus $5 per gigabyte and the bill is $45, you used 5 gigabytes.',
     ],
-    [/decimal|powers-of-ten/, 'Decimals are how prices and race times are written: $4.75, or a 100-meter dash in 12.38 seconds.'],
-    [/fraction|mixed|halves|fourths|thirds/, 'Fractions are in recipes and measuring cups: half a cup plus a quarter cup is three quarters of a cup.'],
+    [
+      /decimal|powers-of-ten/,
+      'Decimals are how prices and race times are written: $4.75, or a 100-meter dash in 12.38 seconds.',
+    ],
+    [
+      /fraction|mixed|halves|fourths|thirds/,
+      'Fractions are in recipes and measuring cups: half a cup plus a quarter cup is three quarters of a cup.',
+    ],
     [/coordinate|points-3d/, 'Coordinates are how maps and video games say where things are: across first, then up.'],
-    [/\bdiv|remainder|long-division|equal-groups/, 'Dividing is fair sharing: 52 students in vans that hold 8 need 7 vans, with 4 seats to spare.'],
-    [/multipl|\bmult|times|arrays|skip-count|even|odd/, 'Multiplying is fast adding: 6 packs of 4 juice boxes is 24 juice boxes.'],
+    [
+      /\bdiv|remainder|long-division|equal-groups/,
+      'Dividing is fair sharing: 52 students in vans that hold 8 need 7 vans, with 4 seats to spare.',
+    ],
+    [
+      /multipl|\bmult|times|arrays|skip-count|even|odd/,
+      'Multiplying is fast adding: 6 packs of 4 juice boxes is 24 juice boxes.',
+    ],
     [/money|coin/, 'Counting money is what a cashier does to give the right change.'],
     [/\btime\b|tell-time|clock/, 'Telling time tells you when the bus comes, and how long until practice starts.'],
-    [/length|height|weight|measure|ruler|mass/, 'Measuring tells you whether a couch fits through a door, or how much flour a recipe needs.'],
-    [/shape|corners|position|classify/, 'Shapes are everywhere in buildings: rectangles in windows, triangles in roofs, and cylinders in cans.'],
+    [
+      /length|height|weight|measure|ruler|mass/,
+      'Measuring tells you whether a couch fits through a door, or how much flour a recipe needs.',
+    ],
+    [
+      /shape|corners|position|classify/,
+      'Shapes are everywhere in buildings: rectangles in windows, triangles in roofs, and cylinders in cans.',
+    ],
     [
       /place-value|tens-ones|expanded|hundreds|round|estimate|mental-math|ten-more/,
       'Place value is how money works: 3 ten-dollar bills and 4 one-dollar bills make $34.',
     ],
-    [/count|compare|teen|numbers to/, 'Counting and comparing are everywhere: the steps up to your door, or which team scored more points.'],
-    [/add|sub|make-10|decompose|missing-number|word-problems/, 'Adding and taking away is how you keep score in a game, share snacks, or count your change.'],
+    [
+      /count|compare|teen|numbers to/,
+      'Counting and comparing are everywhere: the steps up to your door, or which team scored more points.',
+    ],
+    [
+      /add|sub|make-10|decompose|missing-number|word-problems/,
+      'Adding and taking away is how you keep score in a game, share snacks, or count your change.',
+    ],
   ];
   const SLIP_RULES = [
     [
@@ -2313,12 +2542,18 @@
       'Turning “if A, then B” around: “if B, then A” is a different statement, and it may be false.',
     ],
     [/sub-negatives|add-sub-rationals/, 'Treating “minus a negative” as minus: 5 − (−3) is 5 + 3 = 8, not 2.'],
-    [/add-negatives|integers|negatives/, 'Keeping the wrong sign: with different signs, the answer takes the sign of the number farther from zero.'],
+    [
+      /add-negatives|integers|negatives/,
+      'Keeping the wrong sign: with different signs, the answer takes the sign of the number farther from zero.',
+    ],
     [
       /mul-div-negatives|order-ops-negatives/,
       'Losing track of the sign: a negative times a negative is positive, and an odd number of negative factors makes the answer negative.',
     ],
-    [/abs-|absolute-value/, 'Dropping a minus sign before working inside the bars: |3 − 8| is |−5| = 5, so work inside first.'],
+    [
+      /abs-|absolute-value/,
+      'Dropping a minus sign before working inside the bars: |3 − 8| is |−5| = 5, so work inside first.',
+    ],
     [
       /order-of-operations|order-ops|evaluate-expressions/,
       'Working straight from left to right: parentheses first, then powers, then multiply and divide, then add and subtract.',
@@ -2343,38 +2578,77 @@
       /multiply-divide-decimals|g6\.decimals/,
       'Guessing where the decimal point goes: count the decimal places in the numbers you multiply, and give the answer that many.',
     ],
-    [/decimal/, 'Lining up the last digits instead of the decimal points: line up the points, and fill empty places with zeros.'],
-    [/percent-change|increase and decrease/, 'Dividing by the new amount: percent change always divides by the original amount.'],
-    [/discount|sales-tax|\btips\b|markup/, 'Taking a percent of the wrong amount: take the discount off first, then work out the tax on the sale price.'],
+    [
+      /decimal/,
+      'Lining up the last digits instead of the decimal points: line up the points, and fill empty places with zeros.',
+    ],
+    [
+      /percent-change|increase and decrease/,
+      'Dividing by the new amount: percent change always divides by the original amount.',
+    ],
+    [
+      /discount|sales-tax|\btips\b|markup/,
+      'Taking a percent of the wrong amount: take the discount off first, then work out the tax on the sale price.',
+    ],
     [/percent(?!ile)/, 'Using the percent as a whole number: 15% of 80 is 0.15 × 80 = 12, not 15 × 80.'],
-    [/tax-brackets/, 'Taxing all of the income at the top rate: each rate applies only to the dollars inside its own bracket.'],
+    [
+      /tax-brackets/,
+      'Taxing all of the income at the top rate: each rate applies only to the dollars inside its own bracket.',
+    ],
     [
       /compound-interest|simple-vs-compound|annuity|savings-plan|^fin\.(loan|credit|amortization)/,
       'Using the yearly rate for every month: divide the yearly rate by the number of periods in a year.',
     ],
-    [/(?:^fin\.budget)|(?:running-balance)/, 'Leaving out the costs that don’t come every month: yearly bills, like insurance, need a monthly share too.'],
+    [
+      /(?:^fin\.budget)|(?:running-balance)/,
+      'Leaving out the costs that don’t come every month: yearly bills, like insurance, need a monthly share too.',
+    ],
     [
       /ratio-language|ratio-tables|unit-rates?|unit-price|proportional-table|constant-k|ratios-rates|recipe/,
       'Flipping the rate: the word after “per” goes on the bottom, so dollars per pound is dollars ÷ pounds.',
     ],
-    [/unit-conversion|convert/, 'Multiplying when you should divide: a bigger unit means fewer of them, so 36 inches is 3 feet, not 432.'],
+    [
+      /unit-conversion|convert/,
+      'Multiplying when you should divide: a bigger unit means fewer of them, so 36 inches is 3 feet, not 432.',
+    ],
     [
       /triangle-inequality/,
       'Checking only one pair of sides: every two sides together must be longer than the third, so test the two shortest against the longest.',
     ],
-    [/inequalities/, 'Forgetting to flip the sign: when you multiply or divide both sides by a negative number, the inequality turns around.'],
+    [
+      /inequalities/,
+      'Forgetting to flip the sign: when you multiply or divide both sides by a negative number, the inequality turns around.',
+    ],
     [
       /distributive|\.distribute\b|distributing/,
       'Multiplying only the first term: 3(x + 4) is 3x + 12, not 3x + 4. A minus sign in front changes every sign inside.',
     ],
-    [/like-terms|add-sub-polynomials/, 'Combining terms that aren’t alike: 3x + 2 can’t become 5x, and x² and x are different terms.'],
+    [
+      /like-terms|add-sub-polynomials/,
+      'Combining terms that aren’t alike: 3x + 2 can’t become 5x, and x² and x are different terms.',
+    ],
     [/negative-exponents/, 'Making the answer negative: 2⁻³ is 1/8, a small positive number.'],
-    [/scientific/, 'Moving the decimal point the wrong way: a big number gets a positive power of 10, and a small one a negative power.'],
+    [
+      /scientific/,
+      'Moving the decimal point the wrong way: a big number gets a positive power of 10, and a small one a negative power.',
+    ],
     [/exponent|powers/, 'Multiplying the base by the exponent: 2⁵ is 2 × 2 × 2 × 2 × 2 = 32, not 10.'],
-    [/radical|square-roots|simplify-roots|math8\.roots|solve-square-roots/, 'Splitting a root over a sum: √(9 + 16) is √25 = 5, not 3 + 4.'],
-    [/pythag|special-right|distance-midpoint/, 'Using the wrong side as c: the hypotenuse, across from the right angle, is always the longest side.'],
-    [/quadratic-formula/, 'Dividing only part of the top by 2a: the whole numerator, −b ± √(b² − 4ac), is divided by 2a.'],
-    [/complete-the-square/, 'Adding to only one side: when you add (b/2)² to complete the square, add it to the other side as well.'],
+    [
+      /radical|square-roots|simplify-roots|math8\.roots|solve-square-roots/,
+      'Splitting a root over a sum: √(9 + 16) is √25 = 5, not 3 + 4.',
+    ],
+    [
+      /pythag|special-right|distance-midpoint/,
+      'Using the wrong side as c: the hypotenuse, across from the right angle, is always the longest side.',
+    ],
+    [
+      /quadratic-formula/,
+      'Dividing only part of the top by 2a: the whole numerator, −b ± √(b² − 4ac), is divided by 2a.',
+    ],
+    [
+      /complete-the-square/,
+      'Adding to only one side: when you add (b/2)² to complete the square, add it to the other side as well.',
+    ],
     [
       /factor-(quadratics|cubes|grouping|trinomials)|solve-by-factoring|solve-quadratics|difference-of-squares|zeros-multiplicity|\bpoly-|rational-roots/,
       'Stopping at one solution: set each factor equal to zero, since most quadratics have two.',
@@ -2383,12 +2657,18 @@
       /factors-primes|gcf|gcd|lcm|divisors/,
       'Mixing up the GCF and the LCM: the greatest common factor is never more than the smaller number; the least common multiple is never less than the larger.',
     ],
-    [/exponential|growth|decay/, 'Using the percent as the factor: 5% growth means multiplying by 1.05 each time, and 5% decay by 0.95.'],
+    [
+      /exponential|growth|decay/,
+      'Using the percent as the factor: 5% growth means multiplying by 1.05 each time, and 5% decay by 0.95.',
+    ],
     [
       /logarithm|evaluate-logs|log-properties|exp-log/,
       'Splitting a log of a sum: log(a + b) isn’t log a + log b. That rule is for a product: log(ab) = log a + log b.',
     ],
-    [/sequence|series|nth-term|next-term|taylor|maclaurin|convergence/, 'Off by one in the nth term: the first term uses n = 1, so aₙ = a₁ + (n − 1)d.'],
+    [
+      /sequence|series|nth-term|next-term|taylor|maclaurin|convergence/,
+      'Off by one in the nth term: the first term uses n = 1, so aₙ = a₁ + (n − 1)d.',
+    ],
     [/or-probability|addition-rule|venn|overlaps/, 'Counting the overlap twice: P(A or B) = P(A) + P(B) − P(A and B).'],
     [/conditional/, 'Dividing by the whole table: for the chance of A given B, divide by the B total only.'],
     [
@@ -2399,7 +2679,10 @@
       /permutation|arrangement|comp\.choosing|combination|counting-(probability|shapes)|multiplication-principle|paths-pages/,
       'Counting the same group in different orders: when order doesn’t matter, like choosing a team, divide out the orders.',
     ],
-    [/median|\bmean\b|center-(and-)?spread/, 'Finding the median without sorting: put the numbers in order first, then take the middle one.'],
+    [
+      /median|\bmean\b|center-(and-)?spread/,
+      'Finding the median without sorting: put the numbers in order first, then take the middle one.',
+    ],
     [
       /spread|deviation|\bmad\b|iqr|outlier|z-score|normal|empirical/,
       'Forgetting to subtract the mean first: distance from the mean comes before dividing by the standard deviation.',
@@ -2408,10 +2691,16 @@
       /correlation|regression|association|scatter|study-conclusions/,
       'Saying one thing causes another just because they move together: correlation alone doesn’t show cause.',
     ],
-    [/sampl|survey|bias|study|population/, 'Trusting a sample that isn’t random: asking only your friends doesn’t tell you about the whole school.'],
+    [
+      /sampl|survey|bias|study|population/,
+      'Trusting a sample that isn’t random: asking only your friends doesn’t tell you about the whole school.',
+    ],
     [/chain-rule|implicit|related-rates/, 'Forgetting the inside: the derivative of (3x + 1)⁵ is 5(3x + 1)⁴ · 3.'],
     [/product-rule|quotient-rule/, 'Multiplying the derivatives: the derivative of fg is f′g + fg′, not f′g′.'],
-    [/limits|continuity|lhopital/, 'Stopping at 0/0: it doesn’t mean the limit doesn’t exist, only that another method is needed, such as factoring.'],
+    [
+      /limits|continuity|lhopital/,
+      'Stopping at 0/0: it doesn’t mean the limit doesn’t exist, only that another method is needed, such as factoring.',
+    ],
     [
       /definite|area-under|area-between|polar-area|net-change|average-value|riemann/,
       'Subtracting in the wrong order: a definite integral is F(b) − F(a), the top limit first.',
@@ -2424,18 +2713,39 @@
       /derivative|power-rule|calc\.tangent-lines|critical|extrema|concavity|increasing|second|calc\.motion|rates-of-change/,
       'Dropping the power by one but forgetting to multiply by it: the derivative of x⁴ is 4x³.',
     ],
-    [/triangle-area|g6\.area|area of triangles/, 'Forgetting the half: a triangle’s area is ½ × base × height, with the height straight up from the base.'],
+    [
+      /triangle-area|g6\.area|area of triangles/,
+      'Forgetting the half: a triangle’s area is ½ × base × height, with the height straight up from the base.',
+    ],
     [
       /unit-circle|radians?\b|coterminal|quadrant-signs|point-terminal|sinusoid|amplitude|period|phase|law-of|ambiguous|trig-identities|simplify-identities|sum-difference|double-angle|trig-equations|trig\.solve|inverse-trig|inverse-exact/,
       'Using degrees where the angle is in radians (or the other way around): check the calculator’s mode.',
     ],
-    [/\bcircles?\b(?!-graphs| graphs)|circumference|arc-sector/, 'Using the diameter where the radius belongs: area is πr², so halve the diameter first.'],
-    [/volume|surface/, 'Using the slanted edge as the height: a cone or pyramid uses the height straight up, and is ⅓ of the matching cylinder or prism.'],
-    [/\barea\b|perimeter/, 'Mixing up area and perimeter: perimeter is the distance around, in units; area is the space inside, in square units.'],
-    [/angle-pairs|angle-relationships|g4\.angles|polygon-angles/, 'Mixing up the totals: complementary angles add to 90°, supplementary angles to 180°.'],
-    [/matri/, 'Multiplying matrices entry by entry: each entry of a product is a row times a column, so the sizes have to match up.'],
+    [
+      /\bcircles?\b(?!-graphs| graphs)|circumference|arc-sector/,
+      'Using the diameter where the radius belongs: area is πr², so halve the diameter first.',
+    ],
+    [
+      /volume|surface/,
+      'Using the slanted edge as the height: a cone or pyramid uses the height straight up, and is ⅓ of the matching cylinder or prism.',
+    ],
+    [
+      /\barea\b|perimeter/,
+      'Mixing up area and perimeter: perimeter is the distance around, in units; area is the space inside, in square units.',
+    ],
+    [
+      /angle-pairs|angle-relationships|g4\.angles|polygon-angles/,
+      'Mixing up the totals: complementary angles add to 90°, supplementary angles to 180°.',
+    ],
+    [
+      /matri/,
+      'Multiplying matrices entry by entry: each entry of a product is a row times a column, so the sizes have to match up.',
+    ],
     [/complex|imaginary/, 'Forgetting that i² = −1: in (2 + 3i)(1 + i), the 3i² becomes −3 and joins the real part.'],
-    [/similar|proportionality|scale-(drawings|factors)|dilation/, 'Pairing the wrong sides: match sides in the same position, across from equal angles.'],
+    [
+      /similar|proportionality|scale-(drawings|factors)|dilation/,
+      'Pairing the wrong sides: match sides in the same position, across from equal angles.',
+    ],
     [
       /trig-ratios|trig\.ratios|missing-side|missing-angle|elevation|solve-right|right-triangles|tangent-ratio|tangent-applications/,
       'Mixing up opposite and adjacent: they depend on which angle you’re looking from. SOH-CAH-TOA helps.',
@@ -2449,7 +2759,10 @@
       /slope(?![- ]fields)|rate-of-change|linear|sat\.lines|parallel-perpendicular|graph-lines|trend-lines/,
       'Subtracting in different orders: slope is (y₂ − y₁) ÷ (x₂ − x₁), with the same point first on top and bottom.',
     ],
-    [/function|domain|composite-functions|inverse-functions/, 'Reading f(3) as f times 3: it means the output when the input is 3.'],
+    [
+      /function|domain|composite-functions|inverse-functions/,
+      'Reading f(3) as f times 3: it means the output when the input is 3.',
+    ],
     [
       /two-step|multi-step|variables-both-sides|multistep|equation|literal|fraction-busters/,
       'Doing a step to one side only: whatever you do to one side of an equation, do to the other side too.',
@@ -2462,14 +2775,29 @@
       /div-facts|divide-remainders|long-division|divide-two-digit/,
       'Not checking the answer: multiply it by the number you divided by, add the remainder, and you should get back where you started.',
     ],
-    [/compare-(numbers|groups|two-digit)/, 'Mixing up the signs: the open side of < or > always faces the bigger number.'],
+    [
+      /compare-(numbers|groups|two-digit)/,
+      'Mixing up the signs: the open side of < or > always faces the bigger number.',
+    ],
     [/measure|length|weight/, 'Starting at the 1 on the ruler: line the end of the object up with the 0 mark.'],
-    [/elapsed|tell-time|g3\.time|clock/, 'Counting time like ordinary numbers: an hour has 60 minutes, so 50 minutes after 9:30 is 10:20, not 9:80.'],
-    [/money|coin/, 'Counting the coins instead of their values: three quarters are worth 75 cents, more than five nickels.'],
+    [
+      /elapsed|tell-time|g3\.time|clock/,
+      'Counting time like ordinary numbers: an hour has 60 minutes, so 50 minutes after 9:30 is 10:20, not 9:80.',
+    ],
+    [
+      /money|coin/,
+      'Counting the coins instead of their values: three quarters are worth 75 cents, more than five nickels.',
+    ],
     [/round/, 'Rounding from the wrong digit: look one place to the right of the place you’re rounding to.'],
     [/place-value|tens-ones|expanded|hundreds/, 'Reading a digit instead of its value: in 352, the 5 is worth 50.'],
-    [/add-sub|subtract|sub-within/, 'Subtracting the smaller digit from the larger in every column: when the top digit is smaller, regroup first.'],
-    [/(?:^k\.count)|(?:count-120|count-to)/, 'Counting one object twice: touch or move each one as you count it, and say one number for each.'],
+    [
+      /add-sub|subtract|sub-within/,
+      'Subtracting the smaller digit from the larger in every column: when the top digit is smaller, regroup first.',
+    ],
+    [
+      /(?:^k\.count)|(?:count-120|count-to)/,
+      'Counting one object twice: touch or move each one as you count it, and say one number for each.',
+    ],
     [
       /tally|graphs|line-plots|histogram|stem-and-leaf|axis-scales/,
       'Reading the scale as counting by ones: check what each line on the axis is worth before reading a value.',
@@ -2479,7 +2807,7 @@
     'Stopping a step early: after each step, reread the question and check that you’ve answered what it asks.',
     'Copying a number wrong from the question: check your answer against a quick estimate.',
   ];
-  const topicOf = sid => (sid + ' ' + plain(A.skills[sid].title)).toLowerCase();
+  const topicOf = (sid) => (sid + ' ' + plain(A.skills[sid].title)).toLowerCase();
   /** where this skill turns up in everyday life (one sentence), or null */
   function realLife(sid) {
     const d = A.skills[sid];
@@ -2497,16 +2825,16 @@
     SLIP_RULES.forEach(([re, m]) => {
       if (out.length < 2 && re.test(t) && !out.includes(m)) out.push(m);
     });
-    GENERAL_SLIPS.forEach(m => {
+    GENERAL_SLIPS.forEach((m) => {
       if (out.length < 2) out.push(m);
     });
     return out;
   }
   /** the kinds of slip this learner has made on this skill, most often first: [[kind, times]] */
-  const mySlips = sid =>
+  const mySlips = (sid) =>
     Object.entries(S.get().mistakes || {})
       .map(([k, v]) => [k, (v && v.skills && v.skills[sid]) || 0])
-      .filter(x => x[1] > 0)
+      .filter((x) => x[1] > 0)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 2);
   /** the tools that suit a skill, always a few: the hands-on ones that match it, then the graphing calculator,
@@ -2526,7 +2854,7 @@
     const t = topicOf(sid),
       out = [],
       add = (href, label, ic) => {
-        if (out.length < 5 && !out.some(x => x[0] === href)) out.push([href, label, ic]);
+        if (out.length < 5 && !out.some((x) => x[0] === href)) out.push([href, label, ic]);
       };
     // music and science skills have their own tools; math tools don't fit them
     if (/^mus\./.test(sid)) {
@@ -2542,7 +2870,7 @@
     }
     const d = document.createElement('div');
     d.innerHTML = toolLinks(sid, plain(A.skills[sid].title));
-    d.querySelectorAll('a').forEach(a => {
+    d.querySelectorAll('a').forEach((a) => {
       const h = a.getAttribute('href');
       add(h, a.textContent, (TOOL_ICON.find(([re]) => re.test(h)) || [0, 'calc'])[1]);
     });
@@ -2552,10 +2880,15 @@
       )
     )
       add('#/graph', 'Graphing calculator', 'graph');
-    if (/equation|inequalit|expression|distribut|like terms|like-terms|literal|fraction-busters|factor/.test(t) && !/logic\./.test(t))
+    if (
+      /equation|inequalit|expression|distribut|like terms|like-terms|literal|fraction-busters|factor/.test(t) &&
+      !/logic\./.test(t)
+    )
       add('#/steps', 'Step checker', 'steps');
-    if (/word-problems|five-d|work-rate|systems-word|\.motion/.test(t)) add('#/setup', 'Word problems to equations', 'story');
-    if (/mean|median|spread|histogram|box|deviation|data|statistic|scatter|regression/.test(t)) add('#/data', 'Data and statistics', 'data');
+    if (/word-problems|five-d|work-rate|systems-word|\.motion/.test(t))
+      add('#/setup', 'Word problems to equations', 'story');
+    if (/mean|median|spread|histogram|box|deviation|data|statistic|scatter|regression/.test(t))
+      add('#/data', 'Data and statistics', 'data');
     add('#/calc', 'Calculator', 'calc');
     add('#/words', 'Math words', 'book');
     return out;
@@ -2571,9 +2904,9 @@
       return {};
     }
   };
-  const answersOf = sid => {
+  const answersOf = (sid) => {
     const a = answersAll()[sid];
-    return Array.isArray(a) ? a.filter(x => Array.isArray(x) && x.length === 2) : [];
+    return Array.isArray(a) ? a.filter((x) => Array.isArray(x) && x.length === 2) : [];
   };
   (function watchAnswers() {
     if (!S.onChange) return;
@@ -2586,7 +2919,7 @@
     };
     let was = snap(),
       who = ANS_KEY();
-    S.onChange(st => {
+    S.onChange((st) => {
       const skills = st.skills || {};
       if (ANS_KEY() !== who) {
         was = snap();
@@ -2614,7 +2947,7 @@
         }
         if (dt || dr) was[id] = [k.tries || 0, k.right || 0];
       });
-      if (Object.keys(was).some(id => !skills[id])) was = snap();
+      if (Object.keys(was).some((id) => !skills[id])) was = snap();
       if (all) {
         const keep = Object.entries(all)
           .filter(([, v]) => Array.isArray(v) && v.length)
@@ -2632,8 +2965,8 @@
   function lastAnswers(sid) {
     const list = answersOf(sid);
     if (!list.length) return '';
-    const right = list.filter(x => x[1]).length,
-      missed = S.get().missed.filter(m => m.skill === sid).length;
+    const right = list.filter((x) => x[1]).length,
+      missed = S.get().missed.filter((m) => m.skill === sid).length;
     return `<div class="last-answers"><span class="small muted">Your last ${list.length === 1 ? 'answer' : plural(list.length, 'answer')}:</span>
       <span class="la-marks" role="img" aria-label="${right} of the last ${list.length} right the first time">${list.map(([t, ok]) => `<i class="${ok ? 'ok' : 'miss'}" title="${ok ? 'Right the first time' : 'Not yet'}, ${esc(ago(t))}"></i>`).join('')}</span>
       <span class="small muted">${right} of ${list.length} right</span>${missed ? ` <a class="small" href="#/review">Review ${missed === 1 ? 'the one' : 'the ' + missed} you missed</a>` : ''}</div>`;
@@ -2648,7 +2981,7 @@
       return {};
     }
   };
-  const drawingOf = sid => {
+  const drawingOf = (sid) => {
     const d = drawingsAll()[sid];
     return d && Array.isArray(d.strokes) && d.strokes.length ? d : null;
   };
@@ -2664,10 +2997,10 @@
     }
   }
   const drawingSvg = (d, label) =>
-    `<svg class="note-drawing" viewBox="0 0 600 300" role="img" aria-label="${esc(label || 'Your drawing')}">${d.strokes.map(s => (s.length === 2 ? `<circle cx="${s[0]}" cy="${s[1]}" r="2.5"/>` : `<polyline points="${s.join(' ')}"/>`)).join('')}</svg>`;
+    `<svg class="note-drawing" viewBox="0 0 600 300" role="img" aria-label="${esc(label || 'Your drawing')}">${d.strokes.map((s) => (s.length === 2 ? `<circle cx="${s[0]}" cy="${s[1]}" r="2.5"/>` : `<polyline points="${s.join(' ')}"/>`)).join('')}</svg>`;
   /** a drawing board under a note: draw with a finger, a pen or the mouse; Undo and Clear; saved as you go */
   function noteBoard(box, sid) {
-    let strokes = (drawingOf(sid) || { strokes: [] }).strokes.map(s => s.slice()),
+    let strokes = (drawingOf(sid) || { strokes: [] }).strokes.map((s) => s.slice()),
       cur = null;
     box.innerHTML = `<div class="nb-bar"><span class="small muted" id="nb-state">${strokes.length ? 'Your drawing, saved on this device' : 'Draw here. It’s saved on this device as you go.'}</span><span class="nb-btns"><button type="button" class="btn sm ghost" data-nb="undo">Undo</button><button type="button" class="btn sm ghost" data-nb="clear">Clear</button></span></div><canvas class="nb-canvas" aria-label="Drawing board for your note"></canvas>`;
     const cv = box.querySelector('canvas'),
@@ -2686,7 +3019,7 @@
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      strokes.concat(cur ? [cur] : []).forEach(s => {
+      strokes.concat(cur ? [cur] : []).forEach((s) => {
         ctx.beginPath();
         if (s.length === 2) {
           ctx.arc(s[0], s[1], 2.5, 0, Math.PI * 2);
@@ -2697,9 +3030,10 @@
         for (let i = 2; i < s.length; i += 2) ctx.lineTo(s[i], s[i + 1]);
         ctx.stroke();
       });
-      box.querySelector('[data-nb="undo"]').disabled = box.querySelector('[data-nb="clear"]').disabled = !strokes.length;
+      box.querySelector('[data-nb="undo"]').disabled = box.querySelector('[data-nb="clear"]').disabled =
+        !strokes.length;
     };
-    const at = ev => {
+    const at = (ev) => {
       const r = cv.getBoundingClientRect();
       return [
         Math.round(Math.max(0, Math.min(600, ((ev.clientX - r.left) / r.width) * 600))),
@@ -2714,14 +3048,14 @@
           ? 'Saved on this device'
           : 'Draw here. It’s saved on this device as you go.';
     };
-    cv.addEventListener('pointerdown', ev => {
+    cv.addEventListener('pointerdown', (ev) => {
       if (ev.button > 0) return;
       ev.preventDefault();
       cv.setPointerCapture(ev.pointerId);
       cur = at(ev);
       paint();
     });
-    cv.addEventListener('pointermove', ev => {
+    cv.addEventListener('pointermove', (ev) => {
       if (!cur) return;
       const p = at(ev),
         n = cur.length;
@@ -2738,8 +3072,8 @@
       keep();
       paint();
     };
-    ['pointerup', 'pointercancel'].forEach(e => cv.addEventListener(e, end));
-    box.addEventListener('click', ev => {
+    ['pointerup', 'pointercancel'].forEach((e) => cv.addEventListener(e, end));
+    box.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-nb]');
       if (!b) return;
       if (b.dataset.nb === 'undo') strokes.pop();
@@ -2785,7 +3119,7 @@
       return {};
     }
   };
-  const setLessonPref = patch => {
+  const setLessonPref = (patch) => {
     try {
       localStorage.setItem(LESSON_KEY, JSON.stringify(Object.assign(lessonPref(), patch)));
     } catch (e) {
@@ -2795,13 +3129,15 @@
   const SIZES = ['s', 'm', 'l', 'xl'];
   /** the language a lesson shows in: Spanish where it has been written and the learner chose it (or, choosing nothing,
       uses the site in Spanish); otherwise English */
-  const lessonLang = sid => {
+  const lessonLang = (sid) => {
     const want = lessonPref().lang || (window.LANG && LANG.get() === 'es' ? 'es' : 'en');
     return A.skills[sid].learnEs && want === 'es' ? 'es' : 'en';
   };
   /** a link to a skill page that works from anywhere: the live site when this copy isn't on the web */
-  const skillUrl = sid =>
-    (/^https?:$/.test(location.protocol) ? location.href.split('#')[0] : 'https://priyaanh.github.io/procademy/') + '#/skill/' + encodeURIComponent(sid);
+  const skillUrl = (sid) =>
+    (/^https?:$/.test(location.protocol) ? location.href.split('#')[0] : 'https://priyaanh.github.io/procademy/') +
+    '#/skill/' +
+    encodeURIComponent(sid);
   function copyText(t) {
     const fallback = () => {
       const ta = document.createElement('textarea');
@@ -2819,7 +3155,8 @@
       ta.remove();
       return ok;
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(() => true, fallback);
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      return navigator.clipboard.writeText(t).then(() => true, fallback);
     return Promise.resolve(fallback());
   }
   /** "Check your understanding": one question from the skill's own maker, checked here, with the working on a miss.
@@ -2839,7 +3176,7 @@
       box.querySelector('.ck-fb').innerHTML = good
         ? `<div class="feedback good">${icon('check', 18)}<span>That’s right. You’re ready for the practice.</span></div>`
         : `<div class="feedback ck-miss">${icon('info', 18)}<span>${msg || 'Not quite. Here’s how it works:'}</span></div><ol class="we-steps ck-steps">${q.hints.map((h, k) => `<li class="hint"><div class="hn">${k === q.hints.length - 1 ? 'Last step' : 'Step ' + (k + 1)}</div>${h}</li>`).join('')}</ol><p class="ck-ans"><b>Answer:</b> ${ans}</p>`;
-      box.querySelectorAll('.ck-choice, #ck-ans, #ck-go').forEach(x => {
+      box.querySelectorAll('.ck-choice, #ck-ans, #ck-go').forEach((x) => {
         x.disabled = true;
       });
       if (q.type === 'choice')
@@ -2860,7 +3197,7 @@
         }
         <div class="ck-fb" aria-live="polite"></div>`;
       box.querySelector('#ck-new').addEventListener('click', fresh);
-      box.querySelectorAll('.ck-choice').forEach(b =>
+      box.querySelectorAll('.ck-choice').forEach((b) =>
         b.addEventListener('click', () => {
           if (done) return;
           const k = Number(b.dataset.k),
@@ -2871,7 +3208,7 @@
       );
       const form = box.querySelector('.ck-form');
       if (form)
-        form.addEventListener('submit', ev => {
+        form.addEventListener('submit', (ev) => {
           ev.preventDefault();
           if (done) return;
           const v = box.querySelector('#ck-ans').value.trim();
@@ -2881,7 +3218,8 @@
           }
           const r = A.check(q, v);
           if (r.unreadable) {
-            box.querySelector('.ck-fb').innerHTML = '<p class="small muted">Type a number, like 12, −3, 3/4 or 2.5.</p>';
+            box.querySelector('.ck-fb').innerHTML =
+              '<p class="small muted">Type a number, like 12, −3, 3/4 or 2.5.</p>';
             return;
           }
           const slip = !r.correct && window.COACH ? COACH.diagnose(q, v) : null;
@@ -2896,9 +3234,10 @@
     const ex = body.querySelector('.example');
     if (!ex) return;
     const orig = ex.innerHTML;
-    const bar = () => '<div class="ex-swap"><button type="button" class="btn sm ghost" data-ex="new">Try it with other numbers</button></div>';
+    const bar = () =>
+      '<div class="ex-swap"><button type="button" class="btn sm ghost" data-ex="new">Try it with other numbers</button></div>';
     ex.insertAdjacentHTML('beforeend', bar());
-    ex.addEventListener('click', ev => {
+    ex.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-ex]');
       if (!b) return;
       if (b.dataset.ex === 'back') {
@@ -2910,7 +3249,7 @@
       const q = A.question(sid, 'ex-' + Math.random().toString(36).slice(2, 9)),
         ans = q.type === 'choice' ? q.choices[q.answerIndex] : A.answerText(q);
       ex.innerHTML = `<div class="ex-title">The same idea, new numbers</div><div class="question">${q.prompt}</div>${q.type === 'choice' ? `<ol class="we-choices" type="A">${q.choices.map((c, k) => `<li class="${k === q.answerIndex ? 'is-right' : ''}">${c}</li>`).join('')}</ol>` : ''}
-        <ol class="ex-steps">${q.hints.map(h => `<li>${h}</li>`).join('')}</ol><p class="ex-ans"><b>Answer:</b> ${ans}</p>
+        <ol class="ex-steps">${q.hints.map((h) => `<li>${h}</li>`).join('')}</ol><p class="ex-ans"><b>Answer:</b> ${ans}</p>
         <div class="ex-swap"><button type="button" class="btn sm ghost" data-ex="new">Other numbers</button><button type="button" class="btn sm ghost" data-ex="back">Back to the lesson’s example</button></div>`;
       ex.__swapped = q;
     });
@@ -2946,7 +3285,7 @@
         ${(() => {
           const pre = beforeThis(sid);
           return pre.length
-            ? `<div class="before-this"><span class="small muted">Good to know first:</span>${pre.map(id => `<a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a>`).join('')}</div>`
+            ? `<div class="before-this"><span class="small muted">Good to know first:</span>${pre.map((id) => `<a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a>`).join('')}</div>`
             : '';
         })()}
       </div>
@@ -2965,7 +3304,7 @@
           </div>
           <aside class="learn-side" aria-label="More about this skill">
             ${real ? `<section class="side-box"><h3>${icon('globe', 18)}In real life</h3><p>${esc(real)}</p></section>` : ''}
-            <section class="side-box slips-box"><h3>${icon('info', 18)}Watch out for</h3><ul>${slips.map(m => `<li>${esc(m)}</li>`).join('')}</ul>${mine.length ? `<p class="my-slips small"><b>Your own slips here:</b> ${mine.map(([k, n]) => `${esc((SLIPS[k] || k).toLowerCase())} (${plural(n, 'time')})`).join(', ')}.${window.COACH && COACH.TIPS[mine[0][0]] ? ' ' + esc(COACH.TIPS[mine[0][0]]) : ''}</p>` : ''}</section>
+            <section class="side-box slips-box"><h3>${icon('info', 18)}Watch out for</h3><ul>${slips.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>${mine.length ? `<p class="my-slips small"><b>Your own slips here:</b> ${mine.map(([k, n]) => `${esc((SLIPS[k] || k).toLowerCase())} (${plural(n, 'time')})`).join(', ')}.${window.COACH && COACH.TIPS[mine[0][0]] ? ' ' + esc(COACH.TIPS[mine[0][0]]) : ''}</p>` : ''}</section>
             <section class="side-box"><h3>${icon('calc', 18)}Related tools</h3><ul class="side-tools">${tools.map(([h, l, ic]) => `<li><a href="${h}">${icon(ic, 18)}<span>${esc(l)}</span></a></li>`).join('')}</ul></section>
           </aside>
         </div>
@@ -2973,10 +3312,10 @@
       <div class="card samples" style="margin-top:16px"><div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Three questions like the practice</h2><a class="btn sm" href="${practiceHref(sid)}">Practice</a></div>
         <p class="muted small" style="margin:4px 0 10px">A look before you start. Try each one in your head, then check.</p>
         <ol class="sample-list">${[1, 2, 3]
-          .map(k => {
+          .map((k) => {
             const q = A.question(sid, `peek-${S.today()}-${k}`),
               ans = q.type === 'choice' ? q.choices[q.answerIndex] : A.answerText(q);
-            return `<li><div class="question">${q.prompt}</div>${q.type === 'choice' ? `<ol class="we-choices" type="A">${q.choices.map(c => `<li>${c}</li>`).join('')}</ol>` : ''}<details class="sample-ans"><summary>Show the answer</summary><p>${ans}</p></details></li>`;
+            return `<li><div class="question">${q.prompt}</div>${q.type === 'choice' ? `<ol class="we-choices" type="A">${q.choices.map((c) => `<li>${c}</li>`).join('')}</ol>` : ''}<details class="sample-ans"><summary>Show the answer</summary><p>${ans}</p></details></li>`;
           })
           .join('')}</ol></div>
       <div class="card worked" id="worked" style="margin-top:16px"><div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Worked example</h2><button class="btn sm ghost" id="we-new" type="button">Another example</button></div>
@@ -3048,10 +3387,12 @@
         title = plain(def.title);
       root.__shared = url;
       if (navigator.share && window.matchMedia && matchMedia('(pointer: coarse)').matches) {
-        navigator.share({ title: `${title} · Procademy`, text: `A short lesson on ${title}, with practice questions`, url }).catch(() => {});
+        navigator
+          .share({ title: `${title} · Procademy`, text: `A short lesson on ${title}, with practice questions`, url })
+          .catch(() => {});
         return;
       }
-      copyText(url).then(ok => toast(ok ? 'Link copied. Paste it in a message to a friend.' : url));
+      copyText(url).then((ok) => toast(ok ? 'Link copied. Paste it in a message to a friend.' : url));
     });
     // the lesson: its text, steps, examples with other numbers, and the words linked to the glossary
     const learn = root.querySelector('.learn'),
@@ -3065,7 +3406,7 @@
         '<p class="muted">There are no notes for this skill yet. Each practice question includes step-by-step hints.</p>'; // in simpler words, when the learner asks (Settings)
       if (es) learn.setAttribute('lang', 'es');
       else learn.removeAttribute('lang');
-      root.querySelectorAll('.learn-nav').forEach(x => x.remove());
+      root.querySelectorAll('.learn-nav').forEach((x) => x.remove());
       if (window.VOCAB && !es) VOCAB.linkify(learn, { topic: plain(def.title) });
       exampleSwaps(body, sid);
       stepLesson(body, sid, sumBox, setupLesson);
@@ -3113,7 +3454,7 @@
         readNow();
       });
     // text size, and the lesson's language
-    root.querySelectorAll('[data-text-size]').forEach(b =>
+    root.querySelectorAll('[data-text-size]').forEach((b) =>
       b.addEventListener('click', () => {
         const now = Math.max(0, SIZES.indexOf(learn.dataset.size)),
           to = SIZES[Math.max(0, Math.min(SIZES.length - 1, now + Number(b.dataset.textSize)))];
@@ -3123,10 +3464,10 @@
         root.querySelector('[data-text-size="1"]').disabled = to === SIZES[SIZES.length - 1];
       }),
     );
-    root.querySelectorAll('[data-lang]').forEach(b =>
+    root.querySelectorAll('[data-lang]').forEach((b) =>
       b.addEventListener('click', () => {
         setLessonPref({ lang: b.dataset.lang });
-        root.querySelectorAll('[data-lang]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        root.querySelectorAll('[data-lang]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
         setupLesson();
       }),
     );
@@ -3169,12 +3510,15 @@
       .sort((a, b) => b[1].t - a[1].t)
       .slice(0, 40);
     try {
-      localStorage.setItem(READ, JSON.stringify(Object.assign(Object.fromEntries(keep), o._all ? { _all: o._all } : {})));
+      localStorage.setItem(
+        READ,
+        JSON.stringify(Object.assign(Object.fromEntries(keep), o._all ? { _all: o._all } : {})),
+      );
     } catch (e) {
       /* a private window: nothing is kept */
     }
   }
-  const setAllMode = on => {
+  const setAllMode = (on) => {
     const o = readAll();
     if (on) o._all = 1;
     else delete o._all;
@@ -3188,17 +3532,17 @@
   function stepPoint(els) {
     const ex = els[0].classList && els[0].classList.contains('example');
     const d = document.createElement('div');
-    els.forEach(e => d.appendChild(e.cloneNode(true)));
-    d.querySelectorAll('.ex-swap, button.btn').forEach(x => x.remove());
-    d.querySelectorAll('sup').forEach(x => {
-      x.textContent = [...x.textContent].map(ch => '⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(ch)] || ch).join('');
+    els.forEach((e) => d.appendChild(e.cloneNode(true)));
+    d.querySelectorAll('.ex-swap, button.btn').forEach((x) => x.remove());
+    d.querySelectorAll('sup').forEach((x) => {
+      x.textContent = [...x.textContent].map((ch) => '⁰¹²³⁴⁵⁶⁷⁸⁹'['0123456789'.indexOf(ch)] || ch).join('');
     });
-    d.querySelectorAll('.frac').forEach(x => {
+    d.querySelectorAll('.frac').forEach((x) => {
       const n = x.querySelector('.num'),
         m = x.querySelector('.den');
       if (n && m) x.textContent = ` ${n.textContent}/${m.textContent} `;
     });
-    d.querySelectorAll('.ex-title').forEach(x => x.remove());
+    d.querySelectorAll('.ex-title').forEach((x) => x.remove());
     let t = (d.textContent || '').replace(/\s+/g, ' ').trim();
     t = (t.split(/(?<=[.!?:])\s+(?=[A-Z])/)[0] || t).trim();
     if (t.length > 96) t = t.slice(0, 93).replace(/\s+\S*$/, '') + '…';
@@ -3221,7 +3565,7 @@
     if (sumBox) sumBox.onclick = null;
     if (blocks.length < 3 || total < 650) return;
     const steps = [];
-    blocks.forEach(b => {
+    blocks.forEach((b) => {
       const last = steps[steps.length - 1];
       if (!last || last.len >= 220) steps.push({ els: [b], len: b.textContent.length });
       else {
@@ -3230,7 +3574,7 @@
       }
     });
     if (steps.length < 2) return;
-    steps.forEach(st => {
+    steps.forEach((st) => {
       st.sum = stepPoint(st.els);
     });
     steps.forEach((st, k) => {
@@ -3238,12 +3582,16 @@
       w.className = 'learn-step';
       w.dataset.step = k;
       st.els[0].before(w);
-      st.els.forEach(e => w.appendChild(e));
+      st.els.forEach((e) => w.appendChild(e));
     });
     body.__steps = steps;
     const all = !!readAll()._all,
       minutes = Math.max(1, Math.round(body.textContent.split(/\s+/).length / 160));
-    const words = [...new Map([...body.querySelectorAll('.term[data-word]')].map(b => [b.dataset.word, b.textContent.trim()])).entries()].slice(0, 8);
+    const words = [
+      ...new Map(
+        [...body.querySelectorAll('.term[data-word]')].map((b) => [b.dataset.word, b.textContent.trim()]),
+      ).entries(),
+    ].slice(0, 8);
     if (sumBox) {
       sumBox.hidden = false;
       sumBox.innerHTML = `<div class="ls-head"><b>In short</b><span class="small muted">${steps.length} parts · about ${plural(minutes, 'minute')} to read</span><button type="button" class="btn-link small" id="ls-mode">${all ? 'One part at a time' : 'Show it all'}</button></div>
@@ -3269,12 +3617,12 @@
         const inner = document.createElement('div');
         inner.className = 'lpart-body';
         inner.id = `lpart-${k}`;
-        [...w.childNodes].forEach(n => inner.appendChild(n));
+        [...w.childNodes].forEach((n) => inner.appendChild(n));
         w.classList.add('lpart');
         w.innerHTML = `<button type="button" class="lpart-head" aria-expanded="true" aria-controls="lpart-${k}"><span class="lpart-n">Part ${k + 1}</span><span class="lpart-t">${esc(steps[k].sum)}</span></button>`;
         w.appendChild(inner);
       });
-      body.onclick = ev => {
+      body.onclick = (ev) => {
         const h = ev.target.closest('.lpart-head');
         if (!h) return;
         const open = h.getAttribute('aria-expanded') !== 'true';
@@ -3282,7 +3630,7 @@
         h.nextElementSibling.hidden = !open;
       };
       if (sumBox)
-        sumBox.onclick = ev => {
+        sumBox.onclick = (ev) => {
           const b = ev.target.closest('[data-step-to]');
           if (!b) return;
           const w = body.querySelectorAll('.learn-step')[Number(b.dataset.stepTo)],
@@ -3305,20 +3653,20 @@
       body.__step = at;
       mark();
     };
-    const go = k => {
+    const go = (k) => {
       at = Math.max(0, Math.min(steps.length - 1, k));
       readNote(sid, { step: at });
       show();
     };
     body.__go = go;
-    nav.addEventListener('click', ev => {
+    nav.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b) return;
       if (b.hasAttribute('data-step-all')) {
         setAllMode(true);
         if (redo) redo();
         else {
-          body.querySelectorAll('.learn-step').forEach(w => {
+          body.querySelectorAll('.learn-step').forEach((w) => {
             w.hidden = false;
           });
           nav.remove();
@@ -3329,7 +3677,7 @@
       body.closest('.learn').scrollIntoView({ block: 'nearest' });
     });
     if (sumBox)
-      sumBox.onclick = ev => {
+      sumBox.onclick = (ev) => {
         const b = ev.target.closest('[data-step-to]');
         if (!b) return;
         go(Number(b.dataset.stepTo));
@@ -3364,16 +3712,16 @@
     const ans = q.type === 'choice' ? q.choices[q.answerIndex] : A.answerText(q),
       note = S.note(sid).trim(),
       pre = beforeThis(sid);
-    document.querySelectorAll('#skill-print').forEach(x => x.remove());
+    document.querySelectorAll('#skill-print').forEach((x) => x.remove());
     const sheet = document.createElement('article');
     sheet.id = 'skill-print';
     sheet.className = 'ws-sheet skill-print';
     sheet.innerHTML = `<header class="ws-head"><div><div class="ws-brand">Procademy · ${esc(w.course.title)} · ${esc(w.unit.title)}</div><h1>${def.title}</h1></div></header>
       ${bigIdea(sid) ? `<p class="big-idea"><b>The big idea:</b> ${esc(bigIdea(sid))}</p>` : ''}
       <h2>The lesson</h2><div class="learn">${def.learn || ''}</div>
-      <h2>A worked example</h2><div class="question">${q.prompt}</div>${q.type === 'choice' ? `<ol class="we-choices" type="A">${q.choices.map(c => `<li>${c}</li>`).join('')}</ol>` : ''}
-      <ol class="we-steps">${q.hints.map(h => `<li>${h}</li>`).join('')}</ol><p><b>Answer:</b> ${ans}</p>
-      ${pre.length ? `<p class="small"><b>Good to know first:</b> ${pre.map(id => A.skills[id].title).join(', ')}</p>` : ''}
+      <h2>A worked example</h2><div class="question">${q.prompt}</div>${q.type === 'choice' ? `<ol class="we-choices" type="A">${q.choices.map((c) => `<li>${c}</li>`).join('')}</ol>` : ''}
+      <ol class="we-steps">${q.hints.map((h) => `<li>${h}</li>`).join('')}</ol><p><b>Answer:</b> ${ans}</p>
+      ${pre.length ? `<p class="small"><b>Good to know first:</b> ${pre.map((id) => A.skills[id].title).join(', ')}</p>` : ''}
       <h2>My notes</h2>${note ? `<p class="note-text">${esc(note)}</p>` : '<div class="ws-lines"><span></span><span></span><span></span></div>'}`;
     document.getElementById('main').appendChild(sheet);
     document.body.classList.add('print-skill');
@@ -3397,7 +3745,9 @@
     let q,
       shown,
       playing = 0;
-    const calm = () => (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.dataset.motion === 'reduce';
+    const calm = () =>
+      (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+      document.documentElement.dataset.motion === 'reduce';
     const fresh = () => {
       stopPlay();
       q = A.question(sid, 'we-' + Math.random().toString(36).slice(2, 9));
@@ -3408,7 +3758,7 @@
       if (playing > 0) clearTimeout(playing);
       playing = 0;
     }
-    const readMs = k => Math.max(2200, Math.min(7000, 1400 + plain(q.hints[k] || '').length * 45));
+    const readMs = (k) => Math.max(2200, Math.min(7000, 1400 + plain(q.hints[k] || '').length * 45));
     /** play it: each step appears on its own until the answer */
     function startPlay() {
       if (shown >= q.hints.length) shown = 0;
@@ -3434,7 +3784,7 @@
               q.prompt +
                 q.hints
                   .slice(0, shown)
-                  .map(h => '<p>' + h + '</p>')
+                  .map((h) => '<p>' + h + '</p>')
                   .join(''),
               'Read it aloud',
             )}</div>`
@@ -3492,7 +3842,7 @@
   /* ---------- the exercise player ---------- */
   // the learner's own player choices, kept in the profile: sound (off unless turned on) and the on-screen keypad
   const playerPref = () => S.get().profile.player || {};
-  const setPlayerPref = patch => S.setProfile({ player: Object.assign({}, playerPref(), patch) });
+  const setPlayerPref = (patch) => S.setProfile({ player: Object.assign({}, playerPref(), patch) });
   let audio = null;
   /** a short rising chime for a right answer and a soft low note otherwise, with a buzz on phones; only with sound on */
   function chime(good) {
@@ -3532,15 +3882,21 @@
     else all.delete(key);
     S.setProfile({ paused: Object.fromEntries([...all].sort((a, b) => b[1].t - a[1].t).slice(0, 6)) });
   }
-  const stillGood = p => p && Date.now() - p.t < 3 * 864e5 && (p.kind !== 'daily' || S.today(new Date(p.t)) === S.today());
+  const stillGood = (p) =>
+    p && Date.now() - p.t < 3 * 864e5 && (p.kind !== 'daily' || S.today(new Date(p.t)) === S.today());
   /** 83 seconds as 1:23 */
-  const clockText = ms => {
+  const clockText = (ms) => {
     const t = Math.max(0, Math.round((ms || 0) / 1000));
     return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   };
   /** a short burst of falling pieces over a card: a skill mastered, a boss beaten, a new best (none with less motion) */
   function celebrate(card, size) {
-    if (!card || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.dataset.motion === 'reduce') return;
+    if (
+      !card ||
+      (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+      document.documentElement.dataset.motion === 'reduce'
+    )
+      return;
     const box = document.createElement('div'),
       n = size === 'big' ? 44 : 22;
     box.className = 'confetti';
@@ -3567,7 +3923,7 @@
     d.querySelector('.zoom-body').appendChild(c);
     document.body.appendChild(d);
     d.querySelector('button').addEventListener('click', () => d.close());
-    d.addEventListener('click', ev => {
+    d.addEventListener('click', (ev) => {
       if (ev.target === d) d.close();
     });
     d.addEventListener('close', () => d.remove());
@@ -3591,11 +3947,11 @@
         cv.height = Math.round(r.height * dpr);
       }
     };
-    const at = ev => {
+    const at = (ev) => {
       const r = cv.getBoundingClientRect();
       return [((ev.clientX - r.left) * cv.width) / r.width, ((ev.clientY - r.top) * cv.height) / r.height];
     };
-    cv.addEventListener('pointerdown', ev => {
+    cv.addEventListener('pointerdown', (ev) => {
       size();
       cv.setPointerCapture(ev.pointerId);
       last = at(ev);
@@ -3604,7 +3960,7 @@
       ctx.fillStyle = getComputedStyle(wrap).color;
       ctx.fill();
     });
-    cv.addEventListener('pointermove', ev => {
+    cv.addEventListener('pointermove', (ev) => {
       if (!last) return;
       const p = at(ev);
       ctx.strokeStyle = getComputedStyle(wrap).color;
@@ -3617,7 +3973,7 @@
       ctx.stroke();
       last = p;
     });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(e =>
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((e) =>
       cv.addEventListener(e, () => {
         last = null;
       }),
@@ -3669,7 +4025,7 @@
       return deviceMem;
     }
   };
-  const setDevicePref = patch => {
+  const setDevicePref = (patch) => {
     deviceMem = Object.assign({}, devicePref(), patch);
     try {
       localStorage.setItem(DEVICE_KEY, JSON.stringify(deviceMem));
@@ -3684,9 +4040,13 @@
     let h = esc(String(t || '')).replace(/-/g, '−');
     h = h.replace(
       /(\d+(?:\.\d+)?)?\/(\d+(?:\.\d+)?)?/g,
-      (m, a, b) => `<span class="frac"><span class="num">${a || slot}</span><span class="den">${b || slot}</span></span>`,
+      (m, a, b) =>
+        `<span class="frac"><span class="num">${a || slot}</span><span class="den">${b || slot}</span></span>`,
     ); // first: the markup below has slashes of its own
-    h = h.replace(/√\s*(\d+(?:\.\d+)?|\([^)]*\)?)?/g, (m, x) => `<span class="sqrt">√<span class="rad">${x ? x.replace(/^\(|\)$/g, '') : slot}</span></span>`);
+    h = h.replace(
+      /√\s*(\d+(?:\.\d+)?|\([^)]*\)?)?/g,
+      (m, x) => `<span class="sqrt">√<span class="rad">${x ? x.replace(/^\(|\)$/g, '') : slot}</span></span>`,
+    );
     h = h.replace(/\^\s*(−?\d+(?:\.\d+)?|\([^)]*\)?)?/g, (m, x) => `<sup>${x || slot}</sup>`);
     return h;
   }
@@ -4057,7 +4417,11 @@
         if (p[i].id !== p[i - 1].id) continue;
         const d = dist(p[i - 1], p[i]);
         if (D + d >= I && d > 0) {
-          const q = { x: p[i - 1].x + ((I - D) / d) * (p[i].x - p[i - 1].x), y: p[i - 1].y + ((I - D) / d) * (p[i].y - p[i - 1].y), id: p[i].id };
+          const q = {
+            x: p[i - 1].x + ((I - D) / d) * (p[i].x - p[i - 1].x),
+            y: p[i - 1].y + ((I - D) / d) * (p[i].y - p[i - 1].y),
+            id: p[i].id,
+          };
           out.push(q);
           p.splice(i, 0, q);
           D = 0;
@@ -4070,12 +4434,12 @@
       let pts = [];
       strokes.forEach((st, id) => st.forEach(([x, y]) => pts.push({ x, y, id })));
       pts = resample(pts, N);
-      const xs = pts.map(p => p.x),
-        ys = pts.map(p => p.y),
+      const xs = pts.map((p) => p.x),
+        ys = pts.map((p) => p.y),
         size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
       const cx = xs.reduce((a, b) => a + b, 0) / N,
         cy = ys.reduce((a, b) => a + b, 0) / N;
-      return pts.map(p => ({ x: (p.x - cx) / size, y: (p.y - cy) / size }));
+      return pts.map((p) => ({ x: (p.x - cx) / size, y: (p.y - cy) / size }));
     }
     function cloud(a, b, start) {
       const used = new Array(N).fill(false);
@@ -4111,11 +4475,11 @@
         .concat(MORE.map(([ch, st]) => ({ ch, pts: normalize(st) }))));
     /** strokes: [[[x, y], …], …] in screen units; box: the writing area's size. The character, or '' */
     function read(strokes, box) {
-      strokes = strokes.filter(st => st.length);
+      strokes = strokes.filter((st) => st.length);
       if (!strokes.length) return '';
       const all = [].concat(...strokes),
-        xs = all.map(p => p[0]),
-        ys = all.map(p => p[1]);
+        xs = all.map((p) => p[0]),
+        ys = all.map((p) => p[1]);
       const w = Math.max(...xs) - Math.min(...xs),
         h = Math.max(...ys) - Math.min(...ys),
         B = box || Math.max(w, h, 1);
@@ -4135,7 +4499,7 @@
       }
       const pts = normalize(strokes);
       let best = null;
-      library().forEach(t => {
+      library().forEach((t) => {
         const d = match(pts, t.pts);
         if (!best || d < best.d) best = { ch: t.ch, d };
       });
@@ -4163,7 +4527,7 @@
         cv.height = Math.round(r.height * dpr());
       }
     };
-    const at = ev => {
+    const at = (ev) => {
       const r = cv.getBoundingClientRect();
       return [ev.clientX - r.left, ev.clientY - r.top];
     };
@@ -4181,7 +4545,7 @@
         last.textContent = `Read as ${ch}`;
       } else last.textContent = 'Try that one again.';
     };
-    cv.addEventListener('pointerdown', ev => {
+    cv.addEventListener('pointerdown', (ev) => {
       size();
       clearTimeout(timer);
       try {
@@ -4196,7 +4560,7 @@
       ctx.arc(cur[0][0] * dpr(), cur[0][1] * dpr(), 2 * dpr(), 0, Math.PI * 2);
       ctx.fill();
     });
-    cv.addEventListener('pointermove', ev => {
+    cv.addEventListener('pointermove', (ev) => {
       if (!cur) return;
       const p = at(ev),
         q = cur[cur.length - 1];
@@ -4210,7 +4574,7 @@
       ctx.lineTo(p[0] * dpr(), p[1] * dpr());
       ctx.stroke();
     });
-    ['pointerup', 'pointercancel'].forEach(t =>
+    ['pointerup', 'pointercancel'].forEach((t) =>
       cv.addEventListener(t, () => {
         if (!cur) return;
         cur = null;
@@ -4232,9 +4596,10 @@
     wrap.__read = read;
     return wrap;
   }
-  const canInk = () => devicePref().ink === true || !!(window.matchMedia && matchMedia('(any-pointer: coarse)').matches);
+  const canInk = () =>
+    devicePref().ink === true || !!(window.matchMedia && matchMedia('(any-pointer: coarse)').matches);
   exercise.INK = INK; // for the test suite
-  const signed = v => String(v).replace('-', '−');
+  const signed = (v) => String(v).replace('-', '−');
   /** put things in order: a list to drag, or to move with the arrow keys */
   function orderHtml(sp, val, done) {
     const n = val.length;
@@ -4248,8 +4613,8 @@
       W = 320,
       pad = 26,
       u = (W - 2 * pad) / n;
-    const X = x => pad + (x - sp.min) * u,
-      Y = y => W - pad - (y - sp.min) * u,
+    const X = (x) => pad + (x - sp.min) * u,
+      Y = (y) => W - pad - (y - sp.min) * u,
       every = n > 12 ? 2 : 1;
     let g = '';
     for (let v = sp.min; v <= sp.max; v++) {
@@ -4261,7 +4626,8 @@
     g += `<text class="gr-num" x="${X(Math.max(sp.min, 0)) - 6}" y="${Y(Math.max(sp.min, 0)) + 14}" text-anchor="end">0</text><text class="gr-ax" x="${X(sp.max) + 6}" y="${Y(Math.max(sp.min, 0)) + 4}">x</text><text class="gr-ax" x="${X(Math.max(sp.min, 0))}" y="${pad - 10}" text-anchor="middle">y</text>`;
     const right = done && pt && pt[0] === sp.answer[0] && pt[1] === sp.answer[1];
     if (done && !right) g += `<circle class="gr-ring" cx="${X(sp.answer[0])}" cy="${Y(sp.answer[1])}" r="8"/>`;
-    if (pt) g += `<circle class="gr-pt${done ? (right ? ' right' : ' wrong') : ''}" cx="${X(pt[0])}" cy="${Y(pt[1])}" r="7"/>`;
+    if (pt)
+      g += `<circle class="gr-pt${done ? (right ? ' right' : ' wrong') : ''}" cx="${X(pt[0])}" cy="${Y(pt[1])}" r="7"/>`;
     return `<svg class="grid-pick" viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" ${done ? '' : 'tabindex="0"'} role="img" aria-describedby="hands-how" aria-label="A coordinate grid from ${signed(sp.min)} to ${sp.max}${pt ? `, with your point at ${sp.said(pt)}` : ''}" data-u="${u}" data-pad="${pad}">${g}<circle class="gr-hover" r="6" cx="-50" cy="-50"/></svg>
       <div class="hands-side">${done ? '' : '<p class="hands-how small muted" id="hands-how">Click or tap where the point goes. The arrow keys move it too.</p>'}
       <p class="hands-read" aria-live="polite">${pt ? `Your point: <b>${sp.said(pt)}</b>` : done ? '' : 'No point yet.'}${done && !right ? `${pt ? '. ' : ''}The answer is <b>${sp.said(sp.answer)}</b>.` : ''}</p>${extra || ''}</div>`;
@@ -4273,7 +4639,7 @@
       W = narrow ? 340 : 640,
       pad = 18,
       u = (W - 2 * pad) / n,
-      X = x => pad + ((x - sp.min) / sp.step) * u;
+      X = (x) => pad + ((x - sp.min) / sp.step) * u;
     const label = narrow && n / sp.label > 6 ? sp.label * 2 : sp.label;
     let g = `<line class="nl-axis" x1="${pad - 10}" y1="44" x2="${W - pad + 10}" y2="44"/>`;
     for (let k = 0; k <= n; k++) {
@@ -4330,8 +4696,8 @@
       lastFeedback = '',
       nudged = false;
     const t0 = Date.now();
-    const limitMs = (S.timeLimit || (x => x))((opts.minutes || s.minutes || 0) * 60000); // a countdown: a timed quiz or a warm-up (longer, or none, as the learner chose in Settings)
-    const misses = () => s.results.filter(r => r && r.done && !E.counts(r)).length;
+    const limitMs = (S.timeLimit || ((x) => x))((opts.minutes || s.minutes || 0) * 60000); // a countdown: a timed quiz or a warm-up (longer, or none, as the learner chose in Settings)
+    const misses = () => s.results.filter((r) => r && r.done && !E.counts(r)).length;
     const outOfLives = () => !!s.lives && misses() >= s.lives;
     let workLines = null,
       workOpen = false; // the learner's own steps for this question (STEPS)
@@ -4390,9 +4756,9 @@
         const lv = E.levelOf(s);
         return `<div class="ul-tally"><span>Answered <b>${t.n}</b></span><span>Correct on the first try <b>${t.right}</b></span><span>Streak <b>${t.streak}</b>${t.best > t.streak ? ` (best ${t.best})` : ''}</span><span class="adapt lv-${lv}" title="Questions get harder after two right in a row, and easier after a miss"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>${['Easier questions', 'Steady', 'Harder questions'][lv]}</span><button class="btn sm" id="stop" type="button">End session</button></div>`;
       }
-      const did = s.results.filter(r => r && r.done),
-        nR = did.filter(r => E.counts(r)).length,
-        nH = did.filter(r => !E.counts(r) && r.correct).length,
+      const did = s.results.filter((r) => r && r.done),
+        nR = did.filter((r) => E.counts(r)).length,
+        nH = did.filter((r) => !E.counts(r) && r.correct).length,
         nW = did.length - nR - nH;
       const sofar = did.length
         ? `: ${[
@@ -4400,7 +4766,7 @@
             [nH, 'right after a hint or another try'],
             [nW, 'missed'],
           ]
-            .filter(x => x[0])
+            .filter((x) => x[0])
             .map(([n, w]) => `${n} ${w}`)
             .join(', ')}`
         : ''; // what the colors say, for screen readers
@@ -4414,14 +4780,20 @@
         .join('')}</div>`;
     }
     /** the hands-on way to answer this question (put in order, click a point, a number line), if it has one */
-    const handsOf = q => (E.hands ? E.hands(q) : null);
-    const handsOn = kind => (kind === 'line' ? devicePref().line !== false : devicePref().hands !== false);
+    const handsOf = (q) => (E.hands ? E.hands(q) : null);
+    const handsOn = (kind) => (kind === 'line' ? devicePref().line !== false : devicePref().hands !== false);
     /** a number line's marker: what the answer box says, when that is a place on the line; else where it was left */
     function lineValue(sp) {
       const el = root.querySelector('#ans'),
         t = el ? el.value : draft != null ? draft : lastInput,
         v = A.parseNumber(t);
-      if (isFinite(v) && v >= sp.min && v <= sp.max && Math.abs((v - sp.min) / sp.step - Math.round((v - sp.min) / sp.step)) < 1e-9) return v;
+      if (
+        isFinite(v) &&
+        v >= sp.min &&
+        v <= sp.max &&
+        Math.abs((v - sp.min) / sp.step - Math.round((v - sp.min) / sp.step)) < 1e-9
+      )
+        return v;
       return handsVal != null ? handsVal : sp.start;
     }
     function answerArea(q) {
@@ -4432,9 +4804,11 @@
         const useHands = !!sp && handsOn(sp.kind) && !(done && lastPick === 'list');
         if (sp && sp.kind === 'order' && handsVal == null) handsVal = sp.items.slice();
         // once it's over, each wrong choice says why it's wrong, where the device can tell
-        const whyNot = k => {
+        const whyNot = (k) => {
           const w = done && k !== q.answerIndex && window.COACH && COACH.whyChoice ? COACH.whyChoice(q, k) : null;
-          return w ? `<p class="why-not"${fbAttr()}><span class="visually-hidden">Why not: </span>${esc(T(w))}</p>` : '';
+          return w
+            ? `<p class="why-not"${fbAttr()}><span class="visually-hidden">Why not: </span>${esc(T(w))}</p>`
+            : '';
         };
         const list = `<ul class="choices" id="choices"${useHands ? ' hidden' : ''}>${q.choices.map((ch, k) => `<li><button type="button" data-k="${k}" aria-pressed="${selected === k}"><span class="key" aria-hidden="true">${k + 1}</span><span>${ch}</span></button>${whyNot(k)}</li>`).join('')}</ul>`;
         // shown without an answer by hand (given up, or the last hint): the right order, or the right point
@@ -4447,7 +4821,12 @@
         const widget = useHands
           ? `<div class="hands hands-${sp.kind}" id="hands">${sp.kind === 'order' ? orderHtml(sp, answered ? handsVal : sp.answer, done) : gridHtml(sp, answered ? handsVal : null, done, sw)}</div>`
           : '';
-        return widget + (widget ? '<p class="visually-hidden" id="hands-live" aria-live="polite"></p>' : '') + list + (inGrid ? '' : sw);
+        return (
+          widget +
+          (widget ? '<p class="visually-hidden" id="hands-live" aria-live="polite"></p>' : '') +
+          list +
+          (inGrid ? '' : sw)
+        );
       }
       const isNum = q.type === 'number';
       const pre = q.unit === '$',
@@ -4475,10 +4854,12 @@
     /** the free first rung of the hint ladder: the skill's big idea, a reminder that gives nothing away */
     function nudgeOf(it) {
       const b = bigIdea(it.skillId);
-      return b ? `Remember: ${b}` : 'Read the question again and underline what it asks for. Which numbers do you need?';
+      return b
+        ? `Remember: ${b}`
+        : 'Read the question again and underline what it asks for. Which numbers do you need?';
     }
     // each hint can be read aloud
-    const hintSay = html => (window.COACH && COACH.canSpeak() ? COACH.speakBtn(html, 'Read this hint aloud') : '');
+    const hintSay = (html) => (window.COACH && COACH.canSpeak() ? COACH.speakBtn(html, 'Read this hint aloud') : '');
     function hintsArea(q) {
       const it = E.current(s),
         r = s.results[s.i],
@@ -4486,9 +4867,18 @@
       const revealed = r && r.revealed,
         rule = E.ruleOf ? E.ruleOf(it.skillId) : null;
       // the learner's own answer, once hints are out: what it shows, and the step it matches
-      const tried = r && r.tries && !r.correct && phase !== 'done' && (nudged || hintsShown > 0) && (lastInput != null || lastPick != null) && lastSaid;
+      const tried =
+        r &&
+        r.tries &&
+        !r.correct &&
+        phase !== 'done' &&
+        (nudged || hintsShown > 0) &&
+        (lastInput != null || lastPick != null) &&
+        lastSaid;
       const mine =
-        tried && window.COACH && COACH.aboutAnswer ? COACH.aboutAnswer(q, q.type === 'choice' ? (lastPick === 'hands' ? null : selected) : lastInput) : null;
+        tried && window.COACH && COACH.aboutAnswer
+          ? COACH.aboutAnswer(q, q.type === 'choice' ? (lastPick === 'hands' ? null : selected) : lastInput)
+          : null;
       const pic = hintsShown > 0 && E.model ? E.model(q) : null;
       const step = (hh, k) => {
         const easy = E.simpler ? E.simpler(hh) : hh,
@@ -4508,7 +4898,11 @@
     /** a worked example of the same kind, beside the question (a fresh question of the skill, every step shown) */
     function sideExample(it) {
       let wq = null;
-      for (let j = 0; j < 6 && (!wq || A.normText(A.stripTags(wq.prompt)) === A.normText(A.stripTags(it.q.prompt))); j++)
+      for (
+        let j = 0;
+        j < 6 && (!wq || A.normText(A.stripTags(wq.prompt)) === A.normText(A.stripTags(it.q.prompt)));
+        j++
+      )
         wq = A.question(it.skillId, `side-${it.seed}-${sideN}-${j}`);
       const ans = wq.type === 'choice' ? wq.choices[wq.answerIndex] : A.answerText(wq);
       return `<aside class="ex-side" aria-labelledby="side-h"><div class="side-top"><b id="side-h">A worked example</b><span class="side-btns"><button type="button" class="btn sm ghost" id="side-new">Another one</button><button type="button" class="btn sm ghost" id="side-close" aria-label="Close the example">Close</button></span></div>
@@ -4518,7 +4912,7 @@
         <div class="feedback good"><span>Answer: <b>${ans}</b></span></div></aside>`;
     }
     /** a word problem: enough words around at least two numbers */
-    const wordy = q => {
+    const wordy = (q) => {
       const t = plain(q.prompt);
       return (t.match(/[a-z]{2,}/gi) || []).length >= 12 && (t.match(/\d+(?:[.,/]\d+)?/g) || []).length >= 2;
     };
@@ -4531,7 +4925,7 @@
       if (!qel) return;
       const wrap = (el, re, cls) => {
         const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
-          acceptNode: n =>
+          acceptNode: (n) =>
             n.parentElement && n.parentElement.closest('svg, mark, button, .say-btn, .frac, sup, sub, .lead')
               ? NodeFilter.FILTER_REJECT
               : NodeFilter.FILTER_ACCEPT,
@@ -4539,7 +4933,7 @@
         const list = [],
           hit = new RegExp(re.source, re.flags.replace('g', ''));
         for (let n = walker.nextNode(); n; n = walker.nextNode()) if (hit.test(n.nodeValue)) list.push(n);
-        list.forEach(n => {
+        list.forEach((n) => {
           const frag = document.createDocumentFragment(),
             t = n.nodeValue;
           let at = 0;
@@ -4563,11 +4957,17 @@
         if (a) a.classList.add('sign-off');
       }
       if ((nudged || hintsShown > 0) && !q.spot && wordy(q)) {
-        wrap(qel, /\$?\d[\d,]*(?:\.\d+)?%?|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|half|twice|double|triple)\b/gi, 'num-hl');
+        wrap(
+          qel,
+          /\$?\d[\d,]*(?:\.\d+)?%?|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|half|twice|double|triple)\b/gi,
+          'num-hl',
+        );
         wrap(qel, KEY_WORDS, 'key-hl');
-        const nums = new Set([...qel.querySelectorAll('mark.num-hl')].map(m => m.textContent.replace(/[$,%]/g, '')));
-        root.querySelectorAll('#hints .hint:not(.nudge) .hint-body').forEach(h => wrap(h, /\d[\d,]*(?:\.\d+)?/g, 'num-hl pending'));
-        root.querySelectorAll('#hints mark.pending').forEach(m => {
+        const nums = new Set([...qel.querySelectorAll('mark.num-hl')].map((m) => m.textContent.replace(/[$,%]/g, '')));
+        root
+          .querySelectorAll('#hints .hint:not(.nudge) .hint-body')
+          .forEach((h) => wrap(h, /\d[\d,]*(?:\.\d+)?/g, 'num-hl pending'));
+        root.querySelectorAll('#hints mark.pending').forEach((m) => {
           if (nums.has(m.textContent.replace(/,/g, ''))) m.classList.remove('pending');
           else m.replaceWith(document.createTextNode(m.textContent));
         });
@@ -4591,7 +4991,7 @@
               ? `<label class="opt-row" for="opt-fb"><span class="opt-text"><b>Feedback language</b><span>Right-or-wrong messages and tips</span></span><select id="opt-fb">${Object.keys(
                   LANG.NAMES,
                 )
-                  .map(c => `<option value="${c}"${fbLang() === c ? ' selected' : ''}>${LANG.NAMES[c]}</option>`)
+                  .map((c) => `<option value="${c}"${fbLang() === c ? ' selected' : ''}>${LANG.NAMES[c]}</option>`)
                   .join('')}</select></label>`
               : ''
           }
@@ -4599,7 +4999,7 @@
           ${window.ESQ && ESQ.covers(E.current(s).skillId) ? row('opt-es', 'Questions in Spanish (en español)', 'The English is a tap away', !!p.es) : ''}
         </div></div>`;
     }
-    const flagged = it => (S.get().profile.flagged || []).find(f => f.skill === it.skillId && f.seed === it.seed);
+    const flagged = (it) => (S.get().profile.flagged || []).find((f) => f.skill === it.skillId && f.seed === it.seed);
     const FLAG_WHY = [
       ['confusing', 'It’s confusing'],
       ['answer', 'The answer looks wrong'],
@@ -4622,15 +5022,21 @@
         r = s.results[s.i];
       const canHint = s.hints && hintsShown < q.hints.length && phase !== 'done';
       const def = A.skills[it.skillId];
-      const canSkip = phase !== 'done' && !it.skipped && !endless && s.kind !== 'placement' && s.i < s.items.length - 1 && !(r && r.done);
+      const canSkip =
+        phase !== 'done' &&
+        !it.skipped &&
+        !endless &&
+        s.kind !== 'placement' &&
+        s.i < s.items.length - 1 &&
+        !(r && r.done);
       const left = s.items.length - s.i - 1;
       const t = E.tally(s),
         sp = handsOf(q),
         handsShown = sp && sp.kind !== 'line' && handsOn(sp.kind) && !(phase === 'done' && lastPick === 'list');
       // a practice set can be 5, 7 or 10 questions: chosen before the first answer
       const lenPick =
-        s.kind === 'practice' && !opts.result && s.results.every(x => !x) && s.i === 0
-          ? `<div class="len-pick"><span class="small muted" id="len-l">Questions</span><div class="seg" role="radiogroup" aria-labelledby="len-l">${LENS.map(n => `<button type="button" role="radio" data-len="${n}" aria-checked="${n === s.items.length}">${n}</button>`).join('')}</div></div>`
+        s.kind === 'practice' && !opts.result && s.results.every((x) => !x) && s.i === 0
+          ? `<div class="len-pick"><span class="small muted" id="len-l">Questions</span><div class="seg" role="radiogroup" aria-labelledby="len-l">${LENS.map((n) => `<button type="button" role="radio" data-len="${n}" aria-checked="${n === s.items.length}">${n}</button>`).join('')}</div></div>`
           : '';
       const fl = flagged(it);
       const acts = `${limitMs || s.stopwatch ? `<span class="stat-pill ex-clock" id="ex-clock" role="timer" aria-label="${s.stopwatch ? 'Time so far' : 'Time left'}">${clockText(s.stopwatch ? Date.now() - t0 : limitMs - (Date.now() - t0))}</span>` : ''}${selfTimer() ? `<span class="stat-pill ex-clock ex-timer" id="ex-timer" role="timer" aria-label="Time so far">${clockText(Date.now() - t0)}</span>` : ''}${s.lives ? `<span class="lives" role="img" aria-label="${s.lives - Math.min(s.lives, misses())} of ${s.lives} lives left">${Array.from({ length: s.lives }, (_, k) => `<i class="${k < s.lives - misses() ? 'on' : ''}"></i>`).join('')}</span>` : ''}${canPause && !limitMs && !s.stopwatch && !s.lives ? '<button class="btn sm ghost" type="button" id="pause" title="Save this set and finish it later">Pause</button>' : ''}`;
@@ -4674,7 +5080,7 @@
         }
       }
       // a question's pictures: larger on wide screens, and Zoom in opens them bigger still
-      root.querySelectorAll('.question svg.figure').forEach(f => {
+      root.querySelectorAll('.question svg.figure').forEach((f) => {
         if (/inline/.test(f.getAttribute('style') || '')) return;
         const w = Number(f.getAttribute('width')) || 0;
         if (w) {
@@ -4693,7 +5099,10 @@
       // read aloud, a sentence at a time with each one highlighted (the question, then each choice)
       const readItems = () =>
         [{ el: root.querySelector('.question') }].concat(
-          [...root.querySelectorAll('#choices:not([hidden]) button')].map((b, k) => ({ el: b.querySelector('span:last-child'), before: 'Choice ' + (k + 1) })),
+          [...root.querySelectorAll('#choices:not([hidden]) button')].map((b, k) => ({
+            el: b.querySelector('span:last-child'),
+            before: 'Choice ' + (k + 1),
+          })),
         );
       const readQ = root.querySelector('#read-q');
       if (readQ)
@@ -4722,10 +5131,10 @@
           onCheck(res, lines) {
             workLines = lines;
             const r0 = s.results[s.i];
-            if (res.some(x => x.status === 'solved') && !(r0 && r0.hinted)) E.useHint(s);
+            if (res.some((x) => x.status === 'solved') && !(r0 && r0.hinted)) E.useHint(s);
           },
         });
-        root.querySelector('#work').addEventListener('toggle', ev => {
+        root.querySelector('#work').addEventListener('toggle', (ev) => {
           workOpen = ev.target.open;
         });
       }
@@ -4738,7 +5147,12 @@
         steps: (done ? q.hints : q.hints.slice(0, Math.min(1, q.hints.length - 1))).map(plain),
         answer: plain(A.answerText(q)),
         answerShown: done,
-        studentAnswer: lastInput && !(r && r.correct) ? lastInput : q.type === 'choice' && lastSaid && !(r && r.correct) && r && r.tries ? lastSaid : '',
+        studentAnswer:
+          lastInput && !(r && r.correct)
+            ? lastInput
+            : q.type === 'choice' && lastSaid && !(r && r.correct) && r && r.tries
+              ? lastSaid
+              : '',
       });
       bindExplain(root.querySelector('#feedback') || root);
       const ask = root.querySelector('#ask-tutor');
@@ -4748,7 +5162,9 @@
           () =>
             window.TUTORUI &&
             window.TUTORUI.open({
-              ask: done ? 'Explain how to get this answer, step by step.' : 'Give me a hint for this question, without telling me the answer.',
+              ask: done
+                ? 'Explain how to get this answer, step by step.'
+                : 'Give me a hint for this question, without telling me the answer.',
             }),
         );
       wireHands(q);
@@ -4763,7 +5179,10 @@
     }
     /** focus mode: the menus hide while a question is on screen (and come back on any other page) */
     function setFocus(on) {
-      document.documentElement.classList.toggle('pc-focus', !!on && root.isConnected && root.__session === s && !E.isDone(s));
+      document.documentElement.classList.toggle(
+        'pc-focus',
+        !!on && root.isConnected && root.__session === s && !E.isDone(s),
+      );
     }
     let autoStop = null;
     function startAuto() {
@@ -4779,7 +5198,7 @@
         root.removeEventListener('keydown', onAny, true);
         autoStop = null;
       };
-      const onAny = ev => {
+      const onAny = (ev) => {
         if (!(ev.target && ev.target.closest && ev.target.closest('#next'))) stop();
       };
       root.addEventListener('pointerdown', onAny, true);
@@ -4807,7 +5226,7 @@
     }
     function wireOrder(box, sp, changed) {
       const list = box.querySelector('.order-list');
-      const redraw = focusAt => {
+      const redraw = (focusAt) => {
         box.innerHTML = orderHtml(sp, handsVal, false);
         wireOrder(box, sp, changed);
         changed();
@@ -4824,8 +5243,8 @@
         handsVal = v;
         return true;
       };
-      list.querySelectorAll('.order-item').forEach(li => {
-        li.addEventListener('keydown', ev => {
+      list.querySelectorAll('.order-item').forEach((li) => {
+        li.addEventListener('keydown', (ev) => {
           const i = Number(li.dataset.i),
             d = /^Arrow(Up|Left)$/.test(ev.key) ? -1 : /^Arrow(Down|Right)$/.test(ev.key) ? 1 : 0;
           if (!d) return;
@@ -4836,11 +5255,11 @@
             live(`${plain(handsVal[i + d])}, place ${i + d + 1} of ${handsVal.length}`);
           }
         });
-        li.addEventListener('pointerdown', ev => {
+        li.addEventListener('pointerdown', (ev) => {
           if (ev.button > 0) return;
           const items = [...list.children],
             from = items.indexOf(li),
-            rects = items.map(x => x.getBoundingClientRect()),
+            rects = items.map((x) => x.getBoundingClientRect()),
             y0 = ev.clientY;
           const gap = rects.length > 1 ? Math.max(0, rects[1].top - rects[0].bottom) : 8,
             h = rects[from].height + gap;
@@ -4852,7 +5271,7 @@
             /* fine */
           }
           li.classList.add('dragging');
-          const onMove = e => {
+          const onMove = (e) => {
             const dy = e.clientY - y0;
             if (Math.abs(dy) > 4) moved = true;
             li.style.transform = `translateY(${dy}px)`;
@@ -4868,7 +5287,7 @@
             li.removeEventListener('pointermove', onMove);
             li.removeEventListener('pointerup', onUp);
             li.removeEventListener('pointercancel', onUp);
-            items.forEach(x => {
+            items.forEach((x) => {
               x.style.transform = '';
             });
             li.classList.remove('dragging');
@@ -4891,11 +5310,14 @@
         W = 320,
         lo = sp.min,
         hi = sp.max;
-      const clamp = v => Math.max(lo, Math.min(hi, v));
-      const toPt = ev => {
+      const clamp = (v) => Math.max(lo, Math.min(hi, v));
+      const toPt = (ev) => {
         const r = svg.getBoundingClientRect(),
           k = W / r.width;
-        return [clamp(Math.round(((ev.clientX - r.left) * k - pad) / u) + lo), clamp(Math.round((W - pad - (ev.clientY - r.top) * k) / u) + lo)];
+        return [
+          clamp(Math.round(((ev.clientX - r.left) * k - pad) / u) + lo),
+          clamp(Math.round((W - pad - (ev.clientY - r.top) * k) / u) + lo),
+        ];
       };
       const set = (p, keys) => {
         const sw = box.querySelector('#hands-switch'),
@@ -4909,7 +5331,7 @@
         if (keys) box.querySelector('.grid-pick').focus({ preventScroll: true });
       };
       const hover = svg.querySelector('.gr-hover');
-      svg.addEventListener('pointermove', ev => {
+      svg.addEventListener('pointermove', (ev) => {
         if (ev.pointerType !== 'mouse') return;
         const p = toPt(ev);
         hover.setAttribute('cx', pad + (p[0] - lo) * u);
@@ -4918,8 +5340,8 @@
       svg.addEventListener('pointerleave', () => {
         hover.setAttribute('cx', -50);
       });
-      svg.addEventListener('click', ev => set(toPt(ev)));
-      svg.addEventListener('keydown', ev => {
+      svg.addEventListener('click', (ev) => set(toPt(ev)));
+      svg.addEventListener('keydown', (ev) => {
         const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key];
         if (!d) return;
         ev.preventDefault();
@@ -4934,25 +5356,29 @@
       const u = Number(svg.dataset.u),
         pad = Number(svg.dataset.pad),
         W = Number(svg.dataset.w);
-      const X = x => pad + ((x - sp.min) / sp.step) * u,
-        clamp = v => Math.max(sp.min, Math.min(sp.max, v));
-      const at = ev => {
+      const X = (x) => pad + ((x - sp.min) / sp.step) * u,
+        clamp = (v) => Math.max(sp.min, Math.min(sp.max, v));
+      const at = (ev) => {
         const r = svg.getBoundingClientRect();
         return clamp(+(sp.min + Math.round((((ev.clientX - r.left) * W) / r.width - pad) / u) * sp.step).toFixed(6));
       };
       // the marker moves without redrawing, so a drag keeps going
-      svg.__place = v => {
+      svg.__place = (v) => {
         const g = svg.querySelector('.nl-mark'),
           j = svg.querySelector('.nl-jump');
         if (g) {
           g.setAttribute('transform', `translate(${X(v)} 44)`);
           g.querySelector('text').textContent = signed(v);
         }
-        if (j) j.setAttribute('d', sp.start != null && v !== sp.start ? `M${X(sp.start)} 30 Q${(X(sp.start) + X(v)) / 2} 8 ${X(v)} 30` : '');
+        if (j)
+          j.setAttribute(
+            'd',
+            sp.start != null && v !== sp.start ? `M${X(sp.start)} 30 Q${(X(sp.start) + X(v)) / 2} 8 ${X(v)} 30` : '',
+          );
         svg.setAttribute('aria-valuenow', v);
         svg.setAttribute('aria-valuetext', signed(v));
       };
-      const set = v => {
+      const set = (v) => {
         handsVal = v;
         svg.__place(v);
         const a = root.querySelector('#ans');
@@ -4963,7 +5389,7 @@
         }
       };
       let dragging = false;
-      svg.addEventListener('pointerdown', ev => {
+      svg.addEventListener('pointerdown', (ev) => {
         if (ev.button > 0) return;
         dragging = true;
         try {
@@ -4973,15 +5399,15 @@
         }
         set(at(ev));
       });
-      svg.addEventListener('pointermove', ev => {
+      svg.addEventListener('pointermove', (ev) => {
         if (dragging) set(at(ev));
       });
-      ['pointerup', 'pointercancel'].forEach(t =>
+      ['pointerup', 'pointercancel'].forEach((t) =>
         svg.addEventListener(t, () => {
           dragging = false;
         }),
       );
-      svg.addEventListener('keydown', ev => {
+      svg.addEventListener('keydown', (ev) => {
         const cur = Number(svg.getAttribute('aria-valuenow')),
           big = sp.label * sp.step;
         const v = {
@@ -5037,7 +5463,7 @@
       pv.hidden = !show;
       pv.innerHTML = show ? previewHtml(a.value) : '';
     }
-    const live = msg => {
+    const live = (msg) => {
       const l = root.querySelector('#hands-live');
       if (l) {
         l.textContent = '';
@@ -5115,7 +5541,8 @@
       const ans = root.querySelector('#ans');
       if (ans) {
         if (phase === 'done') ans.disabled = true;
-        else if (!asking && !flagOpen && !root.querySelector('#hands .grid-pick')) setTimeout(() => ans.focus({ preventScroll: true }), 0);
+        else if (!asking && !flagOpen && !root.querySelector('#hands .grid-pick'))
+          setTimeout(() => ans.focus({ preventScroll: true }), 0);
         ans.addEventListener('beforeinput', pushUndo);
         ans.addEventListener('input', () => {
           draft = ans.value;
@@ -5141,7 +5568,7 @@
           setDevicePref({ pad: !padOn() });
           render();
         });
-      root.querySelectorAll('.ans-key').forEach(b => b.addEventListener('click', () => typeKey(b.dataset.key)));
+      root.querySelectorAll('.ans-key').forEach((b) => b.addEventListener('click', () => typeKey(b.dataset.key)));
       const on = (id, fn) => {
         const b = root.querySelector('#' + id);
         if (b) b.addEventListener('click', fn);
@@ -5177,12 +5604,12 @@
         render();
       });
       // the hints: simpler words, the lesson paragraph a step uses, a picture (focus stays on the button pressed)
-      const refocus = sel =>
+      const refocus = (sel) =>
         setTimeout(() => {
           const b = root.querySelector(sel);
           if (b) b.focus({ preventScroll: true });
         }, 5);
-      root.querySelectorAll('[data-plain]').forEach(b =>
+      root.querySelectorAll('[data-plain]').forEach((b) =>
         b.addEventListener('click', () => {
           const k = Number(b.dataset.plain);
           if (plainer.has(k)) plainer.delete(k);
@@ -5191,7 +5618,7 @@
           refocus(`[data-plain="${k}"]`);
         }),
       );
-      root.querySelectorAll('[data-lesson]').forEach(b =>
+      root.querySelectorAll('[data-lesson]').forEach((b) =>
         b.addEventListener('click', () => {
           const k = Number(b.dataset.lesson);
           if (fromLesson.has(k)) fromLesson.delete(k);
@@ -5273,11 +5700,12 @@
         if (f) f.focus();
       });
       // the set's length, before the first answer: 5, 7 or 10
-      root.querySelectorAll('[data-len]').forEach(b =>
+      root.querySelectorAll('[data-len]').forEach((b) =>
         b.addEventListener('click', () => {
           const n = Number(b.dataset.len);
           setPlayerPref({ len: n });
-          if (n !== s.items.length) exercise(root, E.start('practice', { skillId: s.skillId, n }), Object.assign({}, opts, { resumed: true }));
+          if (n !== s.items.length)
+            exercise(root, E.start('practice', { skillId: s.skillId, n }), Object.assign({}, opts, { resumed: true }));
           const nb = root.querySelector(`[data-len="${n}"]`);
           if (nb) nb.focus();
         }),
@@ -5294,30 +5722,34 @@
         const el = root.querySelector('#' + id);
         if (el) el.addEventListener('change', () => fn(el.checked));
       };
-      opt('sound', v => {
+      opt('sound', (v) => {
         setPlayerPref({ sound: v });
         chime(true);
       });
-      opt('opt-timer', v => {
+      opt('opt-timer', (v) => {
         setPlayerPref({ timer: v });
         render();
       });
-      opt('opt-auto', v => {
+      opt('opt-auto', (v) => {
         setPlayerPref({ auto: v });
         if (v && phase === 'done' && s.results[s.i] && s.results[s.i].correct) startAuto();
       });
-      opt('opt-focus', v => {
+      opt('opt-focus', (v) => {
         setPlayerPref({ focus: v });
         setFocus(v);
       });
-      opt('opt-why', v => setPlayerPref({ why: v }));
+      opt('opt-why', (v) => setPlayerPref({ why: v }));
       const fbSel = root.querySelector('#opt-fb');
       if (fbSel)
         fbSel.addEventListener('change', () => {
           setPlayerPref({ fbLang: fbSel.value });
-          toast(fbSel.value === 'en' ? 'Feedback in English' : `Feedback in ${LANG.NAMES[fbSel.value]} from the next answer`);
+          toast(
+            fbSel.value === 'en'
+              ? 'Feedback in English'
+              : `Feedback in ${LANG.NAMES[fbSel.value]} from the next answer`,
+          );
         });
-      opt('opt-es', v => {
+      opt('opt-es', (v) => {
         setPlayerPref({ es: v });
         render();
         const b = root.querySelector('#opt-es');
@@ -5337,12 +5769,14 @@
       });
       root
         .querySelectorAll('#flag-why button')
-        .forEach(b =>
-          b.addEventListener('click', () => root.querySelectorAll('#flag-why button').forEach(x => x.setAttribute('aria-checked', String(x === b)))),
+        .forEach((b) =>
+          b.addEventListener('click', () =>
+            root.querySelectorAll('#flag-why button').forEach((x) => x.setAttribute('aria-checked', String(x === b))),
+          ),
         );
       const fn = root.querySelector('#flag-note');
       if (fn)
-        fn.addEventListener('keydown', ev => {
+        fn.addEventListener('keydown', (ev) => {
           if (ev.key === 'Enter') {
             ev.preventDefault();
             root.querySelector('#flag-save').click();
@@ -5354,13 +5788,23 @@
         const b = root.querySelector('#flag-btn');
         if (b) b.focus();
       });
-      const flagList = () => (S.get().profile.flagged || []).filter(f => f && f.skill);
+      const flagList = () => (S.get().profile.flagged || []).filter((f) => f && f.skill);
       on('flag-save', () => {
         const it = E.current(s),
           why = (root.querySelector('#flag-why [aria-checked="true"]') || {}).dataset || {},
           note = (root.querySelector('#flag-note') || {}).value || '';
-        const entry = { skill: it.skillId, seed: it.seed, why: why.v || 'confusing', note: note.trim().slice(0, 300), t: Date.now() };
-        S.setProfile({ flagged: [entry].concat(flagList().filter(f => !(f.skill === it.skillId && f.seed === it.seed))).slice(0, 40) });
+        const entry = {
+          skill: it.skillId,
+          seed: it.seed,
+          why: why.v || 'confusing',
+          note: note.trim().slice(0, 300),
+          t: Date.now(),
+        };
+        S.setProfile({
+          flagged: [entry]
+            .concat(flagList().filter((f) => !(f.skill === it.skillId && f.seed === it.seed)))
+            .slice(0, 40),
+        });
         if (!flaggedHere.includes(it)) flaggedHere.push(it);
         flagOpen = false;
         render();
@@ -5370,13 +5814,13 @@
       });
       on('flag-remove', () => {
         const it = E.current(s);
-        S.setProfile({ flagged: flagList().filter(f => !(f.skill === it.skillId && f.seed === it.seed)) });
+        S.setProfile({ flagged: flagList().filter((f) => !(f.skill === it.skillId && f.seed === it.seed)) });
         flaggedHere.splice(flaggedHere.indexOf(it) >>> 0, flaggedHere.includes(it) ? 1 : 0);
         flagOpen = false;
         render();
         toast('The flag is off.');
       });
-      root.querySelectorAll('#choices button').forEach(b => {
+      root.querySelectorAll('#choices button').forEach((b) => {
         if (phase === 'done') {
           b.disabled = true;
           const k = Number(b.dataset.k);
@@ -5386,7 +5830,9 @@
           b.addEventListener('click', () => {
             selected = Number(b.dataset.k);
             lastPick = 'list';
-            root.querySelectorAll('#choices button').forEach(x => x.setAttribute('aria-pressed', String(Number(x.dataset.k) === selected)));
+            root
+              .querySelectorAll('#choices button')
+              .forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.k) === selected)));
             if (check) check.disabled = false;
           });
       });
@@ -5412,7 +5858,8 @@
       draft = null,
       lastSaid = '';
     /** "fraction", "decimal", "percent" or "whole": how a number was written */
-    const formOf = t => (/%/.test(t) ? 'percent' : /\//.test(t) ? 'fraction' : /\d\.\d|^\.\d/.test(t) ? 'decimal' : 'whole');
+    const formOf = (t) =>
+      /%/.test(t) ? 'percent' : /\//.test(t) ? 'fraction' : /\d\.\d|^\.\d/.test(t) ? 'decimal' : 'whole';
     const PRAISE = ['Well done.', 'Nicely done.', 'Good work.', 'That’s it.'];
     /* feedback in the learner's language (an option; it follows the menus' language unless chosen): fixed phrases come
        from src/shell/lang.js (phrases with numbers in them through its patterns). A message translated here is marked data-raw,
@@ -5421,22 +5868,24 @@
       const p = playerPref().fbLang;
       return p && p !== 'auto' ? p : window.LANG ? LANG.get() : 'en';
     };
-    const T = t => {
+    const T = (t) => {
       const c = fbLang();
       return c !== 'en' && window.LANG ? LANG.tr(t, c) || t : t;
     };
     const fbAttr = () => ` data-raw lang="${fbLang()}"`;
-    const note = html => `<div class="feedback note"${fbAttr()}>${icon('info')}<span>${html}</span></div>`;
+    const note = (html) => `<div class="feedback note"${fbAttr()}>${icon('info')}<span>${html}</span></div>`;
     /** the right-or-wrong banner: a large icon, a word and a line (gentle: after a few tries, a calmer look) */
     const verdict = (good, title, detail, gentle) =>
       `<div class="feedback ${good ? 'good' : 'bad'} verdict${gentle ? ' gentle' : ''}"${fbAttr()}><span class="vd-ic">${icon(good ? 'check' : gentle ? 'info' : 'cross', 30)}</span><span class="vd-text"><b class="vd-title">${title}</b><span class="vd-detail">${detail}</span></span></div>`;
     /** partly right: which part, said kindly */
-    const partText = p =>
+    const partText = (p) =>
       !p
         ? ''
         : p.which
           ? p.right
-            ? T(`Partly right: the ${p.which[0] ? 'x' : 'y'}-coordinate is right. Check the ${p.which[0] ? 'y' : 'x'}-coordinate.`) + ' '
+            ? T(
+                `Partly right: the ${p.which[0] ? 'x' : 'y'}-coordinate is right. Check the ${p.which[0] ? 'y' : 'x'}-coordinate.`,
+              ) + ' '
             : ''
           : p.right
             ? T(`Partly right: ${p.right} of ${p.of} ${p.right === 1 ? 'is' : 'are'} in the right place.`) + ' '
@@ -5454,9 +5903,22 @@
     /** kinder words after repeated mistakes: on this question, or several questions in a row */
     function notQuite(tries) {
       if (tries >= 3)
-        return { title: 'Let’s slow down', detail: 'This one’s tricky, and that’s okay. Show me how walks you through it, one step at a time.', gentle: true };
-      if (tries === 2) return { title: 'Not yet', detail: 'That’s okay: tricky ones often take a few tries. A hint shows just the next step.', gentle: true };
-      if (missRun() >= 2) return { title: 'Not quite', detail: 'A few in a row have been tricky, and that’s part of learning. Take a hint whenever you like.' };
+        return {
+          title: 'Let’s slow down',
+          detail: 'This one’s tricky, and that’s okay. Show me how walks you through it, one step at a time.',
+          gentle: true,
+        };
+      if (tries === 2)
+        return {
+          title: 'Not yet',
+          detail: 'That’s okay: tricky ones often take a few tries. A hint shows just the next step.',
+          gentle: true,
+        };
+      if (missRun() >= 2)
+        return {
+          title: 'Not quite',
+          detail: 'A few in a row have been tricky, and that’s part of learning. Take a hint whenever you like.',
+        };
       return { title: 'Not quite', detail: 'Fix your answer and try again, or see how it’s done.' };
     }
     /** after a right answer (an option): why does that work? Say it in your own words, then compare with the rule */
@@ -5471,7 +5933,7 @@
         <div class="hint nudge rule-box" id="why-rule" hidden><div class="hn"><span>The rule</span></div><div class="rule-body">${rule}</div></div></div></details>`;
     }
     /** a sign slip: the learner's answer with its sign marked */
-    const signShow = t => {
+    const signShow = (t) => {
       const v = String(t || '').trim(),
         neg = /^[−-]/.test(v);
       return `<span class="sign-show" aria-hidden="true"><mark>${neg ? '−' : '+'}</mark>${esc(v.replace(/^[−+-]\s*/, ''))}</span>`;
@@ -5517,7 +5979,8 @@
       if (viaHands && typeof input === 'number') selected = input;
       const res = E.answer(s, input);
       lastInput = q.type === 'choice' ? null : String(currentInput(q));
-      const said = q.type === 'choice' ? (viaHands ? handsOf(q).said(handsVal) : plain(q.choices[selected])) : lastInput;
+      const said =
+        q.type === 'choice' ? (viaHands ? handsOf(q).said(handsVal) : plain(q.choices[selected])) : lastInput;
       lastSaid = said;
       const r = s.results[s.i];
       if (!res.correct && !res.unreadable && r) r.said = said; // kept with the question for Review
@@ -5525,7 +5988,16 @@
       // the coach: what this wrong answer probably means (never the answer itself)
       const slip =
         !res.correct && !res.unreadable && window.COACH
-          ? COACH.diagnose(q, q.type === 'choice' ? (typeof input === 'number' ? input : null) : mathValue != null ? String(mathValue) : String(input))
+          ? COACH.diagnose(
+              q,
+              q.type === 'choice'
+                ? typeof input === 'number'
+                  ? input
+                  : null
+                : mathValue != null
+                  ? String(mathValue)
+                  : String(input),
+            )
           : null;
       if (slip) {
         S.noteMistake(slip.kind, E.current(s).skillId);
@@ -5534,7 +6006,13 @@
       lastSlip = slip ? slip.kind : null;
       // a wrong choice the coach can't name: why that choice isn't it, where the device can tell without giving the answer away
       const whyNot =
-        !slip && !res.correct && q.type === 'choice' && !viaHands && typeof input === 'number' && window.COACH && COACH.whyChoice
+        !slip &&
+        !res.correct &&
+        q.type === 'choice' &&
+        !viaHands &&
+        typeof input === 'number' &&
+        window.COACH &&
+        COACH.whyChoice
           ? COACH.whyChoice(q, input, s.hints)
           : null;
       const stepBtn =
@@ -5550,7 +6028,9 @@
       if (res.unreadable) {
         lastFeedback = note(
           T(
-            E.formatTip ? E.formatTip(q, String(input)) : 'That doesn’t look like a number. Try something like <b>12</b>, <b>−3</b>, <b>3/4</b> or <b>0.5</b>.',
+            E.formatTip
+              ? E.formatTip(q, String(input))
+              : 'That doesn’t look like a number. Try something like <b>12</b>, <b>−3</b>, <b>3/4</b> or <b>0.5</b>.',
           ),
         );
         render();
@@ -5582,7 +6062,7 @@
             : '') +
           whyWorks();
         if (hintsShown < q.hints.length)
-          lastFeedback += `<details style="margin-top:10px"><summary class="muted small">View the steps</summary>${q.hints.map(hh => `<div class="hint" style="margin-top:8px">${hh}</div>`).join('')}</details>`;
+          lastFeedback += `<details style="margin-top:10px"><summary class="muted small">View the steps</summary>${q.hints.map((hh) => `<div class="hint" style="margin-top:8px">${hh}</div>`).join('')}</details>`;
       } else if (s.hints) {
         const nq = notQuite(r.tries);
         lastFeedback =
@@ -5607,7 +6087,7 @@
           ) +
           coachNote +
           `<div class="btn-row" style="margin-top:8px">${explainBtn('Explain my mistake', 'I answered ' + said + ', but the answer is ' + plain(A.answerText(q)) + '. What did I do wrong?' + noticed)}</div>
-          <details style="margin-top:10px" open><summary class="muted small">How to get it</summary>${q.hints.map(hh => `<div class="hint" style="margin-top:8px">${hh}</div>`).join('')}</details>`;
+          <details style="margin-top:10px" open><summary class="muted small">How to get it</summary>${q.hints.map((hh) => `<div class="hint" style="margin-top:8px">${hh}</div>`).join('')}</details>`;
       }
       render();
     }
@@ -5718,7 +6198,7 @@
         ) +
         (s.hints
           ? ''
-          : `<details style="margin-top:10px" open><summary class="muted small">How to get it</summary>${q.hints.map(hh => `<div class="hint" style="margin-top:8px">${hh}</div>`).join('')}</details>`);
+          : `<details style="margin-top:10px" open><summary class="muted small">How to get it</summary>${q.hints.map((hh) => `<div class="hint" style="margin-top:8px">${hh}</div>`).join('')}</details>`);
       render();
     }
     function doNext() {
@@ -5726,7 +6206,7 @@
         // every PRACTICE_N answers are saved as a set; a level gained shows at once
         if (s.i + 1 - s.saved >= E.PRACTICE_N) {
           const f = E.saveEndless(s);
-          const up = f && f.changes.find(c => c.to > c.from);
+          const up = f && f.changes.find((c) => c.to > c.from);
           if (up) toast(`Level raised: ${plain(A.skills[up.skillId].title)} is now ${A.LEVELS[up.to]}`);
           if (window.APP) window.APP.refreshStats();
         }
@@ -5802,46 +6282,62 @@
                 : '';
       // a practice test for a chapter: the lessons to look at again before the real one
       const lessonsToReview =
-        s.kind === 'chapter-test' && s.cpm ? [...new Set(s.items.filter((it, k) => it.lesson && !E.counts(s.results[k])).map(it => it.lesson))] : [];
-      const mastered = f.changes.filter(ch => ch.to === 4 && ch.from < 4);
+        s.kind === 'chapter-test' && s.cpm
+          ? [...new Set(s.items.filter((it, k) => it.lesson && !E.counts(s.results[k])).map((it) => it.lesson))]
+          : [];
+      const mastered = f.changes.filter((ch) => ch.to === 4 && ch.from < 4);
       // the questions to look at again: each with what was answered and the right answer
-      const missedHere = s.items.map((it, k) => ({ it, r: s.results[k] })).filter(x => (endless ? x.r && x.r.done : true) && !E.counts(x.r));
-      const answerOf = q => (q.type === 'choice' ? q.choices[q.answerIndex] : A.answerText(q));
-      const clipQ = t => (t.length > 120 ? t.slice(0, 117).replace(/\s+\S*$/, '') + '…' : t);
+      const missedHere = s.items
+        .map((it, k) => ({ it, r: s.results[k] }))
+        .filter((x) => (endless ? x.r && x.r.done : true) && !E.counts(x.r));
+      const answerOf = (q) => (q.type === 'choice' ? q.choices[q.answerIndex] : A.answerText(q));
+      const clipQ = (t) => (t.length > 120 ? t.slice(0, 117).replace(/\s+\S*$/, '') + '…' : t);
       const prev = s.kind === 'practice' && ratio < 0.5 ? prevSkill(s.skillId) : null,
         savedMisses = S.get().missed.length;
       const changes = f.changes
         .map(
-          ch => `<span class="chip ${ch.to > ch.from ? 'up' : 'down'}">${A.skills[ch.skillId].title}: ${A.LEVELS[ch.from]} → <b>${A.LEVELS[ch.to]}</b></span>`,
+          (ch) =>
+            `<span class="chip ${ch.to > ch.from ? 'up' : 'down'}">${A.skills[ch.skillId].title}: ${A.LEVELS[ch.from]} → <b>${A.LEVELS[ch.to]}</b></span>`,
         )
         .join('');
       // a perfect set is celebrated; the longest run of first-try answers is said; the time, when the timer was on
-      const perfect = !endless && f.total >= 3 && f.right === f.total && !['placement', 'weekly', 'review'].includes(s.kind);
+      const perfect =
+        !endless && f.total >= 3 && f.right === f.total && !['placement', 'weekly', 'review'].includes(s.kind);
       const run = endless ? null : E.tally(s).best;
       const timed = selfTimer() ? clockText(Date.now() - t0) : '';
       // the next skill: after a practice set, a test out, beat your best, or unlimited practice of one skill;
       // it leads when the set went well
       let nextBtn = '';
       const goOn = ratio >= 0.7;
-      if (s.skillId && (s.kind === 'practice' || s.kind === 'speed' || (endless && s.skills.length === 1 && f.total) || (testout && ratio === 1))) {
+      if (
+        s.skillId &&
+        (s.kind === 'practice' ||
+          s.kind === 'speed' ||
+          (endless && s.skills.length === 1 && f.total) ||
+          (testout && ratio === 1))
+      ) {
         const nx = nextSkill(s.skillId);
-        if (nx && nx !== s.skillId) nextBtn = `<a class="btn${goOn ? ' primary' : ''}" href="${skillHref(nx)}">Next skill: ${A.skills[nx].title} →</a>`;
+        if (nx && nx !== s.skillId)
+          nextBtn = `<a class="btn${goOn ? ' primary' : ''}" href="${skillHref(nx)}">Next skill: ${A.skills[nx].title} →</a>`;
       }
-      if (opts.next) nextBtn = `<a class="btn${goOn ? ' primary' : ''}" href="${opts.next.href}">${esc(opts.next.label)} →</a>`;
-      const againBtn = opts.again ? `<button class="btn${nextBtn && goOn ? '' : ' primary'}" id="again">${opts.againLabel || 'Practice again'}</button>` : '';
+      if (opts.next)
+        nextBtn = `<a class="btn${goOn ? ' primary' : ''}" href="${opts.next.href}">${esc(opts.next.label)} →</a>`;
+      const againBtn = opts.again
+        ? `<button class="btn${nextBtn && goOn ? '' : ' primary'}" id="again">${opts.againLabel || 'Practice again'}</button>`
+        : '';
       root.innerHTML = `<div class="ex"><div class="card summary">
         <div class="muted small" style="text-transform:uppercase;letter-spacing:.05em;font-weight:700">${esc(s.title)}</div>
         <h1 style="margin-top:6px">${head}</h1>
         <div class="score">${f.right} / ${f.total}</div>
         ${perfect ? `<div class="perfect-banner"><span class="pb-ic" aria-hidden="true">${icon('star', 26)}</span><span><b>A perfect set</b><span class="small">Every question right on the first try, with no hints</span></span></div>` : ''}
-        ${mastered.length ? `<div class="mastered-banner"><span class="mb-medal" aria-hidden="true">${icon('medal', 28)}</span><span><b>Mastered</b><span class="small">${mastered.map(ch => A.skills[ch.skillId].title).join(', ')}</span></span></div>` : ''}
+        ${mastered.length ? `<div class="mastered-banner"><span class="mb-medal" aria-hidden="true">${icon('medal', 28)}</span><span><b>Mastered</b><span class="small">${mastered.map((ch) => A.skills[ch.skillId].title).join(', ')}</span></span></div>` : ''}
         <div class="what">${testout ? (ratio === 1 ? `Every question right with no hints, so ${A.skills[s.skillId].title} is Proficient now.` : `${f.right} of ${f.total} right. Practice the skill a little more, then try again.`) : endless ? (f.total ? `${plural(f.total, 'question')} answered, ${f.right} correct on the first try without a hint. Longest streak: ${f.best}.` : 'No questions were answered in this session.') : f.right === f.total ? (perfect ? '' : 'Every question right on the first try, with no hints.') : `${f.right} of ${f.total} correct on the first try without a hint.${s.kind === 'practice' && ratio < 1 ? ' Answer all ' + f.total + ' correctly to reach Proficient.' : ''}`}${!endless && !perfect && run >= 2 ? ` Longest streak: ${run} in a row.` : ''}${f.extras ? ` Plus ${plural(f.extras, 'similar question')}, ${f.extraRight} right on the first try.` : ''}${timed ? ` Time: ${timed}.` : ''}</div>
         ${extraLine}
         ${changes ? `<div class="changes">${changes}</div>` : s.kind !== 'review' && s.kind !== 'weekly' ? `<p class="muted" style="margin-top:14px">No skill levels changed.</p>` : ''}
         ${
           lessonsToReview.length
             ? `<div class="sum-lessons"><h2>Lessons to look at before the test</h2><div class="btn-row" style="margin-top:6px">${lessonsToReview
-                .map(l => {
+                .map((l) => {
                   const f2 = A.cpmLesson(s.cpm.book, l);
                   return f2
                     ? `<a class="chip-btn" href="#/cpm-practice/${s.cpm.book}/${encodeURIComponent(l)}">${esc(window.CPMVIEWS ? CPMVIEWS.lessonName(f2.lesson) : l)}</a>`
@@ -5865,16 +6361,18 @@
                   ({ it, r }) =>
                     `<li><span class="sum-q">${esc(clipQ(plain(it.q.prompt)))}</span><span class="small muted">${r && r.said ? `You answered ${esc(r.said)}${r.part && r.part.right && !r.correct ? `, partly right (${r.part.right} of ${r.part.of})` : ''}. ` : ''}The answer is <b>${answerOf(it.q)}</b>.</span></li>`,
                 )
-                .join('')}</ol>${missedHere.length > 8 ? `<p class="small muted" style="margin:0">And ${missedHere.length - 8} more.</p>` : ''}
+                .join(
+                  '',
+                )}</ol>${missedHere.length > 8 ? `<p class="small muted" style="margin:0">And ${missedHere.length - 8} more.</p>` : ''}
           <div class="btn-row" style="margin-top:10px"><button class="btn" type="button" id="redo-missed">Practice these again</button></div></div>`
             : ''
         }
         ${
           flaggedHere.length
             ? `<div class="sum-flags"><h2>${icon('flag', 18)} Flagged in this set</h2><ul>${flaggedHere
-                .map(it => {
-                  const fl = (S.get().profile.flagged || []).find(x => x.skill === it.skillId && x.seed === it.seed);
-                  return `<li><span class="sum-q">${esc(clipQ(plain(it.q.prompt)))}</span>${fl ? `<span class="small muted">${esc((FLAG_WHY.find(w => w[0] === fl.why) || ['', ''])[1])}${fl.note ? `: ${esc(fl.note)}` : ''}</span>` : ''}</li>`;
+                .map((it) => {
+                  const fl = (S.get().profile.flagged || []).find((x) => x.skill === it.skillId && x.seed === it.seed);
+                  return `<li><span class="sum-q">${esc(clipQ(plain(it.q.prompt)))}</span>${fl ? `<span class="small muted">${esc((FLAG_WHY.find((w) => w[0] === fl.why) || ['', ''])[1])}${fl.note ? `: ${esc(fl.note)}` : ''}</span>` : ''}</li>`;
                 })
                 .join(
                   '',
@@ -5883,7 +6381,14 @@
         }
         ${savedMisses >= 10 && s.kind !== 'review' ? `<p class="small sum-note">You have ${savedMisses} mistakes saved. A review day this week would clear them. <a href="#/review">Go to Review</a></p>` : ''}${opts.summaryExtra ? opts.summaryExtra(s, f) : ''}${vsInfo && window.CHALLENGE ? CHALLENGE.button(vsInfo, opts.challengeLabel) : ''}</div></div>`;
       if (window.CHALLENGE) CHALLENGE.wire(root);
-      if (perfect || mastered.length || f.changes.some(ch => ch.to === 3 && ch.from < 3) || f.beaten || f.newBest || f.solved)
+      if (
+        perfect ||
+        mastered.length ||
+        f.changes.some((ch) => ch.to === 3 && ch.from < 3) ||
+        f.beaten ||
+        f.newBest ||
+        f.solved
+      )
         celebrate(root.querySelector('.summary'), perfect || mastered.length || f.beaten ? 'big' : 'small');
       if (f.beaten && window.BADGES) BADGES.flag('boss');
       if (f.solved && window.BADGES) BADGES.flag('weekly');
@@ -5893,11 +6398,18 @@
       const redo = root.querySelector('#redo-missed');
       if (redo)
         redo.addEventListener('click', () =>
-          exercise(root, E.start('review', { items: missedHere.map(x => ({ skill: x.it.skillId, seed: x.it.seed })), n: missedHere.length }), {
-            back: opts.back,
-            backLabel: opts.backLabel,
-            resumed: true,
-          }),
+          exercise(
+            root,
+            E.start('review', {
+              items: missedHere.map((x) => ({ skill: x.it.skillId, seed: x.it.seed })),
+              n: missedHere.length,
+            }),
+            {
+              back: opts.back,
+              backLabel: opts.backLabel,
+              resumed: true,
+            },
+          ),
         );
       const pr = root.querySelector('#print-set');
       if (pr)
@@ -5905,7 +6417,9 @@
           WORKSHEET.sheet(root, {
             title: plain(s.title),
             sub: `${plural(f.total, 'question')} from your practice`,
-            items: (endless ? s.items.filter((it, k) => s.results[k] && s.results[k].done) : s.items).map(it => ({ q: it.q })),
+            items: (endless ? s.items.filter((it, k) => s.results[k] && s.results[k].done) : s.items).map((it) => ({
+              q: it.q,
+            })),
             back: opts.back || '#/',
             backLabel: opts.backLabel || 'Back',
           }),
@@ -5945,8 +6459,9 @@
     }
     if (endless) endlessNow = s;
     // the Options menu closes with a tap anywhere else (one listener for this set, gone when the set is)
-    const closeOpts = ev => {
-      if (!root.isConnected || root.__session !== s) return document.removeEventListener('pointerdown', closeOpts, true);
+    const closeOpts = (ev) => {
+      if (!root.isConnected || root.__session !== s)
+        return document.removeEventListener('pointerdown', closeOpts, true);
       if (!optsOpen || (ev.target.closest && ev.target.closest('.ex-opts'))) return;
       showOpts(false);
     };
@@ -5983,7 +6498,9 @@
         if (
           document.activeElement &&
           document.activeElement.closest &&
-          document.activeElement.closest('.giveup-ask, .flag-box, .opts-panel, .q-tools, .len-pick, .hands-switch, .ans-pad')
+          document.activeElement.closest(
+            '.giveup-ask, .flag-box, .opts-panel, .q-tools, .len-pick, .hands-switch, .ans-pad',
+          )
         )
           return; // their own buttons
         if (next) {
@@ -6000,14 +6517,32 @@
           ev.preventDefault();
           check.click();
         }
-      } else if (/^[1-9]$/.test(ev.key) && phase !== 'done' && !(document.activeElement && document.activeElement.tagName === 'INPUT')) {
+      } else if (
+        /^[1-9]$/.test(ev.key) &&
+        phase !== 'done' &&
+        !(document.activeElement && document.activeElement.tagName === 'INPUT')
+      ) {
         const b = root.querySelector(`#choices:not([hidden]) button[data-k="${Number(ev.key) - 1}"]`);
         if (b) b.click();
-      } else if (/^Arrow(Up|Down|Left|Right)$/.test(ev.key) && phase !== 'done' && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
+      } else if (
+        /^Arrow(Up|Down|Left|Right)$/.test(ev.key) &&
+        phase !== 'done' &&
+        !ev.altKey &&
+        !ev.ctrlKey &&
+        !ev.metaKey
+      ) {
         // the arrow keys move through the choices (and choose), from the list or from nowhere in particular
         const list = root.querySelector('#choices:not([hidden])'),
           ae = document.activeElement;
-        if (!list || (ae && ae !== document.body && ae !== root && !list.contains(ae) && !(ae.classList && ae.classList.contains('card')))) return;
+        if (
+          !list ||
+          (ae &&
+            ae !== document.body &&
+            ae !== root &&
+            !list.contains(ae) &&
+            !(ae.classList && ae.classList.contains('card')))
+        )
+          return;
         const btns = [...list.querySelectorAll('button')],
           cur = btns.indexOf(ae) >= 0 ? btns.indexOf(ae) : selected != null ? selected : -1;
         const back = /Up|Left/.test(ev.key),
@@ -6038,11 +6573,18 @@
     if (!def || !where) return notFound(root);
     // a set is 7 questions, or 5 or 10 when the learner chose that (from the first question of a set)
     const start = () =>
-      exercise(root, E.start('practice', { skillId: sid, n: [5, 7, 10].includes(playerPref().len) ? playerPref().len : E.PRACTICE_N }), {
-        back: unitHref(where.course, where.unit),
-        backLabel: where.unit.title,
-        again: start,
-      });
+      exercise(
+        root,
+        E.start('practice', {
+          skillId: sid,
+          n: [5, 7, 10].includes(playerPref().len) ? playerPref().len : E.PRACTICE_N,
+        }),
+        {
+          back: unitHref(where.course, where.unit),
+          backLabel: where.unit.title,
+          again: start,
+        },
+      );
     start();
   }
   function unitTest(root, cid, uid) {
@@ -6120,7 +6662,12 @@
     const def = A.skills[sid];
     if (!def || !A.whereIs(sid)) return notFound(root);
     const start = () =>
-      exercise(root, E.start('speed', { skillId: sid }), { back: skillHref(sid), backLabel: plain(def.title), again: start, againLabel: 'Try to beat it' });
+      exercise(root, E.start('speed', { skillId: sid }), {
+        back: skillHref(sid),
+        backLabel: plain(def.title),
+        again: start,
+        againLabel: 'Try to beat it',
+      });
     start();
   }
   /** the course a learner works in: their first saved course, else their grade's */
@@ -6128,9 +6675,14 @@
     const st = S.get();
     return (
       st.profile.enrolled
-        .filter(id => !id.startsWith('cpm:'))
-        .map(id => A.courseById(id))
-        .filter(Boolean)[0] || (st.profile.grade != null ? A.courseById(COURSE_FOR[st.profile.grade]) : st.profile.adult ? A.courseById('math-6') : null)
+        .filter((id) => !id.startsWith('cpm:'))
+        .map((id) => A.courseById(id))
+        .filter(Boolean)[0] ||
+      (st.profile.grade != null
+        ? A.courseById(COURSE_FOR[st.profile.grade])
+        : st.profile.adult
+          ? A.courseById('math-6')
+          : null)
     );
   }
   /** weeks in a row with the weekly challenge solved, up to this one */
@@ -6163,7 +6715,10 @@
         <div class="btn-row"><button class="btn primary" type="button" id="wk-go">${done ? 'Try it again' : 'Start the challenge'}</button></div>
         ${run > 1 ? `<p class="small muted" style="margin:10px 0 0">${run} weeks in a row solved.</p>` : ''}</div></div>`;
     root.querySelector('#wk-go').addEventListener('click', () => {
-      exercise(root, E.start('weekly', { courseId: c.id, week }), { back: '#/weekly', backLabel: 'This week’s challenge' });
+      exercise(root, E.start('weekly', { courseId: c.id, week }), {
+        back: '#/weekly',
+        backLabel: 'This week’s challenge',
+      });
       window.scrollTo(0, 0);
     });
     tutorCtx(null);
@@ -6186,8 +6741,8 @@
       WARM.slice()
         .reverse()
         .find(([from]) => at >= from) || WARM[0];
-    const ids = row[1].filter(id => A.skills[id] && A.whereIs(id));
-    return ids.length ? ids : ['g4.mental-math', 'g5.times-11'].filter(id => A.skills[id]);
+    const ids = row[1].filter((id) => A.skills[id] && A.whereIs(id));
+    return ids.length ? ids : ['g4.mental-math', 'g5.times-11'].filter((id) => A.skills[id]);
   }
   function warmup(root) {
     const ids = warmSkills();
@@ -6212,7 +6767,7 @@
       idx = cur ? COURSE_FOR.indexOf(cur.id) : -1,
       nxt = idx >= 0 ? A.courseById(COURSE_FOR[idx + 1]) : null;
     if (!cur) return null;
-    const units = cur.units.filter(u => u.skills.some(id => A.skills[id])),
+    const units = cur.units.filter((u) => u.skills.some((id) => A.skills[id])),
       reviewWeeks = nxt ? 6 : SUMMER_WEEKS,
       per = Math.max(1, Math.ceil(units.length / reviewWeeks));
     const weeks = [];
@@ -6222,9 +6777,9 @@
     }
     if (nxt)
       nxt.units
-        .filter(u => u.skills.some(id => A.skills[id]))
+        .filter((u) => u.skills.some((id) => A.skills[id]))
         .slice(0, SUMMER_WEEKS - weeks.length)
-        .forEach(u => weeks.push({ n: weeks.length + 1, kind: 'A look ahead', course: nxt, units: [u] }));
+        .forEach((u) => weeks.push({ n: weeks.length + 1, kind: 'A look ahead', course: nxt, units: [u] }));
     return { cur, nxt, weeks, g };
   }
   function summer(root) {
@@ -6235,27 +6790,34 @@
     }
     const st = S.get().profile.summer || {},
       done = (st.course === plan.cur.id && st.done) || {};
-    const next = plan.weeks.find(w => !done[w.n]);
+    const next = plan.weeks.find((w) => !done[w.n]);
     root.innerHTML = `<div class="summer-page"><h1>Summer review</h1>
       <p class="muted">${plan.weeks.length} weeks, one short practice each: the units of ${esc(plan.cur.title)} in order, so nothing slips over the break${plan.nxt ? `, then a first look at ${esc(plan.nxt.title)}` : ''}. Ten questions a week; do more any time.</p>
       <div class="pbar" role="img" aria-label="${Object.keys(done).length} of ${plan.weeks.length} weeks done"><span style="width:${Math.round((Object.keys(done).length / plan.weeks.length) * 100)}%"></span></div>
       <ol class="summer-weeks">${plan.weeks
         .map(
-          w => `<li class="card tight summer-week${done[w.n] ? ' done' : ''}${next === w ? ' next' : ''}"><div class="row between" style="gap:8px"><b>Week ${w.n}</b><span class="chip">${w.kind}</span></div>
-        <span class="small">${w.units.map(u => esc(u.title)).join(', ')}</span>
+          (
+            w,
+          ) => `<li class="card tight summer-week${done[w.n] ? ' done' : ''}${next === w ? ' next' : ''}"><div class="row between" style="gap:8px"><b>Week ${w.n}</b><span class="chip">${w.kind}</span></div>
+        <span class="small">${w.units.map((u) => esc(u.title)).join(', ')}</span>
         <div class="btn-row" style="margin-top:8px">${done[w.n] ? `<span class="small muted">${icon('check', 16)} Done ${new Date(done[w.n]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span><button class="btn sm ghost" type="button" data-week="${w.n}">Again</button>` : `<button class="btn sm${next === w ? ' primary' : ''}" type="button" data-week="${w.n}">Start week ${w.n}</button>`}</div></li>`,
         )
         .join('')}</ol></div>`;
-    root.querySelectorAll('[data-week]').forEach(b =>
+    root.querySelectorAll('[data-week]').forEach((b) =>
       b.addEventListener('click', () => {
-        const w = plan.weeks.find(x => x.n === Number(b.dataset.week)),
-          skills = [].concat(...w.units.map(u => u.skills.filter(id => A.skills[id])));
+        const w = plan.weeks.find((x) => x.n === Number(b.dataset.week)),
+          skills = [].concat(...w.units.map((u) => u.skills.filter((id) => A.skills[id])));
         exercise(root, E.start('mix', { skills, n: 10, title: `Summer review · week ${w.n}` }), {
           back: '#/summer',
           backLabel: 'Summer review',
           onFinish: () => {
             const cur = S.get().profile.summer || {};
-            S.setProfile({ summer: { course: plan.cur.id, done: Object.assign({}, cur.course === plan.cur.id ? cur.done : {}, { [w.n]: Date.now() }) } });
+            S.setProfile({
+              summer: {
+                course: plan.cur.id,
+                done: Object.assign({}, cur.course === plan.cur.id ? cur.done : {}, { [w.n]: Date.now() }),
+              },
+            });
           },
         });
         window.scrollTo(0, 0);
@@ -6265,28 +6827,37 @@
   }
   /** before high school: the skills high school math builds on, by topic */
   const READY = [
-    ['Numbers', ['math7.add-negatives', 'math7.mul-div-negatives', 'math7.mul-div-fractions', 'g6.decimals', 'math8.roots']],
+    [
+      'Numbers',
+      ['math7.add-negatives', 'math7.mul-div-negatives', 'math7.mul-div-fractions', 'g6.decimals', 'math8.roots'],
+    ],
     ['Ratios and percents', ['g6.unit-rates', 'math7.proportional-table', 'math7.percent-of', 'math7.percent-change']],
     [
       'Expressions and equations',
-      ['math7.distribute', 'math7.two-step-equations', 'math8.distributive-equations', 'math7.two-step-inequalities', 'math8.negative-exponents'],
+      [
+        'math7.distribute',
+        'math7.two-step-equations',
+        'math8.distributive-equations',
+        'math7.two-step-inequalities',
+        'math8.negative-exponents',
+      ],
     ],
     ['Lines and functions', ['math8.slope', 'math8.graph-lines', 'math8.recognize-functions', 'math8.solve-systems']],
     ['Geometry and data', ['math7.circles', 'math8.pythagorean-theorem', 'math8.triangle-angles', 'math7.mean-median']],
   ];
-  const readyIds = () => [].concat(...READY.map(g => g[1])).filter(id => A.skills[id] && A.whereIs(id));
+  const readyIds = () => [].concat(...READY.map((g) => g[1])).filter((id) => A.skills[id] && A.whereIs(id));
   function ready(root) {
     const ids = readyIds(),
-      good = ids.filter(id => S.skill(id).level >= 3),
+      good = ids.filter((id) => S.skill(id).level >= 3),
       pct = ids.length ? Math.round((good.length / ids.length) * 100) : 0;
     root.innerHTML = `<div class="ready-page"><h1>Ready for high school</h1>
       <p class="muted">The ${ids.length} skills Algebra 1 and Geometry build on. Each one at Proficient or above is checked off.</p>
       <div class="card ready-head"><div><div class="big-num">${pct}%</div><span class="small muted">${good.length} of ${ids.length} skills ready</span></div>${mbar(ids)}
         <div class="btn-row" style="margin-top:12px"><button class="btn primary" type="button" id="rd-check">Check my readiness · 10 questions</button></div></div>
       <div class="ready-groups">${READY.map(([name, list]) => {
-        const ok = list.filter(id => A.skills[id] && A.whereIs(id));
+        const ok = list.filter((id) => A.skills[id] && A.whereIs(id));
         return ok.length
-          ? `<section class="card tight"><h2>${name}</h2><ul class="ready-list">${ok.map(id => `<li class="${S.skill(id).level >= 3 ? 'ok' : ''}"><span class="ready-tick" aria-hidden="true">${S.skill(id).level >= 3 ? icon('check', 14) : ''}</span><a href="${skillHref(id)}">${A.skills[id].title}</a><a class="btn sm ghost" href="${practiceHref(id)}" aria-label="Practice ${esc(A.stripTags(A.skills[id].title))}">Practice</a></li>`).join('')}</ul></section>`
+          ? `<section class="card tight"><h2>${name}</h2><ul class="ready-list">${ok.map((id) => `<li class="${S.skill(id).level >= 3 ? 'ok' : ''}"><span class="ready-tick" aria-hidden="true">${S.skill(id).level >= 3 ? icon('check', 14) : ''}</span><a href="${skillHref(id)}">${A.skills[id].title}</a><a class="btn sm ghost" href="${practiceHref(id)}" aria-label="Practice ${esc(A.stripTags(A.skills[id].title))}">Practice</a></li>`).join('')}</ul></section>`
           : '';
       }).join('')}</div></div>`;
     root.querySelector('#rd-check').addEventListener('click', () => {
@@ -6295,7 +6866,10 @@
         .slice()
         .sort((a, b) => S.skill(a).level - S.skill(b).level)
         .slice(0, 10);
-      exercise(root, E.start('mix', { skills: pick, n: 10, title: 'Ready for high school: a check' }), { back: '#/ready', backLabel: 'Ready for high school' });
+      exercise(root, E.start('mix', { skills: pick, n: 10, title: 'Ready for high school: a check' }), {
+        back: '#/ready',
+        backLabel: 'Ready for high school',
+      });
       window.scrollTo(0, 0);
     });
     tutorCtx(null);
@@ -6352,7 +6926,9 @@
   }
   /** every tool: [key, href, name, line, icon, hue] */
   function toolList() {
-    const sp = window.SPRINT ? SPRINT.DECKS.map(d => SPRINT.deckState(d.id).best).reduce((a, b) => Math.max(a, b), 0) : 0;
+    const sp = window.SPRINT
+      ? SPRINT.DECKS.map((d) => SPRINT.deckState(d.id).best).reduce((a, b) => Math.max(a, b), 0)
+      : 0;
     const c = S.get().profile.cpm,
       f = c && A.cpmLesson(c.book, c.lesson);
     const prepHref = S.get().profile.prep
@@ -6361,7 +6937,14 @@
         ? `#/prep/${f.book.id}/${f.chapter.n}`
         : '#/cpm';
     return [
-      ['unlimited', '#/unlimited', 'Unlimited practice', 'Practice any skill or topic for as long as you like.', 'unlimited', 215],
+      [
+        'unlimited',
+        '#/unlimited',
+        'Unlimited practice',
+        'Practice any skill or topic for as long as you like.',
+        'unlimited',
+        215,
+      ],
       [
         'calc',
         '#/calc',
@@ -6370,11 +6953,39 @@
         'calc',
         255,
       ],
-      ['graph', '#/graph', 'Graphing calculator', 'Start a graph with one tap, then explore it with sliders.', 'graph', 200],
-      ['numbers', '#/numbers', 'Number explorer', 'Primes, factor trees, divisibility, GCF and LCM, and scientific notation.', 'tree', 140],
-      ['measure', '#/measure', 'Units and scale', 'Change units with every step shown, and work with scale drawings and maps.', 'globe', 120],
+      [
+        'graph',
+        '#/graph',
+        'Graphing calculator',
+        'Start a graph with one tap, then explore it with sliders.',
+        'graph',
+        200,
+      ],
+      [
+        'numbers',
+        '#/numbers',
+        'Number explorer',
+        'Primes, factor trees, divisibility, GCF and LCM, and scientific notation.',
+        'tree',
+        140,
+      ],
+      [
+        'measure',
+        '#/measure',
+        'Units and scale',
+        'Change units with every step shown, and work with scale drawings and maps.',
+        'globe',
+        120,
+      ],
       ['data', '#/data', 'Data and statistics', 'Mean, median, IQR, MAD, box plots and histograms.', 'data', 175],
-      ['fractions', '#/fractions', 'Fraction lab', 'Add, subtract, multiply, divide and compare fractions, shown as bars and area models.', 'fraction', 25],
+      [
+        'fractions',
+        '#/fractions',
+        'Fraction lab',
+        'Add, subtract, multiply, divide and compare fractions, shown as bars and area models.',
+        'fraction',
+        25,
+      ],
       [
         'integers',
         '#/integers',
@@ -6383,7 +6994,14 @@
         'integers',
         330,
       ],
-      ['shapes', '#/shapes', 'Shapes and space', 'Area, perimeter, volume, surface area, nets and angles, drawn to scale.', 'shapes', 280],
+      [
+        'shapes',
+        '#/shapes',
+        'Shapes and space',
+        'Area, perimeter, volume, surface area, nets and angles, drawn to scale.',
+        'shapes',
+        280,
+      ],
       [
         'geometry',
         '#/geometry',
@@ -6392,7 +7010,14 @@
         'pencil',
         230,
       ],
-      ['percent', '#/percent', 'Percents and money', 'Percent problems, sales, tips from a receipt, markups and interest on a percent ruler.', 'percent', 45],
+      [
+        'percent',
+        '#/percent',
+        'Percents and money',
+        'Percent problems, sales, tips from a receipt, markups and interest on a percent ruler.',
+        'percent',
+        45,
+      ],
       [
         'ratios',
         '#/ratios',
@@ -6409,7 +7034,14 @@
         'timer',
         30,
       ],
-      ['money', '#/money', 'Counting money', 'Coins and bills on a counter, with a running total and two counting games.', TOOL_PICS.money, 140],
+      [
+        'money',
+        '#/money',
+        'Counting money',
+        'Coins and bills on a counter, with a running total and two counting games.',
+        TOOL_PICS.money,
+        140,
+      ],
       [
         'blocks',
         '#/numbers/blocks',
@@ -6434,14 +7066,37 @@
         'dice',
         0,
       ],
-      ['tiles', '#/tiles', 'Algebra tiles', 'CPM’s equation mat and comparison mat with legal moves, and factoring with tiles.', 'tiles', 160],
-      ['steps', '#/steps', 'Step checker', 'Check your work line by line, or see an equation solved, simplified or factored step by step.', 'steps', 215],
-      ['setup', '#/setup', 'Word problems', 'Turn a story into an equation, then solve it. Every step is checked.', 'story', 30],
+      [
+        'tiles',
+        '#/tiles',
+        'Algebra tiles',
+        'CPM’s equation mat and comparison mat with legal moves, and factoring with tiles.',
+        'tiles',
+        160,
+      ],
+      [
+        'steps',
+        '#/steps',
+        'Step checker',
+        'Check your work line by line, or see an equation solved, simplified or factored step by step.',
+        'steps',
+        215,
+      ],
+      [
+        'setup',
+        '#/setup',
+        'Word problems',
+        'Turn a story into an equation, then solve it. Every step is checked.',
+        'story',
+        30,
+      ],
       [
         'sprint',
         '#/sprint',
         'Speed sprints',
-        sp ? `One-minute rounds of math facts. Best score: ${sp}.` : 'One-minute rounds of math facts, against the clock.',
+        sp
+          ? `One-minute rounds of math facts. Best score: ${sp}.`
+          : 'One-minute rounds of math facts, against the clock.',
         'timer',
         350,
       ],
@@ -6456,7 +7111,14 @@
         265,
       ],
       ['leap', '#/leap', 'Leap', leapLine(), 'flag', 140],
-      ['balance', '#/balance', 'Balance', 'A seesaw puzzle: weight × distance must match on both sides.', 'balance', 95],
+      [
+        'balance',
+        '#/balance',
+        'Balance',
+        'A seesaw puzzle: weight × distance must match on both sides.',
+        'balance',
+        95,
+      ],
       ['puzzles', '#/puzzles', 'Puzzles', puzzlesLine(), 'sparkle', 215],
       [
         'typing',
@@ -6470,7 +7132,9 @@
         'prep',
         prepHref,
         'Test preparation',
-        f ? `A plan for your ${esc(f.book.short)} chapter ${f.chapter.n} test.` : 'A day-by-day plan for a CPM chapter test.',
+        f
+          ? `A plan for your ${esc(f.book.short)} chapter ${f.chapter.n} test.`
+          : 'A day-by-day plan for a CPM chapter test.',
         'calendar',
         190,
       ],
@@ -6485,11 +7149,46 @@
         TOOL_PICS.piano,
         300,
       ],
-      ['metronome', '#/metronome', 'Metronome', 'A steady beat that never drifts, with beats in a measure, accents and tap tempo.', TOOL_PICS.metronome, 300],
-      ['notecards', '#/piano/cards', 'Note flashcards', 'Read notes on the treble and bass staffs, by letter or on the piano keys.', TOOL_PICS.note, 300],
-      ['lab', '#/lab', 'Science lab', 'Small experiments: floating, circuits, motion, forces, energy, heredity and heating.', TOOL_PICS.flask, 160],
-      ['scouts', '#/scouts', 'Merit badge tracker', 'A checklist for each Scouts merit badge, with dates, notes and your counselor.', TOOL_PICS.badge, 140],
-      ['calendar', '#/calendar', 'Family calendar', 'Practice days, lessons and events, and an export to a phone calendar.', 'calendar', 215],
+      [
+        'metronome',
+        '#/metronome',
+        'Metronome',
+        'A steady beat that never drifts, with beats in a measure, accents and tap tempo.',
+        TOOL_PICS.metronome,
+        300,
+      ],
+      [
+        'notecards',
+        '#/piano/cards',
+        'Note flashcards',
+        'Read notes on the treble and bass staffs, by letter or on the piano keys.',
+        TOOL_PICS.note,
+        300,
+      ],
+      [
+        'lab',
+        '#/lab',
+        'Science lab',
+        'Small experiments: floating, circuits, motion, forces, energy, heredity and heating.',
+        TOOL_PICS.flask,
+        160,
+      ],
+      [
+        'scouts',
+        '#/scouts',
+        'Merit badge tracker',
+        'A checklist for each Scouts merit badge, with dates, notes and your counselor.',
+        TOOL_PICS.badge,
+        140,
+      ],
+      [
+        'calendar',
+        '#/calendar',
+        'Family calendar',
+        'Practice days, lessons and events, and an export to a phone calendar.',
+        'calendar',
+        215,
+      ],
     ];
   }
   /** the puzzles card: the one picked for the learner's grade today, and what else there is */
@@ -6506,7 +7205,9 @@
     } catch (e) {
       st = null;
     }
-    return st && st.level > 1 ? `A number-line puzzle. You are on level ${st.level}.` : 'A number-line puzzle: reach the target using every card once.';
+    return st && st.level > 1
+      ? `A number-line puzzle. You are on level ${st.level}.`
+      : 'A number-line puzzle: reach the target using every card once.';
   }
   /** a one-line example for each tool, opening it ready to go: [what, where] */
   function toolTry(key) {
@@ -6545,27 +7246,34 @@
   /** the puzzles in Practice and play, in the order that suits the learner's grade: the puzzles page first, then
       Leap and Balance as the grade prefers them; a young learner's facts sprint leads */
   function playKeys() {
-    const order = window.PUZZLES ? PUZZLES.forGrade().filter(k => k === 'leap' || k === 'balance') : [];
+    const order = window.PUZZLES ? PUZZLES.forGrade().filter((k) => k === 'leap' || k === 'balance') : [];
     const puzzles = ['puzzles'].concat(
       order,
-      ['leap', 'balance'].filter(k => !order.includes(k)),
+      ['leap', 'balance'].filter((k) => !order.includes(k)),
     );
     const p = S.get().profile,
       young = p.grade != null && p.grade < 3;
-    return ['unlimited'].concat(young ? ['sprint'].concat(puzzles) : puzzles.concat(['sprint']), ['words', 'typing', 'prep']);
+    return ['unlimited'].concat(young ? ['sprint'].concat(puzzles) : puzzles.concat(['sprint']), [
+      'words',
+      'typing',
+      'prep',
+    ]);
   }
   /** line drawings for tools that have no icon in the shared set */
   const TOOL_PICS = {
     ratios: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h18M9 5v14M15 5v14"/>',
-    money: '<circle cx="9" cy="12" r="6"/><circle cx="16.5" cy="9.5" r="4.5"/><path d="M9 9.5v5M7.5 10.5h2.5a1 1 0 0 1 0 2H8a1 1 0 0 0 0 2h2.5"/>',
+    money:
+      '<circle cx="9" cy="12" r="6"/><circle cx="16.5" cy="9.5" r="4.5"/><path d="M9 9.5v5M7.5 10.5h2.5a1 1 0 0 1 0 2H8a1 1 0 0 0 0 2h2.5"/>',
     blocks:
       '<rect x="3" y="11" width="9" height="9" rx="1"/><path d="M3 14h9M3 17h9M6 11v9M9 11v9"/><rect x="14" y="4" width="3" height="16" rx="1"/><path d="M14 8h3M14 12h3M14 16h3"/><rect x="19" y="17" width="3" height="3" rx=".6"/>',
     times:
       '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/><path d="M11.2 11.2l1.6 1.6M12.8 11.2l-1.6 1.6"/>',
-    piano: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7.5 5v14M12 5v14M16.5 5v14"/><path d="M7.5 5v8M12 5v8M16.5 5v8" stroke-width="3.4"/>',
+    piano:
+      '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7.5 5v14M12 5v14M16.5 5v14"/><path d="M7.5 5v8M12 5v8M16.5 5v8" stroke-width="3.4"/>',
     metronome: '<path d="M9.5 3h5l4.5 18H5z"/><path d="M12 17l4.5-11"/><path d="M7.2 14h9.6"/>',
     note: '<ellipse cx="8.5" cy="17" rx="3.4" ry="2.6"/><path d="M11.9 16.5V3.5c1.5 2.8 6.1 3.2 6.1 7.5"/>',
-    flask: '<path d="M9 3h6M10 3v6.2L4.6 18.6A1.7 1.7 0 0 0 6.1 21h11.8a1.7 1.7 0 0 0 1.5-2.4L14 9.2V3"/><path d="M7.2 15h9.6"/>',
+    flask:
+      '<path d="M9 3h6M10 3v6.2L4.6 18.6A1.7 1.7 0 0 0 6.1 21h11.8a1.7 1.7 0 0 0 1.5-2.4L14 9.2V3"/><path d="M7.2 15h9.6"/>',
     badge:
       '<circle cx="12" cy="9.5" r="6.5"/><path d="m12 6.2 1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z"/><path d="M8.6 15.2 7.5 21l4.5-2 4.5 2-1.1-5.8"/>',
   };
@@ -6689,14 +7397,14 @@
     ],
   };
   /** the how-to for a tool's page: folded until opened */
-  const toolHow = key =>
+  const toolHow = (key) =>
     GUIDES[key]
-      ? `<details class="tool-how"><summary>How to use this tool</summary><ol class="small">${GUIDES[key].map(t => `<li>${t}</li>`).join('')}</ol></details>`
+      ? `<details class="tool-how"><summary>How to use this tool</summary><ol class="small">${GUIDES[key].map((t) => `<li>${t}</li>`).join('')}</ol></details>`
       : '';
   tools.pref = toolPref;
   tools.how = toolHow;
   tools.GUIDES = GUIDES;
-  const toolIcon = ic =>
+  const toolIcon = (ic) =>
     /^</.test(ic)
       ? `<svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ic}</svg>`
       : icon(ic, 22);
@@ -6711,7 +7419,7 @@
   const usedTools = () => {
     try {
       const v = JSON.parse(localStorage.getItem(TOOL_KEY) || '[]');
-      return Array.isArray(v) ? v.filter(k => typeof k === 'string') : [];
+      return Array.isArray(v) ? v.filter((k) => typeof k === 'string') : [];
     } catch (e) {
       return [];
     }
@@ -6720,7 +7428,7 @@
     const m = TOOL_RE.exec(location.hash);
     if (!m) return;
     try {
-      localStorage.setItem(TOOL_KEY, JSON.stringify([m[1]].concat(usedTools().filter(k => k !== m[1])).slice(0, 8)));
+      localStorage.setItem(TOOL_KEY, JSON.stringify([m[1]].concat(usedTools().filter((k) => k !== m[1])).slice(0, 8)));
     } catch (e) {
       /* fine */
     }
@@ -6731,13 +7439,13 @@
       out = new Map(),
       c = st.profile.cpm,
       f = c && A.cpmLesson(c.book, c.lesson);
-    const ids = st.recent.filter(id => A.skills[id]).slice(0, 6);
-    if (f) ids.push(...f.lesson.skills.filter(id => A.skills[id]));
+    const ids = st.recent.filter((id) => A.skills[id]).slice(0, 6);
+    if (f) ids.push(...f.lesson.skills.filter((id) => A.skills[id]));
     st.profile.enrolled
-      .map(id => A.courseById(id))
+      .map((id) => A.courseById(id))
       .filter(Boolean)
-      .forEach(co => {
-        const n = E.courseOrder(co).find(id => S.skill(id).level < 3);
+      .forEach((co) => {
+        const n = E.courseOrder(co).find((id) => S.skill(id).level < 3);
         if (n) ids.push(n);
       });
     const KEY_OF = {
@@ -6751,31 +7459,38 @@
       percent: 'percent',
       leap: 'leap',
     };
-    ids.forEach(id => {
+    ids.forEach((id) => {
       const title = plain(A.skills[id].title),
         why = title;
       (toolLinks(id, title).match(/href="#\/([a-z]+)/g) || [])
-        .map(h => h.slice(8))
-        .forEach(k => {
+        .map((h) => h.slice(8))
+        .forEach((k) => {
           if (KEY_OF[k] && !out.has(k)) out.set(k, why);
         });
-      if (/graph|slope|linear|line|function|parabola|quadratic|system|inequalit|intercept/i.test(title) && !out.has('graph')) out.set('graph', why);
+      if (
+        /graph|slope|linear|line|function|parabola|quadratic|system|inequalit|intercept/i.test(title) &&
+        !out.has('graph')
+      )
+        out.set('graph', why);
       if (/equation|solve|solving/i.test(title) && !out.has('steps')) out.set('steps', why);
     });
     return [...out.entries()].slice(0, 4);
   }
   /** the Tools page (#/tools): what fits your studies, what you used lately, then every tool in groups */
   function tools(root) {
-    const by = Object.fromEntries(toolList().map(t => [t[0], t]));
+    const by = Object.fromEntries(toolList().map((t) => [t[0], t]));
     const study = studyTools(),
-      studyKeys = study.map(x => x[0]);
+      studyKeys = study.map((x) => x[0]);
     const used = usedTools()
-      .filter(k => by[k] && !studyKeys.includes(k))
+      .filter((k) => by[k] && !studyKeys.includes(k))
       .slice(0, 4);
     const cardFor = (k, why) =>
       toolCard(by[k])
         .replace('<a class="tool"', '<a class="tool again"')
-        .replace('</span></div>', why ? `<span class="tiny muted tool-why">For ${esc(why)}</span></span></div>` : '</span></div>'); // "again": the same tool is in its group below
+        .replace(
+          '</span></div>',
+          why ? `<span class="tiny muted tool-why">For ${esc(why)}</span></span></div>` : '</span></div>',
+        ); // "again": the same tool is in its group below
     const groups = [
       ['Calculators', ['calc', 'graph']],
       ['Numbers, fractions and ratios', ['fractions', 'integers', 'ratios', 'percent', 'numbers', 'measure']],
@@ -6795,13 +7510,13 @@
               .join('')}</div>`
           : ''
       }
-      ${used.length ? `<div class="section-title"><h2>Used recently</h2></div><div class="grid tools fit">${used.map(k => cardFor(k)).join('')}</div>` : ''}
+      ${used.length ? `<div class="section-title"><h2>Used recently</h2></div><div class="grid tools fit">${used.map((k) => cardFor(k)).join('')}</div>` : ''}
       ${groups
         .map(
           ([g, keys]) =>
             `<div class="section-title"><h2>${g}</h2></div><div class="grid tools fit">${keys
-              .filter(k => by[k])
-              .map(k => toolCard(by[k]))
+              .filter((k) => by[k])
+              .map((k) => toolCard(by[k]))
               .join('')}</div>`,
         )
         .join('')}`;
@@ -6811,7 +7526,7 @@
   const whatIs = (key, text) =>
     `<button type="button" class="whatis-btn" data-whatis="${key}" aria-expanded="false" aria-controls="wi-${key}" aria-label="What is this?" title="What is this?">${icon('info', 15)}</button><span class="whatis-text" id="wi-${key}" hidden>${text}</span>`;
   function wireWhatIs(root) {
-    root.querySelectorAll('[data-whatis]').forEach(b =>
+    root.querySelectorAll('[data-whatis]').forEach((b) =>
       b.addEventListener('click', () => {
         const t = root.querySelector('#wi-' + b.dataset.whatis);
         if (!t) return;
@@ -6823,10 +7538,12 @@
   /** one skill to try today that hasn't been tried yet: from the learner's first saved course, or their grade's */
   function somethingNew() {
     const st = S.get(),
-      c = st.profile.enrolled.map(id => A.courseById(id)).filter(Boolean)[0] || (st.profile.grade != null ? A.courseById(COURSE_FOR[st.profile.grade]) : null);
+      c =
+        st.profile.enrolled.map((id) => A.courseById(id)).filter(Boolean)[0] ||
+        (st.profile.grade != null ? A.courseById(COURSE_FOR[st.profile.grade]) : null);
     if (!c) return null;
     const open = E.courseOrder(c)
-      .filter(id => A.skills[id] && S.skill(id).tries === 0)
+      .filter((id) => A.skills[id] && S.skill(id).tries === 0)
       .slice(0, 5);
     if (!open.length) return null;
     const t = S.today();
@@ -6839,15 +7556,20 @@
     const st = S.get(),
       d = st.days[iso],
       kept = ((st.savers && st.savers.used) || {})[iso];
-    const when = new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
-    if (!d || !d.q) return `<b>${when}</b>: ${kept ? 'no practice, but a streak saver kept your streak.' : 'no practice.'}`;
+    const when = new Date(iso + 'T12:00').toLocaleDateString(undefined, {
+      weekday: 'long',
+      month: 'short',
+      day: 'numeric',
+    });
+    if (!d || !d.q)
+      return `<b>${when}</b>: ${kept ? 'no practice, but a streak saver kept your streak.' : 'no practice.'}`;
     const from = new Date(iso + 'T00:00').getTime(),
       to = from + 864e5,
       ids = [];
     st.log
-      .filter(e => e.t >= from && e.t < to)
-      .forEach(e =>
-        [e.skill].concat((e.changes || []).map(c => c.skillId)).forEach(id => {
+      .filter((e) => e.t >= from && e.t < to)
+      .forEach((e) =>
+        [e.skill].concat((e.changes || []).map((c) => c.skillId)).forEach((id) => {
           if (id && A.skills[id] && !ids.includes(id)) ids.push(id);
         }),
       );
@@ -6855,7 +7577,7 @@
       ids.length
         ? `. Skills: ${ids
             .slice(0, 4)
-            .map(id => `<a href="${skillHref(id)}">${A.skills[id].title}</a>`)
+            .map((id) => `<a href="${skillHref(id)}">${A.skills[id].title}</a>`)
             .join(', ')}${ids.length > 4 ? `, and ${ids.length - 4} more` : ''}`
         : ''
     }.`;
@@ -6879,7 +7601,7 @@
     const held = Object.entries(pausedAll())
       .map(([key, v]) => ({ key, v }))
       .concat(ls && ls.packed && ls.key ? [{ key: ls.key, v: ls.packed }] : [])
-      .filter(x => x.v && stillGood(x.v) && x.v.t > lastT && Array.isArray(x.v.items) && x.v.i < x.v.items.length)
+      .filter((x) => x.v && stillGood(x.v) && x.v.t > lastT && Array.isArray(x.v.items) && x.v.i < x.v.items.length)
       .sort((a, b) => b.v.t - a.v.t)[0];
     const withCourse = (o, sid) => {
       const w = sid && A.whereIs(sid);
@@ -6897,15 +7619,17 @@
         held.v.skillId,
       );
     }
-    const last = st.recent.find(id => A.skills[id] && A.whereIs(id) && S.skill(id).level < 4);
-    if (last) return withCourse({ href: practiceHref(last), label: 'Continue', sub: A.stripTags(A.skills[last].title) }, last);
-    if (E.dailyPlan().total && !(st.days[S.today()] || {}).daily) return { href: '#/daily', label: 'Start today’s practice', sub: '' };
+    const last = st.recent.find((id) => A.skills[id] && A.whereIs(id) && S.skill(id).level < 4);
+    if (last)
+      return withCourse({ href: practiceHref(last), label: 'Continue', sub: A.stripTags(A.skills[last].title) }, last);
+    if (E.dailyPlan().total && !(st.days[S.today()] || {}).daily)
+      return { href: '#/daily', label: 'Start today’s practice', sub: '' };
     return null;
   }
   /** a set left halfway, kept for Home's Continue (profile.lastSet = { key, packed }), from a set's own address only */
   window.addEventListener(
     'hashchange',
-    ev => {
+    (ev) => {
       const m = document.getElementById('main'),
         s = m && m.__session;
       let key = '';
@@ -6920,7 +7644,7 @@
         ['endless', 'placement', 'testout'].includes(s.kind) ||
         !m.querySelector('.ex') ||
         E.isDone(s) ||
-        !s.results.some(r => r && r.done)
+        !s.results.some((r) => r && r.done)
       )
         return;
       try {
@@ -6933,9 +7657,9 @@
   );
   /** every mastered skill, by course (Home's tile links here) */
   function mastered(root) {
-    const ids = Object.keys(S.get().skills).filter(id => A.skills[id] && A.whereIs(id) && S.skill(id).level === 4),
+    const ids = Object.keys(S.get().skills).filter((id) => A.skills[id] && A.whereIs(id) && S.skill(id).level === 4),
       by = {};
-    ids.forEach(id => {
+    ids.forEach((id) => {
       const c = A.whereIs(id).course;
       (by[c.id] = by[c.id] || { c, ids: [] }).ids.push(id);
     });
@@ -6943,8 +7667,8 @@
       <p class="muted">${ids.length ? `${plural(ids.length, 'skill')} mastered. Each one still comes back now and then for a quick review, so it stays mastered.` : 'No mastered skills yet. A skill is mastered after a unit test, a course challenge or a mastery challenge goes well.'}</p>
       ${Object.values(by)
         .map(
-          x =>
-            `<div class="section-title"><h2>${esc(x.c.title)}</h2><span class="muted small">${plural(x.ids.length, 'skill')}</span></div><div class="card"><ul class="skills">${x.ids.map(id => skillRow(id, { where: A.whereIs(id).unit.title })).join('')}</ul></div>`,
+          (x) =>
+            `<div class="section-title"><h2>${esc(x.c.title)}</h2><span class="muted small">${plural(x.ids.length, 'skill')}</span></div><div class="card"><ul class="skills">${x.ids.map((id) => skillRow(id, { where: A.whereIs(id).unit.title })).join('')}</ul></div>`,
         )
         .join('')}
       ${ids.length ? '' : '<div class="btn-row"><a class="btn primary" href="#/daily">Today’s practice</a><a class="btn" href="#/courses">Courses</a></div>'}`;
@@ -6962,8 +7686,10 @@
   /** every page, in groups of [name, [[href, title]]]; tools is a list of such groups, by subject (All pages, and More in src/shell/app.js) */
   function pageGroups() {
     const st = S.get(),
-      mine = st.profile.enrolled.map(id => (id.startsWith('cpm:') ? A.cpmById(id.slice(4)) : A.courseById(id))).filter(Boolean);
-    const by = Object.fromEntries(toolList().map(t => [t[0], t]));
+      mine = st.profile.enrolled
+        .map((id) => (id.startsWith('cpm:') ? A.cpmById(id.slice(4)) : A.courseById(id)))
+        .filter(Boolean);
+    const by = Object.fromEntries(toolList().map((t) => [t[0], t]));
     return {
       day: [
         'Every day',
@@ -7002,9 +7728,11 @@
         [
           ['#/courses', 'All courses'],
           ['#/courses/cpm', 'CPM books'],
-        ].concat(mine.map(c => [c.chapters ? '#/cpm/' + c.id : courseHref(c), c.title])),
+        ].concat(mine.map((c) => [c.chapters ? '#/cpm/' + c.id : courseHref(c), c.title])),
       ],
-      tools: TOOL_SUBJECTS.map(([g, keys]) => [g, keys.filter(k => by[k]).map(k => [by[k][1], by[k][2]])]).filter(x => x[1].length),
+      tools: TOOL_SUBJECTS.map(([g, keys]) => [g, keys.filter((k) => by[k]).map((k) => [by[k][1], by[k][2]])]).filter(
+        (x) => x[1].length,
+      ),
       help: [
         'Help',
         [
@@ -7058,14 +7786,21 @@
   /** a one-time note, after the first set: how points, the streak and badges work, and what the four levels mean */
   function howNote() {
     const st = S.get();
-    if (st.profile.levelsSeen || (!st.log.length && !Object.values(st.skills).some(x => x.level > 0))) return '';
+    if (st.profile.levelsSeen || (!st.log.length && !Object.values(st.skills).some((x) => x.level > 0))) return '';
     return `<section class="card levels-note" id="levels-note"><div class="row between" style="gap:8px;flex-wrap:wrap"><h2 style="margin:0">How Procademy keeps track</h2><button type="button" class="btn sm ghost" id="levels-x">Got it</button></div>
       <ul class="how-list">${[
-        ['star', 'Points', 'Every right answer earns points (fewer after a hint), and a finished set or a level up earns extra.'],
+        [
+          'star',
+          'Points',
+          'Every right answer earns points (fewer after a hint), and a finished set or a level up earns extra.',
+        ],
         ['flame', 'Streak', 'Practice on days in a row to grow it. A streak saver covers a missed day.'],
         ['medal', 'Badges', 'Real milestones, like your first mastered skill. See them all on the Progress page.'],
       ]
-        .map(([ic, n, w]) => `<li><span class="how-ic">${icon(ic, 18)}</span><span><b>${n}</b> <span class="muted small">${w}</span></span></li>`)
+        .map(
+          ([ic, n, w]) =>
+            `<li><span class="how-ic">${icon(ic, 18)}</span><span><b>${n}</b> <span class="muted small">${w}</span></span></li>`,
+        )
         .join('')}</ul>
       <h3 class="how-h">Skill levels</h3>
       <ul class="levels-list">${[
@@ -7094,7 +7829,10 @@
     'algebra-2',
     'precalculus',
   ];
-  const ordinal = g => (g === 0 ? 'Kindergarten' : `${g}${['th', 'st', 'nd', 'rd'][g % 10 > 3 || Math.floor(g / 10) === 1 ? 0 : g % 10]} grade`);
+  const ordinal = (g) =>
+    g === 0
+      ? 'Kindergarten'
+      : `${g}${['th', 'st', 'nd', 'rd'][g % 10 > 3 || Math.floor(g / 10) === 1 ? 0 : g % 10]} grade`;
   /** a learner's grade ('0' to '12', 'adult', or '' for not set), kept in the profile; when no course is saved
       yet, that grade's course is saved too, so Today's practice has something to start from */
   function setGrade(v) {
@@ -7112,7 +7850,13 @@
     if (p.welcomed || (window.ACCOUNT && ACCOUNT.user())) return false;
     if (p.wlDraft) return true;
     return (
-      p.grade == null && !p.adult && !p.name.trim() && !p.enrolled.length && !p.cpm && !Object.keys(st.skills).length && !Object.values(st.days).some(d => d.q)
+      p.grade == null &&
+      !p.adult &&
+      !p.name.trim() &&
+      !p.enrolled.length &&
+      !p.cpm &&
+      !Object.keys(st.skills).length &&
+      !Object.values(st.days).some((d) => d.q)
     );
   };
   /* ---------- the welcome: what to do today, then who is learning, a daily goal, a name and a color ---------- */
@@ -7123,7 +7867,7 @@
     [30, 'Serious'],
     [50, 'Intense'],
   ];
-  const goalLine = n => `${n} questions a day, about ${Math.round(n / 2)} minutes`;
+  const goalLine = (n) => `${n} questions a day, about ${Math.round(n / 2)} minutes`;
   const WL_MODES = [
     ['practice', 'target', 'Practice at my level', 'A plan made for you, every day'],
     ['tutor', 'sparkle', 'Get homework help', 'Ask the tutor about any question'],
@@ -7131,18 +7875,30 @@
     ['parent', 'person', 'Set it up for my child', 'Their grade, a goal and their progress'],
   ];
   /** the course for a level in the welcome ('7', 'adult-basics', …), or null */
-  const levelCourse = level =>
-    level == null ? null : A.courseById(level.startsWith('adult') ? (level === 'adult-algebra' ? 'algebra-1' : 'math-6') : COURSE_FOR[Number(level)]);
+  const levelCourse = (level) =>
+    level == null
+      ? null
+      : A.courseById(
+          level.startsWith('adult') ? (level === 'adult-algebra' ? 'algebra-1' : 'math-6') : COURSE_FOR[Number(level)],
+        );
   /** the grade most children of an age are in (5 is Kindergarten), or 'adult-basics' from 18 */
-  const levelForAge = age => (age >= 18 ? 'adult-basics' : String(Math.max(0, Math.min(12, age - 5))));
+  const levelForAge = (age) => (age >= 18 ? 'adult-basics' : String(Math.max(0, Math.min(12, age - 5))));
   /** the browser's language, when it is one the menus come in (tests can set VIEWS._browserLang) */
   const browserLang = () => {
-    const l = (window.VIEWS && VIEWS._browserLang) || (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    const l =
+      (window.VIEWS && VIEWS._browserLang) ||
+      (navigator.languages && navigator.languages[0]) ||
+      navigator.language ||
+      '';
     const k = String(l).slice(0, 2).toLowerCase();
     return k === 'es' || k === 'hi' ? k : null;
   };
   const LANG_ASK = {
-    es: ['¿Prefieres los menús y botones en español? Las lecciones y preguntas siguen en inglés.', 'Sí, en español', 'No, gracias'],
+    es: [
+      '¿Prefieres los menús y botones en español? Las lecciones y preguntas siguen en inglés.',
+      'Sí, en español',
+      'No, gracias',
+    ],
     hi: ['क्या आप मेनू और बटन हिन्दी में देखना चाहेंगे? पाठ और प्रश्न अंग्रेज़ी में ही रहेंगे।', 'हाँ, हिन्दी में', 'नहीं, धन्यवाद'],
   };
   /** CPM lessons with a typed number ("3.1.2", "lesson 3-1-2"), the learner's grade's book first */
@@ -7155,9 +7911,9 @@
       .replace(/^\.+|\.+$/g, '');
     if (!/^\d+(\.\d+){1,2}$/.test(id)) return [];
     const out = [];
-    A.cpm.forEach(b =>
-      b.chapters.forEach(ch =>
-        ch.lessons.forEach(l => {
+    A.cpm.forEach((b) =>
+      b.chapters.forEach((ch) =>
+        ch.lessons.forEach((l) => {
           if (l.id === id || (id.split('.').length === 2 && l.id.startsWith(id + '.'))) out.push({ b, ch, l });
         }),
       ),
@@ -7169,9 +7925,9 @@
     const p = S.get().profile,
       dr = p.wlDraft || {},
       mode = dr.mode || 'practice',
-      goal = GOALS.some(g => g[0] === dr.goal) ? dr.goal : 20;
+      goal = GOALS.some((g) => g[0] === dr.goal) ? dr.goal : 20;
     const levels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-      .map(g => [String(g), ordinal(g)])
+      .map((g) => [String(g), ordinal(g)])
       .concat([
         ['adult-basics', 'Adult: everyday math'],
         ['adult-algebra', 'Adult: algebra'],
@@ -7188,14 +7944,14 @@
         <div class="wl-modes" role="radiogroup" aria-labelledby="wl-mode-h">${WL_MODES.map(([k, ic, t, sub]) => `<button type="button" class="wl-mode${k === mode ? ' on' : ''}" role="radio" aria-checked="${k === mode}" data-mode="${k}"><span class="wl-mode-ic">${icon(ic, 20)}</span><span><b>${t}</b><span class="small muted">${sub}</span></span></button>`).join('')}</div></div>
       <div class="wl-pane" data-pane="practice parent"${mode === 'practice' || mode === 'parent' ? '' : ' hidden'}>
         <div class="field"><span class="label" id="wl-who">${mode === 'parent' ? 'Who are you setting it up for?' : 'Who is learning?'}</span><div class="wl-levels" role="radiogroup" aria-labelledby="wl-who">${levels.map(([v, l]) => `<button type="button" class="chip-btn${v === dr.level ? ' on' : ''}" role="radio" aria-checked="${v === dr.level}" data-level="${v}">${l}</button>`).join('')}</div>
-          <div class="wl-age"><label for="wl-age">Or choose by age</label><select id="wl-age"><option value="">Age</option>${[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map(a => `<option value="${a}">${a === 4 ? '4 or younger' : a}</option>`).join('')}<option value="18">18 or older</option></select><span class="small muted" id="wl-age-note" aria-live="polite"></span></div></div>
+          <div class="wl-age"><label for="wl-age">Or choose by age</label><select id="wl-age"><option value="">Age</option>${[4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((a) => `<option value="${a}">${a === 4 ? '4 or younger' : a}</option>`).join('')}<option value="18">18 or older</option></select><span class="small muted" id="wl-age-note" aria-live="polite"></span></div></div>
         <div class="field"><label class="label" for="wl-goal">A daily goal</label>
-          <div class="wl-goal-box"><p class="wl-goal-out" id="wl-goal-out"><b>${GOALS.find(g => g[0] === goal)[1]}</b> <span class="muted">${goalLine(goal)}</span></p>
-            <input type="range" id="wl-goal" class="wl-range" min="0" max="3" step="1" value="${GOALS.findIndex(g => g[0] === goal)}" aria-valuetext="${GOALS.find(g => g[0] === goal)[1]}: ${goalLine(goal)}">
+          <div class="wl-goal-box"><p class="wl-goal-out" id="wl-goal-out"><b>${GOALS.find((g) => g[0] === goal)[1]}</b> <span class="muted">${goalLine(goal)}</span></p>
+            <input type="range" id="wl-goal" class="wl-range" min="0" max="3" step="1" value="${GOALS.findIndex((g) => g[0] === goal)}" aria-valuetext="${GOALS.find((g) => g[0] === goal)[1]}: ${goalLine(goal)}">
             <div class="wl-ticks">${GOALS.map(([n, l], k) => `<button type="button" class="wl-tick${n === goal ? ' on' : ''}" data-goal="${n}" style="--at:${k / 3}" aria-label="${l}: ${goalLine(n)}"><b>${l}</b><span>${Math.round(n / 2)} min</span></button>`).join('')}</div></div></div>
         <div class="wl-me"><span class="wl-av" id="wl-av">${window.ACCOUNT ? ACCOUNT.avatarHtml({ name: dr.name || '', avatar: { hue } }, false) : ''}</span>
           <label class="field wl-name"><span class="label" id="wl-name-l">${mode === 'parent' ? 'Their name' : 'Your name'} <span class="muted">(optional)</span></span><input id="wl-name" maxlength="40" autocomplete="off" value="${esc(dr.name || '')}" placeholder="For the greeting on Home"></label>
-          <div class="field"><span class="label" id="wl-hue-l">A color</span><div class="av-hues" role="radiogroup" aria-labelledby="wl-hue-l">${AV_HUES.map(h => `<button type="button" role="radio" aria-checked="${h === hue}" aria-label="Color ${AV_HUES.indexOf(h) + 1}" class="av-hue${h === hue ? ' on' : ''}" data-hue="${h}" style="--av:${h}"></button>`).join('')}</div></div></div>
+          <div class="field"><span class="label" id="wl-hue-l">A color</span><div class="av-hues" role="radiogroup" aria-labelledby="wl-hue-l">${AV_HUES.map((h) => `<button type="button" role="radio" aria-checked="${h === hue}" aria-label="Color ${AV_HUES.indexOf(h) + 1}" class="av-hue${h === hue ? ' on' : ''}" data-hue="${h}" style="--av:${h}"></button>`).join('')}</div></div></div>
         <div class="wl-plan" id="wl-plan" hidden aria-live="polite"></div>
         <div class="btn-row wl-go-practice"${mode === 'parent' ? ' hidden' : ''}><button class="btn primary" id="wl-place" type="button"${dr.level == null ? ' disabled' : ''}>Find my starting point</button><button class="btn" id="wl-start" type="button"${dr.level == null ? ' disabled' : ''}>Start practicing now</button><button class="btn" id="wl-try" type="button">Try one question</button></div>
         <div class="btn-row wl-go-parent"${mode === 'parent' ? '' : ' hidden'}><button class="btn primary" id="wl-parent" type="button"${dr.level == null ? ' disabled' : ''}>Set it up</button></div>
@@ -7219,15 +7975,16 @@
     const d0 = S.get().profile.wlDraft || {};
     let mode = d0.mode || 'practice',
       level = d0.level == null ? null : String(d0.level),
-      goal = GOALS.some(g => g[0] === d0.goal) ? d0.goal : 20,
+      goal = GOALS.some((g) => g[0] === d0.goal) ? d0.goal : 20,
       name = d0.name || '',
       hue = AV_HUES.includes(d0.hue) ? d0.hue : 215,
       tried = !!d0.tried;
     /** every choice is kept as it is made, so a welcome left halfway comes back as it was (profile.wlDraft) */
-    const keep = () => S.setProfile({ wlDraft: { mode, level, goal, name: name.trim().slice(0, 40), hue, tried, t: Date.now() } });
-    const $ = sel => w.querySelector(sel);
+    const keep = () =>
+      S.setProfile({ wlDraft: { mode, level, goal, name: name.trim().slice(0, 40), hue, tried, t: Date.now() } });
+    const $ = (sel) => w.querySelector(sel);
     const mark = (sel, on) =>
-      w.querySelectorAll(sel).forEach(x => {
+      w.querySelectorAll(sel).forEach((x) => {
         const yes = on(x);
         x.classList.toggle('on', yes);
         x.setAttribute('aria-checked', String(yes));
@@ -7240,7 +7997,7 @@
         box.hidden = true;
         return;
       }
-      const units = course ? course.units.filter(u => u.skills.some(id => A.skills[id])) : [];
+      const units = course ? course.units.filter((u) => u.skills.some((id) => A.skills[id])) : [];
       box.hidden = false;
       box.innerHTML = `<b>${mode === 'parent' ? 'Their plan for this week' : 'Your plan for this week'}</b><ul>
         <li>${course ? `Practice from <b>${esc(course.title)}</b>, starting where ${mode === 'parent' ? 'they need' : 'you need'} it` : 'Practice any skill you like'}</li>
@@ -7250,8 +8007,8 @@
           units.length
             ? `<details class="wl-map"><summary>Preview the skill map: ${plural(units.length, 'unit')}, ${plural(A.courseSkills(course).length, 'skill')}</summary>
           <ol class="wl-units">${units
-            .map(u => {
-              const n = u.skills.filter(id => A.skills[id]).length;
+            .map((u) => {
+              const n = u.skills.filter((id) => A.skills[id]).length;
               return `<li><span class="t">${esc(u.title)}</span><span class="wl-cells" role="img" aria-label="${plural(n, 'skill')}">${'<i></i>'.repeat(n)}</span></li>`;
             })
             .join('')}</ol>
@@ -7260,25 +8017,25 @@
         }`;
     };
     const ready = () => {
-      ['#wl-start', '#wl-place', '#wl-parent'].forEach(id => {
+      ['#wl-start', '#wl-place', '#wl-parent'].forEach((id) => {
         $(id).disabled = level == null;
       });
       showPlan();
     };
-    const setLevel = v => {
+    const setLevel = (v) => {
       level = v;
-      mark('[data-level]', x => x.dataset.level === v);
+      mark('[data-level]', (x) => x.dataset.level === v);
       ready();
       keep();
     };
-    w.querySelectorAll('[data-level]').forEach(b =>
+    w.querySelectorAll('[data-level]').forEach((b) =>
       b.addEventListener('click', () => {
         setLevel(b.dataset.level);
         $('#wl-age').value = '';
         $('#wl-age-note').textContent = '';
       }),
     );
-    $('#wl-age').addEventListener('change', ev => {
+    $('#wl-age').addEventListener('change', (ev) => {
       const a = Number(ev.target.value);
       if (!a) return;
       const v = levelForAge(a),
@@ -7290,40 +8047,42 @@
           : `${a === 4 ? 'Most 4- and 5-year-olds are' : `Most ${a}-year-olds are`} in ${label}. Choose another grade above if that’s not right.`;
     });
     /** the daily goal: a slider of four steps, each with its minutes, or a tap on a step's name */
-    const setGoal = n => {
+    const setGoal = (n) => {
       goal = n;
-      const g = GOALS.find(x => x[0] === n),
+      const g = GOALS.find((x) => x[0] === n),
         k = GOALS.indexOf(g);
       $('#wl-goal').value = k;
       $('#wl-goal').setAttribute('aria-valuetext', `${g[1]}: ${goalLine(n)}`);
       $('#wl-goal-out').innerHTML = `<b>${g[1]}</b> <span class="muted">${goalLine(n)}</span>`;
-      w.querySelectorAll('.wl-tick').forEach(b => b.classList.toggle('on', Number(b.dataset.goal) === n));
+      w.querySelectorAll('.wl-tick').forEach((b) => b.classList.toggle('on', Number(b.dataset.goal) === n));
       showPlan();
       keep();
     };
-    $('#wl-goal').addEventListener('input', ev => setGoal(GOALS[Number(ev.target.value)][0]));
-    w.querySelectorAll('[data-goal]').forEach(b => b.addEventListener('click', () => setGoal(Number(b.dataset.goal))));
+    $('#wl-goal').addEventListener('input', (ev) => setGoal(GOALS[Number(ev.target.value)][0]));
+    w.querySelectorAll('[data-goal]').forEach((b) =>
+      b.addEventListener('click', () => setGoal(Number(b.dataset.goal))),
+    );
     const drawAv = () => {
       if (window.ACCOUNT) $('#wl-av').innerHTML = ACCOUNT.avatarHtml({ name, avatar: { hue } }, false);
     };
-    $('#wl-name').addEventListener('input', ev => {
+    $('#wl-name').addEventListener('input', (ev) => {
       name = ev.target.value;
       drawAv();
       keep();
     });
-    w.querySelectorAll('[data-hue]').forEach(b =>
+    w.querySelectorAll('[data-hue]').forEach((b) =>
       b.addEventListener('click', () => {
         hue = Number(b.dataset.hue);
-        mark('[data-hue]', x => x === b);
+        mark('[data-hue]', (x) => x === b);
         drawAv();
         keep();
       }),
     );
     /** what to do today: practice (the choices below), homework help, the class lesson, or a parent setting it up */
-    const setMode = m => {
+    const setMode = (m) => {
       mode = m;
-      mark('[data-mode]', x => x.dataset.mode === m);
-      w.querySelectorAll('.wl-pane').forEach(p => {
+      mark('[data-mode]', (x) => x.dataset.mode === m);
+      w.querySelectorAll('.wl-pane').forEach((p) => {
         p.hidden = !p.dataset.pane.split(' ').includes(m);
       });
       const parent = m === 'parent';
@@ -7337,7 +8096,7 @@
       showPlan();
       keep();
     };
-    w.querySelectorAll('[data-mode]').forEach(b =>
+    w.querySelectorAll('[data-mode]').forEach((b) =>
       b.addEventListener('click', () => {
         setMode(b.dataset.mode);
         const f = w.querySelector('.wl-pane:not([hidden]) input:not([type=range]), .wl-pane:not([hidden]) textarea');
@@ -7345,7 +8104,7 @@
       }),
     );
     /** done with the welcome: keep the choices and save the course for the level chosen */
-    const finish = extra => {
+    const finish = (extra) => {
       const adult = level != null && level.startsWith('adult'),
         grade = level == null || adult ? null : Number(level),
         course = levelCourse(level);
@@ -7364,7 +8123,7 @@
       return course;
     };
     /** to = 'place' for the starting-point check, 'try' for one question, else today's practice */
-    const go = to => {
+    const go = (to) => {
       if (to === 'try' && level == null) {
         // one question before choosing anything: from 5th grade, the middle of the courses; the welcome stays until the choices are made
         tried = true;
@@ -7378,7 +8137,11 @@
       // one question to try: the first skill of the course, as a one-question set
       const first = course && E.courseOrder(course)[0];
       location.hash =
-        to === 'place' && course ? '#/placement/' + course.id : to === 'try' && first ? '#/unlimited/sample/' + encodeURIComponent(first) : '#/daily';
+        to === 'place' && course
+          ? '#/placement/' + course.id
+          : to === 'try' && first
+            ? '#/unlimited/sample/' + encodeURIComponent(first)
+            : '#/daily';
     };
     $('#wl-try').addEventListener('click', () => go('try'));
     $('#wl-start').addEventListener('click', () => go('practice'));
@@ -7419,9 +8182,9 @@
         return;
       }
       box.innerHTML = hits.length
-        ? `<p class="small muted">${hits.length === 1 ? 'Is this your lesson?' : 'Which book is your class using?'}</p><ul class="wl-lesson-list">${hits.map(h => `<li><button type="button" class="wl-lesson" data-book="${h.b.id}" data-lesson="${esc(h.l.id)}"><b>${esc(h.b.title)}</b><span class="small muted">${esc(h.l.id)} ${esc(h.l.title || h.l.topic || '')}${h.b.grade === grade ? ' · your grade’s book' : ''}</span></button></li>`).join('')}</ul>`
+        ? `<p class="small muted">${hits.length === 1 ? 'Is this your lesson?' : 'Which book is your class using?'}</p><ul class="wl-lesson-list">${hits.map((h) => `<li><button type="button" class="wl-lesson" data-book="${h.b.id}" data-lesson="${esc(h.l.id)}"><b>${esc(h.b.title)}</b><span class="small muted">${esc(h.l.id)} ${esc(h.l.title || h.l.topic || '')}${h.b.grade === grade ? ' · your grade’s book' : ''}</span></button></li>`).join('')}</ul>`
         : `<p class="small muted">${/\d/.test(typed) ? 'No lesson has that number yet. Lesson numbers look like 3.1.2: the chapter, the section, then the lesson.' : 'Type the lesson number, like 3.1.2.'} <a href="#/cpm">Browse the CPM books</a></p>`;
-      box.querySelectorAll('[data-book]').forEach(b =>
+      box.querySelectorAll('[data-book]').forEach((b) =>
         b.addEventListener('click', () => {
           const bk = A.cpmById(b.dataset.book);
           if (level == null && bk && bk.grade != null) level = String(bk.grade);
@@ -7434,7 +8197,7 @@
     };
     $('#wl-lesson').addEventListener('input', findLessons);
     // the menus in the browser's language, if the visitor would like that (asked once)
-    w.querySelectorAll('[data-wl-lang]').forEach(b =>
+    w.querySelectorAll('[data-wl-lang]').forEach((b) =>
       b.addEventListener('click', () => {
         const v = b.dataset.wlLang;
         S.setProfile(v === 'no' ? { langAsked: true } : { lang: v, langAsked: true });
@@ -7450,7 +8213,7 @@
     if (level != null) ready();
   }
   /** the Monday of the week holding iso (weeks run Monday to Sunday) */
-  const mondayOf = iso => S.dayShift(iso, -((new Date(iso + 'T12:00').getDay() + 6) % 7));
+  const mondayOf = (iso) => S.dayShift(iso, -((new Date(iso + 'T12:00').getDay() + 6) % 7));
   /** days practiced this week, toward the weekly goal (profile.weekGoal, 5 unless changed) */
   function weekGoalLine() {
     const st = S.get(),
@@ -7483,13 +8246,13 @@
       to = new Date(mon + 'T00:00').getTime(),
       ups = [];
     st.log
-      .filter(e => e.t >= from && e.t < to)
-      .forEach(e =>
-        (e.changes || []).forEach(ch => {
+      .filter((e) => e.t >= from && e.t < to)
+      .forEach((e) =>
+        (e.changes || []).forEach((ch) => {
           if (ch.to > ch.from && A.skills[ch.skillId] && !ups.includes(ch.skillId)) ups.push(ch.skillId);
         }),
       );
-    const span = d => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const span = (d) => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     return `<div class="card recap" id="recap"><div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Your week in review</h2><button class="btn sm ghost" id="recap-x" type="button" data-week="${mon}">Got it</button></div>
       <p class="small muted" style="margin:2px 0 10px">${span(last)} to ${span(S.dayShift(mon, -1))}</p>
       <div class="recap-stats"><div><b>${days.length}</b><span>of 7 days</span></div><div><b>${q}</b><span>${q === 1 ? 'question' : 'questions'}</span></div><div><b>${q ? Math.round((right / q) * 100) : 0}%</b><span>right first time</span></div><div><b>${ups.length}</b><span>skills leveled up</span></div></div>
@@ -7498,7 +8261,7 @@
         ups.length
           ? `<p class="small" style="margin:6px 0 0">Leveled up: ${ups
               .slice(0, 3)
-              .map(id => `<a href="${skillHref(id)}">${A.skills[id].title}</a>`)
+              .map((id) => `<a href="${skillHref(id)}">${A.skills[id].title}</a>`)
               .join(', ')}${ups.length > 3 ? `, and ${ups.length - 3} more` : ''}.</p>`
           : ''
       }
@@ -7510,7 +8273,8 @@
     return r == null || r === '' || isNaN(Number(r)) ? null : Number(r);
   };
   const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const longDay = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  const longDay = (iso) =>
+    new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   /** class homework with a due date, until the day after it's due (profile.homework = { what, due, book, lesson }) */
   function homework() {
     const h = S.get().profile.homework,
@@ -7521,7 +8285,10 @@
     return {
       what: h.what || (f ? `${f.book.short} ${f.lesson.id}` : 'your homework'),
       when: days === 0 ? 'today' : days === 1 ? 'tomorrow' : longDay(h.due),
-      lesson: f && f.lesson.skills.some(id => A.skills[id]) ? `#/cpm-practice/${f.book.id}/${encodeURIComponent(f.lesson.id)}` : null,
+      lesson:
+        f && f.lesson.skills.some((id) => A.skills[id])
+          ? `#/cpm-practice/${f.book.id}/${encodeURIComponent(f.lesson.id)}`
+          : null,
     };
   }
   /** the problem of the day once solved: the question, its answer and how to get it */
@@ -7545,8 +8312,8 @@
     } catch (e) {
       return '';
     }
-    return `<details class="pod-how"><summary>How to solve it</summary><div class="question">${q.prompt}</div>${q.type === 'choice' ? `<ol class="we-choices" type="A">${q.choices.map(c => `<li>${c}</li>`).join('')}</ol>` : ''}
-      <p class="small">The answer is <b>${q.type === 'choice' ? q.choices[q.answerIndex] : A.answerText(q)}</b>.</p>${q.hints.map(h => `<div class="hint">${h}</div>`).join('')}</details>`;
+    return `<details class="pod-how"><summary>How to solve it</summary><div class="question">${q.prompt}</div>${q.type === 'choice' ? `<ol class="we-choices" type="A">${q.choices.map((c) => `<li>${c}</li>`).join('')}</ol>` : ''}
+      <p class="small">The answer is <b>${q.type === 'choice' ? q.choices[q.answerIndex] : A.answerText(q)}</b>.</p>${q.hints.map((h) => `<div class="hint">${h}</div>`).join('')}</details>`;
   }
   /** the problem of the day's skill, kept while it's still to do (solving it can change which skill the day picks) */
   function podRemember() {
@@ -7569,10 +8336,10 @@
       t = S.today();
     if (p.firstWeekDone) return '';
     const days = Object.keys(st.days)
-      .filter(k => st.days[k].q)
+      .filter((k) => st.days[k].q)
       .sort();
     if (days.length && days[0] < S.dayShift(t, -6)) return '';
-    const daily = k => {
+    const daily = (k) => {
       try {
         return Object.keys((JSON.parse(localStorage.getItem(k) || '{}') || {}).daily || {}).length > 0;
       } catch (e) {
@@ -7584,12 +8351,15 @@
       ['Ask the tutor a question', !!st.flags.tutor, '#/tutor'],
       [
         'Solve a puzzle',
-        !!st.flags.leap || daily('procademy.leap.v1') || (!!window.BALANCE && daily(BALANCE.KEY)) || (!!window.PUZZLES && PUZZLES.solvedDays().length > 0),
+        !!st.flags.leap ||
+          daily('procademy.leap.v1') ||
+          (!!window.BALANCE && daily(BALANCE.KEY)) ||
+          (!!window.PUZZLES && PUZZLES.solvedDays().length > 0),
         window.PUZZLES ? '#/puzzles' : '#/leap/daily',
       ],
       ['Set a daily goal', p.goal != null, '#/settings'],
     ];
-    const n = items.filter(x => x[1]).length;
+    const n = items.filter((x) => x[1]).length;
     if (n === items.length) return '';
     return `<div class="first-week" id="first-week"><span class="small fw-h"><b>Your first week</b> <span class="muted">${n} of ${items.length}</span></span>
       <ul>${items.map(([l, done, href]) => `<li class="${done ? 'done' : ''}">${done ? `${icon('check', 14)}<span>${l}<span class="visually-hidden"> (done)</span></span>` : `<i aria-hidden="true"></i><a href="${href}">${l}</a>`}</li>`).join('')}</ul>
@@ -7614,12 +8384,14 @@
     } catch (e) {
       leapDone = false;
     }
-    const balanceDay = !!window.BALANCE && (Date.UTC(...t.split('-').map((v, i) => Number(v) - (i === 1 ? 1 : 0))) / 864e5) % 2 === 1; // the puzzle of the day takes turns (by calendar day: no time zone or clock change can skip a turn)
+    const balanceDay =
+      !!window.BALANCE && (Date.UTC(...t.split('-').map((v, i) => Number(v) - (i === 1 ? 1 : 0))) / 864e5) % 2 === 1; // the puzzle of the day takes turns (by calendar day: no time zone or clock change can skip a turn)
     const pick = window.PUZZLES ? PUZZLES.todayPick() : null; // with the puzzles page: the kinds that suit the grade take turns, and any daily puzzle solved today counts
     const factsAt = window.SPRINT ? SPRINT.deckState('add').last : 0,
       factsDone = !!factsAt && S.today(new Date(factsAt)) === t;
     const parts = [
-      plan.due.length && `${plural(plan.due.length, 'skill')} to review before ${plan.due.length === 1 ? 'it slips' : 'they slip'}`,
+      plan.due.length &&
+        `${plural(plan.due.length, 'skill')} to review before ${plan.due.length === 1 ? 'it slips' : 'they slip'}`,
       plan.missed.length && `${plural(plan.missed.length, 'mistake')} to correct`,
       plan.fresh.length && `${plural(plan.fresh.length, 'new skill')}`,
     ].filter(Boolean);
@@ -7688,7 +8460,7 @@
       },
     ];
     items.sort((a, b) => a.done - b.done); // what is still to do comes first
-    const all = items.every(x => x.done) && q >= g; // the daily goal is the ring just below the card
+    const all = items.every((x) => x.done) && q >= g; // the daily goal is the ring just below the card
     const fresh = somethingNew();
     const week = [];
     for (let k = 6; k >= 0; k--) {
@@ -7704,7 +8476,7 @@
         label: new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'narrow' }),
       });
     }
-    const restPick = `<label class="rest-pick">A rest day each week <select id="rest-day"><option value="">None</option>${[1, 2, 3, 4, 5, 6, 0].map(k => `<option value="${k}"${rd === k ? ' selected' : ''}>${WEEKDAYS[k]}</option>`).join('')}</select></label>`;
+    const restPick = `<label class="rest-pick">A rest day each week <select id="rest-day"><option value="">None</option>${[1, 2, 3, 4, 5, 6, 0].map((k) => `<option value="${k}"${rd === k ? ' selected' : ''}>${WEEKDAYS[k]}</option>`).join('')}</select></label>`;
     const streakLine =
       (streak.days ? `${streak.days}-day streak` : 'No streak yet') +
       ` · <span>${savers.n ? `${savers.n} streak saver${savers.n > 1 ? 's' : ''}` : 'earn a streak saver with 7 days in a row'}</span> ${whatIs('streak', `Your streak is how many days in a row you have practiced. A streak saver keeps it going if you miss a day: you earn one for every 7 days in a row, and can hold 2. A rest day keeps it going too, once a week.${restPick}`)}`;
@@ -7719,7 +8491,7 @@
     const tmr = S.dayShift(t, 1),
       dueT = Math.min(
         5,
-        Object.keys(st.skills).filter(id => {
+        Object.keys(st.skills).filter((id) => {
           const x = st.skills[id];
           return A.skills[id] && A.whereIs(id) && x.tries && x.level && x.due && x.due <= tmr;
         }).length,
@@ -7743,18 +8515,22 @@
         ? `<li class="today-tmr">${icon('calendar', 16)}<span>Tomorrow: ${dueT ? `${plural(dueT, 'skill')} to review` : 'no reviews due'}${plan.fresh.length || fresh ? ', and something new' : ''}.</span></li>`
         : '',
       grade ? `<li class="small today-grade">${icon('star', 16)}<span>${grade}</span></li>` : '',
-      remind ? `<li class="today-remind">${icon('review', 16)}<span>${esc(remind.text)} <a href="#/review/five">Start a quick round</a></span></li>` : '',
+      remind
+        ? `<li class="today-remind">${icon('review', 16)}<span>${esc(remind.text)} <a href="#/review/five">Start a quick round</a></span></li>`
+        : '',
     ].filter(Boolean);
     if (remind) remind.seen(); // the review reminder shows once on its day
     return `<section class="card today-card daily-card${all ? ' all-done' : ''}" aria-labelledby="today-h">
       <div class="today-head"><div><h2 id="today-h">${all ? 'You’ve finished today’s plan' : 'Today'}</h2><p class="small muted" style="margin:0">${streakLine}</p></div>
-        <ol class="week" aria-label="The last 7 days">${week.map(w => `<li class="${w.did ? 'did' : w.kept ? 'kept' : w.rest ? 'rest' : ''}${w.today ? ' today' : ''}"><button type="button" class="wk-day" data-day="${w.iso}" aria-label="${longDay(w.iso)}${w.did ? ': practiced' : w.kept ? ': kept by a streak saver' : w.rest ? ': your rest day' : ''}" aria-expanded="false"><span>${w.label}</span><i aria-hidden="true">${w.did ? icon('check', 14) : ''}</i></button></li>`).join('')}</ol></div>
+        <ol class="week" aria-label="The last 7 days">${week.map((w) => `<li class="${w.did ? 'did' : w.kept ? 'kept' : w.rest ? 'rest' : ''}${w.today ? ' today' : ''}"><button type="button" class="wk-day" data-day="${w.iso}" aria-label="${longDay(w.iso)}${w.did ? ': practiced' : w.kept ? ': kept by a streak saver' : w.rest ? ': your rest day' : ''}" aria-expanded="false"><span>${w.label}</span><i aria-hidden="true">${w.did ? icon('check', 14) : ''}</i></button></li>`).join('')}</ol></div>
       <div class="day-detail small" id="day-detail" hidden aria-live="polite"></div>
       <div class="today-row">${weekGoalLine()}${busyBit}</div>
       ${firstWeek()}
       <ul class="today-list">${items
         .map(
-          x => `<li class="${x.done ? 'done' : ''}"><span class="today-ic">${icon(x.done ? 'check' : x.icon, 22)}</span>
+          (
+            x,
+          ) => `<li class="${x.done ? 'done' : ''}"><span class="today-ic">${icon(x.done ? 'check' : x.icon, 22)}</span>
         <div class="today-what"><b>${x.name}</b>${x.done ? ' <span class="chip up">Done</span>' : ''}<span class="small muted">${x.sub}</span>${x.how || ''}</div>
         ${x.href ? `<a class="btn sm${x.done ? '' : ' primary'}" href="${x.href}">${x.done ? x.again : x.go}</a>` : ''}</li>`,
         )
@@ -7820,10 +8596,10 @@
       });
     // a homework due date, or a test date, in a small form under the card
     const form = card.querySelector('#plan-form');
-    card.querySelectorAll('[data-plan]').forEach(b =>
+    card.querySelectorAll('[data-plan]').forEach((b) =>
       b.addEventListener('click', () => {
         const open = b.getAttribute('aria-expanded') === 'true';
-        card.querySelectorAll('[data-plan]').forEach(x => x.setAttribute('aria-expanded', 'false'));
+        card.querySelectorAll('[data-plan]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
         if (open) {
           form.hidden = true;
           form.innerHTML = '';
@@ -7843,7 +8619,7 @@
           form.innerHTML = `<form class="plan-box" id="hw-form"><label class="field"><span class="label">What’s due</span><input id="hw-what" type="text" maxlength="60" value="${c ? esc(`${c.book.short} ${c.lesson.id}`) : ''}" placeholder="For example: Lesson 3.1.2, problems 1 to 10"></label>
           <label class="field"><span class="label">Due</span><input id="hw-due" type="date" min="${t}" value="${next}"></label>
           <div class="btn-row"><button class="btn sm primary" type="submit">Save</button><button class="btn sm ghost" type="button" data-plan-x>Cancel</button></div></form>`;
-          form.querySelector('form').addEventListener('submit', ev => {
+          form.querySelector('form').addEventListener('submit', (ev) => {
             ev.preventDefault();
             const due = form.querySelector('#hw-due').value,
               what = form.querySelector('#hw-what').value.trim();
@@ -7854,7 +8630,9 @@
             S.setProfile({
               homework: Object.assign(
                 { what: what || 'Homework', due },
-                c && (!what || what === `${c.book.short} ${c.lesson.id}`) ? { book: c.book.id, lesson: c.lesson.id } : {},
+                c && (!what || what === `${c.book.short} ${c.lesson.id}`)
+                  ? { book: c.book.id, lesson: c.lesson.id }
+                  : {},
               ),
             });
             toast(`Homework due ${longDay(due)}. It shows here until then.`);
@@ -7865,22 +8643,25 @@
             b0 =
               (p.prep && A.cpmById(p.prep.book)) ||
               (c && c.book) ||
-              A.cpmById((p.enrolled.find(id => id.startsWith('cpm:')) || '').slice(4)) ||
-              books.find(x => x.grade === p.grade) ||
+              A.cpmById((p.enrolled.find((id) => id.startsWith('cpm:')) || '').slice(4)) ||
+              books.find((x) => x.grade === p.grade) ||
               books[0];
-          const chOpts = bk =>
+          const chOpts = (bk) =>
             bk.chapters
-              .map(ch => `<option value="${ch.n}"${c && c.book === bk && c.chapter.n === ch.n ? ' selected' : ''}>Chapter ${ch.n}: ${esc(ch.title)}</option>`)
+              .map(
+                (ch) =>
+                  `<option value="${ch.n}"${c && c.book === bk && c.chapter.n === ch.n ? ' selected' : ''}>Chapter ${ch.n}: ${esc(ch.title)}</option>`,
+              )
               .join('');
-          form.innerHTML = `<form class="plan-box" id="test-form"><label class="field"><span class="label">Book</span><select id="ts-book">${books.map(x => `<option value="${x.id}"${x === b0 ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
+          form.innerHTML = `<form class="plan-box" id="test-form"><label class="field"><span class="label">Book</span><select id="ts-book">${books.map((x) => `<option value="${x.id}"${x === b0 ? ' selected' : ''}>${esc(x.title)}</option>`).join('')}</select></label>
           <label class="field"><span class="label">Chapter</span><select id="ts-ch">${chOpts(b0)}</select></label>
           <label class="field"><span class="label">Test date</span><input id="ts-date" type="date" min="${S.dayShift(t, 1)}" value="${S.dayShift(t, 7)}"></label>
           <div class="btn-row"><button class="btn sm primary" type="submit">Make a plan</button><button class="btn sm ghost" type="button" data-plan-x>Cancel</button></div>
           <p class="tiny muted" style="margin:6px 0 0">Test prep works with the CPM books: a short set each day, a practice test the day before, and a warm-up on the day.</p></form>`;
-          form.querySelector('#ts-book').addEventListener('change', ev => {
+          form.querySelector('#ts-book').addEventListener('change', (ev) => {
             form.querySelector('#ts-ch').innerHTML = chOpts(A.cpmById(ev.target.value));
           });
-          form.querySelector('form').addEventListener('submit', ev => {
+          form.querySelector('form').addEventListener('submit', (ev) => {
             ev.preventDefault();
             const book = form.querySelector('#ts-book').value,
               ch = Number(form.querySelector('#ts-ch').value),
@@ -7996,7 +8777,9 @@
   function drillKinds() {
     const ms = S.get().mistakes || {};
     return Object.keys(ms)
-      .filter(k => SLIPS[k] && ms[k].n >= 2 && Object.keys(ms[k].skills || {}).some(id => A.skills[id] && A.whereIs(id)))
+      .filter(
+        (k) => SLIPS[k] && ms[k].n >= 2 && Object.keys(ms[k].skills || {}).some((id) => A.skills[id] && A.whereIs(id)),
+      )
       .sort((a, b) => ms[b].n - ms[a].n)
       .slice(0, 6);
   }
@@ -8005,7 +8788,7 @@
     const m = (S.get().mistakes || {})[kind];
     if (!m) return review(root);
     const ids = Object.keys(m.skills)
-      .filter(id => A.skills[id] && A.whereIs(id))
+      .filter((id) => A.skills[id] && A.whereIs(id))
       .sort((a, b) => m.skills[b] - m.skills[a])
       .slice(0, 4);
     if (!ids.length) return review(root);
@@ -8034,17 +8817,18 @@
     ['unknown', 'I didn’t know how'],
   ];
   const reviewPref = () => S.get().profile.reviewPrefs || {};
-  const setReviewPref = patch => S.setProfile({ reviewPrefs: Object.assign({}, reviewPref(), patch) });
-  const missedNow = () => S.get().missed.filter(m => A.skills[m.skill] && A.whereIs(m.skill));
-  const answerOfQ = q => (q.type === 'choice' ? q.choices[q.answerIndex] : A.answerText(q));
+  const setReviewPref = (patch) => S.setProfile({ reviewPrefs: Object.assign({}, reviewPref(), patch) });
+  const missedNow = () => S.get().missed.filter((m) => A.skills[m.skill] && A.whereIs(m.skill));
+  const answerOfQ = (q) => (q.type === 'choice' ? q.choices[q.answerIndex] : A.answerText(q));
   const clipText = (t, n) => (t.length > n ? t.slice(0, n - 3).replace(/\s+\S*$/, '') + '…' : t);
-  const rvDay = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  const rvDay = (iso) =>
+    new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
   const RV_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   /** a round of mistakes in the player; Back and the end return to Review (or where it started) */
   function reviewRound(root, items, o) {
     o = o || {};
     const go = () => {
-      const left = S.get().missed.filter(m => items.some(x => x.skill === m.skill && x.seed === m.seed));
+      const left = S.get().missed.filter((m) => items.some((x) => x.skill === m.skill && x.seed === m.seed));
       if (!left.length) {
         if (o.back && o.back !== '#/review') location.hash = o.back;
         else review(root);
@@ -8071,8 +8855,8 @@
       return;
     }
     const pick = all
-      .filter(m => m.wins)
-      .concat(all.filter(m => !m.wins).sort((a, b) => (a.last || a.t || 0) - (b.last || b.t || 0)))
+      .filter((m) => m.wins)
+      .concat(all.filter((m) => !m.wins).sort((a, b) => (a.last || a.t || 0) - (b.last || b.t || 0)))
       .slice(0, 5);
     reviewRound(root, pick, {
       n: 5,
@@ -8089,7 +8873,15 @@
     const p = reviewPref(),
       n = missedNow().length,
       now = new Date();
-    if (p.remind == null || p.remind === '' || !n || now.getDay() !== Number(p.remind) || p.reminded === S.today() || S.quietNow(now)) return null;
+    if (
+      p.remind == null ||
+      p.remind === '' ||
+      !n ||
+      now.getDay() !== Number(p.remind) ||
+      p.reminded === S.today() ||
+      S.quietNow(now)
+    )
+      return null;
     return {
       text: `${plural(n, 'mistake')} waiting in Review. A quick round of five takes about five minutes.`,
       href: '#/review',
@@ -8101,7 +8893,8 @@
     const d = new Date();
     d.setHours(17, 0, 0, 0);
     while (d.getDay() !== day || d < new Date()) d.setDate(d.getDate() + 1);
-    const ymd = x => x.getFullYear() + String(x.getMonth() + 1).padStart(2, '0') + String(x.getDate()).padStart(2, '0');
+    const ymd = (x) =>
+      x.getFullYear() + String(x.getMonth() + 1).padStart(2, '0') + String(x.getDate()).padStart(2, '0');
     const stamp = new Date()
         .toISOString()
         .replace(/[-:]/g, '')
@@ -8132,7 +8925,7 @@
     const sk = S.get().skills,
       today = S.today(),
       by = {};
-    Object.keys(sk).forEach(id => {
+    Object.keys(sk).forEach((id) => {
       const k = sk[id];
       if (!A.skills[id] || !A.whereIs(id) || !k.level || !k.tries || !k.due) return;
       const d = k.due < today ? today : k.due;
@@ -8140,7 +8933,7 @@
     });
     const days = Array.from({ length: 14 }, (_, k) => S.dayShift(today, k)),
       later = Object.keys(by)
-        .filter(d => d > days[13])
+        .filter((d) => d > days[13])
         .reduce((n, d) => n + by[d].length, 0);
     return { days, by, later };
   }
@@ -8150,13 +8943,13 @@
       ids.length
         ? ids
             .slice(0, 8)
-            .map(id => `<a href="${skillHref(id)}">${esc(plain(A.skills[id].title))}</a>`)
+            .map((id) => `<a href="${skillHref(id)}">${esc(plain(A.skills[id].title))}</a>`)
             .join(', ') + (ids.length > 8 ? `, and ${ids.length - 8} more` : '')
         : 'nothing comes back.'
     }`;
   };
   function calendarCard(cal) {
-    const first = cal.days.find(d => (cal.by[d] || []).length) || cal.days[0];
+    const first = cal.days.find((d) => (cal.by[d] || []).length) || cal.days[0];
     let g = 0;
     const gaps = [1, 2, 3, 4, 5].map(() => (g = E.nextGap(g, 1)));
     return `<div class="card rv-side-card rv-cal-card"><h2>When skills come back</h2>
@@ -8175,7 +8968,10 @@
   /** the mistakes as text for a parent or tutor (shared, copied, or saved as a file; nothing is sent by itself) */
   function mistakesText(missed) {
     const p = S.get().profile,
-      lines = [`${p.name ? possessive(p.name) : 'My'} mistakes to review on Procademy (${new Date().toLocaleDateString()})`, ''];
+      lines = [
+        `${p.name ? possessive(p.name) : 'My'} mistakes to review on Procademy (${new Date().toLocaleDateString()})`,
+        '',
+      ];
     missed.slice(0, 30).forEach((m, k) => {
       const q = A.question(m.skill, m.seed),
         j = (E.journal && E.journal(m.skill, m.seed)) || {};
@@ -8220,20 +9016,27 @@
     const groups = [],
       bySlip = {},
       bySkill = {};
-    missed.forEach(m => {
+    missed.forEach((m) => {
       if (m.slip && SLIPS[m.slip]) (bySlip[m.slip] = bySlip[m.slip] || []).push(m);
     });
     Object.entries(bySlip)
       .sort((x, y) => y[1].length - x[1].length)
-      .forEach(([k, list]) => groups.push({ key: 'slip:' + k, title: SLIPS[k], line: (window.COACH && COACH.TIPS && COACH.TIPS[k]) || '', list }));
-    missed.forEach(m => (bySkill[m.skill] = bySkill[m.skill] || []).push(m));
+      .forEach(([k, list]) =>
+        groups.push({
+          key: 'slip:' + k,
+          title: SLIPS[k],
+          line: (window.COACH && COACH.TIPS && COACH.TIPS[k]) || '',
+          list,
+        }),
+      );
+    missed.forEach((m) => (bySkill[m.skill] = bySkill[m.skill] || []).push(m));
     const skills = Object.entries(bySkill).sort((x, y) => y[1].length - x[1].length);
     const ROUND = 20;
-    const run = list => reviewRound(root, list, { n: ROUND });
+    const run = (list) => reviewRound(root, list, { n: ROUND });
     const card = (key, title, line, n, extra) =>
       `<li class="rv-group"><div class="rv-text"><b>${title}</b><span class="muted small">${plural(n, 'question')}${extra || ''}</span>${line ? `<p class="small" style="margin:4px 0 0">${esc(line)}</p>` : ''}</div><button class="btn sm primary" type="button" data-rv="${esc(key)}">Practice these</button></li>`;
-    const clipQ = t => clipText(t, 110);
-    const item = m => {
+    const clipQ = (t) => clipText(t, 110);
+    const item = (m) => {
       const q = A.question(m.skill, m.seed),
         i = missed.indexOf(m),
         j = (E.journal && E.journal(m.skill, m.seed)) || {},
@@ -8241,7 +9044,7 @@
       return `<li class="rv-item" data-find="${esc(find)}"><details><summary><span class="rv-q">${esc(clipQ(plain(q.prompt)))}</span>${sort !== 'skill' ? `<span class="small muted rv-sk">${esc(plain(A.skills[m.skill].title))}</span>` : ''}${j.why ? `<span class="chip">${j.why === 'careless' ? 'Careless' : 'Didn’t know'}</span>` : ''}${j.note ? '<span class="chip">Note</span>' : ''}${m.wins ? '<span class="chip">Right once</span>' : ''}</summary>
         <div class="rv-detail"><div class="question">${q.prompt}</div>
           <p class="small">${m.said ? `You answered <b>${esc(m.said)}</b>. ` : ''}The answer is <b>${answerOfQ(q)}</b>.${m.wins ? ' Get it right once more to clear it.' : ''}</p>
-          <div class="rv-how"><div class="small"><b>How to get it</b></div>${q.hints.map(h => `<div class="hint">${h}</div>`).join('')}</div>
+          <div class="rv-how"><div class="small"><b>How to get it</b></div>${q.hints.map((h) => `<div class="hint">${h}</div>`).join('')}</div>
           <div class="rv-tag"><span class="small muted" id="rv-why-${i}">What happened?</span><div class="seg" role="radiogroup" aria-labelledby="rv-why-${i}">${WHY_TAGS.map(([v, l]) => `<button type="button" role="radio" data-why="${i}" data-v="${v}" aria-checked="${j.why === v}">${l}</button>`).join('')}</div></div>
           <label class="rv-note"><span class="small"><b>My note</b> <span class="muted">What I’ll remember next time</span></span><textarea data-note="${i}" rows="2" maxlength="300">${esc(j.note || '')}</textarea></label>
           <div class="btn-row"><button class="btn sm primary" type="button" data-one="${i}">Practice this one</button><button class="btn sm" type="button" data-ok="${i}">I understand now</button><a class="btn sm ghost" href="${skillHref(m.skill)}">See the lesson</a></div></div></details></li>`;
@@ -8249,7 +9052,9 @@
     const days = Math.ceil(missed.length / 10),
       relaxedOn = !!pref.relaxed;
     // the list: by skill, or newest or oldest first
-    const byDate = missed.slice().sort((a, b) => (sort === 'new' ? -1 : 1) * ((a.last || a.t || 0) - (b.last || b.t || 0)));
+    const byDate = missed
+      .slice()
+      .sort((a, b) => (sort === 'new' ? -1 : 1) * ((a.last || a.t || 0) - (b.last || b.t || 0)));
     const listHtml =
       sort === 'skill'
         ? skills
@@ -8265,27 +9070,29 @@
         : `<ul class="rv-list rv-flat">${byDate.slice(0, 40).map(item).join('')}</ul>${byDate.length > 40 ? `<p class="small muted rv-more">And ${byDate.length - 40} more.</p>` : ''}`;
     // beside the list
     const cal = comingBack(),
-      sets = (st.profile.missedSets || []).filter(x => x && Array.isArray(x.items) && x.items.some(([sid]) => A.skills[sid]));
+      sets = (st.profile.missedSets || []).filter(
+        (x) => x && Array.isArray(x.items) && x.items.some(([sid]) => A.skills[sid]),
+      );
     const spotIds = E.canSpot
       ? [
           ...new Set(
             missed
-              .map(m => m.skill)
+              .map((m) => m.skill)
               .concat(
                 st.recent,
-                Object.keys(st.skills).filter(id => st.skills[id].tries),
+                Object.keys(st.skills).filter((id) => st.skills[id].tries),
               ),
           ),
         ]
-          .filter(id => A.skills[id] && A.whereIs(id))
+          .filter((id) => A.skills[id] && A.whereIs(id))
           .slice(0, 24)
-          .filter(id => E.canSpot(id))
+          .filter((id) => E.canSpot(id))
           .slice(0, 8)
       : [];
     const fixedWk = E.fixedSince ? E.fixedSince() : 0,
       remind = pref.remind == null || pref.remind === '' ? '' : String(pref.remind);
     const jr = E.journalAll ? E.journalAll() : [],
-      arch = (st.profile.oldMistakes || []).filter(m => m && A.skills[m.skill]);
+      arch = (st.profile.oldMistakes || []).filter((m) => m && A.skills[m.skill]);
     const drills = drillKinds();
     root.innerHTML = `<div class="rv-page"><h1>Review your mistakes</h1>
       <p class="muted rv-lead">${missed.length ? `${plural(missed.length, 'question')} to fix. A question leaves the list after you get it right ${E.WINS_TO_CLEAR === 2 ? 'twice' : E.WINS_TO_CLEAR + ' times'}, or when you mark it “I understand now”.` : 'There is nothing to review. Every question you missed has been corrected.'}</p>
@@ -8297,9 +9104,9 @@
           : ''
       }
       <div class="rv-cols"><div class="rv-main">
-        ${missed.length ? '' : `<div class="card empty rv-empty">Nothing to fix right now. Nice work.<div class="btn-row" style="justify-content:center"><a class="btn" href="#/">Home</a>${drills.map(k => `<button class="btn" type="button" data-drill="${k}">Drill: ${SLIPS[k]}</button>`).join('')}</div></div>`}
-        ${groups.length ? `<div class="card"><h2>By kind of mistake</h2><ul class="rv-groups">${groups.map(g => card(g.key, g.title, g.line, g.list.length)).join('')}</ul></div>` : ''}
-        ${missed.length && drills.length ? `<div class="card rv-drills"><h2>Drills</h2><p class="muted small" style="margin-top:-2px">Fresh questions from the skills where a kind of slip happens, with a tip to watch for it.</p><div class="btn-row">${drills.map(k => `<button class="btn sm" type="button" data-drill="${k}">${SLIPS[k]} <span class="muted small">· 6 questions</span></button>`).join('')}</div></div>` : ''}
+        ${missed.length ? '' : `<div class="card empty rv-empty">Nothing to fix right now. Nice work.<div class="btn-row" style="justify-content:center"><a class="btn" href="#/">Home</a>${drills.map((k) => `<button class="btn" type="button" data-drill="${k}">Drill: ${SLIPS[k]}</button>`).join('')}</div></div>`}
+        ${groups.length ? `<div class="card"><h2>By kind of mistake</h2><ul class="rv-groups">${groups.map((g) => card(g.key, g.title, g.line, g.list.length)).join('')}</ul></div>` : ''}
+        ${missed.length && drills.length ? `<div class="card rv-drills"><h2>Drills</h2><p class="muted small" style="margin-top:-2px">Fresh questions from the skills where a kind of slip happens, with a tip to watch for it.</p><div class="btn-row">${drills.map((k) => `<button class="btn sm" type="button" data-drill="${k}">${SLIPS[k]} <span class="muted small">· 6 questions</span></button>`).join('')}</div></div>` : ''}
         ${
           missed.length
             ? `<div class="card rv-each"><div class="rv-each-head"><h2>Each mistake</h2><div class="seg" role="radiogroup" aria-label="Sort the mistakes">${[
@@ -8307,7 +9114,10 @@
                 ['new', 'Newest'],
                 ['old', 'Oldest'],
               ]
-                .map(([v, l]) => `<button type="button" role="radio" data-sort="${v}" aria-checked="${sort === v}">${l}</button>`)
+                .map(
+                  ([v, l]) =>
+                    `<button type="button" role="radio" data-sort="${v}" aria-checked="${sort === v}">${l}</button>`,
+                )
                 .join('')}</div></div>
           <p class="muted small" style="margin-top:-2px">Open a question to see what you answered, the right answer and how to get it, and to add a note.</p>
           ${missed.length >= 4 ? `<div class="rv-find">${searchBox({ id: 'rv-find', label: 'Search your mistakes' })}<p class="small muted" id="rv-none" hidden>No mistakes match that.</p></div>` : ''}
@@ -8320,13 +9130,13 @@
           ${remind ? '<button class="btn-link small" type="button" id="rv-ics">Add it to my calendar</button>' : ''}
           ${missed.length ? '<div class="rv-out"><button class="btn sm ghost" type="button" id="rv-print">Print as a worksheet</button><button class="btn sm ghost" type="button" id="rv-share">Share with a parent or tutor</button></div>' : ''}</div>
         ${calendarCard(cal)}
-        ${sets.length ? `<div class="card rv-side-card"><h2>Try a whole set again</h2><p class="small muted">Sets you finished with a miss or two. Try every question again, not just the ones you missed.</p><ul class="rv-sets">${sets.map(x => `<li><span class="rv-set-t"><b>${esc(x.title)}</b><span class="small muted">${x.miss} of ${x.n} missed · ${ago(x.t)}</span></span><button class="btn sm" type="button" data-set="${esc(x.seed)}">Try it again</button></li>`).join('')}</ul></div>` : ''}
+        ${sets.length ? `<div class="card rv-side-card"><h2>Try a whole set again</h2><p class="small muted">Sets you finished with a miss or two. Try every question again, not just the ones you missed.</p><ul class="rv-sets">${sets.map((x) => `<li><span class="rv-set-t"><b>${esc(x.title)}</b><span class="small muted">${x.miss} of ${x.n} missed · ${ago(x.t)}</span></span><button class="btn sm" type="button" data-set="${esc(x.seed)}">Try it again</button></li>`).join('')}</ul></div>` : ''}
         ${spotIds.length ? '<div class="card rv-side-card rv-spot"><h2>Spot the mistake</h2><p class="small muted">Find the wrong step in someone else’s work. Checking work like this makes your own slips easier to catch.</p><button class="btn sm" type="button" id="rv-spot">Spot the mistake <span class="muted small">· 5 questions</span></button></div>' : ''}
       </aside></div>
       <details class="card rv-fold" id="rv-journal"><summary><b>Mistake journal</b> <span class="muted small">${jr.length ? plural(jr.length, 'note') : 'No notes yet'}</span></summary>${
         jr.length
           ? `<ul class="rv-jr">${jr
-              .map(e => {
+              .map((e) => {
                 const q = A.question(e.skill, e.seed);
                 return `<li><div class="rv-jr-q">${esc(clipQ(plain(q.prompt)))}</div><div class="small muted">${esc(plain(A.skills[e.skill].title))} · ${new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${e.why ? ` · ${e.why === 'careless' ? 'A careless slip' : 'Didn’t know how'}` : ''}${e.fixed ? ' · Fixed' : ''}</div>${e.note ? `<p class="note-text">${esc(e.note)}</p>` : ''}</li>`;
               })
@@ -8338,7 +9148,7 @@
           ? `<details class="card rv-fold" id="rv-archive"><summary><b>Older mistakes</b> <span class="muted small">${arch.length}</span></summary><p class="small muted">A mistake you haven’t missed again in ${E.ARCHIVE_DAYS} days moves here, out of the way.</p><ul class="rv-old">${arch
               .slice(0, 10)
               .map(
-                m =>
+                (m) =>
                   `<li>${esc(clipQ(plain(A.question(m.skill, m.seed).prompt)))} <span class="muted small">· ${esc(plain(A.skills[m.skill].title))}</span></li>`,
               )
               .join(
@@ -8346,15 +9156,15 @@
               )}</ul>${arch.length > 10 ? `<p class="small muted">And ${arch.length - 10} more.</p>` : ''}<div class="btn-row"><button class="btn sm" type="button" id="rv-unarchive">Bring them back to Review</button></div></details>`
           : ''
       }</div>`;
-    const on = (sel, fn) => root.querySelectorAll(sel).forEach(b => b.addEventListener('click', ev => fn(b, ev)));
-    on('[data-rv]', b => {
+    const on = (sel, fn) => root.querySelectorAll(sel).forEach((b) => b.addEventListener('click', (ev) => fn(b, ev)));
+    on('[data-rv]', (b) => {
       const k = b.dataset.rv;
       run(k === 'all' ? missed : k.startsWith('slip:') ? bySlip[k.slice(5)] : bySkill[k.slice(6)]);
     });
-    on('[data-one]', b => run([missed[Number(b.dataset.one)]]));
-    on('[data-drill]', b => drill(root, b.dataset.drill));
+    on('[data-one]', (b) => run([missed[Number(b.dataset.one)]]));
+    on('[data-drill]', (b) => drill(root, b.dataset.drill));
     on('#rv-five', () => quickFive(root));
-    on('[data-ok]', b => {
+    on('[data-ok]', (b) => {
       const m = missed[Number(b.dataset.ok)];
       S.clearMissed(m.skill, m.seed);
       if (E.noteFixed) E.noteFixed(m.skill, m.seed);
@@ -8374,13 +9184,13 @@
       WORKSHEET.sheet(root, {
         title: 'My mistakes',
         sub: `${plural(Math.min(missed.length, 30), 'question')} to practice again`,
-        items: missed.slice(0, 30).map(m => ({ q: A.question(m.skill, m.seed) })),
+        items: missed.slice(0, 30).map((m) => ({ q: A.question(m.skill, m.seed) })),
         back: '#/review',
         backLabel: 'Review',
       });
     });
     on('#rv-share', () => shareMistakes(missed));
-    on('[data-sort]', b => {
+    on('[data-sort]', (b) => {
       setReviewPref({ sort: b.dataset.sort });
       const y = window.scrollY;
       review(root);
@@ -8393,27 +9203,29 @@
     if (find)
       find.addEventListener('input', () => {
         const t = find.value.trim().toLowerCase();
-        root.querySelectorAll('.rv-item').forEach(li => {
+        root.querySelectorAll('.rv-item').forEach((li) => {
           li.hidden = !!t && !li.dataset.find.includes(t);
         });
-        root.querySelectorAll('.rv-skill').forEach(sec => {
+        root.querySelectorAll('.rv-skill').forEach((sec) => {
           sec.hidden = !!t && !sec.querySelector('.rv-item:not([hidden])');
         });
-        root.querySelectorAll('.rv-more').forEach(p => {
+        root.querySelectorAll('.rv-more').forEach((p) => {
           p.hidden = !!t;
         });
         root.querySelector('#rv-none').hidden = !t || !!root.querySelector('.rv-item:not([hidden])');
       });
     // the learner's tag and note on each mistake (kept in the journal)
-    on('[data-why]', b => {
+    on('[data-why]', (b) => {
       const m = missed[Number(b.dataset.why)],
         was = b.getAttribute('aria-checked') === 'true',
         v = was ? null : b.dataset.v;
       E.journal(m.skill, m.seed, { why: v });
-      b.parentNode.querySelectorAll('[data-why]').forEach(x => x.setAttribute('aria-checked', String(x === b && !was)));
+      b.parentNode
+        .querySelectorAll('[data-why]')
+        .forEach((x) => x.setAttribute('aria-checked', String(x === b && !was)));
       toast(v ? 'Noted' : 'Tag removed');
     });
-    root.querySelectorAll('[data-note]').forEach(ta => {
+    root.querySelectorAll('[data-note]').forEach((ta) => {
       let t = 0;
       const save = () => {
         clearTimeout(t);
@@ -8431,17 +9243,21 @@
     if (rm)
       rm.addEventListener('change', () => {
         setReviewPref({ remind: rm.value === '' ? null : Number(rm.value) });
-        toast(rm.value === '' ? 'Review reminder off' : `A gentle reminder on ${RV_DAYS[Number(rm.value)]}s, only when there’s something to fix`);
+        toast(
+          rm.value === ''
+            ? 'Review reminder off'
+            : `A gentle reminder on ${RV_DAYS[Number(rm.value)]}s, only when there’s something to fix`,
+        );
         const y = window.scrollY;
         review(root);
         window.scrollTo(0, y);
       });
     on('#rv-ics', () => reviewIcs(Number(reviewPref().remind)));
-    on('[data-day]', b => {
-      root.querySelectorAll('[data-day]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    on('[data-day]', (b) => {
+      root.querySelectorAll('[data-day]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       root.querySelector('#rv-cal-list').innerHTML = calDayList(cal, b.dataset.day);
     });
-    on('[data-set]', b => {
+    on('[data-set]', (b) => {
       const s = E.retrySet(b.dataset.set);
       if (!s) {
         toast('That set can’t be rebuilt any more.');
@@ -8452,7 +9268,12 @@
     });
     on('#rv-spot', () => {
       const go = () =>
-        exercise(root, E.start('spot', { skills: spotIds, n: 5 }), { back: '#/review', backLabel: 'Review', again: go, againLabel: 'Five more' });
+        exercise(root, E.start('spot', { skills: spotIds, n: 5 }), {
+          back: '#/review',
+          backLabel: 'Review',
+          again: go,
+          againLabel: 'Five more',
+        });
       go();
       window.scrollTo(0, 0);
     });
@@ -8474,7 +9295,7 @@
       return {};
     }
   };
-  const setPrPrefs = patch => {
+  const setPrPrefs = (patch) => {
     try {
       localStorage.setItem(PR_KEY, JSON.stringify(Object.assign(prPrefs(), patch)));
     } catch (e) {
@@ -8490,15 +9311,15 @@
     ['custom', 'Choose dates…'],
   ];
   const PR_SHUT = ['growth', 'goals']; // the extras start folded; everything else starts open
-  const isoDay = v => /^\d{4}-\d\d-\d\d$/.test(String(v || ''));
-  const dayMs = iso => new Date(iso + 'T00:00').getTime();
-  const shortDay = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const isoDay = (v) => /^\d{4}-\d\d-\d\d$/.test(String(v || ''));
+  const dayMs = (iso) => new Date(iso + 'T00:00').getTime();
+  const shortDay = (iso) => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   /** the filter in force: a course (or every course) and a span of days (or all time) */
   function prFilter() {
     const f = prPrefs().filter || {},
       today = S.today();
     const c = f.course && A.courseById(f.course) ? A.courseById(f.course) : null;
-    const dates = PR_DATES.some(d => d[0] === f.dates) ? f.dates : 'all';
+    const dates = PR_DATES.some((d) => d[0] === f.dates) ? f.dates : 'all';
     let from = null,
       to = null;
     if (/^\d+$/.test(dates)) from = S.dayShift(today, -(Number(dates) - 1));
@@ -8509,7 +9330,7 @@
       if (to < from) [from, to] = [to, from];
     }
     if (from && !to) to = today;
-    const label = dates === 'custom' ? `${shortDay(from)} to ${shortDay(to)}` : PR_DATES.find(d => d[0] === dates)[1];
+    const label = dates === 'custom' ? `${shortDay(from)} to ${shortDay(to)}` : PR_DATES.find((d) => d[0] === dates)[1];
     return {
       c,
       ids: c ? new Set(A.courseSkills(c)) : null,
@@ -8534,16 +9355,16 @@
       <div class="pr-sec-body" id="prs-${id}"${shut ? ' hidden' : ''}>${body}</div></section>`;
   }
   /** one plain sentence under a chart, and a table of its numbers for screen readers */
-  const say = text => (text ? `<p class="pr-say">${text}</p>` : '');
+  const say = (text) => (text ? `<p class="pr-say">${text}</p>` : '');
   const srTable = (caption, head, rows) =>
-    `<div class="visually-hidden"><table><caption>${esc(caption)}</caption><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, k) => (k ? `<td>${esc(String(c))}</td>` : `<th scope="row">${esc(String(c))}</th>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
+    `<div class="visually-hidden"><table><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, k) => (k ? `<td>${esc(String(c))}</td>` : `<th scope="row">${esc(String(c))}</th>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
 
   function progress(root) {
     const s = S.get(),
       st = S.streak(),
       R = window.REPORT,
       F = prFilter();
-    const missed = s.missed.filter(m => A.skills[m.skill] && inCourse(F, m.skill));
+    const missed = s.missed.filter((m) => A.skills[m.skill] && inCourse(F, m.skill));
     const kinds = {
       spot: 'Spot the mistake',
       topic: 'Practice on a topic',
@@ -8565,13 +9386,13 @@
     const COACH_TIPS = () => (window.COACH ? COACH.TIPS : {});
     const mine = R ? R.coursesOf(s) : [];
     const courseOpts = (F.c && !mine.includes(F.c) ? [F.c] : []).concat(mine);
-    const log = s.log.filter(e => prIn(F, e));
+    const log = s.log.filter((e) => prIn(F, e));
     root.innerHTML = `
       <div class="row between pr-head"><h1 style="margin:0">Progress</h1><div class="btn-row pr-head-acts" style="margin:0"><a class="btn sm" href="#/notes">My notes</a><a class="btn sm" href="#/report" id="pr-print">Print a report</a>
         <details class="pr-menu"><summary class="btn sm" aria-label="Share or print">Share</summary><div class="pr-menu-list">${window.FAMILY ? '<button type="button" id="pr-share">Share with a parent</button>' : ''}<button type="button" id="pr-pic">Save a progress picture</button><button type="button" id="pr-print-page">Print this page</button></div></details>
         <a class="btn sm" href="#/family">Family and class</a></div></div>
       <div class="pr-filter" role="group" aria-label="Show progress for">
-        <label class="pr-f">Course <select id="pr-course"><option value="">All courses</option>${courseOpts.map(c => `<option value="${c.id}" ${F.c === c ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select></label>
+        <label class="pr-f">Course <select id="pr-course"><option value="">All courses</option>${courseOpts.map((c) => `<option value="${c.id}" ${F.c === c ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select></label>
         <label class="pr-f">Dates <select id="pr-dates">${PR_DATES.map(([v, l]) => `<option value="${v}" ${v === F.dates ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         ${F.dates === 'custom' ? `<label class="pr-f">From <input type="date" id="pr-from" value="${F.from}" max="${S.today()}"></label><label class="pr-f">To <input type="date" id="pr-to" value="${F.to}" max="${S.today()}"></label>` : ''}
         <button type="button" class="btn sm ghost pr-fold-all" id="pr-fold-all">${Object.values(prPrefs().fold || {}).some(Boolean) ? 'Open all' : 'Fold all'}</button>
@@ -8597,7 +9418,9 @@
       ${R ? goalsSec() : ''}
       ${(() => {
         const ms = Object.entries(s.mistakes || {})
-          .filter(([k, m]) => m.n && COACH_TIPS()[k] && (!F.ids || Object.keys(m.skills || {}).some(id => F.ids.has(id))))
+          .filter(
+            ([k, m]) => m.n && COACH_TIPS()[k] && (!F.ids || Object.keys(m.skills || {}).some((id) => F.ids.has(id))),
+          )
           .sort((a, b) => b[1].n - a[1].n);
         if (!ms.length) return '';
         const total = ms.reduce((a, [, m]) => a + m.n, 0);
@@ -8611,13 +9434,13 @@
               const top = Object.entries(m.skills || {})
                 .sort((a, b) => b[1] - a[1])
                 .map(([id]) => id)
-                .filter(id => A.skills[id] && A.whereIs(id) && inCourse(F, id))[0];
+                .filter((id) => A.skills[id] && A.whereIs(id) && inCourse(F, id))[0];
               return `<li><div class="row between"><b>${SLIPS[k] || k}</b><span class="muted small">${plural(m.n, 'time')}</span></div><div class="pbar"><span style="width:${Math.round((m.n / total) * 100)}%"></span></div><p class="small" style="margin:6px 0 0">${esc(COACH_TIPS()[k])}${top ? ` Most often in <a href="${skillHref(top)}">${A.skills[top].title}</a>.` : ''}</p></li>`;
             })
             .join('')}</ul></div>`,
         );
       })()}
-      ${window.BADGES ? sec('badges', 'Badges', BADGES.shelfBody ? BADGES.shelfBody() : BADGES.shelf(), { anchor: 'badges', side: `<span class="muted small">${BADGES.all().filter(b => b.at).length} of ${BADGES.LIST.length}${window.TROPHIES ? ' · <a href="#/trophies">Trophy room</a>' : ''}</span>` }) : ''}
+      ${window.BADGES ? sec('badges', 'Badges', BADGES.shelfBody ? BADGES.shelfBody() : BADGES.shelf(), { anchor: 'badges', side: `<span class="muted small">${BADGES.all().filter((b) => b.at).length} of ${BADGES.LIST.length}${window.TROPHIES ? ' · <a href="#/trophies">Trophy room</a>' : ''}</span>` }) : ''}
       ${window.CHALLENGE ? CHALLENGE.card() : ''}
       ${window.TOPICS && TOPICS.progressCard && TOPICS.progressCard(true) ? sec('topics', 'Topics', TOPICS.progressCard(true)) : ''}
       ${sec('missed', 'Mistakes to review', `<div class="card">${missed.length ? `<div class="row between" style="flex-wrap:wrap;gap:10px"><span>${plural(missed.length, 'question')} you missed, rebuilt exactly as asked. Get one right and it comes off the list.</span><a class="btn primary sm" href="#/review">Review now</a></div>` : '<p class="muted" style="margin:0">Nothing waiting. Missed questions will collect here.</p>'}</div>`)}
@@ -8638,7 +9461,7 @@
                         : e.course && A.courseById(e.course)
                           ? A.courseById(e.course).title
                           : '';
-                  return `<li${k >= 8 ? ' hidden' : ''}><span class="when">${ago(e.t)}</span><span><b>${kinds[e.kind] || esc(e.kind)}</b>${what ? ' · ' + what : ''} <span class="muted">${e.right}/${e.total}</span>${(e.changes || []).map(ch => ` <span class="chip ${ch.to > ch.from ? 'up' : 'down'}">${A.LEVELS[ch.to]}</span>`).join('')}</span><span class="pts">+${e.pts}</span></li>`;
+                  return `<li${k >= 8 ? ' hidden' : ''}><span class="when">${ago(e.t)}</span><span><b>${kinds[e.kind] || esc(e.kind)}</b>${what ? ' · ' + what : ''} <span class="muted">${e.right}/${e.total}</span>${(e.changes || []).map((ch) => ` <span class="chip ${ch.to > ch.from ? 'up' : 'down'}">${A.LEVELS[ch.to]}</span>`).join('')}</span><span class="pts">+${e.pts}</span></li>`;
                 })
                 .join(
                   '',
@@ -8650,7 +9473,7 @@
     wireProgress(root, F);
   }
   /** Progress, drawn again where it was (after a filter or a change) */
-  const progressAgain = root => {
+  const progressAgain = (root) => {
     const y = window.scrollY;
     progress(root);
     window.scrollTo(0, y);
@@ -8661,22 +9484,22 @@
     if (heat) heat.scrollLeft = heat.scrollWidth; // a narrow screen shows the latest weeks, not the oldest
     // tabs inside cards: the week, time practicing, mastery
     const tabs = (attr, view) =>
-      root.querySelectorAll(`[${attr}]`).forEach(b =>
+      root.querySelectorAll(`[${attr}]`).forEach((b) =>
         b.addEventListener('click', () => {
           const box = b.closest('section, .card') || root,
             key = b.getAttribute(attr);
-          box.querySelectorAll(`[${attr}]`).forEach(x => {
+          box.querySelectorAll(`[${attr}]`).forEach((x) => {
             x.classList.toggle('on', x === b);
             x.setAttribute('aria-selected', String(x === b));
           });
-          box.querySelectorAll(`[${view}]`).forEach(v => {
+          box.querySelectorAll(`[${view}]`).forEach((v) => {
             v.hidden = v.getAttribute(view) !== key;
           });
         }),
       );
     tabs('data-time', 'data-time-view');
     tabs('data-wk', 'data-wk-view');
-    root.querySelectorAll('[data-wk-go]').forEach(b =>
+    root.querySelectorAll('[data-wk-go]').forEach((b) =>
       b.addEventListener('click', () => {
         const t = root.querySelector(`[data-wk="${b.dataset.wkGo}"]`);
         if (t) {
@@ -8686,7 +9509,7 @@
       }),
     );
     // folding, remembered on this device
-    root.querySelectorAll('.pr-fold').forEach(b =>
+    root.querySelectorAll('.pr-fold').forEach((b) =>
       b.addEventListener('click', () => {
         const s = b.closest('.pr-sec'),
           open = b.getAttribute('aria-expanded') !== 'true';
@@ -8702,7 +9525,7 @@
       foldAll.addEventListener('click', () => {
         const shut = foldAll.textContent === 'Fold all',
           fold = {};
-        root.querySelectorAll('.pr-sec').forEach(s => {
+        root.querySelectorAll('.pr-sec').forEach((s) => {
           fold[s.dataset.sec] = shut;
           s.querySelector('.pr-fold').setAttribute('aria-expanded', String(!shut));
           s.querySelector('.pr-sec-body').hidden = shut;
@@ -8711,7 +9534,7 @@
         foldAll.textContent = shut ? 'Open all' : 'Fold all';
       });
     // the filter
-    const setFilter = patch => {
+    const setFilter = (patch) => {
       setPrPrefs({ filter: Object.assign({}, prPrefs().filter, patch) });
       progressAgain(root);
     };
@@ -8719,12 +9542,16 @@
       const el = root.querySelector(id);
       if (el) el.addEventListener('change', () => fn(el.value));
     };
-    sel('#pr-course', v => setFilter({ course: v || null }));
-    sel('#pr-dates', v => setFilter(v === 'custom' ? { dates: v, from: F.from || S.dayShift(S.today(), -29), to: F.to || S.today() } : { dates: v }));
-    sel('#pr-from', v => {
+    sel('#pr-course', (v) => setFilter({ course: v || null }));
+    sel('#pr-dates', (v) =>
+      setFilter(
+        v === 'custom' ? { dates: v, from: F.from || S.dayShift(S.today(), -29), to: F.to || S.today() } : { dates: v },
+      ),
+    );
+    sel('#pr-from', (v) => {
       if (isoDay(v)) setFilter({ from: v });
     });
-    sel('#pr-to', v => {
+    sel('#pr-to', (v) => {
       if (isoDay(v)) setFilter({ to: v });
     });
     const clear = root.querySelector('#pr-clear');
@@ -8785,16 +9612,18 @@
     const more = root.querySelector('#pr-more');
     if (more)
       more.addEventListener('click', () => {
-        root.querySelectorAll('.pr-log li[hidden]').forEach(li => {
+        root.querySelectorAll('.pr-log li[hidden]').forEach((li) => {
           li.hidden = false;
         });
         more.remove();
       });
     // flagged questions: cleared one at a time, or all
-    root.querySelectorAll('[data-unflag]').forEach(b =>
+    root.querySelectorAll('[data-unflag]').forEach((b) =>
       b.addEventListener('click', () => {
         const [skill, seed] = JSON.parse(b.dataset.unflag);
-        S.setProfile({ flagged: (S.get().profile.flagged || []).filter(f => !(f && f.skill === skill && f.seed === seed)) });
+        S.setProfile({
+          flagged: (S.get().profile.flagged || []).filter((f) => !(f && f.skill === skill && f.seed === seed)),
+        });
         toast('The flag is off.');
         progressAgain(root);
       }),
@@ -8803,7 +9632,9 @@
     if (unAll)
       unAll.addEventListener('click', () => {
         if (!confirm('Clear every flagged question?')) return;
-        S.setProfile({ flagged: (S.get().profile.flagged || []).filter(f => f && A.skills[f.skill] && !inCourse(F, f.skill)) });
+        S.setProfile({
+          flagged: (S.get().profile.flagged || []).filter((f) => f && A.skills[f.skill] && !inCourse(F, f.skill)),
+        });
         toast('Every flag is off.');
         progressAgain(root);
       });
@@ -8828,7 +9659,7 @@
         hb.setAttribute('aria-expanded', 'false');
         hb.focus();
       });
-      hf.addEventListener('submit', ev => {
+      hf.addEventListener('submit', (ev) => {
         ev.preventDefault();
         const text = hf.querySelector('#pr-help-text').value.trim(),
           skill = hf.querySelector('#pr-help-skill').value;
@@ -8836,7 +9667,9 @@
           hf.querySelector('#pr-help-text').focus();
           return;
         }
-        S.setProfile({ helpNote: { text: text.slice(0, 160), skill: A.skills[skill] ? skill : null, t: Date.now(), seen: false } });
+        S.setProfile({
+          helpNote: { text: text.slice(0, 160), skill: A.skills[skill] ? skill : null, t: Date.now(), seen: false },
+        });
         toast('Your note is saved for a parent. It shows on Family and class.');
         progressAgain(root);
       });
@@ -8854,7 +9687,7 @@
   function parentStrip() {
     const p = S.get().profile,
       note = p.parentNote && p.parentNote.text && !p.parentNote.seen ? p.parentNote : null;
-    const work = window.FAMILY ? FAMILY.assignedOf(S.get()).filter(a => !a.done && !a.hidden) : [];
+    const work = window.FAMILY ? FAMILY.assignedOf(S.get()).filter((a) => !a.done && !a.hidden) : [];
     if (!note && !work.length) return '';
     const a = work[0];
     return `<section class="card parent-strip" aria-label="From a parent">
@@ -8873,14 +9706,21 @@
   function wireParentStrip(root) {
     const strip = root.querySelector('.parent-strip');
     if (!strip) return;
-    const reply = text => {
+    const reply = (text) => {
       const n = S.get().profile.parentNote;
-      S.setProfile({ parentNote: Object.assign({}, n, { seen: true }, text ? { reply: { text: String(text).slice(0, 120), t: Date.now() } } : {}) });
-      strip.querySelectorAll('.ps-note, .ps-form').forEach(x => x.remove());
+      S.setProfile({
+        parentNote: Object.assign(
+          {},
+          n,
+          { seen: true },
+          text ? { reply: { text: String(text).slice(0, 120), t: Date.now() } } : {},
+        ),
+      });
+      strip.querySelectorAll('.ps-note, .ps-form').forEach((x) => x.remove());
       if (!strip.querySelector('.ps-row')) strip.remove();
       if (text) toast(`Reply saved with the note${n && n.by ? ` for ${n.by}` : ''}.`);
     };
-    strip.querySelectorAll('[data-reply]').forEach(b => b.addEventListener('click', () => reply(b.dataset.reply)));
+    strip.querySelectorAll('[data-reply]').forEach((b) => b.addEventListener('click', () => reply(b.dataset.reply)));
     const w = strip.querySelector('#ps-write'),
       f = strip.querySelector('#ps-form');
     if (w)
@@ -8890,7 +9730,7 @@
         if (!f.hidden) f.querySelector('input').focus();
       });
     if (f)
-      f.addEventListener('submit', ev => {
+      f.addEventListener('submit', (ev) => {
         ev.preventDefault();
         const t = f.querySelector('input').value.trim();
         if (!t) {
@@ -8925,11 +9765,11 @@
     }
     const ups = [];
     s.log
-      .filter(e => e.t >= since)
-      .forEach(e =>
-        (e.changes || []).forEach(ch => {
+      .filter((e) => e.t >= since)
+      .forEach((e) =>
+        (e.changes || []).forEach((ch) => {
           if (ch.to > ch.from && A.skills[ch.skillId] && A.whereIs(ch.skillId)) {
-            const u = ups.find(x => x.id === ch.skillId);
+            const u = ups.find((x) => x.id === ch.skillId);
             if (u) u.to = Math.max(u.to, ch.to);
             else ups.push({ id: ch.skillId, to: ch.to });
           }
@@ -8938,11 +9778,11 @@
     const lw = R ? R.week(s, S.dayShift(mon, -7)) : null;
     const stats = (d, g, m, qq, r, n) =>
       `<div class="pr-week-stats"><div><b>${d > g ? d : `${d} of ${g}`}</b><span>days practiced${d >= g ? ' · goal reached' : ''}</span></div><div><b>${m}</b><span>${m === 1 ? 'minute' : 'minutes'} practicing</span></div><div><b>${qq}</b><span>${qq === 1 ? 'question' : 'questions'}</span></div><div><b>${qq ? Math.round((r / qq) * 100) : 0}%</b><span>right the first time</span></div><div><b>${n}</b><span>${n === 1 ? 'skill' : 'skills'} leveled up</span></div></div>`;
-    const upList = list =>
+    const upList = (list) =>
       `<h3>You got better at</h3><ul class="pr-ups">${list
         .slice(0, 6)
         .map(
-          u =>
+          (u) =>
             `<li>${lvl(u.to)}<a href="${skillHref(u.id)}">${A.skills[u.id].title}</a><span class="chip fit-mine">${A.LEVELS[u.to]}</span><a class="btn sm" href="${practiceHref(u.id)}">Practice</a></li>`,
         )
         .join('')}</ul>`;
@@ -8960,13 +9800,17 @@
                   ? `You reached your goal of ${goal} days. Great work!`
                   : `Your goal is ${goal} days a week, and this week is a fresh start.`
                 : '',
-              lw.tests.length ? `Tests: ${lw.tests.map(e => `${Math.round((e.right / e.total) * 100)}%`).join(', ')}.` : '',
-              lw.badges.length ? `New ${lw.badges.length === 1 ? 'badge' : 'badges'}: ${esc(lw.badges.join(', '))}.` : '',
+              lw.tests.length
+                ? `Tests: ${lw.tests.map((e) => `${Math.round((e.right / e.total) * 100)}%`).join(', ')}.`
+                : '',
+              lw.badges.length
+                ? `New ${lw.badges.length === 1 ? 'badge' : 'badges'}: ${esc(lw.badges.join(', '))}.`
+                : '',
             ].filter(Boolean);
           return `<div data-wk-view="last" hidden><p class="small muted pr-week-span">${shortDay(lw.mon)} to ${shortDay(lw.to)}</p>${
             lw.q
               ? `${stats(lw.active, goal, lw.min, lw.q, lw.right, lw.ups.length)}
-        <ul class="pr-recap">${lines.map(l => `<li>${l}</li>`).join('')}</ul>${lw.ups.length ? upList(lw.ups) : ''}`
+        <ul class="pr-recap">${lines.map((l) => `<li>${l}</li>`).join('')}</ul>${lw.ups.length ? upList(lw.ups) : ''}`
               : '<p class="muted small" style="margin:6px 0 0">No practice last week.</p>'
           }
         ${next ? `<p class="pr-for-week"><b>For this week:</b> <a href="${skillHref(next.id)}">${A.skills[next.id].title}</a> <span class="small muted">· ${esc(next.why)}</span> <a class="btn sm" href="${practiceHref(next.id)}">Practice</a></p>` : ''}</div>`;
@@ -8975,7 +9819,9 @@
     const p = s.profile,
       today = S.minutes(s.days[S.today()]);
     const help = p.helpNote && p.helpNote.text ? p.helpNote : null;
-    const helpSkills = [...new Set(s.missed.map(m => m.skill).concat(s.recent || []))].filter(id => A.skills[id] && A.whereIs(id)).slice(0, 12);
+    const helpSkills = [...new Set(s.missed.map((m) => m.skill).concat(s.recent || []))]
+      .filter((id) => A.skills[id] && A.whereIs(id))
+      .slice(0, 12);
     return `<section class="card pr-week" aria-labelledby="pr-week-h"><div class="pr-week-top"><h2 id="pr-week-h">Your week</h2>${lw ? `<div class="tabs pr-week-tabs" role="tablist" aria-label="Which week"><button type="button" role="tab" class="tab on" aria-selected="true" data-wk="now">This week</button><button type="button" role="tab" class="tab" aria-selected="false" data-wk="last">Last week</button></div>` : ''}</div>
       <div data-wk-view="now">${stats(days, goal, mins, q, right, ups.length)}
       ${ups.length ? upList(ups) : `<p class="muted small" style="margin:10px 0 0">${q ? 'Keep going: a skill moves up a level after a practice set with most answers right.' : 'No practice yet this week. Today’s practice is a good start.'}${fresh ? ' <button type="button" class="btn-link" data-wk-go="last">See how last week went</button>' : ''}</p>`}</div>
@@ -8984,7 +9830,7 @@
       ${window.FAMILY && FAMILY.goalLine ? FAMILY.goalLine() : ''}
       <div class="pr-help">${help ? `<p class="small pr-help-was"><b>Your note to a parent:</b> “${esc(help.text)}” <span class="muted">· ${help.reply ? `they replied: “${esc(help.reply.text || '')}”` : help.seen ? 'read' : 'not read yet'}</span> <button type="button" class="btn-link small" id="pr-help-x">Remove it</button></p>` : ''}
         <button type="button" class="btn sm ghost" id="pr-help-btn" aria-expanded="false" aria-controls="pr-help-form">${help ? 'Write a new note to a parent' : 'Stuck? Ask a parent for help'}</button>
-        <form class="pr-help-form" id="pr-help-form" hidden><label class="field"><span class="label">What’s it about?</span><select id="pr-help-skill"><option value="">Something else</option>${helpSkills.map(id => `<option value="${esc(id)}">${esc(plain(A.skills[id].title))}</option>`).join('')}</select></label>
+        <form class="pr-help-form" id="pr-help-form" hidden><label class="field"><span class="label">What’s it about?</span><select id="pr-help-skill"><option value="">Something else</option>${helpSkills.map((id) => `<option value="${esc(id)}">${esc(plain(A.skills[id].title))}</option>`).join('')}</select></label>
           <label class="field"><span class="label">Your note</span><input id="pr-help-text" type="text" maxlength="160" autocomplete="off" placeholder="For example: I don’t get how to divide fractions."></label>
           <div class="btn-row" style="margin-top:0"><button class="btn sm primary" type="submit">Leave the note</button><button class="btn sm ghost" type="button" id="pr-help-cancel">Cancel</button></div>
           <p class="tiny muted" style="margin:0">A parent sees it on Family and class on this device, and in your progress link if you send one.</p></form></div></section>`;
@@ -8992,16 +9838,16 @@
   /** questions the learner flagged in practice (profile.flagged), to look at with a grown-up and clear */
   function flaggedSec(F) {
     const R = window.REPORT,
-      all = (S.get().profile.flagged || []).filter(f => f && A.skills[f.skill] && A.whereIs(f.skill)),
-      list = all.filter(f => inCourse(F, f.skill));
+      all = (S.get().profile.flagged || []).filter((f) => f && A.skills[f.skill] && A.whereIs(f.skill)),
+      list = all.filter((f) => inCourse(F, f.skill));
     if (!list.length || !R) return '';
-    const answerOf = q => (q.type === 'choice' ? q.choices[q.answerIndex] : A.answerText(q));
+    const answerOf = (q) => (q.type === 'choice' ? q.choices[q.answerIndex] : A.answerText(q));
     return sec(
       'flagged',
       'Questions you flagged',
       `<div class="card pr-flags"><p class="small muted" style="margin:0 0 10px">Questions you said looked confusing or wrong. Look at them with a parent or teacher, and clear each one once it’s sorted out.</p>
       <ul class="pr-flag-list">${list
-        .map(f => {
+        .map((f) => {
           let q = null;
           try {
             q = A.question(f.skill, f.seed);
@@ -9031,29 +9877,29 @@
     const t = testSoon();
     if (t)
       [...t.ids]
-        .filter(id => S.skill(id).level < 3)
+        .filter((id) => S.skill(id).level < 3)
         .slice(0, 2)
-        .forEach(id => add(id, `On your ${t.name}, ${t.when}`));
+        .forEach((id) => add(id, `On your ${t.name}, ${t.when}`));
     (s.profile.tests || [])
-      .filter(x => x && x.date >= S.today() && Array.isArray(x.ids))
+      .filter((x) => x && x.date >= S.today() && Array.isArray(x.ids))
       .slice(0, 2)
-      .forEach(x =>
+      .forEach((x) =>
         x.ids
-          .filter(id => S.skill(id).level < 3)
+          .filter((id) => S.skill(id).level < 3)
           .slice(0, 2)
-          .forEach(id => add(id, `On your ${x.name}, ${shortDay(x.date)}`)),
+          .forEach((id) => add(id, `On your ${x.name}, ${shortDay(x.date)}`)),
       );
-    s.missed.map(m => m.skill).forEach(id => add(id, 'You missed a question here'));
+    s.missed.map((m) => m.skill).forEach((id) => add(id, 'You missed a question here'));
     Object.keys(s.skills)
-      .filter(id => s.skills[id].tries >= 3 && s.skills[id].right / s.skills[id].tries < 0.6)
-      .forEach(id => add(id, 'Fewer than 6 in 10 right so far'));
-    E.dueSkills().forEach(id => add(id, 'Due for a quick refresher'));
+      .filter((id) => s.skills[id].tries >= 3 && s.skills[id].right / s.skills[id].tries < 0.6)
+      .forEach((id) => add(id, 'Fewer than 6 in 10 right so far'));
+    E.dueSkills().forEach((id) => add(id, 'Due for a quick refresher'));
     s.profile.enrolled
-      .map(id => A.courseById(id))
+      .map((id) => A.courseById(id))
       .filter(Boolean)
-      .forEach(c =>
+      .forEach((c) =>
         add(
-          E.courseOrder(c).find(id => S.skill(id).level < 3),
+          E.courseOrder(c).find((id) => S.skill(id).level < 3),
           `Next in ${c.title}`,
         ),
       );
@@ -9063,11 +9909,11 @@
     let list = nextUp();
     if (F && F.c) {
       const extra = E.courseOrder(F.c)
-        .filter(id => S.skill(id).level < 3)
+        .filter((id) => S.skill(id).level < 3)
         .slice(0, 5);
-      list = list.filter(x => F.ids.has(x.id));
-      extra.forEach(id => {
-        if (list.length < 5 && !list.some(x => x.id === id)) list.push({ id, why: `Next in ${F.c.title}` });
+      list = list.filter((x) => F.ids.has(x.id));
+      extra.forEach((id) => {
+        if (list.length < 5 && !list.some((x) => x.id === id)) list.push({ id, why: `Next in ${F.c.title}` });
       });
     }
     return sec(
@@ -9075,7 +9921,7 @@
       'Practice next',
       `<div class="card">${
         list.length
-          ? `<ul class="skills pr-next">${list.map(x => `<li>${lvl(S.skill(x.id).level)}<div class="name"><a href="${skillHref(x.id)}">${A.skills[x.id].title}</a><div class="sub">${esc(x.why)}</div></div><div class="actions"><a class="btn sm primary" href="${practiceHref(x.id)}">Practice</a></div></li>`).join('')}</ul>`
+          ? `<ul class="skills pr-next">${list.map((x) => `<li>${lvl(S.skill(x.id).level)}<div class="name"><a href="${skillHref(x.id)}">${A.skills[x.id].title}</a><div class="sub">${esc(x.why)}</div></div><div class="actions"><a class="btn sm primary" href="${practiceHref(x.id)}">Practice</a></div></li>`).join('')}</ul>`
           : '<p class="muted" style="margin:0">Save a course on the Courses page, and what to practice next shows up here.</p>'
       }</div>`,
       { side: '<a href="#/daily">Today’s practice →</a>' },
@@ -9099,14 +9945,18 @@
       }
       weeks.push({ start, q, pct: q ? Math.round((right / q) * 100) : null });
     }
-    if (!weeks.some(w => w.q)) return '';
-    const maxQ = Math.max(...weeks.map(w => w.q), 1),
+    if (!weeks.some((w) => w.q)) return '';
+    const maxQ = Math.max(...weeks.map((w) => w.q), 1),
       n = weeks.length;
-    const label = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    const desc = weeks.map(w => `week of ${label(w.start)}: ${w.q} questions${w.pct == null ? '' : `, ${w.pct}% right`}`).join('; ');
-    const pts = weeks.map((w, k) => (w.pct == null ? null : `${(((k + 0.5) / n) * 100).toFixed(2)},${100 - w.pct}`)).filter(Boolean);
+    const label = (iso) => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const desc = weeks
+      .map((w) => `week of ${label(w.start)}: ${w.q} questions${w.pct == null ? '' : `, ${w.pct}% right`}`)
+      .join('; ');
+    const pts = weeks
+      .map((w, k) => (w.pct == null ? null : `${(((k + 0.5) / n) * 100).toFixed(2)},${100 - w.pct}`))
+      .filter(Boolean);
     const busy = weeks.slice().sort((a, b) => b.q - a.q)[0],
-      did = weeks.filter(w => w.pct != null);
+      did = weeks.filter((w) => w.pct != null);
     const line =
       did.length >= 2
         ? did[did.length - 1].pct === did[0].pct
@@ -9121,13 +9971,13 @@
       `<div class="card pr-trend"><div class="legend"><span><i class="dot pr-key-bar"></i>Questions each week</span><span><i class="dot pr-key-line"></i>Right the first time</span></div>
         <div class="pr-chart" role="img" aria-label="${esc(desc)}">
           <div class="pr-plot">${pts.length > 1 ? `<svg class="pr-linesvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(' ')}" vector-effect="non-scaling-stroke"/></svg>` : ''}
-            ${weeks.map(w => `<div class="pr-col"><div class="pr-bar" style="height:${Math.round((w.q / maxQ) * 100)}%"></div>${w.pct == null ? '' : `<span class="pr-dot" style="bottom:${w.pct}%"></span><span class="pr-pct" style="bottom:${w.pct}%">${w.pct}%</span>`}</div>`).join('')}</div>
-          <div class="pr-labels" aria-hidden="true">${weeks.map(w => `<div><span>${label(w.start)}</span><span class="muted">${w.q} q</span></div>`).join('')}</div>
+            ${weeks.map((w) => `<div class="pr-col"><div class="pr-bar" style="height:${Math.round((w.q / maxQ) * 100)}%"></div>${w.pct == null ? '' : `<span class="pr-dot" style="bottom:${w.pct}%"></span><span class="pr-pct" style="bottom:${w.pct}%">${w.pct}%</span>`}</div>`).join('')}</div>
+          <div class="pr-labels" aria-hidden="true">${weeks.map((w) => `<div><span>${label(w.start)}</span><span class="muted">${w.q} q</span></div>`).join('')}</div>
         </div>${say(`Each bar is a week’s questions and the line is the share right the first time. The busiest week was the week of ${label(busy.start)}, with ${plural(busy.q, 'question')}.${line}`)}
         ${srTable(
           'Questions and first-try rights each week',
           ['Week of', 'Questions', 'Right the first time'],
-          weeks.map(w => [label(w.start), w.q, w.pct == null ? 'none' : w.pct + '%']),
+          weeks.map((w) => [label(w.start), w.q, w.pct == null ? 'none' : w.pct + '%']),
         )}</div>`,
       { side: '<span class="muted small">the last 8 weeks</span>' },
     );
@@ -9142,12 +9992,26 @@
     const rows = [
       ['Days practiced', a.active, b.active],
       ['Questions', a.q, b.q],
-      ['Right the first time', a.q ? Math.round((a.right / a.q) * 100) + '%' : '–', b.q ? Math.round((b.right / b.q) * 100) + '%' : '–'],
+      [
+        'Right the first time',
+        a.q ? Math.round((a.right / a.q) * 100) + '%' : '–',
+        b.q ? Math.round((b.right / b.q) * 100) + '%' : '–',
+      ],
       ['Minutes practicing', a.min, b.min],
       ['Skills leveled up', a.ups, b.ups],
-      ['Tests taken', a.tests ? `${a.tests} (average ${a.testPct}%)` : 0, b.tests, b.tests ? `average ${b.testPct}%` : ''],
+      [
+        'Tests taken',
+        a.tests ? `${a.tests} (average ${a.testPct}%)` : 0,
+        b.tests,
+        b.tests ? `average ${b.testPct}%` : '',
+      ],
     ];
-    const cmp = b.q > a.q ? 'already more questions than' : b.q === a.q ? 'the same number of questions as' : `${plural(a.q - b.q, 'question')} to go to match`;
+    const cmp =
+      b.q > a.q
+        ? 'already more questions than'
+        : b.q === a.q
+          ? 'the same number of questions as'
+          : `${plural(a.q - b.q, 'question')} to go to match`;
     return sec(
       'month',
       'This month and last month',
@@ -9157,13 +10021,14 @@
       ${srTable(
         'This month and last month',
         ['What', m.lastName, m.nowName + ' so far'],
-        rows.map(r => r.slice(0, 3)),
+        rows.map((r) => r.slice(0, 3)),
       )}</div>`,
     );
   }
 
   const LEVEL_READY = [0, 0.25, 0.6, 0.85, 1]; // how ready each level is for a test (as test prep counts it)
-  const readyWord = pct => (pct >= 80 ? 'Ready' : pct >= 60 ? 'Nearly ready' : pct >= 35 ? 'Getting there' : 'Just starting');
+  const readyWord = (pct) =>
+    pct >= 80 ? 'Ready' : pct >= 60 ? 'Nearly ready' : pct >= 35 ? 'Getting there' : 'Just starting';
   /** the coming tests: a CPM chapter test with a plan, tests a parent put on the calendar, and the unit test of the unit each saved course is on */
   function nextTests(F) {
     const s = S.get(),
@@ -9181,12 +10046,19 @@
         });
     }
     (Array.isArray(s.profile.tests) ? s.profile.tests : [])
-      .filter(t => t && t.date >= S.today() && Array.isArray(t.ids) && t.ids.some(id => A.skills[id]) && (!F || !F.ids || t.ids.some(id => F.ids.has(id))))
+      .filter(
+        (t) =>
+          t &&
+          t.date >= S.today() &&
+          Array.isArray(t.ids) &&
+          t.ids.some((id) => A.skills[id]) &&
+          (!F || !F.ids || t.ids.some((id) => F.ids.has(id))),
+      )
       .sort((a, b) => (a.date < b.date ? -1 : 1))
       .slice(0, 3)
-      .forEach(t => {
-        const ids = t.ids.filter(id => A.skills[id] && A.whereIs(id)),
-          weak = ids.filter(id => S.skill(id).level < 2);
+      .forEach((t) => {
+        const ids = t.ids.filter((id) => A.skills[id] && A.whereIs(id)),
+          weak = ids.filter((id) => S.skill(id).level < 2);
         out.push({
           name: t.name,
           date: t.date,
@@ -9198,23 +10070,33 @@
         });
       });
     s.profile.enrolled
-      .map(id => A.courseById(id))
-      .filter(c => c && (!F || !F.c || F.c === c))
+      .map((id) => A.courseById(id))
+      .filter((c) => c && (!F || !F.c || F.c === c))
       .slice(0, 2)
-      .forEach(c => {
-        const sid = E.courseOrder(c).find(id => S.skill(id).level < 3);
+      .forEach((c) => {
+        const sid = E.courseOrder(c).find((id) => S.skill(id).level < 3);
         if (!sid) return;
         const u = A.whereIs(sid).unit,
-          ids = u.skills.filter(id => A.skills[id] && A.whereIs(id));
+          ids = u.skills.filter((id) => A.skills[id] && A.whereIs(id));
         if (!ids.length) return;
         const pct = Math.round((ids.reduce((a, id) => a + LEVEL_READY[S.skill(id).level], 0) / ids.length) * 100);
-        const weak = ids.filter(id => S.skill(id).level < 2);
+        const weak = ids.filter((id) => S.skill(id).level < 2);
         out.push({
           name: `Unit test: ${u.title}`,
           where: c.title,
           pct,
-          href: pct >= 60 ? `#/test/${c.id}/${u.id}` : weak.length ? practiceHref(weak[0]) : `#/unlimited/unit/${c.id}/${u.id}`,
-          go: pct >= 60 ? 'Take the unit test' : weak.length ? `Practice ${plain(A.skills[weak[0]].title)}` : 'Practice the unit',
+          href:
+            pct >= 60
+              ? `#/test/${c.id}/${u.id}`
+              : weak.length
+                ? practiceHref(weak[0])
+                : `#/unlimited/unit/${c.id}/${u.id}`,
+          go:
+            pct >= 60
+              ? 'Take the unit test'
+              : weak.length
+                ? `Practice ${plain(A.skills[weak[0]].title)}`
+                : 'Practice the unit',
           weak: weak.length,
         });
       });
@@ -9223,24 +10105,27 @@
   function readyCard(F) {
     const list = nextTests(F);
     if (!list.length) return '';
-    const when = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    const when = (iso) =>
+      new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
     return sec(
       'ready',
       'How ready for the next test',
       `<div class="card pr-ready"><ul>${list
         .map(
-          t => `<li><div class="pr-ready-top"><div><b>${esc(t.name)}</b><span class="small muted">${t.date ? `${when(t.date)} · ` : t.where ? esc(t.where) + ' · ' : ''}${readyWord(t.pct)}${t.weak ? ` · ${plural(t.weak, 'skill')} still to learn` : ''}${t.by ? ` · added by ${esc(t.by)}` : ''}</span></div><span class="pr-ready-pct">${t.pct}%</span></div>
+          (
+            t,
+          ) => `<li><div class="pr-ready-top"><div><b>${esc(t.name)}</b><span class="small muted">${t.date ? `${when(t.date)} · ` : t.where ? esc(t.where) + ' · ' : ''}${readyWord(t.pct)}${t.weak ? ` · ${plural(t.weak, 'skill')} still to learn` : ''}${t.by ? ` · added by ${esc(t.by)}` : ''}</span></div><span class="pr-ready-pct">${t.pct}%</span></div>
         <div class="pbar" role="img" aria-label="${t.pct}% ready"><span style="width:${t.pct}%"></span></div><a class="btn sm" href="${t.href}">${esc(t.go)}</a></li>`,
         )
         .join('')}</ul>
-        <p class="tiny muted" style="margin:10px 0 0">Worked out from the levels of the test’s skills${list.some(t => t.go === 'Continue the plan') ? ' and the last practice test' : ''}. Proficient and Mastered skills count most.</p></div>`,
+        <p class="tiny muted" style="margin:10px 0 0">Worked out from the levels of the test’s skills${list.some((t) => t.go === 'Continue the plan') ? ' and the last practice test' : ''}. Proficient and Mastered skills count most.</p></div>`,
     );
   }
   /** minutes practicing: the last 14 days, or the last 8 weeks; and the time of day practice goes best */
   function timeCard() {
     const s = S.get(),
       R = window.REPORT;
-    if (!Object.values(s.days).some(d => d.q)) return '';
+    if (!Object.values(s.days).some((d) => d.q)) return '';
     const label = (iso, o) => new Date(iso + 'T12:00').toLocaleDateString(undefined, o);
     const days = [];
     for (let k = 13; k >= 0; k--) {
@@ -9262,48 +10147,48 @@
       weeks.push({ iso: start, min, est });
     }
     const bars = (list, lab, val) => {
-      const max = Math.max(...list.map(x => x.min), 1);
-      return `<div class="pr-tbars" style="--n:${list.length}">${list.map(x => `<div title="${x.min} min${x.est ? ' (estimated)' : ''}"><span class="pr-tv">${val ? val(x) : x.min || ''}</span><i style="height:${Math.round((x.min / max) * 100)}%"></i><span class="pr-tl">${lab(x.iso)}</span></div>`).join('')}</div>`;
+      const max = Math.max(...list.map((x) => x.min), 1);
+      return `<div class="pr-tbars" style="--n:${list.length}">${list.map((x) => `<div title="${x.min} min${x.est ? ' (estimated)' : ''}"><span class="pr-tv">${val ? val(x) : x.min || ''}</span><i style="height:${Math.round((x.min / max) * 100)}%"></i><span class="pr-tl">${lab(x.iso)}</span></div>`).join('')}</div>`;
     };
     const total = days.slice(-7).reduce((a, x) => a + x.min, 0),
-      est = days.some(x => x.est) || weeks.some(x => x.est);
+      est = days.some((x) => x.est) || weeks.some((x) => x.est);
     const top = days
         .slice(-7)
         .slice()
         .sort((a, b) => b.min - a.min)[0],
       topW = weeks.slice().sort((a, b) => b.min - a.min)[0];
     const tod = R ? R.timeOfDay(s, Date.now() - 90 * 864e5) : null;
-    const parts = tod ? tod.parts.map(p => ({ iso: p.name, min: p.pct || 0, q: p.q })) : [];
+    const parts = tod ? tod.parts.map((p) => ({ iso: p.name, min: p.pct || 0, q: p.q })) : [];
     return sec(
       'time',
       'Time practicing',
       `<div class="card pr-time"><div class="tabs pr-time-tabs" role="tablist" aria-label="Show"><button type="button" role="tab" class="tab on" aria-selected="true" data-time="days">Days</button><button type="button" role="tab" class="tab" aria-selected="false" data-time="weeks">Weeks</button>${tod ? '<button type="button" role="tab" class="tab" aria-selected="false" data-time="tod">Time of day</button>' : ''}</div>
-        <div data-time-view="days"><div role="img" aria-label="${esc(days.map(x => `${label(x.iso, { month: 'short', day: 'numeric' })}: ${x.min} minutes`).join('; '))}">${bars(days, iso => label(iso, { weekday: 'narrow' }))}</div>
+        <div data-time-view="days"><div role="img" aria-label="${esc(days.map((x) => `${label(x.iso, { month: 'short', day: 'numeric' })}: ${x.min} minutes`).join('; '))}">${bars(days, (iso) => label(iso, { weekday: 'narrow' }))}</div>
           ${say(total ? `${plural(total, 'minute')} in the last 7 days, the most on ${label(top.iso, { weekday: 'long' })} (${top.min}). A few minutes on most days works better than one long sitting.` : 'No practice in the last 7 days. Ten minutes today is a good start.')}
           ${srTable(
             'Minutes practicing each day',
             ['Day', 'Minutes'],
-            days.map(x => [label(x.iso, { weekday: 'short', month: 'short', day: 'numeric' }), x.min]),
+            days.map((x) => [label(x.iso, { weekday: 'short', month: 'short', day: 'numeric' }), x.min]),
           )}</div>
-        <div data-time-view="weeks" hidden><div role="img" aria-label="${esc(weeks.map(x => `week of ${label(x.iso, { month: 'short', day: 'numeric' })}: ${x.min} minutes`).join('; '))}">${bars(weeks, iso => label(iso, { month: 'short', day: 'numeric' }))}</div>
+        <div data-time-view="weeks" hidden><div role="img" aria-label="${esc(weeks.map((x) => `week of ${label(x.iso, { month: 'short', day: 'numeric' })}: ${x.min} minutes`).join('; '))}">${bars(weeks, (iso) => label(iso, { month: 'short', day: 'numeric' }))}</div>
           ${say(`Each bar is a week, Monday to Sunday. The most was the week of ${label(topW.iso, { month: 'short', day: 'numeric' })}, with ${plural(topW.min, 'minute')}.`)}
           ${srTable(
             'Minutes practicing each week',
             ['Week of', 'Minutes'],
-            weeks.map(x => [label(x.iso, { month: 'short', day: 'numeric' }), x.min]),
+            weeks.map((x) => [label(x.iso, { month: 'short', day: 'numeric' }), x.min]),
           )}</div>
         ${
           tod
-            ? `<div data-time-view="tod" hidden><div role="img" aria-label="${esc(tod.parts.map(p => `${p.name}: ${p.q ? p.pct + '% right of ' + p.q + ' questions' : 'no practice'}`).join('; '))}">${bars(
+            ? `<div data-time-view="tod" hidden><div role="img" aria-label="${esc(tod.parts.map((p) => `${p.name}: ${p.q ? p.pct + '% right of ' + p.q + ' questions' : 'no practice'}`).join('; '))}">${bars(
                 parts,
-                n => n,
-                x => (x.q ? x.min + '%' : ''),
+                (n) => n,
+                (x) => (x.q ? x.min + '%' : ''),
               )}</div>
           ${say(esc(R.timeSentence(tod)) + ' Bars show the share right the first time, over the last 90 days.')}
           ${srTable(
             'Right the first time by time of day, last 90 days',
             ['Time of day', 'Questions', 'Right the first time'],
-            tod.parts.map(p => [p.name, p.q, p.q ? p.pct + '%' : 'none']),
+            tod.parts.map((p) => [p.name, p.q, p.q ? p.pct + '%' : 'none']),
           )}</div>`
             : ''
         }
@@ -9314,18 +10199,20 @@
   /** strongest and weakest skills at a glance (practiced at least three times) */
   function strongWeak(F) {
     const s = S.get(),
-      seen = Object.keys(s.skills).filter(id => A.skills[id] && A.whereIs(id) && s.skills[id].tries >= 3 && inCourse(F, id));
+      seen = Object.keys(s.skills).filter(
+        (id) => A.skills[id] && A.whereIs(id) && s.skills[id].tries >= 3 && inCourse(F, id),
+      );
     if (seen.length < 2) return '';
-    const acc = id => s.skills[id].right / s.skills[id].tries;
+    const acc = (id) => s.skills[id].right / s.skills[id].tries;
     const strong = seen
-      .filter(id => s.skills[id].level >= 2)
+      .filter((id) => s.skills[id].level >= 2)
       .sort((a, b) => s.skills[b].level - s.skills[a].level || acc(b) - acc(a))
       .slice(0, 3);
     const weak = seen
-      .filter(id => !strong.includes(id) && (acc(id) < 0.75 || s.skills[id].level < 2))
+      .filter((id) => !strong.includes(id) && (acc(id) < 0.75 || s.skills[id].level < 2))
       .sort((a, b) => acc(a) - acc(b))
       .slice(0, 3);
-    const row = id =>
+    const row = (id) =>
       `<li>${lvl(s.skills[id].level)}<div class="name"><a href="${skillHref(id)}">${A.skills[id].title}</a><div class="sub">${Math.round(acc(id) * 100)}% right · ${plural(s.skills[id].tries, 'try', 'tries')}</div></div><div class="actions"><a class="btn sm" href="${practiceHref(id)}">Practice</a></div></li>`;
     return sec(
       'sw',
@@ -9342,18 +10229,23 @@
       end = S.dayShift(today, 6),
       by = {};
     E.dueSkills()
-      .filter(id => inCourse(F, id))
-      .forEach(id => {
+      .filter((id) => inCourse(F, id))
+      .forEach((id) => {
         (by[today] = by[today] || []).push(id);
       });
-    Object.keys(s.skills).forEach(id => {
+    Object.keys(s.skills).forEach((id) => {
       const d = s.skills[id].due;
-      if (A.skills[id] && A.whereIs(id) && inCourse(F, id) && d && d > today && d <= end) (by[d] = by[d] || []).push(id);
+      if (A.skills[id] && A.whereIs(id) && inCourse(F, id) && d && d > today && d <= end)
+        (by[d] = by[d] || []).push(id);
     });
     const days = Object.keys(by).sort(),
       n = days.reduce((a, d) => a + by[d].length, 0);
-    const name = iso =>
-      iso === today ? 'Today' : iso === S.dayShift(today, 1) ? 'Tomorrow' : new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long' });
+    const name = (iso) =>
+      iso === today
+        ? 'Today'
+        : iso === S.dayShift(today, 1)
+          ? 'Tomorrow'
+          : new Date(iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long' });
     return sec(
       'due',
       'Due this week',
@@ -9362,10 +10254,10 @@
           ? `<p class="muted small" style="margin:0 0 8px">${plural(n, 'skill')} due for a quick refresher. Each comes back later and later as you keep getting it right.</p>
         <ul class="pr-due-days">${days
           .map(
-            d =>
+            (d) =>
               `<li><b>${name(d)}</b><span>${by[d]
                 .slice(0, 4)
-                .map(id => `<a href="${skillHref(id)}">${A.skills[id].title}</a>`)
+                .map((id) => `<a href="${skillHref(id)}">${A.skills[id].title}</a>`)
                 .join(', ')}${by[d].length > 4 ? `, and ${by[d].length - 4} more` : ''}</span></li>`,
           )
           .join('')}</ul>`
@@ -9384,12 +10276,12 @@
       testout: 'Test-out',
     };
     const list = S.get()
-      .log.filter(e => NAMES[e.kind] && e.total && prIn(F, e))
+      .log.filter((e) => NAMES[e.kind] && e.total && prIn(F, e))
       .slice(0, 30);
     if (!list.length) return '';
     const pts = list.slice(0, 12).reverse(),
       n = pts.length;
-    const what = e =>
+    const what = (e) =>
       e.title
         ? esc(e.title)
         : e.unit && A.unitById(e.course, e.unit)
@@ -9398,15 +10290,15 @@
             ? esc(A.courseById(e.course).title)
             : '';
     const xy = (e, k) => [n === 1 ? 50 : 4 + (k / (n - 1)) * 92, 100 - Math.round((e.right / e.total) * 100)];
-    const p = e => Math.round((e.right / e.total) * 100),
-      when = e => new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const p = (e) => Math.round((e.right / e.total) * 100),
+      when = (e) => new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     const lastTwo = n >= 2 ? [p(pts[n - 1]), p(pts[n - 2])] : null;
     return sec(
       'tests',
       'Test scores',
       `<div class="card pr-tests">${
         n > 1
-          ? `<div class="pr-tchart" role="img" aria-label="${esc(pts.map(e => `${p(e)}%`).join(', '))}"><span class="pr-ty" style="top:0">100%</span><span class="pr-ty" style="top:50%">50%</span><span class="pr-ty" style="top:100%">0%</span>
+          ? `<div class="pr-tchart" role="img" aria-label="${esc(pts.map((e) => `${p(e)}%`).join(', '))}"><span class="pr-ty" style="top:0">100%</span><span class="pr-ty" style="top:50%">50%</span><span class="pr-ty" style="top:100%">0%</span>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="50" x2="100" y2="50" class="pr-tgrid"/><polyline points="${pts.map((e, k) => xy(e, k).join(',')).join(' ')}" vector-effect="non-scaling-stroke"/></svg>
         ${pts
           .map((e, k) => {
@@ -9418,14 +10310,18 @@
         ${srTable(
           'Test scores, oldest first',
           ['Date', 'Test', 'Score'],
-          pts.map(e => [when(e), NAMES[e.kind] + (what(e) ? ': ' + plain(what(e)) : ''), `${e.right} of ${e.total} (${p(e)}%)`]),
+          pts.map((e) => [
+            when(e),
+            NAMES[e.kind] + (what(e) ? ': ' + plain(what(e)) : ''),
+            `${e.right} of ${e.total} (${p(e)}%)`,
+          ]),
         )}`
           : ''
       }
         <ul class="log pr-tlist">${list
           .slice(0, 6)
           .map(
-            e =>
+            (e) =>
               `<li><span class="when">${when(e)}</span><span><b>${NAMES[e.kind]}</b>${what(e) ? ' · ' + what(e) : ''}</span><span class="pts">${e.right} / ${e.total} · ${p(e)}%</span></li>`,
           )
           .join('')}</ul></div>`,
@@ -9439,7 +10335,7 @@
       st = S.streak();
     let t;
     if (F.c) {
-      const days = new Set(log.map(e => S.today(new Date(e.t))));
+      const days = new Set(log.map((e) => S.today(new Date(e.t))));
       t = {
         q: log.reduce((a, e) => a + (e.total || 0), 0),
         right: log.reduce((a, e) => a + Math.min(e.right || 0, e.total || 0), 0),
@@ -9452,12 +10348,13 @@
       t = {
         q: Object.values(s.days).reduce((a, d) => a + d.q, 0),
         right: Object.values(s.days).reduce((a, d) => a + (d.right || 0), 0),
-        active: Object.values(s.days).filter(d => d.q).length,
+        active: Object.values(s.days).filter((d) => d.q).length,
         pts: s.points,
         min: null,
       };
     const ups = R && F.on ? R.upsIn(s, F.since, F.until, F.ids).length : null;
-    const tile = (big, label) => `<div class="tile"><div class="big">${big}</div><div class="label">${label}</div></div>`;
+    const tile = (big, label) =>
+      `<div class="tile"><div class="big">${big}</div><div class="label">${label}</div></div>`;
     const tiles = (F.on ? [] : [tile(st.days, st.days === 1 ? 'day in a row' : 'days in a row')]).concat(
       [
         tile(fmt(t.pts), 'points'),
@@ -9473,7 +10370,7 @@
       'period',
       F.on ? esc(F.label + (F.c ? ' · ' + F.c.title : '')) : 'All time',
       `<div class="tiles">${tiles.join('')}</div>
-      ${ex.length ? `<div class="pr-extras" aria-label="Topics and puzzles"><span class="small muted">Topics and puzzles:</span>${ex.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : ''}`,
+      ${ex.length ? `<div class="pr-extras" aria-label="Topics and puzzles"><span class="small muted">Topics and puzzles:</span>${ex.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : ''}`,
     );
   }
   /** a square for each day of the last 26 weeks, darker for more questions (only a course's, when one is chosen) */
@@ -9485,8 +10382,8 @@
     const byDay = {};
     if (F.c)
       S.get()
-        .log.filter(e => e.t >= 0 && window.REPORT.entryIn(e, F.c, F.ids))
-        .forEach(e => {
+        .log.filter((e) => e.t >= 0 && window.REPORT.entryIn(e, F.c, F.ids))
+        .forEach((e) => {
           const iso = S.today(new Date(e.t));
           byDay[iso] = (byDay[iso] || 0) + (e.total || 0);
         });
@@ -9524,17 +10421,21 @@
     const s = S.get(),
       ids = F.c ? A.courseSkills(F.c) : Object.keys(A.skills),
       levels = [0, 0, 0, 0, 0];
-    ids.forEach(id => {
+    ids.forEach((id) => {
       levels[S.skill(id).level] += 1;
     });
-    const row = c => {
+    const row = (c) => {
       const cids = A.courseSkills(c),
         m = E.mastery(cids);
       return `<tr><td><a href="${courseHref(c)}">${esc(c.title)}</a></td><td style="width:40%"><div class="row"><div class="pbar" style="flex:1" ${courseVar(c)}><span style="width:${m.pct}%"></span></div><b class="small">${m.pct}%</b></div></td><td class="small muted">${m.counts[4]} / ${m.counts[3]} / ${m.counts[2]} / ${m.counts[1]}</td></tr>`;
     };
     const head = '<thead><tr><th>Course</th><th>Mastery</th><th class="small">M / P / F / A</th></tr></thead>';
-    const mine = F.c ? [F.c] : A.courses.filter(c => s.profile.enrolled.includes(c.id) || A.courseSkills(c).some(id => S.skill(id).level > 0)),
-      rest = F.c ? [] : A.courses.filter(c => !mine.includes(c));
+    const mine = F.c
+        ? [F.c]
+        : A.courses.filter(
+            (c) => s.profile.enrolled.includes(c.id) || A.courseSkills(c).some((id) => S.skill(id).level > 0),
+          ),
+      rest = F.c ? [] : A.courses.filter((c) => !mine.includes(c));
     return sec(
       'mastery',
       'Mastery',
@@ -9547,18 +10448,25 @@
   /** every course, a square for each skill filled to its level (courses being learned first; only the chosen course, when there is one) */
   function masteryMap(F) {
     const s = S.get(),
-      mine = F && F.c ? [F.c] : A.courses.filter(c => s.profile.enrolled.includes(c.id) || A.courseSkills(c).some(id => S.skill(id).level > 0)),
-      rest = F && F.c ? [] : A.courses.filter(c => !mine.includes(c));
-    const row = c =>
-      `<li><a class="pr-map-name" href="${courseHref(c)}">${esc(c.title)}</a><span class="sm-cells pr-map-cells">${A.courseSkills(c)
+      mine =
+        F && F.c
+          ? [F.c]
+          : A.courses.filter(
+              (c) => s.profile.enrolled.includes(c.id) || A.courseSkills(c).some((id) => S.skill(id).level > 0),
+            ),
+      rest = F && F.c ? [] : A.courses.filter((c) => !mine.includes(c));
+    const row = (c) =>
+      `<li><a class="pr-map-name" href="${courseHref(c)}">${esc(c.title)}</a><span class="sm-cells pr-map-cells">${A.courseSkills(
+        c,
+      )
         .map(
-          id =>
+          (id) =>
             `<a class="sm-cell l${S.skill(id).level}" href="${skillHref(id)}" title="${esc(plain(A.skills[id].title))}: ${A.LEVELS[S.skill(id).level]}" aria-label="${esc(plain(A.skills[id].title))}, ${A.LEVELS[S.skill(id).level]}"></a>`,
         )
         .join('')}</span></li>`;
-    const counts = c => {
+    const counts = (c) => {
       const k = [0, 0, 0, 0, 0];
-      A.courseSkills(c).forEach(id => {
+      A.courseSkills(c).forEach((id) => {
         k[S.skill(id).level]++;
       });
       return k;
@@ -9574,7 +10482,7 @@
         ${srTable(
           'Skills at each level, by course',
           ['Course', 'Mastered', 'Proficient', 'Familiar', 'Attempted', 'Not started'],
-          mine.map(c => {
+          mine.map((c) => {
             const k = counts(c);
             return [c.title, k[4], k[3], k[2], k[1], k[0]];
           }),
@@ -9585,19 +10493,19 @@
   /** mastery by area (numbers, fractions, geometry…) across the courses being learned */
   function areasSec(F) {
     const R = window.REPORT,
-      list = R.areas(S.get(), F.c ? A.courseSkills(F.c) : null).filter(a => a.n);
-    if (!list.some(a => a.started)) return '';
-    const top = list.filter(a => a.started).sort((a, b) => b.pct - a.pct)[0],
+      list = R.areas(S.get(), F.c ? A.courseSkills(F.c) : null).filter((a) => a.n);
+    if (!list.some((a) => a.started)) return '';
+    const top = list.filter((a) => a.started).sort((a, b) => b.pct - a.pct)[0],
       low = list.slice().sort((a, b) => a.pct - b.pct || b.n - a.n)[0];
     return sec(
       'areas',
       'Mastery by area',
-      `<div class="card pr-areas"><ul class="pr-area-list">${list.map(a => `<li><span class="pr-area-name">${esc(a.name)}</span><span class="pbar" role="img" aria-label="${a.pct}% mastery"><span style="width:${a.pct}%"></span></span><span class="small muted">${a.pct}% · ${a.counts[4] + a.counts[3]} of ${a.n} Proficient or better</span></li>`).join('')}</ul>
+      `<div class="card pr-areas"><ul class="pr-area-list">${list.map((a) => `<li><span class="pr-area-name">${esc(a.name)}</span><span class="pbar" role="img" aria-label="${a.pct}% mastery"><span style="width:${a.pct}%"></span></span><span class="small muted">${a.pct}% · ${a.counts[4] + a.counts[3]} of ${a.n} Proficient or better</span></li>`).join('')}</ul>
       ${say(`Every skill ${F.c ? 'in ' + esc(F.c.title) : 'in the courses you’re learning'}, sorted by area. The strongest is ${esc(top.name.toLowerCase())} (${top.pct}%)${low && low !== top ? `, and the most to learn is in ${esc(low.name.toLowerCase())}` : ''}.`)}
       ${srTable(
         'Mastery by area',
         ['Area', 'Skills', 'Proficient or better', 'Mastery'],
-        list.map(a => [a.name, a.n, a.counts[3] + a.counts[4], a.pct + '%']),
+        list.map((a) => [a.name, a.n, a.counts[3] + a.counts[4], a.pct + '%']),
       )}</div>`,
       { side: '<span class="muted small">across courses</span>' },
     );
@@ -9609,7 +10517,7 @@
       cs = F.c
         ? [F.c]
         : s.profile.enrolled
-            .map(id => A.courseById(id))
+            .map((id) => A.courseById(id))
             .filter(Boolean)
             .slice(0, 4);
     if (!cs.length) return '';
@@ -9617,7 +10525,7 @@
       'forecast',
       'When you’ll finish',
       `<div class="card pr-forecast"><ul class="pr-fc-list">${cs
-        .map(c => {
+        .map((c) => {
           const f = R.forecast(s, c);
           return `<li><div class="row between" style="gap:10px;flex-wrap:wrap"><a href="${courseHref(c)}"><b>${esc(c.title)}</b></a><span class="small muted">${f.done} of ${f.total} skills Proficient or better</span></div>
       <div class="pbar" ${courseVar(c)} role="img" aria-label="${f.pct}% of skills Proficient or better"><span style="width:${f.pct}%"></span></div><p class="small" style="margin:6px 0 0">${esc(R.forecastSentence(f))}</p></li>`;
@@ -9635,12 +10543,12 @@
       t0 = ev.length ? ev[0].t : Date.now(),
       t1 = Date.now(),
       span = Math.max(1, t1 - t0);
-    const x = t => (ev.length < 2 && t === t0 ? 2 : 2 + ((t - t0) / span) * 96),
-      y = l => 92 - l * 21;
+    const x = (t) => (ev.length < 2 && t === t0 ? 2 : 2 + ((t - t0) / span) * 96),
+      y = (l) => 92 - l * 21;
     let lv = ev.length && ev[0].from != null ? ev[0].from : 0,
       d = `M${x(t0).toFixed(2)},${y(lv)}`;
     const dots = [];
-    ev.forEach(e => {
+    ev.forEach((e) => {
       if (e.to != null && e.to !== lv) {
         d += ` H${x(e.t).toFixed(2)} V${y(e.to)}`;
         lv = e.to;
@@ -9666,11 +10574,11 @@
       sprint: 'Speed sprint',
     };
     const first = ev[0],
-      ups = ev.filter(e => e.to != null && e.to > (e.from || 0));
+      ups = ev.filter((e) => e.to != null && e.to > (e.from || 0));
     const days = first ? Math.max(1, Math.round((t1 - first.t) / 864e5)) : 0;
     return `<div class="pr-growth-chart" role="img" aria-label="${esc(plain(A.skills[sid].title))}: ${A.LEVELS[g.level]} now${first ? `, first practiced ${new Date(first.t).toLocaleDateString()}` : ''}">
-        ${[4, 3, 2, 1, 0].map(l => `<span class="pr-gy" style="top:${y(l)}%">${A.LEVELS[l]}</span>`).join('')}
-        <div class="pr-gplot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3, 4].map(l => `<line x1="0" x2="100" y1="${y(l)}" y2="${y(l)}" class="pr-tgrid"/>`).join('')}<path d="${d}" vector-effect="non-scaling-stroke"/></svg>${dots.join('')}</div></div>
+        ${[4, 3, 2, 1, 0].map((l) => `<span class="pr-gy" style="top:${y(l)}%">${A.LEVELS[l]}</span>`).join('')}
+        <div class="pr-gplot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3, 4].map((l) => `<line x1="0" x2="100" y1="${y(l)}" y2="${y(l)}" class="pr-tgrid"/>`).join('')}<path d="${d}" vector-effect="non-scaling-stroke"/></svg>${dots.join('')}</div></div>
       ${say(first ? `Now ${A.LEVELS[g.level]}, after ${plural(ev.length, 'practice', 'practices')} over ${plural(days, 'day')}${ups.length ? `; it moved up ${plural(ups.length, 'time')}` : ''}. ${g.tries ? `${Math.round((g.right / g.tries) * 100)}% right so far.` : ''}` : `${A.LEVELS[g.level]}. Its history starts with the next practice.`)}
       ${
         ev.length
@@ -9679,7 +10587,7 @@
               .reverse()
               .slice(0, 10)
               .map(
-                e =>
+                (e) =>
                   `<li><span class="when">${new Date(e.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span><span>${esc(names[e.kind] || e.kind)}${e.total ? ` <span class="muted">${e.right}/${e.total}</span>` : ''}</span>${e.to != null && e.to !== e.from ? `<span class="chip ${e.to > e.from ? 'up' : 'down'}">${A.LEVELS[e.to]}</span>` : '<span></span>'}</li>`,
               )
               .join('')}</ol>`
@@ -9688,7 +10596,7 @@
       ${srTable(
         'Each practice of this skill',
         ['Date', 'What', 'Score', 'Level after'],
-        ev.map(e => [
+        ev.map((e) => [
           new Date(e.t).toLocaleDateString(),
           names[e.kind] || e.kind,
           e.total ? `${e.right} of ${e.total}` : '',
@@ -9700,7 +10608,7 @@
   function growthSec(F) {
     const R = window.REPORT,
       list = R.grownSkills(S.get())
-        .filter(id => inCourse(F, id))
+        .filter((id) => inCourse(F, id))
         .slice(0, 80);
     if (!list.length) return '';
     const want = prPrefs().growth,
@@ -9708,7 +10616,7 @@
     return sec(
       'growth',
       'Skill growth',
-      `<div class="card pr-growth"><label class="field pr-growth-pick"><span class="label">Skill</span><select id="pr-growth-skill">${list.map(id => `<option value="${esc(id)}" ${id === sid ? 'selected' : ''}>${esc(plain(A.skills[id].title))}</option>`).join('')}</select></label>
+      `<div class="card pr-growth"><label class="field pr-growth-pick"><span class="label">Skill</span><select id="pr-growth-skill">${list.map((id) => `<option value="${esc(id)}" ${id === sid ? 'selected' : ''}>${esc(plain(A.skills[id].title))}</option>`).join('')}</select></label>
       <div id="pr-growth-view">${growthView(sid)}</div></div>`,
       { side: '<span class="muted small">a timeline for each skill</span>' },
     );
@@ -9717,8 +10625,8 @@
   function goalsSec() {
     const R = window.REPORT,
       g = R.goalHistory(S.get(), 8),
-      met = g.rows.filter(r => r.met && !r.now).length;
-    if (!g.rows.some(r => r.days)) return '';
+      met = g.rows.filter((r) => r.met && !r.now).length;
+    if (!g.rows.some((r) => r.days)) return '';
     return sec(
       'goals',
       'Goal history',
@@ -9728,7 +10636,7 @@
         .slice()
         .reverse()
         .map(
-          r =>
+          (r) =>
             `<tr><th scope="row">${shortDay(r.mon)}${r.now ? ' <span class="small muted">(this week)</span>' : ''}</th><td>${plural(r.days, 'day')}</td><td>${plural(r.goalDays, 'day')} <span class="small muted">(${r.goal} questions)</span></td><td>${r.met ? '<span class="chip fit-mine">Reached</span>' : r.now ? '<span class="small muted">In progress</span>' : '<span class="small muted">Not this time</span>'} <span class="small muted">(${r.week} days)</span></td></tr>`,
         )
         .join('')}</tbody></table></div>
@@ -9738,7 +10646,7 @@
           ? `<h3 class="pr-sub">Changes</h3><ul class="pr-gchanges">${g.changes
               .slice(0, 6)
               .map(
-                c =>
+                (c) =>
                   `<li><span class="when">${new Date(c.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>${c.goal !== c.was.goal ? `Daily goal ${c.goal > c.was.goal ? 'raised' : 'lowered'} from ${c.was.goal} to ${c.goal} questions.` : ''} ${c.week !== c.was.week ? `Weekly goal changed from ${c.was.week} to ${c.week} days.` : ''}</li>`,
               )
               .join('')}</ul>`
@@ -9749,12 +10657,15 @@
 
   /* ---------- settings ---------- */
   /** Profile and Settings: one tab strip on both pages */
-  const meTabs = on =>
+  const meTabs = (on) =>
     `<nav class="tabs me-tabs" aria-label="Your profile and settings">${[
       ['profile', 'Profile'],
       ['settings', 'Settings'],
     ]
-      .map(([id, label]) => `<a class="tab${id === on ? ' on' : ''}" href="#/${id}"${id === on ? ' aria-current="page"' : ''}>${label}</a>`)
+      .map(
+        ([id, label]) =>
+          `<a class="tab${id === on ? ' on' : ''}" href="#/${id}"${id === on ? ' aria-current="page"' : ''}>${label}</a>`,
+      )
       .join('')}</nav>`;
   /** who is signed in, with Sync now, or the way to save online; and Switch learner when there are several */
   function meLine() {
@@ -9766,7 +10677,9 @@
         : window.ACCOUNT && ACCOUNT.enabled() && !window.PROCADEMY_OFFLINE
           ? `<span class="muted">Not signed in. Your progress is saved on this device.</span><a class="btn sm" href="#/profile">Save it online</a>`
           : '';
-    return acct || many ? `<div class="me-line">${acct}${many ? `<a class="btn sm" href="#/profile" id="me-switch">Switch learner</a>` : ''}</div>` : '';
+    return acct || many
+      ? `<div class="me-line">${acct}${many ? `<a class="btn sm" href="#/profile" id="me-switch">Switch learner</a>` : ''}</div>`
+      : '';
   }
   function syncWords() {
     const st = window.ACCOUNT ? ACCOUNT.status() : { state: 'off' };
@@ -9804,7 +10717,9 @@
       b.disabled = true;
       await ACCOUNT.push();
       b.disabled = false;
-      toast(ACCOUNT.status().state === 'saved' ? 'Saved online' : ACCOUNT.status().error || 'It couldn’t be saved just now');
+      toast(
+        ACCOUNT.status().state === 'saved' ? 'Saved online' : ACCOUNT.status().error || 'It couldn’t be saved just now',
+      );
     });
   }
 
@@ -9840,7 +10755,7 @@
     ['xlarge', 'Extra large', 1.28],
     ['xxlarge', 'Largest', 1.42],
   ];
-  const sizeName = v => (TEXT_SIZES.find(x => x[0] === v) || TEXT_SIZES[1])[1];
+  const sizeName = (v) => (TEXT_SIZES.find((x) => x[0] === v) || TEXT_SIZES[1])[1];
   /** the page Procademy opens on (src/shell/install.js goes there when the site opens with no page in its address) */
   const START_PAGES = [
     ['#/', 'Home'],
@@ -9881,7 +10796,7 @@
     }
   }
   /** a short buzz for each answer: on when chosen, or (never chosen) whenever sound is on, as before */
-  const buzzOn = pl => (pl.buzz == null ? !!pl.sound : !!pl.buzz);
+  const buzzOn = (pl) => (pl.buzz == null ? !!pl.sound : !!pl.buzz);
 
   /* ---------- the look, previewed before it is chosen ----------
      The preview is a small page drawn with another look's colors, read from the site's own stylesheet (the
@@ -9897,7 +10812,7 @@
       font: p.readFont || 'clear',
     };
   };
-  const spec = sel => (sel.match(/\[|:root/g) || []).length;
+  const spec = (sel) => (sel.match(/\[|:root/g) || []).length;
   function lookTokens(look) {
     const el = document.createElement('div'),
       out = {},
@@ -9912,7 +10827,7 @@
       if (look.font === 'dyslexic') el.setAttribute('data-font', 'dyslexic');
     }
     let n = 0;
-    const walk = rules => {
+    const walk = (rules) => {
       for (const r of rules) {
         if (r.cssRules && r.media) {
           if (window.matchMedia && matchMedia(r.media.mediaText).matches) walk(r.cssRules);
@@ -9921,9 +10836,9 @@
         if (!r.selectorText || !r.style || r.selectorText.indexOf(':root') < 0) continue;
         const sels = r.selectorText
           .split(',')
-          .map(x => x.trim())
-          .filter(x => /^:root((\[[^\]]+\])|(:not\(\[[^\]]+\]\)))*$/.test(x));
-        const hit = sels.filter(x => {
+          .map((x) => x.trim())
+          .filter((x) => /^:root((\[[^\]]+\])|(:not\(\[[^\]]+\]\)))*$/.test(x));
+        const hit = sels.filter((x) => {
           try {
             return el.matches(x.replace(':root', '.pv-root'));
           } catch (e) {
@@ -9968,7 +10883,7 @@
   function paintPreview(box, look) {
     if (!box) return;
     const t = lookTokens(look);
-    PV_KEYS.forEach(k => {
+    PV_KEYS.forEach((k) => {
       if (t[k]) box.style.setProperty(k, t[k]);
       else box.style.removeProperty(k);
     });
@@ -9986,7 +10901,8 @@
         .filter(Boolean)
         .join(', ');
   }
-  const lookPreview = () => `<div class="set-pv" data-k="preview try theme look"><div class="look-pv" id="look-pv" aria-hidden="true">
+  const lookPreview =
+    () => `<div class="set-pv" data-k="preview try theme look"><div class="look-pv" id="look-pv" aria-hidden="true">
       <div class="pv-bar"><span class="pv-logo"></span><span class="pv-word">Procademy</span><span class="pv-chip">Streak 4</span></div>
       <div class="pv-page"><div class="pv-card"><b class="pv-h">Adding fractions</b><span class="pv-p">Find a common denominator, then add the tops.</span>
         <span class="pv-btns"><span class="pv-btn primary">Practice</span><span class="pv-btn">Hint</span></span></div></div></div>
@@ -9997,7 +10913,7 @@
       box = root.querySelector('#look-pv');
     if (!card || !box) return;
     const KEY = { theme: 'theme', blue: 'blue', size: 'size', 'read-font': 'font' };
-    const lookFor = el => {
+    const lookFor = (el) => {
       const look = currentLook(),
         b = el && el.closest && el.closest('[data-v]'),
         g = b && b.closest('.seg');
@@ -10012,19 +10928,19 @@
       return look;
     };
     let shown = '';
-    const show = look => {
+    const show = (look) => {
       const k = JSON.stringify(look);
       if (k !== shown) {
         shown = k;
         paintPreview(box, look);
       }
     };
-    card.addEventListener('pointerover', ev => {
+    card.addEventListener('pointerover', (ev) => {
       if (ev.pointerType === 'mouse') show(lookFor(ev.target));
     });
     card.addEventListener('pointerleave', () => show(currentLook()));
-    card.addEventListener('focusin', ev => show(lookFor(ev.target)));
-    card.addEventListener('focusout', ev => {
+    card.addEventListener('focusin', (ev) => show(lookFor(ev.target)));
+    card.addEventListener('focusout', (ev) => {
       if (!card.contains(ev.relatedTarget)) show(currentLook());
     });
     card.addEventListener('click', () => setTimeout(() => show(currentLook()), 0));
@@ -10036,24 +10952,24 @@
     const box = root.querySelector('#set-find'),
       none = root.querySelector('#set-none');
     if (!box) return;
-    const norm = t =>
+    const norm = (t) =>
       String(t || '')
         .toLowerCase()
         .replace(/[’']/g, '')
         .replace(/\s+/g, ' ');
     const run = () => {
       const words = norm(box.value).trim().split(' ').filter(Boolean);
-      const hit = el => {
+      const hit = (el) => {
         const t = norm(el.textContent + ' ' + (el.dataset.k || ''));
-        return words.every(w => t.includes(w));
+        return words.every((w) => t.includes(w));
       };
       let any = false;
-      root.querySelectorAll('.settings-grid .set-card').forEach(card => {
+      root.querySelectorAll('.settings-grid .set-card').forEach((card) => {
         const parts = [...card.querySelectorAll(':scope > .set-row, :scope > [data-find]')],
           h2 = card.querySelector('h2');
         const whole = !words.length || (h2 && hit(h2)) || (!parts.length && hit(card));
         let n = 0;
-        parts.forEach(x => {
+        parts.forEach((x) => {
           const on = whole || hit(x);
           x.hidden = !on;
           if (on) n++;
@@ -10063,14 +10979,14 @@
         card.classList.toggle('set-found', !!words.length && on && !whole);
         if (on) any = true;
       });
-      root.querySelectorAll('.set-col').forEach(col => {
-        col.hidden = ![...col.children].some(c => !c.hidden);
+      root.querySelectorAll('.set-col').forEach((col) => {
+        col.hidden = ![...col.children].some((c) => !c.hidden);
       });
       none.hidden = any;
       if (!any) none.querySelector('b').textContent = box.value.trim();
     };
     box.addEventListener('input', run);
-    box.addEventListener('keydown', ev => {
+    box.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape' && box.value) {
         ev.stopPropagation();
         box.value = '';
@@ -10102,7 +11018,7 @@
       <div class="settings-grid"><div class="set-col">
         <section class="card set-card" id="set-you"><h2>You</h2>
           <div class="set-row" data-k="first name greeting"><label class="set-text" for="name"><span class="set-label">Your name</span><span class="set-help">For the greeting on Home</span></label><input id="name" class="set-input" type="text" value="${esc(p.name)}" placeholder="Optional" autocomplete="off"></div>
-          <div class="set-row" data-k="level year class age"><label class="set-text" for="grade"><span class="set-label">Grade</span><span class="set-help">Sets the puzzle of the day, the tutor and topic practice to your level</span></label><select id="grade" class="set-input"><option value="">Not set</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(g => `<option value="${g}">${ordinal(g)}</option>`).join('')}<option value="adult">Adult learner</option></select></div>
+          <div class="set-row" data-k="level year class age"><label class="set-text" for="grade"><span class="set-label">Grade</span><span class="set-help">Sets the puzzle of the day, the tutor and topic practice to your level</span></label><select id="grade" class="set-input"><option value="">Not set</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => `<option value="${g}">${ordinal(g)}</option>`).join('')}<option value="adult">Adult learner</option></select></div>
           <div class="set-row" data-k="start page open first home screen launch"><label class="set-text" for="start-page"><span class="set-label">Open Procademy on</span><span class="set-help">The page you see first when you open the site or the app</span></label><select id="start-page" class="set-input">${START_PAGES.map(([v, l]) => `<option value="${v}" ${v === (p.startPage || '#/') ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
           ${
             tutorLang
@@ -10110,7 +11026,11 @@
                   'tutor-lang',
                   'The tutor explains in',
                   'Questions and lessons stay in English',
-                  TUTORUI.LANGS.map(([v, l]) => [v, esc(window.LANG && LANG.NAMES && LANG.NAMES[v] ? LANG.NAMES[v] : l), v]),
+                  TUTORUI.LANGS.map(([v, l]) => [
+                    v,
+                    esc(window.LANG && LANG.NAMES && LANG.NAMES[v] ? LANG.NAMES[v] : l),
+                    v,
+                  ]),
                   tutorLang,
                   'tutor language spanish hindi english explanations ai',
                 )
@@ -10165,7 +11085,12 @@
             'size',
             'Text size',
             `Now: <span id="size-now">${sizeName(p.textSize || 'normal')}</span>`,
-            TEXT_SIZES.map(([v, l, k]) => [v, `<span class="ts-a" style="font-size:${k}rem" aria-hidden="true">A</span>`, '', l]),
+            TEXT_SIZES.map(([v, l, k]) => [
+              v,
+              `<span class="ts-a" style="font-size:${k}rem" aria-hidden="true">A</span>`,
+              '',
+              l,
+            ]),
             p.textSize || 'normal',
             'font bigger smaller zoom large small letters',
           )}
@@ -10201,7 +11126,7 @@
             'set-len',
             'Questions in a set',
             'For practice on one skill. You can still change it before a set starts',
-            [5, 7, 10].map(n => [n, String(n)]),
+            [5, 7, 10].map((n) => [n, String(n)]),
             [5, 7, 10].includes(pl.len) ? pl.len : E.PRACTICE_N,
             'length how many questions set size',
           )}
@@ -10222,7 +11147,10 @@
             ['medium', 'Medium'],
             ['loud', 'Loud'],
           ]
-            .map(([v, l]) => `<button type="button" role="radio" aria-checked="${(pl.vol || 'medium') === v}" data-v="${v}">${l}</button>`)
+            .map(
+              ([v, l]) =>
+                `<button type="button" role="radio" aria-checked="${(pl.vol || 'medium') === v}" data-v="${v}">${l}</button>`,
+            )
             .join('')}</div><button type="button" class="btn sm ghost" id="snd-try">Play it</button></div></div>
           ${navigator.vibrate ? toggle('buzz', 'Vibrate', 'A short buzz on phones for each answer, with or without sound', buzzOn(pl), 'vibration haptic buzz phone') : ''}
         </section>
@@ -10232,7 +11160,7 @@
             'goal',
             'Questions a day',
             'The ring on Home. All practice counts',
-            [10, 20, 30, 50].map(n => [n, String(n)]),
+            [10, 20, 30, 50].map((n) => [n, String(n)]),
             Number(p.goal || 20),
             'daily goal target',
           )}
@@ -10240,7 +11168,7 @@
             'week-goal',
             'Days a week',
             'Shown in today’s plan on Home',
-            [3, 4, 5, 6, 7].map(n => [n, String(n)]),
+            [3, 4, 5, 6, 7].map((n) => [n, String(n)]),
             Number(p.weekGoal || 5),
             'weekly goal target',
           )}
@@ -10280,111 +11208,113 @@
     const onSeg = (id, fn) => {
       const g = root.querySelector('#' + id);
       if (g)
-        g.addEventListener('click', ev => {
+        g.addEventListener('click', (ev) => {
           const b = ev.target.closest('[data-v]');
           if (!b) return;
-          g.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+          g.querySelectorAll('[data-v]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
           fn(b.dataset.v);
         });
     };
     const onSwitch = (id, fn) => {
       const x = root.querySelector('#' + id);
-      if (x) x.addEventListener('change', ev => fn(ev.target.checked));
+      if (x) x.addEventListener('change', (ev) => fn(ev.target.checked));
     };
     if (window.MOVE) MOVE.wire(root);
     root.querySelector('#grade').value = grade;
-    root.querySelector('#name').addEventListener('input', ev => {
+    root.querySelector('#name').addEventListener('input', (ev) => {
       S.setProfile({ name: ev.target.value.slice(0, 40) });
       window.APP.applyPrefs();
     });
-    root.querySelector('#grade').addEventListener('change', ev => {
+    root.querySelector('#grade').addEventListener('change', (ev) => {
       setGrade(ev.target.value);
       toast('Saved');
     });
-    root.querySelector('#start-page').addEventListener('change', ev => {
+    root.querySelector('#start-page').addEventListener('change', (ev) => {
       S.setProfile({ startPage: ev.target.value === '#/' ? null : ev.target.value });
-      toast(`Procademy opens on ${START_PAGES.find(x => x[0] === ev.target.value)[1]}`);
+      toast(`Procademy opens on ${START_PAGES.find((x) => x[0] === ev.target.value)[1]}`);
     });
-    onSeg('tutor-lang', v => {
+    onSeg('tutor-lang', (v) => {
       if (window.TUTORUI) TUTORUI.setPref({ lang: v });
       toast('The tutor explains in ' + ({ en: 'English', es: 'Spanish', hi: 'Hindi' }[v] || v));
     });
-    onSeg('theme', v => {
+    onSeg('theme', (v) => {
       S.setProfile({ theme: v });
       window.APP.applyPrefs();
     });
-    onSeg('size', v => {
+    onSeg('size', (v) => {
       S.setProfile({ textSize: v });
       window.APP.applyPrefs();
       root.querySelector('#size-now').textContent = sizeName(v);
     });
-    onSeg('lang', v => {
+    onSeg('lang', (v) => {
       S.setProfile({ lang: v });
       window.APP.applyPrefs();
     });
-    root.querySelector('#less-motion').addEventListener('change', ev => {
+    root.querySelector('#less-motion').addEventListener('change', (ev) => {
       S.setProfile({ reduceMotion: ev.target.checked });
       window.APP.applyPrefs();
     });
-    root.querySelector('#easy-read').addEventListener('change', ev => {
+    root.querySelector('#easy-read').addEventListener('change', (ev) => {
       S.setProfile({ easyRead: ev.target.checked });
       window.APP.applyPrefs();
       settings(root);
       const er = root.querySelector('#easy-read');
       if (er) er.focus();
     });
-    root.querySelector('#contrast').addEventListener('change', ev => {
+    root.querySelector('#contrast').addEventListener('change', (ev) => {
       S.setProfile({ contrast: ev.target.checked ? 'high' : null });
       window.APP.applyPrefs();
     });
-    onSeg('blue', v => {
+    onSeg('blue', (v) => {
       S.setProfile({ blue: v });
       window.APP.applyPrefs();
     });
-    onSeg('side', v => {
+    onSeg('side', (v) => {
       window.APP.placeSide(v);
       toast(`The menu runs down the ${v} on a wide screen`);
     });
-    onSeg('read-font', v => {
+    onSeg('read-font', (v) => {
       S.setProfile({ readFont: v });
       window.APP.applyPrefs();
     });
     const ar = root.querySelector('#auto-read');
     if (ar)
-      ar.addEventListener('change', ev => {
+      ar.addEventListener('change', (ev) => {
         S.setProfile({ autoRead: ev.target.checked });
         toast(ev.target.checked ? 'Questions will be read aloud' : 'Read-aloud off');
       });
-    onSeg('goal', v => {
+    onSeg('goal', (v) => {
       S.setProfile({ goal: Number(v) });
       toast('Daily goal: ' + v + ' questions');
     });
-    onSeg('week-goal', v => {
+    onSeg('week-goal', (v) => {
       S.setProfile({ weekGoal: Number(v) });
       toast('Weekly goal: ' + v + ' days');
     });
     // practice: the player keeps these with the learner (profile.player), beside its own options
-    const player = patch => S.setProfile({ player: Object.assign({}, S.get().profile.player || {}, patch) });
-    onSeg('set-len', v => {
+    const player = (patch) => S.setProfile({ player: Object.assign({}, S.get().profile.player || {}, patch) });
+    onSeg('set-len', (v) => {
       player({ len: Number(v) });
       toast(`Practice sets have ${v} questions`);
     });
-    onSeg('hint-style', v => {
+    onSeg('hint-style', (v) => {
       player({ hintStyle: v });
-      toast(v === 'pictures' ? 'Hints show a picture where they have one' : 'Hints are in words; a picture is a tap away');
+      toast(
+        v === 'pictures' ? 'Hints show a picture where they have one' : 'Hints are in words; a picture is a tap away',
+      );
     });
-    onSwitch('snd', on => {
+    onSwitch('snd', (on) => {
       player({ sound: on });
       if (on) testSound();
       const bz = root.querySelector('#buzz');
       if (bz) bz.checked = buzzOn(S.get().profile.player || {});
     });
-    onSeg('snd-vol', v => {
+    onSeg('snd-vol', (v) => {
       player({ vol: v });
       testSound();
     });
     root.querySelector('#snd-try').addEventListener('click', testSound);
-    onSwitch('buzz', on => {
+    onSwitch('buzz', (on) => {
       player({ buzz: on });
       if (on)
         try {
@@ -10394,18 +11324,26 @@
         }
     });
     // this device
-    onSwitch('one-hand', on => {
+    onSwitch('one-hand', (on) => {
       setDeviceSet({ oneHand: on });
       window.APP.applyPrefs();
       toast(on ? 'One-handed mode is on. It shows on phones.' : 'One-handed mode is off');
     });
-    onSwitch('data-saver', on => {
+    onSwitch('data-saver', (on) => {
       setDeviceSet({ dataSaver: on });
       window.APP.applyPrefs();
       toast(on ? 'Data saver is on' : 'Data saver is off');
     });
     root.querySelector('#look-reset').addEventListener('click', () => {
-      S.setProfile({ theme: 'system', textSize: 'normal', easyRead: false, lang: 'en', blue: 'classic', contrast: null, readFont: 'clear' });
+      S.setProfile({
+        theme: 'system',
+        textSize: 'normal',
+        easyRead: false,
+        lang: 'en',
+        blue: 'classic',
+        contrast: null,
+        readFont: 'clear',
+      });
       window.APP.applyPrefs();
       if (window.APP.placeSide) window.APP.placeSide('left');
       if (window.APP.railSide) window.APP.railSide(false);
@@ -10413,13 +11351,17 @@
       toast('Colors, text, language and the menu are back to how they started');
     });
     wireMeLine(root);
-    root.querySelector('#quiet').addEventListener('change', ev => {
+    root.querySelector('#quiet').addEventListener('change', (ev) => {
       S.setProfile({ quiet: QUIET_SET[ev.target.value] || null });
       toast(ev.target.value === 'off' ? 'Quiet hours off' : 'Quiet hours saved');
     });
     wireReminder(root);
-    root.querySelector('#csv-days').addEventListener('click', () => download(`procademy-days-${S.today()}.csv`, csvDays(), 'text/csv'));
-    root.querySelector('#csv-skills').addEventListener('click', () => download(`procademy-skills-${S.today()}.csv`, csvSkills(), 'text/csv'));
+    root
+      .querySelector('#csv-days')
+      .addEventListener('click', () => download(`procademy-days-${S.today()}.csv`, csvDays(), 'text/csv'));
+    root
+      .querySelector('#csv-skills')
+      .addEventListener('click', () => download(`procademy-skills-${S.today()}.csv`, csvSkills(), 'text/csv'));
     root.querySelector('#export').addEventListener('click', () => {
       const blob = new Blob([S.exportJSON()], { type: 'application/json' });
       const a = document.createElement('a');
@@ -10431,7 +11373,7 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       toast('Saved a copy');
     });
-    root.querySelector('#import').addEventListener('change', ev => {
+    root.querySelector('#import').addEventListener('change', (ev) => {
       const f = ev.target.files[0];
       if (!f) return;
       ev.target.value = '';
@@ -10456,7 +11398,7 @@
       download(`procademy-settings-${S.today()}.json`, settingsJSON(), 'application/json');
       toast('Saved your settings');
     });
-    root.querySelector('#set-load').addEventListener('change', ev => {
+    root.querySelector('#set-load').addEventListener('change', (ev) => {
       const f = ev.target.files[0];
       if (!f) return;
       ev.target.value = '';
@@ -10503,16 +11445,20 @@
   function settingsJSON() {
     const p = S.get().profile,
       out = {};
-    SETTING_KEYS.forEach(k => {
+    SETTING_KEYS.forEach((k) => {
       if (p[k] !== undefined) out[k] = p[k];
     });
     const t = p.tutor || {},
       tk = {};
-    TUTOR_KEYS.forEach(k => {
+    TUTOR_KEYS.forEach((k) => {
       if (t[k] !== undefined) tk[k] = t[k];
     });
     if (Object.keys(tk).length) out.tutor = tk;
-    return JSON.stringify({ app: 'procademy', kind: 'settings', exported: new Date().toISOString(), settings: out }, null, 2);
+    return JSON.stringify(
+      { app: 'procademy', kind: 'settings', exported: new Date().toISOString(), settings: out },
+      null,
+      2,
+    );
   }
   /** load a settings file (or the settings inside a full copy), leaving progress alone; returns how many were set */
   function loadSettings(text) {
@@ -10523,22 +11469,30 @@
       parsed = null;
     }
     const src =
-      parsed && parsed.kind === 'settings' && parsed.settings ? parsed.settings : parsed && parsed.data && parsed.data.profile ? parsed.data.profile : null;
-    if (!src || typeof src !== 'object') throw new Error('That file isn’t a Procademy settings file. Choose one made with Save my settings.');
+      parsed && parsed.kind === 'settings' && parsed.settings
+        ? parsed.settings
+        : parsed && parsed.data && parsed.data.profile
+          ? parsed.data.profile
+          : null;
+    if (!src || typeof src !== 'object')
+      throw new Error('That file isn’t a Procademy settings file. Choose one made with Save my settings.');
     const patch = {};
-    SETTING_KEYS.forEach(k => {
+    SETTING_KEYS.forEach((k) => {
       if (src[k] !== undefined) patch[k] = src[k];
     });
     if (src.tutor && typeof src.tutor === 'object') {
       const tk = {};
-      TUTOR_KEYS.forEach(k => {
+      TUTOR_KEYS.forEach((k) => {
         if (src.tutor[k] !== undefined) tk[k] = src.tutor[k];
       });
       patch.tutor = Object.assign({}, S.get().profile.tutor || {}, tk);
     }
     if (!Object.keys(patch).length) throw new Error('That file has no settings in it.');
     S.setProfile(patch);
-    return Object.keys(patch).length + (patch.tutor ? Object.keys(src.tutor).filter(k => TUTOR_KEYS.includes(k)).length - 1 : 0);
+    return (
+      Object.keys(patch).length +
+      (patch.tutor ? Object.keys(src.tutor).filter((k) => TUTOR_KEYS.includes(k)).length - 1 : 0)
+    );
   }
   /** how an account brings two copies of progress together (said on Settings and on the Profile page) */
   const mergeHelp = () => `<ul class="set-merge small">
@@ -10564,7 +11518,7 @@
       return [v, { from, to }];
     }),
   );
-  const quietKey = q => (q && q.from != null ? `${q.from}-${q.to}` : 'off');
+  const quietKey = (q) => (q && q.from != null ? `${q.from}-${q.to}` : 'off');
   function download(name, text, type) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type }));
@@ -10575,30 +11529,37 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     window.VIEWS._lastDownload = { name, text };
   }
-  const csvCell = v => {
+  const csvCell = (v) => {
     const t = String(v == null ? '' : v);
     return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
-  const csv = rows => rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  const csv = (rows) => rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
   function csvDays() {
     const d = S.get().days;
     return csv(
       [['Date', 'Questions', 'Right the first time', 'Percent right', 'Minutes', 'Points']].concat(
         Object.keys(d)
-          .filter(k => d[k].q)
+          .filter((k) => d[k].q)
           .sort()
-          .map(k => [k, d[k].q, d[k].right || 0, d[k].q ? Math.round(((d[k].right || 0) / d[k].q) * 100) : 0, S.minutes(d[k]), d[k].pts || 0]),
+          .map((k) => [
+            k,
+            d[k].q,
+            d[k].right || 0,
+            d[k].q ? Math.round(((d[k].right || 0) / d[k].q) * 100) : 0,
+            S.minutes(d[k]),
+            d[k].pts || 0,
+          ]),
       ),
     );
   }
   function csvSkills() {
     const s = S.get(),
-      when = t => (t ? new Date(t).toISOString().slice(0, 10) : '');
+      when = (t) => (t ? new Date(t).toISOString().slice(0, 10) : '');
     return csv(
       [['Course', 'Unit', 'Skill', 'Level', 'Tries', 'Right', 'Percent right', 'Last practiced', 'Next review']].concat(
         Object.keys(s.skills)
-          .filter(id => A.skills[id] && A.whereIs(id) && s.skills[id].tries)
-          .map(id => {
+          .filter((id) => A.skills[id] && A.whereIs(id) && s.skills[id].tries)
+          .map((id) => {
             const w = A.whereIs(id),
               k = s.skills[id];
             return [
@@ -10627,26 +11588,30 @@
     ['SA', 'Sa', 'Saturday', 6],
     ['SU', 'Su', 'Sunday', 0],
   ];
-  const REMIND_DAYS = { daily: ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'], school: ['MO', 'TU', 'WE', 'TH', 'FR'], weekend: ['SA', 'SU'] };
+  const REMIND_DAYS = {
+    daily: ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'],
+    school: ['MO', 'TU', 'WE', 'TH', 'FR'],
+    weekend: ['SA', 'SU'],
+  };
   const reminderRow =
     () => `<div class="set-row set-remind" data-k="calendar reminder notification alarm days weekdays schedule"><div class="set-text"><span class="set-label">A practice reminder</span><span class="set-help">Added to the calendar on your phone or computer, on the days you choose</span></div>
       <div class="set-remind-pick"><label class="visually-hidden" for="rm-days">Which days</label><select id="rm-days" class="set-input"><option value="daily">Every day</option><option value="school" selected>School days</option><option value="weekend">Weekends</option><option value="pick">Days I choose</option></select>
-        <label class="visually-hidden" for="rm-hour">What time</label><select id="rm-hour" class="set-input">${[7, 8, 15, 16, 17, 18, 19, 20].map(h => `<option value="${h}" ${h === 16 ? 'selected' : ''}>${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'pm' : 'am'}</option>`).join('')}</select></div>
+        <label class="visually-hidden" for="rm-hour">What time</label><select id="rm-hour" class="set-input">${[7, 8, 15, 16, 17, 18, 19, 20].map((h) => `<option value="${h}" ${h === 16 ? 'selected' : ''}>${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'pm' : 'am'}</option>`).join('')}</select></div>
       <div class="rm-week" role="group" aria-label="Days for the reminder">${REMIND_WEEK.map(([v, s, l]) => `<button type="button" class="rm-day" data-day="${v}" aria-pressed="${REMIND_DAYS.school.includes(v)}" aria-label="${l}" title="${l}">${s}</button>`).join('')}<button class="btn sm" type="button" id="rm-add">Add to calendar</button></div></div>`;
   function wireReminder(root) {
     const sel = root.querySelector('#rm-days'),
       days = [...root.querySelectorAll('.rm-day')];
     if (!sel) return;
-    const picked = () => days.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.day);
+    const picked = () => days.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.day);
     sel.addEventListener('change', () => {
       const set = REMIND_DAYS[sel.value];
-      if (set) days.forEach(b => b.setAttribute('aria-pressed', String(set.includes(b.dataset.day))));
+      if (set) days.forEach((b) => b.setAttribute('aria-pressed', String(set.includes(b.dataset.day))));
     });
-    days.forEach(b =>
+    days.forEach((b) =>
       b.addEventListener('click', () => {
         b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
         const now = picked().join();
-        sel.value = Object.keys(REMIND_DAYS).find(k => REMIND_DAYS[k].join() === now) || 'pick';
+        sel.value = Object.keys(REMIND_DAYS).find((k) => REMIND_DAYS[k].join() === now) || 'pick';
       }),
     );
     root.querySelector('#rm-add').addEventListener('click', () => {
@@ -10669,15 +11634,16 @@
   function reminderIcs(h, list) {
     const d = new Date();
     d.setDate(d.getDate() + (d.getHours() >= h ? 1 : 0));
-    const ymd = x => x.getFullYear() + String(x.getMonth() + 1).padStart(2, '0') + String(x.getDate()).padStart(2, '0');
+    const ymd = (x) =>
+      x.getFullYear() + String(x.getMonth() + 1).padStart(2, '0') + String(x.getDate()).padStart(2, '0');
     const all = list.length === 7,
       rule = all
         ? 'RRULE:FREQ=DAILY'
         : 'RRULE:FREQ=WEEKLY;BYDAY=' +
-          REMIND_WEEK.filter(w => list.includes(w[0]))
-            .map(w => w[0])
+          REMIND_WEEK.filter((w) => list.includes(w[0]))
+            .map((w) => w[0])
             .join(',');
-    const want = all ? null : REMIND_WEEK.filter(w => list.includes(w[0])).map(w => w[3]);
+    const want = all ? null : REMIND_WEEK.filter((w) => list.includes(w[0])).map((w) => w[3]);
     while (want && !want.includes(d.getDay())) d.setDate(d.getDate() + 1); // the first one falls on a day it repeats on
     const stamp = new Date()
         .toISOString()
@@ -10711,7 +11677,7 @@
   }
   function copiesHtml() {
     const list = S.copies(),
-      when = t => new Date(t).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      when = (t) => new Date(t).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
     return `<h3>Copies kept on this device</h3><p class="muted small">Once a week Procademy keeps a copy of your progress here, so you can go back to it if something goes wrong.</p>
       ${list.length ? `<ul class="set-copies">${list.map((c, i) => `<li><span>${when(c.t)}</span><button class="btn sm" type="button" data-copy="${i}">Go back to this copy</button></li>`).join('')}</ul>` : '<p class="small muted">No copy yet. The first one is made after you practice.</p>'}
       <div class="btn-row" style="margin-top:6px"><button class="btn sm ghost" type="button" id="copy-now">Keep a copy now</button></div>`;
@@ -10719,7 +11685,7 @@
   function wireCopies(root) {
     const box = root.querySelector('#copies');
     if (!box) return;
-    box.addEventListener('click', ev => {
+    box.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
       if (!b) return;
       if (b.id === 'copy-now') {
@@ -10750,7 +11716,7 @@
   /** the courses this learner has practiced in */
   const startedCourses = () => {
     const sk = S.get().skills;
-    return A.courses.filter(c => A.courseSkills(c).some(id => sk[id] && (sk[id].tries || sk[id].level)));
+    return A.courses.filter((c) => A.courseSkills(c).some((id) => sk[id] && (sk[id].tries || sk[id].level)));
   };
   /** a course's skills back to the start, with its review questions; days, points, streak, badges, notes and the
       other courses stay. The time is kept (profile.resets), so a copy from another device doesn't bring it back. */
@@ -10759,14 +11725,14 @@
     if (!c) return false;
     const ids = new Set(A.courseSkills(c)),
       st = JSON.parse(JSON.stringify(S.get()));
-    ids.forEach(id => {
+    ids.forEach((id) => {
       delete st.skills[id];
     });
-    st.missed = st.missed.filter(m => !ids.has(m.skill));
-    st.recent = st.recent.filter(id => !ids.has(id));
-    Object.values(st.mistakes).forEach(m => {
+    st.missed = st.missed.filter((m) => !ids.has(m.skill));
+    st.recent = st.recent.filter((id) => !ids.has(id));
+    Object.values(st.mistakes).forEach((m) => {
       if (m && m.skills)
-        ids.forEach(id => {
+        ids.forEach((id) => {
           delete m.skills[id];
         });
     });
@@ -10790,7 +11756,7 @@
       ${
         started.length
           ? `<div class="set-sub set-course" data-find data-k="reset course start again clear one course"><h3>One course</h3><p class="muted small">Its skill levels and review questions go back to the start. Your streak, points, badges, notes and other courses stay.</p>
-        <div class="set-course-pick"><label class="visually-hidden" for="course-reset">Course to start over</label><select id="course-reset" class="set-input">${started.map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('')}</select><button class="btn sm" type="button" id="course-reset-go">Start this course over</button></div></div>`
+        <div class="set-course-pick"><label class="visually-hidden" for="course-reset">Course to start over</label><select id="course-reset" class="set-input">${started.map((c) => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('')}</select><button class="btn sm" type="button" id="course-reset-go">Start this course over</button></div></div>`
           : ''
       }
       <div data-find data-k="erase delete reset everything clear progress"><h3 class="set-h3">Everything</h3><p class="muted small">Erases every level, point and streak${signedIn ? ', here and in your account' : ' on this device'}. A copy you saved isn’t touched.${LOCK && LOCK.locked() ? ' Your account password is needed.' : ''}</p>
@@ -10826,8 +11792,8 @@
     const f = panel.querySelector('#lock-form'),
       msg = f.querySelector('#lk-msg');
     if (window.ACCOUNT && ACCOUNT.reveal) ACCOUNT.reveal(f);
-    const busy = on =>
-      f.querySelectorAll('input, button').forEach(x => {
+    const busy = (on) =>
+      f.querySelectorAll('input, button').forEach((x) => {
         x.disabled = on;
       });
     f.querySelector('#lk-cancel').addEventListener('click', () => {
@@ -10835,7 +11801,7 @@
     });
     (f.querySelector('#lk-proof') || f.querySelector('#lk-cancel')).focus({ preventScroll: true });
     panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    f.addEventListener('submit', async ev => {
+    f.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       busy(true);
       msg.textContent = proof ? 'Checking…' : '';
@@ -10879,7 +11845,8 @@
     blocks: 'place value blocks ones tens hundreds thousands regroup trade expanded form build a number',
     times: 'multiplication table times table times tables facts arrays fact family squares multiply',
     calc: 'calculator calculate compute evaluate arithmetic decimal fraction mixed number exponent square root order of operations statistics mean median regression ti stat list permutation combination npr ncr',
-    graph: 'graph graphing line lines slope equation inequality function parabola plot draw best fit line scatter trend intercept',
+    graph:
+      'graph graphing line lines slope equation inequality function parabola plot draw best fit line scatter trend intercept',
     geometry:
       'geometry construction construct compass straightedge bisect bisector perpendicular protractor ruler angle angles measure transformation translation reflection rotation dilation reflect rotate translate sketch plot points coordinate',
     measure:
@@ -10887,15 +11854,18 @@
     fractions:
       'fraction mixed number numerator denominator common denominator equivalent simplify reduce lowest terms reciprocal add subtract multiply divide compare area model',
     integers: 'integer negative positive zero pair tiles add subtract multiply divide opposite sign',
-    ratios: 'ratio ratios table rate unit rate proportion proportional equivalent ratios missing value scale scale drawing better buy share constant',
+    ratios:
+      'ratio ratios table rate unit rate proportion proportional equivalent ratios missing value scale scale drawing better buy share constant',
     percent: 'percent percents percentage discount sale off tax tip interest markup money receipt bill',
     numbers:
       'prime primes factor factors factor tree prime factorization divisibility divisible gcf lcm greatest common factor least common multiple scientific notation power of ten',
     data: 'data statistics average mean median mode range iqr mad box plot histogram dot plot stem and leaf spread center',
-    shapes: 'shape shapes area perimeter circumference volume surface area net angle triangle circle rectangle prism cylinder cone sphere pyramid',
+    shapes:
+      'shape shapes area perimeter circumference volume surface area net angle triangle circle rectangle prism cylinder cone sphere pyramid',
     chance: 'probability chance spinner spin dice die roll coin flip toss marbles simulation simulate experiment',
     tiles: 'algebra tiles equation mat solve equations comparison factoring',
-    steps: 'check steps check my work check homework solve equation working solver factor factoring simplify expand quadratic',
+    steps:
+      'check steps check my work check homework solve equation working solver factor factoring simplify expand quadratic',
     setup: 'word problem word problems story equation write an equation',
     sprint: 'facts math facts times tables speed timed quick',
     words: 'vocabulary glossary definition define meaning flashcards',
@@ -10903,9 +11873,10 @@
     prep: 'test prep study plan chapter test',
   };
   /** words around a search that don't change it: “fractions for kids”, “intro to slope”, “5th grade area” */
-  const FILLER = /\b(for kids|for students|for beginners|basics|basic|facts|quiz|introduction to|intro to|all about|grade \d+|\d+(st|nd|rd|th) grade)\b/g;
-  const one = w => (w.length > 3 ? w.replace(/ies$/, 'y').replace(/(?<=[sxz]|ch|sh)es$|s$/, '') : w); // a word's singular
-  const wordsOf = s =>
+  const FILLER =
+    /\b(for kids|for students|for beginners|basics|basic|facts|quiz|introduction to|intro to|all about|grade \d+|\d+(st|nd|rd|th) grade)\b/g;
+  const one = (w) => (w.length > 3 ? w.replace(/ies$/, 'y').replace(/(?<=[sxz]|ch|sh)es$|s$/, '') : w); // a word's singular
+  const wordsOf = (s) =>
     A.normText(A.stripTags(String(s || '')))
       .split(/[^\p{L}\p{N}]+/u)
       .filter(Boolean);
@@ -10918,30 +11889,53 @@
           .replace(FILLER, ' '),
       ),
       prefix = !(opts && opts.whole);
-    return text => {
+    return (text) => {
       const ts = wordsOf(text),
         set = new Set(ts.map(one));
-      return qs.length > 0 && qs.every((w, k) => set.has(one(w)) || (prefix && k === qs.length - 1 && w.length >= 3 && ts.some(t => t.startsWith(w))));
+      return (
+        qs.length > 0 &&
+        qs.every(
+          (w, k) =>
+            set.has(one(w)) || (prefix && k === qs.length - 1 && w.length >= 3 && ts.some((t) => t.startsWith(w))),
+        )
+      );
     };
   }
   /** a grade named in a search (“7th grade fractions”, “grade 7”, “seventh grade”, “kindergarten”, “7.º grado”):
       { grade, rest } with the rest of the search; grade is null when none is named */
-  const ORDINALS = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12 };
+  const ORDINALS = {
+    first: 1,
+    second: 2,
+    third: 3,
+    fourth: 4,
+    fifth: 5,
+    sixth: 6,
+    seventh: 7,
+    eighth: 8,
+    ninth: 9,
+    tenth: 10,
+    eleventh: 11,
+    twelfth: 12,
+  };
   function gradeOf(q) {
     const t = String(q || '').toLowerCase();
     const pats = [
-      [/\b(\d{1,2})(?:st|nd|rd|th)?[\s-]*graders?\b|\b(\d{1,2})(?:st|nd|rd|th)?[\s-]*grade\b/, m => +(m[1] || m[2])],
-      [/\bgrade\s*(\d{1,2})\b/, m => +m[1]],
-      [new RegExp(`\\b(${Object.keys(ORDINALS).join('|')})[\\s-]+grade\\b`), m => ORDINALS[m[1]]],
-      [/\b(\d{1,2})\s*(?:o|º|°|\.º)?\s*grado\b|\bgrado\s*(\d{1,2})\b/, m => +(m[1] || m[2])],
+      [/\b(\d{1,2})(?:st|nd|rd|th)?[\s-]*graders?\b|\b(\d{1,2})(?:st|nd|rd|th)?[\s-]*grade\b/, (m) => +(m[1] || m[2])],
+      [/\bgrade\s*(\d{1,2})\b/, (m) => +m[1]],
+      [new RegExp(`\\b(${Object.keys(ORDINALS).join('|')})[\\s-]+grade\\b`), (m) => ORDINALS[m[1]]],
+      [/\b(\d{1,2})\s*(?:o|º|°|\.º)?\s*grado\b|\bgrado\s*(\d{1,2})\b/, (m) => +(m[1] || m[2])],
       [/\bkindergarten\b|\bkinder\b/, () => 0],
-      [/(?:^|\s)(\d{1,2})(?:st|nd|rd|th)(?=\s|$)/, m => +m[1]],
+      [/(?:^|\s)(\d{1,2})(?:st|nd|rd|th)(?=\s|$)/, (m) => +m[1]],
     ];
     for (const [re, val] of pats) {
       const m = re.exec(t);
       if (m) {
         const g = val(m);
-        if (g >= 0 && g <= 12) return { grade: g, rest: (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim() };
+        if (g >= 0 && g <= 12)
+          return {
+            grade: g,
+            rest: (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim(),
+          };
       }
     }
     return { grade: null, rest: String(q || '').trim() };
@@ -10953,7 +11947,7 @@
     const hit = matcher(q, opts),
       g = opts.grade != null ? opts.grade : S.get().profile.grade,
       titled = new Set();
-    const ids = Object.keys(A.skills).filter(sid => {
+    const ids = Object.keys(A.skills).filter((sid) => {
       const w = A.whereIs(sid);
       if (!w) return false;
       if (hit(A.skills[sid].title)) {
@@ -10962,7 +11956,7 @@
       }
       return hit(A.skills[sid].title + ' ' + w.unit.title + ' ' + w.course.title);
     });
-    const far = sid => (g == null ? 0 : Math.abs(A.whereIs(sid).course.grade - g));
+    const far = (sid) => (g == null ? 0 : Math.abs(A.whereIs(sid).course.grade - g));
     ids.sort((x, y) => far(x) - far(y) || (titled.has(x) ? 0 : 1) - (titled.has(y) ? 0 : 1));
     return ids.slice(0, 40);
   }
@@ -10996,10 +11990,10 @@
     mathWords ||
     (mathWords = new Set(
       (window.WORDS ? WORDS.LIST : [])
-        .flatMap(w => [w.term].concat(w.also))
+        .flatMap((w) => [w.term].concat(w.also))
         .flatMap(wordsOf)
         .map(one)
-        .filter(w => w.length >= 3 && !SMALL.has(w)),
+        .filter((w) => w.length >= 3 && !SMALL.has(w)),
     ));
   /** a typed topic that is math, as Procademy's own skills for it, or [] when it isn't: a glossary word or one
       of its other names (“integers”, “GCF”, “PEMDAS”), or skills it names that use a math word. A topic with
@@ -11012,15 +12006,17 @@
           .replace(FILLER, ' '),
       ).map(one),
       key = qs.join(' '),
-      big = qs.filter(w => !SMALL.has(w));
+      big = qs.filter((w) => !SMALL.has(w));
     if (!big.length) return [];
     const g = S.get().profile.grade,
-      rel = text => (window.TUTORPAGE ? TUTORPAGE.related(text, g).filter(id => A.whereIs(id)) : []);
-    const term = window.WORDS && WORDS.LIST.find(w => [w.term].concat(w.also).some(n => wordsOf(n).map(one).join(' ') === key));
+      rel = (text) => (window.TUTORPAGE ? TUTORPAGE.related(text, g).filter((id) => A.whereIs(id)) : []);
+    const term =
+      window.WORDS &&
+      WORDS.LIST.find((w) => [w.term].concat(w.also).some((n) => wordsOf(n).map(one).join(' ') === key));
     const named = findSkills(q, { whole: true });
     if (term) return [...new Set(rel(term.term + ' ' + term.also.join(' ')).concat(named))]; // the closest skills, and every one that names it
-    if (big.every(w => glossaryWords().has(w))) return named.length ? named : rel(big.join(' ')); // “congruent triangles”: math words only
-    return named.length && big.some(w => glossaryWords().has(w)) ? named : [];
+    if (big.every((w) => glossaryWords().has(w))) return named.length ? named : rel(big.join(' ')); // “congruent triangles”: math words only
+    return named.length && big.some((w) => glossaryWords().has(w)) ? named : [];
   }
   /* a search typed as a question, or with a typo: "how do I find the slope?" is "slope", "fracions" is "fractions" */
   const ASKING =
@@ -11284,33 +12280,36 @@
   ]);
   /** Spanish words swapped for English ones, when the search has any: { ws, es } */
   function fromSpanish(ws) {
-    if (!ws.some(w => Object.hasOwn(ES, w) && ES[w] !== w)) return { ws, es: false };
-    return { ws: ws.filter(w => !ES_SMALL.has(w)).flatMap(w => (Object.hasOwn(ES, w) ? ES[w].split(' ') : [w])), es: true };
+    if (!ws.some((w) => Object.hasOwn(ES, w) && ES[w] !== w)) return { ws, es: false };
+    return {
+      ws: ws.filter((w) => !ES_SMALL.has(w)).flatMap((w) => (Object.hasOwn(ES, w) ? ES[w].split(' ') : [w])),
+      es: true,
+    };
   }
   let vocab = null;
   /** every word in the names of skills, units, courses, tools and math terms */
   function buildVocab() {
     const set = new Set(),
-      add = t =>
-        wordsOf(t).forEach(w => {
+      add = (t) =>
+        wordsOf(t).forEach((w) => {
           if (w.length >= 4) {
             set.add(w);
             set.add(one(w));
           }
         });
-    Object.keys(A.skills).forEach(id => add(A.skills[id].title));
-    A.courses.forEach(c => {
+    Object.keys(A.skills).forEach((id) => add(A.skills[id].title));
+    A.courses.forEach((c) => {
       add(c.title);
-      c.units.forEach(u => add(u.title));
+      c.units.forEach((u) => add(u.title));
     });
-    toolList().forEach(t => add(t[2] + ' ' + t[3]));
+    toolList().forEach((t) => add(t[2] + ' ' + t[3]));
     Object.values(TOOL_WORDS).forEach(add);
-    if (window.WORDS) WORDS.LIST.forEach(w => add([w.term].concat(w.also).join(' ')));
-    if (window.HELP) HELP.ARTICLES.forEach(a => add(a[1] + ' ' + a[2])); // the site's own words: streaks, badges, favorites
+    if (window.WORDS) WORDS.LIST.forEach((w) => add([w.term].concat(w.also).join(' ')));
+    if (window.HELP) HELP.ARTICLES.forEach((a) => add(a[1] + ' ' + a[2])); // the site's own words: streaks, badges, favorites
     add(
       pageGroups()
         .you[1].concat(pageGroups().day[1], pageGroups().practice[1])
-        .map(x => x[1])
+        .map((x) => x[1])
         .join(' '),
     );
     return { set, list: [...set] };
@@ -11341,16 +12340,23 @@
         .replace(/^[¿¡]+/, '')
         .replace(ASKING, '');
     const sp = fromSpanish(wordsOf(t));
-    let ws = sp.ws.filter(w => !DROP.has(w));
+    let ws = sp.ws.filter((w) => !DROP.has(w));
     if (!ws.length) ws = sp.ws;
     vocab = vocab || buildVocab();
     let typo = false;
-    const fixed = ws.map(w => {
-      if (w.length < 4 || /\d/.test(w) || vocab.set.has(w) || vocab.set.has(one(w)) || vocab.list.some(v => v.startsWith(w))) return w;
+    const fixed = ws.map((w) => {
+      if (
+        w.length < 4 ||
+        /\d/.test(w) ||
+        vocab.set.has(w) ||
+        vocab.set.has(one(w)) ||
+        vocab.list.some((v) => v.startsWith(w))
+      )
+        return w;
       const max = w.length <= 5 ? 1 : 2;
       let best = null,
         d = max + 1;
-      vocab.list.forEach(v => {
+      vocab.list.forEach((v) => {
         const e = edits(w, v, max);
         if (e < d || (e === d && best && v.length < best.length)) {
           d = e;
@@ -11366,12 +12372,12 @@
     return { q: fixed.join(' ') || raw, typo, es: sp.es };
   }
   /** the words of a search that matter, for finding them in longer text */
-  const keyWords = q =>
+  const keyWords = (q) =>
     wordsOf(
       String(q || '')
         .toLowerCase()
         .replace(FILLER, ' '),
-    ).filter(w => !DROP.has(w) && !SMALL.has(w) && (w.length > 1 || /\d/.test(w)));
+    ).filter((w) => !DROP.has(w) && !SMALL.has(w) && (w.length > 1 || /\d/.test(w)));
   /** a short bit of text around the first word of a search found in it, with the words marked */
   function snippet(text, words) {
     const plainText = String(text || '')
@@ -11381,15 +12387,15 @@
     if (!plainText) return '';
     const at =
       words
-        .map(w => low.search(new RegExp('\\b' + w.replace(/[^\p{L}\p{N}]/gu, ''), 'u')))
-        .filter(i => i >= 0)
+        .map((w) => low.search(new RegExp('\\b' + w.replace(/[^\p{L}\p{N}]/gu, ''), 'u')))
+        .filter((i) => i >= 0)
         .sort((a, b) => a - b)[0] || 0;
     const from = Math.max(0, plainText.lastIndexOf(' ', Math.max(0, at - 50)) + 1),
       to = Math.min(plainText.length, from + 150);
     let out = esc(plainText.slice(from, to));
     words
-      .filter(w => w.length > 2)
-      .forEach(w => {
+      .filter((w) => w.length > 2)
+      .forEach((w) => {
         out = out.replace(new RegExp(`\\b(${w.replace(/[^\p{L}\p{N}]/gu, '')}\\p{L}*)`, 'giu'), '<mark>$1</mark>');
       });
     return (from ? '…' : '') + out + (to < plainText.length ? '…' : '');
@@ -11401,45 +12407,51 @@
     if (!ws.length) return [];
     if (!lessonIdx)
       lessonIdx = Object.keys(A.skills)
-        .filter(id => A.whereIs(id) && A.skills[id].learn)
-        .map(id => {
+        .filter((id) => A.whereIs(id) && A.skills[id].learn)
+        .map((id) => {
           const txt = A.stripTags(A.skills[id].learn).replace(/\s+/g, ' ').trim();
           return { id, txt, set: new Set(wordsOf(txt).map(one)) };
         });
     const g = S.get().profile.grade,
-      far = id => (g == null ? 0 : Math.abs(A.whereIs(id).course.grade - g));
+      far = (id) => (g == null ? 0 : Math.abs(A.whereIs(id).course.grade - g));
     return lessonIdx
-      .filter(x => !skip.has(x.id) && ws.every(w => x.set.has(w)))
+      .filter((x) => !skip.has(x.id) && ws.every((w) => x.set.has(w)))
       .sort((a, b) => far(a.id) - far(b.id))
       .slice(0, 30)
-      .map(x => ({ id: x.id, snip: snippet(x.txt, ws) }));
+      .map((x) => ({ id: x.id, snip: snippet(x.txt, ws) }));
   }
   /** math words and formulas that match a search */
   function wordHits(q) {
     const hit = matcher(q, { whole: true }),
       part = matcher(q);
     const list = window.WORDS ? WORDS.LIST : [];
-    const named = list.filter(w => hit([w.term].concat(w.also).join(' . ')) || part(w.term));
-    return named.concat(list.filter(w => !named.includes(w) && hit(w.def))).slice(0, 20);
+    const named = list.filter((w) => hit([w.term].concat(w.also).join(' . ')) || part(w.term));
+    return named.concat(list.filter((w) => !named.includes(w) && hit(w.def))).slice(0, 20);
   }
   function formulaHits(q) {
     const hit = matcher(q);
-    return (window.VOCAB && VOCAB.FORMULAS ? VOCAB.FORMULAS : []).filter(f => hit(f[1]) || hit(f[1] + ' ' + f[3])).slice(0, 12);
+    return (window.VOCAB && VOCAB.FORMULAS ? VOCAB.FORMULAS : [])
+      .filter((f) => hit(f[1]) || hit(f[1] + ' ' + f[3]))
+      .slice(0, 12);
   }
   /** the learner's tutor chats that mention every word of a search: [{ id, title, snip }] */
   function chatHits(q) {
     const ws = keyWords(q);
     if (!ws.length || !window.TUTORPAGE || !TUTORPAGE.load) return [];
-    const has = t => {
+    const has = (t) => {
       const set = new Set(wordsOf(t).map(one));
-      return ws.every(w => set.has(one(w)) || [...set].some(x => x.startsWith(w) && w.length >= 4));
+      return ws.every((w) => set.has(one(w)) || [...set].some((x) => x.startsWith(w) && w.length >= 4));
     };
     return TUTORPAGE.load()
-      .chats.filter(c => c && c.id && (has(c.title) || (c.messages || []).some(m => has(m.content))))
+      .chats.filter((c) => c && c.id && (has(c.title) || (c.messages || []).some((m) => has(m.content))))
       .slice(0, 10)
-      .map(c => {
-        const m = (c.messages || []).find(x => has(x.content));
-        return { id: c.id, title: c.title || 'A chat', snip: m ? snippet(A.stripTags(String(m.content || '')), ws) : '' };
+      .map((c) => {
+        const m = (c.messages || []).find((x) => has(x.content));
+        return {
+          id: c.id,
+          title: c.title || 'A chat',
+          snip: m ? snippet(A.stripTags(String(m.content || '')), ws) : '',
+        };
       });
   }
   /** CPM lessons with a typed number (“3.1.2”, “lesson 3-1-2”, “cc2 3.1.2”), the learner's own book first */
@@ -11448,17 +12460,21 @@
       .toLowerCase()
       .replace(/\b(lesson|lesson number|les\.?|leccion)\b/g, ' ')
       .trim();
-    const book = A.cpm.find(b => new RegExp(`\\b(${b.id}|${(b.short || '').toLowerCase().replace(/[^a-z0-9 ]/g, '')})\\b`).test(t));
+    const book = A.cpm.find((b) =>
+      new RegExp(`\\b(${b.id}|${(b.short || '').toLowerCase().replace(/[^a-z0-9 ]/g, '')})\\b`).test(t),
+    );
     const m = /(?:^|\s)(\d{1,2})[.\-\s](\d{1,2})(?:[.\-\s](\d{1,2}))?(?:\s|$)/.exec(
-      ' ' + (book ? t.replace(new RegExp(`\\b(${book.id}|${(book.short || '').toLowerCase()})\\b`), ' ') : t).trim() + ' ',
+      ' ' +
+        (book ? t.replace(new RegExp(`\\b(${book.id}|${(book.short || '').toLowerCase()})\\b`), ' ') : t).trim() +
+        ' ',
     );
     if (!m) return [];
     const id = [m[1], m[2], m[3]].filter(Boolean).join('.'),
       mine = (S.get().profile.cpm || {}).book,
       out = [];
-    (book ? [book] : A.cpm.slice().sort((x, y) => (y.id === mine) - (x.id === mine))).forEach(b =>
-      b.chapters.forEach(ch =>
-        ch.lessons.forEach(l => {
+    (book ? [book] : A.cpm.slice().sort((x, y) => (y.id === mine) - (x.id === mine))).forEach((b) =>
+      b.chapters.forEach((ch) =>
+        ch.lessons.forEach((l) => {
           if (l.id === id || (!m[3] && l.id.startsWith(id + '.')))
             out.push({
               href: `#/cpm/${b.id}/${encodeURIComponent(l.id)}`,
@@ -11472,17 +12488,17 @@
   }
   /** a course (or CPM book) whose name is close to a misspelled search, for “Did you mean”: the course, or null */
   function courseGuess(q) {
-    const tidy = s =>
+    const tidy = (s) =>
       A.normText(String(s || ''))
         .replace(/\b(math|course|class|the)\b/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
     const t = tidy(q);
-    if (t.length < 4 || A.courses.some(c => matcher(q, { whole: true })(c.title))) return null;
+    if (t.length < 4 || A.courses.some((c) => matcher(q, { whole: true })(c.title))) return null;
     let best = null,
       d = 99;
-    A.courses.concat(A.cpm).forEach(c =>
-      [c.title, c.short].filter(Boolean).forEach(n => {
+    A.courses.concat(A.cpm).forEach((c) =>
+      [c.title, c.short].filter(Boolean).forEach((n) => {
         const name = tidy(n);
         if (!name || d < 0) return;
         if (name === t) {
@@ -11577,13 +12593,13 @@
   function suggest(q, n) {
     const t = A.normText(String(q || '')).trim();
     if (t.length < 2) return [];
-    const pool = COMMON.concat(window.WORDS ? WORDS.LIST.map(w => w.term) : []),
+    const pool = COMMON.concat(window.WORDS ? WORDS.LIST.map((w) => w.term) : []),
       seen = new Set([t]),
       out = [];
-    const starts = s => A.normText(s).startsWith(t),
-      wordStart = s => t.length >= 3 && !t.includes(' ') && wordsOf(s).some(w => w.startsWith(t));
-    [starts, wordStart].forEach(test =>
-      pool.forEach(s => {
+    const starts = (s) => A.normText(s).startsWith(t),
+      wordStart = (s) => t.length >= 3 && !t.includes(' ') && wordsOf(s).some((w) => w.startsWith(t));
+    [starts, wordStart].forEach((test) =>
+      pool.forEach((s) => {
         const k = A.normText(s);
         if (out.length < (n || 4) && !seen.has(k) && test(s)) {
           seen.add(k);
@@ -11625,7 +12641,7 @@
     const ws = keyWords(q),
       set = new Set(wordsOf(hay).map(one));
     if (ws.length < 2) return false;
-    const n = ws.filter(w => set.has(one(w))).length;
+    const n = ws.filter((w) => set.has(one(w))).length;
     return n >= 2 && n >= Math.ceil(ws.length * 0.6);
   }
   /** everything a search matches (the search page and the search box): tools, courses, units, skills, CPM lessons,
@@ -11668,24 +12684,31 @@
         : gq.rest,
       hit = matcher(q);
     const near = g != null ? g : mine,
-      far = c => (near == null ? 0 : Math.abs(c.grade - near));
+      far = (c) => (near == null ? 0 : Math.abs(c.grade - near));
     let skills = q ? findSkills(q, { grade: near }) : [],
-      units = q ? A.courses.flatMap(c => c.units.filter(u => hit(u.title)).map(u => ({ c, u }))).sort((x, y) => far(x.c) - far(y.c)) : [];
-    let courses = q ? A.courses.filter(c => hit(c.title) || hit(c.blurb || '')) : [];
+      units = q
+        ? A.courses
+            .flatMap((c) => c.units.filter((u) => hit(u.title)).map((u) => ({ c, u })))
+            .sort((x, y) => far(x.c) - far(y.c))
+        : [];
+    let courses = q ? A.courses.filter((c) => hit(c.title) || hit(c.blurb || '')) : [];
     if (g != null) {
       // a grade was named: its own results, when it has any
-      const sk = skills.filter(id => A.whereIs(id).course.grade === g),
-        un = units.filter(x => x.c.grade === g);
+      const sk = skills.filter((id) => A.whereIs(id).course.grade === g),
+        un = units.filter((x) => x.c.grade === g);
       if (sk.length || !q) skills = sk;
       if (un.length || !q) units = un;
       courses = A.courses
-        .filter(c => c.grade === g && (!q || hit(c.title) || hit(c.blurb || '') || sk.some(id => A.whereIs(id).course === c)))
-        .concat(courses.filter(c => c.grade !== g && !sk.length));
+        .filter(
+          (c) =>
+            c.grade === g && (!q || hit(c.title) || hit(c.blurb || '') || sk.some((id) => A.whereIs(id).course === c)),
+        )
+        .concat(courses.filter((c) => c.grade !== g && !sk.length));
     }
     const cpmQ =
         q
           .split(' ')
-          .filter(w => !/^\d+$/.test(w))
+          .filter((w) => !/^\d+$/.test(w))
           .join(' ') || q,
       cpm = q && window.CPMVIEWS ? CPMVIEWS.findLessons(cpmQ, 15) : []; // “algebra 2”: not every lesson with a 2 in it
     return {
@@ -11696,7 +12719,7 @@
       grade: g,
       rest: q,
       numbered: false,
-      tools: q ? toolList().filter(t => toolHit(t, q)) : [],
+      tools: q ? toolList().filter((t) => toolHit(t, q)) : [],
       courses,
       units: units.slice(0, 12),
       skills,
@@ -11728,29 +12751,36 @@
     const r = find(q),
       qs = window.QUICKSEARCH,
       enc = encodeURIComponent,
-      lvlName = id => A.LEVELS[S.skill(id).level];
+      lvlName = (id) => A.LEVELS[S.skill(id).level];
     const formHtml = `<form class="srch-form" id="srch-form" role="search"><span class="qs-field search-box lg"><span class="icon" aria-hidden="true">${icon('search', 18)}</span><input id="srch-q" type="search" value="${esc(q)}" placeholder="Search skills, lessons, tools, words and help" aria-label="Search" autocomplete="off" enterkeyhint="search"></span><button class="btn primary" type="submit">Search</button></form>`;
     if (!q) {
       const pop = popular(),
         rec = qs ? qs.recent() : [];
       root.innerHTML = `<h1>Search</h1>${formHtml}
-        <section class="card srch-empty"><h2>${pop.grade ? `Popular for ${esc(pop.grade)}` : 'Try searching for'}</h2><div class="chips">${pop.list.map(t => `<a class="chip-btn" href="#/search/${enc(t)}">${esc(t)}</a>`).join('')}</div>
-          ${rec.length ? `<div class="row between srch-recent-h"><h2>Recent searches</h2><button type="button" class="btn sm ghost" id="srch-clear">Clear recent searches</button></div><div class="chips">${rec.map(t => `<a class="chip-btn" href="#/search/${enc(t)}">${esc(t)}</a>`).join('')}</div>` : ''}
+        <section class="card srch-empty"><h2>${pop.grade ? `Popular for ${esc(pop.grade)}` : 'Try searching for'}</h2><div class="chips">${pop.list.map((t) => `<a class="chip-btn" href="#/search/${enc(t)}">${esc(t)}</a>`).join('')}</div>
+          ${rec.length ? `<div class="row between srch-recent-h"><h2>Recent searches</h2><button type="button" class="btn sm ghost" id="srch-clear">Clear recent searches</button></div><div class="chips">${rec.map((t) => `<a class="chip-btn" href="#/search/${enc(t)}">${esc(t)}</a>`).join('')}</div>` : ''}
           <p class="small muted" style="margin:14px 0 0">You can also ask a question, like “how do I find slope”, search by grade, like “7th grade fractions”, or type a CPM lesson number, like “3.1.2”.</p></section>`;
       wireSearchPage(root);
       return;
     }
     const groups = [
-      ['tools', 'tools', 'Tools', r.tools, 4, list => `<div class="grid tools">${list.map(toolCard).join('')}</div>`],
-      ['courses', 'courses', 'Courses', r.courses, 3, list => `<div class="grid">${list.map(c => courseCard(c)).join('')}</div>`],
+      ['tools', 'tools', 'Tools', r.tools, 4, (list) => `<div class="grid tools">${list.map(toolCard).join('')}</div>`],
+      [
+        'courses',
+        'courses',
+        'Courses',
+        r.courses,
+        3,
+        (list) => `<div class="grid">${list.map((c) => courseCard(c)).join('')}</div>`,
+      ],
       [
         'units',
         'courses',
         'Units',
         r.units,
         4,
-        list =>
-          `<div class="card">${list.map(x => `<div class="search-hit"><div><a href="${unitHref(x.c, x.u)}" data-res><b>${esc(x.u.title)}</b></a><div class="where">${esc(x.c.title)}</div></div></div>`).join('')}</div>`,
+        (list) =>
+          `<div class="card">${list.map((x) => `<div class="search-hit"><div><a href="${unitHref(x.c, x.u)}" data-res><b>${esc(x.u.title)}</b></a><div class="where">${esc(x.c.title)}</div></div></div>`).join('')}</div>`,
       ],
       [
         'cpm',
@@ -11758,8 +12788,8 @@
         'CPM lessons',
         r.cpm,
         r.numbered ? 12 : 5,
-        list =>
-          `<div class="card">${list.map(l => `<div class="search-hit"><div><a href="${esc(l.href)}" data-res><b>${esc(l.title)}</b></a><div class="where">${esc(l.where)}</div></div></div>`).join('')}</div>`,
+        (list) =>
+          `<div class="card">${list.map((l) => `<div class="search-hit"><div><a href="${esc(l.href)}" data-res><b>${esc(l.title)}</b></a><div class="where">${esc(l.where)}</div></div></div>`).join('')}</div>`,
       ],
       [
         'skills',
@@ -11767,9 +12797,9 @@
         'Skills',
         r.skills,
         10,
-        list =>
+        (list) =>
           `<div class="card"><ul class="skills">${list
-            .map(sid => {
+            .map((sid) => {
               const w = A.whereIs(sid);
               return skillRow(sid, { where: `${lvlName(sid)} · ${w.course.title} · ${w.unit.title}` });
             })
@@ -11781,9 +12811,9 @@
         'In lessons',
         r.text,
         5,
-        list =>
+        (list) =>
           `<div class="card">${list
-            .map(x => {
+            .map((x) => {
               const w = A.whereIs(x.id);
               return `<div class="search-hit"><span class="srch-lvl">${lvl(S.skill(x.id).level)}</span><div><a href="${skillHref(x.id)}" data-res><b>${A.skills[x.id].title}</b></a><div class="where">${esc(w.course.title)} · ${esc(lvlName(x.id))}</div><p class="srch-snip small">${x.snip}</p></div></div>`;
             })
@@ -11795,8 +12825,8 @@
         'Math words',
         r.words,
         4,
-        list =>
-          `<div class="card">${list.map(w => `<div class="search-hit"><div><a href="#/words/${esc(w.id)}" data-res><b>${esc(w.term)}</b></a><p class="srch-snip small">${esc(w.def)}</p></div></div>`).join('')}</div>`,
+        (list) =>
+          `<div class="card">${list.map((w) => `<div class="search-hit"><div><a href="#/words/${esc(w.id)}" data-res><b>${esc(w.term)}</b></a><p class="srch-snip small">${esc(w.def)}</p></div></div>`).join('')}</div>`,
       ],
       [
         'formulas',
@@ -11804,8 +12834,8 @@
         'Formulas',
         r.formulas,
         3,
-        list =>
-          `<div class="card">${list.map(f => `<div class="search-hit"><div><a href="#/words/formulas" data-res><b>${esc(f[1])}</b></a><div class="srch-eq">${f[2]}</div><p class="srch-snip small">${esc(f[3])}</p></div></div>`).join('')}</div>`,
+        (list) =>
+          `<div class="card">${list.map((f) => `<div class="search-hit"><div><a href="#/words/formulas" data-res><b>${esc(f[1])}</b></a><div class="srch-eq">${f[2]}</div><p class="srch-snip small">${esc(f[3])}</p></div></div>`).join('')}</div>`,
       ],
       [
         'help',
@@ -11813,8 +12843,8 @@
         'Help',
         r.help,
         3,
-        list =>
-          `<div class="card">${list.map(h => `<div class="search-hit"><div><a href="${h.href}" data-res><b>${esc(h.title)}</b></a><div class="where">${esc(h.line)}</div></div></div>`).join('')}</div>`,
+        (list) =>
+          `<div class="card">${list.map((h) => `<div class="search-hit"><div><a href="${h.href}" data-res><b>${esc(h.title)}</b></a><div class="where">${esc(h.line)}</div></div></div>`).join('')}</div>`,
       ],
       [
         'chats',
@@ -11822,19 +12852,22 @@
         'Your tutor chats',
         r.chats,
         3,
-        list =>
-          `<div class="card">${list.map(c => `<div class="search-hit"><div><a href="#/tutor/${esc(c.id)}" data-res><b>${esc(c.title)}</b></a>${c.snip ? `<p class="srch-snip small">${c.snip}</p>` : ''}</div></div>`).join('')}</div>`,
+        (list) =>
+          `<div class="card">${list.map((c) => `<div class="search-hit"><div><a href="#/tutor/${esc(c.id)}" data-res><b>${esc(c.title)}</b></a>${c.snip ? `<p class="srch-snip small">${c.snip}</p>` : ''}</div></div>`).join('')}</div>`,
       ],
-    ].filter(x => x[3].length);
+    ].filter((x) => x[3].length);
     const counts = { all: 0 };
-    groups.forEach(x => {
+    groups.forEach((x) => {
       counts[x[1]] = (counts[x[1]] || 0) + x[3].length;
       counts.all += x[3].length;
     });
     const say = [];
-    if (r.q !== q && (r.typo || r.es || A.normText(r.q) !== A.normText(q))) say.push(`Showing results for <b>${esc(r.q)}</b>${r.es ? ', in English' : ''}.`);
+    if (r.q !== q && (r.typo || r.es || A.normText(r.q) !== A.normText(q)))
+      say.push(`Showing results for <b>${esc(r.q)}</b>${r.es ? ', in English' : ''}.`);
     if (r.grade != null)
-      say.push(`<span class="chip">${esc(ordinal(r.grade))}</span>${r.rest ? ` <a href="#/search/${enc(r.rest)}">Show every grade</a>` : ''}`);
+      say.push(
+        `<span class="chip">${esc(ordinal(r.grade))}</span>${r.rest ? ` <a href="#/search/${enc(r.rest)}">Show every grade</a>` : ''}`,
+      );
     const topic = mathTopic(r.rest || r.q).length;
     root.innerHTML = `<h1>Search</h1>${formHtml}
       <p class="muted srch-meta">Results for “${esc(q)}”${say.length ? '. ' + say.join(' ') : ''}</p>
@@ -11843,7 +12876,8 @@
         Object.keys(counts).length > 2
           ? `<div class="srch-filters" role="group" aria-label="Show">${FILTERS.filter(([k]) => counts[k])
               .map(
-                ([k, l]) => `<button type="button" class="chip-btn" data-f="${k}" aria-pressed="false">${l} <span class="srch-n">${counts[k]}</span></button>`,
+                ([k, l]) =>
+                  `<button type="button" class="chip-btn" data-f="${k}" aria-pressed="false">${l} <span class="srch-n">${counts[k]}</span></button>`,
               )
               .join('')}</div>`
           : ''
@@ -11856,12 +12890,12 @@
     groups.forEach(([key, , , list, n]) => {
       const sec = root.querySelector(`[data-group="${key}"]`),
         items = [...sec.querySelectorAll('.grid > *, .skills > li, .card > .search-hit')];
-      items.slice(n).forEach(el => {
+      items.slice(n).forEach((el) => {
         el.hidden = true;
         el.dataset.more = '1';
       });
     });
-    root.querySelectorAll('.srch-group a.tool, .srch-group .card-link, .srch-group .skills .name > a').forEach(a => {
+    root.querySelectorAll('.srch-group a.tool, .srch-group .card-link, .srch-group .skills .name > a').forEach((a) => {
       a.dataset.res = '';
     });
     bindExplain(root);
@@ -11872,14 +12906,14 @@
     const form = root.querySelector('#srch-form'),
       input = root.querySelector('#srch-q'),
       qs = window.QUICKSEARCH;
-    form.addEventListener('submit', ev => {
+    form.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const v = input.value.trim();
       if (qs && v) qs.remember(v);
       location.hash = '#/search/' + encodeURIComponent(v);
     });
     if (qs && qs.addMic)
-      qs.addMic(input, t => {
+      qs.addMic(input, (t) => {
         input.value = t;
         form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true }));
       });
@@ -11891,13 +12925,13 @@
         toast('Recent searches cleared.');
       });
     const show = (sec, all) => {
-      sec.querySelectorAll('[data-more]').forEach(el => {
+      sec.querySelectorAll('[data-more]').forEach((el) => {
         el.hidden = !all;
       });
       const b = sec.querySelector('.srch-show');
       if (b) b.hidden = all;
     };
-    root.querySelectorAll('.srch-show').forEach(b =>
+    root.querySelectorAll('.srch-show').forEach((b) =>
       b.addEventListener('click', () => {
         const sec = b.closest('.srch-group'),
           first = sec.querySelector('[data-more]');
@@ -11908,17 +12942,17 @@
     );
     const chips = [...root.querySelectorAll('[data-f]:not(section)')];
     const apply = (f, keep) => {
-      if (!chips.some(c => c.dataset.f === f)) f = 'all';
-      chips.forEach(c => {
+      if (!chips.some((c) => c.dataset.f === f)) f = 'all';
+      chips.forEach((c) => {
         const on = c.dataset.f === f;
         c.classList.toggle('on', on);
         c.setAttribute('aria-pressed', String(on));
       });
-      root.querySelectorAll('section.srch-group').forEach(sec => {
+      root.querySelectorAll('section.srch-group').forEach((sec) => {
         sec.hidden = f !== 'all' && sec.dataset.f !== f;
         show(sec, f !== 'all');
       });
-      root.querySelectorAll('.search-topic').forEach(el => {
+      root.querySelectorAll('.search-topic').forEach((el) => {
         el.hidden = f !== 'all' && f !== 'skills';
       });
       if (keep)
@@ -11928,7 +12962,7 @@
           /* fine */
         }
     };
-    chips.forEach(c => c.addEventListener('click', () => apply(c.dataset.f, true)));
+    chips.forEach((c) => c.addEventListener('click', () => apply(c.dataset.f, true)));
     let saved = 'all';
     try {
       saved = localStorage.getItem(FILTER_KEY) || 'all';
@@ -11937,15 +12971,23 @@
     }
     if (chips.length) apply(saved, false);
     // the arrow keys move through every result shown (from the box too); Enter opens one
-    root.addEventListener('keydown', ev => {
+    root.addEventListener('keydown', (ev) => {
       if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
       const from = ev.target,
         inBox = from === input;
       if (!inBox && !(from.matches && from.matches('[data-res]'))) return;
-      const all = [...root.querySelectorAll('[data-res]')].filter(a => a.offsetParent !== null),
+      const all = [...root.querySelectorAll('[data-res]')].filter((a) => a.offsetParent !== null),
         i = all.indexOf(from);
       ev.preventDefault();
-      const next = inBox ? (ev.key === 'ArrowDown' ? all[0] : null) : ev.key === 'ArrowDown' ? all[i + 1] : i > 0 ? all[i - 1] : input;
+      const next = inBox
+        ? ev.key === 'ArrowDown'
+          ? all[0]
+          : null
+        : ev.key === 'ArrowDown'
+          ? all[i + 1]
+          : i > 0
+            ? all[i - 1]
+            : input;
       if (next) {
         next.focus();
         next.scrollIntoView({ block: 'nearest' });

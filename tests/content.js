@@ -22,7 +22,7 @@ if (!files.length) {
 
 let fails = 0;
 const seen = new Set();
-const fail = msg => {
+const fail = (msg) => {
   fails++;
   if (!seen.has(msg)) {
     seen.add(msg);
@@ -30,7 +30,8 @@ const fail = msg => {
   }
 };
 for (const f of files) if (args.length && !fs.existsSync(path.resolve(ROOT, f))) fail(`missing ${f}`);
-for (const [f, e] of load(files.filter(f => fs.existsSync(path.resolve(ROOT, f))))) fail(`${f} threw while loading: ${e.message}`);
+for (const [f, e] of load(files.filter((f) => fs.existsSync(path.resolve(ROOT, f)))))
+  fail(`${f} threw while loading: ${e.message}`);
 registryProblems(A).forEach(fail);
 
 let checks = 0,
@@ -44,7 +45,7 @@ for (const id of Object.keys(A.skills)) {
     checks += r.checks;
   }
 }
-const skillCount = Object.keys(A.skills).filter(id => A.whereIs(id)).length;
+const skillCount = Object.keys(A.skills).filter((id) => A.whereIs(id)).length;
 console.log(
   `${fails ? 'FAIL' : 'PASS'}: ${checks} questions checked across ${skillCount} skills (${challengeMakers} with challenge questions) in ${A.courses.length} courses; ${fails} problem${fails === 1 ? '' : 's'}`,
 );

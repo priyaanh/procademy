@@ -9,7 +9,7 @@
   const S = window.STORE,
     V = window.VIEWS,
     H = V && V._h,
-    esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const KINDS = [
     ['words', 'Math words'],
     ['defs', 'Words and meanings'],
@@ -19,7 +19,7 @@
     [25, 'Medium'],
     [50, 'Long'],
   ];
-  const fold = s => String(s).replace(/[’‘]/g, "'").toLowerCase();
+  const fold = (s) => String(s).replace(/[’‘]/g, "'").toLowerCase();
   const TYPEABLE = /^[A-Za-z0-9 ,.;:'()/-]+$/;
 
   /** the learner's grade, for which words to use */
@@ -29,7 +29,7 @@
     const rng = RNG.make('typing:' + seed),
       g = grade(),
       all = window.WORDS ? WORDS.LIST : [];
-    let pool = all.filter(w => g == null || w.grade <= Math.max(2, g + 1));
+    let pool = all.filter((w) => g == null || w.grade <= Math.max(2, g + 1));
     if (pool.length < 20) pool = all.slice();
     const out = [];
     for (const w of rng.shuffle(pool)) {
@@ -54,10 +54,16 @@
       } else if (!missed.includes(target[i])) missed.push(target[i]);
     });
     const min = Math.max(ms, 1000) / 60000;
-    return { wpm: Math.round(chars / 5 / min), accuracy: keys ? Math.round((100 * right) / keys) : 100, good, of: typed.length, missed };
+    return {
+      wpm: Math.round(chars / 5 / min),
+      accuracy: keys ? Math.round((100 * right) / keys) : 100,
+      good,
+      of: typed.length,
+      missed,
+    };
   }
   const best = () => (S.get().profile.typing && S.get().profile.typing.best) || {};
-  const clock = ms => {
+  const clock = (ms) => {
     const s = Math.round(ms / 1000);
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
@@ -84,20 +90,23 @@
         <div class="btn-row" style="margin:0"><button type="button" class="btn primary" id="ty-go">Start typing</button></div>
       </div></div>`;
     const pick = (id, fn) =>
-      root.querySelector('#' + id).addEventListener('click', ev => {
+      root.querySelector('#' + id).addEventListener('click', (ev) => {
         const btn = ev.target.closest('[data-v]');
         if (!btn) return;
-        root.querySelectorAll(`#${id} [data-v]`).forEach(x => x.setAttribute('aria-checked', String(x === btn)));
+        root.querySelectorAll(`#${id} [data-v]`).forEach((x) => x.setAttribute('aria-checked', String(x === btn)));
         fn(btn.dataset.v);
       });
-    pick('ty-kind', v => {
+    pick('ty-kind', (v) => {
       kind = v;
     });
-    pick('ty-len', v => {
+    pick('ty-len', (v) => {
       len = Number(v);
     });
-    root.querySelector('#ty-go').addEventListener('click', () => run(root, passage(kind, len, Date.now().toString(36)), kind));
-    if (H && H.tutorCtx) H.tutorCtx({ notes: 'The student is on the typing practice page, which uses math vocabulary.' });
+    root
+      .querySelector('#ty-go')
+      .addEventListener('click', () => run(root, passage(kind, len, Date.now().toString(36)), kind));
+    if (H && H.tutorCtx)
+      H.tutorCtx({ notes: 'The student is on the typing practice page, which uses math vocabulary.' });
   }
 
   /** one set: the words, one at a time, with live speed and accuracy */
@@ -121,19 +130,20 @@
       input = root.querySelector('#ty-in'),
       live = root.querySelector('#ty-live'),
       now = root.querySelector('#ty-now');
-    const span = n => box.querySelector(`[data-n="${n}"]`);
-    root.querySelector('#ty-back').addEventListener('click', ev => {
+    const span = (n) => box.querySelector(`[data-n="${n}"]`);
+    root.querySelector('#ty-back').addEventListener('click', (ev) => {
       ev.preventDefault();
       clearInterval(tick);
       page(root);
     });
     const mark = () => {
-      box.querySelectorAll('.ty-w.now').forEach(x => x.classList.remove('now', 'off'));
+      box.querySelectorAll('.ty-w.now').forEach((x) => x.classList.remove('now', 'off'));
       const sp = span(i);
       if (sp) {
         sp.classList.add('now');
         const top = sp.offsetTop - box.offsetTop;
-        if (top < box.scrollTop || top > box.scrollTop + box.clientHeight - sp.offsetHeight) box.scrollTop = Math.max(0, top - 8);
+        if (top < box.scrollTop || top > box.scrollTop + box.clientHeight - sp.offsetHeight)
+          box.scrollTop = Math.max(0, top - 8);
       }
       now.textContent = i < words.length ? `Next word: ${words[i]}` : '';
     };
@@ -142,7 +152,7 @@
       const st = stats();
       live.textContent = `${st.wpm} wpm · ${st.accuracy}%`;
     };
-    const commit = word => {
+    const commit = (word) => {
       if (i >= words.length || !word) return;
       typed.push(word);
       const sp = span(i),
@@ -190,7 +200,7 @@
       if (sp) sp.classList.toggle('off', !fold(words[i]).startsWith(fold(v)));
       if (i === words.length - 1 && fold(v) === fold(words[i])) commit(v); // the last word ends the set by itself
     });
-    input.addEventListener('keydown', ev => {
+    input.addEventListener('keydown', (ev) => {
       if (ev.key === 'Enter') {
         ev.preventDefault();
         commit(input.value.trim());
@@ -206,7 +216,10 @@
         ms = Date.now() - t0,
         was = best()[k] || 0,
         newBest = st.wpm > was && st.good > 0;
-      if (newBest) S.setProfile({ typing: Object.assign({}, S.get().profile.typing, { best: Object.assign({}, best(), { [k]: st.wpm }) }) });
+      if (newBest)
+        S.setProfile({
+          typing: Object.assign({}, S.get().profile.typing, { best: Object.assign({}, best(), { [k]: st.wpm }) }),
+        });
       root.__typing = st;
       root.innerHTML = `<div class="typing"><div class="card summary ty-done"><div class="muted small" style="text-transform:uppercase;letter-spacing:.05em;font-weight:700">Typing practice</div>
         <h1 style="margin-top:6px">${st.accuracy >= 90 ? 'Nice typing' : 'Set complete'}</h1>
@@ -216,13 +229,15 @@
           st.missed.length
             ? `<p class="small">Words to practice: ${st.missed
                 .slice(0, 8)
-                .map(w => `<b>${esc(w)}</b>`)
+                .map((w) => `<b>${esc(w)}</b>`)
                 .join(', ')}</p>`
             : ''
         }
         <div class="btn-row"><button type="button" class="btn" id="ty-again">Type the same words again</button><button type="button" class="btn primary" id="ty-new">New words</button></div></div></div>`;
       root.querySelector('#ty-again').addEventListener('click', () => run(root, words, k));
-      root.querySelector('#ty-new').addEventListener('click', () => run(root, passage(k, len || 25, Date.now().toString(36)), k));
+      root
+        .querySelector('#ty-new')
+        .addEventListener('click', () => run(root, passage(k, len || 25, Date.now().toString(36)), k));
       root.querySelector('#ty-new').focus();
     }
     mark();

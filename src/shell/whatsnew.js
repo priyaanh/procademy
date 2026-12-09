@@ -21,7 +21,11 @@
           'A calmer start',
           'While Procademy loads, the page shows its icon in the middle and nothing else, so nothing flashes on screen before the page is ready.',
         ],
-        ['#/settings', 'A smaller offline file', 'The offline file in Settings is now 5.3 MB instead of 7 MB, so it downloads and opens faster.'],
+        [
+          '#/settings',
+          'A smaller offline file',
+          'The offline file in Settings is now 5.3 MB instead of 7 MB, so it downloads and opens faster.',
+        ],
       ],
     ],
     [
@@ -57,7 +61,11 @@
           'A science lab',
           'Seven small experiments to try: sink or float, a circuit, a race on a graph, pushing a cart, dropping a ball, breeding offspring and a heating curve.',
         ],
-        ['#/piano', 'Piano helpers', 'A practice log with a timer and a weekly goal, a metronome that keeps steady time, and note flashcards.'],
+        [
+          '#/piano',
+          'Piano helpers',
+          'A practice log with a timer and a weekly goal, a metronome that keeps steady time, and note flashcards.',
+        ],
         [
           '#/scouts',
           'A merit badge tracker',
@@ -129,8 +137,16 @@
           'Easier on phones and tablets',
           'A one-handed mode, two columns when the phone is sideways, the lesson beside the questions on bigger screens, and a scratch pad that works with a stylus.',
         ],
-        ['#/course/hindi', 'Hindi for beginners', 'A new course from the Devanagari letters to simple sentences, with Listen buttons and its own flashcards.'],
-        ['#/typing', 'Typing practice', 'Type math words at your own pace and see your words per minute and accuracy. There’s no countdown.'],
+        [
+          '#/course/hindi',
+          'Hindi for beginners',
+          'A new course from the Devanagari letters to simple sentences, with Listen buttons and its own flashcards.',
+        ],
+        [
+          '#/typing',
+          'Typing practice',
+          'Type math words at your own pace and see your words per minute and accuracy. There’s no countdown.',
+        ],
         [
           '#/practice/math7.add-negatives',
           'Hints that explain more',
@@ -176,7 +192,11 @@
     [
       '2026-11-11',
       [
-        ['#/courses', 'Four more courses', 'SAT and ACT style math, competition math, personal finance and coding and logic: over 100 new skills.'],
+        [
+          '#/courses',
+          'Four more courses',
+          'SAT and ACT style math, competition math, personal finance and coding and logic: over 100 new skills.',
+        ],
         [
           '#/',
           'A friendlier start and a smarter Home',
@@ -202,7 +222,11 @@
           'Five new tools',
           'A ratio table, clocks and time, counting money, place value blocks and a multiplication table explorer, plus algebra-tile factoring and 3-D nets that fold.',
         ],
-        ['#/settings', 'Your colors, your way', 'Choose one of four blues for the whole site, a high-contrast theme, or a dyslexia-friendly reading font.'],
+        [
+          '#/settings',
+          'Your colors, your way',
+          'Choose one of four blues for the whole site, a high-contrast theme, or a dyslexia-friendly reading font.',
+        ],
         [
           '#/skill/math7.add-negatives',
           'Learn this first',
@@ -213,7 +237,11 @@
           'More for your class book',
           'Every lesson shows whether you’ve practiced it, each chapter has its math words, and lessons have hints and a one-page summary to print.',
         ],
-        ['#/courses', 'Friendlier course cards', 'Each course card has a small drawing of what it’s about, and the badges are blue.'],
+        [
+          '#/courses',
+          'Friendlier course cards',
+          'Each course card has a small drawing of what it’s about, and the badges are blue.',
+        ],
         [
           '#/',
           'Quicker and smoother',
@@ -239,7 +267,11 @@
           'Warm-ups, drills and plans',
           'A mental math warm-up, drills for each kind of mistake, a summer review plan and a Ready for high school checklist.',
         ],
-        ['#/unlimited', 'Practice that adjusts to you', 'Unlimited practice picks easier or harder questions as you go, and hints start with a gentle nudge.'],
+        [
+          '#/unlimited',
+          'Practice that adjusts to you',
+          'Unlimited practice picks easier or harder questions as you go, and hints start with a gentle nudge.',
+        ],
         [
           '#/tutor',
           'More ways to learn with the tutor',
@@ -250,15 +282,27 @@
           'A more complete calculator',
           'Statistics with lists and regression, more menus (nPr, nCr, round, roots, tests, angles), exact square roots, and lessons where it presses its own keys.',
         ],
-        ['#/geometry', 'A geometry lab', 'Constructions, a sketch pad, a protractor and ruler, and transformations on a grid.'],
+        [
+          '#/geometry',
+          'A geometry lab',
+          'Constructions, a sketch pad, a protractor and ruler, and transformations on a grid.',
+        ],
         ['#/measure', 'Units and scale', 'Convert units exactly, and work with scale drawings and maps.'],
-        ['#/steps', 'Solve, simplify and factor', 'The step checker solves equations, simplifies and factors, showing every step.'],
+        [
+          '#/steps',
+          'Solve, simplify and factor',
+          'The step checker solves equations, simplifies and factors, showing every step.',
+        ],
         [
           '#/progress',
           'Progress in more detail',
           'Time spent practicing, a mastery map, test scores, what is due this week and how ready you are for the next test.',
         ],
-        ['#/family', 'For parents and teachers', 'Leave a note, assign practice, compare learners side by side, and share any mix of skills with a class.'],
+        [
+          '#/family',
+          'For parents and teachers',
+          'Leave a note, assign practice, compare learners side by side, and share any mix of skills with a class.',
+        ],
         [
           '#/settings',
           'Quiet hours and backups',
@@ -304,16 +348,32 @@
           'Your class, day by day',
           'Pick your class lesson once and it can move ahead by itself. Home shows today’s homework and how many lessons are left before the chapter test.',
         ],
-        ['#/tutor', 'A tutor that shows one step at a time', 'Answers come step by step, can be read aloud, and chats can be pinned, renamed and searched.'],
-        ['#/graph', 'More from the graphing calculator', 'Undo and redo, a table of values, key points to tap, and graphs you can save by name.'],
+        [
+          '#/tutor',
+          'A tutor that shows one step at a time',
+          'Answers come step by step, can be read aloud, and chats can be pinned, renamed and searched.',
+        ],
+        [
+          '#/graph',
+          'More from the graphing calculator',
+          'Undo and redo, a table of values, key points to tap, and graphs you can save by name.',
+        ],
         [
           '#/words/formulas',
           'A formula sheet',
           'Formulas from elementary school to high school, with what each letter means, next to the math words, which now have pictures.',
         ],
         ['#/timer', 'A study timer', 'Focus for 15, 25 or 45 minutes, then take a short break.'],
-        ['#/family', 'For parents and teachers', 'Each learner’s week at a glance, a daily goal a parent can set, and a link to share practice with a class.'],
-        ['#/settings', 'Erase all progress', 'One button in Settings erases all progress. Signed in with a password, it asks for your password first.'],
+        [
+          '#/family',
+          'For parents and teachers',
+          'Each learner’s week at a glance, a daily goal a parent can set, and a link to share practice with a class.',
+        ],
+        [
+          '#/settings',
+          'Erase all progress',
+          'One button in Settings erases all progress. Signed in with a password, it asks for your password first.',
+        ],
         [
           '#/unlimited/picture',
           'Questions like a picture',
@@ -324,10 +384,22 @@
           'A calculator like the one in class',
           'The calculator has the keys of a classroom graphing calculator: Y=, graph, trace and table, with exact fractions and every step still shown beside it.',
         ],
-        ['#/graph', 'Easier graphing', 'Start a graph with one tap, type with a math keypad, and get a hint for any line that can’t be drawn.'],
-        ['#/tutor', 'A cleaner tutor', 'The tutor page has one row of choices, a few starters and a simpler box to type in.'],
+        [
+          '#/graph',
+          'Easier graphing',
+          'Start a graph with one tap, type with a math keypad, and get a hint for any line that can’t be drawn.',
+        ],
+        [
+          '#/tutor',
+          'A cleaner tutor',
+          'The tutor page has one row of choices, a few starters and a simpler box to type in.',
+        ],
         ['#/settings', 'Simpler settings', 'Settings are grouped in cards, with one-tap choices and switches.'],
-        ['#/profile', 'Your grade, from the start', 'Making an account asks your grade, so the puzzle of the day, practice and the tutor start at your level.'],
+        [
+          '#/profile',
+          'Your grade, from the start',
+          'Making an account asks your grade, so the puzzle of the day, practice and the tutor start at your level.',
+        ],
       ],
     ],
     [
@@ -348,14 +420,26 @@
           'Calculus',
           'A new course: limits, derivatives and how to use them, integrals and the Fundamental Theorem, in 30 skills with lessons, worked examples and hints.',
         ],
-        ['#/course/math-7', 'Your skill map', 'Every course page shows a square for each skill, filled to your level, with the next one to learn ringed.'],
+        [
+          '#/course/math-7',
+          'Your skill map',
+          'Every course page shows a square for each skill, filled to your level, with the next one to learn ringed.',
+        ],
         [
           '#/review',
           'Review by kind of mistake',
           'Review groups the questions you missed by the kind of slip (a sign, a flipped fraction, a decimal point) and by skill, so you can fix one thing at a time.',
         ],
-        ['#/notes', 'My notes', 'Write your own notes at the bottom of any lesson. They’re saved as you type, and all of them are together under My notes.'],
-        ['#/course/math-7', 'Kinder unit tests', 'Unit tests ask about the skills you’re still learning, and a miss gets a second chance at the end.'],
+        [
+          '#/notes',
+          'My notes',
+          'Write your own notes at the bottom of any lesson. They’re saved as you type, and all of them are together under My notes.',
+        ],
+        [
+          '#/course/math-7',
+          'Kinder unit tests',
+          'Unit tests ask about the skills you’re still learning, and a miss gets a second chance at the end.',
+        ],
         [
           '#/',
           'A weekly goal',
@@ -367,7 +451,11 @@
           'Family and class',
           'One page for everyone you help: learners on this device, and anyone who sends you their progress link from their report.',
         ],
-        ['#/balance', 'Balance', 'A new daily puzzle: put every weight on the seesaw so it balances. It takes turns with Leap as the puzzle of the day.'],
+        [
+          '#/balance',
+          'Balance',
+          'A new daily puzzle: put every weight on the seesaw so it balances. It takes turns with Leap as the puzzle of the day.',
+        ],
         [
           '#/unlimited',
           'Twelve more topics',
@@ -438,7 +526,11 @@
           'A welcome for every age',
           'New learners choose who is learning, from kindergarten through 12th grade or an adult, and a daily goal, then start their first practice right away.',
         ],
-        ['#/sprint/add', 'Addition and subtraction facts', 'One-minute rounds of sums and differences within 20, for younger learners or anyone warming up.'],
+        [
+          '#/sprint/add',
+          'Addition and subtraction facts',
+          'One-minute rounds of sums and differences within 20, for younger learners or anyone warming up.',
+        ],
       ],
     ],
     [
@@ -454,7 +546,11 @@
           'A cleaner, friendlier design',
           'Clean line icons and color in place of emojis, colorful course badges, and warm, well-written wording throughout. Avatars show your initial, and “What’s new” is now Updates.',
         ],
-        ['#/tutor', 'A clearer tutor', 'The tutor writes in a warm, clear tone, begins with a direct answer, and never uses emojis.'],
+        [
+          '#/tutor',
+          'A clearer tutor',
+          'The tutor writes in a warm, clear tone, begins with a direct answer, and never uses emojis.',
+        ],
         [
           '#/settings',
           'Accessibility',
@@ -480,22 +576,62 @@
           'Unlimited practice',
           'Questions without end for every skill in every course and CPM book: one skill, a unit, a course, or everything together. Select Practice in the top bar.',
         ],
-        ['#/tutor', 'The tutor covers every subject', 'Science, reading and writing, history, languages, coding and general questions, in addition to math.'],
-        ['#/fractions', 'Fraction lab', 'Add, subtract, multiply, divide, compare and simplify fractions and mixed numbers, each shown as a diagram.'],
-        ['#/integers', 'Integer tiles', 'Positive and negative numbers as + and − tiles, one step at a time, with the same problem on a number line.'],
-        ['#/search/fraction', 'Search includes tools', 'A search for “fraction” or “negative” lists the matching tools alongside the skills.'],
-        ['#/courses', 'American spelling', 'Every lesson and question now uses American spelling and the terms used in US classrooms, such as parentheses.'],
+        [
+          '#/tutor',
+          'The tutor covers every subject',
+          'Science, reading and writing, history, languages, coding and general questions, in addition to math.',
+        ],
+        [
+          '#/fractions',
+          'Fraction lab',
+          'Add, subtract, multiply, divide, compare and simplify fractions and mixed numbers, each shown as a diagram.',
+        ],
+        [
+          '#/integers',
+          'Integer tiles',
+          'Positive and negative numbers as + and − tiles, one step at a time, with the same problem on a number line.',
+        ],
+        [
+          '#/search/fraction',
+          'Search includes tools',
+          'A search for “fraction” or “negative” lists the matching tools alongside the skills.',
+        ],
+        [
+          '#/courses',
+          'American spelling',
+          'Every lesson and question now uses American spelling and the terms used in US classrooms, such as parentheses.',
+        ],
       ],
     ],
     [
       '2026-11-01',
       [
-        ['#/profile', 'Sign in with Google', 'Save your progress online with one selection, and continue on any computer, with no password to remember.'],
-        ['#/profile', 'Online accounts', 'Create an account with a username and a password (no email address is required) and log in on any computer.'],
+        [
+          '#/profile',
+          'Sign in with Google',
+          'Save your progress online with one selection, and continue on any computer, with no password to remember.',
+        ],
+        [
+          '#/profile',
+          'Online accounts',
+          'Create an account with a username and a password (no email address is required) and log in on any computer.',
+        ],
         ['privacy.html', 'Privacy', 'A page explaining what leaves your device, where it goes, and how to delete it.'],
-        ['#/leap', 'Leap', 'A number-line puzzle: reach the target using every card once. 80 levels and a daily puzzle.'],
-        ['#/shapes', 'Shapes and space', 'Area, perimeter, volume and surface area, drawn to scale with nets, along with angle pairs and a triangle builder.'],
-        ['#/percent', 'Percents and money', 'Sales, tips, tax, markups, and simple and compound interest, shown on a percent ruler.'],
+        [
+          '#/leap',
+          'Leap',
+          'A number-line puzzle: reach the target using every card once. 80 levels and a daily puzzle.',
+        ],
+        [
+          '#/shapes',
+          'Shapes and space',
+          'Area, perimeter, volume and surface area, drawn to scale with nets, along with angle pairs and a triangle builder.',
+        ],
+        [
+          '#/percent',
+          'Percents and money',
+          'Sales, tips, tax, markups, and simple and compound interest, shown on a percent ruler.',
+        ],
       ],
     ],
     [
@@ -506,7 +642,11 @@
           'Calculator',
           'Fractions remain exact; each answer is given as a fraction, mixed number, decimal and percent, with the order of operations shown step by step.',
         ],
-        ['#/numbers', 'Number explorer', 'Prime factors and factor trees, divisibility rules, and the GCF and LCM with a Venn diagram.'],
+        [
+          '#/numbers',
+          'Number explorer',
+          'Prime factors and factor trees, divisibility rules, and the GCF and LCM with a Venn diagram.',
+        ],
         [
           '#/data',
           'Data and statistics',
@@ -518,15 +658,27 @@
     [
       '2026-10-29',
       [
-        ['#/tiles', 'Algebra tiles', 'Solve equations on an equation mat; each move is written as algebra and checked.'],
-        ['#/chance', 'Probability simulator', 'Coins, number cubes, spinners and marbles, run up to 1,000 times and compared with theoretical probability.'],
+        [
+          '#/tiles',
+          'Algebra tiles',
+          'Solve equations on an equation mat; each move is written as algebra and checked.',
+        ],
+        [
+          '#/chance',
+          'Probability simulator',
+          'Coins, number cubes, spinners and marbles, run up to 1,000 times and compared with theoretical probability.',
+        ],
         ['#/setup', 'Word problems', 'Translate a word problem into an equation, solve it, and answer the question.'],
         [
           '#/words',
           'Math vocabulary',
           'Clear definitions of 174 math terms. Select an underlined term in a lesson to see its meaning, or study with flashcards.',
         ],
-        ['#/profile', 'Several learners on one computer', 'Each learner has separate progress and badges, with an optional PIN.'],
+        [
+          '#/profile',
+          'Several learners on one computer',
+          'Each learner has separate progress and badges, with an optional PIN.',
+        ],
         ['#/profile', 'QR codes', 'Scan a transfer link or a challenge link to open it on a phone.'],
         ['#/profile', 'Daily reminder', 'Add a daily practice reminder to your calendar.'],
         [
@@ -540,16 +692,28 @@
       '2026-10-28',
       [
         ['#/profile', 'Your profile', 'A name, a grade (the tutor explains at your level) and an avatar.'],
-        ['#/profile', 'Transfer to another computer', 'Create a link that carries your progress, with no account or file required.'],
+        [
+          '#/profile',
+          'Transfer to another computer',
+          'Create a link that carries your progress, with no account or file required.',
+        ],
         ['#/progress', 'Goals and badges', 'A daily goal on Home, and badges to earn on the Progress page.'],
-        ['#/sprint', 'Challenge a friend', 'After a practice set or a speed sprint, send a friend a link to the same questions and compare results.'],
+        [
+          '#/sprint',
+          'Challenge a friend',
+          'After a practice set or a speed sprint, send a friend a link to the same questions and compare results.',
+        ],
         ['#/report', 'Progress report', 'The last 7 or 30 days on one page, to print or send to a parent or teacher.'],
       ],
     ],
     [
       '2026-10-27',
       [
-        ['#/daily', 'Today’s practice', 'A few minutes each day: skills due for review, mistakes to correct, and something new.'],
+        [
+          '#/daily',
+          'Today’s practice',
+          'A few minutes each day: skills due for review, mistakes to correct, and something new.',
+        ],
         [
           '#/progress',
           'Mistake patterns',
@@ -557,11 +721,23 @@
         ],
         ['#/steps', 'Step checker', 'Enter your work line by line to find where an error occurred.'],
         ['#/sprint', 'Speed sprints', 'One-minute rounds of math facts; facts you miss appear more often.'],
-        ['#/cpm', 'CPM test preparation', 'Set a test date to receive a day-by-day plan and a practice test for the chapter.'],
+        [
+          '#/cpm',
+          'CPM test preparation',
+          'Set a test date to receive a day-by-day plan and a practice test for the chapter.',
+        ],
         ['#/graph', 'Graphing calculator', 'Graph equations and inequalities, with sliders.'],
         ['#/courses', 'Worksheets', 'Printable worksheets with answer keys for every skill, unit and CPM lesson.'],
-        ['#/tutor', 'Diagrams and files in the tutor', 'The tutor draws graphs and charts, creates pictures, and reads photos and PDFs you attach.'],
-        ['#/settings', 'The offline file', 'Download Procademy as a single file that works without an internet connection.'],
+        [
+          '#/tutor',
+          'Diagrams and files in the tutor',
+          'The tutor draws graphs and charts, creates pictures, and reads photos and PDFs you attach.',
+        ],
+        [
+          '#/settings',
+          'The offline file',
+          'Download Procademy as a single file that works without an internet connection.',
+        ],
       ],
     ],
     [
@@ -576,8 +752,14 @@
         ['#/', 'Home and Courses', 'Home shows your saved courses; Courses lists every grade and CPM book.'],
       ],
     ],
-    ['2026-10-25', [['#/tutor', 'An immediate tutor', 'A free AI service provides explanations, with no download, account or key.']]],
-    ['2026-10-24', [['#/cpm', 'Practice for nearly every CPM lesson', '83 new skills, from 6th grade to Integrated III.']]],
+    [
+      '2026-10-25',
+      [['#/tutor', 'An immediate tutor', 'A free AI service provides explanations, with no download, account or key.']],
+    ],
+    [
+      '2026-10-24',
+      [['#/cpm', 'Practice for nearly every CPM lesson', '83 new skills, from 6th grade to Integrated III.']],
+    ],
     [
       '2026-10-23',
       [
@@ -593,12 +775,16 @@
   ];
   // links outside the app (the privacy page) go to the website, from the offline file too
   const site = () => (window.MOVE ? MOVE.siteBase() : '').replace(/[^/]*$/, '');
-  const when = iso => new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+  const when = (iso) =>
+    new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
 
   function page(root) {
     root.innerHTML = `<div class="whatsnew"><h1>Updates</h1><p class="muted" style="margin-top:-4px">Everything added to Procademy, newest first.</p>
       ${UPDATES.map(
-        ([iso, items]) => `<section class="card"><h2><time datetime="${iso}">${when(iso)}</time></h2><ul class="wn-list">
+        ([
+          iso,
+          items,
+        ]) => `<section class="card"><h2><time datetime="${iso}">${when(iso)}</time></h2><ul class="wn-list">
         ${items.map(([href, name, what]) => `<li><div><a href="${href.startsWith('#') ? href : site() + href}">${esc(name)}</a><div class="small muted">${esc(what)}</div></div></li>`).join('')}</ul></section>`,
       ).join('')}</div>`;
     H.tutorCtx(null);
