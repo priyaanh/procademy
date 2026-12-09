@@ -3,6 +3,128 @@
    and data and statistics. */
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
+import type { Rng } from '../core/rng.ts';
+import type { Question } from '../core/types.ts';
+type Fmt = (x: number) => string;
+type RatioLangParams = { kind: 'pic'; xe: string; ye: string } | { kind: 'words' | 'whole'; a: number; b: number };
+type RatioTableParams =
+  | { kind: 'total'; a: number; b: number; total: number; askFirst: boolean }
+  | { kind: 'table' | 'equiv' | 'recipe'; a: number; b: number; given: number; askSecond: boolean };
+type UnitRateParams =
+  | { kind: 'rate'; total: number; t: number }
+  | { kind: 'use'; total: number; t: number; t2: number }
+  | { kind: 'price'; n: number; total: number }
+  | { kind: 'better'; n1: number; n2: number; t1: number; t2: number };
+type NumLineParams =
+  | { kind: 'point' }
+  | { kind: 'order' }
+  | { kind: 'compare'; a: number; b: number }
+  | { kind: 'abs'; a: number; b: number }
+  | { kind: 'coldest'; t: number[] }
+  | { kind: 'opposite'; a: number }
+  | { kind: 'abs-word'; a: number };
+type Pt = [number, number];
+type GridOpts = { quads?: boolean; seg?: [Pt, Pt]; label?: string };
+type CoordParams =
+  | { kind: 'read' }
+  | { kind: 'quadrant'; x: number; y: number }
+  | { kind: 'reflect'; x: number; y: number; axis: 'x' | 'y' }
+  | { kind: 'distance'; P: Pt; Q: Pt };
+type DistribParams =
+  | { kind: 'mental'; k: number; n: number }
+  | { kind: 'fill'; s1: number; s2: number; a: number; b: number }
+  | { kind: 'factor'; s1: number; s2: number };
+type EvalParams = { kind: 'power' | 'order'; js: string } | { kind: 'sub'; js: string; x: number; y: number };
+type OrderRow = [expr: string, js: string, steps: [string, string]];
+type SubRow = [expr: string, when: string, js: string, put: string, value: number];
+type Opt = { h: string; js: string };
+type WriteRow = [prompt: string, right: Opt, wrongs: Opt[]];
+type WriteExprParams = { kind: string; target: string; opts: [string, string][] };
+type IneqParams =
+  | { kind: 'write'; op: string; phrase: string }
+  | { kind: 'graph'; op: string; c: number }
+  | { kind: 'test'; op: string; a: number; add: boolean; rhs: number; vals: number[] };
+type AreaParams =
+  { kind: 'missing'; area: number; b: number } | { kind: 'tri' | 'para' | 'trap' | 'house' | 'L'; pts: Pt[] };
+type BoxOpts = { exact?: boolean; grid?: [number, number, number] };
+type Triple = [number, number, number];
+type VolParams =
+  | { kind: 'vol'; e: Pt[] }
+  | { kind: 'cubes'; h: Triple }
+  | { kind: 'sa-pyramid'; s: number; t: number }
+  | { kind: 'sa-box' | 'sa-net'; l: number; w: number; h: number };
+type Five = [number, number, number, number, number];
+type MeanParams =
+  { kind: 'missing'; mean: number; known: number[] } | { kind: 'mean' | 'median' | 'mean-word'; data: number[] };
+type BoxQ = [ask: string, value: number, hints: string[]];
+type SpreadParams =
+  | { kind: 'mad'; data: number[] }
+  | { kind: 'iqr'; data: number[] }
+  | { kind: 'box'; what: string; five: Five; q: string };
+type ShareCtx = {
+  what: string;
+  whatOne: string;
+  much: string;
+  one: string;
+  ones: string;
+  unit?: string;
+  some: string;
+};
+type FracDivParams =
+  | { kind: 'share'; a: number; b: number }
+  | { kind: 'divide'; a: number; b: number }
+  | { kind: 'which'; a: number; b: number }
+  | { kind: 'reverse'; b: number; sn: number; sd: number };
+type Mixed = { w: number; r: number; d: number };
+type Rewrite = [one: (n: string) => string, good: (n: string) => string, bad: (n: string) => string[]];
+type Hist = {
+  title: string;
+  item: string;
+  yl: string;
+  xl: string;
+  lo: number;
+  w: number;
+  say: (L: string) => string;
+  more: (v: number) => string;
+  less: (v: number) => string;
+};
+type HistParams = {
+  kind: string;
+  idx?: number;
+  lo?: number;
+  w?: number;
+  i?: number;
+  j?: number;
+  most?: boolean;
+  edge?: number;
+};
+type StemSet = { title: string; item: string; lo: number; hi: number; atLeast: (v: number) => string };
+type LogicSet = {
+  what: string;
+  items: string[];
+  art: (i: string) => string;
+  intro: (ns: string, it: string) => string;
+  pos: (n: string, i: string) => string;
+  neg: (n: string, i: string) => string;
+  nei: (a: string, b: string, i: string) => string;
+  ask: (i: string) => string;
+};
+type Clue =
+  | { t: 'pos'; p: number; i: number }
+  | { t: 'neg'; p: number; i: number }
+  | { t: 'nei'; p: number; q: number; i: number };
+type Step = { p: number; i: number; why: 'clue' | 'row' | 'col' };
+type LogicParams = { k: number; clues: Clue[]; ask: number; names: string[] };
+type PropKey = 'm3' | 'm4' | 'm5' | 'm6' | 'even' | 'odd' | 'f24' | 'f30' | 'f36' | 'prime' | 'gt20';
+type Prop = { label: string; k?: number; of?: number; gt?: number; test: (v: number) => boolean };
+type VennAsk = 'both' | 'onlyA' | 'onlyB' | 'allA' | 'allB' | 'none' | 'any' | 'total';
+type Region = 'a' | 'ab' | 'b' | 'out';
+type VennParams = { kind: 'place'; ka: PropKey; kb: PropKey; v: number } | { kind: 'read'; ask: VennAsk };
+type MoneyParams =
+  | { kind: 'save'; goal: number; have: number; per: number }
+  | { kind: 'spend'; start: number; n: number; each: number; other: number };
+type BarSet = { title: string; a: string; b: string; cats: string[]; what: string };
+type DoubleBarParams = { kind: string; i: number; j: number; which: boolean; k?: number };
 (function () {
   const F = M.frac,
     N = M.n,
@@ -46,14 +168,15 @@ import { M } from '../core/math.ts';
     'Yusuf',
     'Zara',
   ];
-  const p = (s) => `<p>${s}</p>`;
-  const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = (s) => `<div class="big">${s}</div>`;
-  const wrap = (x) => (x < 0 ? `(${N(x)})` : N(x));
-  const close = (a, b) => Math.abs(a - b) < 1e-9;
+  const p = (s: string) => `<p>${s}</p>`;
+  const example = (title: string, body: string) =>
+    `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
+  const big = (s: string | number) => `<div class="big">${s}</div>`;
+  const wrap = (x: number) => (x < 0 ? `(${N(x)})` : N(x));
+  const close = (a: number, b: number) => Math.abs(a - b) < 1e-9;
   /** the right option plus up to three distinct wrong ones (duplicates of anything already in are skipped) */
-  function options(right, wrongs) {
-    const key = (s) => A.normText(A.stripTags(s));
+  function options(right: string, wrongs: readonly string[]) {
+    const key = (s: string) => A.normText(A.stripTags(s));
     const out = [right],
       seen = new Set([key(right)]);
     for (const w of wrongs) {
@@ -67,9 +190,9 @@ import { M } from '../core/math.ts';
     return out;
   }
   /** a fraction n/d (or a whole number) printed as a mixed number when it is bigger than 1 */
-  const MX = (n, d) => M.mixed(n, d);
+  const MX = (n: number, d: number) => M.mixed(n, d);
   /** the same number as plain text for a drawing (no HTML inside an <svg>): 5/2 → "2 1/2", 3/4 → "3/4", 6/2 → "3" */
-  const mixTxt = (n, d) => {
+  const mixTxt = (n: number, d: number) => {
     const [a, b] = M.simp(n, d),
       w = Math.floor(a / b),
       r = a % b;
@@ -174,7 +297,7 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 1: Ratios ---------- */
-  A.skill({
+  A.skill<RatioLangParams>({
     id: 'g6.ratio-language',
     title: 'Ratio language',
     learn:
@@ -202,7 +325,7 @@ import { M } from '../core/math.ts';
         `${big('A shelf holds 4 mystery books and 7 science books.')}What is the ratio of science books to all the books? The whole is 4 + 7 = 11 books. The part goes first and the whole second: <b>7 : 11</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['pic', 'pic', 'words', 'whole']);
+      const kind = rng.pick(['pic', 'pic', 'words', 'whole'] as const);
       let a = rng.int(2, 9),
         b = rng.int(2, 9);
       if (a === b) b = a === 9 ? 8 : a + 1;
@@ -277,10 +400,10 @@ import { M } from '../core/math.ts';
       };
     },
     verify(q) {
-      const [x, y] = q.answer.split(':').map((s) => Number(s.trim()));
+      const [x, y] = (q.answer as string).split(':').map((s) => Number(s.trim())) as [number, number];
       const pr = q.params;
       if (pr.kind === 'pic') {
-        const count = (e) => M.countItems(q.prompt, e);
+        const count = (e: string) => M.countItems(q.prompt, e);
         return x === count(pr.xe) && y === count(pr.ye);
       }
       if (pr.kind === 'whole') return x === pr.b && y - x === pr.a;
@@ -288,7 +411,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<RatioTableParams>({
     id: 'g6.ratio-tables',
     title: 'Equivalent ratios and ratio tables',
     learn:
@@ -321,7 +444,7 @@ import { M } from '../core/math.ts';
         `${big('Cats to dogs at a shelter is 2 : 3. There are 30 animals.')}How many are dogs? One group is 2 + 3 = 5 animals, and 30 ÷ 5 = 6 groups. Dogs: 3 × 6 = <b>18</b>. Check: there are 2 × 6 = 12 cats, and 12 + 18 = 30 ✓`,
       ),
     make(rng) {
-      const kind = rng.pick(['table', 'equiv', 'recipe', 'total']);
+      const kind = rng.pick(['table', 'equiv', 'recipe', 'total'] as const);
       let a = rng.int(1, 6),
         b = rng.int(2, 9);
       if (a === b) b += 1;
@@ -400,14 +523,16 @@ import { M } from '../core/math.ts';
       const pr = q.params;
       if (pr.kind === 'total') {
         const part = pr.askFirst ? pr.a : pr.b;
-        return close(q.answer * (pr.a + pr.b), pr.total * part);
+        return close((q.answer as number) * (pr.a + pr.b), pr.total * part);
       }
-      return pr.askSecond ? q.answer * pr.a === pr.given * pr.b : q.answer * pr.b === pr.given * pr.a;
+      return pr.askSecond
+        ? (q.answer as number) * pr.a === pr.given * pr.b
+        : (q.answer as number) * pr.b === pr.given * pr.a;
     },
   });
 
   /* ---------- Unit 2: Rates and percentages ---------- */
-  A.skill({
+  A.skill<UnitRateParams>({
     id: 'g6.unit-rates',
     title: 'Unit rates and unit price',
     learn:
@@ -430,7 +555,7 @@ import { M } from '../core/math.ts';
         `${big('A 4-pack of juice boxes costs $3.00. A 10-pack costs $6.50.')}4-pack: $3.00 ÷ 4 = $0.75 each. 10-pack: $6.50 ÷ 10 = $0.65 each. $0.65 is lower, so <b>the 10-pack</b> is the better buy.`,
       ),
     make(rng) {
-      const kind = rng.pick(['rate', 'price', 'better', 'use']);
+      const kind = rng.pick(['rate', 'price', 'better', 'use'] as const);
       const name = rng.pick(NAMES);
       const ctx = rng.pick([
         { v: 'reads', u: 'pages', t: 'hour' },
@@ -512,9 +637,9 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = q.params;
-      if (pr.kind === 'rate') return q.answer * pr.t === pr.total;
-      if (pr.kind === 'use') return q.answer * pr.t === pr.total * pr.t2;
-      if (pr.kind === 'price') return Math.round(q.answer * pr.n * 100) === Math.round(pr.total * 100);
+      if (pr.kind === 'rate') return (q.answer as number) * pr.t === pr.total;
+      if (pr.kind === 'use') return (q.answer as number) * pr.t === pr.total * pr.t2;
+      if (pr.kind === 'price') return Math.round((q.answer as number) * pr.n * 100) === Math.round(pr.total * 100);
       const firstCheaper = pr.t1 * pr.n2 < pr.t2 * pr.n1; // cross-multiply instead of dividing
       return q.answer === (firstCheaper ? `The ${pr.n1}-pack` : `The ${pr.n2}-pack`);
     },
@@ -614,9 +739,9 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { kind, pct, whole, part } = q.params;
-      if (kind.startsWith('of')) return close(q.answer * 100, pct * whole);
-      if (kind.startsWith('whole')) return close(part * 100, pct * q.answer);
-      return close(part * 100, q.answer * whole);
+      if (kind.startsWith('of')) return close((q.answer as number) * 100, pct * whole);
+      if (kind.startsWith('whole')) return close(part * 100, pct * (q.answer as number));
+      return close(part * 100, (q.answer as number) * whole);
     },
   });
 
@@ -656,8 +781,8 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       const kind = rng.pick(['ff', 'ff', 'wf', 'fw', 'mixed']);
-      let n1, d1, n2, d2, shown;
-      const proper = () => {
+      let n1: number, d1: number, n2: number, d2: number, shown: string;
+      const proper = (): [number, number] => {
         const d = rng.int(2, 10);
         return [rng.int(1, d - 1), d];
       };
@@ -677,17 +802,17 @@ import { M } from '../core/math.ts';
         shown = `${F(n1, d1, { raw: true })} ÷ ${n2}`;
       } else {
         const w = rng.int(1, 4);
-        let r;
+        let r: number;
         [r, d1] = proper();
         n1 = w * d1 + r;
         [n2, d2] = proper();
         shown = `${MX(n1, d1)} ÷ ${F(n2, d2, { raw: true })}`;
       }
       const [sn, sd] = M.simp(n1 * d2, d1 * n2);
-      const hints = [];
+      const hints: string[] = [];
       if (kind === 'mixed')
         hints.push(`Change the mixed number to an improper fraction: ${MX(n1, d1)} = ${F(n1, d1, { raw: true })}.`);
-      const fr1 = (a, b) => (b === 1 ? F(String(a), '1') : F(a, b, { raw: true }));
+      const fr1 = (a: number, b: number) => (b === 1 ? F(String(a), '1') : F(a, b, { raw: true }));
       if (kind === 'wf') hints.push(`Write the whole number as a fraction: ${n1} = ${fr1(n1, 1)}.`);
       hints.push(`Flip the second number and multiply: ${fr1(n1, d1)} × ${fr1(d2, n2)}.`);
       hints.push(`Multiply across: ${F(n1 * d2, d1 * n2, { raw: true })}.`);
@@ -706,7 +831,7 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { n1, d1, n2, d2 } = q.params;
-      return close(q.answer * (n2 / d2), n1 / d1);
+      return close((q.answer as number) * (n2 / d2), n1 / d1);
     }, // quotient × divisor = dividend
   });
 
@@ -748,8 +873,8 @@ import { M } from '../core/math.ts';
     make(rng) {
       const kind = rng.pick(['groups', 'groups', 'speed', 'side', 'share']);
       const name = rng.pick(NAMES);
-      const fr = (n, d) => F(n, d, { raw: true });
-      let tn, td, gn, gd, prompt, unit;
+      const fr = (n: number, d: number) => F(n, d, { raw: true });
+      let tn: number, td: number, gn: number, gd: number, prompt: string, unit: string | undefined;
       if (kind === 'groups') {
         gd = rng.pick([2, 3, 4, 6, 8]);
         gn = rng.int(1, Math.max(1, gd - 1));
@@ -816,14 +941,14 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { tn, td, gn, gd } = q.params;
-      return close((q.answer * gn) / gd, tn / td);
+      return close(((q.answer as number) * gn) / gd, tn / td);
     },
   });
 
   /* ---------- Unit 4: Multi-digit arithmetic ---------- */
-  function ldSteps(D, d) {
+  function ldSteps(D: number, d: number) {
     const digits = String(D).split('').map(Number),
-      out = [];
+      out: string[] = [];
     let cur = 0,
       started = false;
     for (const dg of digits) {
@@ -836,7 +961,7 @@ import { M } from '../core/math.ts';
     }
     return out;
   }
-  A.skill({
+  A.skill<{ kind: string; D: number; d: number; r?: number; qt?: number }>({
     id: 'g6.long-division',
     title: 'Multi-digit division',
     learn:
@@ -960,10 +1085,10 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { kind, D, d } = q.params;
-      if (kind === 'decimal') return close(q.answer * d, D);
-      if (kind === 'exact') return q.answer * d === D;
-      if (kind === 'rem') return q.answer < d && (D - q.answer) % d === 0;
-      return q.answer * d >= D && (q.answer - 1) * d < D; // the fewest buses that hold everyone
+      if (kind === 'decimal') return close((q.answer as number) * d, D);
+      if (kind === 'exact') return (q.answer as number) * d === D;
+      if (kind === 'rem') return (q.answer as number) < d && (D - (q.answer as number)) % d === 0;
+      return (q.answer as number) * d >= D && ((q.answer as number) - 1) * d < D; // the fewest buses that hold everyone
     },
   });
 
@@ -993,12 +1118,12 @@ import { M } from '../core/math.ts';
         `${big('4.5 ÷ 0.15')}Move both points two places to the right: 450 ÷ 15 = <b>30</b>.`,
       ),
     make(rng) {
-      const op = rng.pick(['+', '−', '×', '÷']);
-      const mk = (places) => {
+      const op = rng.pick(['+', '−', '×', '÷'] as const);
+      const mk = (places: number[]) => {
         const pl = rng.pick(places);
         return { pl, v: rng.int(Math.pow(10, pl), 99 * Math.pow(10, pl)) / Math.pow(10, pl) };
       };
-      let a, b, ans, hints;
+      let a: number, b: number, ans: number, hints: string[];
       if (op === '+' || op === '−') {
         const x = mk([1, 2, 3]),
           y = mk([1, 2, 3].filter((k) => k !== x.pl));
@@ -1054,16 +1179,16 @@ import { M } from '../core/math.ts';
         S = 1e6,
         ia = Math.round(a * S),
         ib = Math.round(b * S),
-        ians = Math.round(q.answer * S);
+        ians = Math.round((q.answer as number) * S);
       if (op === '+') return ians === ia + ib;
       if (op === '−') return ians === ia - ib;
-      if (op === '×') return Math.round(q.answer * S * S) === ia * ib;
-      return Math.abs(q.answer * ib - ia) < 1e-3; // quotient × divisor = dividend, in millionths
+      if (op === '×') return Math.round((q.answer as number) * S * S) === ia * ib;
+      return Math.abs((q.answer as number) * ib - ia) < 1e-3; // quotient × divisor = dividend, in millionths
     },
   });
 
   /* ---------- Unit 5: Negative numbers ---------- */
-  function lineSvg(x) {
+  function lineSvg(x: number) {
     const X0 = 210,
       step = 19;
     let g = `<line class="stroke" x1="12" y1="40" x2="408" y2="40"/>`;
@@ -1076,7 +1201,7 @@ import { M } from '../core/math.ts';
     g += `<circle cx="${X0 + step * x}" cy="40" r="6" fill="var(--primary)"/><text x="${X0 + step * x}" y="22" text-anchor="middle" font-size="14" font-weight="700">A</text>`;
     return `<svg class="figure" viewBox="0 0 420 76" width="420" role="img" aria-label="number line from −10 to 10 with point A">${g}</svg>`;
   }
-  A.skill({
+  A.skill<NumLineParams>({
     id: 'g6.number-line',
     title: 'Negative numbers and absolute value',
     learn:
@@ -1102,7 +1227,7 @@ import { M } from '../core/math.ts';
         `${big('|−9| + |4|')}−9 is 9 steps from zero and 4 is 4 steps from zero, so this is 9 + 4 = <b>13</b>. In the same way, a diver at −30 feet is <b>30 feet</b> from the surface.`,
       ),
     make(rng) {
-      const kind = rng.pick(['point', 'compare', 'order', 'abs', 'abs-word', 'opposite', 'coldest']);
+      const kind = rng.pick(['point', 'compare', 'order', 'abs', 'abs-word', 'opposite', 'coldest'] as const);
       if (kind === 'point') {
         const x = rng.pick(
           [-9, -8, -7, -6, -4, -3, -2, -1, 1, 2, 3, 4, 6, 7, 8, 9].concat([-9, -8, -7, -6, -4, -3, -2]),
@@ -1125,7 +1250,7 @@ import { M } from '../core/math.ts';
         if (b === a) b -= 4;
         if (a > 0 && b > 0) b = -b;
         const opts = ['&lt;', '&gt;', '='].map((o) => `${N(a)} ${o} ${N(b)}`);
-        const answer = opts[a < b ? 0 : 1];
+        const answer = opts[a < b ? 0 : 1]!;
         return {
           prompt: `Which is true?${big(`${N(a)} &nbsp;?&nbsp; ${N(b)}`)}`,
           type: 'choice',
@@ -1151,7 +1276,7 @@ import { M } from '../core/math.ts';
           .filter((v) => v < 0)
           .reverse()
           .concat(asc.filter((v) => v >= 0));
-        const show = (l) => l.map(N).join(', ');
+        const show = (l: number[]) => l.map(N as Fmt).join(', ');
         const answer = show(asc);
         return {
           prompt: `Put these numbers in order from <b>least to greatest</b>.${big(show(rng.shuffle(uniq)))}`,
@@ -1161,7 +1286,7 @@ import { M } from '../core/math.ts';
             show(negFlip),
             show(byAbs),
             show(asc.slice().reverse()),
-            show([asc[1], asc[0], asc[2], asc[3]]),
+            show([asc[1], asc[0], asc[2], asc[3]] as number[]),
           ]),
           params: { kind },
           hints: [
@@ -1172,7 +1297,7 @@ import { M } from '../core/math.ts';
         };
       }
       if (kind === 'coldest') {
-        const t = rng.sample([-14, -11, -9, -7, -6, -4, -3, -2, -1, 1, 3, 5], 3);
+        const t = rng.sample([-14, -11, -9, -7, -6, -4, -3, -2, -1, 1, 3, 5], 3) as [number, number, number];
         if (t.every((v) => v > 0)) t[0] = -t[0];
         const answer = `${N(Math.min(...t))}°C`;
         return {
@@ -1183,7 +1308,7 @@ import { M } from '../core/math.ts';
           params: { kind, t },
           hints: [
             `Colder means lower: on a thermometer, farther down. On a number line, farther left.`,
-            `The smallest of ${M.list(t.map(N))} is ${N(Math.min(...t))}.`,
+            `The smallest of ${M.list(t.map(N as Fmt))} is ${N(Math.min(...t))}.`,
             `The coldest is <b>${answer}</b>.`,
           ],
         };
@@ -1236,33 +1361,33 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = q.params,
-        num = (s) =>
+        num = (s: unknown) =>
           Number(
             String(s)
               .replace(/−/g, '-')
               .replace(/[^\d.-]/g, ''),
           );
       if (pr.kind === 'point') {
-        const cx = Number(q.prompt.match(/<circle cx="([\d.]+)"/)[1]);
+        const cx = Number(q.prompt.match(/<circle cx="([\d.]+)"/)![1]);
         return q.answer === (cx - 210) / 19;
       }
-      if (pr.kind === 'compare') return q.answer.includes(pr.a < pr.b ? '&lt;' : '&gt;');
+      if (pr.kind === 'compare') return (q.answer as string).includes(pr.a < pr.b ? '&lt;' : '&gt;');
       if (pr.kind === 'order') {
-        const l = q.answer.split(',').map(num);
-        return l.every((v, i) => i === 0 || l[i - 1] < v);
+        const l = (q.answer as string).split(',').map(num);
+        return l.every((v, i) => i === 0 || l[i - 1]! < v);
       }
       if (pr.kind === 'coldest') return pr.t.every((v) => v >= num(q.answer));
-      if (pr.kind === 'opposite') return q.answer + pr.a === 0;
-      if (pr.kind === 'abs-word') return q.answer === -pr.a && q.answer > 0;
+      if (pr.kind === 'opposite') return (q.answer as number) + pr.a === 0;
+      if (pr.kind === 'abs-word') return q.answer === -pr.a && (q.answer as number) > 0;
       return q.answer === (pr.a < 0 ? -pr.a : pr.a) + (pr.b < 0 ? -pr.b : pr.b);
     },
   });
 
-  function gridSvg(points, opts) {
+  function gridSvg(points: [number, number, string][], opts?: GridOpts) {
     const C = 100,
       u = 14,
-      sx = (x) => C + u * x,
-      sy = (y) => C - u * y;
+      sx = (x: number) => C + u * x,
+      sy = (y: number) => C - u * y;
     let g = '';
     for (let i = -6; i <= 6; i++) {
       if (i !== 0)
@@ -1273,12 +1398,14 @@ import { M } from '../core/math.ts';
     g += `<line x1="${sx(-6.8)}" y1="${C}" x2="${sx(6.8)}" y2="${C}" stroke="var(--muted)" stroke-width="1.2"/><line x1="${C}" y1="${sy(6.8)}" x2="${C}" y2="${sy(-6.8)}" stroke="var(--muted)" stroke-width="1.2"/>`;
     g += `<text x="192" y="${C - 4}" font-size="9" font-style="italic" fill="var(--muted)">x</text><text x="${C + 4}" y="10" font-size="9" font-style="italic" fill="var(--muted)">y</text>`;
     if (opts && opts.quads)
-      [
-        ['I', 3.5, 2.5],
-        ['II', -3.5, 2.5],
-        ['III', -3.5, -2.5],
-        ['IV', 3.5, -2.5],
-      ].forEach(([t, x, y]) => {
+      (
+        [
+          ['I', 3.5, 2.5],
+          ['II', -3.5, 2.5],
+          ['III', -3.5, -2.5],
+          ['IV', 3.5, -2.5],
+        ] as const
+      ).forEach(([t, x, y]) => {
         g += `<text x="${sx(x)}" y="${sy(y) + 5}" font-size="14" font-weight="700" text-anchor="middle" fill="var(--muted)">${t}</text>`;
       });
     if (opts && opts.seg) {
@@ -1291,7 +1418,7 @@ import { M } from '../core/math.ts';
     return `<svg class="figure" viewBox="0 0 200 200" width="240" height="240" role="img" aria-label="${(opts && opts.label) || 'coordinate grid'}">${g}</svg>`;
   }
   const QUADS = ['Quadrant I', 'Quadrant II', 'Quadrant III', 'Quadrant IV'];
-  A.skill({
+  A.skill<CoordParams>({
     id: 'g6.coordinate-plane',
     title: 'Coordinate plane in four quadrants',
     learn:
@@ -1331,7 +1458,7 @@ import { M } from '../core/math.ts';
         `${big('(4, −2)')}Go 4 right and 2 down: the point is in <b>Quadrant IV</b> (+, −). Reflected across the ${V('x')}-axis it lands at <b>(4, 2)</b>, and across the ${V('y')}-axis at <b>(−4, −2)</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['read', 'quadrant', 'reflect', 'distance', 'distance']);
+      const kind = rng.pick(['read', 'quadrant', 'reflect', 'distance', 'distance'] as const);
       let x = rng.nz(-6, 6),
         y = rng.nz(-6, 6);
       if (Math.abs(x) === Math.abs(y)) y = y > 0 ? (y === 6 ? 5 : y + 1) : y === -6 ? -5 : y - 1;
@@ -1353,7 +1480,7 @@ import { M } from '../core/math.ts';
       if (kind === 'quadrant') {
         x = rng.nz(-15, 15);
         y = rng.nz(-15, 15);
-        const answer = QUADS[x > 0 ? (y > 0 ? 0 : 3) : y > 0 ? 1 : 2];
+        const answer = QUADS[x > 0 ? (y > 0 ? 0 : 3) : y > 0 ? 1 : 2]!;
         return {
           prompt: `In which quadrant is the point ${M.pt(x, y)}?`,
           type: 'choice',
@@ -1369,7 +1496,7 @@ import { M } from '../core/math.ts';
         };
       }
       if (kind === 'reflect') {
-        const axis = rng.pick(['x', 'y']);
+        const axis = rng.pick(['x', 'y'] as const);
         const answer = axis === 'x' ? M.pt(x, -y) : M.pt(-x, y);
         return {
           prompt: `Point ${M.pt(x, y)} is reflected across the ${V(axis)}-axis. Where does it land?`,
@@ -1389,7 +1516,7 @@ import { M } from '../core/math.ts';
       const a = rng.int(-9, 8);
       let b = rng.int(-9, 9);
       if (b === a) b = a + rng.int(1, 9);
-      const [P, Q] =
+      const [P, Q]: [Pt, Pt] =
         same === 'x'
           ? [
               [k, a],
@@ -1420,7 +1547,7 @@ import { M } from '../core/math.ts';
       const pr = q.params,
         ans = A.stripTags(q.answer);
       if (pr.kind === 'read') {
-        const m = q.prompt.match(/<circle cx="([\d.]+)" cy="([\d.]+)"/);
+        const m = q.prompt.match(/<circle cx="([\d.]+)" cy="([\d.]+)"/)!;
         return ans === M.pt((Number(m[1]) - 100) / 14, (100 - Number(m[2])) / 14);
       }
       if (pr.kind === 'quadrant') {
@@ -1443,8 +1570,8 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 6: Properties of numbers ---------- */
-  const factorsOf = (n) => {
-    const f = [];
+  const factorsOf = (n: number) => {
+    const f: number[] = [];
     for (let k = 1; k <= n; k++) if (n % k === 0) f.push(k);
     return f;
   };
@@ -1511,7 +1638,7 @@ import { M } from '../core/math.ts';
       if (a === b) b = a + 1;
       if (a > b) [a, b] = [b, a];
       const l = (a * b) / M.gcd(a, b),
-        mults = [];
+        mults: number[] = [];
       for (let k = b; k <= l; k += b) mults.push(k);
       const prompt =
         kind === 'lcm'
@@ -1547,7 +1674,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<DistribParams>({
     id: 'g6.distributive-factor',
     title: 'The distributive property',
     learn:
@@ -1567,7 +1694,7 @@ import { M } from '../core/math.ts';
         `${big('6 × 58')}Split 58 into 50 + 8: 6 × (50 + 8) = 6 × 50 + 6 × 8 = 300 + 48 = <b>348</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['factor', 'factor', 'fill', 'mental']);
+      const kind = rng.pick(['factor', 'factor', 'fill', 'mental'] as const);
       if (kind === 'mental') {
         const k = rng.int(3, 9),
           tens = rng.int(2, 9) * 10,
@@ -1591,7 +1718,7 @@ import { M } from '../core/math.ts';
       while (b === a || M.gcd(a, b) !== 1) b = b === 9 ? 2 : b + 1;
       const s1 = g * a,
         s2 = g * b;
-      const fac = (f, x, y) => `${f}(${x} + ${y})`;
+      const fac = (f: number, x: number, y: number) => `${f}(${x} + ${y})`;
       if (kind === 'fill') {
         return {
           prompt: `Fill in the missing number. Use the greatest common factor.${big(`${s1} + ${s2} = ?(${a} + ${b})`)}`,
@@ -1628,16 +1755,16 @@ import { M } from '../core/math.ts';
         for (let i = 0; i < pr.k; i++) t += pr.n;
         return q.answer === t;
       } // repeated addition
-      if (pr.kind === 'fill') return q.answer * pr.a === pr.s1 && q.answer * pr.b === pr.s2;
-      const m = q.answer.match(/^(\d+)\((\d+) \+ (\d+)\)$/);
+      if (pr.kind === 'fill') return (q.answer as number) * pr.a === pr.s1 && (q.answer as number) * pr.b === pr.s2;
+      const m = (q.answer as string).match(/^(\d+)\((\d+) \+ (\d+)\)$/);
       if (!m) return false;
-      const [f, x, y] = m.slice(1).map(Number);
+      const [f, x, y] = m.slice(1).map(Number) as [number, number, number];
       return f * (x + y) === pr.s1 + pr.s2 && f * x === pr.s1 && M.gcd(x, y) === 1; // right sum, and nothing more left to take out
     },
   });
 
   /* ---------- Unit 7: Variables and expressions ---------- */
-  A.skill({
+  A.skill<EvalParams>({
     id: 'g6.evaluate-expressions',
     title: 'Exponents, order of operations, and evaluating expressions',
     learn:
@@ -1663,7 +1790,7 @@ import { M } from '../core/math.ts';
         `${big(`${M.sup(X, 2)} + 5${V('y')} when ${X} = 4 and ${V('y')} = 3`)}Put the numbers in: ${M.sup(4, 2)} + 5 × 3. Exponent first: 16 + 5 × 3. Multiply: 16 + 15 = <b>31</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['power', 'order', 'order', 'sub', 'sub']);
+      const kind = rng.pick(['power', 'order', 'order', 'sub', 'sub'] as const);
       if (kind === 'power') {
         const dec = rng.chance(0.25);
         const b = dec ? rng.pick([0.1, 0.2, 0.3, 0.5, 1.2, 1.5]) : rng.int(2, 9),
@@ -1726,8 +1853,8 @@ import { M } from '../core/math.ts';
               `Then divide and multiply from left to right: ${(b + c) * a} ÷ ${b + c} = ${a}, and ${a} × ${k + 1} = `,
             ],
           ],
-        ][form];
-        const ans = [a + b * c, (a + b) * c, a + b * b, c * k * k, a + (k + 1) ** 2, a * (k + 1)][form];
+        ][form] as OrderRow;
+        const ans = [a + b * c, (a + b) * c, a + b * b, c * k * k, a + (k + 1) ** 2, a * (k + 1)][form]!;
         return {
           prompt: `Evaluate.${big(T[0])}`,
           type: 'number',
@@ -1764,7 +1891,7 @@ import { M } from '../core/math.ts';
           `${k} × ${x} − ${y} = ${k * x} − ${y}`,
           k * x - y,
         ],
-      ][form];
+      ][form] as SubRow;
       return {
         prompt: `Evaluate the expression ${T[1]}.${big(T[0])}`,
         type: 'number',
@@ -1778,13 +1905,13 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = q.params;
-      const v =
+      const v: number =
         pr.kind === 'sub' ? new Function('x', 'y', 'return ' + pr.js)(pr.x, pr.y) : new Function('return ' + pr.js)(); // JavaScript's own precedence
-      return Math.abs(v - q.answer) < 1e-9;
+      return Math.abs(v - (q.answer as number)) < 1e-9;
     },
   });
 
-  A.skill({
+  A.skill<WriteExprParams>({
     id: 'g6.write-expressions',
     title: 'Writing and equivalent expressions',
     learn:
@@ -1816,10 +1943,10 @@ import { M } from '../core/math.ts';
       if (m === k) m = k === 9 ? 3 : k + 1;
       const n = V('n'),
         x = X;
-      const o = (h, js) => ({ h, js });
-      let T;
+      const o = (h: string, js: string): Opt => ({ h, js });
+      let T: WriteRow;
       if (kind === 'words') {
-        T = rng.pick([
+        T = rng.pick<WriteRow>([
           [
             `${k} more than ${n}`,
             o(`${n} + ${k}`, `n+${k}`),
@@ -1863,7 +1990,7 @@ import { M } from '../core/math.ts';
       } else if (kind === 'story') {
         const a = rng.pick(NAMES),
           b = rng.pick(NAMES.filter((z) => z !== a));
-        T = rng.pick([
+        T = rng.pick<WriteRow>([
           [
             `${a} has ${n} stickers. ${b} has ${k} fewer stickers than ${a}. Which expression shows how many stickers ${b} has?`,
             o(`${n} − ${k}`, `n-${k}`),
@@ -1889,7 +2016,7 @@ import { M } from '../core/math.ts';
         const a = rng.int(2, 7),
           b = rng.int(2, 7),
           c = rng.int(1, 9);
-        T = rng.pick([
+        T = rng.pick<WriteRow>([
           [
             `Which expression is equivalent to ${k}(${x} + ${m})?`,
             o(`${k}${x} + ${k * m}`, `${k}*n+${k * m}`),
@@ -1926,7 +2053,7 @@ import { M } from '../core/math.ts';
           answer,
           T[2].map((w) => w.h),
         ),
-        params: { kind, target: T[1].js, opts: all.map((w) => [w.h, w.js]) },
+        params: { kind, target: T[1].js, opts: all.map((w): [string, string] => [w.h, w.js]) },
         hints: isEquiv
           ? [
               `Equivalent means equal for every value of ${x}. Try distributing or combining like terms.`,
@@ -1942,20 +2069,20 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { opts } = q.params,
-        f = (js) => new Function('n', 'return ' + js);
-      const ansJs = opts.find(([h]) => h === q.answer)[1];
+        f = (js: string) => new Function('n', 'return ' + js) as (n: number) => number;
+      const ansJs = opts.find(([h]) => h === q.answer)![1];
       const tests = [2, 3, 7, 11.5];
-      const same = (a, b) => tests.every((t) => Math.abs(f(a)(t) - f(b)(t)) < 1e-9);
+      const same = (a: string, b: string) => tests.every((t) => Math.abs(f(a)(t) - f(b)(t)) < 1e-9);
       // the chosen answer matches the target everywhere, and every other option differs somewhere
       return (
         same(ansJs, q.params.target) &&
-        q.choices.every((c) => c === q.answer || !same(opts.find(([h]) => h === c)[1], q.params.target))
+        q.choices!.every((c) => c === q.answer || !same(opts.find(([h]) => h === c)![1], q.params.target))
       );
     },
   });
 
   /* ---------- Unit 8: Equations and inequalities ---------- */
-  A.skill({
+  A.skill<{ kind: string; a?: number; b: number; n?: number; d?: number }>({
     id: 'g6.one-step-equations',
     title: 'One-step equations',
     learn:
@@ -2107,20 +2234,20 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { kind, a, b, n, d } = q.params,
-        x = q.answer;
-      if (kind === 'add' || kind === 'dec') return close(x + a, b);
-      if (kind === 'sub') return x - a === b;
-      if (kind === 'mul') return a * x === b;
-      if (kind === 'div') return x / a === b;
-      return close((n * x) / d, b);
+        x = q.answer as number;
+      if (kind === 'add' || kind === 'dec') return close(x + a!, b);
+      if (kind === 'sub') return x - a! === b;
+      if (kind === 'mul') return a! * x === b;
+      if (kind === 'div') return x / a! === b;
+      return close((n! * x) / d!, b);
     },
   });
 
-  function rayLine(c, op) {
+  function rayLine(c: number, op: string) {
     const lo = c - 5,
       X0 = 30,
       st = 30,
-      px = (v) => X0 + (v - lo) * st;
+      px = (v: number) => X0 + (v - lo) * st;
     const right = op === '>' || op === '≥',
       closed = op === '≤' || op === '≥';
     let g = `<line class="stroke" x1="10" y1="40" x2="350" y2="40"/>`;
@@ -2132,8 +2259,9 @@ import { M } from '../core/math.ts';
     return `<svg class="figure" viewBox="0 0 360 74" width="360" role="img" aria-label="number line with a ray starting at ${c}">${g}</svg>`;
   }
   const OPS = ['&lt;', '&gt;', '≤', '≥'];
-  const holds = (v, op, c) => (op === '&lt;' ? v < c : op === '&gt;' ? v > c : op === '≤' ? v <= c : v >= c);
-  A.skill({
+  const holds = (v: number, op: string, c: number) =>
+    op === '&lt;' ? v < c : op === '&gt;' ? v > c : op === '≤' ? v <= c : v >= c;
+  A.skill<IneqParams>({
     id: 'g6.inequalities',
     title: 'Writing and testing inequalities',
     learn:
@@ -2159,7 +2287,7 @@ import { M } from '../core/math.ts';
         `${rayLine(3, '<')}The circle at 3 is open, so 3 is not included, and the arrow points left, toward smaller numbers: <b>${X} &lt; 3</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['write', 'write', 'test', 'graph']);
+      const kind = rng.pick(['write', 'write', 'test', 'graph'] as const);
       if (kind === 'write') {
         const c = rng.int(3, 60);
         const [phrase, op, letter] = rng.pick([
@@ -2213,7 +2341,7 @@ import { M } from '../core/math.ts';
         add = rng.bool();
       const lhs = add ? `${X} + ${a}` : `${a}${X}`,
         rhs = add ? c0 + a : a * c0; // boundary is x = c0
-      const f = (v) => (add ? v + a : a * v);
+      const f = (v: number) => (add ? v + a : a * v);
       const good = op === '&lt;' || op === '≤' ? c0 - rng.int(1, 3) : c0 + rng.int(1, 3);
       const bad =
         op === '&lt;' || op === '≤'
@@ -2250,13 +2378,13 @@ import { M } from '../core/math.ts';
             : /above|more than/.test(t)
               ? '&gt;'
               : '&lt;';
-        return q.answer.includes(want);
+        return (q.answer as string).includes(want);
       }
       if (pr.kind === 'graph') {
-        const m = q.prompt.match(/<circle cx="([\d.]+)"[^>]*fill="([^"]+)"/);
+        const m = q.prompt.match(/<circle cx="([\d.]+)"[^>]*fill="([^"]+)"/)!;
         const closed = m[2] === 'var(--primary)',
           right = /l-10/.test(q.prompt);
-        return q.answer.includes(right ? (closed ? '≥' : '&gt;') : closed ? '≤' : '&lt;');
+        return (q.answer as string).includes(right ? (closed ? '≥' : '&gt;') : closed ? '≤' : '&lt;');
       }
       const sols = pr.vals.filter((v) => holds(pr.add ? v + pr.a : v * pr.a, pr.op, pr.rhs));
       return sols.length === 1 && q.answer === `${X} = ${sols[0]}`;
@@ -2264,20 +2392,20 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 9: Geometry ---------- */
-  const shoelace = (pts) =>
+  const shoelace = (pts: Pt[]) =>
     Math.abs(
       pts.reduce((s, [x, y], i) => {
-        const [x2, y2] = pts[(i + 1) % pts.length];
+        const [x2, y2] = pts[(i + 1) % pts.length]!;
         return s + x * y2 - x2 * y;
       }, 0),
     ) / 2;
-  const svgShape = (poly, extra, label, w) =>
+  const svgShape = (poly: string, extra: string, label: string, w?: number) =>
     `<svg class="figure" viewBox="0 0 300 190" width="${w || 300}" role="img" aria-label="${label}"><polygon class="fill" points="${poly}"/>${extra}<text x="296" y="186" text-anchor="end" font-size="9" fill="var(--muted)">not to scale</text></svg>`;
-  const dash = (x1, y1, x2, y2) =>
+  const dash = (x1: number, y1: number, x2: number, y2: number) =>
     `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/><path class="stroke" d="M${x2},${y2 - 10} h10 v10" style="stroke-width:1"/>`;
-  const lab = (x, y, t, anchor) =>
+  const lab = (x: number, y: number, t: string | number, anchor?: string) =>
     `<text x="${x}" y="${y}" text-anchor="${anchor || 'middle'}" font-size="13">${t}</text>`;
-  A.skill({
+  A.skill<AreaParams>({
     id: 'g6.area',
     title: 'Area of triangles, parallelograms, trapezoids, and composite shapes',
     learn:
@@ -2310,11 +2438,11 @@ import { M } from '../core/math.ts';
         `${svgShape('40,160 250,160 250,90 150,90 150,30 40,30', lab(145, 178, '10 ft') + lab(34, 100, '8 ft', 'end') + lab(95, 24, '6 ft') + lab(256, 130, '5 ft', 'start'), 'an L-shaped figure: the bottom is 10 ft long, the left side is 8 ft tall, the top is 6 ft long, and the short right side is 5 ft tall', 250)}The full rectangle would be 10 × 8 = 80 ft². The missing corner is 10 − 6 = 4 ft wide and 8 − 5 = 3 ft tall, so it is 4 × 3 = 12 ft². The area is 80 − 12 = <b>68 ft²</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['tri', 'para', 'trap', 'house', 'L', 'missing']);
+      const kind = rng.pick(['tri', 'para', 'trap', 'house', 'L', 'missing'] as const);
       const u = rng.pick(['cm', 'm', 'in', 'ft']),
-        U = (s) => `${s} ${u}`;
-      let ans, pts, fig, hints;
-      const ask = `What is the area of this ${{ tri: 'triangle', para: 'parallelogram', trap: 'trapezoid', house: 'shape', L: 'shape' }[kind]}?`;
+        U = (s: number) => `${s} ${u}`;
+      let ans: number, pts: Pt[], fig: string, hints: string[];
+      const ask = `What is the area of this ${({ tri: 'triangle', para: 'parallelogram', trap: 'trapezoid', house: 'shape', L: 'shape' } as Partial<Record<typeof kind, string>>)[kind]}?`;
       if (kind === 'tri' || kind === 'missing') {
         const b = rng.int(4, 16),
           h = rng.int(3, 12);
@@ -2441,18 +2569,18 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = q.params;
-      if (pr.kind === 'missing') return close(q.answer * pr.b, 2 * pr.area);
-      return close(shoelace(pr.pts), q.answer); // area from the corner coordinates
+      if (pr.kind === 'missing') return close((q.answer as number) * pr.b, 2 * pr.area);
+      return close(shoelace(pr.pts), q.answer as number); // area from the corner coordinates
     },
   });
 
   /** a box drawn in 3-D: the front, the top and the right side, with dashed hidden edges and its three edges labeled.
       labs = [length, width, height] as plain text; opts.grid = [along the length, the width, the height] draws the small
       cubes on the faces; opts.exact keeps the true proportions (otherwise a thin side is drawn a bit thicker, not to scale) */
-  function boxSvg(l, w, h, labs, label, opts) {
+  function boxSvg(l: number, w: number, h: number, labs: string[], label: string, opts?: BoxOpts) {
     opts = opts || {};
     const m = Math.max(l, w, h),
-      fit = (v) => (opts.exact ? v : 0.4 + (0.6 * v) / m);
+      fit = (v: number) => (opts.exact ? v : 0.4 + (0.6 * v) / m);
     const kx = 0.52,
       ky = 0.3; // the depth goes up and to the right
     let L = fit(l),
@@ -2465,9 +2593,10 @@ import { M } from '../core/math.ts';
       dy = W * s * ky,
       x0 = 64,
       y0 = 14 + dy;
-    const pt = (a) => a.map(([x, y]) => `${M.round(x, 1)},${M.round(y, 1)}`).join(' ');
-    const r = (v) => M.round(v, 1),
-      line = (x1, y1, x2, y2, extra) => `<line x1="${r(x1)}" y1="${r(y1)}" x2="${r(x2)}" y2="${r(y2)}" ${extra}/>`;
+    const pt = (a: Pt[]) => a.map(([x, y]) => `${M.round(x, 1)},${M.round(y, 1)}`).join(' ');
+    const r = (v: number) => M.round(v, 1),
+      line = (x1: number, y1: number, x2: number, y2: number, extra: string) =>
+        `<line x1="${r(x1)}" y1="${r(y1)}" x2="${r(x2)}" y2="${r(y2)}" ${extra}/>`;
     let g = `<polygon class="fill" points="${pt([
       [x0, y0],
       [x0 + L, y0],
@@ -2521,17 +2650,17 @@ import { M } from '../core/math.ts';
   }
   /** the net of a box, unfolded into a cross: the four side faces in a row, the top above the front and the bottom below it.
       Each face shows its two edge lengths; the three matching pairs are shaded alike. */
-  function netSvg(l, w, h, label) {
+  function netSvg(l: number, w: number, h: number, label: string) {
     const k = Math.min((330 - 64) / (2 * (l + w)), (214 - 48) / (h + 2 * w)),
-      D = (v) => 16 + v * k;
+      D = (v: number) => 16 + v * k;
     const Lw = D(l),
       Ww = D(w),
       Hh = D(h),
       x0 = 8,
       y0 = 8,
-      r = (v) => M.round(v, 1);
+      r = (v: number) => M.round(v, 1);
     const shade = { lw: '', lh: ' style="fill:var(--surface)"', wh: ' style="fill:var(--tint-2)"' };
-    const face = (x, y, fw, fh, txt, sh) =>
+    const face = (x: number, y: number, fw: number, fh: number, txt: string, sh: keyof typeof shade) =>
       `<rect class="fill"${shade[sh]} x="${r(x)}" y="${r(y)}" width="${r(fw)}" height="${r(fh)}"/><text x="${r(x + fw / 2)}" y="${r(y + fh / 2 + 4)}" text-anchor="middle" font-size="11">${txt}</text>`;
     const row = y0 + Ww;
     let g =
@@ -2546,37 +2675,39 @@ import { M } from '../core/math.ts';
     return `<svg class="figure" viewBox="0 0 ${Wd} ${Hd}" width="${Wd}" role="img" aria-label="${label}">${g}</svg>`;
   }
   /** the net of a square pyramid: a square with a triangle on each side; one triangle shows its dashed height */
-  function pyramidNetSvg(sd, t, u) {
+  function pyramidNetSvg(sd: number, t: number, u: string) {
     const k = Math.min(9, 190 / (sd + 2 * t)),
       S = 44 + sd * k,
       T = 26 + t * k,
       C = T + S / 2 + 8,
-      r = (v) => M.round(v, 1);
+      r = (v: number) => M.round(v, 1);
     const a = C - S / 2,
       b = C + S / 2;
     let g = `<polygon class="fill" style="fill:var(--surface)" points="${r(a)},${r(a)} ${r(b)},${r(a)} ${r(b)},${r(b)} ${r(a)},${r(b)}"/>`;
-    g += [
+    g += (
       [
-        [a, a],
-        [b, a],
-        [C, a - T],
-      ],
-      [
-        [b, a],
-        [b, b],
-        [b + T, C],
-      ],
-      [
-        [b, b],
-        [a, b],
-        [C, b + T],
-      ],
-      [
-        [a, b],
-        [a, a],
-        [a - T, C],
-      ],
-    ]
+        [
+          [a, a],
+          [b, a],
+          [C, a - T],
+        ],
+        [
+          [b, a],
+          [b, b],
+          [b + T, C],
+        ],
+        [
+          [b, b],
+          [a, b],
+          [C, b + T],
+        ],
+        [
+          [a, b],
+          [a, a],
+          [a - T, C],
+        ],
+      ] as Pt[][]
+    )
       .map((tr) => `<polygon class="fill" points="${tr.map(([x, y]) => `${r(x)},${r(y)}`).join(' ')}"/>`)
       .join('');
     g += `<line x1="${r(C)}" y1="${r(a)}" x2="${r(C)}" y2="${r(a - T)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
@@ -2585,7 +2716,7 @@ import { M } from '../core/math.ts';
     g += `<text x="${Wd - 4}" y="${Wd - 4}" text-anchor="end" font-size="9" fill="var(--muted)">not to scale</text>`;
     return `<svg class="figure" viewBox="0 0 ${Wd} ${Wd}" width="${Math.min(Wd, 260)}" role="img" aria-label="the net of a square pyramid: a square with sides of ${sd} ${u} and four triangles, each with a base of ${sd} ${u} and a dashed height of ${t} ${u}">${g}</svg>`;
   }
-  A.skill({
+  A.skill<VolParams>({
     id: 'g6.volume-surface-area',
     title: 'Volume and surface area',
     learn:
@@ -2615,14 +2746,14 @@ import { M } from '../core/math.ts';
         `${pyramidNetSvg(4, 5, 'in')}The square is 4 × 4 = 16 in². Each triangle is ${F(1, 2)} × 4 × 5 = 10 in², and there are 4 of them: 40 in². Surface area = 16 + 40 = <b>56 in²</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['vol', 'vol', 'cubes', 'sa-box', 'sa-net', 'sa-pyramid']);
+      const kind = rng.pick(['vol', 'vol', 'cubes', 'sa-box', 'sa-net', 'sa-pyramid'] as const);
       const u = rng.pick(['cm', 'm', 'in', 'ft']);
       if (kind === 'vol') {
-        const edge = () => {
+        const edge = (): Pt => {
           const d = rng.pick([1, 2, 2, 4]);
           return [rng.int(1, 5) * d + (d === 1 ? 0 : rng.pick(d === 2 ? [1] : [1, 3])), d];
         };
-        const e = [edge(), edge(), edge()];
+        const e: [Pt, Pt, Pt] = [edge(), edge(), edge()];
         if (e.every(([, d]) => d === 1)) e[0] = [e[0][0] * 2 + 1, 2];
         const num = e[0][0] * e[1][0] * e[2][0],
           den = e[0][1] * e[1][1] * e[2][1],
@@ -2651,7 +2782,7 @@ import { M } from '../core/math.ts';
         };
       }
       if (kind === 'cubes') {
-        const h = [rng.int(2, 8), rng.int(2, 8), rng.int(2, 6)]; // edges in halves
+        const h: Triple = [rng.int(2, 8), rng.int(2, 8), rng.int(2, 6)]; // edges in halves
         const show = h.map((k) => MX(k, 2)),
           txt = h.map((k) => mixTxt(k, 2));
         const pic = boxSvg(
@@ -2691,7 +2822,7 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const [l, w, h] = rng.sample([2, 3, 4, 5, 6, 7, 8, 9, 10], 3).sort((a, b) => b - a);
+      const [l, w, h] = rng.sample([2, 3, 4, 5, 6, 7, 8, 9, 10], 3).sort((a, b) => b - a) as Triple;
       const ans = 2 * (l * w + l * h + w * h);
       const prompt =
         kind === 'sa-net'
@@ -2714,7 +2845,7 @@ import { M } from '../core/math.ts';
       const pr = q.params;
       if (pr.kind === 'vol')
         return close(
-          q.answer,
+          q.answer as number,
           pr.e.reduce((v, [n, d]) => (v * n) / d, 1),
         );
       if (pr.kind === 'cubes') {
@@ -2722,9 +2853,9 @@ import { M } from '../core/math.ts';
         for (let i = 0; i < pr.h[0]; i++) for (let j = 0; j < pr.h[1]; j++) for (let k = 0; k < pr.h[2]; k++) c++;
         return q.answer === c;
       }
-      if (pr.kind === 'sa-pyramid') return close(q.answer, pr.s * pr.s + 4 * ((pr.s * pr.t) / 2));
+      if (pr.kind === 'sa-pyramid') return close(q.answer as number, pr.s * pr.s + 4 * ((pr.s * pr.t) / 2));
       const { l, w, h } = pr,
-        faces = [
+        faces: Pt[] = [
           [l, w],
           [l, w],
           [l, h],
@@ -2737,15 +2868,15 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 10: Data and statistics ---------- */
-  const median = (s) => {
+  const median = (s: number[]) => {
     const n = s.length;
-    return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+    return n % 2 ? s[(n - 1) / 2]! : (s[n / 2 - 1]! + s[n / 2]!) / 2;
   };
   /** a box plot over a number line from lo to hi, its five numbers named above it */
-  function boxPlotSvg(five, lo, hi, step, label) {
+  function boxPlotSvg(five: Five, lo: number, hi: number, step: number, label: string) {
     const X0 = 22,
       X1 = 318,
-      px = (v) => M.round(X0 + ((v - lo) * (X1 - X0)) / (hi - lo), 1),
+      px = (v: number) => M.round(X0 + ((v - lo) * (X1 - X0)) / (hi - lo), 1),
       [mn, q1, md, q3, mx] = five,
       y = 48;
     let g = `<line class="stroke" x1="${X0}" y1="86" x2="${X1}" y2="86" style="stroke-width:1.5"/>`;
@@ -2754,18 +2885,20 @@ import { M } from '../core/math.ts';
     g += `<line class="stroke" x1="${px(mn)}" y1="${y}" x2="${px(q1)}" y2="${y}"/><line class="stroke" x1="${px(q3)}" y1="${y}" x2="${px(mx)}" y2="${y}"/>`;
     g += [mn, mx].map((v) => `<line class="stroke" x1="${px(v)}" y1="${y - 9}" x2="${px(v)}" y2="${y + 9}"/>`).join('');
     g += `<rect class="fill" x="${px(q1)}" y="${y - 16}" width="${M.round(px(q3) - px(q1), 1)}" height="32"/><line class="stroke" x1="${px(md)}" y1="${y - 16}" x2="${px(md)}" y2="${y + 16}" style="stroke-width:3"/>`;
-    g += [
-      [mn, 'Min'],
-      [q1, 'Q1'],
-      [md, 'Median'],
-      [q3, 'Q3'],
-      [mx, 'Max'],
-    ]
+    g += (
+      [
+        [mn, 'Min'],
+        [q1, 'Q1'],
+        [md, 'Median'],
+        [q3, 'Q3'],
+        [mx, 'Max'],
+      ] as const
+    )
       .map(([v, t]) => `<text x="${px(v)}" y="20" text-anchor="middle" font-size="11" fill="var(--muted)">${t}</text>`)
       .join('');
     return `<svg class="figure" viewBox="0 0 340 114" width="340" role="img" aria-label="${label}">${g}</svg>`;
   }
-  A.skill({
+  A.skill<MeanParams>({
     id: 'g6.mean-median',
     title: 'Mean and median',
     learn:
@@ -2785,19 +2918,19 @@ import { M } from '../core/math.ts';
         `${big('The mean of 4 numbers is 9. Three of them are 6, 10 and 7.')}The total of all 4 is 9 × 4 = 36. The three you know add to 6 + 10 + 7 = 23. The missing number is 36 − 23 = <b>13</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['mean', 'median', 'median', 'missing', 'mean-word']);
+      const kind = rng.pick(['mean', 'median', 'median', 'missing', 'mean-word'] as const);
       const n = rng.int(4, 7);
       const data = Array.from({ length: n }, () => rng.int(1, 30));
       if (kind !== 'median') {
         const sum = data.reduce((a, b) => a + b, 0);
-        data[n - 1] += (n - (sum % n)) % n;
+        data[n - 1]! += (n - (sum % n)) % n;
       }
       const sum = data.reduce((a, b) => a + b, 0),
         sorted = data.slice().sort((a, b) => a - b);
       if (kind === 'missing') {
         const mean = sum / n,
           known = data.slice(0, n - 1),
-          miss = data[n - 1],
+          miss = data[n - 1]!,
           ks = known.reduce((a, b) => a + b, 0);
         return {
           prompt: `The mean of ${n} numbers is ${mean}. Here are ${n - 1} of them: ${known.join(', ')}. What is the missing number?`,
@@ -2855,11 +2988,11 @@ import { M } from '../core/math.ts';
     verify(q) {
       const pr = q.params;
       if (pr.kind === 'missing')
-        return close((pr.known.reduce((a, b) => a + b, 0) + q.answer) / (pr.known.length + 1), pr.mean);
+        return close((pr.known.reduce((a, b) => a + b, 0) + (q.answer as number)) / (pr.known.length + 1), pr.mean);
       if (pr.kind === 'median') {
         // a median has as many values above it as below it
-        const below = pr.data.filter((v) => v < q.answer).length,
-          above = pr.data.filter((v) => v > q.answer).length,
+        const below = pr.data.filter((v) => v < (q.answer as number)).length,
+          above = pr.data.filter((v) => v > (q.answer as number)).length,
           at = pr.data.length - below - above;
         return Math.abs(below - above) <= at;
       }
@@ -2867,11 +3000,11 @@ import { M } from '../core/math.ts';
       pr.data.forEach((v) => {
         t += v;
       });
-      return close(q.answer * pr.data.length, t);
+      return close((q.answer as number) * pr.data.length, t);
     },
   });
 
-  A.skill({
+  A.skill<SpreadParams>({
     id: 'g6.spread',
     title: 'MAD, IQR, and box plots',
     learn:
@@ -2904,17 +3037,17 @@ import { M } from '../core/math.ts';
         `In the box plot above, the IQR is 30 − 18 = <b>12</b> and the range is 41 − 12 = <b>29</b>. About <b>25%</b> of the values are above Q3, 30, and about <b>50%</b> are in the box, from 18 to 30.`,
       ),
     make(rng) {
-      const kind = rng.pick(['mad', 'mad', 'iqr', 'iqr', 'box']);
+      const kind = rng.pick(['mad', 'mad', 'iqr', 'iqr', 'box'] as const);
       if (kind === 'mad') {
         const n = rng.pick([4, 5]);
         const data = Array.from({ length: n }, () => rng.int(1, 20));
         const sum0 = data.reduce((a, b) => a + b, 0);
-        data[n - 1] += (n - (sum0 % n)) % n;
+        data[n - 1]! += (n - (sum0 % n)) % n;
         if (data.every((v) => v === data[0])) {
-          data[0] += n;
-          data[1] = Math.max(1, data[1] - n);
+          data[0]! += n;
+          data[1] = Math.max(1, data[1]! - n);
         }
-        if (data.reduce((a, b) => a + b, 0) % n) data[n - 1] += n - (data.reduce((a, b) => a + b, 0) % n);
+        if (data.reduce((a, b) => a + b, 0) % n) data[n - 1]! += n - (data.reduce((a, b) => a + b, 0) % n);
         const mean2 = data.reduce((a, b) => a + b, 0) / n,
           dev2 = data.map((v) => Math.abs(v - mean2)),
           ds2 = dev2.reduce((a, b) => a + b, 0),
@@ -2926,7 +3059,7 @@ import { M } from '../core/math.ts';
           params: { kind, data },
           hints: [
             `First the mean: ${data.join(' + ')} = ${mean2 * n}, and ${mean2 * n} ÷ ${n} = ${N(mean2)}.`,
-            `Distance of each value from ${N(mean2)}: ${dev2.map(N).join(', ')}.`,
+            `Distance of each value from ${N(mean2)}: ${dev2.map(N as Fmt).join(', ')}.`,
             `Mean of the distances: ${N(ds2)} ÷ ${n} = <b>${N(ans2)}</b>.`,
           ],
         };
@@ -2959,7 +3092,7 @@ import { M } from '../core/math.ts';
         md = q1 + rng.int(1, 8),
         q3 = md + rng.int(1, 8),
         mx = q3 + rng.int(2, 10);
-      const what = rng.pick(['iqr', 'range', 'median', 'above-q3', 'between']);
+      const what = rng.pick(['iqr', 'range', 'median', 'above-q3', 'between'] as const);
       const thing = rng.pick([
         ['Heights of plants', 'cm'],
         ['Minutes spent reading', 'min'],
@@ -2967,27 +3100,29 @@ import { M } from '../core/math.ts';
         ['Jumps in one minute', 'jumps'],
       ]);
       const table = M.table(['Minimum', 'Q1', 'Median', 'Q3', 'Maximum'], [[mn, q1, md, q3, mx]]);
-      const Q = {
-        iqr: ['What is the interquartile range?', q3 - q1, [`IQR = Q3 − Q1.`, `${q3} − ${q1} = <b>${q3 - q1}</b>.`]],
-        range: ['What is the range?', mx - mn, [`Range = maximum − minimum.`, `${mx} − ${mn} = <b>${mx - mn}</b>.`]],
-        median: ['What is the median?', md, [`The median is the line inside the box.`, `It is <b>${md}</b>.`]],
-        'above-q3': [
-          `About what percent of the values are greater than ${q3}?`,
-          25,
-          [
-            `${q3} is Q3. The box plot splits the data into four parts of about 25% each.`,
-            `Only the top whisker, from Q3 to the maximum, is above ${q3}: about <b>25%</b>.`,
+      const Q = (
+        {
+          iqr: ['What is the interquartile range?', q3 - q1, [`IQR = Q3 − Q1.`, `${q3} − ${q1} = <b>${q3 - q1}</b>.`]],
+          range: ['What is the range?', mx - mn, [`Range = maximum − minimum.`, `${mx} − ${mn} = <b>${mx - mn}</b>.`]],
+          median: ['What is the median?', md, [`The median is the line inside the box.`, `It is <b>${md}</b>.`]],
+          'above-q3': [
+            `About what percent of the values are greater than ${q3}?`,
+            25,
+            [
+              `${q3} is Q3. The box plot splits the data into four parts of about 25% each.`,
+              `Only the top whisker, from Q3 to the maximum, is above ${q3}: about <b>25%</b>.`,
+            ],
           ],
-        ],
-        between: [
-          `About what percent of the values are between ${q1} and ${md}?`,
-          25,
-          [
-            `${q1} is Q1 and ${md} is the median.`,
-            `Each of the four parts holds about 25% of the data, so about <b>25%</b>.`,
+          between: [
+            `About what percent of the values are between ${q1} and ${md}?`,
+            25,
+            [
+              `${q1} is Q1 and ${md} is the median.`,
+              `Each of the four parts holds about 25% of the data, so about <b>25%</b>.`,
+            ],
           ],
-        ],
-      }[what];
+        } satisfies Record<typeof what, BoxQ>
+      )[what];
       if (what === 'between' && rng.bool()) {
         Q[0] = `About what percent of the values are between ${q1} and ${q3}?`;
         Q[1] = 50;
@@ -3018,26 +3153,26 @@ import { M } from '../core/math.ts';
         pr.data.forEach((v) => {
           d += v > m ? v - m : m - v;
         });
-        return close(q.answer, d / n) && d > 0;
+        return close(q.answer as number, d / n) && d > 0;
       }
       if (pr.kind === 'iqr') {
         const s = pr.data.slice().sort((a, b) => a - b),
           n = s.length;
-        const qAt = (lo, hi) => (s[Math.floor((lo + hi) / 2)] + s[Math.ceil((lo + hi) / 2)]) / 2; // median of s[lo..hi] by index
+        const qAt = (lo: number, hi: number) => (s[Math.floor((lo + hi) / 2)]! + s[Math.ceil((lo + hi) / 2)]!) / 2; // median of s[lo..hi] by index
         const h = Math.floor(n / 2);
-        return close(q.answer, qAt(n - h, n - 1) - qAt(0, h - 1));
+        return close(q.answer as number, qAt(n - h, n - 1) - qAt(0, h - 1));
       }
       const [mn, q1, md, q3, mx] = pr.five;
-      if (pr.what === 'iqr') return q.answer + q1 === q3;
-      if (pr.what === 'range') return q.answer + mn === mx;
+      if (pr.what === 'iqr') return (q.answer as number) + q1 === q3;
+      if (pr.what === 'range') return (q.answer as number) + mn === mx;
       if (pr.what === 'median') return q.answer === md;
-      const parts = [
+      const parts: Pt[] = [
         [mn, q1],
         [q1, md],
         [md, q3],
         [q3, mx],
       ];
-      const m = pr.q.match(/between (\d+) and (\d+)|greater than (\d+)/);
+      const m = pr.q.match(/between (\d+) and (\d+)|greater than (\d+)/)!;
       const lo = Number(m[1] || m[3]),
         hi = m[2] ? Number(m[2]) : mx;
       return q.answer === 25 * parts.filter(([a, b]) => a >= lo && b <= hi).length; // count the quarters inside
@@ -3045,7 +3180,7 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 11: Fractions as division and mixed numbers ---------- */
-  const SHARE_CTX = [
+  const SHARE_CTX: ShareCtx[] = [
     { what: 'pizzas', whatOne: 'pizza', much: 'pizza', one: 'pizza', ones: 'pizzas', some: 'Some pizzas were' },
     {
       what: 'pieces of licorice',
@@ -3100,16 +3235,16 @@ import { M } from '../core/math.ts';
       some: 'Some rice was',
     },
   ];
-  const SHARERS = [
+  const SHARERS: [string, string][] = [
     ['friends', 'friend'],
     ['people', 'person'],
     ['campers', 'camper'],
     ['teammates', 'teammate'],
     ['children', 'child'],
   ];
-  const amountOf = (k, c) => `${k} ${k === 1 ? c.whatOne : c.what}`;
-  const shareOf = (n, d, c) => `${MX(n, d)} ${n < d ? 'of a ' + c.one : c.ones}`;
-  A.skill({
+  const amountOf = (k: number, c: ShareCtx) => `${k} ${k === 1 ? c.whatOne : c.what}`;
+  const shareOf = (n: number, d: number, c: ShareCtx) => `${MX(n, d)} ${n < d ? 'of a ' + c.one : c.ones}`;
+  A.skill<FracDivParams>({
     id: 'g6.fraction-as-division',
     title: 'Fractions as division',
     learn:
@@ -3135,7 +3270,7 @@ import { M } from '../core/math.ts';
         `${big(`6 friends shared some pizzas equally. Each got ${F(2, 3)} of a pizza.`)}How many pizzas were there? Each share is the total ÷ 6, so the total is ${F(2, 3)} × 6 = ${F(12, 3, { raw: true })} = <b>4 pizzas</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['share', 'share', 'share', 'divide', 'which', 'reverse']);
+      const kind = rng.pick(['share', 'share', 'share', 'divide', 'which', 'reverse'] as const);
       const c = rng.pick(SHARE_CTX),
         [who, whoOne] = rng.pick(SHARERS);
       const b = rng.int(2, 9);
@@ -3221,31 +3356,31 @@ import { M } from '../core/math.ts';
     verify(q) {
       const pr = q.params;
       if (pr.kind === 'which') {
-        const m = q.answer.match(/^(\d+) ÷ (\d+)$/);
+        const m = (q.answer as string).match(/^(\d+) ÷ (\d+)$/);
         return !!m && Number(m[1]) === pr.a && close(Number(m[1]) / Number(m[2]), pr.a / pr.b);
       }
       if (pr.kind === 'reverse') {
         let t = 0;
         for (let i = 0; i < pr.b; i++) t += pr.sn / pr.sd;
-        return Number.isInteger(q.answer) && close(t, q.answer);
+        return Number.isInteger(q.answer) && close(t, q.answer as number);
       } // add up every share
-      return close(q.answer * pr.b, pr.a); // one share × the number of sharers = the amount shared
+      return close((q.answer as number) * pr.b, pr.a); // one share × the number of sharers = the amount shared
     },
   });
 
   /** a proper fraction r/d in lowest terms, d from the list */
-  function properFrac(rng, dens) {
+  function properFrac(rng: Rng, dens: number[]): Pt {
     const d = rng.pick(dens);
     let r = rng.int(1, d - 1);
     while (M.gcd(r, d) !== 1) r = r === d - 1 ? 1 : r + 1;
     return [r, d];
   }
   /** the value of a number printed by M.mixed / M.frac: "3 1 2" → 3.5, "7 4" → 1.75, "6" → 6 */
-  function printedValue(html) {
+  function printedValue(html: unknown) {
     const t = A.stripTags(html).replace(/−/g, '-').trim().split(/\s+/).map(Number);
-    return t.length === 3 ? t[0] + t[1] / t[2] : t.length === 2 ? t[0] / t[1] : t[0];
+    return t.length === 3 ? t[0]! + t[1]! / t[2]! : t.length === 2 ? t[0]! / t[1]! : t[0]!;
   }
-  function areaModelSvg(x, y) {
+  function areaModelSvg(x: Mixed, y: Mixed) {
     const X0 = 70,
       Y0 = 34,
       W1 = 160,
@@ -3258,7 +3393,7 @@ import { M } from '../core/math.ts';
     g += `<text x="${X0 - 10}" y="${Y0 + H1 / 2 + 5}" text-anchor="end" font-size="15">${y.w}</text><text x="${X0 - 10}" y="${Y0 + H1 + H2 / 2 + 5}" text-anchor="end" font-size="15">${y.r}/${y.d}</text>`;
     return `<svg class="figure" viewBox="0 0 310 ${Y0 + H1 + H2 + 12}" width="310" role="img" aria-label="an area model: ${x.w} and ${x.r}/${x.d} across the top, ${y.w} and ${y.r}/${y.d} down the side">${g}</svg>`;
   }
-  A.skill({
+  A.skill<{ kind: string; x: Mixed; y: Mixed }>({
     id: 'g6.multiply-mixed-numbers',
     title: 'Multiplying mixed numbers',
     learn:
@@ -3285,12 +3420,12 @@ import { M } from '../core/math.ts';
       const kind = rng.pick(['mm', 'mm', 'mw', 'mf', 'area', 'recipe', 'model', 'mistake']);
       const dens = [2, 3, 4, 5, 6],
         name = rng.pick(NAMES);
-      const mk = (lo, hi, ds) => {
+      const mk = (lo: number, hi: number, ds?: number[]): Mixed => {
         const [r, d] = properFrac(rng, ds || dens);
         return { w: rng.int(lo, hi), r, d };
       };
       const x = mk(1, kind === 'model' ? 4 : 3, kind === 'recipe' ? [2, 3, 4] : dens);
-      let y;
+      let y: Mixed;
       if (kind === 'mw') y = { w: rng.int(2, 6), r: 0, d: 1 };
       else if (kind === 'recipe')
         y = { w: rng.int(1, 3), r: 1, d: rng.pick([2, 2, 3]) }; // 1 1/2 batches, 2 1/3 batches …
@@ -3298,24 +3433,24 @@ import { M } from '../core/math.ts';
         const [r, d] = properFrac(rng, [2, 3, 4, 5, 6, 8]);
         y = { w: 0, r, d };
       } else y = mk(1, 3, [2, 3, 4]);
-      const imp = (m) => m.w * m.d + m.r;
-      const show = (m) => (m.r === 0 ? String(m.w) : m.w === 0 ? F(m.r, m.d) : MX(imp(m), m.d));
-      const impShow = (m) => (m.d === 1 ? F(String(m.w), '1') : F(imp(m), m.d, { raw: true }));
+      const imp = (m: Mixed) => m.w * m.d + m.r;
+      const show = (m: Mixed) => (m.r === 0 ? String(m.w) : m.w === 0 ? F(m.r, m.d) : MX(imp(m), m.d));
+      const impShow = (m: Mixed) => (m.d === 1 ? F(String(m.w), '1') : F(imp(m), m.d, { raw: true }));
       const Nn = imp(x) * imp(y),
         Dd = x.d * y.d,
         [sn, sd] = M.simp(Nn, Dd);
       const params = { kind, x, y };
-      const ans = { type: 'number', answer: sn / sd, answerText: M.fracText(sn, sd), params };
+      const ans = { type: 'number' as const, answer: sn / sd, answerText: M.fracText(sn, sd), params };
       const rewrite = [x, y]
         .filter((m) => m.w > 0 && m.r > 0)
         .map((m) => `${show(m)} = ${F(`${m.w} × ${m.d} + ${m.r}`, m.d)} = ${impShow(m)}`);
-      const steps = [
+      const steps: [string, string] = [
         `Rewrite ${rewrite.length > 1 ? 'each mixed number' : 'the mixed number'} as a fraction greater than one: ${rewrite.join(' and ')}.${y.d === 1 ? ` Write ${y.w} as ${impShow(y)}.` : ''}`,
         `Multiply the numerators and the denominators: ${impShow(x)} × ${impShow(y)} = ${F(Nn, Dd, { raw: true })}.`,
       ];
       const result = `<b>${MX(sn, sd)}</b>${sd > 1 && sn > sd ? ` (${M.fracText(sn, sd)})` : ''}`,
         g = M.gcd(Nn, Dd);
-      const finish = (u) =>
+      const finish = (u: string) =>
         sd === 1
           ? `Divide: ${F(Nn, Dd, { raw: true })} = <b>${sn}${u}</b>.`
           : `${g > 1 ? `Simplify by dividing the top and bottom by ${g}: ${F(Nn, Dd, { raw: true })} = ${F(sn, sd, { raw: true })}. ` : ''}${sn > sd ? `As a mixed number that is <b>${MX(sn, sd)}${u}</b>.` : `The answer is <b>${F(sn, sd)}${u}</b>.`}`;
@@ -3355,7 +3490,7 @@ import { M } from '../core/math.ts';
         };
       }
       let prompt = `Multiply. Give your answer in simplest form.${big(kind === 'mw' && rng.bool() ? `${show(y)} × ${show(x)}` : `${show(x)} × ${show(y)}`)}`,
-        unit;
+        unit: string | undefined;
       if (kind === 'area') {
         unit = rng.pick(['ft', 'm', 'yd']);
         prompt = `A rectangular garden bed is ${show(x)} ${unit} long and ${show(y)} ${unit} wide. What is its area? Give your answer in simplest form.`;
@@ -3376,7 +3511,7 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { x, y } = q.params;
       const v = x.w * y.w + (x.w * y.r) / y.d + (x.r / x.d) * y.w + (x.r * y.r) / (x.d * y.d); // the four parts of the area model
-      return close(q.type === 'choice' ? printedValue(q.answer) : q.answer, v);
+      return close(q.type === 'choice' ? printedValue(q.answer) : (q.answer as number), v);
     },
   });
 
@@ -3411,7 +3546,7 @@ import { M } from '../core/math.ts';
     'NAME: How many pets does NAME’s family have at home?',
     'NAME: How long did it take NAME to walk to school this morning?',
   ];
-  const STAT_REWRITE = [
+  const STAT_REWRITE: Rewrite[] = [
     [
       (n) => `How tall is ${n}?`,
       (n) => `How tall are the students in ${n}’s class?`,
@@ -3463,8 +3598,8 @@ import { M } from '../core/math.ts';
       ],
     ],
   ];
-  const oneQ = (s, name) => (s.startsWith('NAME: ') ? s.slice(6).replace(/NAME/g, name) : s);
-  A.skill({
+  const oneQ = (s: string, name: string) => (s.startsWith('NAME: ') ? s.slice(6).replace(/NAME/g, name) : s);
+  A.skill<{ kind: string; idx?: number; name: string }>({
     id: 'g6.statistical-questions',
     title: 'Statistical questions',
     learn:
@@ -3492,7 +3627,7 @@ import { M } from '../core/math.ts';
         'A statistical question expects answers that <b>vary</b>, so you would collect many pieces of data to answer it.';
       if (kind === 'rewrite') {
         const idx = rng.int(0, STAT_REWRITE.length - 1),
-          [one, good, bad] = STAT_REWRITE[idx],
+          [one, good, bad] = STAT_REWRITE[idx]!,
           answer = good(name);
         return {
           prompt: `“${one(name)}” is <b>not</b> a statistical question: it has only one answer. Which question below <b>is</b> a statistical question?`,
@@ -3510,18 +3645,18 @@ import { M } from '../core/math.ts';
       const stats = rng.sample(
           STAT_QS.map((_, i) => i),
           3,
-        ),
+        ) as Triple,
         ones = rng.sample(
           ONE_QS.map((_, i) => i),
           3,
-        );
+        ) as Triple;
       if (kind === 'pick') {
-        const answer = STAT_QS[stats[0]];
+        const answer = STAT_QS[stats[0]]!;
         return {
           prompt: 'Which of these is a <b>statistical question</b>?',
           type: 'choice',
           answer,
-          choices: [answer].concat(ones.map((i) => oneQ(ONE_QS[i], name))),
+          choices: [answer].concat(ones.map((i) => oneQ(ONE_QS[i]!, name))),
           params: { kind, name },
           hints: [
             why,
@@ -3530,12 +3665,12 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const answer = oneQ(ONE_QS[ones[0]], name);
+      const answer = oneQ(ONE_QS[ones[0]]!, name);
       return {
         prompt: 'Which of these is <b>not</b> a statistical question?',
         type: 'choice',
         answer,
-        choices: [answer].concat(stats.map((i) => STAT_QS[i])),
+        choices: [answer].concat(stats.map((i) => STAT_QS[i]!)),
         params: { kind, name },
         hints: [
           why,
@@ -3546,17 +3681,17 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = q.params,
-        isStat = (s) => STAT_QS.includes(s) || STAT_REWRITE.some(([, good]) => good(pr.name) === s);
-      const isOne = (s) =>
+        isStat = (s: string) => STAT_QS.includes(s) || STAT_REWRITE.some(([, good]) => good(pr.name) === s);
+      const isOne = (s: string) =>
         ONE_QS.some((t) => oneQ(t, pr.name) === s) ||
         STAT_REWRITE.some(([one, , bad]) => one(pr.name) === s || bad(pr.name).includes(s));
       const want = pr.kind === 'not' ? isOne : isStat,
         other = pr.kind === 'not' ? isStat : isOne;
-      return want(q.answer) && q.choices.every((c) => c === q.answer || other(c)); // the right one, and every other option clearly the other kind
+      return want(q.answer as string) && q.choices!.every((c) => c === q.answer || other(c)); // the right one, and every other option clearly the other kind
     },
   });
 
-  const HIST = [
+  const HIST: Hist[] = [
     {
       title: 'Minutes spent on homework last night',
       item: 'students',
@@ -3624,8 +3759,8 @@ import { M } from '../core/math.ts';
       less: (v) => `scored less than ${v} on the test`,
     },
   ];
-  const binLabel = (t, i) => `${t.lo + i * t.w}–${t.lo + (i + 1) * t.w - 1}`;
-  function histSvg(t, counts) {
+  const binLabel = (t: Hist, i: number) => `${t.lo + i * t.w}–${t.lo + (i + 1) * t.w - 1}`;
+  function histSvg(t: Hist, counts: number[]) {
     const nb = counts.length,
       bw = nb === 4 ? 66 : 54,
       X0 = 50,
@@ -3649,7 +3784,7 @@ import { M } from '../core/math.ts';
   }
   // which display does each job? Each description fits exactly one of the four.
   const DISPLAYS = ['Stem-and-leaf plot', 'Histogram', 'Box plot', 'Bar graph'];
-  const DISPLAY_JOBS = [
+  const DISPLAY_JOBS: [ask: string, display: string, why: string][] = [
     [
       'Which display keeps every data value, so you can read each one exactly?',
       'Stem-and-leaf plot',
@@ -3671,7 +3806,7 @@ import { M } from '../core/math.ts';
       'Categories like fruits are not numbers on a scale, so they go in a bar graph with gaps between the bars.',
     ],
   ];
-  A.skill({
+  A.skill<HistParams>({
     id: 'g6.histograms',
     title: 'Histograms',
     learn:
@@ -3689,17 +3824,17 @@ import { M } from '../core/math.ts';
       ) +
       example(
         'Example: at least',
-        `${histSvg(HIST[0], [2, 5, 7, 3])}How many students spent at least 20 minutes? Add the bars for 20–29 and 30–39: 7 + 3 = <b>10 students</b>.`,
+        `${histSvg(HIST[0]!, [2, 5, 7, 3])}How many students spent at least 20 minutes? Add the bars for 20–29 and 30–39: 7 + 3 = <b>10 students</b>.`,
       ) +
       example(
         'Example: all, and how many more',
         `In the same histogram, the bars are 2, 5, 7 and 3, so it shows 2 + 5 + 7 + 3 = <b>17 students</b> in all. The 20–29 bar is 7 and the 0–9 bar is 2, so <b>5 more</b> students spent 20–29 minutes than 0–9 minutes.`,
       ),
     make(rng) {
-      const kind = rng.pick(['count', 'count', 'most', 'total', 'atleast', 'less', 'more', 'display']);
+      const kind = rng.pick(['count', 'count', 'most', 'total', 'atleast', 'less', 'more', 'display'] as const);
       if (kind === 'display') {
         const idx = rng.int(0, DISPLAY_JOBS.length - 1),
-          [ask, answer, why] = DISPLAY_JOBS[idx];
+          [ask, answer, why] = DISPLAY_JOBS[idx]!;
         return {
           prompt: ask,
           type: 'choice',
@@ -3717,7 +3852,7 @@ import { M } from '../core/math.ts';
         nb = rng.int(4, 5),
         c = Array.from({ length: nb }, () => rng.int(0, 9));
       c[rng.int(1, nb - 2)] = rng.int(4, 9); // keep the middle from being empty
-      const L = (i) => binLabel(t, i),
+      const L = (i: number) => binLabel(t, i),
         pic = () => `<p><b>${t.title}</b></p>${histSvg(t, c)}`;
       const params = { kind, lo: t.lo, w: t.w };
       if (kind === 'count') {
@@ -3725,7 +3860,7 @@ import { M } from '../core/math.ts';
         return {
           prompt: `How many ${t.item} ${t.say(L(i))}?${pic()}`,
           type: 'number',
-          answer: c[i],
+          answer: c[i]!,
           params: Object.assign(params, { i }),
           hints: [
             `Find the bar above ${L(i)}.`,
@@ -3741,9 +3876,9 @@ import { M } from '../core/math.ts';
           pickIt = most ? Math.max : Math.min;
         let k = c.indexOf(pickIt(...c));
         c.forEach((v, i) => {
-          if (i !== k && v === c[k]) c[k] += most ? 1 : -1;
+          if (i !== k && v === c[k]) c[k]! += most ? 1 : -1;
         });
-        if (c[k] < 0) {
+        if (c[k]! < 0) {
           c[k] = 0;
           c.forEach((v, i) => {
             if (i !== k && v === 0) c[i] = 1;
@@ -3783,8 +3918,8 @@ import { M } from '../core/math.ts';
         const k = kind === 'atleast' ? rng.int(1, nb - 2) : rng.int(2, nb - 1),
           edge = t.lo + k * t.w;
         const idx = kind === 'atleast' ? c.map((_, i) => i).slice(k) : c.map((_, i) => i).slice(0, k);
-        if (idx.every((i) => c[i] === 0)) c[idx[0]] = rng.int(2, 6);
-        const bars = idx.map((i) => c[i]);
+        if (idx.every((i) => c[i] === 0)) c[idx[0]!] = rng.int(2, 6);
+        const bars = idx.map((i) => c[i]!);
         const sum = bars.reduce((a, b) => a + b, 0);
         return {
           prompt: `How many ${t.item} ${kind === 'atleast' ? t.more(edge) : t.less(edge)}?${pic()}`,
@@ -3803,33 +3938,33 @@ import { M } from '../core/math.ts';
       let [i, j] = rng.sample(
         c.map((_, k) => k),
         2,
-      );
-      if (c[i] === c[j]) c[i] = c[j] === 9 ? 7 : c[j] + 1;
-      if (c[i] < c[j]) [i, j] = [j, i];
+      ) as Pt;
+      if (c[i] === c[j]) c[i] = c[j] === 9 ? 7 : c[j]! + 1;
+      if (c[i]! < c[j]!) [i, j] = [j, i];
       return {
         prompt: `How many more ${t.item} are in the ${L(i)} interval than in the ${L(j)} interval?${pic()}`,
         type: 'number',
-        answer: c[i] - c[j],
+        answer: c[i]! - c[j]!,
         params: Object.assign(params, { i, j }),
         hints: [
           `Read both bars: ${L(i)} reaches ${c[i]} and ${L(j)} ${c[j] ? `reaches ${c[j]}` : 'has no bar, so it is 0'}.`,
           `“How many more” means subtract: ${c[i]} − ${c[j]}.`,
-          `There are <b>${c[i] - c[j]}</b> more.`,
+          `There are <b>${c[i]! - c[j]!}</b> more.`,
         ],
       };
     },
     verify(q) {
       const pr = q.params;
       if (pr.kind === 'display')
-        return q.answer === DISPLAY_JOBS[pr.idx][1] && DISPLAY_JOBS.filter(([, d]) => d === q.answer).length === 1;
+        return q.answer === DISPLAY_JOBS[pr.idx!]![1] && DISPLAY_JOBS.filter(([, d]) => d === q.answer).length === 1;
       const bars = [...q.prompt.matchAll(/height="([\d.]+)" class="fill" data-px="([\d.]+)" data-bin="(\d+)"/g)].map(
         (m) => Math.round(Number(m[1]) / Number(m[2])),
       );
-      const lowOf = (k) => pr.lo + k * pr.w; // each bar holds lowOf(k) up to lowOf(k + 1) − 1
-      if (pr.kind === 'count') return q.answer === bars[pr.i];
+      const lowOf = (k: number) => pr.lo! + k * pr.w!; // each bar holds lowOf(k) up to lowOf(k + 1) − 1
+      if (pr.kind === 'count') return q.answer === bars[pr.i!];
       if (pr.kind === 'most') {
         const best = bars.filter((b) => (pr.most ? bars.every((o) => b >= o) : bars.every((o) => b <= o)));
-        const k = bars.indexOf(best[0]);
+        const k = bars.indexOf(best[0]!);
         return best.length === 1 && q.answer === `${lowOf(k)}–${lowOf(k + 1) - 1}`;
       }
       if (pr.kind === 'total') {
@@ -3839,25 +3974,26 @@ import { M } from '../core/math.ts';
         });
         return q.answer === t;
       }
-      if (pr.kind === 'atleast') return q.answer === bars.reduce((s, b, k) => s + (lowOf(k) >= pr.edge ? b : 0), 0);
-      if (pr.kind === 'less') return q.answer === bars.reduce((s, b, k) => s + (lowOf(k + 1) - 1 < pr.edge ? b : 0), 0);
-      return q.answer === bars[pr.i] - bars[pr.j] && q.answer > 0;
+      if (pr.kind === 'atleast') return q.answer === bars.reduce((s, b, k) => s + (lowOf(k) >= pr.edge! ? b : 0), 0);
+      if (pr.kind === 'less')
+        return q.answer === bars.reduce((s, b, k) => s + (lowOf(k + 1) - 1 < pr.edge! ? b : 0), 0);
+      return q.answer === bars[pr.i!]! - bars[pr.j!]! && (q.answer as number) > 0;
     },
   });
 
-  function stemPlot(data) {
+  function stemPlot(data: number[]) {
     const s = data.slice().sort((a, b) => a - b),
-      lo = Math.floor(s[0] / 10),
-      hi = Math.floor(s[s.length - 1] / 10);
+      lo = Math.floor(s[0]! / 10),
+      hi = Math.floor(s[s.length - 1]! / 10);
     let rows = '';
     for (let st = lo; st <= hi; st++) {
       const leaves = s.filter((v) => Math.floor(v / 10) === st).map((v) => v % 10);
       rows += `<tr data-stem="${st}"><td style="text-align:right;border:0;border-right:2px solid currentColor;font-weight:700">${st}</td><td style="text-align:left;border:0;letter-spacing:.3em;min-width:9em">${leaves.join(' ')}</td></tr>`;
     }
-    const kv = s[Math.floor(s.length / 2)];
+    const kv = s[Math.floor(s.length / 2)]!;
     return `<table class="mtable compact" aria-label="stem-and-leaf plot"><thead><tr><th style="border:0;background:none">Stem</th><th style="border:0;background:none;text-align:left">Leaf</th></tr></thead><tbody>${rows}</tbody></table><p class="muted">Key: ${Math.floor(kv / 10)} | ${kv % 10} means ${kv}</p>`;
   }
-  const STEM_DATA = [
+  const STEM_DATA: StemSet[] = [
     { title: 'Quiz scores', item: 'students', lo: 52, hi: 99, atLeast: (v) => `scored at least ${v}` },
     {
       title: 'Ages of people at a family reunion',
@@ -3895,7 +4031,7 @@ import { M } from '../core/math.ts';
       atLeast: (v) => `took at least ${v} minutes`,
     },
   ];
-  A.skill({
+  A.skill<{ kind: string; big?: boolean; st?: number; v?: number }>({
     id: 'g6.stem-and-leaf',
     title: 'Stem-and-leaf plots',
     learn:
@@ -3920,22 +4056,22 @@ import { M } from '../core/math.ts';
       const kind = rng.pick(['count', 'extreme', 'stem', 'median', 'median', 'range', 'atleast', 'mode']);
       const t = rng.pick(STEM_DATA),
         n = rng.int(9, 15);
-      let data;
+      let data: number[];
       if (kind === 'mode') {
         const pool = rng.sample(
           Array.from({ length: t.hi - t.lo + 1 }, (_, i) => t.lo + i),
           n - 3,
         );
-        data = pool.concat([pool[0], pool[0], pool[1]]);
+        data = pool.concat([pool[0]!, pool[0]!, pool[1]!]);
       } else data = Array.from({ length: n }, () => rng.int(t.lo, t.hi));
       const s = data.slice().sort((a, b) => a - b),
-        mn = s[0],
-        mx = s[n - 1];
+        mn = s[0]!,
+        mx = s[n - 1]!;
       const pic = `<p><b>${t.title}</b></p>${stemPlot(data)}`,
         params = { kind };
-      const parts = (v) => `stem ${Math.floor(v / 10)} and leaf ${v % 10}`;
+      const parts = (v: number) => `stem ${Math.floor(v / 10)} and leaf ${v % 10}`;
       if (kind === 'count') {
-        const rows = [];
+        const rows: number[] = [];
         for (let st = Math.floor(mn / 10); st <= Math.floor(mx / 10); st++)
           rows.push(s.filter((v) => Math.floor(v / 10) === st).length);
         return {
@@ -3982,8 +4118,8 @@ import { M } from '../core/math.ts';
       }
       if (kind === 'median') {
         const odd = n % 2 === 1,
-          a = s[Math.floor((n - 1) / 2)],
-          b = s[Math.floor(n / 2)],
+          a = s[Math.floor((n - 1) / 2)]!,
+          b = s[Math.floor(n / 2)]!,
           med = (a + b) / 2;
         return {
           prompt: `What is the median of the data in the stem-and-leaf plot?${pic}`,
@@ -4027,7 +4163,7 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const m = data[n - 3];
+      const m = data[n - 3]!;
       return {
         prompt: `What is the mode of the data in the stem-and-leaf plot?${pic}`,
         type: 'number',
@@ -4041,25 +4177,25 @@ import { M } from '../core/math.ts';
       };
     },
     verify(q) {
-      const vals = []; // read the values back off the plot
+      const vals: number[] = []; // read the values back off the plot
       for (const m of q.prompt.matchAll(/<tr data-stem="(\d+)"><td[^>]*>\d+<\/td><td[^>]*>([\d ]*)<\/td><\/tr>/g))
-        m[2]
+        m[2]!
           .split(' ')
           .filter(Boolean)
           .forEach((l) => vals.push(10 * Number(m[1]) + Number(l)));
       const pr = q.params,
-        a = q.answer;
+        a = q.answer as number;
       if (pr.kind === 'count') return a === vals.length;
       if (pr.kind === 'extreme') return a === (pr.big ? Math.max(...vals) : Math.min(...vals));
-      if (pr.kind === 'stem') return a === vals.filter((v) => v >= 10 * pr.st && v < 10 * pr.st + 10).length;
+      if (pr.kind === 'stem') return a === vals.filter((v) => v >= 10 * pr.st! && v < 10 * pr.st! + 10).length;
       if (pr.kind === 'median') {
         const below = vals.filter((v) => v < a).length,
           above = vals.filter((v) => v > a).length;
         return Math.abs(below - above) <= vals.length - below - above;
       }
       if (pr.kind === 'range') return a === Math.max(...vals) - Math.min(...vals);
-      if (pr.kind === 'atleast') return a === vals.filter((v) => v >= pr.v).length;
-      const freq = {};
+      if (pr.kind === 'atleast') return a === vals.filter((v) => v >= pr.v!).length;
+      const freq: Record<number, number> = {};
       vals.forEach((v) => {
         freq[v] = (freq[v] || 0) + 1;
       });
@@ -4069,7 +4205,7 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 13: Logic puzzles and Venn diagrams ---------- */
-  const LOGIC = [
+  const LOGIC: LogicSet[] = [
     {
       what: 'instruments',
       items: ['drums', 'flute', 'guitar', 'violin', 'trumpet'],
@@ -4112,9 +4248,9 @@ import { M } from '../core/math.ts';
     },
   ];
   /** every way to give k people k different items: perm[person] = item */
-  function permutations(k) {
-    const out = [],
-      rec = (pre, rest) => {
+  function permutations(k: number) {
+    const out: number[][] = [],
+      rec = (pre: number[], rest: number[]) => {
         if (!rest.length) out.push(pre);
         rest.forEach((v, j) =>
           rec(
@@ -4126,49 +4262,49 @@ import { M } from '../core/math.ts';
     rec([], [...Array(k).keys()]);
     return out;
   }
-  const clueFits = (perm, c) =>
+  const clueFits = (perm: number[], c: Clue) =>
     c.t === 'pos' ? perm[c.p] === c.i : c.t === 'neg' ? perm[c.p] !== c.i : perm[c.p] !== c.i && perm[c.q] !== c.i;
   /** solve the grid the way a student would: cross out, then fill any row or column with one box left */
-  function gridSteps(k, clues) {
-    const can = Array.from({ length: k }, () => Array(k).fill(true)),
-      owner = Array(k).fill(-1),
-      steps = [];
-    const fix = (p, i, why) => {
+  function gridSteps(k: number, clues: Clue[]) {
+    const can: boolean[][] = Array.from({ length: k }, () => Array(k).fill(true)),
+      owner: number[] = Array(k).fill(-1),
+      steps: Step[] = [];
+    const fix = (p: number, i: number, why: Step['why']) => {
       owner[i] = p;
       for (let j = 0; j < k; j++) {
-        if (j !== i) can[p][j] = false;
-        if (j !== p) can[j][i] = false;
+        if (j !== i) can[p]![j] = false;
+        if (j !== p) can[j]![i] = false;
       }
       steps.push({ p, i, why });
     };
     clues.forEach((c) => {
-      if (c.t === 'neg') can[c.p][c.i] = false;
+      if (c.t === 'neg') can[c.p]![c.i] = false;
       if (c.t === 'nei') {
-        can[c.p][c.i] = false;
-        can[c.q][c.i] = false;
+        can[c.p]![c.i] = false;
+        can[c.q]![c.i] = false;
       }
     });
     clues.filter((c) => c.t === 'pos').forEach((c) => fix(c.p, c.i, 'clue'));
     for (let moved = true; moved;) {
       moved = false;
       for (let p = 0; p < k; p++) {
-        const left = can[p].map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
-        if (left.length === 1 && owner[left[0]] < 0) {
-          fix(p, left[0], 'row');
+        const left = can[p]!.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
+        if (left.length === 1 && owner[left[0]!]! < 0) {
+          fix(p, left[0]!, 'row');
           moved = true;
         }
       }
       for (let i = 0; i < k; i++) {
         const left = can.map((row, p) => (row[i] ? p : -1)).filter((p) => p >= 0);
-        if (left.length === 1 && owner[i] < 0) {
-          fix(left[0], i, 'col');
+        if (left.length === 1 && owner[i]! < 0) {
+          fix(left[0]!, i, 'col');
           moved = true;
         }
       }
     }
     return owner.every((p) => p >= 0) ? steps : null;
   }
-  A.skill({
+  A.skill<LogicParams>({
     id: 'g6.logic-puzzles',
     title: 'Logic puzzles',
     learn:
@@ -4201,7 +4337,7 @@ import { M } from '../core/math.ts';
           names = rng.sample(NAMES, k),
           items = rng.sample(t.items, k),
           sol = rng.shuffle([...Array(k).keys()]);
-        let cands = [];
+        let cands: Clue[] = [];
         for (let pp = 0; pp < k; pp++)
           for (let i = 0; i < k; i++) if (sol[pp] !== i) cands.push({ t: 'neg', p: pp, i });
         for (let i = 0; i < k; i++)
@@ -4211,11 +4347,11 @@ import { M } from '../core/math.ts';
         cands = rng.shuffle(cands);
         if (k === 4 && rng.chance(0.5)) {
           const pp = rng.int(0, k - 1);
-          cands.unshift({ t: 'pos', p: pp, i: sol[pp] });
+          cands.unshift({ t: 'pos', p: pp, i: sol[pp]! });
         }
         let alive = permutations(k);
-        const clues = [],
-          known = new Set();
+        const clues: Clue[] = [],
+          known = new Set<string>();
         for (const c of cands) {
           const facts = c.t === 'nei' ? [`${c.p}:${c.i}`, `${c.q}:${c.i}`] : [`${c.p}:${c.i}`];
           if (facts.some((f) => known.has(f))) continue; // never repeat what an earlier clue said
@@ -4232,28 +4368,28 @@ import { M } from '../core/math.ts';
         if (!steps || !deduced.length || clues.length > (k === 3 ? 4 : 6)) continue;
         const target = rng.pick(deduced),
           upTo = steps.slice(0, steps.indexOf(target));
-        const say = (s) =>
+        const say = (s: Step) =>
           s.why === 'clue'
-            ? `The clue says ${t.pos(names[s.p], items[s.i]).replace(/\.$/, '')}, so cross out the rest of that row and column.`
+            ? `The clue says ${t.pos(names[s.p]!, items[s.i]!).replace(/\.$/, '')}, so cross out the rest of that row and column.`
             : s.why === 'row'
-              ? `${names[s.p]}’s row has only the ${items[s.i]} box left, so ${t.pos(names[s.p], items[s.i])}`
-              : `The ${items[s.i]} column has only ${names[s.p]}’s box left, so ${t.pos(names[s.p], items[s.i])}`;
-        const text = (c) =>
+              ? `${names[s.p]}’s row has only the ${items[s.i]} box left, so ${t.pos(names[s.p]!, items[s.i]!)}`
+              : `The ${items[s.i]} column has only ${names[s.p]}’s box left, so ${t.pos(names[s.p]!, items[s.i]!)}`;
+        const text = (c: Clue) =>
           c.t === 'pos'
-            ? t.pos(names[c.p], items[c.i])
+            ? t.pos(names[c.p]!, items[c.i]!)
             : c.t === 'neg'
-              ? t.neg(names[c.p], items[c.i])
-              : t.nei(names[c.p], names[c.q], items[c.i]);
-        const answer = names[target.p],
+              ? t.neg(names[c.p]!, items[c.i]!)
+              : t.nei(names[c.p]!, names[c.q]!, items[c.i]!);
+        const answer = names[target.p]!,
           last = say(target).replace(
-            t.pos(names[target.p], items[target.i]),
-            t.pos(`<b>${answer}</b>`, items[target.i]),
+            t.pos(names[target.p]!, items[target.i]!),
+            t.pos(`<b>${answer}</b>`, items[target.i]!),
           );
         return {
           prompt: `${t.intro(M.list(names), M.list(items.map(t.art)))}<ul>${rng
             .shuffle(clues)
             .map((c) => `<li>${text(c)}</li>`)
-            .join('')}</ul><b>${t.ask(items[target.i])}</b>`,
+            .join('')}</ul><b>${t.ask(items[target.i]!)}</b>`,
           type: 'choice',
           answer,
           choices: names.slice(),
@@ -4269,11 +4405,11 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { k, clues, ask, names } = q.params;
       const fit = permutations(k).filter((pm) => clues.every((c) => clueFits(pm, c))); // every way to hand out the items, checked against every clue
-      return fit.length === 1 && q.answer === names[fit[0].indexOf(ask)];
+      return fit.length === 1 && q.answer === names[fit[0]!.indexOf(ask)];
     },
   });
 
-  function vennSvg(la, lb, nums) {
+  function vennSvg(la: string, lb: string, nums: number[] | null) {
     const cy = 116;
     let g = `<rect x="6" y="6" width="348" height="212" rx="10" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
     g += `<circle cx="135" cy="${cy}" r="80" fill="var(--primary-soft)" fill-opacity="0.7"/><circle cx="225" cy="${cy}" r="80" fill="var(--primary-soft)" fill-opacity="0.7"/>`;
@@ -4284,7 +4420,7 @@ import { M } from '../core/math.ts';
         [98, 'a'],
         [180, 'ab'],
         [262, 'b'],
-      ];
+      ] as const;
       at.forEach(([x, r], j) => {
         g += `<text x="${x}" y="${cy + 7}" text-anchor="middle" font-size="20" font-weight="700" data-r="${r}">${nums[j]}</text>`;
       });
@@ -4360,7 +4496,7 @@ import { M } from '../core/math.ts';
     },
   ];
   // number properties for sorting; each test is plain arithmetic, so where a number goes is never in doubt
-  const PROPS = {
+  const PROPS: Record<PropKey, Prop> = {
     m3: { label: 'Multiples of 3', k: 3, test: (v) => v % 3 === 0 },
     m4: { label: 'Multiples of 4', k: 4, test: (v) => v % 4 === 0 },
     m5: { label: 'Multiples of 5', k: 5, test: (v) => v % 5 === 0 },
@@ -4373,7 +4509,7 @@ import { M } from '../core/math.ts';
     prime: { label: 'Prime numbers', test: (v) => v > 1 && factorsOf(v).length === 2 },
     gt20: { label: 'Greater than 20', gt: 20, test: (v) => v > 20 },
   };
-  const PROP_PAIRS = [
+  const PROP_PAIRS: [PropKey, PropKey][] = [
     ['m3', 'even'],
     ['m4', 'm6'],
     ['f24', 'f36'],
@@ -4383,7 +4519,7 @@ import { M } from '../core/math.ts';
     ['f30', 'even'],
     ['m3', 'm4'],
   ];
-  function whyProp(key, v) {
+  function whyProp(key: PropKey, v: number) {
     const pr = PROPS[key],
       yes = pr.test(v);
     if (pr.k)
@@ -4395,7 +4531,7 @@ import { M } from '../core/math.ts';
         ? `${pr.of} ÷ ${v} = ${pr.of / v}, so ${v} is a factor of ${pr.of}`
         : `${pr.of} ÷ ${v} leaves a remainder, so ${v} is not a factor of ${pr.of}`;
     if (key === 'prime') {
-      const f = factorsOf(v)[1];
+      const f = factorsOf(v)[1]!;
       return yes
         ? `${v} has only two factors, 1 and ${v}, so it is prime`
         : `${v} = ${f} × ${v / f}, so it is not prime`;
@@ -4405,7 +4541,7 @@ import { M } from '../core/math.ts';
     return `${v} ${even ? 'can' : 'cannot'} be split into two equal whole numbers, so it is ${even ? 'even' : 'odd'}${key === 'even' ? (even ? '' : ', not even') : even ? ', not odd' : ''}`;
   }
   const PLACES = ['Only in circle A', 'Only in circle B', 'In both circles (the overlap)', 'Outside both circles'];
-  A.skill({
+  A.skill<VennParams>({
     id: 'g6.venn-diagrams',
     title: 'Venn diagrams',
     learn:
@@ -4425,17 +4561,17 @@ import { M } from '../core/math.ts';
         `${big('Circle A: multiples of 4. Circle B: multiples of 6.')}12 = 4 × 3 and 12 = 6 × 2, so 12 goes <b>in the overlap</b>. 8 is a multiple of 4 but not of 6, so it goes <b>only in circle A</b>. 9 is neither, so it goes <b>outside both circles</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['read', 'read', 'read', 'place', 'place']);
+      const kind = rng.pick(['read', 'read', 'read', 'place', 'place'] as const);
       if (kind === 'place') {
         const [ka, kb] = rng.pick(PROP_PAIRS),
           pa = PROPS[ka],
           pb = PROPS[kb];
-        const region = (v) => (pa.test(v) ? (pb.test(v) ? 2 : 0) : pb.test(v) ? 1 : 3);
+        const region = (v: number) => (pa.test(v) ? (pb.test(v) ? 2 : 0) : pb.test(v) ? 1 : 3);
         const pool = Array.from({ length: 39 }, (_, i) => i + 2),
           regs = [0, 1, 2, 3].filter((r) => pool.some((v) => region(v) === r));
         const r = rng.pick(regs),
           v = rng.pick(pool.filter((x) => region(x) === r)),
-          answer = PLACES[r];
+          answer = PLACES[r]!;
         return {
           prompt: `Where does the number <b>${v}</b> belong in this Venn diagram?${vennSvg('A: ' + pa.label, 'B: ' + pb.label, null)}`,
           type: 'choice',
@@ -4451,49 +4587,54 @@ import { M } from '../core/math.ts';
         };
       }
       const s = rng.pick(VENN_SURVEYS),
-        nums = [rng.int(2, 15), rng.int(1, 9), rng.int(2, 15), rng.int(0, 9)],
+        nums: [number, number, number, number] = [rng.int(2, 15), rng.int(1, 9), rng.int(2, 15), rng.int(0, 9)],
         [a, ab, b, out] = nums;
-      const ask = rng.pick(['both', 'onlyA', 'onlyB', 'allA', 'allB', 'none', 'any', 'total']);
-      const Q = {
-        both: [
-          ab,
-          [
-            `The overlap, where the circles cross, holds the ${s.who} in both groups.`,
-            `The number in the overlap is ${ab}.`,
+      const ask = rng.pick(['both', 'onlyA', 'onlyB', 'allA', 'allB', 'none', 'any', 'total'] as const);
+      const Q = (
+        {
+          both: [
+            ab,
+            [
+              `The overlap, where the circles cross, holds the ${s.who} in both groups.`,
+              `The number in the overlap is ${ab}.`,
+            ],
           ],
-        ],
-        onlyA: [a, [`“Only” means the part of the ${s.A} circle outside the overlap.`, `That part shows ${a}.`]],
-        onlyB: [b, [`“Only” means the part of the ${s.B} circle outside the overlap.`, `That part shows ${b}.`]],
-        allA: [
-          a + ab,
-          [
-            `Everyone inside the ${s.A} circle counts, including the overlap.`,
-            `Add the two parts of that circle: ${a} + ${ab}.`,
+          onlyA: [a, [`“Only” means the part of the ${s.A} circle outside the overlap.`, `That part shows ${a}.`]],
+          onlyB: [b, [`“Only” means the part of the ${s.B} circle outside the overlap.`, `That part shows ${b}.`]],
+          allA: [
+            a + ab,
+            [
+              `Everyone inside the ${s.A} circle counts, including the overlap.`,
+              `Add the two parts of that circle: ${a} + ${ab}.`,
+            ],
           ],
-        ],
-        allB: [
-          b + ab,
-          [
-            `Everyone inside the ${s.B} circle counts, including the overlap.`,
-            `Add the two parts of that circle: ${b} + ${ab}.`,
+          allB: [
+            b + ab,
+            [
+              `Everyone inside the ${s.B} circle counts, including the overlap.`,
+              `Add the two parts of that circle: ${b} + ${ab}.`,
+            ],
           ],
-        ],
-        none: [
-          out,
-          [
-            `${s.who[0].toUpperCase() + s.who.slice(1)} in neither group are outside both circles, but inside the rectangle.`,
-            `The number outside the circles is ${out}.`,
+          none: [
+            out,
+            [
+              `${s.who[0]!.toUpperCase() + s.who.slice(1)} in neither group are outside both circles, but inside the rectangle.`,
+              `The number outside the circles is ${out}.`,
+            ],
           ],
-        ],
-        any: [
-          a + ab + b,
-          [`Everyone inside at least one circle counts: the three numbers inside the circles.`, `${a} + ${ab} + ${b}.`],
-        ],
-        total: [
-          a + ab + b + out,
-          [`Everyone asked is somewhere in the rectangle, so add all four numbers.`, `${a} + ${ab} + ${b} + ${out}.`],
-        ],
-      }[ask];
+          any: [
+            a + ab + b,
+            [
+              `Everyone inside at least one circle counts: the three numbers inside the circles.`,
+              `${a} + ${ab} + ${b}.`,
+            ],
+          ],
+          total: [
+            a + ab + b + out,
+            [`Everyone asked is somewhere in the rectangle, so add all four numbers.`, `${a} + ${ab} + ${b} + ${out}.`],
+          ],
+        } satisfies Record<VennAsk, [number, string[]]>
+      )[ask];
       const phrase = ask === 'total' ? 'were asked in all' : s[ask];
       return {
         prompt: `${s.intro} The Venn diagram shows the results. How many ${s.who} ${phrase}?${vennSvg(s.A, s.B, nums)}`,
@@ -4506,7 +4647,7 @@ import { M } from '../core/math.ts';
     verify(q) {
       const pr = q.params;
       if (pr.kind === 'place') {
-        const inSet = (key, v) => {
+        const inSet = (key: PropKey, v: number) => {
           const P = PROPS[key];
           if (P.k) {
             for (let m = P.k; m <= v; m += P.k) if (m === v) return true;
@@ -4524,8 +4665,8 @@ import { M } from '../core/math.ts';
           B1 = inSet(pr.kb, pr.v);
         return q.answer === (A1 && B1 ? PLACES[2] : A1 ? PLACES[0] : B1 ? PLACES[1] : PLACES[3]);
       }
-      const r = {};
-      for (const m of q.prompt.matchAll(/data-r="(\w+)">(\d+)</g)) r[m[1]] = Number(m[2]); // read the regions off the drawing
+      const r = {} as Record<Region, number>;
+      for (const m of q.prompt.matchAll(/data-r="(\w+)">(\d+)</g)) r[m[1] as Region] = Number(m[2]); // read the regions off the drawing
       const want = {
         both: r.ab,
         onlyA: r.a,
@@ -4541,8 +4682,8 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Math in everyday life ---------- */
-  const money = (x) => '$' + x.toFixed(2);
-  A.skill({
+  const money = (x: number) => '$' + x.toFixed(2);
+  A.skill<{ kind: 'tip15' | 'tip20' | 'off25' | 'pct5' | 'pct30' | 'sale'; price: number }>({
     id: 'g6.percent-in-head',
     title: 'Percents in your head: tips and discounts',
     learn:
@@ -4565,8 +4706,8 @@ import { M } from '../core/math.ts';
         `${big('25% and 30% of $36')}25% is a quarter: $36 ÷ 4 = <b>$9.00</b>. 30% is three times 10%: 3 × $3.60 = <b>$10.80</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['tip15', 'tip20', 'off25', 'pct5', 'pct30', 'sale']);
-      let price, ans, prompt, hints;
+      const kind = rng.pick(['tip15', 'tip20', 'off25', 'pct5', 'pct30', 'sale'] as const);
+      let price: number, ans: number, prompt: string, hints: string[];
       if (kind === 'tip15') {
         price = rng.int(6, 40) * 4;
         const t = price / 10,
@@ -4640,11 +4781,11 @@ import { M } from '../core/math.ts';
           pct30: price * 0.3,
           sale: price * 0.8,
         }[kind];
-      return Math.abs(q.answer - want) < 1e-9;
+      return Math.abs((q.answer as number) - want) < 1e-9;
     },
   });
 
-  const RECIPES = [
+  const RECIPES: [dish: string, what: string, unit: string][] = [
     ['pancakes', 'cups of flour', 'pancakes'],
     ['muffins', 'cups of milk', 'muffins'],
     ['lemonade', 'cups of lemon juice', 'glasses'],
@@ -4676,7 +4817,7 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       const [dish, what, unit] = rng.pick(RECIPES);
-      let from, to, amt;
+      let from: number, to: number, amt: number;
       do {
         from = rng.pick([2, 3, 4, 6, 8, 12]);
         to = rng.pick([2, 3, 4, 6, 8, 9, 12, 16, 18, 24]);
@@ -4698,11 +4839,11 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { from, to, amt } = q.params;
-      return Math.abs(q.answer - (amt * to) / from) < 1e-9;
+      return Math.abs((q.answer as number) - (amt * to) / from) < 1e-9;
     },
   });
 
-  A.skill({
+  A.skill<MoneyParams>({
     id: 'g6.money-plans',
     title: 'Planning with money',
     learn:
@@ -4776,12 +4917,12 @@ import { M } from '../core/math.ts';
       const P = q.params;
       return P.kind === 'save'
         ? q.answer === Math.ceil((P.goal - P.have) / P.per)
-        : Math.abs(q.answer - (P.start - P.n * P.each - P.other)) < 1e-9;
+        : Math.abs((q.answer as number) - (P.start - P.n * P.each - P.other)) < 1e-9;
     },
   });
 
   /* ---------- double bar graphs ---------- */
-  const PAIRS = [
+  const PAIRS: BarSet[] = [
     { title: 'Books read', a: 'Class A', b: 'Class B', cats: ['Sept', 'Oct', 'Nov', 'Dec'], what: 'books' },
     { title: 'Goals scored', a: 'Hawks', b: 'Owls', cats: ['Game 1', 'Game 2', 'Game 3', 'Game 4'], what: 'goals' },
     { title: 'Favorite fruit', a: 'Grade 5', b: 'Grade 6', cats: ['Apple', 'Banana', 'Grape', 'Mango'], what: 'votes' },
@@ -4812,7 +4953,7 @@ import { M } from '../core/math.ts';
     { title: 'Favorite lunch', a: 'Grade 4', b: 'Grade 6', cats: ['Tacos', 'Pasta', 'Salad', 'Soup'], what: 'votes' },
   ];
   const DB_UY = 13; // pixels per unit on the bar graph's scale
-  function doubleBars(g, as, bs) {
+  function doubleBars(g: BarSet, as: number[], bs: number[]) {
     const max = 12,
       uy = DB_UY,
       x0 = 34,
@@ -4820,14 +4961,14 @@ import { M } from '../core/math.ts';
       bw = 20,
       gap = 24,
       W = x0 + g.cats.length * (2 * bw + gap) + 14;
-    const say = (grp, vs) => `${grp}: ${g.cats.map((c, i) => `${c} ${vs[i]}`).join(', ')}`,
+    const say = (grp: string, vs: number[]) => `${grp}: ${g.cats.map((c, i) => `${c} ${vs[i]}`).join(', ')}`,
       label = `double bar graph of ${g.title.toLowerCase()}. ${say(g.a, as)}. ${say(g.b, bs)}.`;
     let s = `<svg class="figure" viewBox="0 0 ${W} ${y0 + 54}" width="${W}" height="${y0 + 54}" role="img" aria-label="${label}"><desc>${label}</desc><text x="${W / 2}" y="14" text-anchor="middle" font-size="13" font-weight="700">${g.title}</text>`;
     for (let v = 0; v <= max; v += 2)
       s += `<line class="light" x1="${x0}" y1="${y0 - v * uy}" x2="${W - 6}" y2="${y0 - v * uy}" style="stroke-width:1"/><text x="${x0 - 6}" y="${y0 - v * uy + 4}" text-anchor="end" font-size="11">${v}</text>`;
     g.cats.forEach((c, i) => {
       const x = x0 + gap / 2 + i * (2 * bw + gap);
-      s += `<rect class="fill" data-bar="a${i}" x="${x}" y="${y0 - as[i] * uy}" width="${bw}" height="${as[i] * uy}"/><rect class="fill2" data-bar="b${i}" x="${x + bw}" y="${y0 - bs[i] * uy}" width="${bw}" height="${bs[i] * uy}"/><text x="${x + bw}" y="${y0 + 16}" text-anchor="middle" font-size="11">${c}</text>`;
+      s += `<rect class="fill" data-bar="a${i}" x="${x}" y="${y0 - as[i]! * uy}" width="${bw}" height="${as[i]! * uy}"/><rect class="fill2" data-bar="b${i}" x="${x + bw}" y="${y0 - bs[i]! * uy}" width="${bw}" height="${bs[i]! * uy}"/><text x="${x + bw}" y="${y0 + 16}" text-anchor="middle" font-size="11">${c}</text>`;
     });
     const ly = y0 + 38;
     s += `<rect class="fill" x="${x0}" y="${ly - 10}" width="12" height="12"/><text x="${x0 + 18}" y="${ly}" font-size="11">${g.a}</text><rect class="fill2" x="${x0 + 90}" y="${ly - 10}" width="12" height="12"/><text x="${x0 + 108}" y="${ly}" font-size="11">${g.b}</text>`;
@@ -4837,14 +4978,14 @@ import { M } from '../core/math.ts';
     );
   }
   /** the bars read back off a drawn graph: { a: [...], b: [...] } */
-  function barsOf(html) {
-    const out = { a: [], b: [] };
+  function barsOf(html: string) {
+    const out: { a: number[]; b: number[] } = { a: [], b: [] };
     for (const m of html.matchAll(/data-bar="([ab])(\d)"[^>]*height="([\d.]+)"/g))
-      out[m[1]][Number(m[2])] = Number(m[3]) / DB_UY;
+      out[m[1] as 'a' | 'b'][Number(m[2])] = Number(m[3]) / DB_UY;
     return out;
   }
-  const sum = (l) => l.reduce((x, y) => x + y, 0);
-  function doubleBarQ(rng, hard) {
+  const sum = (l: number[]) => l.reduce((x, y) => x + y, 0);
+  function doubleBarQ(rng: Rng, hard: boolean): Question<DoubleBarParams> {
     const g = rng.pick(PAIRS),
       as = g.cats.map(() => rng.int(1, 12)),
       bs = g.cats.map(() => rng.int(1, 12));
@@ -4852,29 +4993,30 @@ import { M } from '../core/math.ts';
       ? rng.pick(['diff-total', 'mean', 'combo'])
       : rng.pick(['diff', 'total', 'most', 'both', 'read', 'cat-more']);
     const look = 'Look at the double bar graph.',
-      cat = (i) => g.cats[i];
+      cat = (i: number) => g.cats[i];
     let i = rng.int(0, 3),
       j = (i + rng.int(1, 3)) % 4;
     // fix the numbers first, then draw the graph, so the picture always matches the question
-    if (kind === 'diff' && as[i] === bs[i]) bs[i] = as[i] > 6 ? as[i] - rng.int(1, 4) : as[i] + rng.int(1, 4);
-    if (kind === 'diff-total' && sum(as) === sum(bs)) bs[i] = bs[i] > 6 ? bs[i] - rng.int(1, 4) : bs[i] + rng.int(1, 4);
+    if (kind === 'diff' && as[i] === bs[i]) bs[i] = as[i]! > 6 ? as[i]! - rng.int(1, 4) : as[i]! + rng.int(1, 4);
+    if (kind === 'diff-total' && sum(as) === sum(bs))
+      bs[i] = bs[i]! > 6 ? bs[i]! - rng.int(1, 4) : bs[i]! + rng.int(1, 4);
     const which = rng.bool(),
       mine = which ? as : bs,
       grp = which ? g.a : g.b;
     if (kind === 'mean') {
       const r = sum(mine) % 4;
-      if (r) mine[i] += mine[i] + 4 - r <= 12 ? 4 - r : -r;
+      if (r) mine[i]! += mine[i]! + 4 - r <= 12 ? 4 - r : -r;
     }
-    if (kind === 'combo' && as[i] + bs[i] === as[j] + bs[j])
-      bs[i] = bs[i] > 6 ? bs[i] - rng.int(1, 4) : bs[i] + rng.int(1, 4);
-    if (kind === 'combo' && as[i] + bs[i] < as[j] + bs[j]) [i, j] = [j, i];
+    if (kind === 'combo' && as[i]! + bs[i]! === as[j]! + bs[j]!)
+      bs[i] = bs[i]! > 6 ? bs[i]! - rng.int(1, 4) : bs[i]! + rng.int(1, 4);
+    if (kind === 'combo' && as[i]! + bs[i]! < as[j]! + bs[j]!) [i, j] = [j, i];
     const pic = doubleBars(g, as, bs),
       params = { kind, i, j, which };
     if (kind === 'read')
       return {
         prompt: `${look}${pic}How many ${g.what} did ${grp} have in ${cat(i)}?`,
         type: 'number',
-        answer: mine[i],
+        answer: mine[i]!,
         params,
         hints: [
           `The key shows which shade is ${grp}. Find that bar above ${cat(i)}.`,
@@ -4883,16 +5025,16 @@ import { M } from '../core/math.ts';
         ],
       };
     if (kind === 'diff') {
-      const ans = Math.abs(as[i] - bs[i]);
+      const ans = Math.abs(as[i]! - bs[i]!);
       return {
-        prompt: `${look}${pic}In ${cat(i)}, how many more ${g.what} did ${as[i] > bs[i] ? g.a : g.b} have than ${as[i] > bs[i] ? g.b : g.a}?`,
+        prompt: `${look}${pic}In ${cat(i)}, how many more ${g.what} did ${as[i]! > bs[i]! ? g.a : g.b} have than ${as[i]! > bs[i]! ? g.b : g.a}?`,
         type: 'number',
         answer: ans,
         params,
         hints: [
           `In ${cat(i)}, ${g.a} has ${as[i]} and ${g.b} has ${bs[i]}.`,
           `Subtract the smaller from the larger.`,
-          `${Math.max(as[i], bs[i])} − ${Math.min(as[i], bs[i])} = <b>${ans}</b>.`,
+          `${Math.max(as[i]!, bs[i]!)} − ${Math.min(as[i]!, bs[i]!)} = <b>${ans}</b>.`,
         ],
       };
     }
@@ -4911,7 +5053,7 @@ import { M } from '../core/math.ts';
       };
     }
     if (kind === 'cat-more') {
-      const n = as.filter((x, k) => x > bs[k]).length;
+      const n = as.filter((x, k) => x > bs[k]!).length;
       return {
         prompt: `${look}${pic}In how many of the four categories did ${g.a} have <b>more</b> ${g.what} than ${g.b}?`,
         type: 'number',
@@ -4919,7 +5061,7 @@ import { M } from '../core/math.ts';
         params,
         hints: [
           `Compare the two bars in each category: ${g.cats.map((c, k) => `${c} ${as[k]} and ${bs[k]}`).join('; ')}.`,
-          `${g.a}’s bar is taller in ${n === 0 ? 'none of them' : M.list(g.cats.filter((c, k) => as[k] > bs[k]))}. Equal bars don’t count.`,
+          `${g.a}’s bar is taller in ${n === 0 ? 'none of them' : M.list(g.cats.filter((c, k) => as[k]! > bs[k]!))}. Equal bars don’t count.`,
           `The answer is <b>${n}</b>.`,
         ],
       };
@@ -4956,8 +5098,8 @@ import { M } from '../core/math.ts';
       };
     }
     if (kind === 'combo') {
-      const si = as[i] + bs[i],
-        sj = as[j] + bs[j];
+      const si = as[i]! + bs[i]!,
+        sj = as[j]! + bs[j]!;
       return {
         prompt: `${look}${pic}With both groups together, how many more ${g.what} were there in ${cat(i)} than in ${cat(j)}?`,
         type: 'number',
@@ -4970,12 +5112,12 @@ import { M } from '../core/math.ts';
         ],
       };
     }
-    const both = as.map((x, k) => x + bs[k]),
-      gaps = as.map((x, k) => Math.abs(x - bs[k])),
+    const both = as.map((x, k) => x + bs[k]!),
+      gaps = as.map((x, k) => Math.abs(x - bs[k]!)),
       list = kind === 'most' ? gaps : both,
       top = Math.max.apply(null, list);
     if (list.filter((x) => x === top).length > 1) {
-      const ans = as[i] + bs[i];
+      const ans = as[i]! + bs[i]!;
       return {
         prompt: `${look}${pic}How many ${g.what} were there in ${cat(i)} for both groups together?`,
         type: 'number',
@@ -4989,7 +5131,7 @@ import { M } from '../core/math.ts';
       };
     }
     const k = list.indexOf(top),
-      answer = g.cats[k];
+      answer = g.cats[k]!;
     return {
       prompt: `${look}${pic}${kind === 'most' ? `In which category is the difference between ${g.a} and ${g.b} the greatest?` : 'In which category is the total for both groups together the greatest?'}`,
       type: 'choice',
@@ -5006,7 +5148,7 @@ import { M } from '../core/math.ts';
       ],
     };
   }
-  A.skill({
+  A.skill<DoubleBarParams>({
     id: 'g6.double-bar-graphs',
     title: 'Reading double bar graphs',
     learn:
@@ -5018,7 +5160,7 @@ import { M } from '../core/math.ts';
       ) +
       example(
         'Example: comparing one category',
-        `${doubleBars(PAIRS[0], [5, 8, 6, 9], [7, 5, 6, 10])}In Oct, Class A read 8 books and Class B read 5, so Class A read 8 − 5 = <b>3</b> more books that month.`,
+        `${doubleBars(PAIRS[0]!, [5, 8, 6, 9], [7, 5, 6, 10])}In Oct, Class A read 8 books and Class B read 5, so Class A read 8 − 5 = <b>3</b> more books that month.`,
       ) +
       example(
         'Example: a total, and the biggest gap',
@@ -5033,23 +5175,23 @@ import { M } from '../core/math.ts';
       if (as.length !== 4 || bs.length !== 4 || as.concat(bs).some((v) => !Number.isInteger(v))) return false;
       let t = 0;
       if (P.kind === 'read') return q.answer === mine[P.i];
-      if (P.kind === 'diff') return q.answer === Math.abs(as[P.i] - bs[P.i]) && q.answer > 0;
+      if (P.kind === 'diff') return q.answer === Math.abs(as[P.i]! - bs[P.i]!) && (q.answer as number) > 0;
       if (P.kind === 'total') {
         mine.forEach((v) => {
           t += v;
         });
         return q.answer === t;
       }
-      if (P.kind === 'sum') return q.answer === as[P.i] + bs[P.i];
+      if (P.kind === 'sum') return q.answer === as[P.i]! + bs[P.i]!;
       if (P.kind === 'cat-more') {
         as.forEach((v, k) => {
-          if (v > bs[k]) t++;
+          if (v > bs[k]!) t++;
         });
         return q.answer === t;
       }
       if (P.kind === 'diff-total') {
         as.forEach((v, k) => {
-          t += v - bs[k];
+          t += v - bs[k]!;
         });
         return q.answer === Math.abs(t) && t !== 0;
       }
@@ -5057,12 +5199,12 @@ import { M } from '../core/math.ts';
         mine.forEach((v) => {
           t += v;
         });
-        return close(q.answer * 4, t);
+        return close((q.answer as number) * 4, t);
       }
-      if (P.kind === 'combo') return q.answer === as[P.i] + bs[P.i] - as[P.j] - bs[P.j] && q.answer > 0;
-      const list = P.kind === 'most' ? as.map((x, k) => Math.abs(x - bs[k])) : as.map((x, k) => x + bs[k]),
+      if (P.kind === 'combo') return q.answer === as[P.i]! + bs[P.i]! - as[P.j]! - bs[P.j]! && (q.answer as number) > 0;
+      const list = P.kind === 'most' ? as.map((x, k) => Math.abs(x - bs[k]!)) : as.map((x, k) => x + bs[k]!),
         top = Math.max.apply(null, list);
-      return list.indexOf(top) === P.k && list.filter((x) => x === top).length === 1 && q.answer === q.choices[P.k];
+      return list.indexOf(top) === P.k && list.filter((x) => x === top).length === 1 && q.answer === q.choices![P.k!];
     },
   });
 })();
