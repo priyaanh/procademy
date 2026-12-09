@@ -20,7 +20,7 @@ import './courses/math8.js';
 import './courses/alg1.js';
 import './courses/geo.js';
 import './courses/alg2.js';
-import './courses/precalc.js';
+import './courses/precalc.ts';
 import './courses/calc.js';
 import './courses/trig.ts';
 import './courses/stats.ts';
