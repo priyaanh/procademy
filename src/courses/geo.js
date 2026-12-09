@@ -809,7 +809,6 @@ import { M } from '../core/math.ts';
       const kind = rng.pick(['SSS', 'SAS', 'SAS', 'ASA', 'ASA', 'AAS', 'AAS', 'HL', 'SSA', 'AAA']);
       const verts = ['A', 'B', 'C'],
         sideOf = { A: 'BC', B: 'CA', C: 'AB' }; // the side opposite each vertex
-      const between = (u, w) => verts.filter((z) => z !== u && z !== w).map((z) => sideOf[z])[0];
       let sides = [],
         angles = [],
         right = null;

@@ -937,7 +937,6 @@ import { M } from '../core/math.ts';
         t0 = rng.int(0, 3);
       const vx = pev(polyD(cx), t0),
         vy = pev(polyD(cy), t0),
-        ax = pev(polyD(polyD(cx)), t0),
         ay = pev(polyD(polyD(cy)), t0),
         kind = rng.pick(['speed', 'speed', 'vx', 'vy', 'ay']);
       const ans = kind === 'speed' ? r2(Math.hypot(vx, vy)) : { vx, vy, ay }[kind];
@@ -1547,7 +1546,7 @@ import { M } from '../core/math.ts';
     make(rng) {
       const fam = rng.pick(['sq', 'cube', 'fact', 'pow2', 'lin']),
         n = rng.int(3, 7);
-      const [html, term] = {
+      const [html] = {
         sq: [sfrac('1', `${Nn}²`), (m) => 1 / (m * m)],
         cube: [sfrac('1', `${Nn}<sup>3</sup>`), (m) => 1 / m ** 3],
         fact: [sfrac('1', `${Nn}!`), (m) => 1 / fact(m)],

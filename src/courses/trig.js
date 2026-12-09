@@ -122,7 +122,6 @@ import { M } from '../core/math.ts';
     }
     return out;
   }
-  const fname = (f) => `${f} `;
   const QUAD = ['I', 'II', 'III', 'IV'];
   /** quadrant of an angle in degrees that isn't on an axis */
   const quadOf = (d) => {
@@ -1219,8 +1218,8 @@ import { M } from '../core/math.ts';
       'cot x = cos x ÷ sin x, so the sines cancel: cos x.',
     ],
     ['cos x tan x', (t) => Math.cos(t) * Math.tan(t), 'sin', 'tan x = sin x ÷ cos x, so the cosines cancel: sin x.'],
-    ['sin x csc x', (t) => Math.sin(t) / Math.sin(t), 'one', 'csc x = 1 ÷ sin x, so the product is 1.'],
-    ['cos x sec x', (t) => Math.cos(t) / Math.cos(t), 'one', 'sec x = 1 ÷ cos x, so the product is 1.'],
+    ['sin x csc x', (t) => (1 / Math.sin(t)) * Math.sin(t), 'one', 'csc x = 1 ÷ sin x, so the product is 1.'],
+    ['cos x sec x', (t) => (1 / Math.cos(t)) * Math.cos(t), 'one', 'sec x = 1 ÷ cos x, so the product is 1.'],
     [
       `${fr('sin x', 'tan x')}`,
       (t) => Math.sin(t) / Math.tan(t),
@@ -1287,7 +1286,7 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       const k = rng.int(0, IDS.length - 1),
-        [expr, f, ansKey, why] = IDS[k];
+        [expr, , ansKey, why] = IDS[k];
       const answer = ansKey ? EXPR[ansKey][0] : '−1';
       const target = ansKey ? EXPR[ansKey][1] : () => -1;
       const pool = rng.shuffle(

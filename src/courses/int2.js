@@ -338,8 +338,6 @@ import { M } from '../core/math.ts';
   }
   /** a circle with center (h, k) and radius r on a coordinate grid that also shows the origin */
   function circleGridFig(h, k, r) {
-    const lo = Math.min(h - r, k - r, 0) - 1,
-      hi0 = Math.max(h + r, k + r, 0) + 1;
     const xlo = Math.min(h - r, 0) - 1,
       xhi = Math.max(h + r, 0) + 1,
       ylo = Math.min(k - r, 0) - 1,
@@ -2181,7 +2179,7 @@ import { M } from '../core/math.ts';
         `△ABC ~ △DEF with DF = 21, EF = 28 and AC = 6. Going from DEF back to ABC, the scale factor is 6 ÷ 21 = ${F(2, 7)}, so BC = 28 × ${F(2, 7)} = <b>8</b>.`,
       ),
     make(rng) {
-      const [k, kTxt] = rng.pick([
+      const [k] = rng.pick([
         [2, '2'],
         [3, '3'],
         [1.5, '1.5'],

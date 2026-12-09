@@ -782,7 +782,7 @@ import { M } from '../core/math.ts';
           hints: [
             `In one hour ${n1} does ${fr(1, ta)} of the job and ${n2} does ${fr(1, tb)}. In ${V('t')} hours together they do the whole job: ${fr(V('t'), ta)} + ${fr(V('t'), tb)} = 1.`,
             `Multiply both sides by ${ta * tb}: ${tb}${V('t')} + ${ta}${V('t')} = ${ta * tb}, so ${ta + tb}${V('t')} = ${ta * tb}.`,
-            `${V('t')} = ${fr(ta * tb, ta + tb, { raw: true })} ≈ <b>${N(ans)}</b> hours.`,
+            `${V('t')} = ${fr(ta * tb, ta + tb)} ≈ <b>${N(ans)}</b> hours.`,
           ],
         };
       }
@@ -1014,7 +1014,7 @@ import { M } from '../core/math.ts';
           answer: k,
           params: { kind, b, m, n },
           hints: [
-            `Use the quotient rule: ${LOG(b)} ${N(m)} − ${LOG(b)} ${N(n)} = ${LOG(b)} ${fr(m, n, { raw: true })}.`,
+            `Use the quotient rule: ${LOG(b)} ${N(m)} − ${LOG(b)} ${N(n)} = ${LOG(b)} ${fr(m, n)}.`,
             `${N(m)} ÷ ${N(n)} = ${N(b ** k)} = ${M.sup(N(b), k)}.`,
             `So the value is <b>${k}</b>.`,
           ],
@@ -4506,11 +4506,7 @@ import { M } from '../core/math.ts';
         const [t1, t2] = rng.sample(PYTH, 2),
           fn = rng.pick(['sin', 'cos']),
           op = rng.pick([1, -1]);
-        const sA = t1[0] / t1[2],
-          cA = t1[1] / t1[2],
-          sB = t2[0] / t2[2],
-          cB = t2[1] / t2[2],
-          den = t1[2] * t2[2];
+        const den = t1[2] * t2[2];
         const num = fn === 'sin' ? t1[0] * t2[1] + op * t1[1] * t2[0] : t1[1] * t2[1] - op * t1[0] * t2[0];
         const giveA = rng.bool() ? `sin ${V('A')} = ${F(t1[0], t1[2])}` : `cos ${V('A')} = ${F(t1[1], t1[2])}`,
           giveB = rng.bool() ? `sin ${V('B')} = ${F(t2[0], t2[2])}` : `cos ${V('B')} = ${F(t2[1], t2[2])}`;

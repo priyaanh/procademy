@@ -3,7 +3,6 @@
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
 (function () {
-  const N = M.n;
   const NAMES = [
     'Ana',
     'Ben',

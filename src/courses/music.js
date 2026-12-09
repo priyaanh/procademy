@@ -71,17 +71,6 @@ import { M } from '../core/math.ts';
   const KEYS = ['C', 'G', 'D', 'A', 'E', 'F', 'Bb', 'Eb', 'Ab'];
   const tonicOf = (k) => parse(k + (['A', 'Ab', 'B', 'Bb'].includes(k) ? '3' : '4'));
   const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
-  const DEG_NAME = [
-    '',
-    'tonic',
-    'supertonic',
-    'mediant',
-    'subdominant',
-    'dominant',
-    'submediant',
-    'leading tone',
-    'tonic',
-  ];
 
   /* ---------- tables written out by hand, for verify(): never computed by the code above ---------- */
   const TREBLE_READ = 'FGABCDEFGABCDEFGABCD'; // the treble staff, from F3 (three lines below… p = −6) up to D6 (p = 13)

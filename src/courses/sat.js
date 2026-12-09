@@ -51,11 +51,11 @@ import { M } from '../core/math.ts';
   /** "ax + by" with tidy signs */
   const two = (a, b, u, v) => `${M.term(a, u || 'x')} ${b < 0 ? '−' : '+'} ${M.term(Math.abs(b), v || 'y')}`;
   /** the answer plus up to three distractors that read differently from it and from each other */
-  function options(answer, cands, n) {
+  function options(answer, cands) {
     const out = [answer],
       seen = new Set([key(answer)]);
     for (const c of cands) {
-      if (out.length >= (n || 4)) break;
+      if (out.length >= 4) break;
       if (c == null) continue;
       const k = key(c);
       if (!seen.has(k)) {

@@ -634,7 +634,7 @@ import { M } from '../core/math.ts';
     ],
     [
       'sec θ cos θ',
-      (t) => T.c(t) / T.c(t),
+      (t) => (1 / T.c(t)) * T.c(t),
       '1',
       ['cos²θ', 'tan θ', '−1'],
       `sec θ = ${sfrac('1', 'cos θ')}, so the product is ${sfrac('cos θ', 'cos θ')}.`,

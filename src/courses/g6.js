@@ -2065,7 +2065,7 @@ import { M } from '../core/math.ts';
       }
       const total = x + a;
       if (rng.bool()) {
-        const [thing, unit, ask] = rng.pick([
+        const [thing, , ask] = rng.pick([
             ['tickets to the school play', 'tickets', 'ticket'],
             ['art kits at the craft fair', 'kits', 'kit'],
             ['museum passes', 'passes', 'pass'],

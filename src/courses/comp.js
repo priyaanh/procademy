@@ -32,7 +32,6 @@ import { M } from '../core/math.ts';
   ];
   const p = (s) => `<p>${s}</p>`;
   const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = (s) => `<div class="big">${s}</div>`;
   const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol);
   const X = V('x'),
     Y = V('y');

@@ -46,7 +46,6 @@ import { M } from '../core/math.ts';
   const d1 = (name, arg) => `${V(name)}′(${arg})`;
   const d2 = (name, arg) => `${V(name)}″(${arg})`;
   const ex = (pw) => `e<sup>${pw}</sup>`;
-  const SQ = (s) => `${s}<sup>2</sup>`;
   const DYDX = sfrac(`d${Y}`, `d${X}`);
   const DDX = sfrac('d', `d${X}`);
   const DX = ` d${X}`;
@@ -1249,7 +1248,7 @@ import { M } from '../core/math.ts';
         a = rng.pick([1, 1, 2, 3, -1, -2]);
       const params = { kind, a, n, u },
         pick = choose(productOpts(params)),
-        [s, sh, du] = UD[u];
+        [s, , du] = UD[u];
       return {
         prompt: `Find the derivative.${big(`${fn('f', X)} = ${psum([[a, n, u]])}`)}`,
         ...pick,
@@ -2595,11 +2594,11 @@ import { M } from '../core/math.ts';
         g = () => pr.Qv / w;
       if (pr.form === 'combo')
         return near(
-          simpson((x) => pr.k * f(x) + pr.m * g(x), pr.a, pr.b),
+          simpson(() => pr.k * f() + pr.m * g(), pr.a, pr.b),
           q.answer,
           1e-8,
         );
-      if (pr.form === 'swap') return near(-simpson((x) => pr.k * f(x), pr.a, pr.b), q.answer, 1e-8);
+      if (pr.form === 'swap') return near(-simpson(() => pr.k * f(), pr.a, pr.b), q.answer, 1e-8);
       return near(
         simpson(() => pr.Qv / w, pr.a, pr.b) + simpson(() => q.answer / (pr.c - pr.b), pr.b, pr.c),
         pr.Pv,

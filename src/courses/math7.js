@@ -1084,7 +1084,7 @@ import { M } from '../core/math.ts';
       const x = rng.int(2, 12),
         y = M.round(k * x, 3);
       if (kind === 'equation') {
-        const other = rng.nz(-9, 9);
+        rng.nz(-9, 9); // an unused draw, kept so this skill's later draws (and its saved questions) stay the same
         const eqn = rng.bool() ? `${V('y')} = ${N(k)}${V('x')}` : `${V('y')} = ${V('x')} × ${N(k)}`;
         return {
           prompt: `What is the constant of proportionality in ${eqn}?`,
@@ -2161,8 +2161,6 @@ import { M } from '../core/math.ts';
       const fav = kind === 'not' ? total - counts[i] : counts[i];
       const [sn, sd] = M.simp(fav, total);
       const list = M.list(colours.map((c, k) => `${counts[k]} ${c}`));
-      const thing = kind === 'spinner' ? 'spinner with equal sections' : 'bag of marbles';
-      const pick = kind === 'spinner' ? 'The spinner lands on' : 'You pick one marble without looking. It is';
       const prompt =
         kind === 'spinner'
           ? `A spinner has ${total} equal sections: ${list}. What is the probability that it lands on ${colours[i]}? Give your answer as a fraction.`

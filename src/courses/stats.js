@@ -467,8 +467,7 @@ import { M } from '../core/math.ts';
         `Household incomes have a few very large values: a long tail to the right. They're skewed right, and the mean income is higher than the median income.`,
       ),
     make(rng) {
-      const s = rng.int(0, 2),
-        k = 9;
+      const s = rng.int(0, 2);
       // a symmetric one is an exact mirror image; a skewed one has a long tail on one side
       const half = [1, 3, 6, 10].map((c) => Math.max(1, c + rng.int(-1, 1)));
       let counts =
@@ -504,7 +503,6 @@ import { M } from '../core/math.ts';
       const { counts, lo, w, ask } = q.params,
         mids = counts.flatMap((c, i) => Array(c).fill(lo + (i + 0.5) * w)),
         m = mean(mids),
-        md = median(mids),
         sd = sdev(mids);
       const skew = sum(mids.map((x) => ((x - m) / sd) ** 3)) / mids.length;
       const s = skew > 0.4 ? 2 : skew < -0.4 ? 0 : Math.abs(skew) < 0.2 ? 1 : -1;

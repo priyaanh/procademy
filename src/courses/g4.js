@@ -179,7 +179,7 @@ import { M } from '../core/math.ts';
       if (!rng.chance(0.12)) {
         const s = String(a).split('');
         const i = rng.int(0, s.length - 1);
-        let d = Number(s[i]);
+        let d;
         do {
           d = rng.int(i === 0 ? 1 : 0, 9);
         } while (d === Number(s[i]));

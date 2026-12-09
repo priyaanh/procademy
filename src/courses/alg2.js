@@ -3385,7 +3385,6 @@ import { M } from '../core/math.ts';
     return d === 1 ? top : sfrac(top, d);
   };
   const TRIG_LAB = ['0', F(1, 2), sfrac(M.sqrt(2), 2), sfrac(M.sqrt(3), 2), '1'];
-  const TRIG_VAL = [0, 0.5, Math.SQRT2 / 2, Math.sqrt(3) / 2, 1];
   const REF = { 0: 0, 30: 1, 45: 2, 60: 3, 90: 4 };
   const trigLabel = (idx, sgn) => (sgn < 0 && idx > 0 ? '−' : '') + TRIG_LAB[idx];
   function trigExact(fn, deg) {
