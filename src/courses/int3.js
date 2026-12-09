@@ -589,7 +589,7 @@ import { M } from '../core/math.ts';
 
   /* ---------- Unit 2: Rational expressions and equations ---------- */
   const lp = (c) => M.poly([1, c]); // "x + c"
-  const fr = (nn, d) => F(nn, d); // a stacked fraction of two expressions
+  const fr = (nn, d, opts) => F(nn, d, opts); // a stacked fraction of two expressions ({ raw: true } keeps it unreduced)
   A.skill({
     id: 'int3.rational-simplify',
     title: 'Simplifying, multiplying, and dividing rational expressions',
@@ -1014,7 +1014,7 @@ import { M } from '../core/math.ts';
           answer: k,
           params: { kind, b, m, n },
           hints: [
-            `Use the quotient rule: ${LOG(b)} ${N(m)} − ${LOG(b)} ${N(n)} = ${LOG(b)} ${fr(m, n)}.`,
+            `Use the quotient rule: ${LOG(b)} ${N(m)} − ${LOG(b)} ${N(n)} = ${LOG(b)} ${fr(m, n, { raw: true })}.`,
             `${N(m)} ÷ ${N(n)} = ${N(b ** k)} = ${M.sup(N(b), k)}.`,
             `So the value is <b>${k}</b>.`,
           ],
