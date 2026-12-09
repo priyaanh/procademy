@@ -5,6 +5,67 @@
    a small interpreter for the Python-style lines used here (written for these checks; it reads the code text). */
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
+import type { Rng } from '../core/rng.ts';
+
+type SayType = 'knight' | 'knave' | 'same' | 'diff' | 'some-knave' | 'all-knaves' | 'one-knight';
+type Stmt = [SayType, number, number];
+type ClueType = 'before' | 'right-after' | 'not-place' | 'place' | 'next-to';
+type Clue = [ClueType, number, number];
+type Thing = { cat: string; pool: string[]; the: boolean; yes: string; no: string; who: string; tail?: string };
+type MClueType = 'has' | 'not' | 'either';
+type MClue = [MClueType, number, number, number?];
+type IfRow = { P: string; nP: string; Q: string; nQ: string; p2?: string; q2?: string };
+type BinOp = 'and' | 'or' | 'if';
+type Expr = ['v', string] | ['not', Expr] | [BinOp, Expr, Expr];
+type Env = Record<string, boolean>;
+type BoolFn = (env: Env) => boolean;
+type EquivRow = [Expr, Expr[], Expr[]];
+type Form = 'converse' | 'inverse' | 'contrapositive';
+type CondParams = { kind: 'value'; pv: boolean; qv: boolean } | { kind: 'form'; c: number; form: Form | 'same' };
+type Lit = readonly [string, boolean];
+type SeqKind = 'arith' | 'geo' | 'squares' | 'triangular' | 'fib' | 'second' | 'affine' | 'alternate';
+type SeqP = {
+  a?: number;
+  d?: number;
+  r?: number;
+  k?: number;
+  b?: number;
+  c?: number;
+  m?: number;
+  a1?: number;
+  d1?: number;
+  a2?: number;
+  d2?: number;
+};
+type SeqDef = {
+  make: (rng: Rng) => SeqP;
+  step: (P: SeqP, t: number[]) => number[];
+  first: (P: SeqP) => number[];
+  rule: (P: SeqP) => string;
+  at: (P: SeqP, i: number) => number;
+};
+type NthParams =
+  | { kind: 'term'; t: number[]; n: number }
+  | { kind: 'rule'; t: number[]; rules: string[] }
+  | { kind: 'position'; t: number[]; v: number };
+type RepeatParams = { kind: 'which' | 'count'; pat: string; n: number; ch?: string };
+type GrowKind = 'stairs' | 'ell' | 'square1' | 'rect' | 'cross' | 'border';
+type Cell = [number, number];
+type GrowDef = { cells: (n: number) => Cell[]; rule: (n: number) => number; say: string; how: string };
+type GrowParams = { kind: GrowKind; ask: 'which' | 'count'; T?: number; n?: number };
+type Val = number | boolean | null | Val[];
+type CodeNode = { text: string; body?: CodeNode[] };
+type Scope = Record<string, Val>;
+type Ret = { value: Val } | null;
+type CodeParams = { code: string; kind?: string };
+type BaseParams = { b: number; dir: 'to-ten' | 'from-ten'; s?: string; n?: number };
+type BitsParams =
+  | { kind: 'patterns'; n: number }
+  | { kind: 'largest'; n: number }
+  | { kind: 'needed'; v: number }
+  | { kind: 'add'; sa: string; sb: string };
+type SearchParams = { kind: 'most'; n: number } | { kind: 'binary' | 'linear'; list: number[]; target: number };
+
 (function () {
   const N = M.n,
     V = M.v;
@@ -30,14 +91,15 @@ import { M } from '../core/math.ts';
     'Uma',
     'Zoe',
   ];
-  const p = (s) => `<p>${s}</p>`;
-  const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = (s) => `<div class="big">${s}</div>`;
-  const key = (s) => A.normText(A.stripTags(s));
-  const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol);
-  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const p = (s: string) => `<p>${s}</p>`;
+  const example = (title: string, body: string) =>
+    `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
+  const big = (s: string) => `<div class="big">${s}</div>`;
+  const key = (s: string) => A.normText(A.stripTags(s));
+  const near = (a: number, b: number, tol?: number) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol);
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   /** the answer plus up to n − 1 distractors that read differently from it and from each other */
-  function options(answer, cands, n) {
+  function options(answer: string, cands: readonly (string | null | undefined)[], n?: number) {
     const out = [answer],
       seen = new Set([key(answer)]);
     for (const c of cands) {
@@ -52,9 +114,9 @@ import { M } from '../core/math.ts';
     return out;
   }
   /** every ordering of a list */
-  function perms(a) {
+  function perms<T>(a: T[]): T[][] {
     if (a.length <= 1) return [a.slice()];
-    const out = [];
+    const out: T[][] = [];
     a.forEach((x, i) => perms(a.slice(0, i).concat(a.slice(i + 1))).forEach((r) => out.push([x].concat(r))));
     return out;
   }
@@ -122,7 +184,7 @@ import { M } from '../core/math.ts';
 
   /* ---------- Unit 1: logic puzzles ---------- */
   // a statement is [type, speaker, target]; its truth depends on who is a knight (true) or a knave (false)
-  const SAY = {
+  const SAY: Record<SayType, (n: string[], t: number) => string> = {
     knight: (n, t) => `${n[t]} is a knight.`,
     knave: (n, t) => `${n[t]} is a knave.`,
     same: (n, t) => `${n[t]} and I are the same kind.`,
@@ -131,19 +193,22 @@ import { M } from '../core/math.ts';
     'all-knaves': (n) => (n.length === 2 ? 'We are both knaves.' : 'All three of us are knaves.'),
     'one-knight': () => 'Exactly one of us is a knight.',
   };
-  const truthOf = ([type, s, t], k) =>
-    ({
-      knight: () => k[t],
-      knave: () => !k[t],
-      same: () => k[s] === k[t],
-      diff: () => k[s] !== k[t],
-      'some-knave': () => k.some((x) => !x),
-      'all-knaves': () => k.every((x) => !x),
-      'one-knight': () => k.filter(Boolean).length === 1,
-    })[type]();
-  const worlds = (n) => Array.from({ length: 2 ** n }, (_, m) => Array.from({ length: n }, (_, i) => !!((m >> i) & 1)));
-  const solveKK = (n, st) => worlds(n).filter((k) => st.every((s) => truthOf(s, k) === k[s[1]]));
-  const knightsText = (names, k) => {
+  const truthOf = ([type, s, t]: Stmt, k: boolean[]) =>
+    (
+      ({
+        knight: () => k[t],
+        knave: () => !k[t],
+        same: () => k[s] === k[t],
+        diff: () => k[s] !== k[t],
+        'some-knave': () => k.some((x) => !x),
+        'all-knaves': () => k.every((x) => !x),
+        'one-knight': () => k.filter(Boolean).length === 1,
+      }) as Record<SayType, () => boolean>
+    )[type]();
+  const worlds = (n: number) =>
+    Array.from({ length: 2 ** n }, (_, m) => Array.from({ length: n }, (_, i) => !!((m >> i) & 1)));
+  const solveKK = (n: number, st: Stmt[]) => worlds(n).filter((k) => st.every((s) => truthOf(s, k) === k[s[1]]));
+  const knightsText = (names: string[], k: boolean[]) => {
     const ks = names.filter((_, i) => k[i]);
     return ks.length === 0
       ? 'None of them is a knight'
@@ -170,18 +235,18 @@ import { M } from '../core/math.ts';
     make(rng) {
       const n = rng.pick([2, 2, 3]),
         names = rng.sample(NAMES, n);
-      let st, sol;
+      let st: Stmt[], sol: boolean[][];
       do {
         const speakers = n === 2 ? [0, 1] : rng.sample([0, 1, 2], rng.pick([2, 3])).sort();
-        st = speakers.map((s) => {
-          const type = rng.pick(Object.keys(SAY));
+        st = speakers.map((s): Stmt => {
+          const type = rng.pick(Object.keys(SAY) as SayType[]);
           let t = rng.int(0, n - 1);
           while (t === s) t = rng.int(0, n - 1);
           return [type, s, t];
         });
         sol = solveKK(n, st);
       } while (sol.length !== 1);
-      const answer = knightsText(names, sol[0]),
+      const answer = knightsText(names, sol[0]!),
         lines = st.map(([type, s, t]) => `${names[s]} says, “${SAY[type](names, t)}”`).join('<br>');
       const choices =
         n === 2
@@ -195,17 +260,17 @@ import { M } from '../core/math.ts';
         choices,
         params: { n, names, st },
         hints: [
-          `Try assuming ${names[st[0][1]]} is a knight, and check every statement. Then try assuming ${names[st[0][1]]} is a knave.`,
-          `Only one case has every knight telling the truth and every knave lying: ${names.map((nm, i) => `${nm} is a ${sol[0][i] ? 'knight' : 'knave'}`).join(', ')}.`,
+          `Try assuming ${names[st[0]![1]]} is a knight, and check every statement. Then try assuming ${names[st[0]![1]]} is a knave.`,
+          `Only one case has every knight telling the truth and every knave lying: ${names.map((nm, i) => `${nm} is a ${sol[0]![i] ? 'knight' : 'knave'}`).join(', ')}.`,
           `<b>${answer}</b>.`,
         ],
       };
     },
     verify(q) {
       const { n, names, st } = q.params,
-        fits = [];
+        fits: string[][] = [];
       for (let m = 0; m < 1 << n; m++) {
-        const isK = (i) => !!(m & (1 << i));
+        const isK = (i: number) => !!(m & (1 << i));
         const ok = st.every(([type, s, t]) => {
           const all = Array.from({ length: n }, (_, i) => isK(i)),
             v =
@@ -226,8 +291,8 @@ import { M } from '../core/math.ts';
         });
         if (ok) fits.push(names.filter((_, i) => isK(i)));
       }
-      if (fits.length !== 1) return 'not a unique solution';
-      const ks = fits[0],
+      if (fits.length !== 1) return 'not a unique solution' as unknown as boolean;
+      const ks = fits[0]!,
         want =
           ks.length === 0
             ? 'None of them is a knight'
@@ -240,7 +305,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  const CLUE = {
+  const CLUE: Record<ClueType, (n: string[], a: number, b: number, size: number) => string> = {
     before: (n, a, b) => `${n[a]} finished ahead of ${n[b]}.`,
     'right-after': (n, a, b) => `${n[a]} finished right after ${n[b]}.`,
     'not-place': (n, a, k, size) =>
@@ -248,7 +313,7 @@ import { M } from '../core/math.ts';
     place: (n, a, k) => `${n[a]} finished ${M.ordinal(k + 1)}.`,
     'next-to': (n, a, b) => `${n[a]} and ${n[b]} finished one right after the other (in some order).`,
   };
-  const clueTrue = ([type, a, b], order) => {
+  const clueTrue = ([type, a, b]: Clue, order: number[]) => {
     const pa = order.indexOf(a),
       pb = type === 'not-place' || type === 'place' ? b : order.indexOf(b);
     return type === 'before'
@@ -280,14 +345,14 @@ import { M } from '../core/math.ts';
         names = rng.sample(NAMES, n),
         all = perms([...Array(n).keys()]),
         order = rng.shuffle([...Array(n).keys()]);
-      let clues = [],
+      let clues: Clue[] = [],
         left = all;
       while (left.length > 1) {
-        const type = rng.pick(['before', 'before', 'right-after', 'not-place', 'next-to', 'place']),
+        const type = rng.pick(['before', 'before', 'right-after', 'not-place', 'next-to', 'place'] as const),
           a = rng.int(0, n - 1);
-        let c;
+        let c: Clue | null;
         if (type === 'not-place') {
-          let k;
+          let k: number;
           do {
             k = rng.int(0, n - 1);
           } while (order[k] === a);
@@ -307,7 +372,7 @@ import { M } from '../core/math.ts';
         }
       }
       const k = rng.int(0, n - 1),
-        answer = names[order[k]];
+        answer = names[order[k]!]!;
       return {
         prompt: `${n === 4 ? 'Four' : 'Five'} friends, ${M.list(names)}, ran a race. There were no ties.${big(clues.map(([t, a, b]) => CLUE[t](names, a, b, n)).join('<br>'))}Who finished ${k === n - 1 ? 'last' : M.ordinal(k + 1)}?`,
         type: 'choice',
@@ -327,19 +392,19 @@ import { M } from '../core/math.ts';
         n = names.length;
       const fits = perms(names).filter((o) =>
         clues.every(([t, a, b]) => {
-          const pa = o.indexOf(names[a]);
+          const pa = o.indexOf(names[a]!);
           if (t === 'place') return pa === b;
           if (t === 'not-place') return pa !== b;
-          const pb = o.indexOf(names[b]);
+          const pb = o.indexOf(names[b]!);
           return t === 'before' ? pa < pb : t === 'right-after' ? pa - pb === 1 : pa - pb === 1 || pb - pa === 1;
         }),
       );
-      return fits.length === 1 && fits[0][k] === q.answer && n === q.choices.length;
+      return fits.length === 1 && fits[0]![k] === q.answer && n === q.choices!.length;
     },
   });
 
   // what each person is matched with, and how to say it
-  const THINGS = [
+  const THINGS: Thing[] = [
     {
       cat: 'pet',
       pool: ['cat', 'dog', 'rabbit', 'parrot'],
@@ -374,11 +439,14 @@ import { M } from '../core/math.ts';
       tail: ' best',
     },
   ];
-  const thing = (T, x) => (T.the ? 'the ' : '') + x;
-  const MCLUE = {
+  const thing = (T: Thing, x: string | undefined) => (T.the ? 'the ' : '') + x;
+  const MCLUE: Record<
+    MClueType,
+    (T: Thing, n: string[], it: string[], a: number, x: number, y: number | undefined) => string
+  > = {
     has: (T, n, it, a, x) => `${n[a]} ${T.yes} ${thing(T, it[x])}${T.tail || ''}.`,
     not: (T, n, it, a, x) => `${n[a]} ${T.no} ${thing(T, it[x])}${T.tail || ''}.`,
-    either: (T, n, it, a, x, y) => `${n[a]} ${T.yes} either ${thing(T, it[x])} or ${thing(T, it[y])}${T.tail || ''}.`,
+    either: (T, n, it, a, x, y) => `${n[a]} ${T.yes} either ${thing(T, it[x])} or ${thing(T, it[y!])}${T.tail || ''}.`,
   };
   A.skill({
     id: 'logic.matching',
@@ -402,29 +470,29 @@ import { M } from '../core/math.ts';
         items = rng.sample(T.pool, n),
         match = rng.shuffle([...Array(n).keys()]); // person i has item match[i]
       const all = perms([...Array(n).keys()]),
-        holds = (c, m) =>
+        holds = (c: MClue, m: number[]) =>
           c[0] === 'has' ? m[c[1]] === c[2] : c[0] === 'not' ? m[c[1]] !== c[2] : m[c[1]] === c[2] || m[c[1]] === c[3];
-      let clues = [],
+      let clues: MClue[] = [],
         left = all;
       while (left.length > 1) {
-        const type = rng.pick(['not', 'not', 'not', 'either', 'has']),
+        const type = rng.pick(['not', 'not', 'not', 'either', 'has'] as const),
           a = rng.int(0, n - 1);
-        let c;
+        let c: MClue;
         if (type === 'has') {
           if (clues.some((x) => x[0] === 'has') || rng.chance(0.5)) continue;
-          c = ['has', a, match[a]];
+          c = ['has', a, match[a]!];
         } else if (type === 'not') {
-          let x;
+          let x: number;
           do {
             x = rng.int(0, n - 1);
           } while (x === match[a]);
           c = ['not', a, x];
         } else {
-          let y;
+          let y: number;
           do {
             y = rng.int(0, n - 1);
           } while (y === match[a]);
-          c = rng.bool() ? ['either', a, match[a], y] : ['either', a, y, match[a]];
+          c = rng.bool() ? ['either', a, match[a]!, y] : ['either', a, y, match[a]!];
         }
         const next = left.filter((m) => holds(c, m));
         if (next.length < left.length) {
@@ -433,7 +501,7 @@ import { M } from '../core/math.ts';
         }
       }
       const x = rng.int(0, n - 1),
-        answer = names[match.indexOf(x)];
+        answer = names[match.indexOf(x)]!;
       return {
         prompt: `${M.list(names)} each have a different ${cat}: ${M.list(items.map((it) => thing(T, it)))}.${big(clues.map((c) => MCLUE[c[0]](T, names, items, c[1], c[2], c[3])).join('<br>'))}${T.who} ${thing(T, items[x])}${T.tail || ''}?`,
         type: 'choice',
@@ -443,7 +511,7 @@ import { M } from '../core/math.ts';
         params: { names, items, clues, x },
         hints: [
           `Make a grid of people and ${cat}s, and cross out each "not" first.`,
-          `The only way to match everyone is: ${names.map((nm, i) => `${nm} ${T.yes} ${thing(T, items[match[i]])}`).join(', ')}.`,
+          `The only way to match everyone is: ${names.map((nm, i) => `${nm} ${T.yes} ${thing(T, items[match[i]!])}`).join(', ')}.`,
           `<b>${answer}</b> ${T.yes} ${thing(T, items[x])}${T.tail || ''}.`,
         ],
       };
@@ -457,14 +525,14 @@ import { M } from '../core/math.ts';
             ? assign[c[1]] === items[c[2]]
             : c[0] === 'not'
               ? assign[c[1]] !== items[c[2]]
-              : assign[c[1]] === items[c[2]] || assign[c[1]] === items[c[3]],
+              : assign[c[1]] === items[c[2]] || assign[c[1]] === items[c[3]!],
         ),
       );
-      return fits.length === 1 && names[fits[0].indexOf(items[x])] === q.answer && n === q.choices.length;
+      return fits.length === 1 && names[fits[0]!.indexOf(items[x]!)] === q.answer && n === q.choices!.length;
     },
   });
 
-  const IFS = [
+  const IFS: IfRow[] = [
     {
       P: 'it rains on Saturday',
       nP: 'it does not rain on Saturday',
@@ -518,8 +586,8 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       const c = rng.int(0, IFS.length - 1),
-        S = IFS[c],
-        fact = rng.pick(['P', 'nP', 'Q', 'nQ']),
+        S = IFS[c]!,
+        fact = rng.pick(['P', 'nP', 'Q', 'nQ'] as const),
         pS = S.p2 || S.P,
         qS = S.q2 || S.Q;
       const answer = fact === 'P' ? cap(qS) : fact === 'nQ' ? cap(S.nP) : NOTHING;
@@ -547,9 +615,9 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       // check every world (P true/false, Q true/false) that obeys the rule and the fact
-      const S = IFS[q.params.c],
+      const S = IFS[q.params.c]!,
         f = q.params.fact,
-        okW = [];
+        okW: { P: boolean; Q: boolean }[] = [];
       for (const P of [true, false])
         for (const Q of [true, false]) {
           if (P && !Q) continue;
@@ -575,9 +643,9 @@ import { M } from '../core/math.ts';
 
   /* ---------- Unit 2: truth tables ---------- */
   // an expression is ['v', name] | ['not', e] | ['and', a, b] | ['or', a, b] | ['if', a, b]
-  const OPW = { and: 'AND', or: 'OR' };
+  const OPW: Partial<Record<BinOp, string>> = { and: 'AND', or: 'OR' };
   /** HTML for an expression; compound parts inside other parts get parentheses */
-  function show(e, inner) {
+  function show(e: Expr, inner?: boolean): string {
     if (e[0] === 'v') return V(e[1]);
     if (e[0] === 'not') return `NOT ${show(e[1], true)}`;
     const s =
@@ -586,9 +654,9 @@ import { M } from '../core/math.ts';
         : `${show(e[1], true)} ${OPW[e[0]]} ${show(e[2], true)}`;
     return inner ? `(${s})` : s;
   }
-  const evalE = (e, env) =>
+  const evalE = (e: Expr, env: Env): boolean =>
     e[0] === 'v'
-      ? env[e[1]]
+      ? env[e[1]]!
       : e[0] === 'not'
         ? !evalE(e[1], env)
         : e[0] === 'and'
@@ -597,19 +665,19 @@ import { M } from '../core/math.ts';
             ? evalE(e[1], env) || evalE(e[2], env)
             : !evalE(e[1], env) || evalE(e[2], env);
   /** the steps of evaluating an expression, innermost first, for hints */
-  function steps(e, env, out) {
+  function steps(e: Expr, env: Env, out: string[]): string[] {
     if (e[0] === 'v') return out;
-    e.slice(1).forEach((x) => steps(x, env, out));
+    (e.slice(1) as Expr[]).forEach((x) => steps(x, env, out));
     out.push(`${show(e)} is ${evalE(e, env) ? 'true' : 'false'}`);
     return out;
   }
   /** a tidy random expression: literals (p or NOT p) on distinct variables, joined by AND / OR, at most two levels deep */
-  function randExpr(rng, vars, depth) {
-    const lit = (v) => (rng.chance(0.3) ? ['not', ['v', v]] : ['v', v]),
-      op = () => rng.pick(['and', 'or']);
-    const pair = () => {
-      const [a, b] = rng.sample(vars, 2);
-      const e = [op(), lit(a), lit(b)];
+  function randExpr(rng: Rng, vars: string[], depth: number): Expr {
+    const lit = (v: string): Expr => (rng.chance(0.3) ? ['not', ['v', v]] : ['v', v]),
+      op = () => rng.pick(['and', 'or'] as const);
+    const pair = (): Expr => {
+      const [a, b] = rng.sample(vars, 2) as [string, string];
+      const e: Expr = [op(), lit(a), lit(b)];
       return rng.chance(0.25) ? ['not', e] : e;
     };
     if (depth < 2) return pair();
@@ -619,10 +687,10 @@ import { M } from '../core/math.ts';
     return [op(), pair(), pair()];
   }
   /** a tiny reader for the expression text (used only to check answers): NOT, AND, OR, IF … THEN, parentheses */
-  function parseBool(text) {
+  function parseBool(text: string): BoolFn {
     const t = A.stripTags(text).replace(/[()]/g, ' $& ').trim().split(/\s+/);
     let i = 0;
-    const expr = () => {
+    const expr = (): BoolFn => {
       let a = term();
       while (t[i] === 'OR') {
         i++;
@@ -632,7 +700,7 @@ import { M } from '../core/math.ts';
       }
       return a;
     };
-    const term = () => {
+    const term = (): BoolFn => {
       let a = fac();
       while (t[i] === 'AND') {
         i++;
@@ -642,8 +710,8 @@ import { M } from '../core/math.ts';
       }
       return a;
     };
-    const fac = () => {
-      const w = t[i++];
+    const fac = (): BoolFn => {
+      const w = t[i++]!;
       if (w === 'NOT') {
         const a = fac();
         return (env) => !a(env);
@@ -659,14 +727,14 @@ import { M } from '../core/math.ts';
         if (t[i++] !== ')') throw new Error(') expected');
         return a;
       }
-      if (/^[a-z]$/.test(w)) return (env) => env[w];
+      if (/^[a-z]$/.test(w)) return (env) => env[w]!;
       throw new Error('unexpected ' + w);
     };
     const f = expr();
     if (i !== t.length) throw new Error('extra text');
     return f;
   }
-  const rows = (vars) =>
+  const rows = (vars: string[]) =>
     Array.from({ length: 2 ** vars.length }, (_, m) =>
       Object.fromEntries(vars.map((v, k) => [v, !((m >> (vars.length - 1 - k)) & 1)])),
     );
@@ -690,7 +758,7 @@ import { M } from '../core/math.ts';
         ['p', 'q'],
         ['p', 'q', 'r'],
       ]);
-      let e;
+      let e: Expr;
       do {
         e = randExpr(rng, vars, rng.int(1, 2));
       } while (vars.some((v) => !JSON.stringify(e).includes(`"${v}"`)));
@@ -737,7 +805,7 @@ import { M } from '../core/math.ts';
         ['p', 'q'],
         ['p', 'q', 'r'],
       ]);
-      let e, cnt;
+      let e: Expr, cnt: number;
       do {
         e = randExpr(rng, vars, rng.int(1, 2));
         cnt = rows(vars).filter((r) => evalE(e, r)).length;
@@ -746,7 +814,7 @@ import { M } from '../core/math.ts';
         ans = ask === 'true' ? cnt : 2 ** vars.length - cnt;
       const table = M.table(
         vars.map((v) => V(v)).concat([show(e)]),
-        rows(vars).map((r) => vars.map((v) => (r[v] ? 'T' : 'F')).concat(['?'])),
+        rows(vars).map((r) => vars.map((v): string => (r[v] ? 'T' : 'F')).concat(['?'])),
         { compact: true },
       );
       return {
@@ -770,12 +838,12 @@ import { M } from '../core/math.ts';
     },
   });
 
-  const vv = (x) => ['v', x],
-    nt = (x) => ['not', x],
-    an = (a, b) => ['and', a, b],
-    or = (a, b) => ['or', a, b],
-    im = (a, b) => ['if', a, b];
-  const EQUIV = [
+  const vv = (x: string): Expr => ['v', x],
+    nt = (x: Expr): Expr => ['not', x],
+    an = (a: Expr, b: Expr): Expr => ['and', a, b],
+    or = (a: Expr, b: Expr): Expr => ['or', a, b],
+    im = (a: Expr, b: Expr): Expr => ['if', a, b];
+  const EQUIV: ((p: Expr, q: Expr, r: Expr) => EquivRow)[] = [
     (p, q) => [nt(an(p, q)), [or(nt(p), nt(q))], [an(nt(p), nt(q)), or(nt(p), q), an(nt(p), q), nt(or(p, q))]],
     (p, q) => [nt(or(p, q)), [an(nt(p), nt(q))], [or(nt(p), nt(q)), an(nt(p), q), or(p, nt(q)), nt(an(p, q))]],
     (p, q, r) => [an(p, or(q, r)), [or(an(p, q), an(p, r))], [or(an(p, q), r), an(or(p, q), r), or(p, an(q, r))]],
@@ -803,11 +871,11 @@ import { M } from '../core/math.ts';
           ['a', 'b', 'c'],
           ['x', 'y', 'z'],
         ]),
-        [a, b, c] = rng.shuffle(names).map(vv),
+        [a, b, c] = rng.shuffle(names).map(vv) as [Expr, Expr, Expr],
         t = rng.int(0, EQUIV.length - 1),
-        [orig, goods, bads] = EQUIV[t](a, b, c);
+        [orig, goods, bads] = EQUIV[t]!(a, b, c);
       const vars = names.filter((v) => JSON.stringify([orig]).includes(`"${v}"`)),
-        same = (e) => rows(vars).every((r) => evalE(e, r) === evalE(orig, r));
+        same = (e: Expr) => rows(vars).every((r) => evalE(e, r) === evalE(orig, r));
       const right = rng.pick(goods.filter(same)),
         wrong = rng.shuffle(bads.filter((e) => !same(e)));
       const answer = show(right),
@@ -842,7 +910,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  const CONDS = [
+  const CONDS: readonly (readonly [string, string, string, string])[] = [
     ['it snows', 'it does not snow', 'school is closed', 'school is not closed'],
     [
       'the number is even',
@@ -855,7 +923,7 @@ import { M } from '../core/math.ts';
     ['the battery is low', 'the battery is not low', 'the phone beeps', 'the phone does not beep'],
   ];
   const FORMS = { converse: 'converse', inverse: 'inverse', contrapositive: 'contrapositive' };
-  A.skill({
+  A.skill<CondParams>({
     id: 'logic.conditionals',
     title: 'If-then statements',
     learn:
@@ -890,9 +958,9 @@ import { M } from '../core/math.ts';
         };
       }
       const c = rng.int(0, CONDS.length - 1),
-        [P, nP, Q, nQ] = CONDS[c],
-        form = rng.pick(['converse', 'inverse', 'contrapositive', 'same']);
-      const S = (a, b) => `If ${a}, then ${b}.`,
+        [P, nP, Q, nQ] = CONDS[c]!,
+        form = rng.pick(['converse', 'inverse', 'contrapositive', 'same'] as const);
+      const S = (a: string, b: string) => `If ${a}, then ${b}.`,
         list = { original: S(P, Q), converse: S(Q, P), inverse: S(nP, nQ), contrapositive: S(nQ, nP) };
       const answer = form === 'same' ? list.contrapositive : list[form];
       const ask =
@@ -921,21 +989,21 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'value') return q.answer === (P.pv && !P.qv ? 'False' : 'True');
-      const [p1, np, q1, nq] = CONDS[P.c],
-        lit = { [p1]: ['p', true], [np]: ['p', false], [q1]: ['q', true], [nq]: ['q', false] };
+      const [p1, np, q1, nq] = CONDS[P.c]!,
+        lit: Record<string, Lit> = { [p1]: ['p', true], [np]: ['p', false], [q1]: ['q', true], [nq]: ['q', false] };
       // read each choice back as IF a THEN b over the two facts, and compare its truth table with the original's
-      const read = (s) => {
-        const m = s.match(/^If (.+), then (.+)\.$/);
-        return [lit[m[1]], lit[m[2]]];
+      const read = (s: string): [Lit, Lit] => {
+        const m = s.match(/^If (.+), then (.+)\.$/)!;
+        return [lit[m[1]!]!, lit[m[2]!]!];
       };
-      const val = ([a, b], w) => !(w[a[0]] === a[1]) || w[b[0]] === b[1],
+      const val = ([a, b]: [Lit, Lit], w: Record<string, boolean>) => !(w[a[0]] === a[1]) || w[b[0]] === b[1],
         W = [
           { p: true, q: true },
           { p: true, q: false },
           { p: false, q: true },
           { p: false, q: false },
         ];
-      const [ia, ib] = read(q.answer);
+      const [ia, ib] = read(q.answer as string);
       if (P.form === 'same')
         return (
           W.every(
@@ -948,7 +1016,7 @@ import { M } from '../core/math.ts';
                 w,
               ) === val([ia, ib], w),
           ) &&
-          q.choices.filter((ch) =>
+          q.choices!.filter((ch) =>
             W.every(
               (w) =>
                 val(read(ch), w) ===
@@ -981,53 +1049,53 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 3: sequences and patterns ---------- */
-  const SEQ = {
+  const SEQ: Record<SeqKind, SeqDef> = {
     arith: {
       make: (rng) => ({ a: rng.int(-10, 30), d: rng.nz(-9, 12) }),
-      step: (P, t) => t.concat(t[t.length - 1] + P.d),
-      first: (P) => [P.a],
-      rule: (P) => `Each term ${P.d > 0 ? 'adds' : 'subtracts'} ${Math.abs(P.d)}.`,
-      at: (P, i) => P.a + i * P.d,
+      step: (P, t) => t.concat(t[t.length - 1]! + P.d!),
+      first: (P) => [P.a!],
+      rule: (P) => `Each term ${P.d! > 0 ? 'adds' : 'subtracts'} ${Math.abs(P.d!)}.`,
+      at: (P, i) => P.a! + i * P.d!,
     },
     geo: {
       make: (rng) => ({ a: rng.pick([1, 2, 3, 5]), r: rng.pick([2, 3, -2, 4]) }),
-      step: (P, t) => t.concat(t[t.length - 1] * P.r),
-      first: (P) => [P.a],
-      rule: (P) => `Each term is multiplied by ${N(P.r)}.`,
-      at: (P, i) => P.a * P.r ** i,
+      step: (P, t) => t.concat(t[t.length - 1]! * P.r!),
+      first: (P) => [P.a!],
+      rule: (P) => `Each term is multiplied by ${N(P.r!)}.`,
+      at: (P, i) => P.a! * P.r! ** i,
     },
     squares: {
       make: (rng) => ({ k: rng.int(1, 9) }),
-      step: (P, t) => t.concat((P.k + t.length) ** 2),
-      first: (P) => [P.k ** 2],
-      rule: (P) => `These are square numbers: ${P.k}², ${P.k + 1}², ${P.k + 2}², …`,
-      at: (P, i) => (P.k + i) ** 2,
+      step: (P, t) => t.concat((P.k! + t.length) ** 2),
+      first: (P) => [P.k! ** 2],
+      rule: (P) => `These are square numbers: ${P.k!}², ${P.k! + 1}², ${P.k! + 2}², …`,
+      at: (P, i) => (P.k! + i) ** 2,
     },
     triangular: {
       make: (rng) => ({ k: rng.int(1, 6) }),
-      step: (P, t) => t.concat(t[t.length - 1] + P.k + t.length),
-      first: (P) => [(P.k * (P.k + 1)) / 2],
-      rule: (P) => `The amount added goes up by 1 each time: +${P.k + 1}, +${P.k + 2}, +${P.k + 3}, …`,
-      at: (P, i) => ((P.k + i) * (P.k + i + 1)) / 2,
+      step: (P, t) => t.concat(t[t.length - 1]! + P.k! + t.length),
+      first: (P) => [(P.k! * (P.k! + 1)) / 2],
+      rule: (P) => `The amount added goes up by 1 each time: +${P.k! + 1}, +${P.k! + 2}, +${P.k! + 3}, …`,
+      at: (P, i) => ((P.k! + i) * (P.k! + i + 1)) / 2,
     },
     fib: {
       make: (rng) => ({ a: rng.int(1, 5), b: rng.int(1, 8) }),
-      step: (P, t) => t.concat(t[t.length - 1] + t[t.length - 2]),
-      first: (P) => [P.a, P.b],
+      step: (P, t) => t.concat(t[t.length - 1]! + t[t.length - 2]!),
+      first: (P) => [P.a!, P.b!],
       rule: () => 'Each term is the sum of the two before it.',
       at: (P, i) => {
-        let x = P.a,
-          y = P.b;
+        let x = P.a!,
+          y = P.b!;
         for (let k = 0; k < i; k++) [x, y] = [y, x + y];
         return x;
       },
     },
     second: {
       make: (rng) => ({ a: rng.int(1, 20), d: rng.int(1, 6), c: rng.pick([2, 3]) }),
-      step: (P, t) => t.concat(t[t.length - 1] + P.d + (t.length - 1) * P.c),
-      first: (P) => [P.a],
-      rule: (P) => `The amount added grows by ${P.c} each time: +${P.d}, +${P.d + P.c}, +${P.d + 2 * P.c}, …`,
-      at: (P, i) => P.a + i * P.d + (P.c * i * (i - 1)) / 2,
+      step: (P, t) => t.concat(t[t.length - 1]! + P.d! + (t.length - 1) * P.c!),
+      first: (P) => [P.a!],
+      rule: (P) => `The amount added grows by ${P.c!} each time: +${P.d!}, +${P.d! + P.c!}, +${P.d! + 2 * P.c!}, …`,
+      at: (P, i) => P.a! + i * P.d! + (P.c! * i * (i - 1)) / 2,
     },
     affine: {
       make: (rng) => {
@@ -1037,27 +1105,27 @@ import { M } from '../core/math.ts';
         if (a * (m - 1) + b === 0) a++;
         return { a, m, b };
       },
-      step: (P, t) => t.concat(P.m * t[t.length - 1] + P.b),
-      first: (P) => [P.a],
-      rule: (P) => `Each term is ${P.m} times the one before, ${P.b > 0 ? 'plus' : 'minus'} ${Math.abs(P.b)}.`,
+      step: (P, t) => t.concat(P.m! * t[t.length - 1]! + P.b!),
+      first: (P) => [P.a!],
+      rule: (P) => `Each term is ${P.m!} times the one before, ${P.b! > 0 ? 'plus' : 'minus'} ${Math.abs(P.b!)}.`,
       at: (P, i) => {
-        const f = P.b / (P.m - 1);
-        return (P.a + f) * P.m ** i - f;
+        const f = P.b! / (P.m! - 1);
+        return (P.a! + f) * P.m! ** i - f;
       },
     },
     alternate: {
       make: (rng) => ({ a1: rng.int(1, 9), d1: rng.int(1, 5), a2: rng.int(10, 40), d2: rng.pick([5, 10, -3, -4]) }),
       step: (P, t) => {
         const i = t.length;
-        return t.concat(i % 2 ? P.a2 + ((i - 1) / 2) * P.d2 : P.a1 + (i / 2) * P.d1);
+        return t.concat(i % 2 ? P.a2! + ((i - 1) / 2) * P.d2! : P.a1! + (i / 2) * P.d1!);
       },
-      first: (P) => [P.a1],
+      first: (P) => [P.a1!],
       rule: (P) =>
-        `Two patterns take turns: ${P.a1}, ${P.a1 + P.d1}, ${P.a1 + 2 * P.d1}, … and ${P.a2}, ${P.a2 + P.d2}, ${P.a2 + 2 * P.d2}, …`,
-      at: (P, i) => (i % 2 ? P.a2 + ((i - 1) / 2) * P.d2 : P.a1 + (i / 2) * P.d1),
+        `Two patterns take turns: ${P.a1!}, ${P.a1! + P.d1!}, ${P.a1! + 2 * P.d1!}, … and ${P.a2!}, ${P.a2! + P.d2!}, ${P.a2! + 2 * P.d2!}, …`,
+      at: (P, i) => (i % 2 ? P.a2! + ((i - 1) / 2) * P.d2! : P.a1! + (i / 2) * P.d1!),
     },
   };
-  const termsOf = (kind, P, n) => {
+  const termsOf = (kind: SeqKind, P: SeqP, n: number) => {
     let t = SEQ[kind].first(P);
     while (t.length < n) t = SEQ[kind].step(P, t);
     return t.slice(0, n);
@@ -1077,32 +1145,37 @@ import { M } from '../core/math.ts';
         `3, 5, 9, 15, 23, …: the differences are 2, 4, 6, 8, growing by 2, so the next difference is 10 and the next term is <b>33</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(Object.keys(SEQ)),
+      const kind = rng.pick(Object.keys(SEQ) as SeqKind[]),
         P = SEQ[kind].make(rng),
         shown = kind === 'alternate' ? 6 : kind === 'geo' ? 4 : 5,
         t = termsOf(kind, P, shown + 1);
       return {
-        prompt: `What number comes next?${big(t.slice(0, shown).map(N).join(', ') + ', ?')}`,
+        prompt: `What number comes next?${big(
+          t
+            .slice(0, shown)
+            .map(N as (x: number) => string)
+            .join(', ') + ', ?',
+        )}`,
         type: 'number',
-        answer: t[shown],
+        answer: t[shown]!,
         params: { kind, P, shown },
         hints: [
           `Look at how each term turns into the next.`,
           SEQ[kind].rule(P),
-          `The next term is <b>${N(t[shown])}</b>.`,
+          `The next term is <b>${N(t[shown]!)}</b>.`,
         ],
       };
     },
     verify(q) {
       const { kind, P, shown } = q.params;
       return (
-        near(SEQ[kind].at(P, shown), q.answer, 1e-9) &&
+        near(SEQ[kind].at(P, shown), q.answer as number, 1e-9) &&
         termsOf(kind, P, shown).every((v, i) => near(v, SEQ[kind].at(P, i), 1e-9))
       );
     },
   });
 
-  A.skill({
+  A.skill<NthParams>({
     id: 'logic.nth-term',
     title: 'Finding the nth term',
     learn:
@@ -1117,12 +1190,12 @@ import { M } from '../core/math.ts';
         `7, 11, 15, 19, …: ${V('d')} = 4, so the ${V('n')}th term is 4${V('n')} + 3. The 50th term is 4 × 50 + 3 = <b>203</b>, and 103 is the (103 − 7) ÷ 4 + 1 = 25th term.`,
       ),
     make(rng) {
-      const kind = rng.pick(['term', 'rule', 'position']),
+      const kind = rng.pick(['term', 'rule', 'position'] as const),
         a = rng.int(-5, 20),
         d = rng.nz(-6, 9),
         t = [0, 1, 2, 3].map((i) => a + i * d),
         b = a - d,
-        list = big(t.map(N).join(', ') + ', …');
+        list = big(t.map(N as (x: number) => string).join(', ') + ', …');
       if (kind === 'term') {
         const n = rng.pick([20, 25, 30, 50, 75, 100]),
           v = a + (n - 1) * d;
@@ -1138,7 +1211,7 @@ import { M } from '../core/math.ts';
         };
       }
       if (kind === 'rule') {
-        const rule = (m, c) => `${M.poly([m, c], 'n')}`,
+        const rule = (m: number, c: number) => `${M.poly([m, c], 'n')}`,
           answer = rule(d, b);
         const choices = options(answer, [
           rule(b === 0 ? d + 1 : b, d),
@@ -1162,7 +1235,7 @@ import { M } from '../core/math.ts';
       const n = rng.int(12, 80),
         v = a + (n - 1) * d;
       return {
-        prompt: `In this pattern, which term is ${N(v)}? (For example, ${N(t[1])} is the 2nd term.)${list}`,
+        prompt: `In this pattern, which term is ${N(v)}? (For example, ${N(t[1]!)} is the 2nd term.)${list}`,
         type: 'number',
         answer: n,
         params: { kind, t, v },
@@ -1174,14 +1247,14 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params,
-        d = P.t[1] - P.t[0];
+        d = P.t[1]! - P.t[0]!;
       if (P.kind === 'term') {
-        let v = P.t[0];
+        let v = P.t[0]!;
         for (let i = 1; i < P.n; i++) v += d;
         return v === q.answer;
       }
       if (P.kind === 'position') {
-        let v = P.t[0],
+        let v = P.t[0]!,
           i = 1;
         while (v !== P.v && i < 1000) {
           v += d;
@@ -1190,7 +1263,7 @@ import { M } from '../core/math.ts';
         return i === q.answer;
       }
       // evaluate each rule (text like "4n + 3", "−2n − 1") at n = 1…4 and compare with the pattern
-      const evalRule = (r, n) => {
+      const evalRule = (r: string, n: number) => {
         const m = r
           .replace(/−/g, '-')
           .replace(/\s+/g, '')
@@ -1205,7 +1278,7 @@ import { M } from '../core/math.ts';
   });
 
   const PATTERNS = ['ABC', 'ABCD', 'AABB', 'ABBC', 'ABCCD', 'ABACD', 'XYZZY', 'RGBGR', 'ABCDE', 'AABAC'];
-  A.skill({
+  A.skill<RepeatParams>({
     id: 'logic.repeating',
     title: 'Repeating patterns',
     learn:
@@ -1223,10 +1296,10 @@ import { M } from '../core/math.ts';
       const pat = rng.pick(PATTERNS),
         L = pat.length,
         n = rng.int(20, 300),
-        kind = rng.pick(['which', 'which', 'count']),
+        kind = rng.pick(['which', 'which', 'count'] as const),
         seq = (pat + pat + pat).split('').join(' ') + ' …';
       if (kind === 'which') {
-        const answer = pat[(n - 1) % L],
+        const answer = pat[(n - 1) % L]!,
           letters = [...new Set(pat.split(''))];
         return {
           prompt: `The letters ${pat} repeat over and over. What is the ${M.ordinal(n)} letter?${big(seq)}`,
@@ -1269,73 +1342,73 @@ import { M } from '../core/math.ts';
   });
 
   // growing tile patterns: the grid cells of figure n, and the matching rule
-  const GROW = {
+  const GROW: Record<GrowKind, GrowDef> = {
     stairs: {
-      cells: (n) => {
-        const c = [];
+      cells: (n: number) => {
+        const c: Cell[] = [];
         for (let x = 0; x < n; x++) for (let y = 0; y <= x; y++) c.push([x, n - 1 - y]);
         return c;
       },
-      rule: (n) => (n * (n + 1)) / 2,
+      rule: (n: number) => (n * (n + 1)) / 2,
       say: 'a staircase',
       how: 'Figure n adds a column of n tiles: 1 + 2 + … + n = n(n + 1) ÷ 2.',
     },
     ell: {
-      cells: (n) => {
-        const c = [];
+      cells: (n: number) => {
+        const c: Cell[] = [];
         for (let y = 0; y <= n; y++) c.push([0, y]);
         for (let x = 1; x <= n; x++) c.push([x, n]);
         return c;
       },
-      rule: (n) => 2 * n + 1,
+      rule: (n: number) => 2 * n + 1,
       say: 'an L shape',
       how: 'Each new figure adds 2 tiles (one up, one across): 2n + 1.',
     },
     square1: {
-      cells: (n) => {
-        const c = [];
+      cells: (n: number) => {
+        const c: Cell[] = [];
         for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) c.push([x, y]);
         c.push([n, n - 1]);
         return c;
       },
-      rule: (n) => n * n + 1,
+      rule: (n: number) => n * n + 1,
       say: 'a square with one extra tile',
       how: 'An n-by-n square plus 1 tile: n² + 1.',
     },
     rect: {
-      cells: (n) => {
-        const c = [];
+      cells: (n: number) => {
+        const c: Cell[] = [];
         for (let x = 0; x <= n; x++) for (let y = 0; y < n; y++) c.push([x, y]);
         return c;
       },
-      rule: (n) => n * (n + 1),
+      rule: (n: number) => n * (n + 1),
       say: 'a rectangle',
       how: 'An n-by-(n + 1) rectangle: n(n + 1).',
     },
     cross: {
-      cells: (n) => {
-        const c = [[n, n]];
+      cells: (n: number) => {
+        const c: Cell[] = [[n, n]];
         for (let k = 1; k <= n; k++) c.push([n + k, n], [n - k, n], [n, n + k], [n, n - k]);
         return c;
       },
-      rule: (n) => 4 * n + 1,
+      rule: (n: number) => 4 * n + 1,
       say: 'a plus sign',
       how: 'A center tile and four arms of n tiles: 4n + 1.',
     },
     border: {
-      cells: (n) => {
-        const c = [],
+      cells: (n: number) => {
+        const c: Cell[] = [],
           s = n + 2;
         for (let x = 0; x < s; x++)
           for (let y = 0; y < s; y++) if (x === 0 || y === 0 || x === s - 1 || y === s - 1) c.push([x, y]);
         return c;
       },
-      rule: (n) => 4 * n + 4,
+      rule: (n: number) => 4 * n + 4,
       say: 'a square frame',
       how: 'The frame around an n-by-n hole: 4n + 4.',
     },
   };
-  function growPic(kind, upto) {
+  function growPic(kind: GrowKind, upto: number) {
     const s = 11,
       gap = 22;
     let x0 = 6,
@@ -1361,7 +1434,7 @@ import { M } from '../core/math.ts';
     }
     return `<svg class="figure" viewBox="0 0 ${x0 - gap + 12} ${H + 34}" width="${x0 - gap + 12}" role="img" aria-label="figures 1 to ${upto} of a growing tile pattern">${g}</svg>`;
   }
-  A.skill({
+  A.skill<GrowParams>({
     id: 'logic.growing',
     title: 'Growing patterns',
     learn:
@@ -1376,7 +1449,7 @@ import { M } from '../core/math.ts';
         `An L shape uses 3, 5, 7 tiles in figures 1, 2, 3. Each figure adds one tile up and one across, so figure ${V('n')} uses 2${V('n')} + 1, and figure 20 uses <b>41</b> tiles.`,
       ),
     make(rng) {
-      const kind = rng.pick(Object.keys(GROW)),
+      const kind = rng.pick(Object.keys(GROW) as GrowKind[]),
         G = GROW[kind],
         counts = [1, 2, 3].map(G.rule),
         linear = ['ell', 'cross', 'border'].includes(kind),
@@ -1411,9 +1484,9 @@ import { M } from '../core/math.ts';
     verify(q) {
       // count the drawn cells of the figure (no repeats), rather than using the formula
       const P = q.params,
-        count = (n) => new Set(GROW[P.kind].cells(n).map((c) => c.join(','))).size;
-      if (P.ask === 'which') return count(q.answer) === P.T && count(q.answer - 1) < P.T;
-      return count(P.n) === q.answer;
+        count = (n: number) => new Set(GROW[P.kind].cells(n).map((c) => c.join(','))).size;
+      if (P.ask === 'which') return count(q.answer as number) === P.T && count((q.answer as number) - 1) < P.T!;
+      return count(P.n!) === q.answer;
     },
   });
 
@@ -1421,8 +1494,8 @@ import { M } from '../core/math.ts';
   /** Reads the Python-style lines used in this unit and returns what they print. It understands numbers, True and
       False, lists, + − * // %, comparisons, and/or/not, assignment (=, +=, −=, *=, //=), list items and append,
       len(), print(), if/elif/else, for … in range(…), for … in a list, while, and def/return. Only verify() uses it. */
-  function runCode(src) {
-    const out = [],
+  function runCode(src: string) {
+    const out: Val[] = [],
       lines = src
         .split('\n')
         .filter((l) => l.trim())
@@ -1432,39 +1505,39 @@ import { M } from '../core/math.ts';
     const tick = () => {
       if (++steps > 200000) throw new Error('too many steps');
     };
-    function parseBlock(ind) {
-      const body = [];
-      while (pos < lines.length && lines[pos].ind === ind) {
-        const node = { text: lines[pos++].text };
+    function parseBlock(ind: number): CodeNode[] {
+      const body: CodeNode[] = [];
+      while (pos < lines.length && lines[pos]!.ind === ind) {
+        const node: CodeNode = { text: lines[pos++]!.text };
         if (node.text.endsWith(':')) {
-          if (pos >= lines.length || lines[pos].ind <= ind) throw new Error('empty block');
-          node.body = parseBlock(lines[pos].ind);
+          if (pos >= lines.length || lines[pos]!.ind <= ind) throw new Error('empty block');
+          node.body = parseBlock(lines[pos]!.ind);
         }
         body.push(node);
       }
-      if (pos < lines.length && lines[pos].ind > ind) throw new Error('unexpected indent');
+      if (pos < lines.length && lines[pos]!.ind > ind) throw new Error('unexpected indent');
       return body;
     }
     const prog = parseBlock(0);
     if (pos !== lines.length) throw new Error('bad indentation');
-    const globals = Object.create(null),
-      funcs = Object.create(null);
-    const get = (env, k) => {
-      if (k in env) return env[k];
-      if (k in globals) return globals[k];
+    const globals: Scope = Object.create(null),
+      funcs: Record<string, { params: string[]; body: CodeNode[] }> = Object.create(null);
+    const get = (env: Scope, k: string): Val => {
+      if (k in env) return env[k]!;
+      if (k in globals) return globals[k]!;
       throw new Error('unknown name ' + k);
     };
-    function evalExpr(text, env) {
+    function evalExpr(text: string, env: Scope): Val {
       const toks = text.match(/\d+|[A-Za-z_]\w*|\/\/|==|!=|<=|>=|[-+*%<>()[\],]/g) || [];
       if (toks.join('') !== text.replace(/\s+/g, '')) throw new Error('cannot read ' + text);
       let i = 0;
       const peek = () => toks[i],
         next = () => toks[i++],
-        expect = (t) => {
+        expect = (t: string) => {
           if (toks[i++] !== t) throw new Error(t + ' expected');
         };
-      const list = (close) => {
-        const a = [];
+      const list = (close: string): Val[] => {
+        const a: Val[] = [];
         if (peek() !== close) {
           a.push(orE());
           while (peek() === ',') {
@@ -1475,7 +1548,7 @@ import { M } from '../core/math.ts';
         expect(close);
         return a;
       };
-      function orE() {
+      function orE(): Val {
         let a = andE();
         while (peek() === 'or') {
           next();
@@ -1484,7 +1557,7 @@ import { M } from '../core/math.ts';
         }
         return a;
       }
-      function andE() {
+      function andE(): Val {
         let a = notE();
         while (peek() === 'and') {
           next();
@@ -1493,55 +1566,67 @@ import { M } from '../core/math.ts';
         }
         return a;
       }
-      function notE() {
+      function notE(): Val {
         if (peek() === 'not') {
           next();
           return !notE();
         }
         return cmpE();
       }
-      function cmpE() {
+      function cmpE(): Val {
         const a = addE(),
           op = peek();
-        if (!['==', '!=', '<', '<=', '>', '>='].includes(op)) return a;
+        if (!['==', '!=', '<', '<=', '>', '>='].includes(op!)) return a;
         next();
         const b = addE();
-        return { '==': a === b, '!=': a !== b, '<': a < b, '<=': a <= b, '>': a > b, '>=': a >= b }[op];
+        return {
+          '==': a === b,
+          '!=': a !== b,
+          '<': (a as number) < (b as number),
+          '<=': (a as number) <= (b as number),
+          '>': (a as number) > (b as number),
+          '>=': (a as number) >= (b as number),
+        }[op as '==' | '!=' | '<' | '<=' | '>' | '>='];
       }
-      function addE() {
+      function addE(): Val {
         let a = mulE();
         while (peek() === '+' || peek() === '-') {
           const op = next(),
             b = mulE();
-          a = op === '+' ? a + b : a - b;
+          a = op === '+' ? (a as number) + (b as number) : (a as number) - (b as number);
         }
         return a;
       }
-      function mulE() {
+      function mulE(): Val {
         let a = unE();
-        while (['*', '//', '%'].includes(peek())) {
+        while (['*', '//', '%'].includes(peek()!)) {
           const op = next(),
             b = unE();
-          a = op === '*' ? a * b : op === '//' ? Math.floor(a / b) : ((a % b) + b) % b;
+          a =
+            op === '*'
+              ? (a as number) * (b as number)
+              : op === '//'
+                ? Math.floor((a as number) / (b as number))
+                : (((a as number) % (b as number)) + (b as number)) % (b as number);
         }
         return a;
       }
-      function unE() {
+      function unE(): Val {
         if (peek() === '-') {
           next();
-          return -unE();
+          return -(unE() as number);
         }
-        let v = atom();
+        let v: Val | undefined = atom();
         while (peek() === '[') {
           next();
-          const k = orE();
+          const k = orE() as number;
           expect(']');
-          v = v[k < 0 ? v.length + k : k];
+          v = (v as Val[])[k < 0 ? (v as Val[]).length + k : k];
           if (v === undefined) throw new Error('no such item');
         }
         return v;
       }
-      function atom() {
+      function atom(): Val {
         const t = next();
         if (t === undefined) throw new Error('unexpected end');
         if (/^\d+$/.test(t)) return Number(t);
@@ -1565,18 +1650,18 @@ import { M } from '../core/math.ts';
       if (i !== toks.length) throw new Error('extra text in ' + text);
       return v;
     }
-    function call(name, args) {
-      if (name === 'len') return args[0].length;
+    function call(name: string, args: Val[]): Val {
+      if (name === 'len') return (args[0] as Val[]).length;
       const f = funcs[name];
       if (!f) throw new Error('unknown function ' + name);
-      const env = Object.create(null);
+      const env: Scope = Object.create(null);
       f.params.forEach((p, k) => {
-        env[p] = args[k];
+        env[p] = args[k]!;
       });
       const r = runBlock(f.body, env);
       return r ? r.value : null;
     }
-    function loop(env, name, values, body) {
+    function loop(env: Scope, name: string, values: Val[], body: CodeNode[]): Ret {
       for (const v of values) {
         tick();
         env[name] = v;
@@ -1585,77 +1670,77 @@ import { M } from '../core/math.ts';
       }
       return null;
     }
-    function runBlock(body, env) {
+    function runBlock(body: CodeNode[], env: Scope): Ret {
       for (let k = 0; k < body.length; k++) {
         tick();
-        const st = body[k],
+        const st = body[k]!,
           t = st.text;
-        let m, r;
+        let m: RegExpMatchArray | null, r: Ret;
         if ((m = t.match(/^def (\w+)\((.*)\):$/))) {
-          funcs[m[1]] = {
-            params: m[2]
+          funcs[m[1]!] = {
+            params: m[2]!
               .split(',')
               .map((s) => s.trim())
               .filter(Boolean),
-            body: st.body,
+            body: st.body!,
           };
           continue;
         }
-        if ((m = t.match(/^return (.+)$/))) return { value: evalExpr(m[1], env) };
+        if ((m = t.match(/^return (.+)$/))) return { value: evalExpr(m[1]!, env) };
         if ((m = t.match(/^print\((.+)\)$/))) {
-          out.push(evalExpr(m[1], env));
+          out.push(evalExpr(m[1]!, env));
           continue;
         }
         if ((m = t.match(/^for (\w+) in range\((.+)\):$/))) {
-          const a = evalExpr(`[${m[2]}]`, env),
-            [from, to, by] = a.length === 1 ? [0, a[0], 1] : [a[0], a[1], a[2] || 1],
-            vals = [];
+          const a = evalExpr(`[${m[2]}]`, env) as number[],
+            [from, to, by] = a.length === 1 ? [0, a[0]!, 1] : [a[0]!, a[1]!, a[2] || 1],
+            vals: number[] = [];
           for (let v = from; by > 0 ? v < to : v > to; v += by) vals.push(v);
-          if ((r = loop(env, m[1], vals, st.body))) return r;
+          if ((r = loop(env, m[1]!, vals, st.body!))) return r;
           continue;
         }
         if ((m = t.match(/^for (\w+) in (.+):$/))) {
-          if ((r = loop(env, m[1], evalExpr(m[2], env).slice(), st.body))) return r;
+          if ((r = loop(env, m[1]!, (evalExpr(m[2]!, env) as Val[]).slice(), st.body!))) return r;
           continue;
         }
         if ((m = t.match(/^while (.+):$/))) {
-          while (evalExpr(m[1], env)) {
+          while (evalExpr(m[1]!, env)) {
             tick();
-            if ((r = runBlock(st.body, env))) return r;
+            if ((r = runBlock(st.body!, env))) return r;
           }
           continue;
         }
         if ((m = t.match(/^if (.+):$/))) {
-          let done = !!evalExpr(m[1], env);
-          if (done && (r = runBlock(st.body, env))) return r;
-          while (k + 1 < body.length && /^(elif .+|else):$/.test(body[k + 1].text)) {
-            const nx = body[++k],
+          let done = !!evalExpr(m[1]!, env);
+          if (done && (r = runBlock(st.body!, env))) return r;
+          while (k + 1 < body.length && /^(elif .+|else):$/.test(body[k + 1]!.text)) {
+            const nx = body[++k]!,
               em = nx.text.match(/^elif (.+):$/);
-            if (!done && (!em || evalExpr(em[1], env))) {
+            if (!done && (!em || evalExpr(em[1]!, env))) {
               done = true;
-              if ((r = runBlock(nx.body, env))) return r;
+              if ((r = runBlock(nx.body!, env))) return r;
             }
           }
           continue;
         }
         if ((m = t.match(/^(\w+)\.append\((.+)\)$/))) {
-          get(env, m[1]).push(evalExpr(m[2], env));
+          (get(env, m[1]!) as Val[]).push(evalExpr(m[2]!, env));
           continue;
         }
         if ((m = t.match(/^(\w+)\[(.+)\] = (.+)$/))) {
-          const arr = get(env, m[1]),
-            idx = evalExpr(m[2], env);
-          arr[idx < 0 ? arr.length + idx : idx] = evalExpr(m[3], env);
+          const arr = get(env, m[1]!) as Val[],
+            idx = evalExpr(m[2]!, env) as number;
+          arr[idx < 0 ? arr.length + idx : idx] = evalExpr(m[3]!, env);
           continue;
         }
         if ((m = t.match(/^(\w+) (\+|-|\*|\/\/)= (.+)$/))) {
-          const a = get(env, m[1]),
-            b = evalExpr(m[3], env);
-          env[m[1]] = m[2] === '+' ? a + b : m[2] === '-' ? a - b : m[2] === '*' ? a * b : Math.floor(a / b);
+          const a = get(env, m[1]!) as number,
+            b = evalExpr(m[3]!, env) as number;
+          env[m[1]!] = m[2] === '+' ? a + b : m[2] === '-' ? a - b : m[2] === '*' ? a * b : Math.floor(a / b);
           continue;
         }
         if ((m = t.match(/^(\w+) = (.+)$/))) {
-          env[m[1]] = evalExpr(m[2], env);
+          env[m[1]!] = evalExpr(m[2]!, env);
           continue;
         }
         throw new Error('cannot read the line: ' + t);
@@ -1666,12 +1751,12 @@ import { M } from '../core/math.ts';
     return out;
   }
   const CODE_Q = 'What does this code print?';
-  const codeQ = (code, extra) => `${extra || CODE_Q}${M.pre(code)}`;
-  const lastPrint = (code) => {
+  const codeQ = (code: string, extra?: string) => `${extra || CODE_Q}${M.pre(code)}`;
+  const lastPrint = (code: string) => {
     const o = runCode(code);
     return o[o.length - 1];
   };
-  const codeVerify = (q) => lastPrint(q.params.code) === q.answer;
+  const codeVerify = (q: { answer: number | string; params: CodeParams }) => lastPrint(q.params.code) === q.answer;
   const PY = p(
     `The code in this course is written in <b>Python</b>, a popular first programming language. The computer runs it one line at a time, from the top down, and indented lines belong to the line above them that ends with a colon.`,
   );
@@ -1706,10 +1791,10 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const env = { a: rng.int(2, 9) },
+      const env = { a: rng.int(2, 9) } as { a: number; b: number },
         lines = [`a = ${env.a}`],
-        track = [];
-      const b0 = rng.pick([
+        track: string[] = [];
+      const b0 = rng.pick<readonly [string, (v: number) => number]>([
           ['b = a + ', (v) => env.a + v],
           ['b = a * ', (v) => env.a * v],
           ['b = a - ', (v) => env.a - v],
@@ -1758,7 +1843,7 @@ import { M } from '../core/math.ts';
         answer: ans,
         params: { code },
         hints: [
-          `Track the values line by line: a starts at ${lines[0].slice(4)}; then ${track.join(', then ')}.`,
+          `Track the values line by line: a starts at ${lines[0]!.slice(4)}; then ${track.join(', then ')}.`,
           `At the end a is ${N(env.a)} and b is ${N(env.b)}, so ${which} is <b>${N(ans)}</b>.`,
         ],
       };
@@ -1983,7 +2068,7 @@ import { M } from '../core/math.ts';
       if (kind === 'halve') {
         const n0 = rng.int(20, 1000),
           seq = [n0];
-        while (seq[seq.length - 1] > 1) seq.push(Math.floor(seq[seq.length - 1] / 2));
+        while (seq[seq.length - 1]! > 1) seq.push(Math.floor(seq[seq.length - 1]! / 2));
         const code = [
           `n = ${n0}`,
           'count = 0',
@@ -2008,16 +2093,16 @@ import { M } from '../core/math.ts';
           f = rng.pick([2, 3]),
           lim = rng.int(50, 1000),
           seq = [x0];
-        while (seq[seq.length - 1] < lim) seq.push(seq[seq.length - 1] * f);
+        while (seq[seq.length - 1]! < lim) seq.push(seq[seq.length - 1]! * f);
         const code = [`x = ${x0}`, `while x < ${lim}:`, `    x = x * ${f}`, 'print(x)'].join('\n');
         return {
           prompt: codeQ(code),
           type: 'number',
-          answer: seq[seq.length - 1],
+          answer: seq[seq.length - 1]!,
           params: { code },
           hints: [
             `x goes ${seq.join(', ')}.`,
-            `${M.code(`${seq[seq.length - 1]} < ${lim}`)} is false, so the loop stops. It prints <b>${N(seq[seq.length - 1])}</b>.`,
+            `${M.code(`${seq[seq.length - 1]!} < ${lim}`)} is false, so the loop stops. It prints <b>${N(seq[seq.length - 1]!)}</b>.`,
           ],
         };
       }
@@ -2047,20 +2132,20 @@ import { M } from '../core/math.ts';
       const n0 = rng.int(20, 80),
         s = rng.int(3, 9),
         seq = [n0];
-      while (seq[seq.length - 1] > 0) seq.push(seq[seq.length - 1] - s);
+      while (seq[seq.length - 1]! > 0) seq.push(seq[seq.length - 1]! - s);
       const ask = rng.bool() ? 'n' : 'steps',
         code = [`n = ${n0}`, 'steps = 0', 'while n > 0:', `    n = n - ${s}`, '    steps += 1', `print(${ask})`].join(
           '\n',
         ),
-        ans = ask === 'n' ? seq[seq.length - 1] : seq.length - 1;
+        ans = ask === 'n' ? seq[seq.length - 1]! : seq.length - 1;
       return {
         prompt: codeQ(code),
         type: 'number',
         answer: ans,
         params: { code },
         hints: [
-          `n goes ${seq.map(N).join(', ')}: the loop stops once n is no longer greater than 0.`,
-          `That took ${seq.length - 1} passes, and n ended at ${N(seq[seq.length - 1])}. It prints <b>${N(ans)}</b>.`,
+          `n goes ${seq.map(N as (x: number) => string).join(', ')}: the loop stops once n is no longer greater than 0.`,
+          `That took ${seq.length - 1} passes, and n ended at ${N(seq[seq.length - 1]!)}. It prints <b>${N(ans)}</b>.`,
         ],
       };
     },
@@ -2202,7 +2287,7 @@ import { M } from '../core/math.ts';
           j = rng.int(0, n - 1),
           last = rng.bool(),
           code = [L, last ? `print(nums[len(nums) - 1] + nums[${i}])` : `print(nums[${i}] * nums[${j}])`].join('\n'),
-          ans = last ? nums[n - 1] + nums[i] : nums[i] * nums[j];
+          ans = last ? nums[n - 1]! + nums[i]! : nums[i]! * nums[j]!;
         return {
           prompt: codeQ(code),
           type: 'number',
@@ -2221,9 +2306,9 @@ import { M } from '../core/math.ts';
           b = rng.int(0, n - 1),
           c = rng.int(0, n - 1),
           arr = nums.slice();
-        arr[a] = arr[b] + arr[c];
+        arr[a] = arr[b]! + arr[c]!;
         const d = rng.int(0, n - 1),
-          ans = arr[a] + arr[d];
+          ans = arr[a]! + arr[d]!;
         const code = [L, `nums[${a}] = nums[${b}] + nums[${c}]`, `print(nums[${a}] + nums[${d}])`].join('\n');
         return {
           prompt: codeQ(code),
@@ -2270,7 +2355,7 @@ import { M } from '../core/math.ts';
               [ask === 'len' ? 'print(len(nums) + nums[0])' : 'print(nums[len(nums) - 1] * 2)'],
             )
             .join('\n'),
-          ans = ask === 'len' ? arr.length + arr[0] : arr[arr.length - 1] * 2;
+          ans = ask === 'len' ? arr.length + arr[0]! : arr[arr.length - 1]! * 2;
         return {
           prompt: codeQ(code),
           type: 'number',
@@ -2323,7 +2408,7 @@ import { M } from '../core/math.ts';
         const m = rng.int(2, 4),
           b = rng.int(-3, 5),
           x = rng.int(1, 6),
-          f = (v) => m * v + b,
+          f = (v: number) => m * v + b,
           ans = f(f(x));
         const code = [
           'def f(x):',
@@ -2358,7 +2443,7 @@ import { M } from '../core/math.ts';
       }
       if (kind === 'branch') {
         const [a, b, c, d] = [rng.int(1, 20), rng.int(1, 20), rng.int(1, 20), rng.int(1, 20)],
-          big2 = (x, y) => (x > y ? x : y),
+          big2 = (x: number, y: number) => (x > y ? x : y),
           ans = big2(a, b) - big2(c, d);
         const code = [
           'def bigger(a, b):',
@@ -2408,7 +2493,7 @@ import { M } from '../core/math.ts';
   /* ---------- Unit 5: binary and number bases ---------- */
   const DIG = '0123456789ABCDEF';
   /** a whole number written in base b, by repeated division (the way you'd do it by hand) */
-  const toBase = (n, b) => {
+  const toBase = (n: number, b: number) => {
     if (n === 0) return '0';
     let s = '';
     while (n > 0) {
@@ -2418,7 +2503,7 @@ import { M } from '../core/math.ts';
     return s;
   };
   /** a numeral in base b back to a number, by place values (used by verify) */
-  const fromBase = (s, b) =>
+  const fromBase = (s: string, b: number) =>
     String(s)
       .toUpperCase()
       .split('')
@@ -2427,9 +2512,9 @@ import { M } from '../core/math.ts';
         if (d < 0 || d >= b) return NaN;
         return v * b + d;
       }, 0);
-  const subB = (s, b) =>
+  const subB = (s: string, b: number) =>
     `${s}<sub>${b === 16 ? 'sixteen' : b === 10 ? 'ten' : b === 2 ? 'two' : b === 8 ? 'eight' : b === 5 ? 'five' : 'three'}</sub>`;
-  const places = (s, b) =>
+  const places = (s: string, b: number) =>
     s
       .split('')
       .map((ch, i) => `${DIG.indexOf(ch)} × ${b}<sup>${s.length - 1 - i}</sup>`)
@@ -2515,11 +2600,11 @@ import { M } from '../core/math.ts';
       };
     },
     verify(q) {
-      return /^1[01]*$/.test(q.answer) && fromBase(q.answer, 2) === q.params.n;
+      return /^1[01]*$/.test(q.answer as string) && fromBase(q.answer as string, 2) === q.params.n;
     },
   });
 
-  A.skill({
+  A.skill<BaseParams>({
     id: 'logic.other-bases',
     title: 'Other number bases',
     learn:
@@ -2567,12 +2652,12 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       return P.dir === 'to-ten'
-        ? fromBase(P.s, P.b) === q.answer
-        : fromBase(q.answer, P.b) === P.n && !/^0/.test(q.answer);
+        ? fromBase(P.s!, P.b) === q.answer
+        : fromBase(q.answer as string, P.b) === P.n && !/^0/.test(q.answer as string);
     },
   });
 
-  A.skill({
+  A.skill<BitsParams>({
     id: 'logic.bits',
     title: 'Bits, bytes and binary addition',
     learn:
@@ -2587,7 +2672,7 @@ import { M } from '../core/math.ts';
         `${M.pre('  1011\n+  110\n------\n 10001')}11 + 6 = 17, and 10001 in binary is 16 + 1 = 17. A 5-bit number can be at most 2<sup>5</sup> − 1 = <b>31</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['patterns', 'largest', 'needed', 'add', 'add']);
+      const kind = rng.pick(['patterns', 'largest', 'needed', 'add', 'add'] as const);
       if (kind === 'patterns') {
         const n = rng.int(2, 16);
         return {
@@ -2679,18 +2764,18 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 6: algorithms ---------- */
-  const showList = (a) => `[${a.join(', ')}]`;
-  const bubblePass = (a) => {
+  const showList = (a: number[]) => `[${a.join(', ')}]`;
+  const bubblePass = (a: number[]) => {
     const b = a.slice();
-    for (let i = 0; i + 1 < b.length; i++) if (b[i] > b[i + 1]) [b[i], b[i + 1]] = [b[i + 1], b[i]];
+    for (let i = 0; i + 1 < b.length; i++) if (b[i]! > b[i + 1]!) [b[i], b[i + 1]] = [b[i + 1]!, b[i]!];
     return b;
   };
-  const selectPass = (a, k) => {
+  const selectPass = (a: number[], k: number) => {
     const b = a.slice();
     for (let i = 0; i < k; i++) {
       let m = i;
-      for (let j = i + 1; j < b.length; j++) if (b[j] < b[m]) m = j;
-      [b[i], b[m]] = [b[m], b[i]];
+      for (let j = i + 1; j < b.length; j++) if (b[j]! < b[m]!) m = j;
+      [b[i], b[m]] = [b[m]!, b[i]!];
     }
     return b;
   };
@@ -2711,7 +2796,7 @@ import { M } from '../core/math.ts';
     make(rng) {
       const kind = rng.pick(['bubble', 'selection', 'swaps']),
         n = rng.int(5, 6);
-      let a;
+      let a: number[];
       do {
         a = rng.sample([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 17, 20], n);
       } while (
@@ -2727,8 +2812,8 @@ import { M } from '../core/math.ts';
           sw = 0;
         for (let pass = 0; pass < n; pass++)
           for (let i = 0; i + 1 < n; i++)
-            if (b[i] > b[i + 1]) {
-              [b[i], b[i + 1]] = [b[i + 1], b[i]];
+            if (b[i]! > b[i + 1]!) {
+              [b[i], b[i + 1]] = [b[i + 1]!, b[i]!];
               sw++;
             }
         return {
@@ -2752,8 +2837,8 @@ import { M } from '../core/math.ts';
               (() => {
                 const b = a.slice();
                 for (let i = 0; i + 1 < b.length; i++)
-                  if (b[i] > b[i + 1]) {
-                    [b[i], b[i + 1]] = [b[i + 1], b[i]];
+                  if (b[i]! > b[i + 1]!) {
+                    [b[i], b[i + 1]] = [b[i + 1]!, b[i]!];
                     break;
                   }
                 return b;
@@ -2787,14 +2872,14 @@ import { M } from '../core/math.ts';
         a = P.a.slice();
       if (P.kind === 'swaps') {
         let inv = 0;
-        for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) if (a[i] > a[j]) inv++;
+        for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) if (a[i]! > a[j]!) inv++;
         return inv === q.answer;
       }
       if (P.kind === 'bubble') {
         for (let i = 0; i < a.length - 1; i++) {
-          if (a[i] > a[i + 1]) {
-            const t = a[i];
-            a[i] = a[i + 1];
+          if (a[i]! > a[i + 1]!) {
+            const t = a[i]!;
+            a[i] = a[i + 1]!;
             a[i + 1] = t;
           }
         }
@@ -2803,15 +2888,15 @@ import { M } from '../core/math.ts';
       for (let pass = 0; pass < 2; pass++) {
         const rest = a.slice(pass),
           m = pass + rest.indexOf(Math.min(...rest));
-        const t = a[pass];
-        a[pass] = a[m];
+        const t = a[pass]!;
+        a[pass] = a[m]!;
         a[m] = t;
       }
       return q.answer === showList(a);
     },
   });
 
-  A.skill({
+  A.skill<SearchParams>({
     id: 'logic.searching',
     title: 'Searching: linear and binary',
     learn:
@@ -2826,7 +2911,7 @@ import { M } from '../core/math.ts';
         `Find 23 in [3, 8, 12, 17, 23, 31, 40]: check the middle, 17 (too small), keep [23, 31, 40]; its middle is 31 (too big), keep [23]; check 23, found. That's <b>3 checks</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['binary', 'binary', 'linear', 'most']);
+      const kind = rng.pick(['binary', 'binary', 'linear', 'most'] as const);
       if (kind === 'most') {
         const n = rng.pick([7, 15, 31, 50, 100, 500, 1000, 5000, 1000000]);
         let c = 0,
@@ -2854,7 +2939,7 @@ import { M } from '../core/math.ts';
           )
           .sort((x, y) => x - y),
         ti = rng.int(0, len - 1),
-        target = list[ti];
+        target = list[ti]!;
       if (kind === 'linear')
         return {
           prompt: `Linear search looks for ${target} in this list, checking from the left. How many items does it check?${big(showList(list))}`,
@@ -2868,12 +2953,12 @@ import { M } from '../core/math.ts';
         };
       let lo = 0,
         hi = len - 1;
-      const seen = [];
+      const seen: number[] = [];
       while (lo <= hi) {
         const mid = Math.floor((lo + hi) / 2);
-        seen.push(list[mid]);
+        seen.push(list[mid]!);
         if (list[mid] === target) break;
-        if (list[mid] < target) lo = mid + 1;
+        if (list[mid]! < target) lo = mid + 1;
         else hi = mid - 1;
       }
       return {
@@ -2903,11 +2988,11 @@ import { M } from '../core/math.ts';
         }
         return c === q.answer;
       }
-      const go = (lo, hi, c) => {
+      const go = (lo: number, hi: number, c: number): number => {
         const mid = (lo + hi) >> 1;
         return P.list[mid] === P.target
           ? c + 1
-          : P.list[mid] < P.target
+          : P.list[mid]! < P.target
             ? go(mid + 1, hi, c + 1)
             : go(lo, mid - 1, c + 1);
       }; // the same search, written recursively
@@ -2931,12 +3016,12 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       const g = rng.int(1, 15);
-      let a, b;
+      let a: number, b: number;
       do {
         a = g * rng.int(3, 40);
         b = g * rng.int(2, 30);
       } while (a <= b || (a % b === 0 && rng.chance(0.7)));
-      const st = [];
+      const st: string[] = [];
       let x = a,
         y = b;
       while (y) {
@@ -2967,13 +3052,13 @@ import { M } from '../core/math.ts';
         for (let d = 1; d <= P.b; d++) if (P.a % d === 0 && P.b % d === 0) best = d;
         return best === q.answer;
       }
-      const count = (x, y) => (y === 0 ? 0 : 1 + count(y, x % y));
+      const count = (x: number, y: number): number => (y === 0 ? 0 : 1 + count(y, x % y));
       return count(P.a, P.b) === q.answer;
     },
   });
 
-  const rev = (n) => Number(String(n).split('').reverse().join(''));
-  const isPal = (n) => String(n) === String(n).split('').reverse().join('');
+  const rev = (n: number) => Number(String(n).split('').reverse().join(''));
+  const isPal = (n: number) => String(n) === String(n).split('').reverse().join('');
   A.skill({
     id: 'logic.follow-steps',
     title: 'Following an algorithm',
@@ -2988,8 +3073,8 @@ import { M } from '../core/math.ts';
     make(rng) {
       const kind = rng.pick(['collatz', 'collatz', 'reverse-add', 'digital-root']);
       if (kind === 'collatz') {
-        let n0;
-        const seq = [];
+        let n0: number;
+        const seq: number[] = [];
         do {
           n0 = rng.int(3, 40);
           seq.length = 0;
@@ -3009,24 +3094,24 @@ import { M } from '../core/math.ts';
         };
       }
       if (kind === 'reverse-add') {
-        let n0, seq;
+        let n0: number, seq: number[];
         do {
           n0 = rng.int(12, 98);
           seq = [n0];
-          while (!isPal(seq[seq.length - 1]) || seq.length === 1) {
-            seq.push(seq[seq.length - 1] + rev(seq[seq.length - 1]));
+          while (!isPal(seq[seq.length - 1]!) || seq.length === 1) {
+            seq.push(seq[seq.length - 1]! + rev(seq[seq.length - 1]!));
             if (seq.length > 6) break;
           }
         } while (seq.length > 5 || isPal(n0) || n0 % 10 === 0);
         return {
           prompt: `Start with ${n0}. Add it to the number formed by reversing its digits. Repeat with the result until you get a palindrome (a number that reads the same forward and backward). What palindrome do you reach?`,
           type: 'number',
-          answer: seq[seq.length - 1],
+          answer: seq[seq.length - 1]!,
           params: { kind, n0 },
           hints: [
             `First step: ${n0} + ${rev(n0)} = ${seq[1]}.`,
             `Keep going: ${seq.join(' → ')}.`,
-            `The palindrome is <b>${seq[seq.length - 1]}</b>.`,
+            `The palindrome is <b>${seq[seq.length - 1]!}</b>.`,
           ],
         };
       }
@@ -3044,7 +3129,10 @@ import { M } from '../core/math.ts';
         type: 'number',
         answer: v,
         params: { kind, n0 },
-        hints: [`Add the digits: ${seq.map(N).join(' → ')}.`, `The single digit left is <b>${v}</b>.`],
+        hints: [
+          `Add the digits: ${seq.map(N as (x: number) => string).join(' → ')}.`,
+          `The single digit left is <b>${v}</b>.`,
+        ],
       };
     },
     verify(q) {
