@@ -8,8 +8,7 @@
    more days away earns a welcome-back boost of bonus points with the first answer (once). */
 
 (function () {
-  const A = window.ACADEMY,
-    S = window.STORE;
+  const S = window.STORE;
   const totalQ = (st) => Object.values(st.days).reduce((a, d) => a + (d.q || 0), 0);
   const goal = () => Number(S.get().profile.goal) || 20;
   const goalDays = (st) => Object.values(st.days).filter((d) => (d.q || 0) >= goal()).length;

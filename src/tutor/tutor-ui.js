@@ -275,9 +275,6 @@
   const ICON_DOWN = tsvg(
     '<path d="M17 13V4h2.5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1zM17 13l-4 7.5a2 2 0 0 1-2.6-1.7L11 14H5.4a2 2 0 0 1-2-2.3l1.2-6.4a2 2 0 0 1 2-1.3H17"/>',
   );
-  const ICON_COPY = tsvg(
-    '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
-  );
   const ICON_CHECK = tsvg('<path d="m5 12.5 4.2 4.2L19 7"/>', 15),
     ICON_CROSS = tsvg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 15);
   const ICON_TOOL = {

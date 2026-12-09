@@ -185,7 +185,6 @@
       : svg;
 
   /* ---------- the patterns, skill by skill ---------- */
-  const SIMPLEST = ' en su mínima expresión';
   const COMMON = [
     ['Add.@', 'Suma.$1'],
     ['Add.@@', 'Suma.$1$2'],
@@ -259,11 +258,6 @@
   const day = (w) => {
     if (!DAY[w]) throw new Error('day ' + w);
     return DAY[w];
-  };
-  /** a noun with its article: "the pencil" → "el lápiz" */
-  const the = (en) => {
-    const n = noun(en);
-    return `${n.g === 'f' ? (n.pl ? 'las' : 'la') : n.pl ? 'los' : 'el'} ${n.word}`;
   };
   Object.assign(NOUN, {
     chick: ['pollito', 'pollitos', 'm'],

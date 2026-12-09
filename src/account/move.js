@@ -8,7 +8,6 @@
 (function () {
   const S = window.STORE,
     V = window.VIEWS,
-    D = window.DRAW,
     H = V._h,
     esc = H.esc;
   const SPRINTS = 'procademy.sprints.v1';

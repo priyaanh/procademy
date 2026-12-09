@@ -9361,7 +9361,6 @@
 
   function progress(root) {
     const s = S.get(),
-      st = S.streak(),
       R = window.REPORT,
       F = prFilter();
     const missed = s.missed.filter((m) => A.skills[m.skill] && inCourse(F, m.skill));
@@ -10052,7 +10051,7 @@
           t.date >= S.today() &&
           Array.isArray(t.ids) &&
           t.ids.some((id) => A.skills[id]) &&
-          (!F || !F.ids || t.ids.some((id) => F.ids.has(id))),
+          (!F.ids || t.ids.some((id) => F.ids.has(id))),
       )
       .sort((a, b) => (a.date < b.date ? -1 : 1))
       .slice(0, 3)
@@ -10071,7 +10070,7 @@
       });
     s.profile.enrolled
       .map((id) => A.courseById(id))
-      .filter((c) => c && (!F || !F.c || F.c === c))
+      .filter((c) => c && (!F.c || F.c === c))
       .slice(0, 2)
       .forEach((c) => {
         const sid = E.courseOrder(c).find((id) => S.skill(id).level < 3);
@@ -12963,7 +12962,7 @@
         }
     };
     chips.forEach((c) => c.addEventListener('click', () => apply(c.dataset.f, true)));
-    let saved = 'all';
+    let saved;
     try {
       saved = localStorage.getItem(FILTER_KEY) || 'all';
     } catch (e) {
