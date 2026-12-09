@@ -25,7 +25,7 @@ import './courses/calc.js';
 import './courses/trig.ts';
 import './courses/stats.ts';
 import './courses/calcbc.ts';
-import './courses/sat.js';
+import './courses/sat.ts';
 import './courses/comp.ts';
 import './courses/finance.ts';
 import './courses/logic.ts';
