@@ -2,6 +2,13 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.4.0](https://github.com/priyaanh/procademy/compare/v1.3.0...v1.4.0) (2026-12-09)
+
+
+### Features
+
+* **tutor:** download the on-device tutor from Procademy's own address ([406bfb2](https://github.com/priyaanh/procademy/commit/406bfb2c54f54056a996f916b5bc2714065a0e8e))
+
 # [1.3.0](https://github.com/priyaanh/procademy/compare/v1.2.2...v1.3.0) (2026-12-09)
 
 
