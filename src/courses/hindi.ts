@@ -9,13 +9,59 @@
    flashcards (VOCAB, deck "hindi"). */
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
+import type { Rng } from '../core/rng.ts';
+import type { Question } from '../core/types.ts';
+
+type Word = readonly [string, string, string];
+type Vowel = readonly [string, string, string, string];
+type Cons = readonly [string, string, number, Word | null];
+type Color = readonly [string, string, string, boolean, string];
+type Day = readonly [string, string, string, string];
+type Num = readonly [number, string, string];
+type Pair = readonly [string, string];
+type Gender = 'm' | 'f' | 'mp' | 'fp';
+type ColorGender = Exclude<Gender, 'fp'>;
+type Be = 'हूँ' | 'हो' | 'है' | 'हैं';
+type PossEn = 'my' | 'your' | 'our';
+type PlaceWord = 'में' | 'पर' | 'के नीचे' | 'के पास';
+type WordCard = { id: string; dev: string; rom: string; en: string; topic: string; order: number };
+type NumParams = { form: string; w?: string; n?: number; step?: number; a?: string; b?: string };
+type NumExtra = (rng: Rng, n: number, w: string, wr: string, others: Num[]) => Question<NumParams>;
+type VocabParams = {
+  form: string;
+  w?: string;
+  en?: string;
+  said?: string;
+  color?: string;
+  g?: ColorGender;
+  noun?: string;
+  step?: number;
+  m?: number;
+};
+type VocabExtra = (rng: Rng, w: Word, others: Word[]) => Question<VocabParams>;
+type SentParams = { t: string; n?: string; f?: string; s?: string; c?: string; w?: string };
+type Sent = { hi: string; rom: string; en: string; wrong: string[]; p: SentParams };
+
+declare global {
+  var HINDI: {
+    say: (text: string | undefined) => boolean;
+    listen: (text: string, label?: string) => string;
+    hiVoice: () => SpeechSynthesisVoice | null;
+    translit: (dev: string) => string;
+    spells: (dev: string, r: string) => boolean;
+    WORDS: WordCard[];
+    TOPICS: string[];
+  };
+}
+
 (function () {
-  const p = (s) => `<p>${s}</p>`;
-  const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const key = (s) => A.normText(A.stripTags(s));
-  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const p = (s: string) => `<p>${s}</p>`;
+  const example = (title: string, body: string) =>
+    `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
+  const key = (s: string) => A.normText(A.stripTags(s));
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   /** the answer plus up to n − 1 distractors that read differently from it and from each other */
-  function options(answer, cands, n) {
+  function options(answer: string, cands: readonly (string | null | undefined)[], n?: number) {
     const out = [answer],
       seen = new Set([key(answer)]);
     for (const c of cands) {
@@ -38,11 +84,11 @@ import { M } from '../core/math.ts';
   function hiVoice() {
     if (!hasSpeech()) return null;
     const vs = window.speechSynthesis.getVoices() || [],
-      isHi = (v) => /^hi([-_]|$)/i.test(v.lang || '');
+      isHi = (v: SpeechSynthesisVoice) => /^hi([-_]|$)/i.test(v.lang || '');
     return vs.find((v) => isHi(v) && v.localService) || vs.find(isHi) || null;
   }
   /** say some Hindi aloud; false when this device has no Hindi voice */
-  function say(text) {
+  function say(text: string | undefined) {
     const v = hiVoice();
     if (!v || !text) return false;
     const synth = window.speechSynthesis;
@@ -55,14 +101,14 @@ import { M } from '../core/math.ts';
     return true;
   }
   /** a Listen button (shown only when the device has a Hindi voice: html.hi-voice) */
-  const listen = (text, label) =>
+  const listen = (text: string, label?: string) =>
     `<button type="button" class="btn ghost sm hi-say" data-hi="${text}" aria-label="${label || 'Listen to ' + text}">Listen</button>`;
   if (typeof document !== 'undefined' && hasSpeech()) {
     const mark = () => document.documentElement.classList.toggle('hi-voice', !!hiVoice());
     mark();
     if (window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', mark);
     document.addEventListener('click', (ev) => {
-      const b = ev.target.closest && ev.target.closest('.hi-say');
+      const b = (ev.target as Element).closest && (ev.target as Element).closest<HTMLElement>('.hi-say');
       if (b) {
         ev.preventDefault();
         say(b.dataset.hi);
@@ -72,23 +118,24 @@ import { M } from '../core/math.ts';
     document.addEventListener(
       'keydown',
       (ev) => {
-        if (ev.key === 'Enter' && ev.target.closest && ev.target.closest('.hi-say')) ev.stopPropagation();
+        if (ev.key === 'Enter' && (ev.target as Element).closest && (ev.target as Element).closest('.hi-say'))
+          ev.stopPropagation();
       },
       true,
     );
   }
 
   /* ---------- how Hindi is shown ---------- */
-  const hi = (s) => `<span class="hi" lang="hi">${s}</span>`;
-  const big = (s, noListen) =>
+  const hi = (s: string) => `<span class="hi" lang="hi">${s}</span>`;
+  const big = (s: string, noListen?: boolean) =>
     `<div class="big hi-big"><span class="hi" lang="hi">${s}</span>${noListen || /_/.test(s) ? '' : listen(s)}</div>`;
-  const rom = (s) => `<span class="hi-rom">${s}</span>`;
-  const q = (s) => `“${s}”`;
-  const cell = (dev, r) =>
+  const rom = (s: string) => `<span class="hi-rom">${s}</span>`;
+  const q = (s: string) => `“${s}”`;
+  const cell = (dev: string, r: string) =>
     `<span class="hi-cell"><span class="hi" lang="hi">${dev}</span><span class="hi-rom">${r}</span></span>`;
-  const grid = (cells, sayAll) =>
+  const grid = (cells: string[], sayAll?: string) =>
     `<div class="hi-grid-wrap"><div class="hi-grid">${cells.join('')}</div>${sayAll ? listen(sayAll, 'Listen to these') : ''}</div>`;
-  const wordTable = (list) =>
+  const wordTable = (list: readonly Word[]) =>
     `<div class="hi-grid-wrap">${M.table(
       ['Hindi', 'Say it', 'Meaning'],
       list.map((w) => [hi(w[0]), w[1], w[2]]),
@@ -99,7 +146,7 @@ import { M } from '../core/math.ts';
   );
 
   /* ---------- reading Devanagari in Latin letters (used by verify(): an independent check of every spelling) ---------- */
-  const CONS_R = {
+  const CONS_R: Partial<Record<string, string>> = {
     क: 'k',
     ख: 'kh',
     ग: 'g',
@@ -134,8 +181,8 @@ import { M } from '../core/math.ts';
     स: 's',
     ह: 'h',
   };
-  const NUKTA_R = { क: 'q', ख: 'kh', ग: 'gh', ज: 'z', फ: 'f', ड: 'r', ढ: 'rh' };
-  const VOW_R = {
+  const NUKTA_R: Partial<Record<string, string>> = { क: 'q', ख: 'kh', ग: 'gh', ज: 'z', फ: 'f', ड: 'r', ढ: 'rh' };
+  const VOW_R: Partial<Record<string, string>> = {
     अ: 'a',
     आ: 'aa',
     इ: 'i',
@@ -149,7 +196,7 @@ import { M } from '../core/math.ts';
     औ: 'au',
     ऑ: 'o',
   };
-  const SIGN_R = {
+  const SIGN_R: Partial<Record<string, string>> = {
     'ा': 'aa',
     'ि': 'i',
     'ी': 'ee',
@@ -162,11 +209,11 @@ import { M } from '../core/math.ts';
     'ौ': 'au',
     'ॉ': 'o',
   };
-  function translit(dev) {
+  function translit(dev: string) {
     const s = String(dev).normalize('NFD').replace(/ज्ञ/g, '\u0001'); // ज्ञ is said "gy"
     let out = '';
     for (let i = 0; i < s.length; i++) {
-      const c = s[i];
+      const c = s[i]!;
       let base = c === '\u0001' ? 'gy' : CONS_R[c] || null;
       if (base != null) {
         if (s[i + 1] === '़') {
@@ -178,22 +225,22 @@ import { M } from '../core/math.ts';
           out += base;
           i++;
         } // halant: a half letter, no vowel
-        else if (SIGN_R[nx]) {
-          out += base + SIGN_R[nx];
+        else if (SIGN_R[nx!]) {
+          out += base + SIGN_R[nx!];
           i++;
         } else out += base + 'a';
         continue;
       }
       if (VOW_R[c]) out += VOW_R[c];
       else if (c === 'ं' || c === 'ँ')
-        out += c === 'ं' && 'पफबभम'.includes(s[i + 1]) ? 'm' : 'n'; // the dot says m before p, ph, b, bh, m
+        out += c === 'ं' && 'पफबभम'.includes(s[i + 1]!) ? 'm' : 'n'; // the dot says m before p, ph, b, bh, m
       else if (c === 'ः') out += 'h';
       else if (c !== '़') out += c;
     }
     return out;
   }
   /** a spelling's bones: consonants and vowel qualities, ignoring vowel length, the silent "a", n and y (which romanized spellings vary on) */
-  const skel = (r) =>
+  const skel = (r: string) =>
     A.normText(r)
       .replace(/w/g, 'v')
       .replace(/aa/g, 'a')
@@ -201,10 +248,10 @@ import { M } from '../core/math.ts';
       .replace(/oo/g, 'u')
       .replace(/[^a-z]/g, '')
       .replace(/[any]/g, '');
-  const spells = (dev, r) => skel(translit(dev)) === skel(r);
+  const spells = (dev: string, r: string) => skel(translit(dev)) === skel(r);
   /** a word in the pieces it's read in: each letter with its signs, a half letter joined to the next (पा + नी, स्कू + ल) */
-  function aksharas(dev) {
-    const out = [];
+  function aksharas(dev: string) {
+    const out: string[] = [];
     let joinNext = false;
     for (const ch of String(dev)) {
       const mark = /[ऀ-ःऺ-ॏ]/.test(ch);
@@ -221,7 +268,7 @@ import { M } from '../core/math.ts';
 
   /* ---------- the letters ---------- */
   // [letter, sound, like, matra]
-  const VOWELS = [
+  const VOWELS: readonly Vowel[] = [
     ['अ', 'a', 'about', ''],
     ['आ', 'aa', 'father', 'ा'],
     ['इ', 'i', 'sit', 'ि'],
@@ -234,9 +281,9 @@ import { M } from '../core/math.ts';
     ['ओ', 'o', 'go', 'ो'],
     ['औ', 'au', 'saw', 'ौ'],
   ];
-  const soundOf = (v) => `${v[1]}, as in ${v[2]}`;
+  const soundOf = (v: Vowel) => `${v[1]}, as in ${v[2]}`;
   // [letter, sound, row, a word that starts with it: [word, romanized, meaning]]
-  const CONS = [
+  const CONS: readonly Cons[] = [
     ['क', 'ka', 0, ['कबूतर', 'kabootar', 'pigeon']],
     ['ख', 'kha', 0, ['खरगोश', 'khargosh', 'rabbit']],
     ['ग', 'ga', 0, ['गाय', 'gaay', 'cow']],
@@ -280,9 +327,9 @@ import { M } from '../core/math.ts';
     'य, र, ल, व',
     'श, ष, स, ह',
   ];
-  const consOf = (ch) => CONS.find((c) => c[0] === ch);
-  const rowOf = (r) => CONS.filter((c) => c[2] === r);
-  const consCells = (rows) =>
+  const consOf = (ch: string) => CONS.find((c) => c[0] === ch);
+  const rowOf = (r: number) => CONS.filter((c) => c[2] === r);
+  const consCells = (rows: number[]) =>
     rows
       .map((r) =>
         grid(
@@ -295,7 +342,7 @@ import { M } from '../core/math.ts';
       .join('');
 
   /* ---------- word lists: [Devanagari, romanized, meaning] ---------- */
-  const GREETINGS = [
+  const GREETINGS: readonly Word[] = [
     ['नमस्ते', 'namaste', 'hello'],
     ['धन्यवाद', 'dhanyavaad', 'thank you'],
     ['कृपया', 'kripayaa', 'please'],
@@ -311,7 +358,7 @@ import { M } from '../core/math.ts';
     ['मैं ठीक हूँ', 'main theek hoon', 'I’m fine'],
     ['आपका नाम क्या है?', 'aapkaa naam kyaa hai?', 'what’s your name?'],
   ];
-  const FAMILY = [
+  const FAMILY: readonly Word[] = [
     ['माँ', 'maa', 'mother'],
     ['पिता', 'pitaa', 'father'],
     ['भाई', 'bhaai', 'brother'],
@@ -329,7 +376,7 @@ import { M } from '../core/math.ts';
     ['परिवार', 'parivaar', 'family'],
     ['दोस्त', 'dost', 'friend'],
   ];
-  const FOOD = [
+  const FOOD: readonly Word[] = [
     ['पानी', 'paanee', 'water'],
     ['दूध', 'doodh', 'milk'],
     ['रोटी', 'rotee', 'roti (flatbread)'],
@@ -348,7 +395,7 @@ import { M } from '../core/math.ts';
     ['मिठाई', 'mithaai', 'sweets'],
     ['खाना', 'khaanaa', 'food'],
   ];
-  const ANIMALS = [
+  const ANIMALS: readonly Word[] = [
     ['कुत्ता', 'kuttaa', 'dog'],
     ['बिल्ली', 'billee', 'cat'],
     ['गाय', 'gaay', 'cow'],
@@ -364,7 +411,7 @@ import { M } from '../core/math.ts';
     ['भालू', 'bhaaloo', 'bear'],
     ['चूहा', 'choohaa', 'mouse'],
   ];
-  const BODY = [
+  const BODY: readonly Word[] = [
     ['सिर', 'sir', 'head'],
     ['आँख', 'aankh', 'eye'],
     ['कान', 'kaan', 'ear'],
@@ -377,7 +424,7 @@ import { M } from '../core/math.ts';
     ['पेट', 'pet', 'stomach'],
     ['उँगली', 'ungalee', 'finger'],
   ];
-  const SCHOOL = [
+  const SCHOOL: readonly Word[] = [
     ['स्कूल', 'skool', 'school'],
     ['किताब', 'kitaab', 'book'],
     ['कलम', 'kalam', 'pen'],
@@ -395,7 +442,7 @@ import { M } from '../core/math.ts';
     ['उत्तर', 'uttar', 'answer'],
   ];
   // [Devanagari, romanized, meaning, changes with the noun (an -आ word), swatch]
-  const COLORS = [
+  const COLORS: readonly Color[] = [
     ['लाल', 'laal', 'red', false, '#d2403a'],
     ['नीला', 'neelaa', 'blue', true, '#2d6fe0'],
     ['हरा', 'haraa', 'green', true, '#23894a'],
@@ -407,7 +454,7 @@ import { M } from '../core/math.ts';
     ['बैंगनी', 'baingnee', 'purple', false, '#7a45c8'],
     ['भूरा', 'bhooraa', 'brown', true, '#8a5a2b'],
   ];
-  const DAYS = [
+  const DAYS: readonly Day[] = [
     ['सोमवार', 'somvaar', 'Monday', 'सोम, the moon'],
     ['मंगलवार', 'mangalvaar', 'Tuesday', 'मंगल, Mars'],
     ['बुधवार', 'budhvaar', 'Wednesday', 'बुध, Mercury'],
@@ -416,7 +463,7 @@ import { M } from '../core/math.ts';
     ['शनिवार', 'shanivaar', 'Saturday', 'शनि, Saturn'],
     ['रविवार', 'ravivaar', 'Sunday', 'रवि, the sun'],
   ];
-  const TIME_WORDS = [
+  const TIME_WORDS: readonly Word[] = [
     ['आज', 'aaj', 'today'],
     ['कल', 'kal', 'yesterday or tomorrow'],
     ['दिन', 'din', 'day'],
@@ -427,7 +474,7 @@ import { M } from '../core/math.ts';
     ['शाम', 'shaam', 'evening'],
     ['रात', 'raat', 'night'],
   ];
-  const MONTHS = [
+  const MONTHS: readonly Word[] = [
     ['जनवरी', 'janvaree', 'January'],
     ['फ़रवरी', 'farvaree', 'February'],
     ['मार्च', 'maarch', 'March'],
@@ -441,7 +488,7 @@ import { M } from '../core/math.ts';
     ['नवंबर', 'navambar', 'November'],
     ['दिसंबर', 'disambar', 'December'],
   ];
-  const QWORDS = [
+  const QWORDS: readonly Word[] = [
     ['क्या', 'kyaa', 'what'],
     ['कौन', 'kaun', 'who'],
     ['कहाँ', 'kahaan', 'where'],
@@ -453,7 +500,7 @@ import { M } from '../core/math.ts';
     ['कौन-सा', 'kaun-saa', 'which'],
   ];
   // [number, word, romanized]
-  const NUMS = [
+  const NUMS: readonly Num[] = [
     [1, 'एक', 'ek'],
     [2, 'दो', 'do'],
     [3, 'तीन', 'teen'],
@@ -483,9 +530,9 @@ import { M } from '../core/math.ts';
     [90, 'नब्बे', 'nabbe'],
     [100, 'सौ', 'sau'],
   ];
-  const numWord = (n) => NUMS.find((x) => x[0] === n);
+  const numWord = (n: number) => NUMS.find((x) => x[0] === n);
   // reading practice: words with no vowel signs, words with them, nasal words, words with joined letters
-  const PLAIN = [
+  const PLAIN: readonly Word[] = [
     ['घर', 'ghar', 'house'],
     ['कमल', 'kamal', 'lotus'],
     ['कलम', 'kalam', 'pen'],
@@ -507,7 +554,7 @@ import { M } from '../core/math.ts';
     ['अब', 'ab', 'now'],
     ['सब', 'sab', 'all'],
   ];
-  const SIGNED = [
+  const SIGNED: readonly Word[] = [
     ['पानी', 'paanee', 'water'],
     ['किताब', 'kitaab', 'book'],
     ['दूध', 'doodh', 'milk'],
@@ -532,7 +579,7 @@ import { M } from '../core/math.ts';
     ['लड़की', 'larkee', 'girl'],
     ['घोड़ा', 'ghoraa', 'horse'],
   ];
-  const NASAL = [
+  const NASAL: readonly Word[] = [
     ['हाँ', 'haan', 'yes'],
     ['नहीं', 'naheen', 'no'],
     ['माँ', 'maa', 'mother'],
@@ -549,7 +596,7 @@ import { M } from '../core/math.ts';
     ['गेंद', 'gend', 'ball'],
     ['संतरा', 'santaraa', 'orange (the fruit)'],
   ];
-  const NOT_NASAL = [
+  const NOT_NASAL: readonly Word[] = [
     ['घर', 'ghar', 'house'],
     ['कमल', 'kamal', 'lotus'],
     ['पानी', 'paanee', 'water'],
@@ -561,7 +608,7 @@ import { M } from '../core/math.ts';
     ['केला', 'kelaa', 'banana'],
     ['नाक', 'naak', 'nose'],
   ];
-  const JOINED = [
+  const JOINED: readonly Word[] = [
     ['क्या', 'kyaa', 'what'],
     ['प्यार', 'pyaar', 'love'],
     ['स्कूल', 'skool', 'school'],
@@ -582,7 +629,7 @@ import { M } from '../core/math.ts';
   ];
 
   /* every list a learner sees, in one index, for verify() */
-  const INDEX = new Map();
+  const INDEX = new Map<string, { rom: string; en: string }>();
   [
     GREETINGS,
     FAMILY,
@@ -605,7 +652,7 @@ import { M } from '../core/math.ts';
       if (!INDEX.has(w[0])) INDEX.set(w[0], { rom: w[1], en: w[2] });
     }),
   );
-  const meaningOf = (dev) => (INDEX.get(dev) || {}).en;
+  const meaningOf = (dev: string) => (INDEX.get(dev) || ({} as { en?: string })).en;
 
   const COURSE = {
     id: 'hindi',
@@ -682,7 +729,7 @@ import { M } from '../core/math.ts';
   A.course(COURSE);
 
   /* ---------- Unit 1: vowels ---------- */
-  A.skill({
+  A.skill<{ kind: string; letter: string; sound?: string }>({
     id: 'hi.vowels',
     title: 'Vowel letters',
     learn:
@@ -743,17 +790,17 @@ import { M } from '../core/math.ts';
     },
   });
 
-  const PAIRS = [
+  const PAIRS: readonly Vowel[] = [
     ['अ', 'आ', 'a', 'aa'],
     ['इ', 'ई', 'i', 'ee'],
     ['उ', 'ऊ', 'u', 'oo'],
   ];
-  const SIGN_PAIRS = [
+  const SIGN_PAIRS: readonly Vowel[] = [
     ['ि', 'ी', 'i', 'ee'],
     ['ु', 'ू', 'u', 'oo'],
   ];
-  const ring = (m) => `◌${m}`;
-  A.skill({
+  const ring = (m: string) => `◌${m}`;
+  A.skill<{ kind: string; s?: string; l?: string; from?: string; to?: string; wantLong?: boolean }>({
     id: 'hi.vowel-pairs',
     title: 'Short and long vowels',
     learn:
@@ -791,7 +838,7 @@ import { M } from '../core/math.ts';
       const set = form === 'letter' ? PAIRS : SIGN_PAIRS,
         [s, l, sr, lr] = rng.pick(set),
         wantLong = rng.bool();
-      const show = form === 'letter' ? (x) => hi(x) : (x) => hi(ring(x)),
+      const show = form === 'letter' ? (x: string) => hi(x) : (x: string) => hi(ring(x)),
         from = wantLong ? s : l,
         to = wantLong ? l : s;
       const pool = form === 'letter' ? VOWELS.map((v) => v[0]) : VOWELS.filter((v) => v[3]).map((v) => v[3]);
@@ -810,24 +857,33 @@ import { M } from '../core/math.ts';
     },
     verify(qq) {
       const P = qq.params,
-        said = (ch) => (P.kind === 'sign' ? translit('क' + ch).slice(1) : translit(ch));
-      const len = (ch) => (['aa', 'ee', 'oo'].includes(said(ch)) ? 'long' : 'short'),
-        sound = (ch) => ({ aa: 'a', ee: 'i', oo: 'u' })[said(ch)] || said(ch);
+        said = (ch: string) => (P.kind === 'sign' ? translit('क' + ch).slice(1) : translit(ch));
+      const len = (ch: string) => (['aa', 'ee', 'oo'].includes(said(ch)) ? 'long' : 'short'),
+        sound = (ch: string) =>
+          (({ aa: 'a', ee: 'i', oo: 'u' }) as Partial<Record<string, string>>)[said(ch)] || said(ch);
       if (P.kind === 'longer')
-        return qq.answer === hi(P.l) && len(P.l) === 'long' && len(P.s) === 'short' && sound(P.l) === sound(P.s);
-      const shown = P.kind === 'sign' ? hi(ring(P.to)) : hi(P.to);
+        return qq.answer === hi(P.l!) && len(P.l!) === 'long' && len(P.s!) === 'short' && sound(P.l!) === sound(P.s!);
+      const shown = P.kind === 'sign' ? hi(ring(P.to!)) : hi(P.to!);
       return (
         qq.answer === shown &&
-        sound(P.from) === sound(P.to) &&
-        len(P.to) === (P.wantLong ? 'long' : 'short') &&
-        len(P.from) !== len(P.to)
+        sound(P.from!) === sound(P.to!) &&
+        len(P.to!) === (P.wantLong ? 'long' : 'short') &&
+        len(P.from!) !== len(P.to!)
       );
     },
   });
 
   /* ---------- Unit 2: consonants ---------- */
-  function consonantSkill(id, title, rows, learn) {
-    A.skill({
+  function consonantSkill(id: string, title: string, rows: number[], learn: string) {
+    A.skill<{
+      form: string;
+      ch?: string;
+      said?: string;
+      before?: string[];
+      next?: string;
+      word?: string;
+      wr?: string;
+    }>({
       id,
       title,
       learn,
@@ -874,7 +930,7 @@ import { M } from '../core/math.ts';
           const k = row.indexOf(c),
             at = k === 0 ? 1 : k,
             before = row.slice(0, at),
-            answer = hi(row[at][0]);
+            answer = hi(row[at]![0]);
           return {
             prompt: `Which letter comes next in the alphabet?${big(before.map((x) => x[0]).join(' ') + ' ___', true)}`,
             type: 'choice',
@@ -883,17 +939,17 @@ import { M } from '../core/math.ts';
               answer,
               rng.shuffle(row.slice(at + 1).concat(near)).map((x) => hi(x[0])),
             ),
-            params: { form, before: before.map((x) => x[0]), next: row[at][0] },
+            params: { form, before: before.map((x) => x[0]), next: row[at]![0] },
             hints: [
               `Say the row aloud: ${row.map((x) => x[1]).join(', ')}.`,
-              `After ${hi(before[before.length - 1][0])} comes <b>${answer}</b>.`,
+              `After ${hi(before[before.length - 1]![0])} comes <b>${answer}</b>.`,
             ],
           };
         }
-        const [w, wr, we] = c[3],
+        const [w, wr, we] = c[3]!,
           answer = hi(c[0]);
         return {
-          prompt: `${q(we.split(',')[0])} in Hindi is ${q(wr)}. Which letter does it start with?${big(w)}`,
+          prompt: `${q(we.split(',')[0]!)} in Hindi is ${q(wr)}. Which letter does it start with?${big(w)}`,
           type: 'choice',
           answer,
           choices: options(
@@ -909,14 +965,14 @@ import { M } from '../core/math.ts';
       },
       verify(qq) {
         const P = qq.params;
-        if (P.form === 'letter') return qq.answer === hi(P.ch) && A.normText(translit(P.ch)) === A.normText(P.said);
-        if (P.form === 'sound') return A.normText(qq.answer) === A.normText(translit(P.ch));
+        if (P.form === 'letter') return qq.answer === hi(P.ch!) && A.normText(translit(P.ch!)) === A.normText(P.said);
+        if (P.form === 'sound') return A.normText(qq.answer) === A.normText(translit(P.ch!));
         if (P.form === 'next') {
           const all = CONS.map((c) => c[0]),
-            i = all.indexOf(P.before[P.before.length - 1]);
-          return all[i + 1] === P.next && qq.answer === hi(P.next);
+            i = all.indexOf(P.before![P.before!.length - 1]!);
+          return all[i + 1] === P.next && qq.answer === hi(P.next!);
         }
-        return P.word.normalize('NFD')[0] === P.ch && spells(P.word, P.wr) && qq.answer === hi(P.ch);
+        return P.word!.normalize('NFD')[0] === P.ch && spells(P.word!, P.wr!) && qq.answer === hi(P.ch!);
       },
     });
   }
@@ -972,7 +1028,7 @@ import { M } from '../core/math.ts';
       ),
   );
 
-  const BREATH = [
+  const BREATH: readonly Pair[] = [
     ['क', 'ख'],
     ['ग', 'घ'],
     ['च', 'छ'],
@@ -984,7 +1040,7 @@ import { M } from '../core/math.ts';
     ['प', 'फ'],
     ['ब', 'भ'],
   ];
-  A.skill({
+  A.skill<{ kind: string; a?: string; b?: string; from?: string; to?: string; withPuff?: boolean }>({
     id: 'hi.breathy',
     title: 'Sounds with a puff of air',
     learn:
@@ -992,7 +1048,7 @@ import { M } from '../core/math.ts';
         `Many Hindi consonants come in pairs: <b>the same sound without and with a puff of air</b>. Hold a hand in front of your mouth: ${hi('क')} (ka) barely moves the air, while ${hi('ख')} (kha) pushes out a puff. Romanized spellings show the puff with an h.`,
       ) +
       grid(
-        BREATH.map(([a, b]) => cell(a + ' ' + b, consOf(a)[1] + ', ' + consOf(b)[1])),
+        BREATH.map(([a, b]) => cell(a + ' ' + b, consOf(a)![1] + ', ' + consOf(b)![1])),
         BREATH.map((x) => x.join(' ')).join(' '),
       ) +
       p(
@@ -1007,7 +1063,7 @@ import { M } from '../core/math.ts';
         withPuff = rng.bool(),
         from = withPuff ? a : b,
         to = withPuff ? b : a;
-      const row = rowOf(consOf(a)[2])
+      const row = rowOf(consOf(a)![2])
           .filter((x) => x[0] !== from)
           .map((x) => x[0]),
         answer = hi(to);
@@ -1020,40 +1076,40 @@ import { M } from '../core/math.ts';
           choices: [hi(a), hi(b)],
           params: { kind: 'which', a, b },
           hints: [
-            `The breathy sounds are written with an h in romanized spelling: ${consOf(a)[1]} and ${consOf(b)[1]}.`,
-            `<b>${hi(b)}</b> (${consOf(b)[1]}) has the puff of air.`,
+            `The breathy sounds are written with an h in romanized spelling: ${consOf(a)![1]} and ${consOf(b)![1]}.`,
+            `<b>${hi(b)}</b> (${consOf(b)![1]}) has the puff of air.`,
           ],
         };
       }
       return {
-        prompt: `Which letter is ${hi(from)} (${consOf(from)[1]}) ${withPuff ? 'with' : 'without'} a puff of air?`,
+        prompt: `Which letter is ${hi(from)} (${consOf(from)![1]}) ${withPuff ? 'with' : 'without'} a puff of air?`,
         type: 'choice',
         answer,
         choices: options(answer, rng.shuffle(row).map(hi)),
         params: { kind: 'partner', from, to, withPuff },
         hints: [
-          `${withPuff ? 'Add' : 'Take away'} the h: ${consOf(from)[1]} becomes ${consOf(to)[1]}.`,
-          `It's <b>${answer}</b> (${consOf(to)[1]}).`,
+          `${withPuff ? 'Add' : 'Take away'} the h: ${consOf(from)![1]} becomes ${consOf(to)![1]}.`,
+          `It's <b>${answer}</b> (${consOf(to)![1]}).`,
         ],
       };
     },
     verify(qq) {
       const P = qq.params,
-        r = (ch) => translit(ch).replace(/a$/, '');
-      if (P.kind === 'which') return qq.answer === hi(P.b) && r(P.b) === r(P.a) + 'h';
-      return P.withPuff ? r(P.to) === r(P.from) + 'h' : r(P.from) === r(P.to) + 'h';
+        r = (ch: string) => translit(ch).replace(/a$/, '');
+      if (P.kind === 'which') return qq.answer === hi(P.b!) && r(P.b!) === r(P.a!) + 'h';
+      return P.withPuff ? r(P.to!) === r(P.from!) + 'h' : r(P.from!) === r(P.to!) + 'h';
     },
   });
 
   // [curled back, on the teeth], and words that start with each
-  const CURL = [
+  const CURL: readonly Pair[] = [
     ['ट', 'त'],
     ['ठ', 'थ'],
     ['ड', 'द'],
     ['ढ', 'ध'],
     ['ण', 'न'],
   ];
-  const CURL_WORDS = [
+  const CURL_WORDS: readonly (readonly [string, string, string, string])[] = [
     ['टमाटर', 'tamaatar', 'tomato', 'ट'],
     ['ठंडा', 'thandaa', 'cold', 'ठ'],
     ['डमरू', 'damroo', 'hand drum', 'ड'],
@@ -1067,7 +1123,15 @@ import { M } from '../core/math.ts';
     ['डाक', 'daak', 'mail', 'ड'],
     ['दवा', 'davaa', 'medicine', 'द'],
   ];
-  A.skill({
+  A.skill<{
+    kind: string;
+    w?: string;
+    wr?: string;
+    first?: string;
+    c?: string;
+    t?: string;
+    curled?: boolean;
+  }>({
     id: 'hi.curled',
     title: 'Two kinds of t and d',
     learn:
@@ -1075,7 +1139,7 @@ import { M } from '../core/math.ts';
         `English has one t and one d, but Hindi has two of each. For <b>${hi('ट ठ ड ढ ण')}</b>, curl the tip of the tongue back and touch the roof of the mouth. For <b>${hi('त थ द ध न')}</b>, touch the back of the top teeth with the tongue.`,
       ) +
       grid(
-        CURL.map(([c, t]) => cell(c + ' ' + t, consOf(c)[1] + ', ' + consOf(t)[1])),
+        CURL.map(([c, t]) => cell(c + ' ' + t, consOf(c)![1] + ', ' + consOf(t)![1])),
         CURL.map((x) => x.join(' ')).join(' '),
       ) +
       p(
@@ -1088,7 +1152,7 @@ import { M } from '../core/math.ts';
     make(rng) {
       if (rng.chance(0.55)) {
         const [w, wr, we, first] = rng.pick(CURL_WORDS),
-          pair = CURL.find((x) => x.includes(first)),
+          pair = CURL.find((x) => x.includes(first))!,
           row = CURL.flat().filter((x) => !pair.includes(x)),
           answer = hi(first);
         return {
@@ -1123,17 +1187,17 @@ import { M } from '../core/math.ts';
       const P = qq.params,
         curledSet = 'टठडढण';
       if (P.kind === 'word')
-        return P.w.normalize('NFD')[0] === P.first && spells(P.w, P.wr) && qq.answer === hi(P.first);
-      return qq.answer === hi(P.curled ? P.c : P.t) && curledSet.includes(P.c) && !curledSet.includes(P.t);
+        return P.w!.normalize('NFD')[0] === P.first && spells(P.w!, P.wr!) && qq.answer === hi(P.first!);
+      return qq.answer === hi(P.curled ? P.c! : P.t!) && curledSet.includes(P.c!) && !curledSet.includes(P.t!);
     },
   });
 
   /* ---------- Unit 3: vowel signs ---------- */
   const SIGNS = VOWELS.filter((v) => v[3]);
   const SYL_CONS = 'क ख ग घ च छ ज झ ट ठ ड त थ द ध न प फ ब भ म य र ल व श स ह'.split(' ');
-  const syl = (c, v) => c + v[3];
-  const sylSaid = (c, v) => consOf(c)[1].replace(/a$/, '') + v[1];
-  A.skill({
+  const syl = (c: string, v: Vowel) => c + v[3];
+  const sylSaid = (c: string, v: Vowel) => consOf(c)![1].replace(/a$/, '') + v[1];
+  A.skill<{ form: string; c?: string; m: string; said?: string }>({
     id: 'hi.matras',
     title: 'Vowel signs (matras)',
     learn:
@@ -1182,7 +1246,7 @@ import { M } from '../core/math.ts';
           ),
           params: { form, c, m: v[3] },
           hints: [
-            `The letter is ${hi(c)} (${consOf(c)[1]}) and the sign is ${hi(ring(v[3]))}, which says ${q(v[1])}.`,
+            `The letter is ${hi(c)} (${consOf(c)![1]}) and the sign is ${hi(ring(v[3]))}, which says ${q(v[1])}.`,
             `It says <b>${answer}</b>.`,
           ],
         };
@@ -1206,13 +1270,13 @@ import { M } from '../core/math.ts';
     verify(qq) {
       const P = qq.params;
       if (P.form === 'which')
-        return qq.answer === hi(P.c + P.m) && A.normText(translit(P.c + P.m)) === A.normText(P.said);
-      if (P.form === 'read') return A.normText(qq.answer) === A.normText(translit(P.c + P.m));
+        return qq.answer === hi(P.c! + P.m) && A.normText(translit(P.c! + P.m)) === A.normText(P.said);
+      if (P.form === 'read') return A.normText(qq.answer) === A.normText(translit(P.c! + P.m));
       return qq.answer === hi(ring(P.m)) && translit('क' + P.m) === 'k' + P.said;
     },
   });
 
-  A.skill({
+  A.skill<{ form: string; s: string; said?: string }>({
     id: 'hi.syllables',
     title: 'Letters with vowel signs',
     learn:
@@ -1243,7 +1307,7 @@ import { M } from '../core/math.ts';
           ),
           params: { form: 'read', s: syl(c, v) },
           hints: [
-            `Say ${hi(c)} without its “a”: ${q(consOf(c)[1].replace(/a$/, ''))}. Then add the vowel of ${hi(ring(v[3]))}.`,
+            `Say ${hi(c)} without its “a”: ${q(consOf(c)![1].replace(/a$/, ''))}. Then add the vowel of ${hi(ring(v[3]))}.`,
             `It says <b>${answer}</b>.`,
           ],
         };
@@ -1261,7 +1325,7 @@ import { M } from '../core/math.ts';
         choices: options(answer, rng.shuffle(cands)),
         params: { form: 'which', s: syl(c, v), said: sylSaid(c, v) },
         hints: [
-          `Find the letter ${hi(c)} (${consOf(c)[1]}) with the sign for ${q(v[1])}.`,
+          `Find the letter ${hi(c)} (${consOf(c)![1]}) with the sign for ${q(v[1])}.`,
           `${q(sylSaid(c, v))} is <b>${answer}</b>.`,
         ],
       };
@@ -1324,12 +1388,12 @@ import { M } from '../core/math.ts';
     verify(qq) {
       const P = qq.params;
       if (P.form === 'which')
-        return qq.answer === hi(P.w) && /[ंँ]/.test(P.w) && qq.choices.filter((c) => /[ंँ]/.test(c)).length === 1;
-      return spells(P.w, qq.answer) && /n/.test(translit(P.w));
+        return qq.answer === hi(P.w) && /[ंँ]/.test(P.w) && qq.choices!.filter((c) => /[ंँ]/.test(c)).length === 1;
+      return spells(P.w, qq.answer as string) && /n/.test(translit(P.w));
     },
   });
 
-  A.skill({
+  A.skill<{ form: string; w: string; said?: string }>({
     id: 'hi.joined',
     title: 'Half letters and joined letters',
     learn:
@@ -1376,14 +1440,15 @@ import { M } from '../core/math.ts';
     verify(qq) {
       const P = qq.params;
       return (
-        /्/.test(P.w) && (P.form === 'read' ? spells(P.w, qq.answer) : qq.answer === hi(P.w) && spells(P.w, P.said))
+        /्/.test(P.w) &&
+        (P.form === 'read' ? spells(P.w, qq.answer as string) : qq.answer === hi(P.w) && spells(P.w, P.said!))
       );
     },
   });
 
   /* ---------- Unit 4: reading words ---------- */
-  function readingSkill(id, title, list, learn) {
-    A.skill({
+  function readingSkill(id: string, title: string, list: readonly Word[], learn: string) {
+    A.skill<{ form: string; w: string; said?: string; en?: string }>({
       id,
       title,
       learn,
@@ -1439,8 +1504,8 @@ import { M } from '../core/math.ts';
       },
       verify(qq) {
         const P = qq.params;
-        if (P.form === 'read') return spells(P.w, qq.answer);
-        if (P.form === 'which') return qq.answer === hi(P.w) && spells(P.w, P.said);
+        if (P.form === 'read') return spells(P.w, qq.answer as string);
+        if (P.form === 'which') return qq.answer === hi(P.w) && spells(P.w, P.said!);
         return meaningOf(P.w) === P.en && A.normText(qq.answer) === A.normText(P.en);
       },
     });
@@ -1476,10 +1541,10 @@ import { M } from '../core/math.ts';
   );
 
   /* ---------- Unit 5: numbers ---------- */
-  const DIG = (n) => String(n).replace(/\d/g, (d) => String.fromCharCode(0x966 + Number(d)));
-  const fromDig = (s) => Number(String(s).replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)));
-  function numberSkill(id, title, nums, learn, extra) {
-    A.skill({
+  const DIG = (n: number | string) => String(n).replace(/\d/g, (d) => String.fromCharCode(0x966 + Number(d)));
+  const fromDig = (s: string) => Number(String(s).replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)));
+  function numberSkill(id: string, title: string, nums: readonly Num[], learn: string, extra?: NumExtra) {
+    A.skill<NumParams>({
       id,
       title,
       learn,
@@ -1510,47 +1575,49 @@ import { M } from '../core/math.ts';
             hints: [`${n} is said ${q(wr)}.`, `${n} is <b>${answer}</b> (${wr}).`],
           };
         }
-        return extra(rng, n, w, wr, others);
+        return extra!(rng, n, w, wr, others);
       },
       verify(qq) {
         const P = qq.params,
-          look = new Map(NUMS.map((x) => [x[1], x[0]]));
-        if (P.form === 'value') return look.get(P.w) === qq.answer && spells(P.w, NUMS.find((x) => x[1] === P.w)[2]);
+          look = new Map(NUMS.map((x): [string, number] => [x[1], x[0]]));
+        if (P.form === 'value') return look.get(P.w!) === qq.answer && spells(P.w!, NUMS.find((x) => x[1] === P.w)![2]);
         if (P.form === 'word') return look.get(A.stripTags(qq.answer).trim()) === P.n;
-        if (P.form === 'next') return look.get(A.stripTags(qq.answer).trim()) === look.get(P.w) + P.step;
-        if (P.form === 'sum') return qq.answer === look.get(P.a) + look.get(P.b);
+        if (P.form === 'next') return look.get(A.stripTags(qq.answer).trim()) === look.get(P.w!)! + P.step!;
+        if (P.form === 'sum') return qq.answer === look.get(P.a!)! + look.get(P.b!)!;
         return false;
       },
     });
   }
-  const nextExtra = (step) => (rng, n, w, wr, others) => {
-    const after = numWord(n + step);
-    if (!after) {
-      const a = numWord(n - step);
+  const nextExtra =
+    (step: number): NumExtra =>
+    (rng, n, w, wr, others) => {
+      const after = numWord(n + step);
+      if (!after) {
+        const a = numWord(n - step)!;
+        return {
+          prompt: `Which number comes just before ${hi(w)} (${wr})?`,
+          type: 'choice',
+          answer: hi(a[1]),
+          choices: options(
+            hi(a[1]),
+            others.map((x) => hi(x[1])),
+          ),
+          params: { form: 'next', w, step: -step },
+          hints: [`${hi(w)} is ${n}. Count back ${step}.`, `${n - step} is <b>${hi(a[1])}</b> (${a[2]}).`],
+        };
+      }
       return {
-        prompt: `Which number comes just before ${hi(w)} (${wr})?`,
+        prompt: `Which number comes right after ${hi(w)} (${wr})?`,
         type: 'choice',
-        answer: hi(a[1]),
+        answer: hi(after[1]),
         choices: options(
-          hi(a[1]),
+          hi(after[1]),
           others.map((x) => hi(x[1])),
         ),
-        params: { form: 'next', w, step: -step },
-        hints: [`${hi(w)} is ${n}. Count back ${step}.`, `${n - step} is <b>${hi(a[1])}</b> (${a[2]}).`],
+        params: { form: 'next', w, step },
+        hints: [`${hi(w)} is ${n}. Count on ${step}.`, `${n + step} is <b>${hi(after[1])}</b> (${after[2]}).`],
       };
-    }
-    return {
-      prompt: `Which number comes right after ${hi(w)} (${wr})?`,
-      type: 'choice',
-      answer: hi(after[1]),
-      choices: options(
-        hi(after[1]),
-        others.map((x) => hi(x[1])),
-      ),
-      params: { form: 'next', w, step },
-      hints: [`${hi(w)} is ${n}. Count on ${step}.`, `${n + step} is <b>${hi(after[1])}</b> (${after[2]}).`],
     };
-  };
   numberSkill(
     'hi.numbers-10',
     'Numbers 1 to 10',
@@ -1621,7 +1688,7 @@ import { M } from '../core/math.ts';
       };
     },
   );
-  A.skill({
+  A.skill<{ form: string; shown?: string; n?: number }>({
     id: 'hi.digits',
     title: 'Devanagari digits',
     learn:
@@ -1678,15 +1745,15 @@ import { M } from '../core/math.ts';
     },
     verify(qq) {
       const P = qq.params;
-      if (P.form === 'read') return fromDig(P.shown) === qq.answer;
+      if (P.form === 'read') return fromDig(P.shown!) === qq.answer;
       return fromDig(A.stripTags(qq.answer).trim()) === P.n;
     },
   });
 
   /* ---------- Units 6 to 8: everyday words ---------- */
   /** a vocabulary skill: meaning, the word for a meaning, and the word for a sound */
-  function vocabSkill(id, title, list, learn, extra) {
-    A.skill({
+  function vocabSkill(id: string, title: string, list: readonly Word[], learn: string, extra?: VocabExtra) {
+    A.skill<VocabParams>({
       id,
       title,
       learn,
@@ -1695,7 +1762,7 @@ import { M } from '../core/math.ts';
           others = rng.shuffle(list.filter((x) => x !== w && x[2] !== w[2]));
         const form = rng.pick(['mean', 'mean', 'word', 'said'].concat(extra ? ['extra', 'extra'] : []));
         if (form === 'extra') {
-          const x = extra(rng, w, others);
+          const x = extra!(rng, w, others);
           if (x) return x;
         }
         if (form === 'mean' || form === 'extra') {
@@ -1741,22 +1808,22 @@ import { M } from '../core/math.ts';
       verify(qq) {
         const P = qq.params;
         if (P.form === 'mean')
-          return meaningOf(P.w) === P.en && A.normText(qq.answer) === A.normText(P.en) && spells(P.w, P.said);
+          return meaningOf(P.w!) === P.en && A.normText(qq.answer) === A.normText(P.en) && spells(P.w!, P.said!);
         if (P.form === 'word') return meaningOf(A.stripTags(qq.answer).trim()) === P.en;
-        if (P.form === 'said') return qq.answer === hi(P.w) && spells(P.w, P.said);
+        if (P.form === 'said') return qq.answer === hi(P.w!) && spells(P.w!, P.said!);
         if (P.form === 'agree')
-          return A.stripTags(qq.answer).trim() === P.color.slice(0, -1) + { m: 'ा', f: 'ी', mp: 'े' }[P.g];
+          return A.stripTags(qq.answer).trim() === P.color!.slice(0, -1) + { m: 'ा', f: 'ी', mp: 'े' }[P.g!];
         if (P.form === 'swatch') return meaningOf(A.stripTags(qq.answer).trim()) === P.en;
         if (P.form === 'next-day') {
           const i = DAYS.findIndex((d) => d[0] === P.w);
-          return A.stripTags(qq.answer).trim() === DAYS[(i + P.step + 7) % 7][0];
+          return A.stripTags(qq.answer).trim() === DAYS[(i + P.step! + 7) % 7]![0];
         }
         if (P.form === 'next-month') {
           const i = MONTHS.findIndex((d) => d[0] === P.w);
-          return A.stripTags(qq.answer).trim() === MONTHS[(i + 1) % 12][0];
+          return A.stripTags(qq.answer).trim() === MONTHS[(i + 1) % 12]![0];
         }
-        if (P.form === 'month-days') return qq.answer === new Date(2026, P.m + 1, 0).getDate();
-        if (P.form === 'time') return meaningOf(P.w) === P.en && A.normText(qq.answer) === A.normText(P.en);
+        if (P.form === 'month-days') return qq.answer === new Date(2026, P.m! + 1, 0).getDate();
+        if (P.form === 'time') return meaningOf(P.w!) === P.en && A.normText(qq.answer) === A.normText(P.en);
         return false;
       },
     });
@@ -1850,10 +1917,10 @@ import { M } from '../core/math.ts';
       ),
   );
 
-  const swatch = (c) =>
+  const swatch = (c: string) =>
     `<svg class="hi-swatch" width="44" height="28" viewBox="0 0 44 28" aria-hidden="true" focusable="false"><rect x="1" y="1" width="42" height="26" rx="6" fill="${c}" stroke="var(--line-strong)" stroke-width="1.5"/></svg>`;
   // nouns with their gender, for words that change with the noun: [word, romanized, meaning, m | f | mp]
-  const COLOR_NOUNS = [
+  const COLOR_NOUNS: readonly (readonly [string, string, string, ColorGender])[] = [
     ['गेंद', 'gend', 'ball', 'f'],
     ['बस्ता', 'bastaa', 'school bag', 'm'],
     ['कमीज़', 'kameez', 'shirt', 'f'],
@@ -1866,11 +1933,11 @@ import { M } from '../core/math.ts';
   vocabSkill(
     'hi.colors',
     'Colors',
-    COLORS.map((c) => c.slice(0, 3)),
+    COLORS.map((c) => c.slice(0, 3) as unknown as Word),
     p(
       `The word for color is ${hi('रंग')} (rang). Most color words never change, but <b>colors that end in ${hi(ring('ा'))} (-aa) change to match the noun</b>, like ${hi('मेरा')} and ${hi('मेरी')}: ${hi('नीला')} for a masculine noun, ${hi('नीली')} for a feminine one, and ${hi('नीले')} for masculine plurals.`,
     ) +
-      wordTable(COLORS.map((c) => c.slice(0, 3))) +
+      wordTable(COLORS.map((c) => c.slice(0, 3) as unknown as Word)) +
       p(
         `So a blue school bag is ${hi('नीला बस्ता')} (neelaa bastaa), but a blue ball is ${hi('नीली गेंद')} (neelee gend). ${hi('लाल')} (red) stays the same: ${hi('लाल बस्ता')}, ${hi('लाल गेंद')}.`,
       ) +
@@ -1920,7 +1987,7 @@ import { M } from '../core/math.ts';
   vocabSkill(
     'hi.days',
     'Days of the week',
-    DAYS.map((d) => d.slice(0, 3)),
+    DAYS.map((d) => d.slice(0, 3) as unknown as Word),
     p(
       `Every day of the week ends in ${hi('वार')} (vaar), “day”. <b>The days are named after the sun, the moon and the planets</b>, just as Sunday, Monday and Saturday are in English.`,
     ) +
@@ -1951,8 +2018,8 @@ import { M } from '../core/math.ts';
       }
       const i = rng.int(0, 6),
         step = rng.pick([1, 1, -1]),
-        d = DAYS[i],
-        ans = DAYS[(i + step + 7) % 7],
+        d = DAYS[i]!,
+        ans = DAYS[(i + step + 7) % 7]!,
         answer = hi(ans[0]);
       return {
         prompt: `Which day comes ${step === 1 ? 'after' : 'before'} ${hi(d[0])} (${d[1]})?`,
@@ -1985,12 +2052,12 @@ import { M } from '../core/math.ts';
       example('Example', `${hi('मेरा जन्मदिन मई में है।')} (meraa janmadin maee mein hai) means “My birthday is in May.”`),
     (rng) => {
       const i = rng.int(0, 11),
-        m = MONTHS[i];
+        m = MONTHS[i]!;
       if (rng.bool() && i !== 1) {
         return {
           prompt: `How many days are there in ${hi(m[0])} (${m[1]})?`,
           type: 'number',
-          answer: [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][i],
+          answer: [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][i]!,
           params: { form: 'month-days', m: i },
           hints: [
             `${hi(m[0])} is ${m[2]}.`,
@@ -1998,7 +2065,7 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const nx = MONTHS[(i + 1) % 12],
+      const nx = MONTHS[(i + 1) % 12]!,
         answer = hi(nx[0]);
       return {
         prompt: `Which month comes after ${hi(m[0])} (${m[1]})?`,
@@ -2016,7 +2083,7 @@ import { M } from '../core/math.ts';
 
   /* ---------- Unit 10: simple sentences ---------- */
   // to be: [subject, romanized, English subject, verb]
-  const SUBJ = [
+  const SUBJ: readonly (readonly [string, string, string, Be])[] = [
     ['मैं', 'main', 'I', 'हूँ'],
     ['तुम', 'tum', 'You', 'हो'],
     ['आप', 'aap', 'You', 'हैं'],
@@ -2026,8 +2093,8 @@ import { M } from '../core/math.ts';
     ['रवि', 'Ravi', 'Ravi', 'है'],
     ['मीना', 'Meena', 'Meena', 'है'],
   ];
-  const BE_ROM = { हूँ: 'hoon', हो: 'ho', है: 'hai', हैं: 'hain' };
-  const COMP = [
+  const BE_ROM: Record<Be, string> = { हूँ: 'hoon', हो: 'ho', है: 'hai', हैं: 'hain' };
+  const COMP: readonly Word[] = [
     ['ठीक', 'theek', 'fine'],
     ['खुश', 'khush', 'happy'],
     ['तैयार', 'taiyaar', 'ready'],
@@ -2036,10 +2103,10 @@ import { M } from '../core/math.ts';
     ['यहाँ', 'yahaan', 'here'],
     ['बीमार', 'beemaar', 'sick'],
   ];
-  const enBe = (s) => (s === 'I' ? 'am' : ['You', 'We', 'They'].includes(s) ? 'are' : 'is');
-  const enSubj = (s, dev) =>
+  const enBe = (s: string) => (s === 'I' ? 'am' : ['You', 'We', 'They'].includes(s) ? 'are' : 'is');
+  const enSubj = (s: string, dev: string) =>
     dev === 'वह' ? 'He (or she)' : dev === 'आप' ? 'You (polite)' : dev === 'तुम' ? 'You (to a friend)' : s;
-  A.skill({
+  A.skill<{ subj: string; c: string }>({
     id: 'hi.to-be',
     title: 'Am, is and are',
     learn:
@@ -2093,12 +2160,12 @@ import { M } from '../core/math.ts';
   });
 
   // my, your, our: [masculine, feminine, plural, romanized stem, English]
-  const POSS = [
+  const POSS: readonly (readonly [string, string, string, string, PossEn])[] = [
     ['मेरा', 'मेरी', 'मेरे', 'mer', 'my'],
     ['तुम्हारा', 'तुम्हारी', 'तुम्हारे', 'tumhaar', 'your'],
     ['हमारा', 'हमारी', 'हमारे', 'hamaar', 'our'],
   ];
-  const NOUNS_G = [
+  const NOUNS_G: readonly (readonly [string, string, string, Gender])[] = [
     ['घर', 'ghar', 'house', 'm'],
     ['भाई', 'bhaai', 'brother', 'm'],
     ['कमरा', 'kamraa', 'room', 'm'],
@@ -2117,7 +2184,7 @@ import { M } from '../core/math.ts';
     ['केले', 'kele', 'bananas', 'mp'],
     ['किताबें', 'kitaaben', 'books', 'fp'],
   ];
-  const possForm = (P, g) => (g === 'm' ? P[0] : g === 'mp' ? P[2] : P[1]);
+  const possForm = (P: (typeof POSS)[number], g: Gender) => (g === 'm' ? P[0] : g === 'mp' ? P[2] : P[1]);
   A.skill({
     id: 'hi.my',
     title: 'My, your and our',
@@ -2163,7 +2230,7 @@ import { M } from '../core/math.ts';
   });
 
   // where things are: [sentence with ___, the word, English]
-  const PLACES = [
+  const PLACES: readonly (readonly [string, PlaceWord, string])[] = [
     ['किताब बस्ते ___ है।', 'में', 'The book is in the school bag.'],
     ['किताब मेज़ ___ है।', 'पर', 'The book is on the table.'],
     ['बिल्ली मेज़ ___ है।', 'के नीचे', 'The cat is under the table.'],
@@ -2179,8 +2246,8 @@ import { M } from '../core/math.ts';
     ['मेरा घर पार्क ___ है।', 'के पास', 'My house is near the park.'],
     ['टोपी मेरे सिर ___ है।', 'पर', 'The hat is on my head.'],
   ];
-  const PLACE_WORDS = ['में', 'पर', 'के नीचे', 'के पास'],
-    PLACE_EN = { में: 'in', पर: 'on', 'के नीचे': 'under', 'के पास': 'near' };
+  const PLACE_WORDS: readonly PlaceWord[] = ['में', 'पर', 'के नीचे', 'के पास'],
+    PLACE_EN: Record<PlaceWord, string> = { में: 'in', पर: 'on', 'के नीचे': 'under', 'के पास': 'near' };
   A.skill({
     id: 'hi.place-words',
     title: 'In, on, under and near',
@@ -2218,13 +2285,15 @@ import { M } from '../core/math.ts';
     },
     verify(qq) {
       const en = qq.params.en,
-        want = Object.keys(PLACE_EN).find((k) => new RegExp(`\\b${PLACE_EN[k]}\\b`).test(en.replace(/^The \w+/, '')));
+        want = (Object.keys(PLACE_EN) as PlaceWord[]).find((k) =>
+          new RegExp(`\\b${PLACE_EN[k]}\\b`).test(en.replace(/^The \w+/, '')),
+        );
       return A.stripTags(qq.answer).trim() === want;
     },
   });
 
   // asking: [sentence with ___, the word, English]
-  const ASK = [
+  const ASK: readonly Word[] = [
     ['आपका नाम ___ है?', 'क्या', 'What is your name?'],
     ['आप ___ रहते हैं?', 'कहाँ', 'Where do you live?'],
     ['आप ___ हैं?', 'कैसे', 'How are you?'],
@@ -2240,7 +2309,7 @@ import { M } from '../core/math.ts';
     ['तुम स्कूल ___ जाते हो?', 'कैसे', 'How do you go to school?'],
     ['वह ___ रो रहा है?', 'क्यों', 'Why is he crying?'],
   ];
-  const QEN = {
+  const QEN: Partial<Record<string, string>> = {
     क्या: 'what',
     कौन: 'who',
     कहाँ: 'where',
@@ -2251,7 +2320,7 @@ import { M } from '../core/math.ts';
     कितने: 'how many',
     'कौन-सा': 'which',
   };
-  A.skill({
+  A.skill<{ kind: string; w?: string; en: string; s?: string }>({
     id: 'hi.question-words',
     title: 'Question words',
     learn:
@@ -2307,14 +2376,14 @@ import { M } from '../core/math.ts';
     },
     verify(qq) {
       const P = qq.params;
-      if (P.kind === 'mean') return meaningOf(P.w) === P.en && A.normText(qq.answer) === A.normText(P.en);
-      const first = P.en.toLowerCase().match(/^(how much|how many|what|who|where|when|why|how|which)\b/)[1];
+      if (P.kind === 'mean') return meaningOf(P.w!) === P.en && A.normText(qq.answer) === A.normText(P.en);
+      const first = P.en.toLowerCase().match(/^(how much|how many|what|who|where|when|why|how|which)\b/)![1];
       return QEN[A.stripTags(qq.answer).trim()] === first;
     },
   });
 
   // whole sentences, read and understood: each template gives [Hindi, romanized, English] and wrong English readings
-  const NAMES = [
+  const NAMES: readonly Pair[] = [
     ['रवि', 'Ravi'],
     ['मीना', 'Meena'],
     ['अनु', 'Anu'],
@@ -2322,7 +2391,7 @@ import { M } from '../core/math.ts';
     ['प्रिया', 'Priya'],
     ['अर्जुन', 'Arjun'],
   ];
-  const LIKES = [
+  const LIKES: readonly Word[] = [
     ['चाय', 'chaay', 'tea'],
     ['दूध', 'doodh', 'milk'],
     ['दाल', 'daal', 'dal'],
@@ -2331,7 +2400,7 @@ import { M } from '../core/math.ts';
     ['मिठाई', 'mithaai', 'sweets'],
     ['रोटी', 'rotee', 'roti'],
   ];
-  const SENT = {
+  const SENT: Record<string, (rng: Rng) => Sent> = {
     name(rng) {
       const [n, nr] = rng.pick(NAMES),
         o = rng.pick(NAMES.filter((x) => x[0] !== n));
@@ -2370,8 +2439,8 @@ import { M } from '../core/math.ts';
       const s = rng.pick(SUBJ.filter((x) => ['मैं', 'हम', 'वे', 'रवि', 'मीना'].includes(x[0]))),
         c = rng.pick(COMP),
         o = rng.pick(COMP.filter((x) => x !== c));
-      const en = (subj, comp) => `${subj} ${enBe(subj)} ${comp}.`,
-        swap = { I: 'We', We: 'I', They: 'I', Ravi: 'They', Meena: 'They' }[s[2]];
+      const en = (subj: string, comp: string) => `${subj} ${enBe(subj)} ${comp}.`,
+        swap = ({ I: 'We', We: 'I', They: 'I', Ravi: 'They', Meena: 'They' } as Record<string, string>)[s[2]]!;
       return {
         hi: `${s[0]} ${c[0]} ${s[3]}।`,
         rom: `${s[1]} ${c[1]} ${BE_ROM[s[3]]}`,
@@ -2399,7 +2468,7 @@ import { M } from '../core/math.ts';
       return { hi: s.replace('___', w), rom: '', en, wrong: others.map((x) => x[2]), p: { t: 'ask', s, w } };
     },
   };
-  A.skill({
+  A.skill<SentParams>({
     id: 'hi.meaning',
     title: 'Reading sentences',
     learn:
@@ -2415,7 +2484,7 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       const t = rng.pick(Object.keys(SENT)),
-        s = SENT[t](rng);
+        s = SENT[t]!(rng);
       return {
         prompt: `What does this sentence mean?${big(s.hi)}${s.rom ? `<p class="hi-say-it">Say it: ${rom(s.rom)}</p>` : ''}`,
         type: 'choice',
@@ -2427,19 +2496,19 @@ import { M } from '../core/math.ts';
     },
     verify(qq) {
       const P = qq.params,
-        en = qq.answer;
-      if (P.t === 'name') return en === `My name is ${NAMES.find((n) => n[0] === P.n)[1]}.`;
+        en = qq.answer as string;
+      if (P.t === 'name') return en === `My name is ${NAMES.find((n) => n[0] === P.n)![1]}.`;
       if (P.t === 'mine')
-        return en === `This is my ${NOUNS_G.find((n) => n[0] === P.n && (n[3] === 'm' || n[3] === 'f'))[2]}.`;
-      if (P.t === 'like') return en === `I like ${LIKES.find((f) => f[0] === P.f)[2]}.`;
+        return en === `This is my ${NOUNS_G.find((n) => n[0] === P.n && (n[3] === 'm' || n[3] === 'f'))![2]}.`;
+      if (P.t === 'like') return en === `I like ${LIKES.find((f) => f[0] === P.f)![2]}.`;
       if (P.t === 'be') {
-        const s = SUBJ.find((x) => x[0] === P.s),
-          c = COMP.find((x) => x[0] === P.c);
+        const s = SUBJ.find((x) => x[0] === P.s)!,
+          c = COMP.find((x) => x[0] === P.c)!;
         return en === `${s[2]} ${s[2] === 'I' ? 'am' : ['We', 'They'].includes(s[2]) ? 'are' : 'is'} ${c[2]}.`;
       }
       if (P.t === 'place')
         return (
-          new RegExp(`\\b${PLACE_EN[P.w]}\\b`).test(en.replace(/^The \w+/, '')) &&
+          new RegExp(`\\b${PLACE_EN[P.w as PlaceWord]}\\b`).test(en.replace(/^The \w+/, '')) &&
           PLACES.some((x) => x[0] === P.s && x[2] === en)
         );
       if (P.t === 'ask') return ASK.some((x) => x[0] === P.s && x[1] === P.w && x[2] === en);
@@ -2448,27 +2517,27 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- the words, for the flashcards ---------- */
-  const TOPICS = [
+  const TOPICS: readonly (readonly [string, readonly Word[]])[] = [
     ['Greetings', GREETINGS],
     ['Family', FAMILY],
     ['Food and drink', FOOD],
     ['Animals', ANIMALS],
     ['The body', BODY],
     ['School', SCHOOL],
-    ['Colors', COLORS.map((c) => c.slice(0, 3))],
-    ['Days and time', DAYS.map((d) => d.slice(0, 3)).concat(TIME_WORDS)],
+    ['Colors', COLORS.map((c) => c.slice(0, 3) as unknown as Word)],
+    ['Days and time', DAYS.map((d) => d.slice(0, 3) as unknown as Word).concat(TIME_WORDS)],
     ['Months', MONTHS],
     ['Question words', QWORDS],
-    ['Numbers', NUMS.map(([n, w, r]) => [w, r, String(n)])],
+    ['Numbers', NUMS.map(([n, w, r]): Word => [w, r, String(n)])],
   ];
-  const cardId = (r) =>
+  const cardId = (r: string) =>
     'h-' +
     A.normText(r)
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
       .slice(0, 38);
-  const WORDS = [];
-  const seenIds = new Set();
+  const WORDS: WordCard[] = [];
+  const seenIds = new Set<string>();
   TOPICS.forEach(([topic, list], ti) =>
     list.forEach(([dev, r, en]) => {
       const id = cardId(r);
