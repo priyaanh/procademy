@@ -3288,7 +3288,10 @@
   svq.value = '2x + 3 < 11'; await svgo();
   const svAns = text(m.querySelector('.sv-answer'));
   svq.value = '<img src=x onerror="window.__svXss=1">x = 2'; await svgo();
-  ok(/x < 4/.test(svAns) && !m.querySelector('#sv-out img, #sv-out [onerror]') && !window.__svXss, 'step solver: an inequality keeps its < sign as text, and markup typed into the problem never runs');
+  ok(/x < 4/.test(svAns) && !/&(lt|gt|amp);/.test(svAns) && !m.querySelector('#sv-out img, #sv-out [onerror]') && !window.__svXss, 'step solver: an inequality keeps its < sign as text, and markup typed into the problem never runs');
+  m.querySelector('[data-mode="factor"]').click(); await tick(5);
+  svq.value = 'x^2 + 5x + 6'; await svgo();
+  ok(m.querySelector('#sv-out .sv-math sup') && m.querySelector('#sv-out .sv-math i') && /\(x \+ 2\)\(x \+ 3\)|\(x \+ 3\)\(x \+ 2\)/.test(text(m.querySelector('.sv-answer'))), 'step solver: powers and letters still show as superscripts and italics');
   // a tool on the whole screen
   m = await go('#/calc');
   crumbs().querySelector('.crumb-full').click(); await tick(5);

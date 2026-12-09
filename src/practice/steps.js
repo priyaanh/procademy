@@ -861,10 +861,33 @@
     return [k, m];
   }
   const dec = (a) => String(Number(rnum(a).toPrecision(6)));
+  const ENTITY = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+  /** the solver's steps and answers are escaped text plus <i> and <sup>. They're built as DOM nodes, never parsed as
+      HTML, so nothing typed (or in a shared #/steps link) can ever become markup; any other "<" stays text */
+  const mathNodes = (html) => {
+    const frag = document.createDocumentFragment();
+    let at = frag;
+    for (const part of String(html).split(/(<\/?(?:i|sup)>)/)) {
+      const tag = /^<(\/?)(i|sup)>$/.exec(part);
+      if (!tag) {
+        if (part) at.append(part.replace(/&(?:amp|lt|gt|quot|#39);/g, (e) => ENTITY[e]));
+      } else if (tag[1]) {
+        at = at === frag ? frag : at.parentNode;
+      } else {
+        const el = document.createElement(tag[2]);
+        at.append(el);
+        at = el;
+      }
+    }
+    return frag;
+  };
+  const node = (tag, cls, ...kids) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    el.append(...kids);
+    return el;
+  };
   /** what was typed, tidied for showing: − for minus, × for *, superscript powers, spaces round the signs */
-  /** the solver's steps and answers are HTML built from escaped text plus <i> and <sup>; any other "<" is shown as
-      text, so nothing typed (or in a shared #/steps link) can ever become markup */
-  const safeMath = (html) => String(html).replace(/<(?!\/?(?:i|sup)>)/g, '&lt;');
   const typed = (t) =>
     esc(String(t).trim())
       .replace(/\^(\d+)/g, '<sup>$1</sup>')
@@ -1355,9 +1378,22 @@
         return;
       }
       const r = mode === 'solve' ? solve(q) : mode === 'simplify' ? simplify(q) : factor(q);
-      out.innerHTML = r.error
-        ? `<div class="feedback note">${window.ICONS ? ICONS.svg('info') : ''}<span>${esc(r.error)}</span></div>`
-        : `<ol class="sv-steps">${r.steps.map((st) => `<li><div class="sv-math">${safeMath(st.math)}</div><div class="small muted">${esc(st.why)}</div></li>`).join('')}</ol><p class="sv-answer"><b>Answer:</b> ${safeMath(r.answer)}</p>`;
+      if (r.error) {
+        const note = node('div', 'feedback note', node('span', '', r.error));
+        if (window.ICONS) note.insertAdjacentHTML('afterbegin', ICONS.svg('info'));
+        out.replaceChildren(note);
+        return;
+      }
+      out.replaceChildren(
+        node(
+          'ol',
+          'sv-steps',
+          ...r.steps.map((st) =>
+            node('li', '', node('div', 'sv-math', mathNodes(st.math)), node('div', 'small muted', st.why)),
+          ),
+        ),
+        node('p', 'sv-answer', node('b', '', 'Answer:'), ' ', mathNodes(r.answer)),
+      );
     };
     const svMode = (m) => {
       mode = m;
