@@ -21,7 +21,7 @@ import './courses/alg1.js';
 import './courses/geo.ts';
 import './courses/alg2.js';
 import './courses/precalc.ts';
-import './courses/calc.js';
+import './courses/calc.ts';
 import './courses/trig.ts';
 import './courses/stats.ts';
 import './courses/calcbc.ts';
