@@ -3,3 +3,6 @@
 
 # chore(lint): format and lint with Biome, in CI and before every check
 412bd97055330798c0cb04d3e2e9c597a6785659
+
+# Prettier replaces the Biome formatter: the one-time reformat (2026-12-08)
+a02e5ee338e9d124188d102b0261bf0abada03a6
