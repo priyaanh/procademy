@@ -5,6 +5,16 @@
    account month by month, or dollar by dollar through a tax table. */
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
+import type { Rng } from '../core/rng.ts';
+
+type Expense = readonly [string, number, number];
+type Good = readonly [string, string, number, number, number, number];
+type Loan = readonly [string, number, number];
+type Sched = readonly [string, number];
+type Bracket = readonly [number, number, number];
+type Txn = [string, number];
+type Every = 1 | 4 | 12;
+
 (function () {
   const F = M.frac,
     N = M.n,
@@ -31,28 +41,30 @@ import { M } from '../core/math.ts';
     'Uma',
     'Zoe',
   ];
-  const p = (s) => `<p>${s}</p>`;
-  const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol);
+  const p = (s: string) => `<p>${s}</p>`;
+  const example = (title: string, body: string) =>
+    `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
+  const near = (a: number, b: number, tol?: number) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol);
   /** dollars with cents ($1,234.50, $12.00), except round amounts of $1,000 or more ($20,000) */
-  const $ = (x) => {
+  const $ = (x: number) => {
     const a = Math.abs(x),
       whole = Math.abs(a - Math.round(a)) < 1e-9;
     return (x < 0 ? '−' : '') + '$' + (whole && a >= 1000 ? N(Math.round(a)) : N(a, { places: 2, fixed: true }));
   };
   /** whole cents from dollars, and back */
-  const ct = (x) => Math.round(x * 100),
-    dl = (c) => c / 100;
+  const ct = (x: number) => Math.round(x * 100),
+    dl = (c: number) => c / 100;
   /** a percent of an amount in cents, rounded to the nearest cent (half a cent rounds up) */
-  const pctOf = (cents, pct) => Math.round((cents * Math.round(pct * 1000)) / 100000);
+  const pctOf = (cents: number, pct: number) => Math.round((cents * Math.round(pct * 1000)) / 100000);
   /** the same rounding in BigInt, for verify(): rate given in thousandths of a percent */
-  const bigPct = (cents, milli) => {
+  const bigPct = (cents: number, milli: number) => {
     const num = BigInt(cents) * BigInt(Math.round(milli)),
       den = 100000n;
     return Number((2n * num + den) / (2n * den));
   };
   /** is x a whole number of cents within half a cent of the exact value? */
-  const centsOk = (x, exact) => near(x * 100, Math.round(x * 100), 1e-6) && Math.abs(x - exact) <= 0.005 + 1e-9;
+  const centsOk = (x: number, exact: number) =>
+    near(x * 100, Math.round(x * 100), 1e-6) && Math.abs(x - exact) <= 0.005 + 1e-9;
   const COURSE = {
     id: 'personal-finance',
     title: 'Personal finance math',
@@ -107,7 +119,7 @@ import { M } from '../core/math.ts';
   A.course(COURSE);
 
   /* ---------- Unit 1: budgets and banking ---------- */
-  const EXPENSES = [
+  const EXPENSES: readonly Expense[] = [
     ['Rent', 650, 1400],
     ['Groceries', 180, 420],
     ['Phone', 35, 85],
@@ -119,7 +131,16 @@ import { M } from '../core/math.ts';
     ['Streaming', 8, 25],
     ['Student loan', 90, 260],
   ];
-  A.skill({
+  A.skill<{
+    kind: string;
+    inc?: number;
+    items?: Txn[];
+    goal?: number;
+    per?: number;
+    have?: number;
+    each?: number;
+    days?: number;
+  }>({
     id: 'fin.budget',
     title: 'Making a budget',
     learn:
@@ -139,7 +160,7 @@ import { M } from '../core/math.ts';
       if (kind === 'left') {
         const items = rng
             .sample(EXPENSES, rng.int(4, 6))
-            .map(([nm, lo, hi]) => [nm, rng.int(lo * 100, hi * 100) / 100]),
+            .map(([nm, lo, hi]): Txn => [nm, rng.int(lo * 100, hi * 100) / 100]),
           inc = rng.int(2400, 4200) * 1 + rng.pick([0, 0.5, 0.25, 0.75]);
         const tot = items.reduce((s, [, c]) => s + ct(c), 0),
           left = ct(inc) - tot;
@@ -201,27 +222,28 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'left') {
-        const tot = P.items.reduce((s, [, c]) => s + BigInt(Math.round(c * 100)), 0n);
+        const tot = P.items!.reduce((s, [, c]) => s + BigInt(Math.round(c * 100)), 0n);
         return (
-          BigInt(Math.round(P.inc * 100)) - tot === BigInt(Math.round(q.answer * 100)) && centsOk(q.answer, q.answer)
+          BigInt(Math.round(P.inc! * 100)) - tot === BigInt(Math.round((q.answer as number) * 100)) &&
+          centsOk(q.answer as number, q.answer as number)
         );
       }
       if (P.kind === 'weeks') {
         let w = 0,
-          s = P.have;
-        while (s < P.goal) {
-          s += P.per;
+          s = P.have!;
+        while (s < P.goal!) {
+          s += P.per!;
           w++;
         }
         return w === q.answer;
       }
       let s = 0;
-      for (let i = 0; i < P.days; i++) s += P.each;
-      return centsOk(q.answer, s);
+      for (let i = 0; i < P.days!; i++) s += P.each!;
+      return centsOk(q.answer as number, s);
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; inc: number; pct?: number; c?: number }>({
     id: 'fin.budget-percents',
     title: 'Budget percentages',
     learn:
@@ -244,7 +266,7 @@ import { M } from '../core/math.ts';
             ['needs', 50],
             ['wants', 30],
             ['savings and debt payments', 20],
-          ]),
+          ] as const),
           amt = pctOf(ct(inc), cat[1]);
         return {
           prompt: `${who} takes home ${$(inc)} a month and follows the 50/30/20 rule. How much should go toward ${cat[0]} each month, in dollars?`,
@@ -287,8 +309,11 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'share')
-        return near(q.answer, Math.round((P.c * 1000) / P.inc) / 10, 1e-9) || near(q.answer, (P.c / P.inc) * 100, 0.05);
-      return dl(bigPct(ct(P.inc), P.pct * 1000)) === q.answer;
+        return (
+          near(q.answer as number, Math.round((P.c! * 1000) / P.inc) / 10, 1e-9) ||
+          near(q.answer as number, (P.c! / P.inc) * 100, 0.05)
+        );
+      return dl(bigPct(ct(P.inc), P.pct! * 1000)) === q.answer;
     },
   });
 
@@ -310,9 +335,9 @@ import { M } from '../core/math.ts';
       const start = rng.int(5000, 90000) / 100,
         kinds = ['Deposit', 'Card purchase', 'ATM withdrawal', 'Online payment', 'Deposit', 'Card purchase'],
         n = rng.int(4, 6);
-      let rows;
+      let rows: Txn[];
       do {
-        rows = Array.from({ length: n }, () => {
+        rows = Array.from({ length: n }, (): Txn => {
           const k = rng.pick(kinds);
           return [
             k,
@@ -373,13 +398,13 @@ import { M } from '../core/math.ts';
           .slice(0, P.stop)
           .filter((r) => r[0] !== 'Deposit')
           .reduce((s, r) => s + BigInt(Math.round(r[1] * 100)), 0n);
-      return BigInt(Math.round(P.start * 100)) + dep - out === BigInt(Math.round(q.answer * 100));
+      return BigInt(Math.round(P.start * 100)) + dep - out === BigInt(Math.round((q.answer as number) * 100));
     },
   });
 
   /* ---------- Unit 2: smart shopping ---------- */
   // item, unit, smallest and largest package, and a typical range of cents per unit
-  const GOODS = [
+  const GOODS: readonly Good[] = [
     ['cereal', 'ounce', 10, 24, 12, 40],
     ['laundry soap', 'ounce', 40, 150, 8, 25],
     ['rice', 'pound', 2, 20, 80, 250],
@@ -390,27 +415,37 @@ import { M } from '../core/math.ts';
     ['granola bars', 'bar', 6, 24, 30, 90],
   ];
   /** "the 24-ounce size", "the 6-bar box" */
-  const sizeName = (q, unit) => (unit === 'bar' ? `The ${q}-bar box` : `The ${q}-${unit.replace(' ', '-')} size`);
+  const sizeName = (q: number, unit: string) =>
+    unit === 'bar' ? `The ${q}-bar box` : `The ${q}-${unit.replace(' ', '-')} size`;
   /** "a" or "an" before a number said aloud */
-  const an = (n) => ([8, 11, 18].includes(n) || (n >= 80 && n < 90) ? 'an' : 'a');
+  const an = (n: number) => ([8, 11, 18].includes(n) || (n >= 80 && n < 90) ? 'an' : 'a');
   /** "a" or "an" before a dollar amount said aloud: an $8.99 item, an $11,000.00 loan */
-  const anD = (x) => {
+  const anD = (x: number) => {
     const d = String(Math.floor(Math.abs(x)));
     return /^8/.test(d) || (d.length % 3 === 2 && /^1[18]/.test(d)) ? 'an' : 'a';
   };
-  const AnD = (x) => (anD(x) === 'an' ? 'An' : 'A');
-  const Word = (n) =>
+  const AnD = (x: number) => (anD(x) === 'an' ? 'An' : 'A');
+  const Word = (n: number) =>
     ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][n] || N(n);
   /** a price in cents for q units whose price per unit isn't close to a half cent (so "nearest cent" is clear) */
-  function clearPrice(rng, q, lo, hi) {
-    let c;
+  function clearPrice(rng: Rng, q: number, lo: number, hi: number) {
+    let c: number;
     do {
       c = rng.int(lo, hi);
     } while (Math.abs(((c / q) % 1) - 0.5) < 0.06);
     return c;
   }
-  const plural = (n, w) => `${N(n)} ${n === 1 ? w : w.replace(/(ounce|pound|bar)$/, '$1s')}`;
-  A.skill({
+  const plural = (n: number, w: string) => `${N(n)} ${n === 1 ? w : w.replace(/(ounce|pound|bar)$/, '$1s')}`;
+  A.skill<{
+    kind: string;
+    c?: number;
+    q?: number;
+    c1?: number;
+    q1?: number;
+    c2?: number;
+    q2?: number;
+    opts?: string[];
+  }>({
     id: 'fin.unit-price',
     title: 'Unit prices and better buys',
     learn:
@@ -444,13 +479,13 @@ import { M } from '../core/math.ts';
         };
       }
       if (kind === 'better') {
-        let q1, q2;
+        let q1: number, q2: number;
         do {
           q1 = rng.int(lo, hi);
           q2 = rng.int(lo, hi);
         } while (Math.abs(q1 - q2) < Math.max(3, (hi - lo) / 4));
         const c1 = rng.int(q1 * plo, q1 * phi);
-        let c2;
+        let c2: number;
         if (rng.chance(0.2) && (c1 * q2) % q1 === 0) c2 = (c1 * q2) / q1;
         else
           do {
@@ -458,7 +493,7 @@ import { M } from '../core/math.ts';
           } while (c2 * q1 === c1 * q2);
         const u1 = c1 / q1,
           u2 = c2 / q2,
-          opts = [sizeName(q1, unit), sizeName(q2, unit), `Both cost the same per ${unit}`],
+          opts: [string, string, string] = [sizeName(q1, unit), sizeName(q2, unit), `Both cost the same per ${unit}`],
           answer = c1 * q2 === c2 * q1 ? opts[2] : u1 < u2 ? opts[0] : opts[1];
         return {
           prompt: `A store sells ${item} in two sizes: ${plural(q1, unit)} for ${$(dl(c1))} and ${plural(q2, unit)} for ${$(dl(c2))}. Which is the better buy?`,
@@ -493,17 +528,26 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      if (P.kind === 'unit') return centsOk(q.answer, P.c / P.q / 100);
+      if (P.kind === 'unit') return centsOk(q.answer as number, P.c! / P.q! / 100);
       if (P.kind === 'better') {
-        const l = BigInt(P.c1) * BigInt(P.q2),
-          r = BigInt(P.c2) * BigInt(P.q1);
-        return q.answer === P.opts[l === r ? 2 : l < r ? 0 : 1];
+        const l = BigInt(P.c1!) * BigInt(P.q2!),
+          r = BigInt(P.c2!) * BigInt(P.q1!);
+        return q.answer === P.opts![l === r ? 2 : l < r ? 0 : 1];
       } // cross-multiplied, in whole cents
-      return centsOk(q.answer, (P.c * P.q2) / P.q1 / 100);
+      return centsOk(q.answer as number, (P.c! * P.q2!) / P.q1! / 100);
     },
   });
 
-  A.skill({
+  A.skill<{
+    kind: string;
+    P?: number;
+    pc?: number;
+    q2?: number;
+    ask?: string;
+    O?: number;
+    S?: number;
+    dOff?: number;
+  }>({
     id: 'fin.discounts',
     title: 'Discounts and sales',
     learn:
@@ -585,7 +629,11 @@ import { M } from '../core/math.ts';
       const dOff = rng.int(5, 40),
         save = pctOf(P, pc),
         tie = save === dOff * 100,
-        opts = [`The ${$(dOff)}-off coupon`, `The ${pc}% discount`, 'Both save the same amount'],
+        opts: [string, string, string] = [
+          `The ${$(dOff)}-off coupon`,
+          `The ${pc}% discount`,
+          'Both save the same amount',
+        ],
         answer = tie ? opts[2] : save > dOff * 100 ? opts[1] : opts[0];
       return {
         prompt: `For ${anD(price)} ${$(price)} ${item}, you can use either ${anD(dOff)} ${$(dOff)}-off coupon or a ${pc}% discount, but not both. Which saves more?`,
@@ -602,31 +650,31 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      if (P.kind === 'sale') return dl(P.P - bigPct(P.P, P.pc * 1000)) === q.answer;
+      if (P.kind === 'sale') return dl(P.P! - bigPct(P.P!, P.pc! * 1000)) === q.answer;
       if (P.kind === 'stacked') {
         if (P.ask === 'percent') {
-          const left = 1 * (1 - P.pc / 100) * (1 - P.q2 / 100);
-          return near((1 - left) * 100, q.answer, 1e-9);
+          const left = 1 * (1 - P.pc! / 100) * (1 - P.q2! / 100);
+          return near((1 - left) * 100, q.answer as number, 1e-9);
         }
-        const s1 = P.P - bigPct(P.P, P.pc * 1000);
-        return dl(s1 - bigPct(s1, P.q2 * 1000)) === q.answer;
+        const s1 = P.P! - bigPct(P.P!, P.pc! * 1000);
+        return dl(s1 - bigPct(s1, P.q2! * 1000)) === q.answer;
       }
-      if (P.kind === 'percent-off') return near(q.answer, (1 - P.S / P.O) * 100, 1e-9);
-      const save = bigPct(P.P, P.pc * 1000),
-        coupon = P.dOff * 100;
+      if (P.kind === 'percent-off') return near(q.answer as number, (1 - P.S! / P.O!) * 100, 1e-9);
+      const save = bigPct(P.P!, P.pc! * 1000),
+        coupon = P.dOff! * 100;
       return (
         q.answer ===
         (save === coupon
-          ? q.choices.find((c) => /same/.test(c))
+          ? q.choices!.find((c) => /same/.test(c))
           : save > coupon
-            ? q.choices.find((c) => c.includes('%'))
-            : q.choices.find((c) => c.includes('coupon')))
+            ? q.choices!.find((c) => c.includes('%'))
+            : q.choices!.find((c) => c.includes('coupon')))
       );
     },
   });
 
   const RATES = [4, 5, 6, 6.25, 6.5, 7, 7.25, 7.5, 8, 8.25, 8.875, 9.5];
-  A.skill({
+  A.skill<{ kind: string; sub?: number; r?: number; tax?: number; total?: number; pc?: number }>({
     id: 'fin.sales-tax',
     title: 'Sales tax',
     learn:
@@ -646,7 +694,7 @@ import { M } from '../core/math.ts';
         items = Array.from({ length: rng.int(1, 3) }, () => rng.int(199, 6999) / 100),
         sub = items.reduce((s, x) => s + ct(x), 0),
         tax = pctOf(sub, r);
-      const list = items.length === 1 ? `an item priced at ${$(items[0])}` : `items priced at ${M.list(items.map($))}`;
+      const list = items.length === 1 ? `an item priced at ${$(items[0]!)}` : `items priced at ${M.list(items.map($))}`;
       if (kind === 'total' || kind === 'tax')
         return {
           prompt: `${rng.pick(NAMES)} buys ${list}. The sales tax rate is ${N(r)}%. What is the ${kind === 'tax' ? 'sales tax' : 'total cost including tax'}, in dollars?`,
@@ -704,21 +752,21 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'total' || P.kind === 'tax') {
-        const t = bigPct(P.sub, P.r * 1000);
-        return dl(P.kind === 'tax' ? t : P.sub + t) === q.answer;
+        const t = bigPct(P.sub!, P.r! * 1000);
+        return dl(P.kind === 'tax' ? t : P.sub! + t) === q.answer;
       }
-      if (P.kind === 'rate') return near(q.answer, (P.tax / P.sub) * 100, 0.005 + 1e-9);
+      if (P.kind === 'rate') return near(q.answer as number, (P.tax! / P.sub!) * 100, 0.005 + 1e-9);
       if (P.kind === 'before-tax')
         return (
-          centsOk(q.answer, P.total / 100 / (1 + P.r / 100)) &&
-          P.total === ct(q.answer) + bigPct(ct(q.answer), P.r * 1000)
+          centsOk(q.answer as number, P.total! / 100 / (1 + P.r! / 100)) &&
+          P.total === ct(q.answer as number) + bigPct(ct(q.answer as number), P.r! * 1000)
         );
-      const sale = P.sub - bigPct(P.sub, P.pc * 1000);
-      return dl(sale + bigPct(sale, P.r * 1000)) === q.answer;
+      const sale = P.sub! - bigPct(P.sub!, P.pc! * 1000);
+      return dl(sale + bigPct(sale, P.r! * 1000)) === q.answer;
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; B: number; tp: number; n?: number; r?: number }>({
     id: 'fin.tips',
     title: 'Tips and splitting a bill',
     learn:
@@ -788,16 +836,17 @@ import { M } from '../core/math.ts';
       if (P.kind === 'total') return dl(P.B + tip) === q.answer;
       if (P.kind === 'split')
         return (
-          centsOk(q.answer, (P.B + tip) / P.n / 100) && Math.abs(q.answer * P.n * 100 - (P.B + tip)) <= P.n / 2 + 1e-6
+          centsOk(q.answer as number, (P.B + tip) / P.n! / 100) &&
+          Math.abs((q.answer as number) * P.n! * 100 - (P.B + tip)) <= P.n! / 2 + 1e-6
         );
-      return dl(P.B + bigPct(P.B, P.r * 1000) + tip) === q.answer;
+      return dl(P.B + bigPct(P.B, P.r! * 1000) + tip) === q.answer;
     },
   });
 
   /* ---------- Unit 3: interest ---------- */
-  const COMP = { 1: 'annually', 4: 'quarterly', 12: 'monthly' };
-  const yrs = (t) => `${N(t)} year${t === 1 ? '' : 's'}`;
-  A.skill({
+  const COMP: Record<Every, string> = { 1: 'annually', 4: 'quarterly', 12: 'monthly' };
+  const yrs = (t: number) => `${N(t)} year${t === 1 ? '' : 's'}`;
+  A.skill<{ kind: string; P: number; r?: number; months?: number; I?: number; y?: number }>({
     id: 'fin.simple-interest',
     title: 'Simple interest',
     learn:
@@ -863,11 +912,11 @@ import { M } from '../core/math.ts';
       const P = q.params;
       if (P.kind === 'interest' || P.kind === 'total') {
         let I = 0;
-        for (let m = 0; m < P.months; m++) I += (P.P * P.r) / 100 / 12;
-        return centsOk(q.answer, P.kind === 'interest' ? I : P.P + I);
+        for (let m = 0; m < P.months!; m++) I += (P.P * P.r!) / 100 / 12;
+        return centsOk(q.answer as number, P.kind === 'interest' ? I : P.P + I);
       }
-      if (P.kind === 'rate') return near(((P.P * q.answer) / 100) * P.y, P.I, 1e-9);
-      return near(((P.P * P.r) / 100) * q.answer, P.I, 1e-9);
+      if (P.kind === 'rate') return near(((P.P * (q.answer as number)) / 100) * P.y!, P.I!, 1e-9);
+      return near(((P.P * P.r!) / 100) * (q.answer as number), P.I!, 1e-9);
     },
   });
 
@@ -888,7 +937,7 @@ import { M } from '../core/math.ts';
     make(rng) {
       const P = rng.pick([500, 800, 1000, 1500, 2000, 2500, 4000, 5000, 7500, 10000, 12000]),
         r = rng.pick([1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 6]),
-        n = rng.pick([1, 4, 12]),
+        n = rng.pick([1, 4, 12] as const),
         t = rng.int(2, 15),
         ask = rng.pick(['balance', 'interest']);
       const Av = P * Math.pow(1 + r / 100 / n, n * t),
@@ -913,11 +962,11 @@ import { M } from '../core/math.ts';
       const P = q.params;
       let b = P.P;
       for (let k = 0; k < P.n * P.t; k++) b += b * (P.r / 100 / P.n); // one compounding period at a time
-      return centsOk(q.answer, P.ask === 'balance' ? b : b - P.P);
+      return centsOk(q.answer as number, P.ask === 'balance' ? b : b - P.P);
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; P?: number; r?: number; t?: number; n?: number; r1?: number; r2?: number }>({
     id: 'fin.simple-vs-compound',
     title: 'Simple versus compound interest, and APY',
     learn:
@@ -955,7 +1004,7 @@ import { M } from '../core/math.ts';
       }
       if (kind === 'apy') {
         const r = rng.pick([2, 3, 3.5, 4, 4.5, 5, 6, 8, 12, 18]),
-          n = rng.pick([4, 12, 365]),
+          n = rng.pick([4, 12, 365] as const),
           apy = M.round((Math.pow(1 + r / 100 / n, n) - 1) * 100, 2);
         return {
           prompt: `An account pays ${N(r)}% interest compounded ${n === 365 ? 'daily (365 times a year)' : COMP[n]}. What is its annual percentage yield (APY), as a percent rounded to the nearest hundredth?`,
@@ -970,7 +1019,7 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      let P, r1, r2, t, a, b;
+      let P: number, r1: number, r2: number, t: number, a: number, b: number;
       do {
         P = rng.pick([1000, 2000, 5000, 10000]);
         r1 = rng.pick([4, 4.5, 5, 5.5, 6]);
@@ -979,7 +1028,10 @@ import { M } from '../core/math.ts';
         a = P * (1 + (r1 * t) / 100);
         b = P * Math.pow(1 + r2 / 100, t);
       } while (Math.abs(a - b) < 5);
-      const opts = [`Account A, with ${N(r1)}% simple interest`, `Account B, with ${N(r2)}% compounded annually`],
+      const opts: [string, string] = [
+          `Account A, with ${N(r1)}% simple interest`,
+          `Account B, with ${N(r2)}% compounded annually`,
+        ],
         answer = a > b ? opts[0] : opts[1];
       return {
         prompt: `${$(P)} can go into Account A, paying ${N(r1)}% simple interest per year, or Account B, paying ${N(r2)}% compounded annually. Which will hold more after ${t} years?`,
@@ -997,30 +1049,30 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'difference') {
-        let s = P.P,
-          c = P.P;
-        for (let y = 0; y < P.t; y++) {
-          s += (P.P * P.r) / 100;
-          c += (c * P.r) / 100;
+        let s = P.P!,
+          c = P.P!;
+        for (let y = 0; y < P.t!; y++) {
+          s += (P.P! * P.r!) / 100;
+          c += (c * P.r!) / 100;
         }
-        return centsOk(q.answer, c - s);
+        return centsOk(q.answer as number, c - s);
       }
       if (P.kind === 'apy') {
         let b = 1;
-        for (let k = 0; k < P.n; k++) b *= 1 + P.r / 100 / P.n;
-        return near(q.answer, (b - 1) * 100, 0.005 + 1e-9);
+        for (let k = 0; k < P.n!; k++) b *= 1 + P.r! / 100 / P.n!;
+        return near(q.answer as number, (b - 1) * 100, 0.005 + 1e-9);
       }
-      let s = P.P,
-        c = P.P;
-      for (let y = 0; y < P.t; y++) {
-        s += (P.P * P.r1) / 100;
-        c *= 1 + P.r2 / 100;
+      let s = P.P!,
+        c = P.P!;
+      for (let y = 0; y < P.t!; y++) {
+        s += (P.P! * P.r1!) / 100;
+        c *= 1 + P.r2! / 100;
       }
-      return q.answer.startsWith(s > c ? 'Account A' : 'Account B');
+      return (q.answer as string).startsWith(s > c ? 'Account A' : 'Account B');
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; r: number; T?: number; P?: number }>({
     id: 'fin.doubling',
     title: 'Doubling time and the rule of 72',
     learn:
@@ -1086,9 +1138,10 @@ import { M } from '../core/math.ts';
       const P = q.params;
       if (P.kind === 'rule')
         return (
-          near(q.answer * P.r, 72, 1e-9) && Math.abs(q.answer - Math.log(2) / Math.log(1 + P.r / 100)) < 0.1 * q.answer
+          near((q.answer as number) * P.r, 72, 1e-9) &&
+          Math.abs((q.answer as number) - Math.log(2) / Math.log(1 + P.r / 100)) < 0.1 * (q.answer as number)
         );
-      if (P.kind === 'grow') return near(q.answer / P.P, 2 ** ((P.T * P.r) / 72), 1e-9);
+      if (P.kind === 'grow') return near((q.answer as number) / P.P!, 2 ** ((P.T! * P.r) / 72), 1e-9);
       const L = Math.log(2) / Math.log(1 + P.r / 100);
       return q.answer === Math.ceil(L - 1e-12);
     },
@@ -1096,12 +1149,12 @@ import { M } from '../core/math.ts';
 
   /* ---------- Unit 4: loans and credit ---------- */
   /** the monthly payment that pays off principal P (dollars) at APR r (percent) in n months */
-  const payment = (P, r, n) => {
+  const payment = (P: number, r: number, n: number) => {
     const i = r / 1200;
     return (P * i * Math.pow(1 + i, n)) / (Math.pow(1 + i, n) - 1);
   };
   const PMT = `${V('M')} = ${V('P')} · ${F(`${V('i')}(1 + ${V('i')})<sup>${V('n')}</sup>`, `(1 + ${V('i')})<sup>${V('n')}</sup> − 1`)}`;
-  const LOANS = [
+  const LOANS: readonly Loan[] = [
     ['car loan', 8000, 32000],
     ['student loan', 5000, 25000],
     ['loan for a used car', 4000, 15000],
@@ -1147,7 +1200,7 @@ import { M } from '../core/math.ts';
     verify(q) {
       // find the payment that leaves exactly $0 owed, by bisection on a month-by-month simulation
       const P = q.params,
-        owed = (m) => {
+        owed = (m: number) => {
           let b = P.P;
           for (let k = 0; k < P.n; k++) b = b * (1 + P.r / 1200) - m;
           return b;
@@ -1159,11 +1212,21 @@ import { M } from '../core/math.ts';
         if (owed(mid) > 0) lo = mid;
         else hi = mid;
       }
-      return centsOk(q.answer, lo);
+      return centsOk(q.answer as number, lo);
     },
   });
 
-  A.skill({
+  A.skill<{
+    kind: string;
+    P?: number;
+    n?: number;
+    Mc?: number;
+    down?: number;
+    n2?: number;
+    M2?: number;
+    price?: number;
+    pc?: number;
+  }>({
     id: 'fin.loan-cost',
     title: 'The total cost of a loan',
     learn:
@@ -1246,18 +1309,18 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params,
-        B = (x) => BigInt(x);
-      if (P.kind === 'finance-charge') return B(P.Mc) * B(P.n) - B(P.P) * 100n === B(ct(q.answer));
-      if (P.kind === 'total-with-down') return B(P.down) * 100n + B(P.Mc) * B(P.n) === B(ct(q.answer));
-      if (P.kind === 'longer-term') return B(P.M2) * B(P.n2) - B(P.Mc) * B(P.n) === B(ct(q.answer));
-      return B(P.price) * 100n - B(bigPct(P.price * 100, P.pc * 1000)) === B(ct(q.answer));
+        B = (x: number) => BigInt(x);
+      if (P.kind === 'finance-charge') return B(P.Mc!) * B(P.n!) - B(P.P!) * 100n === B(ct(q.answer as number));
+      if (P.kind === 'total-with-down') return B(P.down!) * 100n + B(P.Mc!) * B(P.n!) === B(ct(q.answer as number));
+      if (P.kind === 'longer-term') return B(P.M2!) * B(P.n2!) - B(P.Mc!) * B(P.n!) === B(ct(q.answer as number));
+      return B(P.price!) * 100n - B(bigPct(P.price! * 100, P.pc! * 1000)) === B(ct(q.answer as number));
     },
   });
 
   const APRS = [17.99, 19.99, 21.99, 22.49, 24.99, 26.99, 29.99];
   /** a month's interest in cents on a balance in cents at an APR (percent, two decimals): balance × APR ÷ 12, nearest cent */
-  const monthInt = (cents, apr) => Math.round((cents * Math.round(apr * 100)) / 120000);
-  A.skill({
+  const monthInt = (cents: number, apr: number) => Math.round((cents * Math.round(apr * 100)) / 120000);
+  A.skill<{ kind: string; bal: number; apr?: number; pc?: number; floor?: number; pay?: number; buys?: number }>({
     id: 'fin.credit-cards',
     title: 'Credit card interest',
     learn:
@@ -1325,11 +1388,11 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params,
-        half = (num, den) => Number((2n * num + den) / (2n * den));
-      const I = () => half(BigInt(P.bal) * BigInt(Math.round(P.apr * 100)), 120000n);
+        half = (num: bigint, den: bigint) => Number((2n * num + den) / (2n * den));
+      const I = () => half(BigInt(P.bal) * BigInt(Math.round(P.apr! * 100)), 120000n);
       if (P.kind === 'interest') return dl(I()) === q.answer;
-      if (P.kind === 'minimum') return dl(Math.max(P.floor * 100, bigPct(P.bal, P.pc * 1000))) === q.answer;
-      return dl(P.bal + I() - P.pay + P.buys) === q.answer;
+      if (P.kind === 'minimum') return dl(Math.max(P.floor! * 100, bigPct(P.bal, P.pc! * 1000))) === q.answer;
+      return dl(P.bal + I() - P.pay! + P.buys!) === q.answer;
     },
   });
 
@@ -1355,7 +1418,7 @@ import { M } from '../core/math.ts';
       const I = monthInt(bal, r),
         prin = Mc - I,
         nb = bal - prin,
-        ask = rng.pick(['interest', 'principal', 'balance']),
+        ask = rng.pick(['interest', 'principal', 'balance'] as const),
         ans = { interest: I, principal: prin, balance: nb }[ask];
       const what2 = {
         interest: 'how much of the next payment goes to interest',
@@ -1383,13 +1446,13 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 5: paychecks and taxes ---------- */
-  const SCHED = [
+  const SCHED: readonly Sched[] = [
     ['weekly', 52],
     ['every two weeks (biweekly)', 26],
     ['twice a month (semimonthly)', 24],
     ['monthly', 12],
   ];
-  A.skill({
+  A.skill<{ kind: string; h?: number; H?: number; S?: number; k?: number }>({
     id: 'fin.gross-pay',
     title: 'Gross pay and overtime',
     learn:
@@ -1453,15 +1516,15 @@ import { M } from '../core/math.ts';
         B = BigInt;
       if (P.kind === 'overtime') {
         let pay = 0n;
-        for (let hr = 1; hr <= P.H; hr++) pay += hr <= 40 ? B(P.h * 2) : B(P.h * 3);
+        for (let hr = 1; hr <= P.H!; hr++) pay += hr <= 40 ? B(P.h! * 2) : B(P.h! * 3);
         return Number(pay) / 200 === q.answer;
       }
-      if (P.kind === 'per-check') return centsOk(q.answer, P.S / P.k);
-      return B(P.h) * 40n * 52n === B(ct(q.answer));
+      if (P.kind === 'per-check') return centsOk(q.answer as number, P.S! / P.k!);
+      return B(P.h!) * 40n * 52n === B(ct(q.answer as number));
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; G: number; fed?: number; stR?: number; ins?: number }>({
     id: 'fin.payroll',
     title: 'Payroll taxes and net pay',
     learn:
@@ -1505,11 +1568,13 @@ import { M } from '../core/math.ts';
         st = pctOf(G, stR),
         ins = rng.pick([0, 4500, 6250, 8800]),
         net = G - ss - md - fed - st - ins;
-      const lines = [
-        ['Social Security (6.2%)', ss],
-        ['Medicare (1.45%)', md],
-        ['Federal income tax', fed],
-      ].concat(stR ? [[`State income tax (${N(stR)}%)`, st]] : [], ins ? [['Health insurance', ins]] : []);
+      const lines = (
+        [
+          ['Social Security (6.2%)', ss],
+          ['Medicare (1.45%)', md],
+          ['Federal income tax', fed],
+        ] as [string, number][]
+      ).concat(stR ? [[`State income tax (${N(stR)}%)`, st]] : [], ins ? [['Health insurance', ins]] : []);
       return {
         prompt: `${who}'s gross pay is ${$(dl(G))}. Federal income tax withheld is ${$(dl(fed))}${stR ? `, state income tax is ${N(stR)}% of gross pay` : ''}${ins ? `, and health insurance costs ${$(dl(ins))} per paycheck` : ''}. With Social Security at 6.2% and Medicare at 1.45%, what is the net pay, in dollars?`,
         type: 'number',
@@ -1530,12 +1595,12 @@ import { M } from '../core/math.ts';
       if (P.kind === 'ss') return dl(ss) === q.answer;
       if (P.kind === 'medicare') return dl(md) === q.answer;
       if (P.kind === 'fica') return dl(ss + md) === q.answer;
-      return dl(P.G - ss - md - P.fed - (P.stR ? bigPct(P.G, P.stR * 1000) : 0) - P.ins) === q.answer;
+      return dl(P.G - ss - md - P.fed! - (P.stR ? bigPct(P.G, P.stR * 1000) : 0) - P.ins!) === q.answer;
     },
   });
 
   // a made-up, simplified bracket table for practice (not real tax law)
-  const BRACKETS = [
+  const BRACKETS: readonly Bracket[] = [
     [0, 12000, 10],
     [12000, 48000, 15],
     [48000, 100000, 25],
@@ -1550,8 +1615,9 @@ import { M } from '../core/math.ts';
       ['Over $100,000', '30%'],
     ],
   );
-  const taxOn = (T) => BRACKETS.reduce((s, [lo, hi, r]) => s + (Math.max(0, Math.min(T, hi) - lo) * r) / 100, 0);
-  A.skill({
+  const taxOn = (T: number) =>
+    BRACKETS.reduce((s, [lo, hi, r]) => s + (Math.max(0, Math.min(T, hi) - lo) * r) / 100, 0);
+  A.skill<{ kind: string; T: number; G?: number | null }>({
     id: 'fin.tax-brackets',
     title: 'Income tax brackets',
     learn:
@@ -1568,19 +1634,19 @@ import { M } from '../core/math.ts';
     make(rng) {
       const kind = rng.pick(['tax', 'tax', 'marginal', 'effective', 'deduction']);
       let T = rng.int(300, 3000) * 50,
-        G = null;
+        G: number | null = null;
       const ded = 14000;
       if (kind === 'deduction') {
         G = T + ded;
       }
       const tax = taxOn(T),
-        parts = BRACKETS.filter(([lo]) => T > lo).map(([lo, hi, r]) => [Math.min(T, hi) - lo, r]);
+        parts = BRACKETS.filter(([lo]) => T > lo).map(([lo, hi, r]): [number, number] => [Math.min(T, hi) - lo, r]);
       const work = parts.map(([amt, r]) => `${N(r / 100)} × ${N(amt)}`).join(' + '),
         workVals = parts.map(([amt, r]) => $((amt * r) / 100)).join(' + ');
       const intro = `Use this simplified tax table (made up for practice).${bracketTable}`;
       if (kind === 'marginal') {
         const opts = ['10%', '15%', '25%', '30%'],
-          answer = `${BRACKETS.find(([lo, hi]) => T > lo && T <= hi)[2]}%`;
+          answer = `${BRACKETS.find(([lo, hi]) => T > lo && T <= hi)![2]}%`;
         return {
           prompt: `${intro}What is the marginal tax rate for a taxable income of ${$(T)}?`,
           type: 'choice',
@@ -1610,14 +1676,14 @@ import { M } from '../core/math.ts';
         };
       }
       return {
-        prompt: `${intro}${kind === 'deduction' ? `${rng.pick(NAMES)} earns ${$(G)} and takes a ${$(ded)} deduction. How much income tax is owed, in dollars?` : `How much income tax is owed on a taxable income of ${$(T)}, in dollars?`}`,
+        prompt: `${intro}${kind === 'deduction' ? `${rng.pick(NAMES)} earns ${$(G!)} and takes a ${$(ded)} deduction. How much income tax is owed, in dollars?` : `How much income tax is owed on a taxable income of ${$(T)}, in dollars?`}`,
         type: 'number',
         answer: tax,
         unit: '$',
         params: { kind, T, G },
         hints: [
           kind === 'deduction'
-            ? `Taxable income: ${$(G)} − ${$(ded)} = ${$(T)}. Then tax each part at its own rate.`
+            ? `Taxable income: ${$(G!)} − ${$(ded)} = ${$(T)}. Then tax each part at its own rate.`
             : `Tax each part of the income at its own rate.`,
           `${work} = ${workVals}.`,
           `Total tax: <b>${$(tax)}</b>.`,
@@ -1627,7 +1693,7 @@ import { M } from '../core/math.ts';
     verify(q) {
       // walk up the income $50 at a time, taxing each step at the rate of the bracket it falls in
       const P = q.params,
-        T = P.kind === 'deduction' ? P.G - 14000 : P.T;
+        T = P.kind === 'deduction' ? P.G! - 14000 : P.T;
       let tax = 0,
         top = 0;
       for (let x = 0; x < T; x += 50) {
@@ -1636,12 +1702,23 @@ import { M } from '../core/math.ts';
         top = r;
       }
       if (P.kind === 'marginal') return q.answer === `${top}%`;
-      if (P.kind === 'effective') return near((tax / T) * 100, q.answer, 0.05 + 1e-9);
-      return near(tax, q.answer, 1e-6);
+      if (P.kind === 'effective') return near((tax / T) * 100, q.answer as number, 0.05 + 1e-9);
+      return near(tax, q.answer as number, 1e-6);
     },
   });
 
-  A.skill({
+  A.skill<{
+    kind: string;
+    base?: number;
+    c?: number;
+    S?: number;
+    cut?: number;
+    c1?: number;
+    c2?: number;
+    goal?: number;
+    per?: number;
+    n?: number;
+  }>({
     id: 'fin.commission',
     title: 'Commission and other pay',
     learn:
@@ -1725,19 +1802,29 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      if (P.kind === 'base-plus') return dl(P.base * 100 + bigPct(P.S * 100, P.c * 1000)) === q.answer;
+      if (P.kind === 'base-plus') return dl(P.base! * 100 + bigPct(P.S! * 100, P.c! * 1000)) === q.answer;
       if (P.kind === 'tiered') {
         let com = 0;
-        for (let d = 100; d <= P.S; d += 100) com += (100 * (d <= P.cut ? P.c1 : P.c2)) / 100;
-        return centsOk(q.answer, com);
+        for (let d = 100; d <= P.S!; d += 100) com += (100 * (d <= P.cut! ? P.c1! : P.c2!)) / 100;
+        return centsOk(q.answer as number, com);
       }
-      if (P.kind === 'needed') return near(P.base + (q.answer * P.c) / 100, P.goal, 1e-6);
-      return BigInt(Math.round(P.per * 100)) * BigInt(P.n) === BigInt(ct(q.answer));
+      if (P.kind === 'needed') return near(P.base! + ((q.answer as number) * P.c!) / 100, P.goal!, 1e-6);
+      return BigInt(Math.round(P.per! * 100)) * BigInt(P.n!) === BigInt(ct(q.answer as number));
     },
   });
 
   /* ---------- Unit 6: saving and investing ---------- */
-  A.skill({
+  A.skill<{
+    kind: string;
+    G?: number;
+    have?: number;
+    m?: number;
+    E?: number;
+    k?: number;
+    s?: number;
+    pc?: number;
+    net?: number;
+  }>({
     id: 'fin.savings-plan',
     title: 'Planning to save',
     learn:
@@ -1808,21 +1895,21 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'per-month') {
-        const c = ct(q.answer);
-        return c * P.m >= (P.G - P.have) * 100 && (c - 1) * P.m < (P.G - P.have) * 100;
+        const c = ct(q.answer as number);
+        return c * P.m! >= (P.G! - P.have!) * 100 && (c - 1) * P.m! < (P.G! - P.have!) * 100;
       }
       if (P.kind === 'emergency') {
         let s = 0,
           m = 0;
-        while (s < P.E * P.k) {
-          s += P.s;
+        while (s < P.E! * P.k!) {
+          s += P.s!;
           m++;
         }
         return m === q.answer;
       }
       let s = 0n;
-      for (let i = 0; i < P.k; i++) s += BigInt(bigPct(P.net, P.pc * 1000));
-      return s === BigInt(ct(q.answer));
+      for (let i = 0; i < P.k!; i++) s += BigInt(bigPct(P.net!, P.pc! * 1000));
+      return s === BigInt(ct(q.answer as number));
     },
   });
 
@@ -1871,11 +1958,11 @@ import { M } from '../core/math.ts';
       const P = q.params;
       let b = 0;
       for (let k = 0; k < P.n; k++) b = b * (1 + P.r / 1200) + P.D; // a month of interest, then the deposit
-      return centsOk(q.answer, P.ask === 'balance' ? b : b - P.D * P.n);
+      return centsOk(q.answer as number, P.ask === 'balance' ? b : b - P.D * P.n);
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; n?: number; p1?: number; p2?: number; div?: number; d?: number; q4?: number }>({
     id: 'fin.stocks',
     title: 'Stocks, dividends and returns',
     learn:
@@ -1955,16 +2042,16 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params,
         B = BigInt;
-      if (P.kind === 'gain') return B(P.p2) * B(P.n) - B(P.p1) * B(P.n) === B(ct(q.answer));
-      if (P.kind === 'return') return near(q.answer, ((P.p2 + P.div - P.p1) / P.p1) * 100, 0.05 + 1e-9);
-      if (P.kind === 'yield') return near(q.answer, (P.d / P.p1) * 100, 0.005 + 1e-9);
+      if (P.kind === 'gain') return B(P.p2!) * B(P.n!) - B(P.p1!) * B(P.n!) === B(ct(q.answer as number));
+      if (P.kind === 'return') return near(q.answer as number, ((P.p2! + P.div! - P.p1!) / P.p1!) * 100, 0.05 + 1e-9);
+      if (P.kind === 'yield') return near(q.answer as number, (P.d! / P.p1!) * 100, 0.005 + 1e-9);
       let s = 0n;
-      for (let k = 0; k < 4; k++) s += B(P.q4) * B(P.n);
-      return s === B(ct(q.answer));
+      for (let k = 0; k < 4; k++) s += B(P.q4!) * B(P.n!);
+      return s === B(ct(q.answer as number));
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; pr?: number; r?: number; t?: number; amt?: number; a?: number; b?: number }>({
     id: 'fin.inflation',
     title: 'Inflation and buying power',
     learn:
@@ -1989,11 +2076,11 @@ import { M } from '../core/math.ts';
             ['a tank of gas', 3500, 7000],
             ['a month of groceries', 30000, 80000],
             ['a large pizza', 1200, 2600],
-          ]),
+          ] as const),
           pr = dl(rng.int(lo, hi)),
           v = M.round(pr * Math.pow(1 + r / 100, t), 2);
         return {
-          prompt: `${item[0].toUpperCase() + item.slice(1)} costs ${$(pr)} today. If prices rise ${N(r)}% a year, about how much will it cost in ${t} years? Round to the nearest cent.`,
+          prompt: `${item[0]!.toUpperCase() + item.slice(1)} costs ${$(pr)} today. If prices rise ${N(r)}% a year, about how much will it cost in ${t} years? Round to the nearest cent.`,
           type: 'number',
           answer: v,
           unit: '$',
@@ -2041,16 +2128,16 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'future-price') {
-        let v = P.pr;
-        for (let y = 0; y < P.t; y++) v += (v * P.r) / 100;
-        return centsOk(q.answer, v);
+        let v = P.pr!;
+        for (let y = 0; y < P.t!; y++) v += (v * P.r!) / 100;
+        return centsOk(q.answer as number, v);
       }
       if (P.kind === 'buying-power') {
-        let v = P.amt;
-        for (let y = 0; y < P.t; y++) v /= 1 + P.r / 100;
-        return centsOk(q.answer, v);
+        let v = P.amt!;
+        for (let y = 0; y < P.t!; y++) v /= 1 + P.r! / 100;
+        return centsOk(q.answer as number, v);
       }
-      return near(q.answer, (P.b / P.a - 1) * 100, 0.05 + 1e-9);
+      return near(q.answer as number, (P.b! / P.a! - 1) * 100, 0.05 + 1e-9);
     },
   });
 })();
