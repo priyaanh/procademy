@@ -22,7 +22,7 @@ import './courses/geo.js';
 import './courses/alg2.js';
 import './courses/precalc.js';
 import './courses/calc.js';
-import './courses/trig.js';
+import './courses/trig.ts';
 import './courses/stats.ts';
 import './courses/calcbc.js';
 import './courses/sat.js';
