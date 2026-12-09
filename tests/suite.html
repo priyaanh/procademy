@@ -3263,6 +3263,14 @@
   m = await go('#/steps'); await tick(5);
   ok(m.querySelector('[data-mode="factor"]').getAttribute('aria-selected') === 'true', 'tabs: the step checker opens on the tab last chosen');
   S.setProfile({ uiTabs: {} });
+  // the step solver shows typed text as text, never as markup (a shared #/steps link carries what was typed)
+  m = await go('#/steps'); await tick(5);
+  m.querySelector('[data-mode="solve"]').click(); await tick(5);
+  const svq = m.querySelector('#sv-q'), svgo = () => { m.querySelector('#sv-form').requestSubmit(); return tick(20); };
+  svq.value = '2x + 3 < 11'; await svgo();
+  const svAns = text(m.querySelector('.sv-answer'));
+  svq.value = '<img src=x onerror="window.__svXss=1">x = 2'; await svgo();
+  ok(/x < 4/.test(svAns) && !m.querySelector('#sv-out img, #sv-out [onerror]') && !window.__svXss, 'step solver: an inequality keeps its < sign as text, and markup typed into the problem never runs');
   // a tool on the whole screen
   m = await go('#/calc');
   crumbs().querySelector('.crumb-full').click(); await tick(5);

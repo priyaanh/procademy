@@ -862,6 +862,9 @@
   }
   const dec = (a) => String(Number(rnum(a).toPrecision(6)));
   /** what was typed, tidied for showing: − for minus, × for *, superscript powers, spaces round the signs */
+  /** the solver's steps and answers are HTML built from escaped text plus <i> and <sup>; any other "<" is shown as
+      text, so nothing typed (or in a shared #/steps link) can ever become markup */
+  const safeMath = (html) => String(html).replace(/<(?!\/?(?:i|sup)>)/g, '&lt;');
   const typed = (t) =>
     esc(String(t).trim())
       .replace(/\^(\d+)/g, '<sup>$1</sup>')
@@ -1354,7 +1357,7 @@
       const r = mode === 'solve' ? solve(q) : mode === 'simplify' ? simplify(q) : factor(q);
       out.innerHTML = r.error
         ? `<div class="feedback note">${window.ICONS ? ICONS.svg('info') : ''}<span>${esc(r.error)}</span></div>`
-        : `<ol class="sv-steps">${r.steps.map((st) => `<li><div class="sv-math">${st.math}</div><div class="small muted">${esc(st.why)}</div></li>`).join('')}</ol><p class="sv-answer"><b>Answer:</b> ${r.answer.includes('<') ? r.answer : esc(r.answer)}</p>`;
+        : `<ol class="sv-steps">${r.steps.map((st) => `<li><div class="sv-math">${safeMath(st.math)}</div><div class="small muted">${esc(st.why)}</div></li>`).join('')}</ol><p class="sv-answer"><b>Answer:</b> ${safeMath(r.answer)}</p>`;
     };
     const svMode = (m) => {
       mode = m;
