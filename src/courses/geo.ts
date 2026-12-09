@@ -2,6 +2,52 @@
    analytic geometry, circles in the plane, circle measurement, and solids. */
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
+import type { Rng } from '../core/rng.ts';
+import type { Question } from '../core/types.ts';
+
+type Pair = [number, number];
+type Tri = [Pair, Pair, Pair];
+type LineFig = { kind: 'vx' | 'hy' | 'yx' | 'y-x'; k?: number };
+type Mirror = { text: string; abc: [number, number, number]; f: (x: number, y: number) => Pair; fig: LineFig };
+type MirrorKey = 'xaxis' | 'yaxis' | 'yx' | 'ynx';
+type Turn = 90 | 180 | 270 | -90;
+type TfKind = 'tr' | 'rx' | 'ry' | 'ryx' | 'r90' | 'r180' | 'dil' | 'hs' | 'vs';
+type Spec = { t: TfKind; a?: number; b?: number; k?: number };
+type Tf = { words: string; rule: string; f: (x: number, y: number) => Pair };
+type Vert = 'A' | 'B' | 'C';
+type Pos = 'TL' | 'TR' | 'BL' | 'BR';
+type Seg = 'AD' | 'DB' | 'AE' | 'EC';
+type PropLabels = Partial<Record<Seg | 'DE' | 'BC', string>>;
+type Side = 'opp' | 'adj' | 'hyp';
+type Sides = Partial<Record<Side, number>>;
+type Trig = 'sin' | 'cos' | 'tan';
+type Triple = readonly [number, number, number];
+type VolParams = {
+  kind: string;
+  l?: number;
+  w?: number;
+  h?: number;
+  b?: number;
+  t?: number;
+  L?: number;
+  s?: number;
+  r?: number;
+  rr?: number;
+  hh?: number;
+  ans?: Pair;
+};
+type SurfParams = {
+  kind: string;
+  l?: number;
+  w?: number;
+  h?: number;
+  s?: number;
+  r?: number;
+  rr?: number;
+  hh?: number;
+  giveH?: boolean;
+};
+
 (function () {
   const F = M.frac,
     N = M.n,
@@ -29,18 +75,19 @@ import { M } from '../core/math.ts';
     'Uma',
     'Zoe',
   ];
-  const p = (s) => `<p>${s}</p>`;
-  const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = (s) => `<div class="big">${s}</div>`;
+  const p = (s: string) => `<p>${s}</p>`;
+  const example = (title: string, body: string) =>
+    `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
+  const big = (s: string) => `<div class="big">${s}</div>`;
   const X = V('x'),
     Y = V('y');
-  const wrap = (x) => (x < 0 ? `(${N(x)})` : N(x));
-  const close = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol);
-  const deg2rad = (d) => (d * Math.PI) / 180,
-    rad2deg = (r) => (r * 180) / Math.PI;
+  const wrap = (x: number) => (x < 0 ? `(${N(x)})` : N(x));
+  const close = (a: number, b: number, tol?: number) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol);
+  const deg2rad = (d: number) => (d * Math.PI) / 180,
+    rad2deg = (r: number) => (r * 180) / Math.PI;
 
   /** "(3, −2)" → [3, -2] */
-  function parsePt(s) {
+  function parsePt(s: string | number): Pair | null {
     const m = A.stripTags(s)
       .replace(/−/g, '-')
       .replace(/(\d),(?=\d{3})/g, '$1')
@@ -48,9 +95,9 @@ import { M } from '../core/math.ts';
     return m ? [Number(m[1]), Number(m[2])] : null;
   }
   /** a choice set of points: the answer, the given wrong answers, topped up with nearby points; all distinct */
-  function ptChoices(rng, ans, wrongs, k) {
+  function ptChoices(rng: Rng, ans: Pair, wrongs: readonly Pair[], k?: number) {
     k = k || 4;
-    const key = (q) => A.normText(PT(q[0], q[1])); // as the checker compares them: (−2.5, 5) and (−2, 5.5) read the same
+    const key = (q: Pair) => A.normText(PT(q[0], q[1])); // as the checker compares them: (−2.5, 5) and (−2, 5.5) read the same
     const out = [ans],
       seen = new Set([key(ans)]);
     for (const w of wrongs) {
@@ -62,7 +109,7 @@ import { M } from '../core/math.ts';
     }
     let guard = 0;
     while (out.length < k && guard++ < 50) {
-      const w = [ans[0] + rng.nz(-3, 3), ans[1] + rng.nz(-3, 3)];
+      const w: Pair = [ans[0] + rng.nz(-3, 3), ans[1] + rng.nz(-3, 3)];
       if (!seen.has(key(w))) {
         seen.add(key(w));
         out.push(w);
@@ -72,11 +119,11 @@ import { M } from '../core/math.ts';
   }
 
   /** a small coordinate grid from −10 to 10 with labelled points, optional mirror line */
-  function grid(points, line) {
+  function grid(points: [number, number, string][], line?: LineFig) {
     const S = 9,
       C = 100,
-      sx = (x) => C + x * S,
-      sy = (y) => C - y * S;
+      sx = (x: number) => C + x * S,
+      sy = (y: number) => C - y * S;
     let g = '';
     for (let i = -10; i <= 10; i++) {
       if (i === 0) continue;
@@ -85,7 +132,7 @@ import { M } from '../core/math.ts';
     g += `<line x1="10" y1="${C}" x2="190" y2="${C}" stroke="var(--muted)" stroke-width="1.2"/><line x1="${C}" y1="10" x2="${C}" y2="190" stroke="var(--muted)" stroke-width="1.2"/>`;
     g += `<text x="186" y="${C - 4}" font-size="9" fill="var(--muted)">x</text><text x="${C + 4}" y="18" font-size="9" fill="var(--muted)">y</text>`;
     if (line) {
-      let x1, y1, x2, y2;
+      let x1: number | undefined, y1: number | undefined, x2: number | undefined, y2: number | undefined;
       if (line.kind === 'vx') {
         x1 = x2 = line.k;
         y1 = -10;
@@ -106,7 +153,7 @@ import { M } from '../core/math.ts';
         y2 = -10;
       }
       if (x1 != null)
-        g += `<line x1="${sx(x1)}" y1="${sy(y1)}" x2="${sx(x2)}" y2="${sy(y2)}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 3"/>`;
+        g += `<line x1="${sx(x1)}" y1="${sy(y1!)}" x2="${sx(x2!)}" y2="${sy(y2!)}" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 3"/>`;
     }
     points.forEach(([x, y, label]) => {
       g += `<circle cx="${sx(x)}" cy="${sy(y)}" r="3.2" fill="currentColor"/><text x="${sx(x) + 5}" y="${sy(y) - 5}" font-size="11" font-weight="700" fill="currentColor">${label}</text>`;
@@ -115,9 +162,9 @@ import { M } from '../core/math.ts';
   }
 
   /** "3π/4" style: a multiple of π as stacked HTML */
-  function piFrac(n, d) {
+  function piFrac(n: number, d: number) {
     [n, d] = M.simp(n, d);
-    const top = (k) => (k === 1 ? '' : k === -1 ? '−' : N(k)) + 'π';
+    const top = (k: number) => (k === 1 ? '' : k === -1 ? '−' : N(k)) + 'π';
     if (d === 1) return top(n);
     return `<span class="frac"><span class="num">${top(n)}</span><span class="den">${N(d)}</span></span>`;
   }
@@ -267,14 +314,14 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { a, b, x, y, back } = q.params,
-        got = parsePt(q.answer);
+        got = parsePt(q.answer)!;
       // the image minus the original must be the translation vector
       if (back) return close(x + a - got[0], a) && close(y + b - got[1], b) && got[0] === x && got[1] === y;
       return close(got[0] - x, a) && close(got[1] - y, b);
     },
   });
 
-  const MIRRORS = {
+  const MIRRORS: Record<MirrorKey, Mirror> = {
     xaxis: { text: 'the ' + X + '-axis', abc: [0, 1, 0], f: (x, y) => [x, -y], fig: { kind: 'hy', k: 0 } },
     yaxis: { text: 'the ' + Y + '-axis', abc: [1, 0, 0], f: (x, y) => [-x, y], fig: { kind: 'vx', k: 0 } },
     yx: { text: `the line ${Y} = ${X}`, abc: [1, -1, 0], f: (x, y) => [y, x], fig: { kind: 'yx' } },
@@ -298,12 +345,12 @@ import { M } from '../core/math.ts';
         `${big(`Reflect (5, 2) over ${X} = 1.`)}The point is 4 units right of the line, so its image is 4 units left of it: ${X} = 1 − 4 = −3. The image is <b>(−3, 2)</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['xaxis', 'yaxis', 'yx', 'ynx', 'vx', 'hy']);
+      const kind = rng.pick(['xaxis', 'yaxis', 'yx', 'ynx', 'vx', 'hy'] as const);
       let x = rng.nz(-7, 7),
         y = rng.nz(-7, 7);
       if (Math.abs(x) === Math.abs(y)) y = y > 0 ? (y === 7 ? 5 : y + 1) : y === -7 ? -5 : y - 1;
       let k = 0,
-        m;
+        m: Mirror;
       if (kind === 'vx' || kind === 'hy') {
         k = rng.nz(-4, 4);
         const c = kind === 'vx' ? x : y;
@@ -317,7 +364,7 @@ import { M } from '../core/math.ts';
             : { text: `the line ${Y} = ${N(k)}`, abc: [0, 1, k], f: (u, w) => [u, 2 * k - w], fig: { kind: 'hy', k } };
       } else m = MIRRORS[kind];
       const img = m.f(x, y);
-      const others = [
+      const others: Pair[] = [
         [x, -y],
         [-x, y],
         [y, x],
@@ -351,7 +398,7 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { x, y, abc } = q.params,
         [a, b, c] = abc,
-        g = parsePt(q.answer);
+        g = parsePt(q.answer)!;
       const mx = (x + g[0]) / 2,
         my = (y + g[1]) / 2,
         dx = g[0] - x,
@@ -382,21 +429,23 @@ import { M } from '../core/math.ts';
       let x = rng.nz(-8, 8),
         y = rng.nz(-8, 8);
       if (Math.abs(x) === Math.abs(y)) y = y > 0 ? (y === 8 ? 6 : y + 1) : y === -8 ? -6 : y - 1;
-      const turn = rng.pick([90, 180, 270, -90]);
-      const imgOf = { 90: [-y, x], 180: [-x, -y], 270: [y, -x], '-90': [y, -x] };
+      const turn = rng.pick([90, 180, 270, -90] as const);
+      const imgOf: Record<Turn, Pair> = { 90: [-y, x], 180: [-x, -y], 270: [y, -x], '-90': [y, -x] };
       const img = imgOf[turn];
       const text = { 90: '90° counterclockwise', 180: '180°', 270: '270° counterclockwise', '-90': '90° clockwise' }[
         turn
       ];
       const rule = { 90: `(−${Y}, ${X})`, 180: `(−${X}, −${Y})`, 270: `(${Y}, −${X})`, '-90': `(${Y}, −${X})` }[turn];
-      const wrongs = [
-        [-y, x],
-        [y, -x],
-        [-x, -y],
-        [-x, y],
-        [x, -y],
-        [y, x],
-      ].filter((o) => !(o[0] === img[0] && o[1] === img[1]));
+      const wrongs = (
+        [
+          [-y, x],
+          [y, -x],
+          [-x, -y],
+          [-x, y],
+          [x, -y],
+          [y, x],
+        ] as Pair[]
+      ).filter((o) => !(o[0] === img[0] && o[1] === img[1]));
       const choices = ptChoices(rng, img, wrongs);
       return {
         prompt: `Point ${V('B')}${PT(x, y)} is rotated ${text} about the origin. What are the coordinates of ${V('B')}′?`,
@@ -415,7 +464,7 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { x, y, turn } = q.params,
-        g = parsePt(q.answer);
+        g = parsePt(q.answer)!;
       if (!close(x * x + y * y, g[0] * g[0] + g[1] * g[1])) return false; // same distance from the origin
       const d = rad2deg(Math.atan2(g[1], g[0]) - Math.atan2(y, x));
       const r = (((d - turn) % 360) + 360) % 360;
@@ -423,7 +472,16 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<{
+    form: string;
+    L?: number;
+    img?: number;
+    x?: number;
+    y?: number;
+    cx?: number;
+    cy?: number;
+    k?: number;
+  }>({
     id: 'geo.dilations',
     title: 'Dilations',
     learn:
@@ -446,7 +504,7 @@ import { M } from '../core/math.ts';
           [1, 2],
           [1, 3],
           [3, 2],
-        ]),
+        ] as const),
         k = kk[0] / kk[1];
       const kTxt = kk[1] === 1 ? N(kk[0]) : F(kk[0], kk[1]);
       if (form === 'factor') {
@@ -473,12 +531,14 @@ import { M } from '../core/math.ts';
         y = cy + dy,
         ix = cx + dx * k,
         iy = cy + dy * k;
-      const wrongs = [
-        [x * k, y * k],
-        [cx + dx / k, cy + dy / k],
-        [x + k, y + k],
-        [ix, y],
-      ].filter((w) => Number.isInteger(w[0] * 2) && Number.isInteger(w[1] * 2));
+      const wrongs = (
+        [
+          [x * k, y * k],
+          [cx + dx / k, cy + dy / k],
+          [x + k, y + k],
+          [ix, y],
+        ] as Pair[]
+      ).filter((w) => Number.isInteger(w[0] * 2) && Number.isInteger(w[1] * 2));
       const choices = ptChoices(rng, [ix, iy], wrongs);
       const ctr = form === 'origin' ? 'the origin' : `the point ${PT(cx, cy)}`;
       const hints =
@@ -504,32 +564,32 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = q.params;
-      if (pr.form === 'factor') return close(q.answer * pr.L, pr.img);
-      const g = parsePt(q.answer),
-        ux = pr.x - pr.cx,
-        uy = pr.y - pr.cy,
-        vx = g[0] - pr.cx,
-        vy = g[1] - pr.cy;
+      if (pr.form === 'factor') return close((q.answer as number) * pr.L!, pr.img!);
+      const g = parsePt(q.answer)!,
+        ux = pr.x! - pr.cx!,
+        uy = pr.y! - pr.cy!,
+        vx = g[0] - pr.cx!,
+        vy = g[1] - pr.cy!;
       // same direction from the centre, distance multiplied by k
       return (
         close(ux * vy - uy * vx, 0) &&
         ux * vx + uy * vy > 0 &&
-        close(Math.hypot(vx, vy), pr.k * Math.hypot(ux, uy), 1e-9)
+        close(Math.hypot(vx, vy), pr.k! * Math.hypot(ux, uy), 1e-9)
       );
     },
   });
 
   /* ---------- Unit 2: Transformation properties and proofs ---------- */
   /** a transformation from a plain spec, so verify() can rebuild it from q.params */
-  function tf(spec) {
+  function tf(spec: Spec): Tf {
     const { t, a, b, k } = spec;
     const kTxt = k == null ? '' : k === 0.5 ? F(1, 2) : N(k);
     switch (t) {
       case 'tr':
         return {
-          words: `a translation ${M.plural(Math.abs(a), 'unit')} ${a < 0 ? 'left' : 'right'} and ${M.plural(Math.abs(b), 'unit')} ${b < 0 ? 'down' : 'up'}`,
-          rule: `(${X} ${M.signed(a)}, ${Y} ${M.signed(b)})`,
-          f: (x, y) => [x + a, y + b],
+          words: `a translation ${M.plural(Math.abs(a!), 'unit')} ${a! < 0 ? 'left' : 'right'} and ${M.plural(Math.abs(b!), 'unit')} ${b! < 0 ? 'down' : 'up'}`,
+          rule: `(${X} ${M.signed(a!)}, ${Y} ${M.signed(b!)})`,
+          f: (x, y) => [x + a!, y + b!],
         };
       case 'rx':
         return { words: `a reflection over the ${X}-axis`, rule: `(${X}, −${Y})`, f: (x, y) => [x, -y] };
@@ -549,24 +609,24 @@ import { M } from '../core/math.ts';
         return {
           words: `a dilation by a scale factor of ${kTxt} about the origin`,
           rule: `(${kTxt}${X}, ${kTxt}${Y})`,
-          f: (x, y) => [k * x, k * y],
+          f: (x, y) => [k! * x, k! * y],
         };
       case 'hs':
         return {
           words: `a horizontal stretch by a factor of ${kTxt}`,
           rule: `(${kTxt}${X}, ${Y})`,
-          f: (x, y) => [k * x, y],
+          f: (x, y) => [k! * x, y],
         };
       case 'vs':
         return {
           words: `a vertical stretch by a factor of ${kTxt}`,
           rule: `(${X}, ${kTxt}${Y})`,
-          f: (x, y) => [x, k * y],
+          f: (x, y) => [x, k! * y],
         };
     }
   }
-  const RIGID_SPECS = (rng) =>
-    rng.pick([
+  const RIGID_SPECS = (rng: Rng) =>
+    rng.pick<Spec>([
       { t: 'tr', a: rng.nz(-6, 6), b: rng.nz(-6, 6) },
       { t: 'rx' },
       { t: 'ry' },
@@ -575,14 +635,16 @@ import { M } from '../core/math.ts';
       { t: 'r180' },
     ]);
   /** apply a list of specs to a list of points */
-  const applyAll = (specs, pts) => pts.map((pt) => specs.reduce((q, s) => tf(s).f(q[0], q[1]), pt));
-  const dist = (P, Q) => Math.hypot(P[0] - Q[0], P[1] - Q[1]);
-  const angleAt = (V0, P, Q) => {
-    const u = [P[0] - V0[0], P[1] - V0[1]],
-      w = [Q[0] - V0[0], Q[1] - V0[1]];
+  const applyAll = (specs: readonly Spec[], pts: readonly Pair[]) =>
+    pts.map((pt) => specs.reduce((q, s) => tf(s).f(q[0], q[1]), pt));
+  const dist = (P: Pair, Q: Pair) => Math.hypot(P[0] - Q[0], P[1] - Q[1]);
+  const angleAt = (V0: Pair, P: Pair, Q: Pair) => {
+    const u: Pair = [P[0] - V0[0], P[1] - V0[1]],
+      w: Pair = [Q[0] - V0[0], Q[1] - V0[1]];
     return rad2deg(Math.acos((u[0] * w[0] + u[1] * w[1]) / (Math.hypot(...u) * Math.hypot(...w))));
   };
-  const triArea = (P, Q, R) => Math.abs((Q[0] - P[0]) * (R[1] - P[1]) - (R[0] - P[0]) * (Q[1] - P[1])) / 2;
+  const triArea = (P: Pair, Q: Pair, R: Pair) =>
+    Math.abs((Q[0] - P[0]) * (R[1] - P[1]) - (R[0] - P[0]) * (Q[1] - P[1])) / 2;
 
   const RIGID_CHOICES = [
     'Rigid: lengths and angle measures are both preserved.',
@@ -618,29 +680,29 @@ import { M } from '../core/math.ts';
     make(rng) {
       const form = rng.pick(['seq', 'seq', 'rule']);
       const kind = rng.pick(['rigid', 'dil', 'stretch']);
-      const odd =
+      const odd: Spec | null =
         kind === 'dil'
           ? { t: 'dil', k: rng.pick([2, 3, 0.5]) }
           : kind === 'stretch'
-            ? { t: rng.pick(['hs', 'vs']), k: rng.pick([2, 3]) }
+            ? { t: rng.pick(['hs', 'vs'] as const), k: rng.pick([2, 3]) }
             : null;
-      let specs;
+      let specs: Spec[];
       if (form === 'rule') specs = [odd || RIGID_SPECS(rng)];
       else {
         specs = [RIGID_SPECS(rng), RIGID_SPECS(rng)];
         if (odd) specs[rng.int(0, 1)] = odd;
-        if (specs[0].t === specs[1].t) specs[1] = specs[0].t === 'r90' ? { t: 'rx' } : { t: 'r90' };
+        if (specs[0]!.t === specs[1]!.t) specs[1] = specs[0]!.t === 'r90' ? { t: 'rx' } : { t: 'r90' };
       }
-      const answer = RIGID_CHOICES[kind === 'rigid' ? 0 : kind === 'dil' ? 1 : 3];
+      const answer = RIGID_CHOICES[kind === 'rigid' ? 0 : kind === 'dil' ? 1 : 3]!;
       const T = specs.map(tf);
       const prompt =
         form === 'rule'
-          ? `A transformation follows the rule ${big(`(${X}, ${Y}) → ${T[0].rule}`)}Which statement is true?`
-          : `A figure undergoes ${T[0].words}, followed by ${T[1].words}. Which statement about the whole sequence is true?`;
+          ? `A transformation follows the rule ${big(`(${X}, ${Y}) → ${T[0]!.rule}`)}Which statement is true?`
+          : `A figure undergoes ${T[0]!.words}, followed by ${T[1]!.words}. Which statement about the whole sequence is true?`;
       const hints =
         form === 'rule'
-          ? [`Decide what kind of transformation this rule is: it is ${T[0].words}.`]
-          : [`Look at each step: ${T[0].words} and ${T[1].words}.`];
+          ? [`Decide what kind of transformation this rule is: it is ${T[0]!.words}.`]
+          : [`Look at each step: ${T[0]!.words} and ${T[1]!.words}.`];
       hints.push(
         kind === 'rigid'
           ? 'Translations, reflections and rotations all keep lengths and angles, so nothing changes size or shape.'
@@ -661,16 +723,16 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       // move a test triangle and measure it
-      const tri = [
+      const tri: Tri = [
           [0, 0],
           [4, 0],
           [1, 3],
         ],
-        im = applyAll(q.params.specs, tri);
-      const sides = (t) => [dist(t[0], t[1]), dist(t[1], t[2]), dist(t[2], t[0])];
-      const angs = (t) => [angleAt(t[0], t[1], t[2]), angleAt(t[1], t[2], t[0])];
-      const L = sides(tri).every((s, i) => close(s, sides(im)[i], 1e-9)),
-        Ang = angs(tri).every((s, i) => close(s, angs(im)[i], 1e-6));
+        im = applyAll(q.params.specs, tri) as Tri;
+      const sides = (t: Tri) => [dist(t[0], t[1]), dist(t[1], t[2]), dist(t[2], t[0])];
+      const angs = (t: Tri) => [angleAt(t[0], t[1], t[2]), angleAt(t[1], t[2], t[0])];
+      const L = sides(tri).every((s, i) => close(s, sides(im)[i]!, 1e-9)),
+        Ang = angs(tri).every((s, i) => close(s, angs(im)[i]!, 1e-6));
       const expect = L && Ang ? 0 : Ang ? 1 : L ? 2 : 3;
       return q.answer === RIGID_CHOICES[expect];
     },
@@ -720,7 +782,7 @@ import { M } from '../core/math.ts';
       const kf = useDil ? k : 1,
         kTxt = kf === 0.5 ? F(1, 2) : N(kf);
       const T = specs.map(tf);
-      const prompt = `In △${V('ABC')}, ${V('AB')} = ${N(c)} cm, ${V('BC')} = ${N(a)} cm, ∠${V('B')} = ${M.deg(th)}, and the area is about ${N(area)} cm². The triangle undergoes ${T[0].words}, followed by ${T[1].words}, to give △${V('A′B′C′')}. `;
+      const prompt = `In △${V('ABC')}, ${V('AB')} = ${N(c)} cm, ${V('BC')} = ${N(a)} cm, ∠${V('B')} = ${M.deg(th)}, and the area is about ${N(area)} cm². The triangle undergoes ${T[0]!.words}, followed by ${T[1]!.words}, to give △${V('A′B′C′')}. `;
       const scaleHint = useDil
         ? `The dilation multiplies lengths by ${kTxt}; the other step is rigid and changes nothing.`
         : 'Both steps are rigid, so every length, angle and area stays the same.';
@@ -768,22 +830,22 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { specs, c, a, th, area, ask } = q.params;
-      const tri = [
+      const tri: Tri = [
         [c, 0],
         [0, 0],
         [a * Math.cos(deg2rad(th)), a * Math.sin(deg2rad(th))],
       ]; // A, B, C
-      const im = applyAll(specs, tri);
-      if (ask === 'angle') return close(angleAt(im[1], im[0], im[2]), q.answer, 1e-6);
-      if (ask === 'area') return close((triArea(...im) / triArea(...tri)) * area, q.answer, 1e-6);
-      return close(dist(im[0], im[1]), q.answer, 1e-9);
+      const im = applyAll(specs, tri) as Tri;
+      if (ask === 'angle') return close(angleAt(im[1], im[0], im[2]), q.answer as number, 1e-6);
+      if (ask === 'area') return close((triArea(...im) / triArea(...tri)) * area, q.answer as number, 1e-6);
+      return close(dist(im[0], im[1]), q.answer as number, 1e-9);
     },
   });
 
   /* ---------- Unit 3: Congruence ---------- */
-  const CRITERIA = ['SSS', 'SAS', 'ASA', 'AAS', 'HL', 'Not enough information'];
-  const MATE = { A: 'D', B: 'E', C: 'F' };
-  const sideMate = (s) =>
+  const CRITERIA = ['SSS', 'SAS', 'ASA', 'AAS', 'HL', 'Not enough information'] as const;
+  const MATE: Record<string, string> = { A: 'D', B: 'E', C: 'F' };
+  const sideMate = (s: string) =>
     s
       .split('')
       .map((ch) => MATE[ch])
@@ -806,12 +868,12 @@ import { M } from '../core/math.ts';
         `${big(`${V('AB')} = ${V('DE')}, ∠${V('B')} ≅ ∠${V('E')}, ${V('BC')} = ${V('EF')}`)}The angle at ${V('B')} sits between sides ${V('AB')} and ${V('BC')}, so this is <b>SAS</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['SSS', 'SAS', 'SAS', 'ASA', 'ASA', 'AAS', 'AAS', 'HL', 'SSA', 'AAA']);
-      const verts = ['A', 'B', 'C'],
-        sideOf = { A: 'BC', B: 'CA', C: 'AB' }; // the side opposite each vertex
-      let sides = [],
-        angles = [],
-        right = null;
+      const kind = rng.pick(['SSS', 'SAS', 'SAS', 'ASA', 'ASA', 'AAS', 'AAS', 'HL', 'SSA', 'AAA'] as const);
+      const verts: Vert[] = ['A', 'B', 'C'],
+        sideOf: Record<Vert, string> = { A: 'BC', B: 'CA', C: 'AB' }; // the side opposite each vertex
+      let sides: string[] = [],
+        angles: Vert[] = [],
+        right: Vert | null = null;
       const v = rng.pick(verts),
         others = verts.filter((z) => z !== v);
       if (kind === 'SSS') sides = ['AB', 'BC', 'CA'];
@@ -832,23 +894,23 @@ import { M } from '../core/math.ts';
         right = v;
         sides = [sideOf[v], sideOf[rng.pick(others)]];
       }
-      const fix = (s) => ({ CA: 'AC', FD: 'DF' })[s] || s;
+      const fix = (s: string) => (({ CA: 'AC', FD: 'DF' }) as Record<string, string>)[s] || s;
       const facts = sides
         .map((s) => `${V(fix(s))} = ${V(fix(sideMate(s)))}`)
-        .concat(angles.map((z) => `∠${V(z)} ≅ ∠${V(MATE[z])}`));
+        .concat(angles.map((z) => `∠${V(z)} ≅ ∠${V(MATE[z]!)}`));
       const shown = rng.shuffle(facts);
       const answer = kind === 'SSA' || kind === 'AAA' ? CRITERIA[5] : kind;
       const why = {
         SSS: 'All three pairs of sides match.',
-        SAS: `The angle at ${V(v)} is formed by sides ${V(fix(sideOf[others[0]]))} and ${V(fix(sideOf[others[1]]))}, so it is the included angle.`,
-        ASA: `Side ${V(fix(sideOf[v]))} joins the two vertices ${V(others[0])} and ${V(others[1])}, so it lies between the two angles.`,
-        AAS: `The side is not the one joining ${V(others[0])} and ${V(others[1])}, so it is not between the two angles.`,
+        SAS: `The angle at ${V(v)} is formed by sides ${V(fix(sideOf[others[0]!]))} and ${V(fix(sideOf[others[1]!]))}, so it is the included angle.`,
+        ASA: `Side ${V(fix(sideOf[v]))} joins the two vertices ${V(others[0]!)} and ${V(others[1]!)}, so it lies between the two angles.`,
+        AAS: `The side is not the one joining ${V(others[0]!)} and ${V(others[1]!)}, so it is not between the two angles.`,
         HL: `Both triangles are right triangles, ${V(fix(sideOf[v]))} is the side opposite the right angle (the hypotenuse), and the other side is a leg.`,
         SSA: 'The angle is not between the two sides; it touches only one of them. Two different triangles can have these measurements.',
         AAA: 'Only angles match. Triangles with the same angles can be different sizes, so they are similar but not necessarily congruent.',
       }[kind];
       return {
-        prompt: `In △${V('ABC')} and △${V('DEF')}${right ? `, ∠${V(right)} and ∠${V(MATE[right])} are right angles, and` : ''} you know:${big(shown.join(',&nbsp;&nbsp; '))}Which criterion, if any, proves △${V('ABC')} ≅ △${V('DEF')}?`,
+        prompt: `In △${V('ABC')} and △${V('DEF')}${right ? `, ∠${V(right)} and ∠${V(MATE[right]!)} are right angles, and` : ''} you know:${big(shown.join(',&nbsp;&nbsp; '))}Which criterion, if any, proves △${V('ABC')} ≅ △${V('DEF')}?`,
         type: 'choice',
         choices: CRITERIA.slice(),
         keepOrder: true,
@@ -863,8 +925,8 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { sides, angles, right } = q.params;
-      const ends = (s) => s.split('');
-      let expect;
+      const ends = (s: string) => s.split('');
+      let expect: string;
       if (
         right &&
         sides.length === 2 &&
@@ -874,19 +936,19 @@ import { M } from '../core/math.ts';
         expect = 'HL';
       else if (sides.length === 3) expect = 'SSS';
       else if (sides.length === 2 && angles.length === 1)
-        expect = sides.every((s) => ends(s).includes(angles[0])) ? 'SAS' : CRITERIA[5];
+        expect = sides.every((s) => ends(s).includes(angles[0]!)) ? 'SAS' : CRITERIA[5];
       else if (sides.length === 1 && angles.length === 2)
-        expect = angles.every((z) => ends(sides[0]).includes(z)) ? 'ASA' : 'AAS';
+        expect = angles.every((z) => ends(sides[0]!).includes(z)) ? 'ASA' : 'AAS';
       else expect = CRITERIA[5];
       return q.answer === expect;
     },
   });
 
   /** two parallel lines cut by a transversal at angle th (measured from the right-hand ray), angles numbered 1–8 */
-  const POS = ['TL', 'TR', 'BL', 'BR'];
-  function transversalFig(th) {
+  const POS: readonly Pos[] = ['TL', 'TR', 'BL', 'BR'];
+  function transversalFig(th: number) {
     const cot = Math.cos(deg2rad(th)) / Math.sin(deg2rad(th));
-    const I = [
+    const I: [Pair, Pair] = [
       [120 + 35 * cot, 50],
       [120 - 35 * cot, 120],
     ];
@@ -905,10 +967,10 @@ import { M } from '../core/math.ts';
     );
     return `<svg class="figure" viewBox="0 0 240 170" width="260" height="184" role="img" aria-label="two parallel lines cut by a transversal">${g}</svg>`;
   }
-  function pairName(i, j) {
+  function pairName(i: number, j: number) {
     const [a, b] = [Math.min(i, j), Math.max(i, j)];
-    const pa = POS[(a - 1) % 4],
-      pb = POS[(b - 1) % 4],
+    const pa = POS[(a - 1) % 4]!,
+      pb = POS[(b - 1) % 4]!,
       same = Math.ceil(a / 4) === Math.ceil(b / 4);
     if (same) return pa[0] !== pb[0] && pa[1] !== pb[1] ? 'vertical angles' : 'a linear pair';
     if (pa === pb) return 'corresponding angles';
@@ -920,7 +982,22 @@ import { M } from '../core/math.ts';
     if (exterior) return sameSide ? 'same-side exterior angles' : 'alternate exterior angles';
     return null;
   }
-  A.skill({
+  A.skill<{
+    kind: string;
+    g?: number;
+    i?: number;
+    j?: number;
+    a?: number;
+    b?: number;
+    c?: number;
+    d?: number;
+    linear?: boolean;
+    A1?: number;
+    B1?: number;
+    ext?: number;
+    n?: number;
+    each?: boolean;
+  }>({
     id: 'geo.angle-relationships',
     title: 'Angle relationships',
     learn:
@@ -948,7 +1025,7 @@ import { M } from '../core/math.ts';
         if (g === 90) g = 72;
         const i = rng.int(1, 8);
         const j = rng.pick([1, 2, 3, 4, 5, 6, 7, 8].filter((t) => t !== i && pairName(i, t)));
-        const acute = (ps) => ps === 'TR' || ps === 'BL';
+        const acute = (ps: Pos | undefined) => ps === 'TR' || ps === 'BL';
         const th = acute(POS[(i - 1) % 4]) ? g : 180 - g;
         const ans = acute(POS[(j - 1) % 4]) ? th : 180 - th;
         const nm = pairName(i, j);
@@ -1025,7 +1102,14 @@ import { M } from '../core/math.ts';
         };
       }
       const n = rng.pick([5, 6, 8, 9, 10, 12, 15, 18, 20]);
-      const NAME = { 5: 'pentagon', 6: 'hexagon', 8: 'octagon', 9: 'nonagon', 10: 'decagon', 12: 'dodecagon' };
+      const NAME: Partial<Record<number, string>> = {
+        5: 'pentagon',
+        6: 'hexagon',
+        8: 'octagon',
+        9: 'nonagon',
+        10: 'decagon',
+        12: 'dodecagon',
+      };
       const nm = NAME[n] ? `regular ${NAME[n]} (${n} sides)` : `regular polygon with ${n} sides`;
       if (rng.bool()) {
         const ans = (n - 2) * 180;
@@ -1059,21 +1143,23 @@ import { M } from '../core/math.ts';
       const pr = q.params;
       if (pr.kind === 'parallel') {
         // rebuild the picture from rays and measure ∠j
-        const acuteI = ['TR', 'BL'].includes(POS[(pr.i - 1) % 4]),
-          th = acuteI ? pr.g : 180 - pr.g;
-        const ray = (d) => [Math.cos(deg2rad(d)), Math.sin(deg2rad(d))];
-        const rays = { TR: [0, th], TL: [th, 180], BL: [180, 180 + th], BR: [180 + th, 360] }[POS[(pr.j - 1) % 4]];
-        return close(angleAt([0, 0], ray(rays[0]), ray(rays[1])), q.answer, 1e-6);
+        const acuteI = ['TR', 'BL'].includes(POS[(pr.i! - 1) % 4]!),
+          th = acuteI ? pr.g! : 180 - pr.g!;
+        const ray = (d: number): Pair => [Math.cos(deg2rad(d)), Math.sin(deg2rad(d))];
+        const rays = ({ TR: [0, th], TL: [th, 180], BL: [180, 180 + th], BR: [180 + th, 360] } as Record<Pos, Pair>)[
+          POS[(pr.j! - 1) % 4]!
+        ];
+        return close(angleAt([0, 0], ray(rays[0]), ray(rays[1])), q.answer as number, 1e-6);
       }
       if (pr.kind === 'vertical-alg') {
-        const e1 = pr.a * q.answer + pr.b,
-          e2 = pr.c * q.answer + pr.d;
+        const e1 = pr.a! * (q.answer as number) + pr.b!,
+          e2 = pr.c! * (q.answer as number) + pr.d!;
         return pr.linear ? e1 + e2 === 180 : e1 === e2;
       }
-      if (pr.kind === 'triangle') return pr.A1 + pr.B1 + q.answer === 180;
-      if (pr.kind === 'exterior') return pr.A1 + q.answer + (180 - pr.ext) === 180; // the interior angle at R completes the triangle
+      if (pr.kind === 'triangle') return pr.A1! + pr.B1! + (q.answer as number) === 180;
+      if (pr.kind === 'exterior') return pr.A1! + (q.answer as number) + (180 - pr.ext!) === 180; // the interior angle at R completes the triangle
       // exterior angles of any polygon add to 360°
-      return pr.each ? close(180 - q.answer, 360 / pr.n) : close(q.answer, pr.n * 180 - 360);
+      return pr.each ? close(180 - (q.answer as number), 360 / pr.n!) : close(q.answer as number, pr.n! * 180 - 360);
     },
   });
 
@@ -1082,8 +1168,18 @@ import { M } from '../core/math.ts';
     'Yes, they are similar by AA.',
     'No, their angles do not all match.',
     'You cannot tell without the sides.',
-  ];
-  A.skill({
+  ] as const;
+  A.skill<{
+    form: string;
+    a?: number;
+    b?: number;
+    d1?: number;
+    e2?: number;
+    ab?: number;
+    de?: number;
+    known?: number;
+    back?: boolean;
+  }>({
     id: 'geo.similar-triangles',
     title: 'Similar triangles',
     learn:
@@ -1139,7 +1235,7 @@ import { M } from '../core/math.ts';
           [1, 2],
           [2, 3],
           [5, 3],
-        ]),
+        ] as const),
         k = kk[0] / kk[1];
       const ab = rng.int(2, 6) * kk[1],
         bc = rng.int(2, 7) * kk[1];
@@ -1188,26 +1284,31 @@ import { M } from '../core/math.ts';
     verify(q) {
       const pr = q.params;
       if (pr.form === 'aa') {
-        const s1 = [pr.a, pr.b, 180 - pr.a - pr.b].sort((x, y) => x - y),
-          s2 = [pr.d1, pr.e2, 180 - pr.d1 - pr.e2].sort((x, y) => x - y);
+        const s1 = [pr.a!, pr.b!, 180 - pr.a! - pr.b!].sort((x, y) => x - y),
+          s2 = [pr.d1!, pr.e2!, 180 - pr.d1! - pr.e2!].sort((x, y) => x - y);
         return q.answer === (s1.every((v, i) => v === s2[i]) ? SIM_CHOICES[0] : SIM_CHOICES[1]);
       }
-      if (pr.form === 'factor') return close(q.answer * pr.ab, pr.de);
-      return pr.back ? close(q.answer * pr.de, pr.known * pr.ab) : close(q.answer * pr.ab, pr.known * pr.de); // cross-multiplied proportion
+      if (pr.form === 'factor') return close((q.answer as number) * pr.ab!, pr.de!);
+      return pr.back
+        ? close((q.answer as number) * pr.de!, pr.known! * pr.ab!)
+        : close((q.answer as number) * pr.ab!, pr.known! * pr.de!); // cross-multiplied proportion
     },
   });
 
-  function proportionFig(t, labels) {
-    const Ap = [110, 15],
-      B = [20, 165],
-      C = [210, 165];
-    const D = [Ap[0] + t * (B[0] - Ap[0]), Ap[1] + t * (B[1] - Ap[1])],
-      E = [Ap[0] + t * (C[0] - Ap[0]), Ap[1] + t * (C[1] - Ap[1])];
-    const mid = (P, Q, dx, dy) => [((P[0] + Q[0]) / 2 + dx).toFixed(1), ((P[1] + Q[1]) / 2 + dy).toFixed(1)];
-    const txt = (xy, s, anchor) =>
+  function proportionFig(t: number, labels: PropLabels) {
+    const Ap: Pair = [110, 15],
+      B: Pair = [20, 165],
+      C: Pair = [210, 165];
+    const D: Pair = [Ap[0] + t * (B[0] - Ap[0]), Ap[1] + t * (B[1] - Ap[1])],
+      E: Pair = [Ap[0] + t * (C[0] - Ap[0]), Ap[1] + t * (C[1] - Ap[1])];
+    const mid = (P: Pair, Q: Pair, dx: number, dy: number) => [
+      ((P[0] + Q[0]) / 2 + dx).toFixed(1),
+      ((P[1] + Q[1]) / 2 + dy).toFixed(1),
+    ];
+    const txt = (xy: string[], s: string, anchor?: string) =>
       `<text x="${xy[0]}" y="${xy[1]}" font-size="11" text-anchor="${anchor || 'middle'}" fill="currentColor">${s}</text>`;
     let g = `<polygon points="${Ap} ${B} ${C}" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="${D[0]}" y1="${D[1]}" x2="${E[0]}" y2="${E[1]}" stroke="currentColor" stroke-width="1.6"/>`;
-    const lab = (P, s, dx, dy) =>
+    const lab = (P: Pair, s: string, dx: number, dy: number) =>
       `<text x="${P[0] + dx}" y="${P[1] + dy}" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">${s}</text>`;
     g += lab(Ap, 'A', 0, -3) + lab(B, 'B', -8, 6) + lab(C, 'C', 8, 6) + lab(D, 'D', -10, 2) + lab(E, 'E', 10, 2);
     if (labels.AD) g += txt(mid(Ap, D, -12, 2), labels.AD, 'end');
@@ -1218,7 +1319,14 @@ import { M } from '../core/math.ts';
     if (labels.BC) g += txt(mid(B, C, 0, 14), labels.BC);
     return `<svg class="figure" viewBox="-10 0 250 190" width="250" height="190" role="img" aria-label="triangle ABC with segment DE parallel to BC">${g}</svg>`;
   }
-  A.skill({
+  A.skill<{
+    ask: string;
+    AD?: number | null;
+    DB?: number | null;
+    AE?: number | null;
+    EC?: number | null;
+    BC?: number;
+  }>({
     id: 'geo.triangle-proportionality',
     title: 'Triangle proportionality theorem',
     learn:
@@ -1243,7 +1351,7 @@ import { M } from '../core/math.ts';
           [3, 2],
           [3, 5],
           [4, 3],
-        ]),
+        ] as const),
         [pp, qq] = pq;
       const s1 = rng.int(1, 4),
         s2 = rng.int(1, 4);
@@ -1253,7 +1361,7 @@ import { M } from '../core/math.ts';
       if (rng.chance(0.3)) {
         const bc = (pp + qq) * rng.int(2, 5),
           de = bc * t;
-        const labels = { AD: N(s.AD), DB: N(s.DB), BC: N(bc), DE: '?' };
+        const labels: PropLabels = { AD: N(s.AD), DB: N(s.DB), BC: N(bc), DE: '?' };
         return {
           prompt: `In △${V('ABC')}, ${V('DE')} ∥ ${V('BC')}. ${V('AD')} = ${N(s.AD)}, ${V('DB')} = ${N(s.DB)} and ${V('BC')} = ${N(bc)}. What is ${V('DE')}?${proportionFig(t, labels)}`,
           type: 'number',
@@ -1266,14 +1374,14 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const ask = rng.pick(['AD', 'DB', 'AE', 'EC']);
-      const labels = {};
-      ['AD', 'DB', 'AE', 'EC'].forEach((k) => {
+      const ask = rng.pick(['AD', 'DB', 'AE', 'EC'] as const);
+      const labels: PropLabels = {};
+      (['AD', 'DB', 'AE', 'EC'] as const).forEach((k) => {
         labels[k] = k === ask ? '?' : N(s[k]);
       });
-      const known = ['AD', 'DB', 'AE', 'EC'].filter((k) => k !== ask).map((k) => `${V(k)} = ${N(s[k])}`);
+      const known = (['AD', 'DB', 'AE', 'EC'] as const).filter((k) => k !== ask).map((k) => `${V(k)} = ${N(s[k])}`);
       const prop = `${F(V('AD'), V('DB'))} = ${F(V('AE'), V('EC'))}`;
-      const sub = `${F(labels.AD === '?' ? V('x') : labels.AD, labels.DB === '?' ? V('x') : labels.DB)} = ${F(labels.AE === '?' ? V('x') : labels.AE, labels.EC === '?' ? V('x') : labels.EC)}`;
+      const sub = `${F(labels.AD === '?' ? V('x') : labels.AD!, labels.DB === '?' ? V('x') : labels.DB!)} = ${F(labels.AE === '?' ? V('x') : labels.AE!, labels.EC === '?' ? V('x') : labels.EC!)}`;
       return {
         prompt: `In △${V('ABC')}, ${V('DE')} ∥ ${V('BC')}. ${M.list(known)}. What is ${V(ask)}?${proportionFig(t, labels)}`,
         type: 'number',
@@ -1288,21 +1396,21 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = Object.assign({}, q.params);
-      if (pr.ask === 'DE') return close(q.answer * (pr.AD + pr.DB), pr.BC * pr.AD);
-      pr[pr.ask] = q.answer;
-      return close(pr.AD * pr.EC, pr.DB * pr.AE);
+      if (pr.ask === 'DE') return close((q.answer as number) * (pr.AD! + pr.DB!), pr.BC! * pr.AD!);
+      pr[pr.ask as Seg] = q.answer as number;
+      return close(pr.AD! * pr.EC!, pr.DB! * pr.AE!);
     },
   });
 
   /* ---------- Unit 5: Right triangles & trigonometry ---------- */
-  const rad = (c, r) => (r === 1 ? N(c) : `${c === 1 ? '' : N(c)}√${r}`);
-  const radVal = (s) => {
+  const rad = (c: number, r: number) => (r === 1 ? N(c) : `${c === 1 ? '' : N(c)}√${r}`);
+  const radVal = (s: string) => {
     const m = A.stripTags(s)
       .trim()
-      .match(/^(\d*)(?:√(\d+))?$/);
+      .match(/^(\d*)(?:√(\d+))?$/)!;
     return (m[1] === '' ? 1 : Number(m[1])) * (m[2] ? Math.sqrt(Number(m[2])) : 1);
   };
-  const radChoices = (ans, wrongs) => {
+  const radChoices = (ans: Pair, wrongs: Pair[]) => {
     const out = [rad(...ans)];
     wrongs.forEach((w) => {
       const t = rad(...w);
@@ -1310,7 +1418,7 @@ import { M } from '../core/math.ts';
     });
     return out;
   };
-  const TRIPLES = [
+  const TRIPLES: readonly Triple[] = [
     [3, 4, 5],
     [5, 12, 13],
     [8, 15, 17],
@@ -1318,7 +1426,7 @@ import { M } from '../core/math.ts';
     [20, 21, 29],
     [9, 40, 41],
   ];
-  A.skill({
+  A.skill<{ form: string; a?: number; b?: number; c?: number; s?: number; h?: number; ask?: string }>({
     id: 'geo.pythagorean-special',
     title: 'Pythagorean theorem and special right triangles',
     learn:
@@ -1337,7 +1445,7 @@ import { M } from '../core/math.ts';
       if (form === 'hyp' || form === 'leg') {
         const t = rng.pick(TRIPLES),
           s = t[2] > 20 ? 1 : rng.int(1, 3);
-        const [a, b, c] = t.map((x) => x * s);
+        const [a, b, c] = t.map((x) => x * s) as [number, number, number];
         if (form === 'hyp')
           return {
             prompt: `A right triangle has legs ${N(a)} and ${N(b)}. How long is the hypotenuse?`,
@@ -1474,24 +1582,24 @@ import { M } from '../core/math.ts';
     verify(q) {
       const pr = q.params,
         val = typeof q.answer === 'number' ? q.answer : radVal(q.answer);
-      if (pr.form === 'hyp' || pr.form === 'round') return close(val, Math.hypot(pr.a, pr.b), 0.051);
-      if (pr.form === 'leg') return pr.a * pr.a + val * val === pr.c * pr.c;
+      if (pr.form === 'hyp' || pr.form === 'round') return close(val, Math.hypot(pr.a!, pr.b!), 0.051);
+      if (pr.form === 'leg') return pr.a! * pr.a! + val * val === pr.c! * pr.c!;
       if (pr.form === '45')
         return pr.ask === 'hyp'
-          ? close(val * Math.sin(deg2rad(45)), pr.s, 1e-9)
-          : close(Math.hypot(val, val), pr.h, 1e-9);
-      if (pr.ask === 'hyp') return close(val * Math.sin(deg2rad(60)), pr.s * Math.sqrt(3), 1e-9); // long leg = hyp · sin 60°
-      return close(val, pr.s * Math.tan(deg2rad(60)), 1e-9);
+          ? close(val * Math.sin(deg2rad(45)), pr.s!, 1e-9)
+          : close(Math.hypot(val, val), pr.h!, 1e-9);
+      if (pr.ask === 'hyp') return close(val * Math.sin(deg2rad(60)), pr.s! * Math.sqrt(3), 1e-9); // long leg = hyp · sin 60°
+      return close(val, pr.s! * Math.tan(deg2rad(60)), 1e-9);
     },
   });
 
   /** right triangle with the right angle at C; a = BC (opposite A), b = AC, c = AB; labels can be text or '?' */
-  function rightTriFig(a, b, lab, angleA) {
+  function rightTriFig(a: number, b: number, lab: { a?: string; b?: string; c?: string }, angleA?: string) {
     const sc = Math.min(150 / b, 110 / a);
-    const C = [35, 140],
-      Ap = [35 + b * sc, 140],
-      B = [35, 140 - a * sc];
-    const t = (x, y, s, anc) =>
+    const C: Pair = [35, 140],
+      Ap: Pair = [35 + b * sc, 140],
+      B: Pair = [35, 140 - a * sc];
+    const t = (x: number, y: number, s: string, anc?: string) =>
       `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="12" text-anchor="${anc || 'middle'}" fill="currentColor">${s}</text>`;
     let g = `<polygon points="${C} ${Ap} ${B}" fill="none" stroke="currentColor" stroke-width="1.6"/><polyline points="${C[0] + 10},${C[1]} ${C[0] + 10},${C[1] - 10} ${C[0]},${C[1] - 10}" fill="none" stroke="currentColor" stroke-width="1"/>`;
     g += `<text x="${C[0] - 12}" y="${C[1] + 12}" font-size="12" font-weight="700" fill="currentColor">C</text><text x="${Ap[0] + 4}" y="${Ap[1] + 12}" font-size="12" font-weight="700" fill="currentColor">A</text><text x="${B[0] - 12}" y="${B[1] - 2}" font-size="12" font-weight="700" fill="currentColor">B</text>`;
@@ -1501,7 +1609,7 @@ import { M } from '../core/math.ts';
     if (angleA) g += t(Ap[0] - 34, Ap[1] - 5, angleA, 'middle');
     return `<svg class="figure" viewBox="0 0 220 165" width="230" height="172" role="img" aria-label="right triangle ABC">${g}</svg>`;
   }
-  A.skill({
+  A.skill<{ form: string; x?: number; fn: Trig; a?: number; b?: number; c?: number; at?: string }>({
     id: 'geo.trig-ratios',
     title: 'Sine, cosine, and tangent ratios',
     learn:
@@ -1521,7 +1629,7 @@ import { M } from '../core/math.ts';
     make(rng) {
       if (rng.chance(0.25)) {
         const x = rng.int(10, 80),
-          fn = rng.pick(['sin', 'cos']),
+          fn = rng.pick(['sin', 'cos'] as const),
           other = fn === 'sin' ? 'cos' : 'sin';
         return {
           prompt: `Fill in the blank with an angle between 0° and 90°.${big(`${fn} ${M.deg(x)} = ${other} ?`)}`,
@@ -1542,13 +1650,13 @@ import { M } from '../core/math.ts';
         b = swap ? t[0] : t[1],
         c = t[2];
       const at = rng.pick(['A', 'A', 'B']),
-        fn = rng.pick(['sin', 'cos', 'tan']);
+        fn = rng.pick(['sin', 'cos', 'tan'] as const);
       const opp = at === 'A' ? a : b,
         adj = at === 'A' ? b : a;
       const [n, d] = fn === 'sin' ? [opp, c] : fn === 'cos' ? [adj, c] : [opp, adj];
-      const word = { sin: ['opposite', 'hypotenuse'], cos: ['adjacent', 'hypotenuse'], tan: ['opposite', 'adjacent'] }[
-        fn
-      ];
+      const word = (
+        { sin: ['opposite', 'hypotenuse'], cos: ['adjacent', 'hypotenuse'], tan: ['opposite', 'adjacent'] } as const
+      )[fn];
       return {
         prompt: `In right triangle ${V('ABC')}, ${V('BC')} = ${N(a)}, ${V('AC')} = ${N(b)} and ${V('AB')} = ${N(c)}. What is ${fn} ${V(at)}? Enter a fraction.${rightTriFig(a, b, { a: N(a), b: N(b), c: N(c) })}`,
         type: 'number',
@@ -1566,17 +1674,17 @@ import { M } from '../core/math.ts';
       const pr = q.params;
       if (pr.form === 'co')
         return close(
-          pr.fn === 'sin' ? Math.sin(deg2rad(pr.x)) : Math.cos(deg2rad(pr.x)),
-          pr.fn === 'sin' ? Math.cos(deg2rad(q.answer)) : Math.sin(deg2rad(q.answer)),
+          pr.fn === 'sin' ? Math.sin(deg2rad(pr.x!)) : Math.cos(deg2rad(pr.x!)),
+          pr.fn === 'sin' ? Math.cos(deg2rad(q.answer as number)) : Math.sin(deg2rad(q.answer as number)),
           1e-12,
         );
-      const angA = Math.atan2(pr.a, pr.b),
+      const angA = Math.atan2(pr.a!, pr.b!),
         ang = pr.at === 'A' ? angA : Math.PI / 2 - angA;
-      return close(Math[pr.fn](ang), q.answer, 1e-9);
+      return close(Math[pr.fn](ang), q.answer as number, 1e-9);
     },
   });
 
-  A.skill({
+  A.skill<{ form: 'angle'; s: Sides; fn: Trig } | { form: 'side'; A0: number; know: Side; want: Side; val: number }>({
     id: 'geo.solve-right-triangles',
     title: 'Solving right triangles',
     learn:
@@ -1594,19 +1702,23 @@ import { M } from '../core/math.ts';
     make(rng) {
       const name = { opp: 'BC', adj: 'AC', hyp: 'AB' };
       if (rng.chance(0.4)) {
-        const pair = rng.pick([
+        const pair = rng.pick<readonly [Side, Side]>([
           ['opp', 'adj'],
           ['opp', 'hyp'],
           ['adj', 'hyp'],
         ]);
-        let s = { opp: rng.int(3, 15), adj: rng.int(3, 15) };
+        let s: Sides = { opp: rng.int(3, 15), adj: rng.int(3, 15) };
         if (pair[1] === 'hyp') {
-          const hyp = rng.int(Math.max(s[pair[0]] + 1, 6), 20);
-          s = { [pair[0]]: Math.min(s[pair[0]], hyp - 1), hyp };
+          const hyp = rng.int(Math.max(s[pair[0]]! + 1, 6), 20);
+          s = { [pair[0]]: Math.min(s[pair[0]]!, hyp - 1), hyp };
         }
         const fn = pair[1] === 'adj' ? 'tan' : pair[0] === 'opp' ? 'sin' : 'cos';
         const raw = rad2deg(
-          fn === 'tan' ? Math.atan(s.opp / s.adj) : fn === 'sin' ? Math.asin(s.opp / s.hyp) : Math.acos(s.adj / s.hyp),
+          fn === 'tan'
+            ? Math.atan(s.opp! / s.adj!)
+            : fn === 'sin'
+              ? Math.asin(s.opp! / s.hyp!)
+              : Math.acos(s.adj! / s.hyp!),
         );
         const ans = M.round(raw, 1);
         const lab = {
@@ -1617,8 +1729,8 @@ import { M } from '../core/math.ts';
         const [aa, bb] = s.hyp
           ? s.opp != null
             ? [s.opp, Math.sqrt(s.hyp * s.hyp - s.opp * s.opp)]
-            : [Math.sqrt(s.hyp * s.hyp - s.adj * s.adj), s.adj]
-          : [s.opp, s.adj];
+            : [Math.sqrt(s.hyp * s.hyp - s.adj! * s.adj!), s.adj!]
+          : [s.opp!, s.adj!];
         const known = pair.map((k) => `${V(name[k])} = ${N(s[k])}`).join(' and ');
         return {
           prompt: `In right triangle ${V('ABC')} with the right angle at ${V('C')}, ${known}. Find ∠${V('A')} to the nearest tenth of a degree.${rightTriFig(aa, bb, lab, '?')}`,
@@ -1635,18 +1747,20 @@ import { M } from '../core/math.ts';
         };
       }
       const A0 = rng.int(20, 70);
-      const know = rng.pick(['opp', 'adj', 'hyp']),
-        want = rng.pick(['opp', 'adj', 'hyp'].filter((k) => k !== know));
+      const know = rng.pick(['opp', 'adj', 'hyp'] as const),
+        want = rng.pick((['opp', 'adj', 'hyp'] as const).filter((k) => k !== know));
       const val = rng.int(4, 20);
       const unit = { opp: Math.sin(deg2rad(A0)), adj: Math.cos(deg2rad(A0)), hyp: 1 };
-      const pairFn = {
-        'opp,hyp': 'sin',
-        'hyp,opp': 'sin',
-        'adj,hyp': 'cos',
-        'hyp,adj': 'cos',
-        'opp,adj': 'tan',
-        'adj,opp': 'tan',
-      }[know + ',' + want];
+      const pairFn = (
+        {
+          'opp,hyp': 'sin',
+          'hyp,opp': 'sin',
+          'adj,hyp': 'cos',
+          'hyp,adj': 'cos',
+          'opp,adj': 'tan',
+          'adj,opp': 'tan',
+        } as Record<string, Trig>
+      )[know + ',' + want]!;
       const top = pairFn === 'tan' ? 'opp' : pairFn === 'sin' ? 'opp' : 'adj',
         bottom = pairFn === 'tan' ? 'adj' : 'hyp';
       const ratio = Math[pairFn](deg2rad(A0));
@@ -1654,7 +1768,7 @@ import { M } from '../core/math.ts';
       const ans = M.round(raw, 1);
       const sides = { opp: unit.opp, adj: unit.adj };
       const lab = { a: '', b: '', c: '' },
-        key = { opp: 'a', adj: 'b', hyp: 'c' };
+        key = { opp: 'a', adj: 'b', hyp: 'c' } as const;
       lab[key[know]] = N(val);
       lab[key[want]] = '?';
       return {
@@ -1675,18 +1789,30 @@ import { M } from '../core/math.ts';
       const pr = q.params;
       if (pr.form === 'angle') {
         const { s } = pr;
-        const opp = s.opp != null ? s.opp : Math.sqrt(s.hyp * s.hyp - s.adj * s.adj),
-          adj = s.adj != null ? s.adj : Math.sqrt(s.hyp * s.hyp - s.opp * s.opp);
-        return close(rad2deg(Math.atan2(opp, adj)), q.answer, 0.051);
+        const opp = s.opp != null ? s.opp : Math.sqrt(s.hyp! * s.hyp! - s.adj! * s.adj!),
+          adj = s.adj != null ? s.adj : Math.sqrt(s.hyp! * s.hyp! - s.opp! * s.opp!);
+        return close(rad2deg(Math.atan2(opp, adj)), q.answer as number, 0.051);
       }
       // scale the triangle with hypotenuse 1 until the known side matches
       const u = { opp: Math.sin(deg2rad(pr.A0)), adj: Math.sin(deg2rad(90 - pr.A0)), hyp: 1 };
-      return close((u[pr.want] * pr.val) / u[pr.know], q.answer, 0.051);
+      return close((u[pr.want] * pr.val) / u[pr.know], q.answer as number, 0.051);
     },
   });
 
   /* ---------- Unit 6: Analytic geometry ---------- */
-  A.skill({
+  A.skill<{
+    form: string;
+    x1: number;
+    y1: number;
+    x2?: number;
+    y2?: number;
+    mx?: number;
+    my?: number;
+    bx?: number;
+    by?: number;
+    m?: number;
+    n?: number;
+  }>({
     id: 'geo.distance-midpoint',
     title: 'Distance, midpoints, and dividing segments',
     learn:
@@ -1708,7 +1834,7 @@ import { M } from '../core/math.ts';
       const x1 = rng.int(-8, 8),
         y1 = rng.int(-8, 8);
       if (form === 'dist' || form === 'dist-round') {
-        let dx, dy;
+        let dx: number, dy: number;
         if (form === 'dist') {
           const t = rng.pick([
             [3, 4],
@@ -1716,7 +1842,7 @@ import { M } from '../core/math.ts';
             [5, 12],
             [8, 15],
             [9, 12],
-          ]);
+          ] as const);
           [dx, dy] = rng.bool() ? t : [t[1], t[0]];
         } else {
           dx = rng.int(1, 9);
@@ -1806,7 +1932,7 @@ import { M } from '../core/math.ts';
           [2, 3],
           [3, 2],
           [1, 4],
-        ]),
+        ] as const),
         s = m + n;
       const dx = rng.nz(-3, 3) * s,
         dy = rng.nz(-3, 3) * s,
@@ -1839,39 +1965,50 @@ import { M } from '../core/math.ts';
     verify(q) {
       const pr = q.params;
       if (pr.form.startsWith('dist')) {
-        const d = Math.sqrt((pr.x2 - pr.x1) ** 2 + (pr.y2 - pr.y1) ** 2);
-        return close(d, q.answer, pr.form === 'dist' ? 1e-9 : 0.051);
+        const d = Math.sqrt((pr.x2! - pr.x1) ** 2 + (pr.y2! - pr.y1) ** 2);
+        return close(d, q.answer as number, pr.form === 'dist' ? 1e-9 : 0.051);
       }
-      const g = parsePt(q.answer);
-      const cross = (P, Q, R) => (Q[0] - P[0]) * (R[1] - P[1]) - (Q[1] - P[1]) * (R[0] - P[0]);
+      const g = parsePt(q.answer)!;
+      const cross = (P: Pair, Q: Pair, R: Pair) => (Q[0] - P[0]) * (R[1] - P[1]) - (Q[1] - P[1]) * (R[0] - P[0]);
       if (pr.form === 'mid') {
-        const Ap = [pr.x1, pr.y1],
-          B = [pr.x2, pr.y2];
+        const Ap: Pair = [pr.x1, pr.y1],
+          B: Pair = [pr.x2!, pr.y2!];
         return close(dist(Ap, g), dist(g, B)) && close(cross(Ap, B, g), 0);
       }
-      if (pr.form === 'end') return close((pr.x1 + g[0]) / 2, pr.mx) && close((pr.y1 + g[1]) / 2, pr.my);
-      const Ap = [pr.x1, pr.y1],
-        B = [pr.bx, pr.by];
+      if (pr.form === 'end') return close((pr.x1 + g[0]) / 2, pr.mx!) && close((pr.y1 + g[1]) / 2, pr.my!);
+      const Ap: Pair = [pr.x1, pr.y1],
+        B: Pair = [pr.bx!, pr.by!];
       return (
         close(cross(Ap, B, g), 0) &&
-        close(dist(Ap, g) * pr.n, dist(g, B) * pr.m) &&
+        close(dist(Ap, g) * pr.n!, dist(g, B) * pr.m!) &&
         close(dist(Ap, g) + dist(g, B), dist(Ap, B))
       );
     },
   });
 
   /** slope as text: an integer, or a fraction with the sign in front */
-  const slopeHTML = (n, d) => {
+  const slopeHTML = (n: number, d: number) => {
     [n, d] = M.simp(n, d);
     return d === 1 ? N(n) : (n < 0 ? '−' : '') + F(Math.abs(n), d);
   };
-  function lineText(n, d, b) {
+  function lineText(n: number, d: number, b: number) {
     [n, d] = M.simp(n, d);
     const mx = d === 1 ? M.term(n, 'x') : (n < 0 ? '−' : '') + F(Math.abs(n), d) + X;
     return `${Y} = ${mx}${b ? ' ' + M.signed(b) : ''}`;
   }
   const PP_CHOICES = ['Parallel', 'Perpendicular', 'Neither'];
-  A.skill({
+  A.skill<{
+    form: string;
+    n?: number;
+    d?: number;
+    m2?: Pair;
+    P?: Pair;
+    Q?: Pair;
+    want?: string;
+    x0?: number;
+    y0?: number;
+    ans?: [number, number, number];
+  }>({
     id: 'geo.parallel-perpendicular',
     title: 'Parallel and perpendicular lines',
     learn:
@@ -1887,7 +2024,7 @@ import { M } from '../core/math.ts';
         `${big(`Through (4, 1), perpendicular to ${Y} = 2${X} + 5`)}The new slope is −${F(1, 2)}. Then 1 = −${F(1, 2)}(4) + ${V('b')}, so ${V('b')} = 3: <b>${Y} = −${F(1, 2)}${X} + 3</b>.`,
       ),
     make(rng) {
-      let [n, d] = rng.pick([
+      let [n, d] = rng.pick<Pair>([
         [1, 2],
         [2, 3],
         [3, 4],
@@ -1903,15 +2040,15 @@ import { M } from '../core/math.ts';
       if (rng.bool()) n = -n;
       const form = rng.pick(['classify', 'classify', 'slope', 'equation']);
       const perp = [-d, n].map(Number);
-      const [pn, pd] = M.simp(perp[0], perp[1]);
+      const [pn, pd] = M.simp(perp[0]!, perp[1]!);
       if (form === 'classify') {
         const rel = rng.pick(PP_CHOICES);
-        let m2 =
+        let m2: Pair =
           rel === 'Parallel'
             ? [n, d]
             : rel === 'Perpendicular'
               ? [pn, pd]
-              : rng.pick([
+              : rng.pick<Pair>([
                   [d, n],
                   [-n, d],
                 ]);
@@ -1919,7 +2056,7 @@ import { M } from '../core/math.ts';
         let b2 = rng.nz(-6, 6);
         if (b2 === b1) b2 = -b1;
         const two = rng.bool();
-        let line2;
+        let line2: string;
         if (two) {
           const x0 = rng.int(-4, 4);
           let y0 = rng.int(-5, 5);
@@ -1947,8 +2084,8 @@ import { M } from '../core/math.ts';
         const x0 = rng.int(-5, 5),
           y0 = rng.int(-5, 5),
           k = rng.pick([1, 2]);
-        const P = [x0, y0],
-          Q = [x0 + d * k, y0 + n * k];
+        const P: Pair = [x0, y0],
+          Q: Pair = [x0 + d * k, y0 + n * k];
         return {
           prompt: `A line passes through ${PT(...P)} and ${PT(...Q)}. What is the slope of a line perpendicular to it? (Enter a fraction or an integer.)`,
           type: 'number',
@@ -1984,7 +2121,7 @@ import { M } from '../core/math.ts';
         prompt: `Which line passes through ${PT(x0, y0)} and is ${want} to ${lineText(n, d, b0)}?`,
         type: 'choice',
         choices,
-        answer: cand[0],
+        answer: cand[0]!,
         params: { form, n, d, want, x0, y0, ans: [sn, sd, B] },
         hints: [
           want === 'parallel'
@@ -1998,28 +2135,28 @@ import { M } from '../core/math.ts';
     verify(q) {
       const pr = q.params;
       if (pr.form === 'classify') {
-        const u = [pr.d, pr.n],
-          w = [pr.m2[1], pr.m2[0]]; // direction vectors (run, rise)
+        const u: Pair = [pr.d!, pr.n!],
+          w: Pair = [pr.m2![1], pr.m2![0]]; // direction vectors (run, rise)
         const cr = u[0] * w[1] - u[1] * w[0],
           dot = u[0] * w[0] + u[1] * w[1];
         return q.answer === (cr === 0 ? 'Parallel' : dot === 0 ? 'Perpendicular' : 'Neither');
       }
       if (pr.form === 'slope') {
-        const m = (pr.Q[1] - pr.P[1]) / (pr.Q[0] - pr.P[0]);
-        return close(q.answer * m, -1);
+        const m = (pr.Q![1] - pr.P![1]) / (pr.Q![0] - pr.P![0]);
+        return close((q.answer as number) * m, -1);
       }
-      const [sn, sd, B] = pr.ans,
+      const [sn, sd, B] = pr.ans!,
         s = sn / sd,
-        m = pr.n / pr.d;
+        m = pr.n! / pr.d!;
       const rightSlope = pr.want === 'parallel' ? close(s, m) : close(s * m, -1);
-      return rightSlope && close(s * pr.x0 + B, pr.y0) && q.answer === lineText(sn, sd, B);
+      return rightSlope && close(s * pr.x0! + B, pr.y0!) && q.answer === lineText(sn, sd, B);
     },
   });
 
   /* ---------- Unit 7: Conic sections ---------- */
-  const sq = (v, h) => (h === 0 ? M.sup(V(v), 2) : `(${V(v)} ${M.signed(-h)})²`);
-  const circText = (h, k, R) => `${sq('x', h)} + ${sq('y', k)} = ${N(R)}`;
-  A.skill({
+  const sq = (v: string, h: number) => (h === 0 ? M.sup(V(v), 2) : `(${V(v)} ${M.signed(-h)})²`);
+  const circText = (h: number, k: number, R: number) => `${sq('x', h)} + ${sq('y', k)} = ${N(R)}`;
+  A.skill<{ h: number; k: number; r?: number; ans: [number, number, number]; pts: Pair[] }>({
     id: 'geo.circle-equation',
     title: 'Equation of a circle',
     learn:
@@ -2055,7 +2192,7 @@ import { M } from '../core/math.ts';
           prompt: `Which is the equation of the circle with center ${PT(h, k)} and radius ${r}?`,
           type: 'choice',
           choices,
-          answer: choices[0],
+          answer: choices[0]!,
           params: {
             h,
             k,
@@ -2093,7 +2230,7 @@ import { M } from '../core/math.ts';
         prompt: `A circle has center ${PT(h, k)} and passes through ${PT(px, py)}. Which is its equation?`,
         type: 'choice',
         choices,
-        answer: cand[0],
+        answer: cand[0]!,
         params: {
           h,
           k,
@@ -2118,14 +2255,14 @@ import { M } from '../core/math.ts';
     },
   });
 
-  function generalForm(D, E, Fc) {
+  function generalForm(D: number, E: number, Fc: number) {
     let s = `${M.sup(X, 2)} + ${M.sup(Y, 2)}`;
     if (D) s += ` ${M.signed(D)}${X}`;
     if (E) s += ` ${M.signed(E)}${Y}`;
     if (Fc) s += ` ${M.signed(Fc)}`;
     return s + ' = 0';
   }
-  A.skill({
+  A.skill<{ form: string; h?: number; k?: number; R?: number; D?: number; E?: number; Fc?: number }>({
     id: 'geo.circle-center-radius',
     title: 'Center and radius of a circle',
     learn:
@@ -2189,14 +2326,14 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = q.params;
-      if (pr.form === 'std-r') return q.answer > 0 && q.answer * q.answer === pr.R;
-      const f = (x, y) => x * x + y * y + pr.D * x + pr.E * y + pr.Fc;
+      if (pr.form === 'std-r') return (q.answer as number) > 0 && (q.answer as number) * (q.answer as number) === pr.R;
+      const f = (x: number, y: number) => x * x + y * y + pr.D! * x + pr.E! * y + pr.Fc!;
       if (pr.form === 'gen-r') {
         // the point one radius to the right of the centre must lie on the circle
-        const c = [-pr.D / 2, -pr.E / 2];
-        return close(f(c[0] + q.answer, c[1]), 0) && close(f(c[0], c[1] - q.answer), 0);
+        const c: Pair = [-pr.D! / 2, -pr.E! / 2];
+        return close(f(c[0] + (q.answer as number), c[1]), 0) && close(f(c[0], c[1] - (q.answer as number)), 0);
       }
-      const [h, k] = parsePt(q.answer);
+      const [h, k] = parsePt(q.answer)!;
       // the centre is where the expression is smallest: f(h ± t, k) are equal for every t
       return [1, 2, 3].every((t) => close(f(h + t, k), f(h - t, k)) && close(f(h, k + t), f(h, k - t))) && f(h, k) < 0;
     },
@@ -2204,9 +2341,9 @@ import { M } from '../core/math.ts';
 
   /* ---------- Unit 8: Circles ---------- */
   /** a set of π-multiple choices from [n, d] pairs, distinct after simplifying */
-  function piChoices(pairs) {
-    const out = [],
-      seen = new Set();
+  function piChoices(pairs: readonly Pair[]) {
+    const out: string[] = [],
+      seen = new Set<string>();
     for (const [n, d] of pairs) {
       if (n <= 0) continue;
       const k = M.simp(n, d).join('/');
@@ -2216,7 +2353,7 @@ import { M } from '../core/math.ts';
       }
     }
     for (let extra = 2; out.length < 4; extra++) {
-      const [n, d] = pairs[0],
+      const [n, d] = pairs[0]!,
         k = M.simp(n * extra, d).join('/');
       if (!seen.has(k)) {
         seen.add(k);
@@ -2225,7 +2362,7 @@ import { M } from '../core/math.ts';
     }
     return out;
   }
-  A.skill({
+  A.skill<{ form: string; th?: number; r?: number; ans?: Pair; rn?: number; rd?: number }>({
     id: 'geo.arc-sector',
     title: 'Arc length, sector area, and radians',
     learn:
@@ -2268,7 +2405,7 @@ import { M } from '../core/math.ts';
       }
       if (form === 'arc-pi' || form === 'sector-pi') {
         const arc = form === 'arc-pi';
-        const ans = arc ? [2 * r * th, 360] : [r * r * th, 360];
+        const ans: Pair = arc ? [2 * r * th, 360] : [r * r * th, 360];
         const choices = piChoices(
           arc
             ? [ans, [r * r * th, 360], [r * th, 360], [2 * r * th, 180]]
@@ -2278,7 +2415,7 @@ import { M } from '../core/math.ts';
           prompt: `A circle has radius ${N(r)}. What is the ${arc ? 'length of the arc' : 'area of the sector'} cut off by a central angle of ${M.deg(th)}? Give the answer in terms of π.`,
           type: 'choice',
           choices,
-          answer: choices[0],
+          answer: choices[0]!,
           params: { form, th, r, ans },
           hints: [
             `The angle is ${frac} of the full circle.`,
@@ -2300,7 +2437,7 @@ import { M } from '../core/math.ts';
           prompt: `Convert ${M.deg(th)} to radians.`,
           type: 'choice',
           choices,
-          answer: choices[0],
+          answer: choices[0]!,
           params: { form, th, ans: [th, 180] },
           hints: [
             `Multiply by ${F('π', 180)}: ${th} × ${F('π', 180)} = ${F(th + 'π', 180)}.`,
@@ -2318,13 +2455,13 @@ import { M } from '../core/math.ts';
           params: { form, rn, rd },
           hints: [`π radians is 180°, so replace π with 180°.`, `${F(rn + ' × 180', rd)} = <b>${M.deg(th)}</b>.`],
         };
-      const ans = [r * rn, rd];
+      const ans: Pair = [r * rn, rd];
       const choices = piChoices([ans, [r * r * rn, 2 * rd], [2 * r * rn, rd], [r * rn, 2 * rd]]);
       return {
         prompt: `A circle has radius ${N(r)} ${unit}. A central angle of ${piFrac(rn, rd)} radians cuts off an arc. How long is the arc?`,
         type: 'choice',
         choices,
-        answer: choices[0],
+        answer: choices[0]!,
         params: { form, th, r, ans },
         hints: [
           `In radians the arc length is ${V('s')} = ${V('r')}${V('θ')}.`,
@@ -2334,24 +2471,24 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = q.params;
-      if (pr.form === 'arc-314') return close((pr.r * deg2rad(pr.th) * 3.14) / Math.PI, q.answer, 0.006); // s = rθ with θ in radians
+      if (pr.form === 'arc-314') return close((pr.r! * deg2rad(pr.th!) * 3.14) / Math.PI, q.answer as number, 0.006); // s = rθ with θ in radians
       if (pr.form === 'sector-314')
-        return close((((pr.r * pr.r * deg2rad(pr.th)) / 2) * 3.14) / Math.PI, q.answer, 0.006); // A = ½r²θ
-      if (pr.form === 'to-deg') return close(rad2deg((pr.rn * Math.PI) / pr.rd), q.answer, 1e-9);
-      const val = (pr.ans[0] / pr.ans[1]) * Math.PI;
+        return close((((pr.r! * pr.r! * deg2rad(pr.th!)) / 2) * 3.14) / Math.PI, q.answer as number, 0.006); // A = ½r²θ
+      if (pr.form === 'to-deg') return close(rad2deg((pr.rn! * Math.PI) / pr.rd!), q.answer as number, 1e-9);
+      const val = (pr.ans![0] / pr.ans![1]) * Math.PI;
       const expect =
         pr.form === 'arc-pi'
-          ? pr.r * deg2rad(pr.th)
+          ? pr.r! * deg2rad(pr.th!)
           : pr.form === 'sector-pi'
-            ? (pr.r * pr.r * deg2rad(pr.th)) / 2
+            ? (pr.r! * pr.r! * deg2rad(pr.th!)) / 2
             : pr.form === 'to-rad'
-              ? deg2rad(pr.th)
-              : pr.r * deg2rad(pr.th);
-      return close(val, expect, 1e-9) && q.answer === piFrac(pr.ans[0], pr.ans[1]);
+              ? deg2rad(pr.th!)
+              : pr.r! * deg2rad(pr.th!);
+      return close(val, expect, 1e-9) && q.answer === piFrac(pr.ans![0], pr.ans![1]);
     },
   });
 
-  A.skill({
+  A.skill<{ form: string; g?: number; arc?: number }>({
     id: 'geo.inscribed-angles',
     title: 'Inscribed angles',
     learn:
@@ -2445,35 +2582,38 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = q.params,
-        on = (d) => [Math.cos(deg2rad(d)), Math.sin(deg2rad(d))];
+        on = (d: number): Pair => [Math.cos(deg2rad(d)), Math.sin(deg2rad(d))];
       // put the points on a unit circle and measure the angle
       if (pr.form === 'semicircle') {
         const Ap = on(180),
           B = on(0),
-          C = on(2 * pr.g);
-        return close(angleAt(Ap, B, C), pr.g, 1e-6) && close(angleAt(B, Ap, C), q.answer, 1e-6);
+          C = on(2 * pr.g!);
+        return close(angleAt(Ap, B, C), pr.g!, 1e-6) && close(angleAt(B, Ap, C), q.answer as number, 1e-6);
       }
       if (pr.form === 'cyclic') {
         const b1 = 20,
-          b3 = 20 + 2 * pr.g,
-          P = [on(0), on(b1), on((b1 + b3) / 2), on(b3)];
-        return close(angleAt(P[0], P[1], P[3]), pr.g, 1e-6) && close(angleAt(P[2], P[1], P[3]), q.answer, 1e-6);
+          b3 = 20 + 2 * pr.g!,
+          P: [Pair, Pair, Pair, Pair] = [on(0), on(b1), on((b1 + b3) / 2), on(b3)];
+        return (
+          close(angleAt(P[0], P[1], P[3]), pr.g!, 1e-6) && close(angleAt(P[2], P[1], P[3]), q.answer as number, 1e-6)
+        );
       }
-      const arc = pr.form === 'to-arc' ? q.answer : pr.arc;
+      const arc = pr.form === 'to-arc' ? (q.answer as number) : pr.arc!;
       const Ap = on(0),
         B = on(arc),
         C = on((arc + 360) / 2),
         D = on(arc + (360 - arc) / 3);
       const ang = angleAt(C, Ap, B);
-      if (pr.form === 'to-arc') return close(ang, pr.g, 1e-6);
-      if (pr.form === 'same-arc') return close(angleAt(D, Ap, B), q.answer, 1e-6) && close(ang, q.answer, 1e-6);
-      return close(ang, q.answer, 1e-6);
+      if (pr.form === 'to-arc') return close(ang, pr.g!, 1e-6);
+      if (pr.form === 'same-arc')
+        return close(angleAt(D, Ap, B), q.answer as number, 1e-6) && close(ang, q.answer as number, 1e-6);
+      return close(ang, q.answer as number, 1e-6);
     },
   });
 
   /* ---------- Unit 9: Solid geometry ---------- */
-  const r2 = (x) => M.round(x, 2);
-  A.skill({
+  const r2 = (x: number) => M.round(x, 2);
+  A.skill<VolParams>({
     id: 'geo.volume',
     title: 'Volume of solids',
     learn:
@@ -2491,7 +2631,13 @@ import { M } from '../core/math.ts';
       const u = rng.pick(['cm', 'm', 'in', 'ft']),
         cu = u + '³',
         name = rng.pick(NAMES);
-      const mk = (prompt, ans, hints, params, tol) => ({
+      const mk = (
+        prompt: string,
+        ans: number,
+        hints: string[],
+        params: Omit<VolParams, 'kind'>,
+        tol?: boolean,
+      ): Question<VolParams> => ({
         prompt,
         type: 'number',
         answer: ans,
@@ -2590,8 +2736,8 @@ import { M } from '../core/math.ts';
       }
       const rr = kind === 'sphere-pi' ? 3 * rng.int(1, 4) : r,
         hh = 3 * rng.int(1, 5);
-      const ans = kind === 'sphere-pi' ? [4 * rr ** 3, 3] : [rr * rr * hh, 3];
-      const wrongs =
+      const ans: Pair = kind === 'sphere-pi' ? [4 * rr ** 3, 3] : [rr * rr * hh, 3];
+      const wrongs: Pair[] =
         kind === 'sphere-pi'
           ? [
               [4 * rr * rr, 1],
@@ -2612,7 +2758,7 @@ import { M } from '../core/math.ts';
         prompt,
         type: 'choice',
         choices,
-        answer: choices[0],
+        answer: choices[0]!,
         params: { kind, rr, hh, ans },
         hints:
           kind === 'sphere-pi'
@@ -2628,30 +2774,36 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = q.params,
-        v = q.answer;
-      const cyl = (r, h) => 3.14 * r * r * h;
+        v = q.answer as number;
+      const cyl = (r: number, h: number) => 3.14 * r * r * h;
       switch (pr.kind) {
         case 'box':
-          return v === pr.w * pr.h * pr.l;
+          return v === pr.w! * pr.h! * pr.l!;
         case 'tri-prism':
-          return close(v * 2, pr.b * pr.t * pr.L); // half of a b × t × L box
+          return close(v * 2, pr.b! * pr.t! * pr.L!); // half of a b × t × L box
         case 'pyramid':
-          return close(v * 3, pr.s * pr.s * pr.h); // three pyramids fill the prism
+          return close(v * 3, pr.s! * pr.s! * pr.h!); // three pyramids fill the prism
         case 'cylinder':
-          return close(v, cyl(pr.r, pr.h), 0.006);
+          return close(v, cyl(pr.r!, pr.h!), 0.006);
         case 'cone':
-          return close(v * 3, cyl(pr.r, pr.h), 0.02);
+          return close(v * 3, cyl(pr.r!, pr.h!), 0.02);
         case 'sphere':
-          return close(v, (cyl(pr.r, 2 * pr.r) * 2) / 3, 0.006); // Archimedes: ⅔ of the enclosing cylinder
+          return close(v, (cyl(pr.r!, 2 * pr.r!) * 2) / 3, 0.006); // Archimedes: ⅔ of the enclosing cylinder
         case 'sphere-pi':
-          return q.answer.startsWith(piFrac(...pr.ans)) && close(pr.ans[0] / pr.ans[1], (2 * pr.rr ** 3 * 2) / 3);
+          return (
+            (q.answer as string).startsWith(piFrac(...pr.ans!)) &&
+            close(pr.ans![0] / pr.ans![1], (2 * pr.rr! ** 3 * 2) / 3)
+          );
         default:
-          return q.answer.startsWith(piFrac(...pr.ans)) && close((pr.ans[0] / pr.ans[1]) * 3, pr.rr * pr.rr * pr.hh);
+          return (
+            (q.answer as string).startsWith(piFrac(...pr.ans!)) &&
+            close((pr.ans![0] / pr.ans![1]) * 3, pr.rr! * pr.rr! * pr.hh!)
+          );
       }
     },
   });
 
-  A.skill({
+  A.skill<SurfParams>({
     id: 'geo.surface-area',
     title: 'Surface area of solids',
     learn:
@@ -2671,7 +2823,13 @@ import { M } from '../core/math.ts';
       const u = rng.pick(['cm', 'm', 'in', 'ft']),
         su = u + '²',
         name = rng.pick(NAMES);
-      const mk = (prompt, ans, hints, params, tol) => ({
+      const mk = (
+        prompt: string,
+        ans: number,
+        hints: string[],
+        params: Omit<SurfParams, 'kind'>,
+        tol?: boolean,
+      ): Question<SurfParams> => ({
         prompt,
         type: 'number',
         answer: ans,
@@ -2757,7 +2915,7 @@ import { M } from '../core/math.ts';
           [6, 8, 10],
           [8, 15, 17],
           [9, 12, 15],
-        ]),
+        ] as const),
         rr = t[0],
         hh = t[1],
         l = t[2];
@@ -2779,24 +2937,24 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const pr = q.params,
-        v = q.answer;
+        v = q.answer as number;
       switch (pr.kind) {
         case 'box': {
-          const faces = [pr.l * pr.w, pr.l * pr.w, pr.l * pr.h, pr.l * pr.h, pr.w * pr.h, pr.w * pr.h];
+          const faces = [pr.l! * pr.w!, pr.l! * pr.w!, pr.l! * pr.h!, pr.l! * pr.h!, pr.w! * pr.h!, pr.w! * pr.h!];
           return v === faces.reduce((a, b) => a + b, 0);
         }
         case 'cube':
-          return v === [1, 2, 3, 4, 5, 6].reduce((s) => s + pr.s * pr.s, 0);
+          return v === [1, 2, 3, 4, 5, 6].reduce((s) => s + pr.s! * pr.s!, 0);
         case 'pyramid':
-          return v === pr.s * pr.s + 4 * ((pr.s * pr.l) / 2);
+          return v === pr.s! * pr.s! + 4 * ((pr.s! * pr.l!) / 2);
         case 'sphere':
-          return close(v, 2 * 3.14 * pr.r * (2 * pr.r), 0.006); // the side of the enclosing cylinder
+          return close(v, 2 * 3.14 * pr.r! * (2 * pr.r!), 0.006); // the side of the enclosing cylinder
         case 'cylinder':
-          return close(v, 2 * 3.14 * pr.r * (pr.r + pr.h), 0.006);
+          return close(v, 2 * 3.14 * pr.r! * (pr.r! + pr.h!), 0.006);
         default:
           return (
-            close(Math.hypot(pr.rr, pr.hh), pr.l) &&
-            close(v, 3.14 * pr.rr * pr.rr + (pr.l * (2 * 3.14 * pr.rr)) / 2, 0.006)
+            close(Math.hypot(pr.rr!, pr.hh!), pr.l!) &&
+            close(v, 3.14 * pr.rr! * pr.rr! + (pr.l! * (2 * 3.14 * pr.rr!)) / 2, 0.006)
           ); // base + a sector of radius ℓ and arc 2πr
       }
     },
