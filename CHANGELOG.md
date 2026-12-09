@@ -2,6 +2,14 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.2.2](https://github.com/priyaanh/procademy/compare/v1.2.1...v1.2.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **security:** keep the tutor's key for this tab unless Remember is ticked ([b466b35](https://github.com/priyaanh/procademy/commit/b466b35c1fd17b66f8610d28cd35d5f4eaa266d1))
+* **security:** show the step solver's typed text as text, never markup ([5dcd5ee](https://github.com/priyaanh/procademy/commit/5dcd5eee273d6a8e7fc37270f2869e3b32d68416)), closes [js/xss-throu#dom](https://github.com/js/xss-throu/issues/dom)
+
 ## [1.2.1](https://github.com/priyaanh/procademy/compare/v1.2.0...v1.2.1) (2026-12-09)
 
 
