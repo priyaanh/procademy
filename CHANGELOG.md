@@ -2,6 +2,14 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.2.1](https://github.com/priyaanh/procademy/compare/v1.2.0...v1.2.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **ui:** one look for the tab you're on, and one helper for every choice ([cc0b137](https://github.com/priyaanh/procademy/commit/cc0b137cb2b86b1bfec2dd50a7a6552aa2439b77))
+* **ui:** three button sizes, one link button and one close button ([b8a6ca7](https://github.com/priyaanh/procademy/commit/b8a6ca7d5c2ca15335aa3abe9fb97d861bac94a0))
+
 # [1.2.0](https://github.com/priyaanh/procademy/compare/v1.1.0...v1.2.0) (2026-12-08)
 
 

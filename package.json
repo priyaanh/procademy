@@ -1,7 +1,7 @@
 {
   "name": "procademy",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Math for every grade, Kindergarten to Calculus, in the browser.",
   "engines": {
     "node": ">=26"
