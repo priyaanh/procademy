@@ -2931,8 +2931,11 @@ footer {
   flex: none;
 }
 .ex-head .dots {
-  flex: none;
-}
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+} /* never squeezed beside the title (a row too long for it goes on a line of its own); a long set (a 30-question
+  challenge on a tablet) narrows its dots a little to fit that line rather than run off the screen */
 .ex-go {
   display: flex;
   align-items: center;

@@ -43,3 +43,19 @@ test('a unit test has no hints and shows the answer after a miss', async ({ page
   await expect(page.locator('.feedback.bad')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Check/ })).toHaveCount(0);
 });
+
+test('a 30-question challenge fits a tablet and a small laptop, with nothing to scroll sideways', async ({ page }) => {
+  for (const size of [
+    { width: 820, height: 1180 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(size);
+    await open(page, '#/challenge/math-6');
+    await expect(page.getByRole('img', { name: 'Question 1 of 30' })).toBeVisible();
+    // the row of 30 dots narrows a little to fit its line, rather than pushing the page wider than the screen
+    const extra = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(extra, `${size.width} px wide`).toBe(0);
+  }
+});
