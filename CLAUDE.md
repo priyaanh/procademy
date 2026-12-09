@@ -80,7 +80,7 @@ first use through `LAZY` (dynamic imports, each its own chunk). Which tools a ro
 the route function's source for the tool's global name (`missingFor`), so a route must name its tool's global,
 e.g. `CALC.page(…)`.
 
-**Saved data** is one localStorage key, `procademy.v1` (shape: `blank()` in `src/core/store.js`), plus a few
+**Saved data** is one localStorage key, `procademy.v1` (shape: `Learner` and `blank()` in `src/core/store.ts`), plus a few
 `procademy.*.v1` side keys. Accounts sync the same JSON to Firestore (`firestore.rules`), and move links carry it
 in the URL fragment. `tests/fixtures/learner.json` is a record of today's formats that every later version must
 still read.

@@ -1,7 +1,7 @@
 /*
  * The app as the browser tests load it: everything main.ts loads except the account settings (so no real
  * sign-in service is reached), with every tool loaded up front instead of when its page first opens, and the
- * store kept in memory (memory-store.ts runs straight after store.js, before anything reads saved data).
+ * store kept in memory (memory-store.ts runs straight after store.ts, before anything reads saved data).
  */
 import './memory-store.ts';
 import '../src/app-modules.ts';

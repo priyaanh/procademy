@@ -6,7 +6,7 @@
  * main.ts adds the account settings before this and the router after it; the tests import this with every tool.
  */
 import './core/globals.ts';
-import './core/store.js';
+import './core/store.ts';
 import './core/engine.js';
 import './courses/k.js';
 import './courses/g1.js';

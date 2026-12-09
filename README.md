@@ -288,7 +288,7 @@ username and a password with no email needed — progress is saved online and co
 | `src/core/math.ts` | `M.*` helpers that turn numbers into HTML: fractions, powers, roots, polynomials |
 | `src/core/content.ts`, `src/core/types.ts` | the registry (`ACADEMY.course`, `ACADEMY.skill`), question building and validation, answer checking; the types of courses, skills and questions |
 | `src/core/globals.ts` | puts the typed core on `window` for the parts of the app that still read it there |
-| `src/core/store.js` | one localStorage key, `procademy.v1`; export and import |
+| `src/core/store.ts` | one localStorage key, `procademy.v1`; export and import |
 | `src/core/engine.js` | practice sessions and every mastery and points rule |
 | `src/views/views.js` | every screen, including the exercise player |
 | `src/shell/app.js` | hash routing (`#/course/math-7`, `#/cpm/int2/3.1.1`), theme, search |
