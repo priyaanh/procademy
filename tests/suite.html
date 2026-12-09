@@ -3268,9 +3268,32 @@
   const sh = document.getElementById('more-sheet');
   ok(!sh.hidden && [...sh.querySelectorAll('.more-page')].map(a => a.getAttribute('href')).join(' ') === '#/family #/profile #/settings #/help #/sitemap' && sh.querySelector('.more-links a[href="#/geometry/construct"] .more-star') && /Recent/i.test(text(sh)) && sh.querySelectorAll('.more-tools .more-sub').length >= 5, 'More on a computer: the other pages, favorites, recent pages and the tools by subject');
   ok(['#/measure', '#/unlimited/day', '#/report', '#/words/formulas', '#/mastered'].every(h => sh.querySelector(`a[href="${h}"]`)), 'More: every page is two taps away');
+  // Recent: an X takes one page off the list, Clear empties it; in More, then in the sidebar
+  const recSec = () => sh.querySelector('.more-recent'), sbRec = () => document.querySelector('section[aria-labelledby="sb-h-recent"]');
+  let recX = recSec() ? [...recSec().querySelectorAll('.recent-x')] : [];
+  const recGone = recX[0] && recX[0].dataset.recentX, recLabel = recX[0] && recX[0].getAttribute('aria-label');
+  if (recX[0]) recX[0].click();
+  await tick(5);
+  recX = recSec() ? [...recSec().querySelectorAll('.recent-x')] : [];
+  ok(recGone && /^Remove .+ from Recent$/.test(recLabel) && !sh.hidden && !sh.querySelector(`.more-recent a[href="${recGone}"]`) && (!sbRec() || !sbRec().querySelector(`a[href="${recGone}"]`)) && (!recX.length || document.activeElement === recX[0]), 'Recent: the X in More takes one page off (from the sidebar too), More stays open, and the keyboard moves to the next X');
+  if (recSec()) recSec().querySelector('.recent-clear').click();
+  await tick(5);
+  ok(!recSec() && !sbRec() && !sh.hidden && sh.contains(document.activeElement) && /Recent pages cleared/.test(text(document.querySelector('.toast'))), 'Recent: Clear in More empties the list everywhere, says so, and keeps the keyboard in More');
   document.querySelector('header .brand').click(); await tick(5);
   ok(sh.hidden, 'the logo puts More away on its way Home');
   m = await go('#/help');
+  m = await go('#/calc'); m = await go('#/mastered'); m = await go('#/report'); m = await go('#/help');
+  let sbX = sbRec() ? [...sbRec().querySelectorAll('.recent-x')] : [];
+  const sbGone = sbX[0] && sbX[0].dataset.recentX, sbRows = sbX.length;
+  if (sbX[0]) sbX[0].click();
+  await tick(5);
+  sbX = sbRec() ? [...sbRec().querySelectorAll('.recent-x')] : [];
+  ok(sbGone && sbRows >= 3 && !sbRec().querySelector(`a[href="${sbGone}"]`) && document.activeElement === sbX[0], 'Recent: the sidebar’s X takes one page off, and the keyboard moves to the next page’s X');
+  if (sbRec()) sbRec().querySelector('.recent-clear').click();
+  await tick(5);
+  ok(!sbRec() && document.activeElement && document.activeElement.classList.contains('sb-more'), 'Recent: Clear in the sidebar empties the list, and the keyboard moves to See all courses');
+  m = await go('#/calc'); m = await go('#/help');
+  ok(sbRec() && sbRec().querySelector('a[href="#/calc"]'), 'Recent: pages visited after clearing are listed again');
   // shortcuts: G then a letter
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   m = await go('#/tools'); key('g'); key('p'); await tick(40);

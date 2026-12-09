@@ -6682,7 +6682,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/practice/m
     "link CC2 Core Connections, Course 2 -> #/cpm/cc2",
     "link A1 Algebra 1 -> #/course/algebra-1",
     "link See all courses -> #/courses",
+    "button Clear recent pages",
     "link Adding negative numbers -> #/skill/math7.add-negatives",
+    "button Remove Adding negative numbers from Recent",
     "button More",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
@@ -6693,7 +6695,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/practice/m
     "2 My courses",
     "2 Recent",
   ],
-  "text": "c888015cd80650dd (316 chars)",
+  "text": "084d2aaaa33a4d56 (322 chars)",
   "title": "Practice: Adding negative numbers · Procademy",
 }
 `;
@@ -6716,7 +6718,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/progress 1
     "link CC2 Core Connections, Course 2 -> #/cpm/cc2",
     "link A1 Algebra 1 -> #/course/algebra-1",
     "link See all courses -> #/courses",
+    "button Clear recent pages",
     "link Adding negative numbers -> #/skill/math7.add-negatives",
+    "button Remove Adding negative numbers from Recent",
     "button More",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
@@ -6728,7 +6732,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/progress 1
     "2 My courses",
     "2 Recent",
   ],
-  "text": "c888015cd80650dd (316 chars)",
+  "text": "084d2aaaa33a4d56 (322 chars)",
   "title": "Progress · Procademy",
 }
 `;
@@ -6751,7 +6755,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/skill/math
     "link CC2 Core Connections, Course 2 -> #/cpm/cc2",
     "link A1 Algebra 1 -> #/course/algebra-1",
     "link See all courses -> #/courses",
+    "button Clear recent pages",
     "link Adding negative numbers -> #/skill/math7.add-negatives",
+    "button Remove Adding negative numbers from Recent",
     "button More",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
@@ -6763,7 +6769,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/skill/math
     "2 My courses",
     "2 Recent",
   ],
-  "text": "c888015cd80650dd (316 chars)",
+  "text": "084d2aaaa33a4d56 (322 chars)",
   "title": "Adding negative numbers · Procademy",
 }
 `;
@@ -6786,7 +6792,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/tools 1`] 
     "link CC2 Core Connections, Course 2 -> #/cpm/cc2",
     "link A1 Algebra 1 -> #/course/algebra-1",
     "link See all courses -> #/courses",
+    "button Clear recent pages",
     "link Adding negative numbers -> #/skill/math7.add-negatives",
+    "button Remove Adding negative numbers from Recent",
     "button More",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
@@ -6798,7 +6806,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/tools 1`] 
     "2 My courses",
     "2 Recent",
   ],
-  "text": "c888015cd80650dd (316 chars)",
+  "text": "084d2aaaa33a4d56 (322 chars)",
   "title": "Tools · Procademy",
 }
 `;
@@ -6821,7 +6829,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/tutor 1`] 
     "link CC2 Core Connections, Course 2 -> #/cpm/cc2",
     "link A1 Algebra 1 -> #/course/algebra-1",
     "link See all courses -> #/courses",
+    "button Clear recent pages",
     "link Adding negative numbers -> #/skill/math7.add-negatives",
+    "button Remove Adding negative numbers from Recent",
     "button More",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
@@ -6830,7 +6840,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/tutor 1`] 
     "2 My courses",
     "2 Recent",
   ],
-  "text": "a586ca2b488caa78 (210 chars)",
+  "text": "c34015858b10ee09 (216 chars)",
   "title": "Tutor · Procademy",
 }
 `;

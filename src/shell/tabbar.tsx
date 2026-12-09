@@ -13,7 +13,8 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { Icon as Drawn } from '../ui/icon.tsx';
 import { Star } from './crumbs.tsx';
-import { favKey, favs, type PageLink, recentPages } from './favorites.ts';
+import { favKey, favs, onRecentChange, type PageLink, recentPages } from './favorites.ts';
+import { type OnRecent, RecentClear, RecentX, removeRecent } from './recent.tsx';
 import { type Section, sectionOf } from './sections.ts';
 
 /** each main page: its address, name, icon and what it holds */
@@ -65,6 +66,8 @@ export interface MoreSection {
   cls: string;
   /** each list, under its own subheading (sub) or not */
   lists: { sub: string | null; chips: Chip[] }[];
+  /** Recent: Clear beside the heading, and an X on each page (recent.tsx) */
+  recent?: true;
 }
 export interface MoreData {
   /** a phone's More (from the tab bar): the pages the bar hasn't, and Choose the tabs */
@@ -116,7 +119,7 @@ export function moreData({ phone, tabs, hereKey, favs: fav, recent, groups: g }:
   const rest = (list: Links): Links => list.filter(([h]) => !shown.has(h));
   const a: MoreSection[] = [];
   if (fav.length) a.push(one('Favorites', chips(fav.map((x) => [x.h, x.t, true]))));
-  if (rec.length) a.push(one('Recent', chips(rec.map((x) => [x.h, x.t])), 'more-recent'));
+  if (rec.length) a.push({ ...one('Recent', chips(rec.map((x) => [x.h, x.t])), 'more-recent'), recent: true });
   const b: MoreSection[] = [];
   if (g) {
     for (const [n, list] of [g.day, g.practice]) a.push(one(n, chips(rest(list))));
@@ -208,7 +211,32 @@ function Chips({ chips }: { chips: Chip[] }) {
   );
 }
 
-function MoreSec({ sec }: { sec: MoreSection }) {
+/** Recent: its heading with Clear beside it, then each page with its X */
+function RecentSec({ sec, onRecent }: { sec: MoreSection; onRecent?: OnRecent }) {
+  return (
+    <section className={'more-sec ' + sec.cls} aria-labelledby="more-h-recent">
+      <div className="more-hrow">
+        <h3 className="more-h" id="more-h-recent">
+          {sec.name}
+        </h3>
+        <RecentClear onClick={() => onRecent?.(null, 0)} />
+      </div>
+      <ul className="more-links">
+        {sec.lists[0]?.chips.map((c, i) => (
+          <li key={i} className="more-rec">
+            <a href={c.h} aria-current={c.here ? 'page' : undefined}>
+              {c.t}
+            </a>
+            <RecentX page={c} size={15} onClick={() => onRecent?.(c.h, i)} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function MoreSec({ sec, onRecent }: { sec: MoreSection; onRecent?: OnRecent }) {
+  if (sec.recent) return <RecentSec sec={sec} onRecent={onRecent} />;
   return (
     <section className={'more-sec' + (sec.cls ? ' ' + sec.cls : '')}>
       <h3 className="more-h">{sec.name}</h3>
@@ -278,6 +306,7 @@ export function MoreBody({
   pick,
   onChoose,
   onSave,
+  onRecent,
 }: {
   data: MoreData;
   /** the section lit */
@@ -285,6 +314,7 @@ export function MoreBody({
   pick: Pick | null;
   onChoose?: () => void;
   onSave?: (tabs: PageKey[]) => void;
+  onRecent?: OnRecent;
 }) {
   return (
     <>
@@ -307,7 +337,7 @@ export function MoreBody({
           ))}
         </div>
         {data.a.map((s, i) => (
-          <MoreSec key={i} sec={s} />
+          <MoreSec key={i} sec={s} onRecent={onRecent} />
         ))}
       </div>
       <div className="more-b">
@@ -381,7 +411,15 @@ export function tabsAndMore(render: () => void): TabsAndMore {
   const drawSheet = (sync = true) => {
     if (sheet) {
       const el = (
-        <MoreBody key={sheetKey} data={sheet.data} sec={sheet.sec} pick={pick} onChoose={chooseTabs} onSave={save} />
+        <MoreBody
+          key={sheetKey}
+          data={sheet.data}
+          sec={sheet.sec}
+          pick={pick}
+          onChoose={chooseTabs}
+          onSave={save}
+          onRecent={(h, at) => removeRecent(moreSheet, h, at)}
+        />
       );
       paint(() => sheetRoot.render(el), sync);
     }
@@ -449,6 +487,10 @@ export function tabsAndMore(render: () => void): TabsAndMore {
     }
   }
   drawTabs();
+  // a page taken off Recent, here or in the sidebar: an open More shows the list as it is now, and stays open
+  onRecentChange(() => {
+    if (!shut()) drawMore(moreFrom !== topMore);
+  });
   topMore.addEventListener('click', () => showMore(shut(), topMore));
   backdrop.addEventListener('click', () => showMore(false));
   const closeOnLink = (ev: Event) => {

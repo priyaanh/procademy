@@ -1,6 +1,7 @@
 /*
  * A computer's sidebar (app.css, 1000 px and wider): the header's menu down the side with an icon for each page,
- * the learner's courses and recent pages under it, and the profile at the bottom. Settings puts it on the left or
+ * the learner's courses and recent pages under it (each recent page with its X, and Clear: recent.tsx), and the
+ * profile at the bottom. Settings puts it on the left or
  * the right; the panel button folds it to a rail of icons and back. Kept on this device (procademy.device.v1:
  * side 'right', sideRail true; src/shell/boot.js sets the classes before the first paint).
  *
@@ -11,7 +12,8 @@
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import type { Course, CpmBook } from '../core/types.ts';
-import { favKey, type PageLink, recentPages } from './favorites.ts';
+import { favKey, onRecentChange, type PageLink, recentPages } from './favorites.ts';
+import { type OnRecent, RecentClear, RecentX, removeRecent } from './recent.tsx';
 import { PAGES, type TabsAndMore } from './tabbar.tsx';
 
 export const SIDE_DEV = 'procademy.device.v1';
@@ -151,7 +153,7 @@ function Row({ row }: { row: SideRow }) {
   );
 }
 
-export function SideLists({ data }: { data: SideData }) {
+export function SideLists({ data, onRecent }: { data: SideData; onRecent?: OnRecent }) {
   return (
     <>
       <section className="sb-sec" aria-labelledby="sb-h-courses">
@@ -169,11 +171,17 @@ export function SideLists({ data }: { data: SideData }) {
       </section>
       {data.recent.length ? (
         <section className="sb-sec" aria-labelledby="sb-h-recent">
-          <h2 className="sb-h" id="sb-h-recent">
-            Recent
-          </h2>
+          <div className="sb-hrow">
+            <h2 className="sb-h" id="sb-h-recent">
+              Recent
+            </h2>
+            <RecentClear onClick={() => onRecent?.(null, 0)} />
+          </div>
           {data.recent.map((x, i) => (
-            <Row key={i} row={x} />
+            <div key={i} className="sb-rec">
+              <Row row={x} />
+              <RecentX page={x} size={16} onClick={() => onRecent?.(x.h, i)} />
+            </div>
           ))}
         </section>
       ) : null}
@@ -290,7 +298,7 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
       recent: recentPages(),
       hereKey: favKey(location.hash || '#/'),
     });
-    const el = <SideLists key={++key} data={data} />;
+    const el = <SideLists key={++key} data={data} onRecent={(h, at) => removeRecent(extra, h, at)} />;
     if (sync) flushSync(() => root.render(el));
     else root.render(el);
     const av = document.getElementById('avatar-btn');
@@ -300,6 +308,7 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
       av.dataset.sub = l.sub;
     }
   }
+  onRecentChange(() => draw(true)); // a page taken off Recent, here or in More
   let drawT = 0;
   STORE.onChange(() => {
     clearTimeout(drawT);

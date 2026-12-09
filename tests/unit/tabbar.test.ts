@@ -3,7 +3,8 @@
  * choice of tabs, phone and computer, each section lit, favorites and recent pages or none, with and without the
  * site's page groups, and Choose the tabs with each count ticked, the same markup comes out. The old side is
  * app.js's code before React, copied as it was (with what its listeners then changed: the section lit, the boxes
- * that can't be ticked). Favorites and recent pages keep their lists as before.
+ * that can't be ticked; and with Recent's X and Clear, as app.js last drew them). Favorites and recent pages keep
+ * their lists as before, and a page can be taken off Recent.
  */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -13,7 +14,7 @@ vi.hoisted(() => {
   Object.assign(globalThis, { window: globalThis }); // icons.ts puts ICONS on window
 });
 const { ICONS } = await import('../../src/shell/icons.ts');
-const { favKey, linksIn, toggledFavs, withRecent } = await import('../../src/shell/favorites.ts');
+const { favKey, linksIn, toggledFavs, withoutRecent, withRecent } = await import('../../src/shell/favorites.ts');
 const T = await import('../../src/shell/tabbar.tsx');
 type PageKey = import('../../src/shell/tabbar.tsx').PageKey;
 type SiteGroups = import('../../src/shell/tabbar.tsx').SiteGroups;
@@ -81,6 +82,10 @@ function oldMore(
     `<ul class="more-links">${list.map(([h, t, star]) => `<li><a href="${esc(h)}"${oldFavKey(h) === hereKey ? ' aria-current="page"' : ''}>${star ? `<span class="more-star">${STAR(true)}</span>` : ''}${esc(t)}</a></li>`).join('')}</ul>`;
   const sec2 = (name: string, body: string, cls?: string) =>
     `<section class="more-sec${cls ? ' ' + cls : ''}"><h3 class="more-h">${esc(name)}</h3>${body}</section>`;
+  const RECENT_CLEAR =
+    '<button type="button" class="recent-clear" data-recent-clear aria-label="Clear recent pages">Clear</button>';
+  const recentX = (x: Link, size: number) =>
+    `<button type="button" class="recent-x" data-recent-x="${esc(x.h)}" aria-label="Remove ${esc(x.t)} from Recent" title="Remove from Recent">${ICONS.svg('close', size)}</button>`;
   const rec = recent
     .filter((r) => oldFavKey(r.h) !== hereKey && !fav.some((f) => oldFavKey(f.h) === oldFavKey(r.h)))
     .slice(0, 4);
@@ -96,7 +101,9 @@ function oldMore(
   const a =
     `<div class="more-pages">${keys.map((k) => `<a class="more-page${k === sec ? ' active' : ''}" href="${PAGES[k]![0]}" data-nav="${k}"${k === sec ? ' aria-current="page"' : ''}><span class="more-ic">${ICONS.svg(PAGES[k]![2], 20)}</span><span><b>${PAGES[k]![1]}</b><small>${PAGES[k]![3]}</small></span></a>`).join('')}</div>` +
     (fav.length ? sec2('Favorites', chips(fav.map((x) => [x.h, x.t, true]))) : '') +
-    (rec.length ? sec2('Recent', chips(rec.map((x) => [x.h, x.t])), 'more-recent') : '') +
+    (rec.length
+      ? `<section class="more-sec more-recent" aria-labelledby="more-h-recent"><div class="more-hrow"><h3 class="more-h" id="more-h-recent">Recent</h3>${RECENT_CLEAR}</div><ul class="more-links">${rec.map((x) => `<li class="more-rec"><a href="${esc(x.h)}">${esc(x.t)}</a>${recentX(x, 15)}</li>`).join('')}</ul></section>`
+      : '') +
     (g ? [g.day, g.practice].map(([n, list]) => sec2(n, chips(rest(list)))).join('') : '');
   const b = g
     ? sec2(
@@ -332,6 +339,17 @@ describe('favorites and recent pages', () => {
       '#/p6',
       '#/p7',
     ]);
+  });
+  test('an X takes one page off Recent, whatever slashes end its address; Clear takes them all', () => {
+    const list = [
+      { h: '#/calc', t: 'Calculator' },
+      { h: '#/help/', t: 'Help' },
+      { h: '#/words', t: 'Math words' },
+    ];
+    expect(withoutRecent(list, '#/help').map((x) => x.h)).toEqual(['#/calc', '#/words']);
+    expect(withoutRecent(list, '#/calc/').map((x) => x.h)).toEqual(['#/help/', '#/words']);
+    expect(withoutRecent(list, '#/nope')).toEqual(list);
+    expect(withoutRecent(list, null)).toEqual([]);
   });
   test('the star puts a page first (twelve at most) or takes it out', () => {
     const list = Array.from({ length: 12 }, (_, i) => ({ h: `#/p${i}`, t: `P${i}` }));

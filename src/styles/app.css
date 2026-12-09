@@ -771,6 +771,66 @@ a:not([class]):focus-visible {
 .more-links a[aria-current='page'] {
   box-shadow: inset 0 0 0 2px var(--primary);
 }
+.more-hrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.more-hrow .more-h {
+  margin: 0;
+}
+/* Recent's Clear (beside its heading) and the X that takes one page off the list */
+.recent-clear {
+  min-height: 32px;
+  margin: -6px -6px -6px 0;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--primary-ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.recent-clear:hover {
+  background: var(--tint);
+}
+.recent-x {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.recent-x:hover {
+  background: var(--tint-2);
+  color: var(--primary-ink);
+}
+.more-rec {
+  position: relative;
+  display: inline-flex;
+}
+.more-rec > a {
+  padding-right: 36px;
+}
+.more-rec > .recent-x {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  translate: 0 -50%;
+  color: var(--primary-ink);
+}
+.more-rec > .recent-x:focus-visible {
+  outline-offset: -2px; /* the ring stays clear of the page's name */
+}
 .more-star {
   display: inline-grid;
   color: var(--primary);
@@ -25304,6 +25364,42 @@ body.tutor-resizing,
     font-size: 0.64rem;
     font-weight: 800;
     letter-spacing: 0.02em;
+  }
+  .sb-hrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 6px;
+  }
+  .sb-hrow .sb-h {
+    margin-bottom: 0;
+  }
+  /* a page in Recent, with its X at the end of the row: shown when the row is pointed at or reached by keyboard */
+  .sb-rec {
+    position: relative;
+  }
+  .sb-rec > .sb-link {
+    padding-right: 38px;
+  }
+  .sb-rec > .recent-x {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    translate: 0 -50%;
+    opacity: 0;
+  }
+  .sb-rec:hover > .recent-x,
+  .sb-rec:focus-within > .recent-x {
+    opacity: 1;
+  }
+  @media (hover: none) {
+    .sb-rec > .recent-x {
+      opacity: 1; /* a touch screen can't point at a row first */
+    }
+  }
+  .sb-rec:hover > .sb-link:not(.on) {
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
   }
   .sb-more {
     display: inline-block;

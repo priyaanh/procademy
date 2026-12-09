@@ -1,7 +1,7 @@
 /*
  * Favorites (profile.favs, per learner, kept with the account) and recent pages (this device, per learner, in
  * procademy.recentpages.v1.<learner>). The breadcrumbs' star adds and removes a favorite; More lists both, and the
- * sidebar lists the recent pages.
+ * sidebar lists the recent pages. In both, an X takes a page off Recent and Clear empties it (recent.tsx).
  */
 import { type CrumbsPage, noCrumbs } from './crumbs.tsx';
 import { dec } from './route-table.ts';
@@ -42,15 +42,35 @@ export const pageName = (here: CrumbsPage): string => {
 export const withRecent = (list: PageLink[], page: PageLink): PageLink[] =>
   [page].concat(list.filter((x) => favKey(x.h) !== favKey(page.h))).slice(0, 8);
 
+function saveRecent(list: PageLink[]) {
+  try {
+    localStorage.setItem(recentKey(), JSON.stringify(list));
+  } catch {
+    /* fine */
+  }
+}
+
 /** the page on screen goes to the top of Recent (not Home, a practice set, or a page still loading) */
 export function notePage(here: CrumbsPage, main: HTMLElement) {
   if (noCrumbs(here, main) || !here.title || /^\/(search\/?$|sitemap|move|vs|family\/add)/.test(here.path)) return;
   const h = location.hash.length > 300 ? '#' + here.path.split('/').slice(0, 2).join('/') : location.hash;
-  try {
-    localStorage.setItem(recentKey(), JSON.stringify(withRecent(recentPages(), { h, t: pageName(here) })));
-  } catch {
-    /* fine */
-  }
+  saveRecent(withRecent(recentPages(), { h, t: pageName(here) }));
+}
+
+/** the list without this page (whatever slashes end its address), or empty for null */
+export const withoutRecent = (list: PageLink[], h: string | null): PageLink[] =>
+  h === null ? [] : list.filter((x) => favKey(x.h) !== favKey(h));
+
+const recentHeard: (() => void)[] = [];
+/** fn runs each time Recent loses a page or is cleared: the sidebar and More redraw (at once, so the keyboard can
+    move on in what they draw) */
+export const onRecentChange = (fn: () => void): void => {
+  recentHeard.push(fn);
+};
+/** Recent's X takes one page off the list; its Clear (null) empties it */
+export function forgetRecent(h: string | null) {
+  saveRecent(withoutRecent(recentPages(), h));
+  for (const fn of recentHeard) fn();
 }
 
 /** the favorites with this page taken out (on: it is one) or put first, at most twelve */

@@ -2,7 +2,7 @@
  * The computer's sidebar drawn by React (src/shell/sidebar.tsx) is what app.js drew as HTML: for every page on
  * screen, saved courses and books or none, recent pages or none (and those the menu or My courses already have),
  * the same lists come out, with the same profile lines, panel button words, menu icons and titles. The old side is
- * app.js's code before React, copied as it was.
+ * app.js's code before React, copied as it was (with Recent's X and Clear, as app.js last drew them).
  */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -21,6 +21,11 @@ type Link = { h: string; t: string };
 const oldFavKey = (h: unknown) => String(h || '').replace(/\/+$/, '') || '#';
 const courseVar = (c: { hue?: unknown }) =>
   `style="--course-h:${c.hue == null ? 215 : c.hue};--course:hsl(${c.hue == null ? 215 : c.hue} 70% 45%);--course-deep:hsl(${c.hue == null ? 215 : c.hue} 65% 27%)"`;
+/** Recent's buttons, as app.js wrote them once a page could be taken off */
+const RECENT_CLEAR =
+  '<button type="button" class="recent-clear" data-recent-clear aria-label="Clear recent pages">Clear</button>';
+const recentX = (x: Link, size: number) =>
+  `<button type="button" class="recent-x" data-recent-x="${esc(x.h)}" aria-label="Remove ${esc(x.t)} from Recent" title="Remove from Recent">${ICONS.svg('close', size)}</button>`;
 /** drawSide's lists for the page at hash */
 function oldSide(mine: Mine[], menu: string[], recent: Link[], hash: string) {
   const hereKey = oldFavKey(hash || '#/');
@@ -31,7 +36,7 @@ function oldSide(mine: Mine[], menu: string[], recent: Link[], hash: string) {
   return (
     `<section class="sb-sec" aria-labelledby="sb-h-courses"><h2 class="sb-h" id="sb-h-courses">My courses</h2>${mine.length ? mine.map((x) => row(x, `<span class="sb-badge" ${courseVar(x.c)}>${esc(String(x.c.icon || '').slice(0, 4))}</span>`)).join('') : '<p class="sb-none">Save a course and it shows up here.</p>'}<a class="sb-more" href="#/courses">See all courses</a></section>` +
     (rec.length
-      ? `<section class="sb-sec" aria-labelledby="sb-h-recent"><h2 class="sb-h" id="sb-h-recent">Recent</h2>${rec.map((x) => row(x)).join('')}</section>`
+      ? `<section class="sb-sec" aria-labelledby="sb-h-recent"><div class="sb-hrow"><h2 class="sb-h" id="sb-h-recent">Recent</h2>${RECENT_CLEAR}</div>${rec.map((x) => `<div class="sb-rec">${row(x)}${recentX(x, 16)}</div>`).join('')}</section>`
       : '')
   );
 }
@@ -49,11 +54,12 @@ function oldProfile(p: { name?: string; adult?: boolean; grade?: number | null }
   };
 }
 
-/* the two serializers write the same thing differently: attribute order, quote entities; and the badge's style
-   attribute is written by a ref, which static markup leaves out */
+/* the two serializers write the same thing differently: attribute order, an empty <path/>, quote entities; and the
+   badge's style attribute is written by a ref, which static markup leaves out */
 const same = (html: string) =>
   html
     .replace(/ style="[^"]*"/g, '')
+    .replace(/<path ([^>]*?)\/>/g, '<path $1></path>')
     .replace(/&#x27;|&#39;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/<([a-z0-9]+)((?:\s+[a-zA-Z-]+(?:="[^"]*")?)*)\s*\/?>/g, (_, tag: string, attrs: string) => {
