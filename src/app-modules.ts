@@ -10,7 +10,7 @@ import './core/store.ts';
 import './core/engine.ts';
 import './courses/k.ts';
 import './courses/g1.ts';
-import './courses/g2.js';
+import './courses/g2.ts';
 import './courses/g3.js';
 import './courses/g4.js';
 import './courses/g5.js';
