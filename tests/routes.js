@@ -32,6 +32,7 @@ window.PROCADEMY_ROUTES = function () {
     '#/cpm',
     '#/tutor',
     '#/tutor/new',
+    '#/tutor/check',
   ];
   A.courses.forEach((c) => {
     routes.push('#/course/' + c.id);

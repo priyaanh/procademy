@@ -10,9 +10,14 @@ const fs = require('fs'),
 const ROOT = path.join(__dirname, '..', '..');
 
 const appSrc = fs.readFileSync(path.join(ROOT, 'src', 'shell', 'app.js'), 'utf8');
-const routes = [...appSrc.matchAll(/^\s+\[\/(\^.*?\$)\/([a-z]*),\s*(.*)\],?\s*$/gm)].map((m) => {
-  const name = /,\s*'([^']+)'\s*$/.exec(m[3]);
-  return { source: m[1], re: new RegExp(m[1], m[2]), name: name ? name[1] : 'named by the page' };
+// each entry of the route table: on one line, [/^…$/, render, 'Title'], or, as the formatter writes a long one,
+// over several lines from [ to the ] at the same indent
+const routes = [...appSrc.matchAll(/^([ \t]+)\[([ \t]*\n[ \t]+)?\/(\^.*?\$)\/([a-z]*),(.*)$/gm)].map((m) => {
+  const rest = m[2]
+    ? appSrc.slice(m.index + m[0].length, appSrc.indexOf('\n' + m[1] + ']', m.index))
+    : m[5].replace(/\],?\s*$/, '');
+  const name = /,\s*'([^']+)'\s*,?\s*$/.exec(rest);
+  return { source: m[3], re: new RegExp(m[3], m[4]), name: name ? name[1] : 'named by the page' };
 });
 
 const snap = path.join(ROOT, 'tests', 'parity', '__snapshots__', 'pages.test.ts.snap');

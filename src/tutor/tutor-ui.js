@@ -1075,7 +1075,7 @@
           : '.')
       : m.content || 'The tutor couldn’t answer just now.';
     return `<div class="tutor-failed"><p><b>${f.offline ? 'The tutor needs the internet' : 'The tutor couldn’t answer this time'}</b></p><p class="small">${esc(msg)}${!f.offline && f.wait ? ` The other free service is ready in about ${f.wait} seconds.` : ''}</p>
-      ${offlineHelp(ctx, f.q, f.offline)}<div class="btn-row" style="margin:8px 0 0"><button type="button" class="btn sm primary" data-retry="${i}">Try again</button></div></div>`;
+      ${offlineHelp(ctx, f.q, f.offline)}<div class="btn-row" style="margin:8px 0 0"><button type="button" class="btn sm primary" data-retry="${i}">Try again</button>${f.offline ? '' : '<a class="btn sm" href="#/tutor/check">Check what works here</a>'}</div></div>`;
   }
 
   /* ---------- Undo: a short note with an Undo button (Ctrl+Z or ⌘Z works too, while it shows) ---------- */
@@ -2116,7 +2116,8 @@
         <button class="btn sm" id="tutor-key-save">${secrets().llm7 ? 'Replace' : 'Save'}</button>${secrets().llm7 ? '<button class="btn sm ghost" id="tutor-key-clear">Remove</button>' : ''}</div>
       <label class="tutor-check small" style="margin-top:6px"><input type="checkbox" id="tutor-key-remember" ${remembered('llm7') ? 'checked' : ''}><span>Remember this key on this device</span></label>
       <p class="tiny muted" style="margin:6px 0 0">Without a key it works too. A free key secures LLM7’s published free limits (1 a second, 60 a minute, 250 an hour). Unless you tick Remember, it’s forgotten when you close this tab. It’s never put in a backup.</p>
-      <p class="tiny muted" style="margin:10px 0 0">The cloud tutor sends your question and the problem on screen to these services. It never sends your name or your progress. Don’t type personal details. The on-device models send nothing anywhere.</p></details>`
+      <p class="tiny muted" style="margin:10px 0 0">The cloud tutor sends your question and the problem on screen to these services. It never sends your name or your progress. Don’t type personal details. The on-device models send nothing anywhere.</p>
+      <p class="tiny muted" style="margin:10px 0 0">Slow, or not answering on a school or office network? <a href="#/tutor/check">Check what works here</a>.</p></details>`
     );
   }
 

@@ -23,6 +23,7 @@
     tiles: () => import('../tools/tiles.js'),
     setup: () => import('../practice/setup.js'),
     leap: () => import('../tools/leap.js'),
+    check: () => import('../tutor/tutor-check.js'),
   };
   const LAZY = {
     CALC: [load.calc, load.calculator],
@@ -39,6 +40,7 @@
     TILES: [load.tiles],
     SETUP: [load.setup],
     LEAP: [load.leap],
+    TUTORCHECK: [load.check],
   };
   /** the tool modules a route's code names that haven't loaded yet */
   const missingFor = (fn) => {
@@ -101,6 +103,7 @@
     // tutor: a chat shared by link (read-only), then the tutor's own page
     [/^\/tutor\/shared\/([A-Za-z0-9_-]+)$/, (m) => TUTORPAGE.shared(main, m[1]), 'A shared chat'],
     [/^\/tutor\/?$/, () => TUTORPAGE.tutorPage(main, null), 'Tutor'],
+    [/^\/tutor\/check$/, () => TUTORCHECK.page(main), 'Check the tutor'],
     [/^\/tutor\/([^/]+)$/, (m) => TUTORPAGE.tutorPage(main, dec(m[1])), 'Tutor'],
     [/^\/daily$/, () => V.daily(main), 'Today’s practice'],
     [/^\/vs\/(.+)$/, (m) => CHALLENGE.page(main, m[1]), 'A challenge'],

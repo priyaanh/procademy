@@ -19,4 +19,5 @@ import '../src/tools/chance.js';
 import '../src/tools/tiles.js';
 import '../src/practice/setup.js';
 import '../src/tools/leap.js';
+import '../src/tutor/tutor-check.js';
 import '../src/shell/app.js';

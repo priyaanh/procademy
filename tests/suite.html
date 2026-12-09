@@ -3585,6 +3585,82 @@
   S.reset();
   }
 
+  { // checking the tutor (#/tutor/check): which of its parts work on this network, and what to do about the rest
+  const TT = TUTOR, CK = TUTORCHECK, realF = TT.fetch, use0 = TT.cloud.use.slice(), tokens0 = TT.cloud.tokens;
+  const kept = { device: CK.device, loadLib: CK.loadLib, isCached: TT.isCached, builtinState: TT.builtinState };
+  const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 3000)) { if (fn()) return true; await tick(20); } return false; };
+  const sse = t => new Response('data: ' + JSON.stringify({ choices: [{ delta: { content: t } }] }) + '\n\ndata: [DONE]\n\n', { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  const sent = [], clear = () => Object.keys(TT._nextFree).forEach(k => delete TT._nextFree[k]);
+  let net = {}; // host: ok (the default) | block | busy | key | page | hang
+  TT.fetch = async (url, init) => {
+    const h = new URL(url).host, how = net[h] || 'ok';
+    sent.push({ h, init });
+    if (how === 'block') throw new TypeError('Failed to fetch');
+    if (how === 'busy') return new Response('{}', { status: 429, headers: { 'Retry-After': '5' } });
+    if (how === 'key') return new Response('{}', { status: 401 });
+    if (how === 'page') return new Response('<html>Blocked by the school</html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+    if (how === 'hang') return new Promise((res, rej) => init.signal.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))));
+    return /llm7|pollinations/.test(h) ? sse('ready') : new Response('', { status: 200 });
+  };
+  CK.device = async () => 'ok';
+  CK.loadLib = async () => ({});
+  TT.isCached = async id => /0\.6B/.test(id);
+  TT.builtinState = async () => 'unavailable';
+  clear();
+  try {
+    TT.cloud.use = ['llm7', 'pollinations'];
+    TT.cloud.tokens = { llm7: 'k-123' };
+    let r = await TT.probe('llm7', 5);
+    const first = sent.find(x => x.h === 'api.llm7.io'), body = first ? JSON.parse(first.init.body) : {};
+    ok(r.state === 'ok' && r.ms >= 0 && first.init.headers.Authorization === 'Bearer k-123' && body.model === 'gpt-oss:20b' && body.stream === true, 'tutor check: the test question goes the way the tutor sends one (same model, the saved key), timed to its first word');
+    const as = async (how, secs) => { net = { 'api.llm7.io': how }; return TT.probe('llm7', secs || 5); };
+    const busy = await as('busy'), key = await as('key'), blocked = await as('block'), page = await as('page'), late = await as('hang', 0.05);
+    ok(busy.state === 'busy' && key.state === 'key' && blocked.state === 'blocked' && !blocked.page && page.state === 'blocked' && page.page && late.state === 'timeout', 'tutor check: busy, wants a key, blocked, a filter’s own page and no reply are told apart');
+    TT.cloud.use = ['pollinations'];
+    sent.length = 0;
+    r = await TT.probe('llm7', 5);
+    ok(r.state === 'off' && !sent.length, 'tutor check: a service switched off in the tutor’s settings is never contacted');
+    TT.cloud.use = ['llm7', 'pollinations'];
+    net = {};
+    sent.length = 0;
+    clear();
+    const m = await go('#/tutor/check');
+    ok(/^Check the tutor/.test(document.title) && /Run the check/.test(text(m.querySelector('#tc-run'))) && m.querySelectorAll('.tc-row[data-tone="idle"]').length === 7 && !sent.length, 'tutor check: the page lists what it will check, and sends nothing until Run the check is pressed');
+    const runIt = async () => { clear(); m.querySelector('#tc-run').click(); await tick(5); await until(() => m.querySelector('#tc-copy')); return text(m.querySelector('.tc-verdict h2')); };
+    let said = await runIt();
+    ok(/The free cloud tutor works here/.test(said) && m.querySelectorAll('.tc-row[data-tone="ok"]').length === 6 && /Light is on this device/.test(text(m)) && !m.querySelector('.tc-hosts'), 'tutor check: when everything works it says so, row by row');
+    // a school network that blocks the AI services and the downloads, on a device that could run the tutor
+    net = { 'api.llm7.io': 'block', 'text.pollinations.ai': 'block', 'huggingface.co': 'block', 'raw.githubusercontent.com': 'block' };
+    CK.loadLib = () => Promise.reject(new TypeError('blocked'));
+    said = await runIt();
+    const hosts = [...m.querySelectorAll('.tc-hosts code')].map(text);
+    ok(/Set it up at home/.test(said) && ['api.llm7.io', 'text.pollinations.ai', 'cdn.jsdelivr.net', 'huggingface.co', 'raw.githubusercontent.com'].every(h => hosts.includes(h)) && m.querySelector('#tc-settings'), 'tutor check: when a network blocks it all, it says to set up the on-device tutor at home, and lists the blocked addresses for IT');
+    CK.device = async () => 'none';
+    said = await runIt();
+    ok(/can’t run on this network/.test(said) && /ask the school’s IT team/.test(text(m)) && !m.querySelector('#tc-settings'), 'tutor check: when this device can’t run the tutor either, it says to ask the school’s IT team');
+    const report = CK.text();
+    ok(/^Procademy tutor check/.test(report) && /Result: The tutor can’t run on this network/.test(report) && /LLM7 \(api\.llm7\.io\): Blocked/.test(report) && /Blocked here: api\.llm7\.io/.test(report), 'tutor check: Copy the results gives the same report as text');
+    CK.device = async () => 'ok';
+    CK.loadLib = async () => ({});
+    net = { 'api.llm7.io': 'busy', 'text.pollinations.ai': 'busy' };
+    said = await runIt();
+    ok(/busy right now/.test(said) && !m.querySelector('.tc-hosts'), 'tutor check: services that answer “busy” can be reached, so nothing is listed as blocked');
+    const failed = TUTORUI.failedHtml({ content: 'The free tutor couldn’t be reached.', failed: { q: 'x' } }, null, 0),
+      offline = TUTORUI.failedHtml({ failed: { offline: true, q: 'x' } }, null, 0);
+    ok(/href="#\/tutor\/check"/.test(failed) && !/tutor\/check/.test(offline), 'tutor check: a tutor that couldn’t answer offers Check what works here (not when simply offline)');
+  } finally {
+    TT.fetch = realF;
+    TT.cloud.use = use0;
+    TT.cloud.tokens = tokens0;
+    CK.device = kept.device;
+    CK.loadLib = kept.loadLib;
+    TT.isCached = kept.isCached;
+    TT.builtinState = kept.builtinState;
+    clear();
+  }
+  await go('#/');
+  }
+
   { // questions like a picture, and the grade setting the level of things
   const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 3000)) { if (fn()) return true; await tick(20); } return false; };
   const title = q => { const id = UNLIMITED.likeThis(q)[0]; return id ? A.stripTags(A.skills[id].title) : ''; };

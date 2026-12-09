@@ -6678,6 +6678,191 @@ body.on-ai-page footer {
   height: auto;
   max-width: none;
 }
+/* Check the tutor (#/tutor/check): what it means, then each thing checked, in two groups side by side */
+.tcheck {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+.tc-lead {
+  margin: 0 0 18px;
+  max-width: 68ch;
+}
+.tc-verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  background: var(--tint);
+  border-color: var(--tint-2);
+}
+.tc-v-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary-ink);
+}
+.tc-v-ic[data-tone='ok'] {
+  color: var(--ok-ink);
+}
+.tc-v-ic[data-tone='warn'] {
+  color: var(--warn);
+}
+.tc-v-ic[data-tone='bad'] {
+  color: var(--bad);
+}
+.tc-v-body {
+  flex: 1;
+  min-width: 0;
+}
+.tc-v-body h2 {
+  margin: 4px 0 6px;
+  font-size: 1.3rem;
+}
+.tc-v-body > p {
+  margin: 0;
+  max-width: 72ch;
+}
+.tc-v-body .btn-row {
+  margin-top: 16px;
+}
+/* on the blue panel, the lighter buttons sit on white so they still read as buttons */
+.tc-verdict .btn:not(.primary) {
+  background: var(--surface);
+  border-color: var(--tint-2);
+}
+.tc-verdict .btn:not(.primary):hover {
+  background: var(--tint-2);
+}
+.tc-hosts {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+.tc-hosts p {
+  margin: 0 0 8px;
+}
+.tc-hosts ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tc-hosts code {
+  overflow-wrap: anywhere;
+}
+.tc-when {
+  margin-left: auto;
+}
+.tc-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-top: 16px;
+}
+.tc-groups > .card + .card {
+  margin-top: 0;
+}
+.tc-group h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+}
+.tc-group > p {
+  margin: 0 0 6px;
+}
+.tc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tc-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 2px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.tc-row:last-child {
+  padding-bottom: 0;
+}
+.tc-ic {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  height: 24px;
+  color: var(--muted);
+}
+.tc-row[data-tone='ok'] .tc-ic {
+  color: var(--ok-ink);
+}
+.tc-row[data-tone='warn'] .tc-ic {
+  color: var(--warn);
+}
+.tc-row[data-tone='bad'] .tc-ic {
+  color: var(--bad);
+}
+.tc-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.tc-name .tiny {
+  overflow-wrap: anywhere;
+}
+.tc-row[data-tone='idle'] .tc-status,
+.tc-row[data-tone='wait'] .tc-status {
+  color: var(--muted);
+}
+.tc-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+}
+.tc-spin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid var(--line-strong);
+  border-top-color: var(--primary);
+  animation: spin 0.9s linear infinite;
+}
+.tc-spin.big {
+  width: 26px;
+  height: 26px;
+  border-width: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-spin {
+    animation-duration: 3s;
+  }
+}
+/* on a phone the verdict stacks, so its text and the blocked addresses get the full width */
+@media (max-width: 560px) {
+  .tc-verdict {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tc-v-ic {
+    width: 44px;
+    height: 44px;
+  }
+  .tc-v-body .btn-row .btn {
+    flex: 1 1 auto;
+  }
+  .tc-when {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
 /* what the tutor remembers; the language of explanations */
 .tutor-memory .mem-list {
   margin: 8px 0 8px;

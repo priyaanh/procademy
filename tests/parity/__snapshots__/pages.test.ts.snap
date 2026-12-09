@@ -70789,6 +70789,25 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/tool
 }
 `;
 
+exports[`every page keeps its headings, controls and text (part 3 of 4) > #/tutor/check 1`] = `
+{
+  "controls": [
+    "link Home -> #/",
+    "link Tutor -> #/tutor",
+    "button Favorite",
+    "button Run the check",
+  ],
+  "headings": [
+    "1 Check the tutor",
+    "2 Find out what works here",
+    "2 Free cloud tutor",
+    "2 Tutor on this device",
+  ],
+  "text": "b31a88151b63ec09 (1103 chars)",
+  "title": "Check the tutor · Procademy",
+}
+`;
+
 exports[`every page keeps its headings, controls and text (part 3 of 4) > #/tutor/shared/zLcxLCsIwAATQqwyzLKGapqANFHdeQMGFuIgl0mJ_pqmb0nN4FA_Qi0mosxzezMQ3tRT01Dw6U_iqawd0Dxi0Y3O3joLGU8tdJrNM7rchgg31daKj5kjBgpqX0nhUA9QmDXOZHDiLlZg_OfV15SETVK3vkMK-RlOjN84POtTLFylyqBjn0lkbbnzZDXYlaMzTQmH5QCFHFGVRFHO-zT8 1`] = `
 {
   "controls": [

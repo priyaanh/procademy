@@ -900,6 +900,88 @@
   }
   T._nextFree = nextFree; // for tests
   T.cloudFree = cloudFreeNow;
+
+  /** the tutor check (#/tutor/check): one tiny question to one free service, sent the way the tutor sends it
+      (same address, model, extras and key), timed to its first word, then stopped so it costs the service
+      almost nothing. state: ok | busy (reachable, no free slot) | key (wants a key) | blocked (the network
+      refused, or showed its own page) | timeout | error (it answered with a problem) | off (switched off) */
+  T.probe = async (id, seconds) => {
+    const p = PROVIDERS.find((x) => x.id === id);
+    if (!p || !(T.cloud.use || []).includes(id)) return { state: 'off' };
+    const headers = { 'Content-Type': 'application/json' };
+    const token = p.token && T.cloud.tokens && T.cloud.tokens[p.id];
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let timedOut = false;
+    const timer = setTimeout(
+      () => {
+        timedOut = true;
+        if (ctrl) ctrl.abort();
+      },
+      (seconds || 20) * 1000,
+    );
+    const t0 = Date.now(),
+      ms = () => Date.now() - t0;
+    const end = (r) => {
+      clearTimeout(timer);
+      if (ctrl) ctrl.abort(); // the first word is enough: let the service stop
+      if (id === 'pollinations' && r.status) nextFree[id] = Math.max(nextFree[id] || 0, t0 + POLLINATIONS_GAP * 1000);
+      if (r.state === 'ok' && id !== 'pollinations') T.clearWait(id); // it answers: an old saved wait no longer applies
+      return r;
+    };
+    let res;
+    try {
+      res = await T.fetch(p.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(
+          Object.assign(
+            { model: p.model, messages: [{ role: 'user', content: 'Reply with one word: ready' }], stream: true },
+            p.extra || {},
+          ),
+        ),
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+    } catch (e) {
+      return end({ state: timedOut ? 'timeout' : 'blocked', ms: ms() });
+    }
+    const status = res.status;
+    if (status === 402 || status === 429 || status === 503) return end({ state: 'busy', status, ms: ms() });
+    if (status === 401 || status === 403) return end({ state: 'key', status, ms: ms() });
+    if (!res.ok) return end({ state: 'error', status, ms: ms() });
+    const ct = (res.headers && res.headers.get('Content-Type')) || '';
+    if (/text\/html/i.test(ct)) return end({ state: 'blocked', status, page: true, ms: ms() }); // a school or office filter's own page
+    // wait for the first word (a service that ignores stream sends the whole reply at once)
+    try {
+      if (!res.body || !/event-stream/i.test(ct)) {
+        const j = await res.json();
+        const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+        return end(t ? { state: 'ok', status, ms: ms() } : { state: 'error', status, empty: true, ms: ms() });
+      }
+      const reader = res.body.getReader(),
+        dec = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buf += dec.decode(chunk.value, { stream: true });
+        for (const raw of buf.split('\n')) {
+          const l = raw.trim();
+          if (!l.startsWith('data:') || l === 'data: [DONE]') continue;
+          try {
+            const j = JSON.parse(l.slice(5).trim());
+            const d = j.choices && j.choices[0] && j.choices[0].delta;
+            if (d && d.content) return end({ state: 'ok', status, ms: ms() });
+          } catch (e) {
+            /* half a line: wait for the rest */
+          }
+        }
+      }
+      return end({ state: 'error', status, empty: true, ms: ms() });
+    } catch (e) {
+      return end({ state: timedOut ? 'timeout' : 'error', status, ms: ms() });
+    }
+  };
   T.noEmoji = (s) =>
     String(s || '')
       .replace(/(\d)\uFE0F?\u20E3/g, '$1.')
