@@ -4,6 +4,19 @@
    counting lattice points, multiplying out with BigInt, or simulating. */
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
+
+type FracAnswer = { answer: number; answerText?: string };
+type Pt = [number, number];
+type DiceKind = 'sum' | 'at-least' | 'prime' | 'product-even' | 'differ';
+type DiceRule = { say: (s: number) => string; test: (s: number) => (a: number, b: number) => boolean };
+type DigitRule = 'odd' | 'even' | 'distinct' | 'no-seven' | 'increasing' | 'palindrome';
+type DigitRuleDef = {
+  say: string;
+  test: (d: number[]) => boolean;
+  count: (n: number) => number;
+  why: (n: number) => string;
+};
+
 (function () {
   const F = M.frac,
     N = M.n,
@@ -30,44 +43,45 @@ import { M } from '../core/math.ts';
     'Uma',
     'Zoe',
   ];
-  const p = (s) => `<p>${s}</p>`;
-  const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const near = (a, b, tol) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol);
+  const p = (s: string) => `<p>${s}</p>`;
+  const example = (title: string, body: string) =>
+    `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
+  const near = (a: number, b: number, tol?: number) => Math.abs(a - b) <= (tol == null ? 1e-9 : tol);
   const X = V('x'),
     Y = V('y');
   const gcd = M.gcd,
-    lcm = (a, b) => (a / gcd(a, b)) * b;
-  const fa = (n, d) => {
+    lcm = (a: number, b: number) => (a / gcd(a, b)) * b;
+  const fa = (n: number, d: number): FracAnswer => {
     const [a, b] = M.simp(n, d);
     return b === 1 ? { answer: a } : { answer: a / b, answerText: M.fracText(a, b) };
   };
-  const ans$ = (q) => q.answerText || N(q.answer);
+  const ans$ = (q: FracAnswer) => q.answerText || N(q.answer);
   /** a number to follow an operator: negatives in parentheses */
-  const par = (x) => (x < 0 ? `(${N(x)})` : N(x));
+  const par = (x: number) => (x < 0 ? `(${N(x)})` : N(x));
   /** a small count to start a sentence: "Six students …" */
-  const Word = (n) =>
+  const Word = (n: number) =>
     ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][n] ||
     N(n);
-  const fact = (n) => {
+  const fact = (n: number) => {
     let r = 1;
     for (let i = 2; i <= n; i++) r *= i;
     return r;
   };
-  const choose = (n, k) => {
+  const choose = (n: number, k: number) => {
     if (k < 0 || k > n) return 0;
     let r = 1;
     for (let t = 1; t <= k; t++) r = (r * (n - k + t)) / t;
     return Math.round(r);
   };
   /** every ordering of a list (for brute-force checks) */
-  function perms(a) {
+  function perms<T>(a: T[]): T[][] {
     if (a.length <= 1) return [a.slice()];
-    const out = [];
+    const out: T[][] = [];
     a.forEach((x, i) => perms(a.slice(0, i).concat(a.slice(i + 1))).forEach((r) => out.push([x].concat(r))));
     return out;
   }
   /** the subsets of {0, …, n−1}, as bit masks */
-  const popcount = (m) => {
+  const popcount = (m: number) => {
     let c = 0;
     while (m) {
       c += m & 1;
@@ -145,53 +159,53 @@ import { M } from '../core/math.ts';
   A.course(COURSE);
 
   /* ---------- Unit 1: counting ---------- */
-  const DIGIT_RULES = {
+  const DIGIT_RULES: Record<DigitRule, DigitRuleDef> = {
     odd: {
       say: 'all of whose digits are odd',
-      test: (d) => d.every((x) => x % 2 === 1),
-      count: (n) => 5 ** n,
-      why: (n) => `Each of the ${n} places has 5 choices (1, 3, 5, 7, 9): 5<sup>${n}</sup>.`,
+      test: (d: number[]) => d.every((x) => x % 2 === 1),
+      count: (n: number) => 5 ** n,
+      why: (n: number) => `Each of the ${n} places has 5 choices (1, 3, 5, 7, 9): 5<sup>${n}</sup>.`,
     },
     even: {
       say: 'all of whose digits are even',
-      test: (d) => d.every((x) => x % 2 === 0),
-      count: (n) => 4 * 5 ** (n - 1),
-      why: (n) =>
+      test: (d: number[]) => d.every((x) => x % 2 === 0),
+      count: (n: number) => 4 * 5 ** (n - 1),
+      why: (n: number) =>
         `The first digit can't be 0, so it has 4 choices (2, 4, 6, 8); each other place has 5: 4 × 5<sup>${n - 1}</sup>.`,
     },
     distinct: {
       say: 'with no digit repeated',
-      test: (d) => new Set(d).size === d.length,
-      count: (n) => {
+      test: (d: number[]) => new Set(d).size === d.length,
+      count: (n: number) => {
         let r = 9;
         for (let k = 1; k < n; k++) r *= 10 - k;
         return r;
       },
-      why: (n) =>
+      why: (n: number) =>
         `First digit: 9 choices (not 0). Then 9, 8, … for the rest: ${[9].concat(Array.from({ length: n - 1 }, (_, k) => 9 - k)).join(' × ')}.`,
     },
     'no-seven': {
       say: 'that have no digit 7',
-      test: (d) => !d.includes(7),
-      count: (n) => 8 * 9 ** (n - 1),
-      why: (n) => `First digit: 8 choices (not 0 or 7); each other place: 9 choices: 8 × 9<sup>${n - 1}</sup>.`,
+      test: (d: number[]) => !d.includes(7),
+      count: (n: number) => 8 * 9 ** (n - 1),
+      why: (n: number) => `First digit: 8 choices (not 0 or 7); each other place: 9 choices: 8 × 9<sup>${n - 1}</sup>.`,
     },
     increasing: {
       say: 'whose digits strictly increase from left to right',
-      test: (d) => d.every((x, i) => !i || x > d[i - 1]),
-      count: (n) => choose(9, n),
-      why: (n) =>
+      test: (d: number[]) => d.every((x, i) => !i || x > d[i - 1]!),
+      count: (n: number) => choose(9, n),
+      why: (n: number) =>
         `Choose any ${n} different digits from 1 to 9 (0 can't lead an increasing number); there is exactly one increasing order: ${n === 3 ? '9 × 8 × 7 ÷ 6' : '9 × 8 × 7 × 6 ÷ 24'}.`,
     },
     palindrome: {
       say: 'that read the same forward and backward',
-      test: (d) => d.join('') === d.slice().reverse().join(''),
-      count: (n) => 9 * 10 ** (Math.ceil(n / 2) - 1),
-      why: (n) =>
+      test: (d: number[]) => d.join('') === d.slice().reverse().join(''),
+      count: (n: number) => 9 * 10 ** (Math.ceil(n / 2) - 1),
+      why: (n: number) =>
         `Only the first ${Math.ceil(n / 2)} digits are free (the rest mirror them): 9${Math.ceil(n / 2) > 1 ? ` × 10<sup>${Math.ceil(n / 2) - 1}</sup>` : ''}.`,
     },
   };
-  A.skill({
+  A.skill<{ kind: string; rule?: DigitRule; n?: number; k?: number; len?: number; adj?: boolean }>({
     id: 'comp.multiplication-principle',
     title: 'The multiplication principle',
     learn:
@@ -207,7 +221,7 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       if (rng.chance(0.65)) {
-        const rule = rng.pick(Object.keys(DIGIT_RULES)),
+        const rule = rng.pick(Object.keys(DIGIT_RULES) as DigitRule[]),
           n = rule === 'palindrome' ? rng.int(3, 5) : rng.int(3, 4),
           R = DIGIT_RULES[rule],
           ans = R.count(n);
@@ -256,17 +270,17 @@ import { M } from '../core/math.ts';
       const P = q.params;
       let count = 0;
       if (P.kind === 'digits') {
-        for (let v = 10 ** (P.n - 1); v < 10 ** P.n; v++)
-          if (DIGIT_RULES[P.rule].test(String(v).split('').map(Number))) count++;
+        for (let v = 10 ** (P.n! - 1); v < 10 ** P.n!; v++)
+          if (DIGIT_RULES[P.rule!].test(String(v).split('').map(Number))) count++;
         return count === q.answer;
       }
-      const total = P.k ** P.len;
+      const total = P.k! ** P.len!;
       for (let c = 0; c < total; c++) {
-        const d = [];
+        const d: number[] = [];
         let x = c;
-        for (let t = 0; t < P.len; t++) {
-          d.push(x % P.k);
-          x = Math.floor(x / P.k);
+        for (let t = 0; t < P.len!; t++) {
+          d.push(x % P.k!);
+          x = Math.floor(x / P.k!);
         }
         if (P.adj ? d.every((v, i) => !i || v !== d[i - 1]) : new Set(d).size === d.length) count++;
       }
@@ -292,7 +306,7 @@ import { M } from '../core/math.ts';
     'ADDED',
     'MAMMAL',
   ];
-  A.skill({
+  A.skill<{ kind: string; w?: string; n?: number }>({
     id: 'comp.arrangements',
     title: 'Arrangements',
     learn:
@@ -307,10 +321,10 @@ import { M } from '../core/math.ts';
         `5 friends in a row, with Ana and Ben side by side: glue them into one block, so 4 blocks give 4! = 24 orders, times 2 for Ana-Ben or Ben-Ana: <b>48</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['word', 'word', 'together', 'apart', 'circle']);
+      const kind = rng.pick(['word', 'word', 'together', 'apart', 'circle'] as const);
       if (kind === 'word') {
         const w = rng.pick(WORDS),
-          cnt = {};
+          cnt: Record<string, number> = {};
         for (const ch of w) cnt[ch] = (cnt[ch] || 0) + 1;
         const reps = Object.entries(cnt).filter(([, c]) => c > 1),
           ans = fact(w.length) / reps.reduce((s, [, c]) => s * fact(c), 1);
@@ -326,7 +340,7 @@ import { M } from '../core/math.ts';
         };
       }
       const n = rng.int(4, 6),
-        [a, b] = rng.sample(NAMES, 2);
+        [a, b] = rng.sample(NAMES, 2) as [string, string];
       if (kind === 'circle') {
         return {
           prompt: `In how many different ways can ${n} people sit around a round table, if two seatings count as the same when everyone has the same neighbors on the left and on the right (one is a rotation of the other)?`,
@@ -356,8 +370,8 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      if (P.kind === 'word') return new Set(perms(P.w.split('')).map((x) => x.join(''))).size === q.answer;
-      const all = perms(Array.from({ length: P.n }, (_, i) => i));
+      if (P.kind === 'word') return new Set(perms(P.w!.split('')).map((x) => x.join(''))).size === q.answer;
+      const all = perms(Array.from({ length: P.n! }, (_, i) => i));
       if (P.kind === 'circle')
         return (
           new Set(
@@ -367,12 +381,12 @@ import { M } from '../core/math.ts';
             }),
           ).size === q.answer
         );
-      const adj = (r) => Math.abs(r.indexOf(0) - r.indexOf(1)) === 1;
+      const adj = (r: number[]) => Math.abs(r.indexOf(0) - r.indexOf(1)) === 1;
       return all.filter((r) => (P.kind === 'together' ? adj(r) : !adj(r))).length === q.answer;
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; b?: number; g?: number; k?: number; n?: number; kb?: number; kg?: number }>({
     id: 'comp.choosing',
     title: 'Choosing groups (combinations)',
     learn:
@@ -387,7 +401,7 @@ import { M } from '../core/math.ts';
         `A committee of 3 from 5 boys and 4 girls, with at least one girl: all committees C(9, 3) = 84, minus all-boy committees C(5, 3) = 10, gives <b>74</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['at-least-one', 'handshakes', 'triangles', 'mixed']);
+      const kind = rng.pick(['at-least-one', 'handshakes', 'triangles', 'mixed'] as const);
       if (kind === 'at-least-one') {
         const b = rng.int(3, 7),
           g = rng.int(3, 7),
@@ -423,7 +437,7 @@ import { M } from '../core/math.ts';
       }
       if (kind === 'triangles') {
         const n = rng.int(5, 12),
-          k = rng.pick([2, 3, 4]),
+          k = rng.pick([2, 3, 4] as const),
           shape = { 2: 'segments', 3: 'triangles', 4: 'quadrilaterals' }[k];
         return {
           prompt: `${Word(n)} points are marked on a circle. How many ${shape} can be drawn using ${k === 2 ? 'two' : k === 3 ? 'three' : 'four'} of these points as ${k === 2 ? 'endpoints' : 'vertices'}?`,
@@ -454,26 +468,26 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      const groups = (n, k) => {
-        const out = [];
+      const groups = (n: number, k: number) => {
+        const out: number[] = [];
         for (let m = 0; m < 1 << n; m++) if (popcount(m) === k) out.push(m);
         return out;
       };
       if (P.kind === 'at-least-one') {
-        const girls = ((1 << P.g) - 1) << P.b;
-        return groups(P.b + P.g, P.k).filter((m) => m & girls).length === q.answer;
+        const girls = ((1 << P.g!) - 1) << P.b!;
+        return groups(P.b! + P.g!, P.k!).filter((m) => m & girls).length === q.answer;
       }
       if (P.kind === 'handshakes') {
         let c = 0;
-        for (let i = 0; i < P.n; i++) for (let j = i + 1; j < P.n; j++) c++;
+        for (let i = 0; i < P.n!; i++) for (let j = i + 1; j < P.n!; j++) c++;
         return c === q.answer;
       }
-      if (P.kind === 'triangles') return groups(P.n, P.k).length === q.answer;
-      return groups(P.b, P.kb).length * groups(P.g, P.kg).length === q.answer;
+      if (P.kind === 'triangles') return groups(P.n!, P.k!).length === q.answer;
+      return groups(P.b!, P.kb!).length * groups(P.g!, P.kg!).length === q.answer;
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; a: number; b: number; Nn?: number; ask?: string; T?: number; both?: number }>({
     id: 'comp.overlaps',
     title: 'Counting with overlaps',
     learn:
@@ -489,9 +503,9 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       if (rng.chance(0.6)) {
-        let a, b;
+        let a: number, b: number;
         do {
-          [a, b] = rng.sample([2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15], 2);
+          [a, b] = rng.sample([2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15], 2) as [number, number];
         } while (a % b === 0 || b % a === 0);
         const Nn = rng.pick([50, 100, 120, 150, 200, 250, 300, 500, 1000]),
           L = lcm(a, b),
@@ -539,16 +553,16 @@ import { M } from '../core/math.ts';
       const P = q.params;
       if (P.kind === 'multiples') {
         let c = 0;
-        for (let k = 1; k <= P.Nn; k++) {
+        for (let k = 1; k <= P.Nn!; k++) {
           const hit = k % P.a === 0 || k % P.b === 0;
           if (P.ask === 'either' ? hit : !hit) c++;
         }
         return c === q.answer;
       }
       // seat the students: the first `both` do both, then the rest of each group, then everyone else
-      const kids = Array.from({ length: P.T }, (_, i) => ({
+      const kids = Array.from({ length: P.T! }, (_, i) => ({
         s: i < P.a,
-        t: i < P.both || (i >= P.a && i < P.a + P.b - P.both),
+        t: i < P.both! || (i >= P.a && i < P.a + P.b - P.both!),
       }));
       return (
         kids.filter((k) => k.s).length === P.a &&
@@ -558,7 +572,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; m?: number; n?: number; pages?: number; digits?: number }>({
     id: 'comp.paths-pages',
     title: 'Grid paths and page numbers',
     learn:
@@ -573,7 +587,7 @@ import { M } from '../core/math.ts';
         `Numbering pages 1 to 120 uses 9 + 180 + 21 × 3 = <b>252</b> digits. Paths 3 right and 2 up: C(5, 2) = <b>10</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['paths', 'pages', 'pages-back']);
+      const kind = rng.pick(['paths', 'pages', 'pages-back'] as const);
       if (kind === 'paths') {
         const m = rng.int(2, 7),
           n = rng.int(2, 6),
@@ -622,17 +636,17 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'paths') {
-        const g = Array.from({ length: P.n + 1 }, () => Array(P.m + 1).fill(1));
-        for (let y = 1; y <= P.n; y++) for (let x = 1; x <= P.m; x++) g[y][x] = g[y - 1][x] + g[y][x - 1];
-        return g[P.n][P.m] === q.answer;
+        const g: number[][] = Array.from({ length: P.n! + 1 }, () => Array(P.m! + 1).fill(1));
+        for (let y = 1; y <= P.n!; y++) for (let x = 1; x <= P.m!; x++) g[y]![x] = g[y - 1]![x]! + g[y]![x - 1]!;
+        return g[P.n!]![P.m!] === q.answer;
       }
       let d = 0,
         k = 0;
       if (P.kind === 'pages') {
-        for (k = 1; k <= P.pages; k++) d += String(k).length;
+        for (k = 1; k <= P.pages!; k++) d += String(k).length;
         return d === q.answer;
       }
-      while (d < P.digits) {
+      while (d < P.digits!) {
         k++;
         d += String(k).length;
       }
@@ -643,17 +657,17 @@ import { M } from '../core/math.ts';
   /* ---------- Unit 2: number theory ---------- */
   const PR = [2, 3, 5, 7];
   /** "2³ × 3 × 5²" from exponents on 2, 3, 5, 7 */
-  const factStr = (ex) =>
+  const factStr = (ex: number[]) =>
     ex
-      .map((e, i) => (e ? (e === 1 ? `${PR[i]}` : M.sup(PR[i], e)) : null))
+      .map((e, i) => (e ? (e === 1 ? `${PR[i]}` : M.sup(PR[i]!, e)) : null))
       .filter(Boolean)
       .join(' × ');
-  const divisors = (n) => {
-    const out = [];
+  const divisors = (n: number) => {
+    const out: number[] = [];
     for (let d = 1; d <= n; d++) if (n % d === 0) out.push(d);
     return out;
   };
-  A.skill({
+  A.skill<{ kind: string; n: number }>({
     id: 'comp.divisors',
     title: 'Counting divisors',
     learn:
@@ -668,17 +682,17 @@ import { M } from '../core/math.ts';
         `360 = ${M.sup(2, 3)} × ${M.sup(3, 2)} × 5 has (3 + 1)(2 + 1)(1 + 1) = <b>24</b> divisors. Its odd divisors: (2 + 1)(1 + 1) = 6.`,
       ),
     make(rng) {
-      const kind = rng.pick(['count', 'count', 'odd', 'squares', 'sum']);
-      let ex, n;
+      const kind = rng.pick(['count', 'count', 'odd', 'squares', 'sum'] as const);
+      let ex: number[], n: number;
       do {
         ex = [rng.int(0, 5), rng.int(0, 3), rng.int(0, 2), rng.int(0, 1)];
-        n = ex.reduce((s, e, i) => s * PR[i] ** e, 1);
+        n = ex.reduce((s, e, i) => s * PR[i]! ** e, 1);
       } while (n < 24 || n > (kind === 'sum' ? 400 : 5000) || ex.filter(Boolean).length < 2);
       const f = factStr(ex);
       if (kind === 'sum') {
         const terms = ex
-            .map((e, i) => (e ? Array.from({ length: e + 1 }, (_, k) => PR[i] ** k) : null))
-            .filter(Boolean),
+            .map((e, i) => (e ? Array.from({ length: e + 1 }, (_, k) => PR[i]! ** k) : null))
+            .filter(Boolean) as number[][],
           ans = terms.reduce((s, t) => s * t.reduce((a, b) => a + b, 0), 1);
         return {
           prompt: `What is the sum of all the positive divisors of ${N(n)}?`,
@@ -740,7 +754,18 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<{
+    kind: string;
+    ts?: number[];
+    ask?: string;
+    span?: number;
+    W?: number;
+    H?: number;
+    a?: number;
+    b?: number;
+    g?: number;
+    L?: number;
+  }>({
     id: 'comp.gcd-lcm',
     title: 'GCF and LCM puzzles',
     learn:
@@ -753,7 +778,7 @@ import { M } from '../core/math.ts';
         `Two lights blink every 12 and 18 seconds and blink together now. They next blink together after LCM(12, 18) = <b>36</b> seconds. A 48 × 60 floor takes square tiles up to GCF(48, 60) = 12 on a side.`,
       ),
     make(rng) {
-      const kind = rng.pick(['flash', 'tiles', 'product', 'kits']);
+      const kind = rng.pick(['flash', 'tiles', 'product', 'kits'] as const);
       if (kind === 'flash') {
         const three = rng.bool(),
           ts = rng.sample([4, 6, 8, 9, 10, 12, 15, 18, 20, 24], three ? 3 : 2).sort((a, b) => a - b),
@@ -776,7 +801,7 @@ import { M } from '../core/math.ts';
       }
       if (kind === 'tiles') {
         const g = rng.pick([2, 3, 4, 5, 6, 8, 12]);
-        let u, v;
+        let u: number, v: number;
         do {
           u = rng.int(2, 9);
           v = rng.int(2, 9);
@@ -800,7 +825,7 @@ import { M } from '../core/math.ts';
       }
       if (kind === 'product') {
         const g = rng.int(2, 12);
-        let u, v;
+        let u: number, v: number;
         do {
           u = rng.int(2, 9);
           v = rng.int(2, 9);
@@ -820,7 +845,7 @@ import { M } from '../core/math.ts';
         };
       }
       const g = rng.pick([4, 6, 8, 9, 12, 15]);
-      let u, v;
+      let u: number, v: number;
       do {
         u = rng.int(2, 9);
         v = rng.int(2, 9);
@@ -831,7 +856,7 @@ import { M } from '../core/math.ts';
           ['red beads', 'blue beads'],
           ['granola bars', 'water bottles'],
           ['stickers', 'bookmarks'],
-        ]);
+        ] as const);
       return {
         prompt: `${who} has ${g * u} ${x} and ${g * v} ${y} to pack into identical kits, with every item used and nothing left over. What is the greatest number of kits ${who} can make?`,
         type: 'number',
@@ -851,35 +876,50 @@ import { M } from '../core/math.ts';
           first = 0;
         while (t < 100000) {
           t++;
-          if (P.ts.every((s) => t % s === 0)) {
+          if (P.ts!.every((s) => t % s === 0)) {
             if (!first) first = t;
-            if (t <= P.span) hits++;
-            if (t > P.span && first) break;
+            if (t <= P.span!) hits++;
+            if (t > P.span! && first) break;
           }
         }
         return (P.ask === 'next' ? first : hits) === q.answer;
       }
       if (P.kind === 'tiles') {
         let best = 1;
-        for (let s = 1; s <= Math.min(P.W, P.H); s++) if (P.W % s === 0 && P.H % s === 0) best = s;
-        return (P.ask === 'side' ? best : (P.W / best) * (P.H / best)) === q.answer;
+        for (let s = 1; s <= Math.min(P.W!, P.H!); s++) if (P.W! % s === 0 && P.H! % s === 0) best = s;
+        return (P.ask === 'side' ? best : (P.W! / best) * (P.H! / best)) === q.answer;
       }
       if (P.kind === 'product') {
-        const b = q.answer;
+        const b = q.answer as number;
         let g = 1;
-        for (let d = 1; d <= Math.min(P.a, b); d++) if (P.a % d === 0 && b % d === 0) g = d;
-        let l = Math.max(P.a, b);
-        while (l % P.a || l % b) l++;
+        for (let d = 1; d <= Math.min(P.a!, b); d++) if (P.a! % d === 0 && b % d === 0) g = d;
+        let l = Math.max(P.a!, b);
+        while (l % P.a! || l % b) l++;
         return g === P.g && l === P.L;
       }
       let best = 0;
-      for (let k = 1; k <= P.a; k++) if (P.a % k === 0 && P.b % k === 0) best = k;
+      for (let k = 1; k <= P.a!; k++) if (P.a! % k === 0 && P.b! % k === 0) best = k;
       return best === q.answer;
     },
   });
 
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  A.skill({
+  A.skill<{
+    kind: string;
+    m?: number;
+    r?: number;
+    k?: number;
+    c?: number;
+    d0?: number;
+    n?: number;
+    dir?: string;
+    b?: number;
+    e?: number;
+    m1?: number;
+    r1?: number;
+    m2?: number;
+    r2?: number;
+  }>({
     id: 'comp.remainders',
     title: 'Remainders and cycles',
     learn:
@@ -894,7 +934,7 @@ import { M } from '../core/math.ts';
         `100 days after a Tuesday: 100 = 14 × 7 + 2, so it's 2 days after Tuesday, a <b>Thursday</b>. The remainders of powers of 2 when divided by 7 cycle 2, 4, 1, so 2<sup>50</sup> (50 = 3 × 16 + 2) leaves <b>4</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['linear', 'weekday', 'power', 'two-rules']);
+      const kind = rng.pick(['linear', 'weekday', 'power', 'two-rules'] as const);
       if (kind === 'linear') {
         const m = rng.pick([5, 6, 7, 8, 9, 11, 12, 13]),
           r = rng.int(1, m - 1),
@@ -916,7 +956,7 @@ import { M } from '../core/math.ts';
         const d0 = rng.int(0, 6),
           n = rng.int(40, 1000),
           dir = rng.bool() ? 'after' : 'before',
-          answer = DAYS[(((d0 + (dir === 'after' ? n : -n)) % 7) + 7) % 7];
+          answer = DAYS[(((d0 + (dir === 'after' ? n : -n)) % 7) + 7) % 7]!;
         return {
           prompt: `Today is ${DAYS[d0]}. What day of the week was it, or will it be, ${n} days ${dir === 'after' ? 'from today' : 'ago'}?`,
           type: 'choice',
@@ -929,7 +969,7 @@ import { M } from '../core/math.ts';
               DAYS[d0],
               DAYS[(DAYS.indexOf(answer) + 2) % 7],
             ]),
-          ].slice(0, 4),
+          ].slice(0, 4) as string[],
           params: { kind, d0, n, dir },
           hints: [
             `${n} = ${Math.floor(n / 7)} × 7 + ${n % 7}: whole weeks don't change the day.`,
@@ -941,14 +981,14 @@ import { M } from '../core/math.ts';
         const b = rng.pick([2, 3, 4, 5, 6, 7]),
           m = rng.pick([5, 7, 9, 11, 13].filter((x) => gcd(x, b) === 1)),
           e = rng.int(20, 99),
-          cyc = [];
+          cyc: number[] = [];
         let v = b % m;
         while (!cyc.includes(v)) {
           cyc.push(v);
           v = (v * b) % m;
         }
         const L = cyc.length,
-          ans = cyc[(e - 1) % L];
+          ans = cyc[(e - 1) % L]!;
         return {
           prompt: `What is the remainder when ${M.sup(b, e)} is divided by ${m}?`,
           type: 'number',
@@ -961,9 +1001,9 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      let m1, m2;
+      let m1: number, m2: number;
       do {
-        [m1, m2] = rng.sample([3, 4, 5, 7, 8, 9], 2);
+        [m1, m2] = rng.sample([3, 4, 5, 7, 8, 9], 2) as [number, number];
       } while (gcd(m1, m2) !== 1);
       const r1 = rng.int(1, m1 - 1),
         r2 = rng.int(1, m2 - 1);
@@ -984,25 +1024,25 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'linear') {
-        const n = P.r + 5 * P.m;
-        return (P.k * n + P.c) % P.m === q.answer;
+        const n = P.r! + 5 * P.m!;
+        return (P.k! * n + P.c!) % P.m! === q.answer;
       }
       if (P.kind === 'weekday') {
-        let d = P.d0;
-        for (let i = 0; i < P.n; i++) d = (d + (P.dir === 'after' ? 1 : 6)) % 7;
+        let d = P.d0!;
+        for (let i = 0; i < P.n!; i++) d = (d + (P.dir === 'after' ? 1 : 6)) % 7;
         return q.answer === DAYS[d];
       }
       if (P.kind === 'power') {
         let r = 1;
-        for (let i = 0; i < P.e; i++) r = (r * P.b) % P.m;
+        for (let i = 0; i < P.e!; i++) r = (r * P.b!) % P.m!;
         return r === q.answer;
       }
-      for (let x = 1; x < q.answer; x++) if (x % P.m1 === P.r1 && x % P.m2 === P.r2) return false;
-      return q.answer % P.m1 === P.r1 && q.answer % P.m2 === P.r2;
+      for (let x = 1; x < (q.answer as number); x++) if (x % P.m1! === P.r1 && x % P.m2! === P.r2) return false;
+      return (q.answer as number) % P.m1! === P.r1 && (q.answer as number) % P.m2! === P.r2;
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; terms?: [number, number][]; fs?: number[] }>({
     id: 'comp.units-digit',
     title: 'Units digits',
     learn:
@@ -1017,16 +1057,16 @@ import { M } from '../core/math.ts';
         `The units digit of ${M.sup(17, 2026)}: 7's cycle is 7, 9, 3, 1, and 2026 = 4 × 506 + 2, so it's the 2nd entry: <b>9</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['power', 'power', 'sum', 'product']);
+      const kind = rng.pick(['power', 'power', 'sum', 'product'] as const);
       const base = () => {
-        let b;
+        let b: number;
         do {
           b = rng.int(2, 39);
         } while (b % 10 === 0 || b % 10 === 1 || b % 10 === 5 || b % 10 === 6);
         return b;
       };
-      const cycle = (d) => {
-        const c = [];
+      const cycle = (d: number) => {
+        const c: number[] = [];
         let v = d % 10;
         while (!c.includes(v)) {
           c.push(v);
@@ -1034,9 +1074,9 @@ import { M } from '../core/math.ts';
         }
         return c;
       };
-      const ud = (b, e) => {
+      const ud = (b: number, e: number) => {
         const c = cycle(b % 10);
-        return c[(e - 1) % c.length];
+        return c[(e - 1) % c.length]!;
       };
       if (kind === 'power' || kind === 'sum') {
         const b1 = base(),
@@ -1077,7 +1117,7 @@ import { M } from '../core/math.ts';
         };
       }
       const fs = Array.from({ length: rng.int(4, 6) }, () => {
-          let f;
+          let f: number;
           do {
             f = rng.int(11, 99);
           } while (f % 10 === 0);
@@ -1097,18 +1137,18 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      const pw = (b, e) => {
+      const pw = (b: number, e: number) => {
         let r = 1n;
         const B = BigInt(b) % 10n;
         for (let i = 0; i < e; i++) r = (r * B) % 10n;
         return Number(r);
       };
-      if (P.kind === 'product') return Number(P.fs.reduce((s, f) => s * BigInt(f), 1n) % 10n) === q.answer;
-      return P.terms.reduce((s, [b, e]) => s + pw(b, e), 0) % 10 === q.answer;
+      if (P.kind === 'product') return Number(P.fs!.reduce((s, f) => s * BigInt(f), 1n) % 10n) === q.answer;
+      return P.terms!.reduce((s, [b, e]) => s + pw(b, e), 0) % 10 === q.answer;
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; digits?: number[]; pos?: number; d?: (number | null)[]; n?: number; k?: number }>({
     id: 'comp.digit-rules',
     title: 'Divisibility rules and digits',
     learn:
@@ -1123,9 +1163,9 @@ import { M } from '../core/math.ts';
         `For 4☐72 to be divisible by 9, 4 + ☐ + 7 + 2 = 13 + ☐ must be a multiple of 9, so ☐ = <b>5</b>. And 10<sup>6</sup> − 7 = 999,993, with digit sum 5 × 9 + 3 = 48.`,
       ),
     make(rng) {
-      const kind = rng.pick(['nine', 'eleven', 'six-count', 'digit-sum']);
+      const kind = rng.pick(['nine', 'eleven', 'six-count', 'digit-sum'] as const);
       if (kind === 'nine' || kind === 'eleven') {
-        let digits, pos, ok;
+        let digits: number[], pos: number, ok: number[];
         do {
           digits = Array.from({ length: rng.int(4, 6) }, (_, i) => rng.int(i ? 0 : 1, 9));
           pos = rng.int(1, digits.length - 1);
@@ -1138,7 +1178,7 @@ import { M } from '../core/math.ts';
           });
         } while (ok.length !== 1);
         const shown = digits.map((d, i) => (i === pos ? '☐' : d)).join(''),
-          ans = ok[0];
+          ans = ok[0]!;
         return {
           prompt: `What digit goes in the box so that the number ${shown} is divisible by ${kind === 'nine' ? 9 : 11}?`,
           type: 'number',
@@ -1155,14 +1195,14 @@ import { M } from '../core/math.ts';
       if (kind === 'six-count') {
         const d = [rng.int(1, 9), rng.int(0, 9), null, rng.pick([0, 2, 4, 6, 8])],
           pos = 2,
-          ok = [...Array(10).keys()].filter((x) => (d[0] + d[1] + x + d[3]) % 3 === 0);
+          ok = [...Array(10).keys()].filter((x) => (d[0]! + d[1]! + x + d[3]!) % 3 === 0);
         return {
           prompt: `How many digits could go in the box to make the number ${d[0]}${d[1]}☐${d[3]} divisible by 6?`,
           type: 'number',
           answer: ok.length,
           params: { kind, d, pos },
           hints: [
-            `It ends in ${d[3]}, so it's already even. It also needs a digit sum divisible by 3: ${d[0] + d[1] + d[3]} + ☐.`,
+            `It ends in ${d[3]}, so it's already even. It also needs a digit sum divisible by 3: ${d[0]! + d[1]! + d[3]!} + ☐.`,
             `The box can be ${M.list(ok.map(String), 'or')}: <b>${ok.length}</b> digits.`,
           ],
         };
@@ -1186,32 +1226,32 @@ import { M } from '../core/math.ts';
       const P = q.params;
       if (P.kind === 'digit-sum')
         return (
-          (10n ** BigInt(P.n) - BigInt(P.k))
+          (10n ** BigInt(P.n!) - BigInt(P.k!))
             .toString()
             .split('')
             .reduce((s, c) => s + Number(c), 0) === q.answer
         );
       if (P.kind === 'six-count') {
         let c = 0;
-        for (let x = 0; x <= 9; x++) if (Number(`${P.d[0]}${P.d[1]}${x}${P.d[3]}`) % 6 === 0) c++;
+        for (let x = 0; x <= 9; x++) if (Number(`${P.d![0]}${P.d![1]}${x}${P.d![3]}`) % 6 === 0) c++;
         return c === q.answer;
       }
-      const hits = [];
+      const hits: number[] = [];
       for (let x = 0; x <= 9; x++) {
-        const t = P.digits.slice();
-        t[P.pos] = x;
+        const t = P.digits!.slice();
+        t[P.pos!] = x;
         if (BigInt(t.join('')) % (P.kind === 'nine' ? 9n : 11n) === 0n) hits.push(x);
       }
       return hits.length === 1 && hits[0] === q.answer;
     },
   });
 
-  const zerosOf = (n) => {
+  const zerosOf = (n: number) => {
     let z = 0;
     for (let p = 5; p <= n; p *= 5) z += Math.floor(n / p);
     return z;
   };
-  A.skill({
+  A.skill<{ kind: string; n?: number; a?: number; ea?: number; b?: number; eb?: number; z?: number }>({
     id: 'comp.trailing-zeros',
     title: 'Zeros at the end',
     learn:
@@ -1226,11 +1266,11 @@ import { M } from '../core/math.ts';
         `100! ends in 100 ÷ 5 + 100 ÷ 25 = 20 + 4 = <b>24</b> zeros. And ${M.sup(20, 3)} × ${M.sup(15, 2)} has 2s: 6, 5s: 3 + 2 = 5, so it ends in 5 zeros.`,
       ),
     make(rng) {
-      const kind = rng.pick(['factorial', 'factorial', 'product', 'reverse']);
+      const kind = rng.pick(['factorial', 'factorial', 'product', 'reverse'] as const);
       if (kind === 'factorial') {
         const n = rng.int(12, 200),
           z = zerosOf(n),
-          parts = [];
+          parts: number[] = [];
         for (let p5 = 5; p5 <= n; p5 *= 5) parts.push(Math.floor(n / p5));
         return {
           prompt: `How many zeros are at the end of ${n}! (the product of the whole numbers from 1 to ${n})?`,
@@ -1244,7 +1284,7 @@ import { M } from '../core/math.ts';
         };
       }
       if (kind === 'product') {
-        const F2 = {
+        const F2: Record<number, [number, number]> = {
           2: [1, 0],
           4: [2, 0],
           5: [0, 1],
@@ -1259,14 +1299,14 @@ import { M } from '../core/math.ts';
           75: [0, 2],
           125: [0, 3],
         };
-        let a, b;
+        let a: number, b: number;
         do {
-          [a, b] = rng.sample(Object.keys(F2).map(Number), 2);
-        } while (F2[a][0] + F2[b][0] === 0 || F2[a][1] + F2[b][1] === 0);
+          [a, b] = rng.sample(Object.keys(F2).map(Number), 2) as [number, number];
+        } while (F2[a]![0] + F2[b]![0] === 0 || F2[a]![1] + F2[b]![1] === 0);
         const ea = rng.int(2, 8),
           eb = rng.int(2, 8),
-          twos = F2[a][0] * ea + F2[b][0] * eb,
-          fives = F2[a][1] * ea + F2[b][1] * eb,
+          twos = F2[a]![0] * ea + F2[b]![0] * eb,
+          fives = F2[a]![1] * ea + F2[b]![1] * eb,
           z = Math.min(twos, fives);
         return {
           prompt: `How many zeros are at the end of ${M.sup(a, ea)} × ${M.sup(b, eb)} when it is multiplied out?`,
@@ -1294,7 +1334,7 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      const tz = (v) => {
+      const tz = (v: bigint) => {
         let s = v.toString(),
           c = 0;
         while (s.endsWith('0')) {
@@ -1303,20 +1343,20 @@ import { M } from '../core/math.ts';
         }
         return c;
       };
-      const bigFact = (n) => {
+      const bigFact = (n: number) => {
         let r = 1n;
         for (let k = 2n; k <= BigInt(n); k++) r *= k;
         return r;
       };
-      if (P.kind === 'factorial') return tz(bigFact(P.n)) === q.answer;
-      if (P.kind === 'product') return tz(BigInt(P.a) ** BigInt(P.ea) * BigInt(P.b) ** BigInt(P.eb)) === q.answer;
-      for (let n = 1; n < q.answer; n++) if (zerosOf(n) === P.z) return false;
-      return tz(bigFact(q.answer)) === P.z;
+      if (P.kind === 'factorial') return tz(bigFact(P.n!)) === q.answer;
+      if (P.kind === 'product') return tz(BigInt(P.a!) ** BigInt(P.ea!) * BigInt(P.b!) ** BigInt(P.eb!)) === q.answer;
+      for (let n = 1; n < (q.answer as number); n++) if (zerosOf(n) === P.z) return false;
+      return tz(bigFact(q.answer as number)) === P.z;
     },
   });
 
   /* ---------- Unit 3: clever algebra ---------- */
-  A.skill({
+  A.skill<{ kind: string; s?: number; pr?: number; ask?: 'sq' | 'diff' | 'recip' | 'cube'; a?: number; b?: number }>({
     id: 'comp.algebra-identities',
     title: 'Algebra shortcuts',
     learn:
@@ -1331,23 +1371,23 @@ import { M } from '../core/math.ts';
         `${X} + ${Y} = 9 and ${X}${Y} = 14, so ${M.sup(X, 2)} + ${M.sup(Y, 2)} = 81 − 28 = <b>53</b>. And 1,003² − 997² = (2,000)(6) = <b>12,000</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['sum-product', 'sum-product', 'squares', 'near']);
+      const kind = rng.pick(['sum-product', 'sum-product', 'squares', 'near'] as const);
       if (kind === 'sum-product') {
-        let x, y;
+        let x: number, y: number;
         do {
           x = rng.int(-6, 12);
           y = rng.int(-6, 12);
         } while (x === y || !x || !y);
         const s = x + y,
           pr = x * y,
-          ask = rng.pick(['sq', 'diff', 'recip', 'cube']);
+          ask = rng.pick(['sq', 'diff', 'recip', 'cube'] as const);
         const out = {
             sq: [s * s - 2 * pr, 1],
             diff: [s * s - 4 * pr, 1],
             recip: [s, pr],
             cube: [s ** 3 - 3 * pr * s, 1],
           }[ask],
-          ans = fa(out[0], out[1]);
+          ans = fa(out[0]!, out[1]!);
         const what = {
           sq: `${M.sup(X, 2)} + ${M.sup(Y, 2)}`,
           diff: `(${X} − ${Y})²`,
@@ -1401,21 +1441,21 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'sum-product') {
-        const r = Math.sqrt(P.s * P.s - 4 * P.pr),
-          x = (P.s + r) / 2,
-          y = (P.s - r) / 2;
+        const r = Math.sqrt(P.s! * P.s! - 4 * P.pr!),
+          x = (P.s! + r) / 2,
+          y = (P.s! - r) / 2;
         return near(
-          { sq: x * x + y * y, diff: (x - y) ** 2, recip: 1 / x + 1 / y, cube: x ** 3 + y ** 3 }[P.ask],
-          q.answer,
+          { sq: x * x + y * y, diff: (x - y) ** 2, recip: 1 / x + 1 / y, cube: x ** 3 + y ** 3 }[P.ask!],
+          q.answer as number,
           1e-9,
         );
       }
-      if (P.kind === 'squares') return BigInt(P.a) ** 2n - BigInt(P.b) ** 2n === BigInt(q.answer);
-      return P.a * P.b === q.answer;
+      if (P.kind === 'squares') return BigInt(P.a!) ** 2n - BigInt(P.b!) ** 2n === BigInt(q.answer);
+      return P.a! * P.b! === q.answer;
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; a?: number; d?: number; L?: number; n?: number }>({
     id: 'comp.series',
     title: 'Sums of sequences',
     learn:
@@ -1430,7 +1470,7 @@ import { M } from '../core/math.ts';
         `7 + 11 + 15 + … + 99: there are (99 − 7) ÷ 4 + 1 = 24 terms, so the sum is 24 × (7 + 99) ÷ 2 = <b>1,272</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['count', 'sum', 'sum', 'odd', 'even-odd']);
+      const kind = rng.pick(['count', 'sum', 'sum', 'odd', 'even-odd'] as const);
       if (kind === 'count' || kind === 'sum') {
         const a = rng.int(1, 20),
           d = rng.int(2, 9),
@@ -1482,24 +1522,24 @@ import { M } from '../core/math.ts';
       let s = 0,
         c = 0;
       if (P.kind === 'count' || P.kind === 'sum') {
-        for (let v = P.a; v <= P.L; v += P.d) {
+        for (let v = P.a!; v <= P.L!; v += P.d!) {
           s += v;
           c++;
         }
         return (P.kind === 'count' ? c : s) === q.answer;
       }
       if (P.kind === 'odd') {
-        for (let v = 1; v <= P.L; v += 2) s += v;
+        for (let v = 1; v <= P.L!; v += 2) s += v;
         return s === q.answer;
       }
-      for (let v = 1; v <= 2 * P.n; v++) s += v % 2 ? -v : v;
+      for (let v = 1; v <= 2 * P.n!; v++) s += v % 2 ? -v : v;
       return s === q.answer;
     },
   });
 
-  const PAIRS = [];
+  const PAIRS: [number, number][] = [];
   for (let a = 2; a <= 40; a++) for (let b = a + 1; b <= 60; b++) if ((a * b) % (a + b) === 0) PAIRS.push([a, b]);
-  A.skill({
+  A.skill<{ kind: string; a?: number; b?: number; t?: number; fill?: number; drain?: number }>({
     id: 'comp.work-rate',
     title: 'Working together',
     learn:
@@ -1514,10 +1554,10 @@ import { M } from '../core/math.ts';
         `One pipe fills a tank in 3 hours and another in 6 hours. Together: ${F(1, 3)} + ${F(1, 6)} = ${F(1, 2)} of the tank per hour, so <b>2 hours</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['together', 'other', 'drain']),
+      const kind = rng.pick(['together', 'other', 'drain'] as const),
         [a, b] = rng.pick(PAIRS),
         t = (a * b) / (a + b),
-        [w1, w2] = rng.sample(NAMES, 2);
+        [w1, w2] = rng.sample(NAMES, 2) as [string, string];
       const job = rng.pick([
         'paint a fence',
         'mow a large lawn',
@@ -1568,7 +1608,7 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       // run the job in small time steps and see when it's done
-      const run = (rate) => {
+      const run = (rate: number) => {
         let done = 0,
           steps = 0;
         const h = 1 / 3600;
@@ -1578,14 +1618,14 @@ import { M } from '../core/math.ts';
         }
         return steps * h;
       };
-      if (P.kind === 'together') return near(run(1 / P.a + 1 / P.b), q.answer, 0.001);
-      if (P.kind === 'other') return near(1 / P.t - 1 / P.b, 1 / q.answer, 1e-9);
-      return near(run(1 / P.fill - 1 / P.drain), q.answer, 0.001);
+      if (P.kind === 'together') return near(run(1 / P.a! + 1 / P.b!), q.answer as number, 0.001);
+      if (P.kind === 'other') return near(1 / P.t! - 1 / P.b!, 1 / (q.answer as number), 1e-9);
+      return near(run(1 / P.fill! - 1 / P.drain!), q.answer as number, 0.001);
     },
   });
 
   /** pairs of driving speeds whose round-trip average is a whole number */
-  const SPEEDS = [
+  const SPEEDS: readonly [number, number][] = [
     [20, 30],
     [20, 60],
     [30, 45],
@@ -1600,7 +1640,7 @@ import { M } from '../core/math.ts';
     [36, 60],
     [42, 56],
   ];
-  A.skill({
+  A.skill<{ kind: string; d?: number; s1?: number; s2?: number; D?: number; u?: number; v?: number; h?: number }>({
     id: 'comp.motion',
     title: 'Distance, rate and time',
     learn:
@@ -1615,7 +1655,7 @@ import { M } from '../core/math.ts';
         `Drive 60 miles at 30 mph (2 hours) and back at 60 mph (1 hour): 120 miles in 3 hours is an average of <b>40 mph</b>, not 45.`,
       ),
     make(rng) {
-      const kind = rng.pick(['average', 'meet', 'chase']),
+      const kind = rng.pick(['average', 'meet', 'chase'] as const),
         who = rng.pick(NAMES);
       if (kind === 'average') {
         const [u, v] = rng.pick(SPEEDS),
@@ -1671,30 +1711,30 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      if (P.kind === 'average') return near((2 * P.d) / (P.d / P.s1 + P.d / P.s2), q.answer, 1e-9);
+      if (P.kind === 'average') return near((2 * P.d!) / (P.d! / P.s1! + P.d! / P.s2!), q.answer as number, 1e-9);
       // step forward a minute at a time
       if (P.kind === 'meet') {
-        let gap = P.D,
+        let gap = P.D!,
           m = 0;
         while (gap > 1e-9) {
-          gap -= (P.u + P.v) / 60;
+          gap -= (P.u! + P.v!) / 60;
           m++;
         }
         return m === q.answer && near(gap, 0, 1e-6);
       }
-      let walker = P.u * P.h,
+      let walker = P.u! * P.h!,
         bike = 0,
         m = 0;
       while (bike < walker - 1e-9) {
-        walker += P.u / 60;
-        bike += P.v / 60;
+        walker += P.u! / 60;
+        bike += P.v! / 60;
         m++;
       }
-      return near(m / 60, q.answer, 1e-9);
+      return near(m / 60, q.answer as number, 1e-9);
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; a?: number; b?: number; n: number; h0?: number; cyc?: number[] }>({
     id: 'comp.cycles',
     title: 'Repeating patterns',
     learn:
@@ -1709,22 +1749,22 @@ import { M } from '../core/math.ts';
         `The sequence 1, 2, 3, 4, 1, 2, 3, 4, … : the first 50 terms are 12 full cycles (sum 10 each) plus 1, 2, so the sum is 120 + 3 = <b>123</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['decimal', 'decimal', 'clock', 'pattern-sum', 'alternating']);
+      const kind = rng.pick(['decimal', 'decimal', 'clock', 'pattern-sum', 'alternating'] as const);
       if (kind === 'decimal') {
         const b = rng.pick([7, 11, 13, 27, 37, 41]);
-        let a;
+        let a: number;
         do {
           a = rng.int(1, b - 1);
         } while (gcd(a, b) !== 1);
         const n = rng.int(20, 500),
-          period = [];
+          period: number[] = [];
         let r = a;
         do {
           r *= 10;
           period.push(Math.floor(r / b));
           r %= b;
         } while (r !== a);
-        const ans = period[(n - 1) % period.length];
+        const ans = period[(n - 1) % period.length]!;
         return {
           prompt: `What is the ${M.ordinal(n)} digit after the decimal point in the decimal for ${F(a, b)}?`,
           type: 'number',
@@ -1788,15 +1828,15 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      if (P.kind === 'decimal') return Number(((BigInt(P.a) * 10n ** BigInt(P.n)) / BigInt(P.b)) % 10n) === q.answer;
+      if (P.kind === 'decimal') return Number(((BigInt(P.a!) * 10n ** BigInt(P.n)) / BigInt(P.b!)) % 10n) === q.answer;
       if (P.kind === 'clock') {
-        let h = P.h0;
+        let h = P.h0!;
         for (let i = 0; i < P.n; i++) h = h === 12 ? 1 : h + 1;
         return h === q.answer;
       }
       let s = 0;
       if (P.kind === 'pattern-sum') {
-        for (let i = 0; i < P.n; i++) s += P.cyc[i % P.cyc.length];
+        for (let i = 0; i < P.n; i++) s += P.cyc![i % P.cyc!.length]!;
         return s === q.answer;
       }
       for (let i = 1; i <= P.n; i++) s += i % 2 ? i : -i;
@@ -1807,14 +1847,14 @@ import { M } from '../core/math.ts';
   /* ---------- Unit 4: geometry ---------- */
   const REG = [3, 4, 5, 6, 8, 9, 10, 12, 15, 18, 20, 24, 30, 36];
   /** the interior angle at one corner of a regular n-gon, measured from coordinates */
-  const cornerAngle = (n) => {
-    const pt = (k) => [Math.cos((2 * Math.PI * k) / n), Math.sin((2 * Math.PI * k) / n)],
+  const cornerAngle = (n: number) => {
+    const pt = (k: number): [number, number] => [Math.cos((2 * Math.PI * k) / n), Math.sin((2 * Math.PI * k) / n)],
       [a, b, c] = [pt(-1), pt(0), pt(1)];
-    const u = [a[0] - b[0], a[1] - b[1]],
-      v = [c[0] - b[0], c[1] - b[1]];
+    const u: [number, number] = [a[0] - b[0], a[1] - b[1]],
+      v: [number, number] = [c[0] - b[0], c[1] - b[1]];
     return (Math.acos((u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v))) * 180) / Math.PI;
   };
-  A.skill({
+  A.skill<{ kind: string; n?: number; int?: number; S?: number }>({
     id: 'comp.polygon-angles',
     title: 'Angles in polygons',
     learn:
@@ -1829,7 +1869,7 @@ import { M } from '../core/math.ts';
         `A regular octagon: each exterior angle is 360 ÷ 8 = 45°, so each interior angle is <b>135°</b>. The interior angles add to 6 × 180 = 1,080°.`,
       ),
     make(rng) {
-      const kind = rng.pick(['sum', 'each', 'sides-interior', 'sides-sum']);
+      const kind = rng.pick(['sum', 'each', 'sides-interior', 'sides-sum'] as const);
       if (kind === 'sum') {
         const n = rng.int(5, 24);
         return {
@@ -1882,17 +1922,17 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      if (P.kind === 'sum') return near(P.n * cornerAngle(P.n), q.answer, 1e-6);
-      if (P.kind === 'each') return near(cornerAngle(P.n), q.answer, 1e-6);
-      if (P.kind === 'sides-interior') return near(cornerAngle(q.answer), P.int, 1e-6);
-      return near(q.answer * cornerAngle(q.answer), P.S, 1e-6);
+      if (P.kind === 'sum') return near(P.n! * cornerAngle(P.n!), q.answer as number, 1e-6);
+      if (P.kind === 'each') return near(cornerAngle(P.n!), q.answer as number, 1e-6);
+      if (P.kind === 'sides-interior') return near(cornerAngle(q.answer as number), P.int!, 1e-6);
+      return near((q.answer as number) * cornerAngle(q.answer as number), P.S!, 1e-6);
     },
   });
 
-  const shoelace = (pts) =>
+  const shoelace = (pts: Pt[]) =>
     Math.abs(
       pts.reduce((s, [x1, y1], i) => {
-        const [x2, y2] = pts[(i + 1) % pts.length];
+        const [x2, y2] = pts[(i + 1) % pts.length]!;
         return s + x1 * y2 - x2 * y1;
       }, 0),
     ) / 2;
@@ -1918,7 +1958,7 @@ import { M } from '../core/math.ts';
           b = rng.int(1, H - 1),
           c = rng.int(1, W - 1),
           d = rng.int(1, H - 1);
-        const pts = [
+        const pts: Pt[] = [
             [a, 0],
             [W, b],
             [c, H],
@@ -1934,12 +1974,12 @@ import { M } from '../core/math.ts';
           params: { pts },
           hints: [
             `It fits in the ${W} × ${H} rectangle from (0, 0) to ${M.pt(W, H)}, area ${W * H}, touching each side once.`,
-            `The four corner triangles have areas ${tri.map(N).join(', ')}, adding to ${N(tri.reduce((s, t) => s + t, 0))}.`,
+            `The four corner triangles have areas ${tri.map(N as (x: number) => string).join(', ')}, adding to ${N(tri.reduce((s, t) => s + t, 0))}.`,
             `${W * H} − ${N(tri.reduce((s, t) => s + t, 0))} = <b>${N(area)}</b>.`,
           ],
         };
       }
-      let pts, area;
+      let pts: Pt[], area: number;
       do {
         pts = [
           [rng.int(0, 3), rng.int(0, 3)],
@@ -1948,7 +1988,7 @@ import { M } from '../core/math.ts';
         ];
         area = shoelace(pts);
       } while (area < 6);
-      const [[x1, y1], [x2, y2], [x3, y3]] = pts;
+      const [[x1, y1], [x2, y2], [x3, y3]] = pts as [Pt, Pt, Pt];
       return {
         prompt: `What is the area of the triangle with vertices ${pts.map(([x, y]) => M.pt(x, y)).join(', ')}?`,
         type: 'number',
@@ -1968,22 +2008,22 @@ import { M } from '../core/math.ts';
         n = pts.length;
       let B = 0;
       for (let i = 0; i < n; i++) {
-        const [x1, y1] = pts[i],
-          [x2, y2] = pts[(i + 1) % n];
+        const [x1, y1] = pts[i]!,
+          [x2, y2] = pts[(i + 1) % n]!;
         B += gcd(Math.abs(x2 - x1), Math.abs(y2 - y1));
       }
-      const inside = (x, y) => {
+      const inside = (x: number, y: number) => {
         let c = false;
         for (let i = 0, j = n - 1; i < n; j = i++) {
-          const [xi, yi] = pts[i],
-            [xj, yj] = pts[j];
+          const [xi, yi] = pts[i]!,
+            [xj, yj] = pts[j]!;
           if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
         }
         return c;
       };
-      const onEdge = (x, y) =>
+      const onEdge = (x: number, y: number) =>
         pts.some((a, i) => {
-          const b = pts[(i + 1) % n],
+          const b = pts[(i + 1) % n]!,
             cr = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
           return (
             cr === 0 &&
@@ -1995,11 +2035,11 @@ import { M } from '../core/math.ts';
         });
       let I = 0;
       for (let x = -1; x <= 12; x++) for (let y = -1; y <= 12; y++) if (!onEdge(x, y) && inside(x, y)) I++;
-      return near(I + B / 2 - 1, q.answer, 1e-9);
+      return near(I + B / 2 - 1, q.answer as number, 1e-9);
     },
   });
 
-  const TRIP = [
+  const TRIP: readonly [number, number, number][] = [
     [3, 4, 5],
     [5, 12, 13],
     [8, 15, 17],
@@ -2008,7 +2048,7 @@ import { M } from '../core/math.ts';
     [9, 12, 15],
     [20, 21, 29],
   ];
-  const BOX = [
+  const BOX: readonly [number, number, number, number][] = [
     [1, 2, 2, 3],
     [2, 3, 6, 7],
     [1, 4, 8, 9],
@@ -2020,7 +2060,17 @@ import { M } from '../core/math.ts';
     [8, 9, 12, 17],
     [2, 5, 14, 15],
   ];
-  A.skill({
+  A.skill<{
+    kind: string;
+    p1?: Pt;
+    p2?: Pt;
+    dims?: [number, number, number];
+    d1?: number;
+    d2?: number;
+    ask?: string;
+    P?: number;
+    D?: number;
+  }>({
     id: 'comp.pythagorean',
     title: 'Pythagorean triples and distances',
     learn:
@@ -2035,7 +2085,7 @@ import { M } from '../core/math.ts';
         `A box 2 × 3 × 6 has a space diagonal of √(4 + 9 + 36) = √49 = <b>7</b>. A rhombus with diagonals 10 and 24 has sides of √(5² + 12²) = 13.`,
       ),
     make(rng) {
-      const kind = rng.pick(['distance', 'box', 'rhombus', 'rect-area']),
+      const kind = rng.pick(['distance', 'box', 'rhombus', 'rect-area'] as const),
         [a, b, c] = rng.pick(TRIP),
         s = rng.int(1, 3);
       if (kind === 'distance') {
@@ -2109,21 +2159,22 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      if (P.kind === 'distance') return near(Math.hypot(P.p2[0] - P.p1[0], P.p2[1] - P.p1[1]), q.answer, 1e-9);
-      if (P.kind === 'box') return near(Math.hypot(...P.dims), q.answer, 1e-9);
+      if (P.kind === 'distance')
+        return near(Math.hypot(P.p2![0] - P.p1![0], P.p2![1] - P.p1![1]), q.answer as number, 1e-9);
+      if (P.kind === 'box') return near(Math.hypot(...P.dims!), q.answer as number, 1e-9);
       if (P.kind === 'rhombus') {
-        const sd = Math.hypot(P.d1 / 2, P.d2 / 2);
-        return near(P.ask === 'side' ? sd : 4 * sd, q.answer, 1e-9);
+        const sd = Math.hypot(P.d1! / 2, P.d2! / 2);
+        return near(P.ask === 'side' ? sd : 4 * sd, q.answer as number, 1e-9);
       }
-      const sum = P.P / 2,
-        r = Math.sqrt(2 * P.D * P.D - sum * sum),
+      const sum = P.P! / 2,
+        r = Math.sqrt(2 * P.D! * P.D! - sum * sum),
         l = (sum + r) / 2,
         w = (sum - r) / 2;
-      return near(l * w, q.answer, 1e-9) && near(Math.hypot(l, w), P.D, 1e-9);
+      return near(l * w, q.answer as number, 1e-9) && near(Math.hypot(l, w), P.D!, 1e-9);
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; r?: number; sd?: number }>({
     id: 'comp.circles-squares',
     title: 'Circles and squares together',
     learn:
@@ -2138,7 +2189,7 @@ import { M } from '../core/math.ts';
         `A square is drawn inside a circle of radius 5. Its diagonal is the diameter, 10, so its area is 100 ÷ 2 = <b>50</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['square-in-circle', 'circle-around', 'nested', 'shaded']);
+      const kind = rng.pick(['square-in-circle', 'circle-around', 'nested', 'shaded'] as const);
       if (kind === 'square-in-circle') {
         const r = rng.int(2, 15);
         return {
@@ -2193,31 +2244,41 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'square-in-circle') {
-        const c = [P.r * Math.cos(0.3), P.r * Math.sin(0.3)],
-          d = [P.r * Math.cos(0.3 + Math.PI / 2), P.r * Math.sin(0.3 + Math.PI / 2)];
-        return near(Math.hypot(c[0] - d[0], c[1] - d[1]) ** 2, q.answer, 1e-9);
+        const c: Pt = [P.r! * Math.cos(0.3), P.r! * Math.sin(0.3)],
+          d: Pt = [P.r! * Math.cos(0.3 + Math.PI / 2), P.r! * Math.sin(0.3 + Math.PI / 2)];
+        return near(Math.hypot(c[0] - d[0], c[1] - d[1]) ** 2, q.answer as number, 1e-9);
       }
       if (P.kind === 'circle-around')
-        return near((Math.PI * (Math.hypot(P.sd, P.sd) / 2) ** 2) / Math.PI, q.answer, 1e-9);
-      if (P.kind === 'nested') return near((P.sd / Math.SQRT2) ** 2, q.answer, 1e-9);
+        return near((Math.PI * (Math.hypot(P.sd!, P.sd!) / 2) ** 2) / Math.PI, q.answer as number, 1e-9);
+      if (P.kind === 'nested') return near((P.sd! / Math.SQRT2) ** 2, q.answer as number, 1e-9);
       // count grid cells in the square that fall outside the circle, then split into a − bπ
       const n = 400,
-        h = (2 * P.r) / n;
+        h = (2 * P.r!) / n;
       let out = 0;
       for (let i = 0; i < n; i++)
         for (let j = 0; j < n; j++) {
-          const x = -P.r + (i + 0.5) * h,
-            y = -P.r + (j + 0.5) * h;
-          if (x * x + y * y > P.r * P.r) out++;
+          const x = -P.r! + (i + 0.5) * h,
+            y = -P.r! + (j + 0.5) * h;
+          if (x * x + y * y > P.r! * P.r!) out++;
         }
       const area = out * h * h,
-        a = 4 * P.r * P.r,
+        a = 4 * P.r! * P.r!,
         b = (a - area) / Math.PI;
-      return near(b, Math.round(b), 0.05 * P.r * P.r) && a + Math.round(b) === q.answer;
+      return near(b, Math.round(b), 0.05 * P.r! * P.r!) && a + Math.round(b) === q.answer;
     },
   });
 
-  A.skill({
+  A.skill<{
+    kind: string;
+    P1?: number;
+    P2?: number;
+    A1?: number;
+    pc?: number;
+    solid?: string;
+    k?: number;
+    dim?: number;
+    m?: number;
+  }>({
     id: 'comp.scale-factors',
     title: 'Scale factors for area and volume',
     learn:
@@ -2232,7 +2293,7 @@ import { M } from '../core/math.ts';
         `Two similar triangles have perimeters 12 and 18, so ${V('k')} = 1.5. If the smaller has area 20, the larger has area 20 × 1.5² = <b>45</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['similar', 'percent', 'model']);
+      const kind = rng.pick(['similar', 'percent', 'model'] as const);
       if (kind === 'similar') {
         const [n, d] = rng.pick([
             [3, 2],
@@ -2242,7 +2303,7 @@ import { M } from '../core/math.ts';
             [4, 3],
             [5, 3],
             [5, 4],
-          ]),
+          ] as const),
           base = rng.int(2, 9) * d,
           P1 = base * 3,
           P2 = (base * 3 * n) / d,
@@ -2296,7 +2357,7 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'similar') {
-        const heron = (per) => {
+        const heron = (per: number) => {
           const t = per / 12,
             a = 3 * t,
             b = 4 * t,
@@ -2304,21 +2365,21 @@ import { M } from '../core/math.ts';
             s = per / 2;
           return Math.sqrt(s * (s - a) * (s - b) * (s - c));
         };
-        return near((P.A1 * heron(P.P2)) / heron(P.P1), q.answer, 1e-9);
+        return near((P.A1! * heron(P.P2!)) / heron(P.P1!), q.answer as number, 1e-9);
       }
       if (P.kind === 'percent') {
-        const vol = (r) =>
+        const vol = (r: number) =>
           P.solid === 'cube' ? r ** 3 : P.solid === 'sphere' ? (4 / 3) * Math.PI * r ** 3 : Math.PI * r * r * 2 * r;
-        const f = 1 + P.pc / 100;
-        return near((vol(2.3 * f) / vol(2.3) - 1) * 100, q.answer, 1e-6);
+        const f = 1 + P.pc! / 100;
+        return near((vol(2.3 * f) / vol(2.3) - 1) * 100, q.answer as number, 1e-6);
       }
-      let v = P.m;
-      for (let i = 0; i < P.dim; i++) v *= P.k;
+      let v = P.m!;
+      for (let i = 0; i < P.dim!; i++) v *= P.k!;
       return v === q.answer;
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; n?: number; D?: number; m?: number }>({
     id: 'comp.counting-shapes',
     title: 'Counting diagonals, rectangles and squares',
     learn:
@@ -2333,7 +2394,7 @@ import { M } from '../core/math.ts';
         `A 3 × 3 grid of squares has 9 + 4 + 1 = <b>14</b> squares and C(4, 2) × C(4, 2) = 36 rectangles. A hexagon has 6 × 3 ÷ 2 = 9 diagonals.`,
       ),
     make(rng) {
-      const kind = rng.pick(['diagonals', 'sides-from-diagonals', 'rectangles', 'squares']);
+      const kind = rng.pick(['diagonals', 'sides-from-diagonals', 'rectangles', 'squares'] as const);
       if (kind === 'diagonals' || kind === 'sides-from-diagonals') {
         const n = rng.int(5, 25),
           D = (n * (n - 3)) / 2;
@@ -2391,39 +2452,48 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'diagonals' || P.kind === 'sides-from-diagonals') {
-        const count = (n) => {
+        const count = (n: number) => {
           let c = 0;
           for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (j - i !== 1 && !(i === 0 && j === n - 1)) c++;
           return c;
         };
-        return P.kind === 'diagonals' ? count(P.n) === q.answer : count(q.answer) === P.D;
+        return P.kind === 'diagonals' ? count(P.n!) === q.answer : count(q.answer as number) === P.D;
       }
       let c = 0;
       if (P.kind === 'rectangles') {
-        for (let x1 = 0; x1 <= P.m; x1++)
-          for (let x2 = x1 + 1; x2 <= P.m; x2++)
-            for (let y1 = 0; y1 <= P.n; y1++) for (let y2 = y1 + 1; y2 <= P.n; y2++) c++;
+        for (let x1 = 0; x1 <= P.m!; x1++)
+          for (let x2 = x1 + 1; x2 <= P.m!; x2++)
+            for (let y1 = 0; y1 <= P.n!; y1++) for (let y2 = y1 + 1; y2 <= P.n!; y2++) c++;
         return c === q.answer;
       }
-      for (let s = 1; s <= P.n; s++) for (let x = 0; x + s <= P.n; x++) for (let y = 0; y + s <= P.n; y++) c++;
+      for (let s = 1; s <= P.n!; s++) for (let x = 0; x + s <= P.n!; x++) for (let y = 0; y + s <= P.n!; y++) c++;
       return c === q.answer;
     },
   });
 
   /* ---------- Unit 5: probability ---------- */
-  const isPrime = (n) => {
+  const isPrime = (n: number) => {
     if (n < 2) return false;
     for (let d = 2; d * d <= n; d++) if (n % d === 0) return false;
     return true;
   };
-  const DICE = {
-    sum: { say: (s) => `the sum is ${s}`, test: (s) => (a, b) => a + b === s },
-    'at-least': { say: (s) => `the sum is at least ${s}`, test: (s) => (a, b) => a + b >= s },
-    prime: { say: () => 'the sum is a prime number', test: () => (a, b) => isPrime(a + b) },
-    'product-even': { say: () => 'the product of the two numbers is even', test: () => (a, b) => (a * b) % 2 === 0 },
-    differ: { say: (s) => `the two numbers differ by ${s}`, test: (s) => (a, b) => Math.abs(a - b) === s },
+  const DICE: Record<DiceKind, DiceRule> = {
+    sum: { say: (s: number) => `the sum is ${s}`, test: (s: number) => (a: number, b: number) => a + b === s },
+    'at-least': {
+      say: (s: number) => `the sum is at least ${s}`,
+      test: (s: number) => (a: number, b: number) => a + b >= s,
+    },
+    prime: { say: () => 'the sum is a prime number', test: () => (a: number, b: number) => isPrime(a + b) },
+    'product-even': {
+      say: () => 'the product of the two numbers is even',
+      test: () => (a: number, b: number) => (a * b) % 2 === 0,
+    },
+    differ: {
+      say: (s: number) => `the two numbers differ by ${s}`,
+      test: (s: number) => (a: number, b: number) => Math.abs(a - b) === s,
+    },
   };
-  A.skill({
+  A.skill<{ die?: DiceKind; s?: number; coins?: string; n?: number; k?: number }>({
     id: 'comp.dice-coins',
     title: 'Dice and coins',
     learn:
@@ -2439,7 +2509,7 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       if (rng.chance(0.55)) {
-        const kind = rng.pick(Object.keys(DICE)),
+        const kind = rng.pick(Object.keys(DICE) as DiceKind[]),
           s =
             kind === 'sum'
               ? rng.int(3, 11)
@@ -2464,7 +2534,7 @@ import { M } from '../core/math.ts';
         };
       }
       const n = rng.int(3, 6),
-        kind = rng.pick(['exactly', 'at-least-one', 'more-heads']),
+        kind = rng.pick(['exactly', 'at-least-one', 'more-heads'] as const),
         k = rng.int(1, n - 1);
       let c = 0;
       for (let m = 0; m < 1 << n; m++) {
@@ -2500,38 +2570,38 @@ import { M } from '../core/math.ts';
       const P = q.params;
       if (P.die) {
         // roll the dice as a list of pairs and filter it
-        const pairs = [];
+        const pairs: Pt[] = [];
         for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) pairs.push([a, b]);
-        const s = P.s,
+        const s = P.s!,
           ok = {
-            sum: ([a, b]) => a + b === s,
-            'at-least': ([a, b]) => a + b >= s,
-            prime: ([a, b]) => [2, 3, 5, 7, 11].includes(a + b),
-            'product-even': ([a, b]) => a % 2 === 0 || b % 2 === 0,
-            differ: ([a, b]) => a - b === s || b - a === s,
+            sum: ([a, b]: Pt) => a + b === s,
+            'at-least': ([a, b]: Pt) => a + b >= s,
+            prime: ([a, b]: Pt) => [2, 3, 5, 7, 11].includes(a + b),
+            'product-even': ([a, b]: Pt) => a % 2 === 0 || b % 2 === 0,
+            differ: ([a, b]: Pt) => a - b === s || b - a === s,
           }[P.die];
-        return near(pairs.filter(ok).length / 36, q.answer, 1e-12);
+        return near(pairs.filter(ok).length / 36, q.answer as number, 1e-12);
       }
-      const seqs = [[]];
-      for (let i = 0; i < P.n; i++) {
-        const next = [];
+      const seqs: string[][] = [[]];
+      for (let i = 0; i < P.n!; i++) {
+        const next: string[][] = [];
         seqs.forEach((sq) => {
           next.push(sq.concat('H'), sq.concat('T'));
         });
         seqs.splice(0, seqs.length, ...next);
       }
-      const heads = (sq) => sq.filter((x) => x === 'H').length,
+      const heads = (sq: string[]) => sq.filter((x) => x === 'H').length,
         ok =
           P.coins === 'exactly'
-            ? (sq) => heads(sq) === P.k
+            ? (sq: string[]) => heads(sq) === P.k
             : P.coins === 'at-least-one'
-              ? (sq) => heads(sq) > 0
-              : (sq) => heads(sq) * 2 > P.n;
-      return near(seqs.filter(ok).length / seqs.length, q.answer, 1e-12);
+              ? (sq: string[]) => heads(sq) > 0
+              : (sq: string[]) => heads(sq) * 2 > P.n!;
+      return near(seqs.filter(ok).length / seqs.length, q.answer as number, 1e-12);
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; b?: number; g?: number; k?: number; ask?: string; n?: number }>({
     id: 'comp.probability-counting',
     title: 'Probability by counting',
     learn:
@@ -2546,7 +2616,7 @@ import { M } from '../core/math.ts';
         `Two of 4 boys and 5 girls are chosen at random. P(both girls) = C(5, 2) ÷ C(9, 2) = 10 ÷ 36 = <b>${F(5, 18)}</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['group', 'adjacent', 'pair']);
+      const kind = rng.pick(['group', 'adjacent', 'pair'] as const);
       if (kind === 'group') {
         const b = rng.int(3, 7),
           g = rng.int(3, 7),
@@ -2569,7 +2639,7 @@ import { M } from '../core/math.ts';
       }
       if (kind === 'adjacent') {
         const n = rng.int(4, 7),
-          [a, b] = rng.sample(NAMES, 2),
+          [a, b] = rng.sample(NAMES, 2) as [string, string],
           ans = fa(2, n);
         return {
           prompt: `${Word(n)} friends, including ${a} and ${b}, line up in a random order. What is the probability that ${a} and ${b} stand next to each other?`,
@@ -2610,32 +2680,36 @@ import { M } from '../core/math.ts';
       if (P.kind === 'group') {
         let hit = 0,
           all = 0;
-        const n = P.b + P.g;
+        const n = P.b! + P.g!;
         for (let m = 0; m < 1 << n; m++) {
           if (popcount(m) !== P.k) continue;
           all++;
-          const girls = popcount(m >> P.b);
+          const girls = popcount(m >> P.b!);
           if (P.ask === 'all-girls' ? girls === P.k : girls === 1) hit++;
         }
-        return near(hit / all, q.answer, 1e-12);
+        return near(hit / all, q.answer as number, 1e-12);
       }
       if (P.kind === 'adjacent') {
-        const ps = perms(Array.from({ length: P.n }, (_, i) => i));
-        return near(ps.filter((r) => Math.abs(r.indexOf(0) - r.indexOf(1)) === 1).length / ps.length, q.answer, 1e-12);
+        const ps = perms(Array.from({ length: P.n! }, (_, i) => i));
+        return near(
+          ps.filter((r) => Math.abs(r.indexOf(0) - r.indexOf(1)) === 1).length / ps.length,
+          q.answer as number,
+          1e-12,
+        );
       }
       let hit = 0,
         all = 0;
-      for (let a = 1; a <= P.n; a++)
-        for (let b = a + 1; b <= P.n; b++) {
+      for (let a = 1; a <= P.n!; a++)
+        for (let b = a + 1; b <= P.n!; b++) {
           all++;
           if (P.ask === 'sum-even' ? (a + b) % 2 === 0 : P.ask === 'sum-odd' ? (a + b) % 2 === 1 : (a * b) % 2 === 0)
             hit++;
         }
-      return near(hit / all, q.answer, 1e-12);
+      return near(hit / all, q.answer as number, 1e-12);
     },
   });
 
-  A.skill({
+  A.skill<{ kind: string; labels?: number[]; pay?: number[]; n?: number; sides?: number }>({
     id: 'comp.expected-value',
     title: 'Expected value',
     learn:
@@ -2650,7 +2724,7 @@ import { M } from '../core/math.ts';
         `A spinner has 4 equal parts labeled 1, 1, 3 and 7. The expected value is (1 + 1 + 3 + 7) ÷ 4 = <b>3</b>. A game paying 10 points on a 6 and costing 1 point otherwise has expected value 10 × ${F(1, 6)} − 1 × ${F(5, 6)} = ${F(5, 6)} point.`,
       ),
     make(rng) {
-      const kind = rng.pick(['spinner', 'game', 'count']);
+      const kind = rng.pick(['spinner', 'game', 'count'] as const);
       if (kind === 'spinner') {
         const k = rng.pick([4, 5, 6, 8]),
           labels = Array.from({ length: k }, () => rng.int(0, 12)),
@@ -2689,10 +2763,10 @@ import { M } from '../core/math.ts';
           ['a fair die is rolled', 'sixes', 6],
           ['a fair coin is flipped', 'heads', 2],
           ['a spinner with 4 equal colors is spun', 'reds', 4],
-        ]),
+        ] as const),
         ans = fa(n, what[2]);
       return {
-        prompt: `${what[0][0].toUpperCase() + what[0].slice(1)} ${n} times. What is the expected number of ${what[1]}?`,
+        prompt: `${what[0][0]!.toUpperCase() + what[0].slice(1)} ${n} times. What is the expected number of ${what[1]}?`,
         type: 'number',
         ...ans,
         params: { kind, n, sides: what[2] },
@@ -2704,22 +2778,34 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      if (P.kind === 'spinner') return near(P.labels.reduce((s, x) => s + x, 0) / P.labels.length, q.answer, 1e-12);
+      if (P.kind === 'spinner')
+        return near(P.labels!.reduce((s, x) => s + x, 0) / P.labels!.length, q.answer as number, 1e-12);
       if (P.kind === 'game')
         return near(
-          P.pay.reduce((s, x) => s + x / 6, 0),
-          q.answer,
+          P.pay!.reduce((s, x) => s + x / 6, 0),
+          q.answer as number,
           1e-12,
         );
       // the long way: the sum of k × P(exactly k successes) over every k
-      const pr = 1 / P.sides;
+      const pr = 1 / P.sides!;
       let e = 0;
-      for (let k = 0; k <= P.n; k++) e += k * choose(P.n, k) * pr ** k * (1 - pr) ** (P.n - k);
-      return near(e, q.answer, 1e-9);
+      for (let k = 0; k <= P.n!; k++) e += k * choose(P.n!, k) * pr ** k * (1 - pr) ** (P.n! - k);
+      return near(e, q.answer as number, 1e-9);
     },
   });
 
-  A.skill({
+  A.skill<{
+    kind: string;
+    r1?: number;
+    r2?: number;
+    r3?: number;
+    ring?: boolean;
+    L?: number;
+    c?: number;
+    d?: number;
+    s?: number;
+    k?: number;
+  }>({
     id: 'comp.geometric-probability',
     title: 'Geometric probability',
     learn:
@@ -2734,7 +2820,7 @@ import { M } from '../core/math.ts';
         `A point is chosen at random inside a square with corners (0, 0) and (4, 4). The region where ${X} + ${Y} &lt; 2 is a triangle of area 2, so the probability is 2 ÷ 16 = <b>${F(1, 8)}</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['dartboard', 'segment', 'square']);
+      const kind = rng.pick(['dartboard', 'segment', 'square'] as const);
       if (kind === 'dartboard') {
         const r1 = rng.int(1, 4),
           r2 = r1 + rng.int(1, 4),
@@ -2791,30 +2877,30 @@ import { M } from '../core/math.ts';
       if (P.kind === 'dartboard') {
         let hit = 0,
           all = 0;
-        const h = (2 * P.r3) / n;
+        const h = (2 * P.r3!) / n;
         for (let i = 0; i < n; i++)
           for (let j = 0; j < n; j++) {
-            const x = -P.r3 + (i + 0.5) * h,
-              y = -P.r3 + (j + 0.5) * h,
+            const x = -P.r3! + (i + 0.5) * h,
+              y = -P.r3! + (j + 0.5) * h,
               d = x * x + y * y;
-            if (d > P.r3 * P.r3) continue;
+            if (d > P.r3! * P.r3!) continue;
             all++;
-            if (P.ring ? d > P.r1 * P.r1 && d < P.r2 * P.r2 : d < P.r1 * P.r1) hit++;
+            if (P.ring ? d > P.r1! * P.r1! && d < P.r2! * P.r2! : d < P.r1! * P.r1!) hit++;
           }
-        return near(hit / all, q.answer, 0.006);
+        return near(hit / all, q.answer as number, 0.006);
       }
       if (P.kind === 'segment') {
         let hit = 0;
         for (let i = 0; i < 10000; i++) {
-          const x = ((i + 0.5) * P.L) / 10000;
-          if (Math.abs(x - P.c) < P.d) hit++;
+          const x = ((i + 0.5) * P.L!) / 10000;
+          if (Math.abs(x - P.c!) < P.d!) hit++;
         }
-        return near(hit / 10000, q.answer, 1e-3);
+        return near(hit / 10000, q.answer as number, 1e-3);
       }
       let hit = 0;
-      const h = P.s / n;
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if ((i + 0.5) * h + (j + 0.5) * h < P.k) hit++;
-      return near(hit / (n * n), q.answer, 0.004);
+      const h = P.s! / n;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if ((i + 0.5) * h + (j + 0.5) * h < P.k!) hit++;
+      return near(hit / (n * n), q.answer as number, 0.004);
     },
   });
 })();
