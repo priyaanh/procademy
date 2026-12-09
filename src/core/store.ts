@@ -29,6 +29,40 @@ export interface MissedQuestion {
   t: number;
   /** the kind of mistake the coach saw in it (sign, flip, …) */
   slip?: string;
+  /** right answers since it was missed (it leaves Review after ENGINE.WINS_TO_CLEAR) */
+  wins?: number;
+  /** when it was last missed */
+  last?: number;
+  /** the set it was missed in */
+  set?: string;
+  /** what the learner answered */
+  said?: string;
+  /** when it moved to the archive (profile.oldMistakes) */
+  archived?: number;
+}
+
+/** a learner's own note and tag on a mistake (why: 'careless' or 'unknown') */
+export interface JournalEntry {
+  skill: string;
+  seed: string | number;
+  note?: string;
+  why?: string;
+  said?: string;
+  t: number;
+  fixed?: number;
+  [extra: string]: unknown;
+}
+
+/** a finished set with misses, kept so it can be tried again */
+export interface MissedSet {
+  seed: string;
+  kind: string;
+  title: string;
+  skillId: string | null;
+  n: number;
+  miss: number;
+  t: number;
+  items: [string, string | number][];
 }
 
 export interface Mistake {
@@ -68,6 +102,21 @@ export interface Profile {
   /** quiet hours: no sounds and no nudges */
   quiet?: { from?: number | null; to?: number | null };
   timeLimits?: 'more' | 'double' | 'off' | string;
+  /** the class lesson in a CPM book */
+  cpm?: { book: string; lesson: string };
+  /** course id → where a placement check said to start */
+  placed?: Record<string, { start?: string | null; known?: (string | undefined)[]; at?: number }>;
+  /** 'course/unit' → when its boss level was beaten */
+  bosses?: Record<string, number>;
+  /** skill id → the best Beat your best run */
+  best?: Record<string, { right: number; total: number; ms: number; at: number }>;
+  /** week → this week's challenge solved */
+  weekly?: Record<string, { first: boolean; at: number }>;
+  /** [when, skill, seed] of each mistake fixed, newest first */
+  fixedLog?: [number, string, string | number][];
+  mjournal?: Record<string, JournalEntry>;
+  missedSets?: MissedSet[];
+  oldMistakes?: MissedQuestion[];
   [extra: string]: unknown;
 }
 

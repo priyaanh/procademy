@@ -7,7 +7,7 @@
  */
 import './core/globals.ts';
 import './core/store.ts';
-import './core/engine.js';
+import './core/engine.ts';
 import './courses/k.js';
 import './courses/g1.js';
 import './courses/g2.js';

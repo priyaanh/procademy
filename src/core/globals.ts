@@ -13,6 +13,7 @@ declare global {
   var ACADEMY: typeof import('./content.ts').ACADEMY;
   var STORE: typeof import('./store.ts').STORE;
   var PREREQ: typeof import('./prereq.ts').PREREQ;
+  var ENGINE: typeof import('./engine.ts').ENGINE;
 }
 
 Object.assign(globalThis, { RNG: rng, M: math, ACADEMY: academy });
