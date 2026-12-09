@@ -30,7 +30,7 @@ import './courses/comp.js';
 import './courses/finance.ts';
 import './courses/logic.js';
 import './courses/hindi.js';
-import './courses/music.js';
+import './courses/music.ts';
 import './courses/science.js';
 import './courses/int1.js';
 import './courses/int2.js';

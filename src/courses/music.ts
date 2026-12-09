@@ -10,28 +10,122 @@
    flashcards and the metronome (src/tools/piano.js), and a Play button there sounds a scale, an interval or a chord. */
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
+import type { Rng } from '../core/rng.ts';
+import type { Question } from '../core/types.ts';
+
+type Clef = 'treble' | 'bass';
+type Note = { L: number; acc: number; oct: number };
+type Letter = 'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B';
+type KeyId = 'C' | 'G' | 'D' | 'A' | 'E' | 'F' | 'Bb' | 'Eb' | 'Ab';
+type SigKind = 'sharp' | 'flat';
+type KeySig = { n: number; kind: SigKind };
+type Draw = (x: number, y: number) => string;
+type StaffOpts = {
+  clef?: Clef;
+  notes?: readonly (Note | readonly Note[])[];
+  key?: KeySig;
+  time?: readonly [number, number];
+  labels?: readonly string[];
+  gap?: number;
+  w?: number;
+  label?: string;
+};
+type RhythmKind =
+  | 'whole'
+  | 'dotted half'
+  | 'half'
+  | 'dotted quarter'
+  | 'quarter'
+  | 'dotted eighth'
+  | 'eighth'
+  | 'sixteenth'
+  | 'whole rest'
+  | 'half rest'
+  | 'quarter rest'
+  | 'eighth rest';
+type BeatName =
+  | 'whole note'
+  | 'dotted half note'
+  | 'half note'
+  | 'dotted quarter note'
+  | 'quarter note'
+  | 'dotted eighth note'
+  | 'eighth note'
+  | 'sixteenth note'
+  | 'whole rest'
+  | 'half rest'
+  | 'quarter rest'
+  | 'eighth rest';
+type RhythmOpts = {
+  items: readonly RhythmKind[];
+  time?: readonly [number, number];
+  missing?: boolean;
+  bar?: boolean;
+  label?: string;
+};
+type KeyboardOpts = {
+  from?: number;
+  octaves?: number;
+  marks?: number[];
+  labels?: boolean;
+  middleC?: boolean;
+  label?: string;
+};
+type Key = { m: number; x: number };
+type ReadParams = { clef: Clef; q?: number; qs?: number[]; kind: 'one' | 'word' };
+type StepsParams =
+  | { t: 'count'; a: number; b: number }
+  | { t: 'which'; a: string; ao: number; b: string; bo: number }
+  | { t: 'name'; a: string; ao: number; up: boolean; size: number };
+type ValueParams =
+  { t: 'beats'; name: BeatName } | { t: 'equal'; big: BeatName; small: BeatName } | { t: 'which'; b: number };
+type Interval = readonly [string, number, number];
+type NotePair = [string, number];
+type Triad = { r: Note; minor: boolean; t: [Note, Note, Note] };
+type MusicApi = {
+  staff: (o: StaffOpts) => string;
+  rhythm: (o: RhythmOpts) => string;
+  keyboard: (o: KeyboardOpts) => string;
+  parse: (s: string) => Note;
+  midi: (n: Note) => number;
+  nm: (n: Note) => string;
+  posOf: (n: Note, clef: Clef) => number;
+  BASE: Record<Clef, number>;
+  TREBLE_READ: string;
+  BASS_READ: string;
+  note: (L: number, acc: number, oct: number) => Note;
+  LET: readonly string[];
+  SH: string;
+  FL: string;
+};
+
+declare global {
+  var MUSIC: MusicApi;
+}
+
 (function () {
-  const p = (s, fig) => `<p>${s}${fig || ''}</p>`; // a figure goes inside its paragraph: the lesson's summary then reads the words, not the drawing's labels
-  const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = (s) => `<div class="big">${s}</div>`;
-  const key = (s) => A.normText(A.stripTags(s));
+  const p = (s: string, fig?: string) => `<p>${s}${fig || ''}</p>`; // a figure goes inside its paragraph: the lesson's summary then reads the words, not the drawing's labels
+  const example = (title: string, body: string) =>
+    `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
+  const big = (s: string) => `<div class="big">${s}</div>`;
+  const key = (s: string) => A.normText(A.stripTags(s));
   /** the answer plus up to n − 1 distractors that read differently from it and from each other */
-  function options(answer, cands, n) {
+  function options(answer: string, cands: readonly (string | false | null | undefined)[], n?: number) {
     const out = [answer],
       seen = new Set([key(answer)]);
     for (const c of cands) {
       if (out.length >= (n || 4)) break;
       if (c == null) continue;
-      const k = key(c);
+      const k = key(c as string);
       if (!seen.has(k)) {
         seen.add(k);
-        out.push(c);
+        out.push(c as string);
       }
     }
     return out;
   }
   /** a Play button (src/tools/piano.js sounds it): notes as MIDI numbers, together (chord) or one after another */
-  const play = (midis, label, together) =>
+  const play = (midis: readonly number[], label?: string, together?: boolean) =>
     `<button type="button" class="btn ghost sm mus-play" data-midi="${midis.join(',')}"${together ? ' data-together="1"' : ''}>${label || 'Play'}</button>`;
 
   /* ---------- notes: { L: letter 0–6 (C to B), acc: −1 flat, 0, +1 sharp, oct } ---------- */
@@ -40,42 +134,42 @@ import { M } from '../core/math.ts';
   const SH = String.fromCharCode(0x266f),
     FL = String.fromCharCode(0x266d); // the sharp and flat signs
   const ODD = ['E' + SH, 'B' + SH, 'F' + FL, 'C' + FL]; // right in some keys, but not names a beginner meets: kept out of questions
-  const accTxt = (a) => (a === 1 ? SH : a === -1 ? FL : '');
-  const note = (L, acc, oct) => ({ L, acc: acc || 0, oct });
-  const nm = (n) => LET[n.L] + accTxt(n.acc);
-  const dn = (n) => n.oct * 7 + n.L; // counts letters: one step per line or space
-  const midi = (n) => 12 * (n.oct + 1) + NAT[n.L] + n.acc;
-  const pcOf = (n) => ((midi(n) % 12) + 12) % 12;
+  const accTxt = (a: number) => (a === 1 ? SH : a === -1 ? FL : '');
+  const note = (L: number, acc: number, oct: number): Note => ({ L, acc: acc || 0, oct });
+  const nm = (n: Note) => LET[n.L]! + accTxt(n.acc);
+  const dn = (n: Note) => n.oct * 7 + n.L; // counts letters: one step per line or space
+  const midi = (n: Note) => 12 * (n.oct + 1) + NAT[n.L]! + n.acc;
+  const pcOf = (n: Note) => ((midi(n) % 12) + 12) % 12;
   /** 'F#4', 'Bb3', 'C4' → a note */
-  function parse(s) {
-    const m = /^([A-G])([#b]?)(-?\d)$/.exec(s);
-    return note(LET.indexOf(m[1]), m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0, Number(m[3]));
+  function parse(s: string) {
+    const m = /^([A-G])([#b]?)(-?\d)$/.exec(s)!;
+    return note(LET.indexOf(m[1]!), m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0, Number(m[3]));
   }
   /** a key or note id ('Bb', 'F#') as it's printed, with the sharp or flat sign */
-  const disp = (s) =>
+  const disp = (s: string) =>
     String(s)
       .replace(/^([A-G])#/, '$1' + SH)
       .replace(/^([A-G])b/, '$1' + FL);
-  const idOf = (n) => LET[n.L] + (n.acc === 1 ? '#' : n.acc === -1 ? 'b' : '');
+  const idOf = (n: Note) => LET[n.L] + (n.acc === 1 ? '#' : n.acc === -1 ? 'b' : '');
   /** the note `letters` letter names above n and `semis` half steps above it; null if it would need a double sharp or flat */
-  function above(n, letters, semis) {
+  function above(n: Note, letters: number, semis: number) {
     const d = dn(n) + letters,
       L = ((d % 7) + 7) % 7,
       oct = Math.floor(d / 7);
-    const acc = midi(n) + semis - (12 * (oct + 1) + NAT[L]);
+    const acc = midi(n) + semis - (12 * (oct + 1) + NAT[L]!);
     return acc >= -1 && acc <= 1 ? note(L, acc, oct) : null;
   }
   const MAJOR_STEPS = [0, 2, 4, 5, 7, 9, 11, 12];
-  const majorScale = (tonic) => MAJOR_STEPS.map((s, i) => above(tonic, i, s));
+  const majorScale = (tonic: Note) => MAJOR_STEPS.map((s, i) => above(tonic, i, s)!);
   // the major keys used here, with up to four sharps or flats, and the octave their scale starts in on the treble staff
-  const KEYS = ['C', 'G', 'D', 'A', 'E', 'F', 'Bb', 'Eb', 'Ab'];
-  const tonicOf = (k) => parse(k + (['A', 'Ab', 'B', 'Bb'].includes(k) ? '3' : '4'));
+  const KEYS: readonly KeyId[] = ['C', 'G', 'D', 'A', 'E', 'F', 'Bb', 'Eb', 'Ab'];
+  const tonicOf = (k: KeyId) => parse(k + (['A', 'Ab', 'B', 'Bb'].includes(k) ? '3' : '4'));
   const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 
   /* ---------- tables written out by hand, for verify(): never computed by the code above ---------- */
   const TREBLE_READ = 'FGABCDEFGABCDEFGABCD'; // the treble staff, from F3 (three lines below… p = −6) up to D6 (p = 13)
   const BASS_READ = 'ABCDEFGABCDEFGABCDEF'; // the bass staff, from A1 (p = −6) up to F4 (p = 13)
-  const KEYSIG = {
+  const KEYSIG: Record<KeyId, string[]> = {
     C: [],
     G: ['F#'],
     D: ['F#', 'C#'],
@@ -86,39 +180,50 @@ import { M } from '../core/math.ts';
     Eb: ['Bb', 'Eb', 'Ab'],
     Ab: ['Bb', 'Eb', 'Ab', 'Db'],
   };
-  const REL_MINOR = { C: 'A', G: 'E', D: 'B', A: 'F#', E: 'C#', F: 'D', Bb: 'G', Eb: 'C', Ab: 'F' };
+  const REL_MINOR: Record<KeyId, string> = {
+    C: 'A',
+    G: 'E',
+    D: 'B',
+    A: 'F#',
+    E: 'C#',
+    F: 'D',
+    Bb: 'G',
+    Eb: 'C',
+    Ab: 'F',
+  };
   const KEY_NAMES = ['C', 'C# or Db', 'D', 'D# or Eb', 'E', 'F', 'F# or Gb', 'G', 'G# or Ab', 'A', 'A# or Bb', 'B'];
-  const PC_OF = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const PC_OF: Record<Letter, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   /** a pitch number from a note's name and octave, read the plain way: letter, then sharp or flat */
-  const pitch = (id, oct) => 12 * (oct + 1) + PC_OF[id[0]] + (id[1] === '#' ? 1 : id[1] === 'b' ? -1 : 0);
+  const pitch = (id: string, oct: number) =>
+    12 * (oct + 1) + PC_OF[id[0] as Letter] + (id[1] === '#' ? 1 : id[1] === 'b' ? -1 : 0);
   /** a spelled note in a key: its letter, with the key signature's sharp or flat on that letter */
-  const inKey = (k, letter) => {
+  const inKey = (k: KeyId, letter: string) => {
     const hit = KEYSIG[k].find((s) => s[0] === letter);
     return hit || letter;
   };
 
   /* ---------- drawing: a five-line staff ---------- */
-  const yOf = (q) => 80 - 5 * q; // q counts lines and spaces up from the bottom line (y = 80); the top line is q = 8 (y = 40)
-  const BASE = { treble: 30, bass: 18 }; // the bottom line: E4 on the treble staff, G2 on the bass staff
-  const posOf = (n, clef) => dn(n) - BASE[clef];
-  const CLEF = {
+  const yOf = (q: number) => 80 - 5 * q; // q counts lines and spaces up from the bottom line (y = 80); the top line is q = 8 (y = 40)
+  const BASE: Record<Clef, number> = { treble: 30, bass: 18 }; // the bottom line: E4 on the treble staff, G2 on the bass staff
+  const posOf = (n: Note, clef: Clef) => dn(n) - BASE[clef];
+  const CLEF: Record<Clef, string> = {
     treble:
       '<g transform="translate(2 10)" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 62c-4-1-5-6 0-8c6-2 11 3 9 9c-2 6-12 7-16 1c-4-7 2-15 10-21c6-5 9-12 6-18c-2-4-6-2-7 3l8 50c1 5-2 8-6 7"/><circle cx="22" cy="83" r="2.8" fill="currentColor" stroke="none"/></g>',
     bass: '<g transform="translate(2 10)"><path d="M12 41C12 30 30 27 31 40C32 55 20 66 8 72" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="13" cy="40" r="3.8" fill="currentColor"/><circle cx="37" cy="35" r="2.1" fill="currentColor"/><circle cx="37" cy="45" r="2.1" fill="currentColor"/></g>',
   };
-  const sharpAt = (x, y) =>
+  const sharpAt: Draw = (x, y) =>
     `<path d="M${x - 2.2} ${y - 9}v17M${x + 2.2} ${y - 10}v17" stroke="currentColor" stroke-width="1.3"/><path d="M${x - 4.6} ${y - 1.6}L${x + 4.6} ${y - 4.4}M${x - 4.6} ${y + 4.4}L${x + 4.6} ${y + 1.6}" stroke="currentColor" stroke-width="2.4"/>`;
-  const flatAt = (x, y) =>
+  const flatAt: Draw = (x, y) =>
     `<path d="M${x - 3} ${y - 13}V${y + 4.5}" stroke="currentColor" stroke-width="1.4"/><path d="M${x - 3} ${y + 4.5}C${x + 1} ${y + 2} ${x + 6} ${y - 1.5} ${x + 3.5} ${y - 4}C${x + 1.5} ${y - 6} ${x - 1.5} ${y - 3.5} ${x - 3} ${y - 1.5}" fill="none" stroke="currentColor" stroke-width="1.8"/>`;
-  const ACC_AT = { 1: sharpAt, '-1': flatAt };
+  const ACC_AT: Record<number, Draw> = { 1: sharpAt, '-1': flatAt };
   // where each sharp and flat of a key signature sits, in order (q from the bottom line)
-  const SIG_POS = {
+  const SIG_POS: Record<Clef, Record<SigKind, number[]>> = {
     treble: { sharp: [8, 5, 9, 6, 3, 7, 4], flat: [4, 7, 3, 6, 2, 5, 1] },
     bass: { sharp: [6, 3, 7, 4, 1, 5, 2], flat: [2, 5, 1, 4, 0, 3, -1] },
   };
-  const wholeAt = (x, y) =>
+  const wholeAt: Draw = (x, y) =>
     `<ellipse cx="${x}" cy="${y}" rx="6.6" ry="4.6" fill="none" stroke="currentColor" stroke-width="2.4"/>`;
-  function ledgers(x, q) {
+  function ledgers(x: number, q: number) {
     let s = '';
     for (let k = -2; k >= q; k -= 2)
       s += `<path d="M${x - 11} ${yOf(k)}h22" stroke="currentColor" stroke-width="1.4"/>`;
@@ -127,7 +232,7 @@ import { M } from '../core/math.ts';
     return s;
   }
   /** a staff: o = { clef, notes: [note or [chord notes]], key: { n, kind }, time: [top, bottom], labels: [text], gap, w, label } */
-  function staff(o) {
+  function staff(o: StaffOpts) {
     const clef = o.clef || 'treble',
       groups = (o.notes || []).map((g) => (Array.isArray(g) ? g : [g]));
     let x = 46,
@@ -137,9 +242,9 @@ import { M } from '../core/math.ts';
     if (o.key && o.key.n) {
       const pos = SIG_POS[clef][o.key.kind];
       for (let i = 0; i < o.key.n; i++) {
-        body += (o.key.kind === 'sharp' ? sharpAt : flatAt)(x + 4 + i * 10, yOf(pos[i]));
-        lo = Math.min(lo, pos[i] - 2);
-        hi = Math.max(hi, pos[i] + 2);
+        body += (o.key.kind === 'sharp' ? sharpAt : flatAt)(x + 4 + i * 10, yOf(pos[i]!));
+        lo = Math.min(lo, pos[i]! - 2);
+        hi = Math.max(hi, pos[i]! + 2);
       }
       x += o.key.n * 10 + 6;
     }
@@ -153,15 +258,15 @@ import { M } from '../core/math.ts';
       const cx = x + 30 + i * gap,
         qs = g.map((n) => posOf(n, clef));
       let shift = 0,
-        lastQ = null;
-      g.map((n, j) => [n, qs[j]])
+        lastQ: number | null = null;
+      g.map((n, j): [Note, number] => [n, qs[j]!])
         .sort((a, b) => b[1] - a[1])
         .forEach(([n, q]) => {
           const mark = n.acc || null;
           if (mark != null) {
             shift = lastQ != null && lastQ - q < 6 ? shift + 10 : 0;
             lastQ = q;
-            body += ACC_AT[mark](cx - 16 - shift, yOf(q));
+            body += ACC_AT[mark]!(cx - 16 - shift, yOf(q));
           }
         });
       body += qs.map((q) => ledgers(cx, q)).join('') + qs.map((q) => wholeAt(cx, yOf(q))).join('');
@@ -180,11 +285,11 @@ import { M } from '../core/math.ts';
     for (let k = 0; k <= 8; k += 2)
       lines += `<path d="M2 ${yOf(k)}H${W - 2}" stroke="currentColor" stroke-width="1.2" opacity=".75"/>`;
     lines += `<path d="M${W - 2} 40V80" stroke="currentColor" stroke-width="1.6"/>`;
-    return `<svg class="figure mus-staff" viewBox="0 ${top} ${W} ${bottom - top}" width="${Math.round(W * 1.5)}" role="img" aria-label="${o.label || 'music staff'}">${lines}${CLEF[clef]}${body.replace(/LABEL_Y/g, labelY)}</svg>`;
+    return `<svg class="figure mus-staff" viewBox="0 ${top} ${W} ${bottom - top}" width="${Math.round(W * 1.5)}" role="img" aria-label="${o.label || 'music staff'}">${lines}${CLEF[clef]}${body.replace(/LABEL_Y/g, labelY as unknown as string)}</svg>`;
   }
 
   /* ---------- drawing: rhythms on a one-line staff ---------- */
-  const DUR = {
+  const DUR: Record<RhythmKind, number> = {
     whole: 4,
     'dotted half': 3,
     half: 2,
@@ -198,7 +303,7 @@ import { M } from '../core/math.ts';
     'quarter rest': 1,
     'eighth rest': 0.5,
   };
-  function glyph(kind, x) {
+  function glyph(kind: string, x: number) {
     const y = 60,
       rest = /rest/.test(kind),
       base = kind.replace(/^dotted /, '').replace(/ rest$/, '');
@@ -220,7 +325,7 @@ import { M } from '../core/math.ts';
     return s;
   }
   /** a measure (or a single note) on a one-line staff: o = { items: [kind], time: [top, bottom], missing, label } */
-  function rhythm(o) {
+  function rhythm(o: RhythmOpts) {
     let x = o.time ? 44 : 22,
       body = '';
     if (o.time)
@@ -244,7 +349,7 @@ import { M } from '../core/math.ts';
 
   /* ---------- drawing: a piano keyboard (real key colors in every theme; marked keys in blue) ---------- */
   const BLACK = [1, 3, 6, 8, 10];
-  function keyboard(o) {
+  function keyboard(o: KeyboardOpts) {
     const from = o.from || 48,
       to = from + 12 * (o.octaves || 2),
       marks = o.marks || [],
@@ -252,8 +357,8 @@ import { M } from '../core/math.ts';
       WH = 92,
       BK = 14,
       BH = 58;
-    const whites = [],
-      blacks = [];
+    const whites: Key[] = [],
+      blacks: Key[] = [];
     let wi = 0;
     for (let m = from; m <= to; m++) {
       if (BLACK.includes(m % 12)) blacks.push({ m, x: wi * WK - BK / 2 });
@@ -263,8 +368,9 @@ import { M } from '../core/math.ts';
       }
     }
     const W = wi * WK + 2,
-      on = (m) => marks.includes(m);
-    const dot = (x, y) => `<circle cx="${x}" cy="${y}" r="4" fill="#ffffff" stroke="#1d2027" stroke-width="1.2"/>`;
+      on = (m: number) => marks.includes(m);
+    const dot: Draw = (x, y) =>
+      `<circle cx="${x}" cy="${y}" r="4" fill="#ffffff" stroke="#1d2027" stroke-width="1.2"/>`;
     let s = whites
       .map(
         (k) =>
@@ -287,7 +393,7 @@ import { M } from '../core/math.ts';
       : '';
     const mid =
       o.middleC && whites.some((k) => k.m === 60)
-        ? `<text x="${whites.find((k) => k.m === 60).x + 1 + WK / 2}" y="${WH + (o.labels ? 30 : 16)}" text-anchor="middle" font-size="11">middle C</text>`
+        ? `<text x="${whites.find((k) => k.m === 60)!.x + 1 + WK / 2}" y="${WH + (o.labels ? 30 : 16)}" text-anchor="middle" font-size="11">middle C</text>`
         : '';
     const H = WH + 4 + (o.labels ? 14 : 0) + (o.middleC ? 14 : 0);
     return `<svg class="figure mus-keys" viewBox="0 0 ${W + 1} ${H}" width="${Math.min(W + 1, 360)}" role="img" aria-label="${o.label || 'piano keyboard'}">${s}${lab}${mid}</svg>`;
@@ -393,8 +499,8 @@ import { M } from '../core/math.ts';
     'BAGGAGE',
   ];
   /** read a note on a staff from the hand-written tables */
-  const readAt = (clef, q) => (clef === 'treble' ? TREBLE_READ : BASS_READ)[q + 6];
-  function nameNote(rng, clef, qs) {
+  const readAt = (clef: Clef, q: number) => (clef === 'treble' ? TREBLE_READ : BASS_READ)[q + 6];
+  function nameNote(rng: Rng, clef: Clef, qs: number[]): Question<ReadParams> {
     const q = rng.pick(qs),
       n = (() => {
         const d = BASE[clef] + q;
@@ -402,7 +508,7 @@ import { M } from '../core/math.ts';
       })();
     const other = clef === 'treble' ? 'bass' : 'treble',
       misread = LET[(BASE[other] + q) % 7];
-    const ans = LET[n.L];
+    const ans = LET[n.L]!;
     const lineOrSpace =
       q % 2 === 0
         ? `a line (the ${M.ordinal(q / 2 + 1)} line up)`
@@ -431,7 +537,7 @@ import { M } from '../core/math.ts';
       ],
     };
   }
-  function spellWord(rng, clef) {
+  function spellWord(rng: Rng, clef: Clef): Question<ReadParams> {
     const word = rng.pick(WORDS),
       lo = clef === 'treble' ? 30 : 18;
     // each letter on the staff, at the lowest place it fits between the bottom line and the space above the top line
@@ -461,10 +567,10 @@ import { M } from '../core/math.ts';
       ],
     };
   }
-  const verifyRead = (q) => {
+  const verifyRead = (q: Question<ReadParams> & { params: ReadParams }) => {
     const { clef, q: pos, qs, kind } = q.params;
-    if (kind === 'word') return qs.map((x) => readAt(clef, x)).join('') === q.answer;
-    return readAt(clef, pos) === q.answer;
+    if (kind === 'word') return qs!.map((x) => readAt(clef, x)).join('') === q.answer;
+    return readAt(clef, pos!) === q.answer;
   };
 
   A.skill({
@@ -554,7 +660,7 @@ import { M } from '../core/math.ts';
         `Above the treble staff: the space above the top line is G, the first ledger line is <b>A</b>, the space above it is B, and the second ledger line is <b>C</b> (two octaves above middle C).`,
       ),
     make(rng) {
-      const clef = rng.pick(['treble', 'bass']);
+      const clef = rng.pick(['treble', 'bass'] as const);
       return nameNote(
         rng,
         clef,
@@ -565,9 +671,9 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 2: the keyboard, sharps and flats, half and whole steps ---------- */
-  const keyName = (m) => {
-    const k = KEY_NAMES[m % 12];
-    return disp(k.split(' or ')[0]) + (k.includes(' or ') ? ` or ${disp(k.split(' or ')[1])}` : '');
+  const keyName = (m: number) => {
+    const k = KEY_NAMES[m % 12]!;
+    return disp(k.split(' or ')[0]!) + (k.includes(' or ') ? ` or ${disp(k.split(' or ')[1]!)}` : '');
   };
   A.skill({
     id: 'mus.keyboard',
@@ -630,7 +736,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<StepsParams>({
     id: 'mus.steps',
     title: 'Half steps and whole steps',
     real: 'Scales, chords and key signatures are all built from half steps and whole steps.',
@@ -651,7 +757,7 @@ import { M } from '../core/math.ts';
         `A whole step above E: E to F is only a half step, so go one key further: <b>F${SH}</b>. A half step below C is <b>B</b>.`,
       ),
     make(rng) {
-      const t = rng.pick(['count', 'which', 'which', 'name']);
+      const t = rng.pick(['count', 'which', 'which', 'name'] as const);
       if (t === 'count') {
         const a = 48 + rng.int(0, 14),
           b = a + rng.int(1, 9);
@@ -667,7 +773,7 @@ import { M } from '../core/math.ts';
         };
       }
       if (t === 'which') {
-        let a, b;
+        let a: Note, b: Note | null;
         do {
           a = parse(rng.pick(['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'F#4', 'Bb4', 'Eb4', 'C#4']));
           const size = rng.pick([1, 2, 2, 1, 3]);
@@ -700,13 +806,13 @@ import { M } from '../core/math.ts';
               : ['F4', 'C4', 'F4', 'C4', 'G4', 'D4'],
         ),
       );
-      const b = up ? above(a, 1, size) : above(a, -1, -size);
+      const b = (up ? above(a, 1, size) : above(a, -1, -size))!;
       const ans = nm(b),
         wrongSize = up ? above(a, 1, 3 - size) : above(a, -1, -(3 - size));
       const cands = [
         wrongSize && nm(wrongSize),
         nm(note(b.L, b.acc ? 0 : up ? 1 : -1, b.oct)),
-        nm(above(a, 0, 0)),
+        nm(above(a, 0, 0)!),
         LET[(a.L + (up ? 2 : 5)) % 7],
       ].filter((c) => c && c !== ans);
       return {
@@ -717,7 +823,7 @@ import { M } from '../core/math.ts';
         params: { t: 'name', a: idOf(a), ao: a.oct, up, size },
         hints: [
           `Start on ${nm(a)} and move ${up ? 'up' : 'down'} ${size === 1 ? 'one key' : 'two keys'}, counting black keys too.`,
-          ['E', 'B', 'F', 'C'].includes(LET[a.L])
+          ['E', 'B', 'F', 'C'].includes(LET[a.L]!)
             ? 'Remember that E–F and B–C are only a half step apart.'
             : `Use the letter ${up ? 'after' : 'before'} ${LET[a.L]}, with a sharp or flat if you need one.`,
           `The note is <b>${ans}</b>.`,
@@ -733,8 +839,8 @@ import { M } from '../core/math.ts';
       }
       // the named note must be the next letter (up or down) and the right number of half steps away
       const want = pitch(P.a, P.ao) + (P.up ? P.size : -P.size),
-        id = q.answer.replace(SH, '#').replace(FL, 'b');
-      const nextLetter = 'CDEFGAB'[('CDEFGAB'.indexOf(P.a[0]) + (P.up ? 1 : 6)) % 7];
+        id = (q.answer as string).replace(SH, '#').replace(FL, 'b');
+      const nextLetter = 'CDEFGAB'[('CDEFGAB'.indexOf(P.a[0]!) + (P.up ? 1 : 6)) % 7];
       const oct = P.up ? (P.a[0] === 'B' ? P.ao + 1 : P.ao) : P.a[0] === 'C' ? P.ao - 1 : P.ao;
       return id[0] === nextLetter && pitch(id, oct) === want;
     },
@@ -742,7 +848,7 @@ import { M } from '../core/math.ts';
 
   /* ---------- Unit 3: rhythm ---------- */
   // how long each note lasts, counted in quarter-note beats: the glossary verify() reads (apart from DUR, which draws)
-  const BEATS = {
+  const BEATS: Record<BeatName, number> = {
     'whole note': 4,
     'dotted half note': 3,
     'half note': 2,
@@ -756,9 +862,9 @@ import { M } from '../core/math.ts';
     'quarter rest': 1,
     'eighth rest': 0.5,
   };
-  const fullName = (k) => (/rest/.test(k) ? k : k + ' note');
-  const beatsText = (b) => (b === 1 ? '1 beat' : `${M.n(b)} beats`);
-  A.skill({
+  const fullName = (k: RhythmKind) => (/rest/.test(k) ? k : k + ' note') as BeatName;
+  const beatsText = (b: number) => (b === 1 ? '1 beat' : `${M.n(b)} beats`);
+  A.skill<ValueParams>({
     id: 'mus.note-values',
     title: 'Note and rest values',
     real: 'Note values say how long to hold each key, so a melody’s rhythm comes out right.',
@@ -788,7 +894,7 @@ import { M } from '../core/math.ts';
         `How many eighth notes last as long as a dotted half note? A dotted half note is 3 beats and an eighth note is ½ beat, so 3 ÷ ½ = <b>6</b>.`,
       ),
     make(rng) {
-      const t = rng.pick(['beats', 'beats', 'equal', 'which']);
+      const t = rng.pick(['beats', 'beats', 'equal', 'which'] as const);
       if (t === 'beats') {
         const k = rng.pick([
             'whole',
@@ -802,7 +908,7 @@ import { M } from '../core/math.ts';
             'half rest',
             'quarter rest',
             'eighth rest',
-          ]),
+          ] as const),
           b = DUR[k];
         return {
           prompt: `With a quarter note as one beat, how many beats does this ${/rest/.test(k) ? 'rest' : 'note'} last?${rhythm({ items: [k], bar: false, label: 'one ' + fullName(k) })}`,
@@ -812,16 +918,22 @@ import { M } from '../core/math.ts';
           hints: [
             `This is a ${fullName(k)}.`,
             /dotted/.test(k)
-              ? `Without the dot it lasts ${beatsText(DUR[k.replace('dotted ', '')])}; the dot adds half of that.`
+              ? `Without the dot it lasts ${beatsText(DUR[k.replace('dotted ', '') as RhythmKind])}; the dot adds half of that.`
               : 'Whole = 4, half = 2, quarter = 1, eighth = ½, sixteenth = ¼.',
             `It lasts <b>${beatsText(b)}</b>.`,
           ],
         };
       }
       if (t === 'equal') {
-        const big = rng.pick(['whole note', 'dotted half note', 'half note', 'dotted quarter note', 'quarter note']);
+        const big = rng.pick([
+          'whole note',
+          'dotted half note',
+          'half note',
+          'dotted quarter note',
+          'quarter note',
+        ] as const);
         const small = rng.pick(
-          ['quarter note', 'eighth note', 'sixteenth note'].filter(
+          (['quarter note', 'eighth note', 'sixteenth note'] as const).filter(
             (s) => BEATS[s] < BEATS[big] && (BEATS[big] / BEATS[s]) % 1 === 0,
           ),
         );
@@ -837,7 +949,7 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const pool = [
+      const pool: BeatName[] = [
         'whole note',
         'dotted half note',
         'half note',
@@ -862,26 +974,19 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.t === 'beats') return q.answer === BEATS[P.name];
-      if (P.t === 'equal') return Math.abs(q.answer * BEATS[P.small] - BEATS[P.big]) < 1e-9;
-      return BEATS[q.answer] === P.b;
+      if (P.t === 'equal') return Math.abs((q.answer as number) * BEATS[P.small] - BEATS[P.big]) < 1e-9;
+      return BEATS[q.answer as BeatName] === P.b;
     },
   });
 
   /** notes that fill `total` beats, from the values a beginner reads */
-  function fill(rng, total) {
-    const out = [];
+  function fill(rng: Rng, total: number) {
+    const out: RhythmKind[] = [];
     let left = total;
     while (left > 1e-9) {
-      const fits = [
-        'whole',
-        'dotted half',
-        'half',
-        'dotted quarter',
-        'quarter',
-        'eighth',
-        'quarter rest',
-        'half rest',
-      ].filter((k) => DUR[k] <= left + 1e-9 && !(k === 'whole' && total < 4) && !(k === 'dotted quarter' && left < 2));
+      const fits = (
+        ['whole', 'dotted half', 'half', 'dotted quarter', 'quarter', 'eighth', 'quarter rest', 'half rest'] as const
+      ).filter((k) => DUR[k] <= left + 1e-9 && !(k === 'whole' && total < 4) && !(k === 'dotted quarter' && left < 2));
       const k = rng.pick(fits);
       out.push(k);
       left -= DUR[k];
@@ -896,7 +1001,7 @@ import { M } from '../core/math.ts';
     }
     return out;
   }
-  A.skill({
+  A.skill<{ t: string; top?: number; items: RhythmKind[] }>({
     id: 'mus.measures',
     title: 'Counting beats in a measure',
     real: 'Counting the beats in a measure keeps a piece steady, and it’s how to check a rhythm you’re unsure of.',
@@ -969,14 +1074,20 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params,
         sum = P.items.reduce((s, k) => s + BEATS[fullName(k)], 0);
-      if (P.t === 'missing') return Math.abs(sum + q.answer - P.top) < 1e-9;
+      if (P.t === 'missing') return Math.abs(sum + (q.answer as number) - P.top!) < 1e-9;
       if (P.t === 'which') return q.answer === `${sum}/4`;
-      return Math.abs(sum - q.answer) < 1e-9;
+      return Math.abs(sum - (q.answer as number)) < 1e-9;
     },
   });
 
-  const VALUE_OF = { 1: 'whole note', 2: 'half note', 4: 'quarter note', 8: 'eighth note', 16: 'sixteenth note' };
-  A.skill({
+  const VALUE_OF: Record<number, string> = {
+    1: 'whole note',
+    2: 'half note',
+    4: 'quarter note',
+    8: 'eighth note',
+    16: 'sixteenth note',
+  };
+  A.skill<{ t: string; top: number; bot?: number; val?: number }>({
     id: 'mus.time-signatures',
     title: 'Time signatures',
     real: 'A waltz is in 3/4, many marches are in 2/4 or cut time, and many jigs are in 6/8: the time signature gives a piece its feel.',
@@ -1008,7 +1119,7 @@ import { M } from '../core/math.ts';
           [2, 2],
           [5, 4],
           [12, 8],
-        ]);
+        ] as const);
         const val = rng.pick(
           [1, 2, 4, 8, 16].filter(
             (v) => ((top * v) / bot) % 1 === 0 && (top * v) / bot >= 1 && (top * v) / bot <= 16 && v !== bot,
@@ -1037,8 +1148,8 @@ import { M } from '../core/math.ts';
             [2, 2],
             [3, 2],
             [3, 8],
-          ]),
-          ans = VALUE_OF[bot];
+          ] as const),
+          ans = VALUE_OF[bot]!;
         const ask = rng.bool();
         if (ask)
           return {
@@ -1060,7 +1171,7 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const [top] = rng.pick([[6], [9], [12]]),
+      const [top] = rng.pick([[6], [9], [12]] as const),
         ans = top / 3;
       return {
         prompt: `${top}/8 is compound time: its beat is a dotted quarter note. How many of those beats are in one measure?`,
@@ -1076,18 +1187,21 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params,
-        len = { 1: 4, 2: 2, 4: 1, 8: 0.5, 16: 0.25 }; // in quarter notes
-      if (P.t === 'fill') return Math.abs(q.answer * len[P.val] - P.top * len[P.bot]) < 1e-9;
+        len: Record<number, number> = { 1: 4, 2: 2, 4: 1, 8: 0.5, 16: 0.25 }; // in quarter notes
+      if (P.t === 'fill') return Math.abs((q.answer as number) * len[P.val!]! - P.top * len[P.bot!]!) < 1e-9;
       if (P.t === 'top') return q.answer === P.top;
-      if (P.t === 'beat') return BEATS[q.answer] === len[P.bot];
-      return q.answer * 3 === P.top;
+      if (P.t === 'beat') return BEATS[q.answer as BeatName] === len[P.bot!];
+      return (q.answer as number) * 3 === P.top;
     },
   });
 
   /* ---------- Unit 4: scales and key signatures ---------- */
-  const keyLabel = (k) => `${disp(k)} major`;
-  const sigOf = (k) => ({ n: KEYSIG[k].length, kind: KEYSIG[k].length && KEYSIG[k][0][1] === 'b' ? 'flat' : 'sharp' });
-  A.skill({
+  const keyLabel = (k: string) => `${disp(k)} major`;
+  const sigOf = (k: KeyId): KeySig => ({
+    n: KEYSIG[k].length,
+    kind: KEYSIG[k].length && KEYSIG[k][0]![1] === 'b' ? 'flat' : 'sharp',
+  });
+  A.skill<{ t: string; k: KeyId; d?: number; ids?: string[] }>({
     id: 'mus.major-scales',
     title: 'Major scales',
     real: 'Scales train your fingers for the patterns most pieces use, and every key has its own scale.',
@@ -1119,12 +1233,12 @@ import { M } from '../core/math.ts';
         t = rng.pick(['degree', 'degree', 'which', 'odd']);
       if (t === 'degree') {
         const d = rng.int(2, 7),
-          n = sc[d - 1],
+          n = sc[d - 1]!,
           ans = nm(n);
         const alt = (n.acc ? [note(n.L, 0, n.oct)] : rng.shuffle([note(n.L, 1, n.oct), note(n.L, -1, n.oct)]))
           .map(nm)
           .filter((c) => !ODD.includes(c));
-        const cands = alt.concat([nm(sc[d % 7]), nm(sc[d - 2])]);
+        const cands = alt.concat([nm(sc[d % 7]!), nm(sc[d - 2]!)]);
         return {
           prompt: `What is the ${ORD[d]} note (scale degree ${d}) of the ${keyLabel(k)} scale?`,
           type: 'choice',
@@ -1163,10 +1277,10 @@ import { M } from '../core/math.ts';
         pcs = sc.map(pcOf);
       // a scale note moved a half step and spelled plainly, which isn't the same key as any note of the scale
       const offs = [1, 2, 3, 4, 5, 6]
-        .map((i) => note(sc[i].L, sc[i].acc ? 0 : KEYSIG[k].length && KEYSIG[k][0][1] === 'b' ? 1 : -1, sc[i].oct))
+        .map((i) => note(sc[i]!.L, sc[i]!.acc ? 0 : KEYSIG[k].length && KEYSIG[k][0]![1] === 'b' ? 1 : -1, sc[i]!.oct))
         .filter((x) => !ODD.includes(nm(x)) && !pcs.includes(pcOf(x)));
       const off = rng.pick(offs),
-        bad = sc.find((x) => x.L === off.L),
+        bad = sc.find((x) => x.L === off.L)!,
         wrong = nm(off);
       const picks = rng.sample(
         inside.filter((x) => x !== nm(bad)),
@@ -1187,16 +1301,16 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { t, k, d } = q.params,
         letters = 'CDEFGABCDEFGAB',
-        start = letters.indexOf(k[0]);
-      const scale = [0, 1, 2, 3, 4, 5, 6].map((i) => disp(inKey(k, letters[start + i])));
-      if (t === 'degree') return q.answer === scale[d - 1];
+        start = letters.indexOf(k[0]!);
+      const scale = [0, 1, 2, 3, 4, 5, 6].map((i) => disp(inKey(k, letters[start + i]!)));
+      if (t === 'degree') return q.answer === scale[d! - 1];
       if (t === 'which')
         return (
-          q.answer === keyLabel(q.params.ids[0]) &&
-          q.params.ids[0] === k &&
-          q.params.ids.slice(0, 7).map(disp).join() === scale.join()
+          q.answer === keyLabel(q.params.ids![0]!) &&
+          q.params.ids![0] === k &&
+          q.params.ids!.slice(0, 7).map(disp).join() === scale.join()
         );
-      return !scale.includes(q.answer) && q.choices.filter((c) => !scale.includes(c)).length === 1;
+      return !scale.includes(q.answer as string) && q.choices!.filter((c) => !scale.includes(c)).length === 1;
     },
   });
 
@@ -1225,35 +1339,35 @@ import { M } from '../core/math.ts';
         t = rng.pick(['name', 'name', 'count', 'list']),
         sig = KEYSIG[k];
       if (t === 'name') {
-        const clef = rng.pick(['treble', 'treble', 'bass']),
+        const clef = rng.pick(['treble', 'treble', 'bass'] as const),
           ans = keyLabel(k);
         const others = KEYS.filter((x) => x !== k).sort(
           (a, b) => Math.abs(KEYSIG[a].length - sig.length) - Math.abs(KEYSIG[b].length - sig.length),
         );
-        const lastSharpKey = sig.length && sig[0][1] === '#' ? keyLabel(sig[sig.length - 1]) : null;
+        const lastSharpKey = sig.length && sig[0]![1] === '#' ? keyLabel(sig[sig.length - 1]!) : null;
         return {
-          prompt: `Which major key has this key signature?${staff({ clef, key: sigOf(k), notes: [], w: 130, label: sig.length ? `a key signature of ${M.plural(sig.length, sig[0][1] === 'b' ? 'flat' : 'sharp')}` : 'a key signature with no sharps or flats' })}`,
+          prompt: `Which major key has this key signature?${staff({ clef, key: sigOf(k), notes: [], w: 130, label: sig.length ? `a key signature of ${M.plural(sig.length, sig[0]![1] === 'b' ? 'flat' : 'sharp')}` : 'a key signature with no sharps or flats' })}`,
           type: 'choice',
           answer: ans,
           choices: options(ans, [lastSharpKey].concat(others.map(keyLabel))),
           params: { t, k },
           hints: [
             sig.length
-              ? `Name the ${sig[0][1] === 'b' ? 'flats' : 'sharps'} in order: ${sig.map(disp).join(', ')}.`
+              ? `Name the ${sig[0]![1] === 'b' ? 'flats' : 'sharps'} in order: ${sig.map(disp).join(', ')}.`
               : 'No sharps or flats.',
             !sig.length
               ? 'That’s C major.'
-              : sig[0][1] === '#'
-                ? `The last sharp is ${disp(sig[sig.length - 1])}; a half step above it is ${disp(k)}.`
+              : sig[0]![1] === '#'
+                ? `The last sharp is ${disp(sig[sig.length - 1]!)}; a half step above it is ${disp(k)}.`
                 : sig.length === 1
                   ? 'One flat is F major.'
-                  : `The second-to-last flat is ${disp(sig[sig.length - 2])}.`,
+                  : `The second-to-last flat is ${disp(sig[sig.length - 2]!)}.`,
             `It’s <b>${ans}</b>.`,
           ],
         };
       }
       if (t === 'count') {
-        const kind = sig.length && sig[0][1] === 'b' ? 'flats' : 'sharps';
+        const kind = sig.length && sig[0]![1] === 'b' ? 'flats' : 'sharps';
         return {
           prompt: `How many ${kind} are in the key signature of ${keyLabel(k)}?`,
           type: 'number',
@@ -1268,12 +1382,12 @@ import { M } from '../core/math.ts';
       const kk = rng.pick(KEYS.filter((x) => KEYSIG[x].length >= 2)),
         s2 = KEYSIG[kk],
         ans = s2.map(disp).join(', ');
-      const flat = s2[0][1] === 'b',
+      const flat = s2[0]![1] === 'b',
         order = flat ? ['Bb', 'Eb', 'Ab', 'Db', 'Gb'] : ['F#', 'C#', 'G#', 'D#', 'A#'];
       const cands = [
         order.slice(0, s2.length - 1),
         order.slice(0, s2.length + 1),
-        order.slice(0, s2.length - 1).concat(order[s2.length]),
+        order.slice(0, s2.length - 1).concat(order[s2.length]!),
         order.slice(1, s2.length + 1),
       ].map((l) => l.map(disp).join(', '));
       return {
@@ -1304,7 +1418,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<{ t: string; k: KeyId }>({
     id: 'mus.minor-keys',
     title: 'Relative and harmonic minor',
     real: 'Minor keys often sound darker or sadder, and many pieces move between a major key and its relative minor.',
@@ -1339,8 +1453,8 @@ import { M } from '../core/math.ts';
       if (t === 'rel') {
         const k = rng.pick(KEYS),
           sc = majorScale(tonicOf(k)),
-          ans = `${nm(sc[5])} minor`;
-        const cands = [`${nm(sc[2])} minor`, `${nm(sc[4])} minor`, `${disp(k)} minor`, `${nm(sc[1])} minor`];
+          ans = `${nm(sc[5]!)} minor`;
+        const cands = [`${nm(sc[2]!)} minor`, `${nm(sc[4]!)} minor`, `${disp(k)} minor`, `${nm(sc[1]!)} minor`];
         return {
           prompt: `What is the relative minor of ${keyLabel(k)}?`,
           type: 'choice',
@@ -1365,7 +1479,7 @@ import { M } from '../core/math.ts';
           wrongUp && `${nm(wrongUp)} major`,
           wrongDown && `${nm(wrongDown)} major`,
           `${minor} major`,
-          keyLabel(KEYS[(KEYS.indexOf(k) + 1) % KEYS.length]),
+          keyLabel(KEYS[(KEYS.indexOf(k) + 1) % KEYS.length]!),
         ];
         return {
           prompt: `${minor} minor has the same key signature as which major key?`,
@@ -1379,14 +1493,14 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const k = rng.pick(['C', 'G', 'D', 'F', 'Bb']),
+      const k = rng.pick(['C', 'G', 'D', 'F', 'Bb'] as const),
         tonic = parse(REL_MINOR[k] + '4'),
-        seventh = above(tonic, 6, 11),
+        seventh = above(tonic, 6, 11)!,
         ans = nm(seventh);
       const cands = [
-        nm(above(tonic, 6, 10)),
-        nm(above(tonic, 5, 8)),
-        nm(above(tonic, 5, 9) || above(tonic, 5, 8)),
+        nm(above(tonic, 6, 10)!),
+        nm(above(tonic, 5, 8)!),
+        nm((above(tonic, 5, 9) || above(tonic, 5, 8))!),
         nm(note(tonic.L, 1, 4)),
       ].filter((c) => c !== ans);
       return {
@@ -1396,7 +1510,7 @@ import { M } from '../core/math.ts';
         choices: options(ans, cands),
         params: { t, k },
         hints: [
-          `${disp(REL_MINOR[k])} natural minor uses the key signature of ${keyLabel(k)}; its 7th note is ${nm(above(tonic, 6, 10))}.`,
+          `${disp(REL_MINOR[k])} natural minor uses the key signature of ${keyLabel(k)}; its 7th note is ${nm(above(tonic, 6, 10)!)}.`,
           `Raise it a half step: <b>${ans}</b>.`,
         ],
       };
@@ -1407,14 +1521,14 @@ import { M } from '../core/math.ts';
       if (t === 'major') return q.answer === keyLabel(k);
       // the 7th note of the natural minor, from the key signature, raised a half step
       const tonic = REL_MINOR[k],
-        letter = 'CDEFGABCDEFGAB'['CDEFGAB'.indexOf(tonic[0]) + 6],
+        letter = 'CDEFGABCDEFGAB'['CDEFGAB'.indexOf(tonic[0]!) + 6]!,
         plain = inKey(k, letter);
       return q.answer === (plain.length === 2 ? letter : letter + SH); // a flat raised is a natural; a plain letter raised is a sharp
     },
   });
 
   /* ---------- Unit 5: intervals ---------- */
-  const IVL = [
+  const IVL: readonly Interval[] = [
     ['minor 2nd', 1, 1],
     ['major 2nd', 1, 2],
     ['minor 3rd', 2, 3],
@@ -1428,7 +1542,7 @@ import { M } from '../core/math.ts';
     ['perfect octave', 7, 12],
   ];
   const NUM = ['unison', '2nd', '3rd', '4th', '5th', '6th', '7th', 'octave'];
-  A.skill({
+  A.skill<{ t: string; clef?: Clef; q1?: number; q2?: number; a?: number; size?: number; up?: boolean }>({
     id: 'mus.interval-numbers',
     title: 'Interval numbers',
     real: 'Pianists read quickly by reading intervals, a 3rd up or a 5th down, instead of naming every note.',
@@ -1456,14 +1570,14 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       const t = rng.pick(['staff', 'staff', 'letters']),
-        clef = rng.pick(['treble', 'bass']);
+        clef = rng.pick(['treble', 'bass'] as const);
       if (t === 'staff') {
         const lo = rng.int(-1, 5),
           size = rng.int(1, 7),
           d = BASE[clef] + lo;
         const a = note(d % 7, 0, Math.floor(d / 7)),
           b = note((d + size) % 7, 0, Math.floor((d + size) / 7)),
-          ans = NUM[size];
+          ans = NUM[size]!;
         return {
           prompt: `What is the number of this interval?${staff({ clef, notes: [a, b], gap: 40, label: `two notes on the ${clef} staff` })}`,
           type: 'choice',
@@ -1490,7 +1604,7 @@ import { M } from '../core/math.ts';
       const a = rng.int(0, 6),
         size = rng.int(1, 7),
         up = rng.chance(0.75),
-        ans = LET[(a + (up ? size : 7 - size)) % 7];
+        ans = LET[(a + (up ? size : 7 - size)) % 7]!;
       return {
         prompt: `Which note is a ${NUM[size]} ${up ? 'above' : 'below'} ${LET[a]}? (No sharps or flats.)`,
         type: 'choice',
@@ -1512,16 +1626,16 @@ import { M } from '../core/math.ts';
       const P = q.params;
       if (P.t === 'staff') {
         const s = P.clef === 'treble' ? TREBLE_READ : BASS_READ,
-          a = s[P.q1 + 6],
-          b = s[P.q2 + 6];
+          a = s[P.q1! + 6]!,
+          b = s[P.q2! + 6]!;
         return q.answer === NUM[('CDEFGAB'.indexOf(b) - 'CDEFGAB'.indexOf(a) + 7) % 7 || 7];
       }
       const ring = 'CDEFGABCDEFGABCDEFGAB';
-      return q.answer === (P.up ? ring[P.a + P.size] : ring[P.a + 14 - P.size]);
+      return q.answer === (P.up ? ring[P.a! + P.size!] : ring[P.a! + 14 - P.size!]);
     },
   });
 
-  A.skill({
+  A.skill<{ t: string; name?: string; a?: string; ao?: number; b?: string; bo?: number }>({
     id: 'mus.interval-quality',
     title: 'Major, minor and perfect intervals',
     real: 'An interval’s quality is what you hear: a major 3rd sounds bright and a minor 3rd sounds darker.',
@@ -1572,7 +1686,7 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      let a, b, iv;
+      let a: Note, b: Note | null, iv: Interval;
       do {
         a = parse(rng.pick(['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B3', 'Bb3', 'Eb4', 'F#4', 'A3']));
         iv = rng.pick(IVL.slice(0, 10));
@@ -1609,7 +1723,7 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.t === 'count') {
-        const BY = {
+        const BY: Record<string, number> = {
           'minor 2nd': 1,
           'major 2nd': 2,
           'minor 3rd': 3,
@@ -1622,11 +1736,11 @@ import { M } from '../core/math.ts';
           'major 7th': 11,
           'perfect octave': 12,
         };
-        return q.answer === BY[P.name];
+        return q.answer === BY[P.name!];
       }
-      const semis = pitch(P.b, P.bo) - pitch(P.a, P.ao),
+      const semis = pitch(P.b!, P.bo!) - pitch(P.a!, P.ao!),
         ring = 'CDEFGABCDEFGAB',
-        number = ring.indexOf(P.b[0], ring.indexOf(P.a[0])) - ring.indexOf(P.a[0]) + 1;
+        number = ring.indexOf(P.b![0]!, ring.indexOf(P.a![0]!)) - ring.indexOf(P.a![0]!) + 1;
       const perfect = { 4: 5, 5: 7, 8: 12 }[number],
         major = { 2: 2, 3: 4, 6: 9, 7: 11 }[number];
       const quality =
@@ -1636,7 +1750,7 @@ import { M } from '../core/math.ts';
             : '?'
           : semis === major
             ? 'major'
-            : semis === major - 1
+            : semis === major! - 1
               ? 'minor'
               : '?';
       return q.answer === `${quality} ${['', '', '2nd', '3rd', '4th', '5th', '6th', '7th', 'octave'][number]}`;
@@ -1644,19 +1758,23 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 6: chords ---------- */
-  const triad = (root, minor) => [root, above(root, 2, minor ? 3 : 4), above(root, 4, 7)];
-  const dash = (ns) => ns.map(nm).join('–');
+  const triad = (root: Note, minor?: boolean): [Note, Note | null, Note | null] => [
+    root,
+    above(root, 2, minor ? 3 : 4),
+    above(root, 4, 7),
+  ];
+  const dash = (ns: readonly Note[]) => ns.map(nm).join('–');
   const ROOTS = ['C4', 'D4', 'E4', 'F4', 'G4', 'A3', 'B3', 'Bb3', 'Eb4', 'Ab3', 'F#4', 'C#4'];
   /** a root and quality whose triad needs no double sharps or flats */
-  function pickTriad(rng) {
+  function pickTriad(rng: Rng) {
     for (;;) {
       const r = parse(rng.pick(ROOTS)),
         minor = rng.bool(),
         t = triad(r, minor);
-      if (t.every((n) => n && !ODD.includes(nm(n)))) return { r, minor, t };
+      if (t.every((n) => n && !ODD.includes(nm(n)))) return { r, minor, t } as Triad;
     }
   }
-  A.skill({
+  A.skill<{ t: string; r: string; ro: number; minor: boolean; notes?: NotePair[] }>({
     id: 'mus.triads',
     title: 'Major and minor triads',
     real: 'Most songs are accompanied with triads, and a song sheet names the chord for you to build.',
@@ -1672,12 +1790,17 @@ import { M } from '../core/math.ts';
         `<b>A major triad is a major 3rd (4 half steps) with a minor 3rd on top</b>: C–E–G. <b>A minor triad is a minor 3rd (3 half steps) with a major 3rd on top</b>: C–E${FL}–G. Both have a perfect 5th from bottom to top; only the middle note moves. To build one, start from the root, skip a letter, and skip another, then fix the 3rd with a sharp or flat.`,
         staff({
           clef: 'treble',
-          notes: [triad(parse('C4')), triad(parse('C4'), true), triad(parse('G4')), triad(parse('A4'), true)],
+          notes: [
+            triad(parse('C4')),
+            triad(parse('C4'), true),
+            triad(parse('G4')),
+            triad(parse('A4'), true),
+          ] as Note[][],
           labels: ['C', 'Cm', 'G', 'Am'],
           gap: 46,
           label: 'C major, C minor, G major and A minor triads',
         }) +
-          `<span class="mus-plays">${play(triad(parse('C4')).map(midi), 'Play C major', true)} ${play(triad(parse('C4'), true).map(midi), 'Play C minor', true)}</span>`,
+          `<span class="mus-plays">${play((triad(parse('C4')) as Note[]).map(midi), 'Play C major', true)} ${play((triad(parse('C4'), true) as Note[]).map(midi), 'Play C minor', true)}</span>`,
       ) +
       example(
         'Example',
@@ -1691,7 +1814,7 @@ import { M } from '../core/math.ts';
           other = triad(r, !minor),
           fifthOff = above(r, 4, 6) || above(r, 4, 8);
         const cands = [
-          other.every(Boolean) && dash(other),
+          other.every(Boolean) && dash(other as Note[]),
           fifthOff && dash([t[0], t[1], fifthOff]),
           dash([t[0], above(r, 3, 5) || t[1], t[2]]),
           dash([t[0], above(r, 1, 2) || t[1], t[2]]),
@@ -1716,7 +1839,7 @@ import { M } from '../core/math.ts';
         keepOrder: true,
         answer: ans,
         choices: ['Major', 'Minor'],
-        params: { t: t2, r: idOf(r), ro: r.oct, minor, notes: t.map((n) => [idOf(n), n.oct]) },
+        params: { t: t2, r: idOf(r), ro: r.oct, minor, notes: t.map((n): NotePair => [idOf(n), n.oct]) },
         hints: [
           `Count half steps from the root ${nm(t[0])} up to the 3rd, ${nm(t[1])}.`,
           `It’s ${minor ? '3 half steps, a minor 3rd' : '4 half steps, a major 3rd'}, so the triad is <b>${ans.toLowerCase()}</b>.`,
@@ -1726,25 +1849,25 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.t === 'quality') {
-        const [[a, ao], [b, bo], [c, co]] = P.notes,
+        const [[a, ao], [b, bo], [c, co]] = P.notes as [NotePair, NotePair, NotePair],
           third = pitch(b, bo) - pitch(a, ao),
           fifth = pitch(c, co) - pitch(a, ao);
         return fifth === 7 && q.answer === (third === 3 ? 'Minor' : third === 4 ? 'Major' : '?');
       }
       // read the three names back and measure them from the root
-      const ids = q.answer.split('–').map((s) => s.replace(SH, '#').replace(FL, 'b'));
+      const ids = (q.answer as string).split('–').map((s) => s.replace(SH, '#').replace(FL, 'b'));
       let o = P.ro;
       const ps = ids.map((id, i) => {
-        if (i && 'CDEFGAB'.indexOf(id[0]) < 'CDEFGAB'.indexOf(ids[i - 1][0])) o++;
+        if (i && 'CDEFGAB'.indexOf(id[0]!) < 'CDEFGAB'.indexOf(ids[i - 1]![0]!)) o++;
         return pitch(id, o);
       });
-      return ids[0] === P.r && ps[1] - ps[0] === (P.minor ? 3 : 4) && ps[2] - ps[0] === 7;
+      return ids[0] === P.r && ps[1]! - ps[0]! === (P.minor ? 3 : 4) && ps[2]! - ps[0]! === 7;
     },
   });
 
   /** the root of three notes that stack in 3rds in some order, found by trying each as the bottom */
-  function rootOf(ids) {
-    const L = (id) => 'CDEFGAB'.indexOf(id[0]);
+  function rootOf(ids: string[]) {
+    const L = (id: string) => 'CDEFGAB'.indexOf(id[0]!);
     return ids.find((r) => ids.every((x) => [0, 2, 4].includes((((L(x) - L(r)) % 7) + 7) % 7)));
   }
   A.skill({
@@ -1763,7 +1886,11 @@ import { M } from '../core/math.ts';
         `Chords are often played with the notes in another order, called an <b>inversion</b>: E–G–C is still a C major chord. <b>Rearrange the letters until they skip one letter each time</b> (C–E–G), and the bottom one is the root.`,
         staff({
           clef: 'treble',
-          notes: [triad(parse('C4')), [parse('E4'), parse('G4'), parse('C5')], [parse('G4'), parse('C5'), parse('E5')]],
+          notes: [
+            triad(parse('C4')) as Note[],
+            [parse('E4'), parse('G4'), parse('C5')],
+            [parse('G4'), parse('C5'), parse('E5')],
+          ],
           labels: ['C', 'C', 'C'],
           gap: 50,
           label: 'a C major chord in root position, first inversion and second inversion',
@@ -1785,7 +1912,7 @@ import { M } from '../core/math.ts';
         `${nm(t[2])} minor`,
       ];
       if (t2 === 'staff') {
-        const clef = rng.pick(['treble', 'bass']),
+        const clef = rng.pick(['treble', 'bass'] as const),
           shift = clef === 'bass' ? -1 : 0,
           shown = t.map((n) => note(n.L, n.acc, n.oct + shift));
         return {
@@ -1806,7 +1933,7 @@ import { M } from '../core/math.ts';
           [2, 0, 1],
           [2, 1, 0],
           [1, 0, 2],
-        ]),
+        ] as const),
         shown = order.map((i) => nm(t[i]));
       return {
         prompt: `A chord has the notes ${shown.join(', ')}. What is it called?`,
@@ -1823,9 +1950,9 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { ids, ro } = q.params,
-        root = rootOf(ids),
-        third = ids.find((x) => ((('CDEFGAB'.indexOf(x[0]) - 'CDEFGAB'.indexOf(root[0])) % 7) + 7) % 7 === 2);
-      const up = 'CDEFGAB'.indexOf(third[0]) < 'CDEFGAB'.indexOf(root[0]) ? 1 : 0,
+        root = rootOf(ids)!,
+        third = ids.find((x) => ((('CDEFGAB'.indexOf(x[0]!) - 'CDEFGAB'.indexOf(root[0]!)) % 7) + 7) % 7 === 2)!;
+      const up = 'CDEFGAB'.indexOf(third[0]!) < 'CDEFGAB'.indexOf(root[0]!) ? 1 : 0,
         semis = pitch(third, ro + up) - pitch(root, ro);
       return q.answer === `${disp(root)} ${semis === 3 ? 'minor' : semis === 4 ? 'major' : '?'}`;
     },
@@ -1848,7 +1975,7 @@ import { M } from '../core/math.ts';
         `<b>I (the tonic), IV (the subdominant) and V (the dominant) are the primary chords</b>. Many songs can be played with just these three, and pieces usually end with V going to I. In C major they are C major (C–E–G), F major (F–A–C) and G major (G–B–D).`,
         staff({
           clef: 'treble',
-          notes: [0, 1, 2, 3, 4, 5].map((i) => triad(majorScale(parse('C4'))[i], [1, 2, 5].includes(i))),
+          notes: [0, 1, 2, 3, 4, 5].map((i) => triad(majorScale(parse('C4'))[i]!, [1, 2, 5].includes(i)) as Note[]),
           labels: ROMAN,
           gap: 40,
           label: 'the triads on C, D, E, F, G and A in C major, numbered I, ii, iii, IV, V and vi',
@@ -1860,10 +1987,10 @@ import { M } from '../core/math.ts';
         `In G major (G, A, B, C, D, E, F${SH}), the IV chord is built on C: <b>C major</b>. The V chord is built on D: <b>D major</b>, with an F${SH}.`,
       ),
     make(rng) {
-      const k = rng.pick(['C', 'G', 'D', 'F', 'Bb', 'A', 'Eb']),
+      const k = rng.pick(['C', 'G', 'D', 'F', 'Bb', 'A', 'Eb'] as const),
         sc = majorScale(tonicOf(k)),
         t = rng.pick(['name', 'name', 'numeral']);
-      const chordName = (i) => `${nm(sc[i])} ${[1, 2, 5].includes(i) ? 'minor' : 'major'}`;
+      const chordName = (i: number) => `${nm(sc[i]!)} ${[1, 2, 5].includes(i) ? 'minor' : 'major'}`;
       if (t === 'name') {
         const i = rng.pick([0, 3, 4, 3, 4, 5]),
           ans = chordName(i);
@@ -1876,20 +2003,20 @@ import { M } from '../core/math.ts';
             rng.shuffle([
               chordName((i + 1) % 6),
               chordName((i + 5) % 6),
-              `${nm(sc[i])} ${[1, 2, 5].includes(i) ? 'major' : 'minor'}`,
+              `${nm(sc[i]!)} ${[1, 2, 5].includes(i) ? 'major' : 'minor'}`,
               chordName((i + 2) % 6),
             ]),
           ),
           params: { t, k, i },
           hints: [
             `The ${keyLabel(k)} scale: ${sc.slice(0, 7).map(nm).join(', ')}.`,
-            `${ROMAN[i]} is built on the ${ORD[i + 1]} note, ${nm(sc[i])}; ${[1, 2, 5].includes(i) ? 'a small numeral is minor' : 'a capital numeral is major'}.`,
+            `${ROMAN[i]} is built on the ${ORD[i + 1]} note, ${nm(sc[i]!)}; ${[1, 2, 5].includes(i) ? 'a small numeral is minor' : 'a capital numeral is major'}.`,
             `It’s <b>${ans}</b>.`,
           ],
         };
       }
       const i = rng.pick([0, 3, 4, 5, 1]),
-        ans = ROMAN[i];
+        ans = ROMAN[i]!;
       return {
         prompt: `In ${keyLabel(k)}, which Roman numeral is the ${chordName(i)} chord?`,
         type: 'choice',
@@ -1898,7 +2025,7 @@ import { M } from '../core/math.ts';
         choices: ROMAN.slice(),
         params: { t, k, i },
         hints: [
-          `Count up the ${keyLabel(k)} scale to ${nm(sc[i])}: it’s the ${ORD[i + 1]} note.`,
+          `Count up the ${keyLabel(k)} scale to ${nm(sc[i]!)}: it’s the ${ORD[i + 1]} note.`,
           `The chord on the ${ORD[i + 1]} note is <b>${ans}</b>.`,
         ],
       };
@@ -1906,11 +2033,11 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { t, k, i } = q.params,
         letters = 'CDEFGABCDEFGAB',
-        s = letters.indexOf(k[0]),
-        root = inKey(k, letters[s + i]);
+        s = letters.indexOf(k[0]!),
+        root = inKey(k, letters[s + i]!);
       // the 3rd above the root, from the key signature, decides major or minor
-      const third = inKey(k, letters[s + i + 2]),
-        oct = 'CDEFGAB'.indexOf(third[0]) < 'CDEFGAB'.indexOf(root[0]) ? 5 : 4,
+      const third = inKey(k, letters[s + i + 2]!),
+        oct = 'CDEFGAB'.indexOf(third[0]!) < 'CDEFGAB'.indexOf(root[0]!) ? 5 : 4,
         semis = pitch(third, oct) - pitch(root, 4);
       const name = `${disp(root)} ${semis === 3 ? 'minor' : 'major'}`,
         numeral = semis === 3 ? ['i', 'ii', 'iii', 'iv', 'v', 'vi'][i] : ['I', 'II', 'III', 'IV', 'V', 'VI'][i];
@@ -1920,7 +2047,7 @@ import { M } from '../core/math.ts';
 
   /* ---------- Unit 7: words and signs ---------- */
   // the glossary: what verify() checks meanings against (the questions are built from TEMPO and SIGNS below)
-  const GLOSSARY = {
+  const GLOSSARY: Record<string, string> = {
     largo: 'very slow and broad',
     adagio: 'slow',
     andante: 'at a walking pace',
@@ -1946,7 +2073,7 @@ import { M } from '../core/math.ts';
     dolce: 'sweetly',
     cantabile: 'in a singing style',
   };
-  const TEMPO = [
+  const TEMPO: readonly (readonly [string, string])[] = [
     ['Largo', 'very slow and broad'],
     ['Adagio', 'slow'],
     ['Andante', 'at a walking pace'],
@@ -1960,12 +2087,12 @@ import { M } from '../core/math.ts';
     ['cantabile', 'in a singing style'],
     ['D.C. al Fine', 'go back to the beginning and play to Fine'],
   ];
-  const termKey = (s) =>
+  const termKey = (s: string) =>
     s
       .replace(/ \(.*\)$/, '')
       .toLowerCase()
       .replace('d.c. al fine', 'D.C. al Fine');
-  A.skill({
+  A.skill<{ ask: string; term?: string; mean?: string; four?: string[]; fastest?: boolean }>({
     id: 'mus.tempo-terms',
     title: 'Tempo words',
     real: 'Tempo words are at the start of almost every piece, and music exams often ask what they mean.',
@@ -2012,7 +2139,7 @@ import { M } from '../core/math.ts';
             fastest
               ? four.slice().sort((a, b) => TEMPO.indexOf(b) - TEMPO.indexOf(a))
               : four.slice().sort((a, b) => TEMPO.indexOf(a) - TEMPO.indexOf(b))
-          )[0][0];
+          )[0]![0];
         return {
           prompt: `Which tempo is the ${fastest ? 'fastest' : 'slowest'}?`,
           type: 'choice',
@@ -2040,18 +2167,18 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params,
         order = ['largo', 'adagio', 'andante', 'moderato', 'allegro', 'presto'];
-      if (P.ask === 'mean') return GLOSSARY[termKey(P.term)] === q.answer;
-      if (P.ask === 'term') return GLOSSARY[termKey(q.answer)] === P.mean;
-      const ranks = P.four.map((x) => order.indexOf(x.toLowerCase())),
+      if (P.ask === 'mean') return GLOSSARY[termKey(P.term!)] === q.answer;
+      if (P.ask === 'term') return GLOSSARY[termKey(q.answer as string)] === P.mean;
+      const ranks = P.four!.map((x) => order.indexOf(x.toLowerCase())),
         want = P.fastest ? Math.max(...ranks) : Math.min(...ranks);
-      return order.indexOf(q.answer.toLowerCase()) === want;
+      return order.indexOf((q.answer as string).toLowerCase()) === want;
     },
   });
 
   // dynamics and articulation, with small drawings of the signs
-  const sign = (body, w, label) =>
+  const sign = (body: string, w: number, label: string) =>
     `<svg class="figure mus-sign" viewBox="0 0 ${w} 40" width="${w}" role="img" aria-label="${label}">${body}</svg>`;
-  const DYN_SIGN = {
+  const DYN_SIGN: Record<string, string> = {
     crescendo: sign(
       '<path d="M8 20L112 8M8 20L112 32" fill="none" stroke="currentColor" stroke-width="2"/>',
       120,
@@ -2079,8 +2206,8 @@ import { M } from '../core/math.ts';
     ),
   };
   const DYN = ['pp', 'p', 'mp', 'mf', 'f', 'ff'];
-  const dyn = (d) => `<b class="mus-dyn">${d}</b>`;
-  A.skill({
+  const dyn = (d: string) => `<b class="mus-dyn">${d}</b>`;
+  A.skill<{ t: string; four?: string[]; loud?: boolean; ans?: string; d?: string; s?: string }>({
     id: 'mus.dynamics',
     title: 'Dynamics and articulation',
     real: 'Dynamics make playing expressive: the same notes played softly and then loudly tell a different story.',
@@ -2107,7 +2234,7 @@ import { M } from '../core/math.ts';
           loud = rng.bool(),
           ans = four
             .slice()
-            .sort((a, b) => (loud ? DYN.indexOf(b) - DYN.indexOf(a) : DYN.indexOf(a) - DYN.indexOf(b)))[0];
+            .sort((a, b) => (loud ? DYN.indexOf(b) - DYN.indexOf(a) : DYN.indexOf(a) - DYN.indexOf(b)))[0]!;
         return {
           prompt: `Which dynamic marking is the ${loud ? 'loudest' : 'softest'}?`,
           type: 'choice',
@@ -2123,7 +2250,7 @@ import { M } from '../core/math.ts';
       }
       if (t === 'mean') {
         const d = rng.pick(DYN.concat(['legato', 'staccato', 'crescendo', 'diminuendo'])),
-          mean = GLOSSARY[d];
+          mean = GLOSSARY[d]!;
         const pool = DYN.concat(['legato', 'staccato', 'crescendo', 'diminuendo'])
           .filter((x) => x !== d)
           .map((x) => GLOSSARY[x]);
@@ -2142,7 +2269,7 @@ import { M } from '../core/math.ts';
         };
       }
       const s = rng.pick(Object.keys(DYN_SIGN)),
-        mean = GLOSSARY[s];
+        mean = GLOSSARY[s]!;
       return {
         prompt: `What does this sign mean?${DYN_SIGN[s]}`,
         type: 'choice',
@@ -2168,11 +2295,11 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.t === 'order') {
-        const ranks = P.four.map((d) => DYN.indexOf(d)),
+        const ranks = P.four!.map((d) => DYN.indexOf(d)),
           want = DYN[P.loud ? Math.max(...ranks) : Math.min(...ranks)];
-        return q.answer === dyn(want) && want === P.ans;
+        return q.answer === dyn(want!) && want === P.ans;
       }
-      return q.answer === GLOSSARY[P.t === 'mean' ? P.d : P.s];
+      return q.answer === GLOSSARY[P.t === 'mean' ? P.d! : P.s!];
     },
   });
 
