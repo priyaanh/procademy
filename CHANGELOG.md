@@ -2,6 +2,14 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.4.1](https://github.com/priyaanh/procademy/compare/v1.4.0...v1.4.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **courses:** show the quotient rule's fraction unreduced in the log hint ([9f29d09](https://github.com/priyaanh/procademy/commit/9f29d0997cbecf8090f80286a5c78fb3628e6b73))
+* **security:** build the step solver's output as DOM nodes, never parsed HTML ([a5545f0](https://github.com/priyaanh/procademy/commit/a5545f09e20ee33a7b59bbe797b13f216f88b34f)), closes [js/xss-throu#dom](https://github.com/js/xss-throu/issues/dom)
+
 # [1.4.0](https://github.com/priyaanh/procademy/compare/v1.3.0...v1.4.0) (2026-12-09)
 
 
