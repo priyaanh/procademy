@@ -3,8 +3,8 @@
 # it rebuilds public/procademy-offline.html (the one-file build), builds the website (dist/), checks both with no
 # internet, compares every page with the snapshot and the pictures, and runs a learner's journeys (Playwright).
 # The pages are ES modules, so the browser checks run over http on the Vite dev server this script starts.
-# Checks that don't depend on each other run at the same time, in three rounds (the later ones need the builds);
-# each writes its own log and the results are printed in a fixed order.
+# Checks run at the same time, each as soon as what it needs is ready (the built-site checks need the builds); each
+# writes its own log, prints how long it took, and the results are printed in a fixed order.
 #   ./tests/run.sh            everything
 #   SEEDS=1500 ./tests/run.sh more seeds per skill in the content check
 #   SKIP_E2E=1 ./tests/run.sh without the Playwright journeys (CI runs them in their own job)
@@ -38,7 +38,8 @@ failed() { : >"$TMP/$1.failed"; }
 
 loads_page() {   # $1: name, $2: base url, $3: label
   for route in "" "#/courses" "#/course/math-7" "#/progress" "#/settings"; do
-    "$CHROME" "${FLAGS[@]}" --virtual-time-budget=6000 --dump-dom "$2/$route" >"$TMP/$1.dom" 2>"$TMP/$1.err"
+    # a minute at most (perl's alarm: macOS has no timeout command), so a Chrome that hangs fails this check, not the run
+    perl -e 'alarm shift; exec @ARGV' 60 "$CHROME" "${FLAGS[@]}" --virtual-time-budget=6000 --dump-dom "$2/$route" >"$TMP/$1.dom" 2>"$TMP/$1.err"
     errs=$(grep "CONSOLE" "$TMP/$1.err" | grep -iE "error|uncaught|not defined|undefined|failed|refused|content security policy" | grep -v favicon)
     if [ -n "$errs" ]; then failed "$1"; echo "  ✗ $3$route"; echo "$errs" | sed 's/^\[[^]]*\] /    /' | head -5
     elif ! grep -q 'class="card' "$TMP/$1.dom"; then failed "$1"; echo "  ✗ $3$route rendered nothing"
@@ -139,19 +140,37 @@ e2e() {
   else failed e2e; grep -E "✘|Error:|failed" "$TMP/e2e.out" | grep -v CVDisplayLink | head -15 | sed 's/^/    /'; echo "    see .playwright/report (bunx playwright show-report .playwright/report)"; fi
 }
 
-# a round: start every check at once, wait for them all, then print their reports in the order given
-round() {
-  if [ -n "$SERIAL" ]; then for c in "$@"; do "$c" >"$TMP/$c.report" 2>&1; cat "$TMP/$c.report"; done; return; fi
-  local pids=()
-  for c in "$@"; do "$c" >"$TMP/$c.report" 2>&1 & pids+=($!); done
-  wait "${pids[@]}"
-  for c in "$@"; do cat "$TMP/$c.report"; done
-}
+# Each check runs in the background as soon as what it needs is ready, and its report is printed afterwards in a
+# fixed order. Only the checks on the built site wait, for the builds (about 5 s), not for the long browser suite.
+timed() { local t=$SECONDS; "$1" >"$TMP/$1.report" 2>&1; echo "$(( SECONDS - t ))" >"$TMP/$1.secs"; }
+begin() { for c in "$@"; do if [ -n "$SERIAL" ]; then timed "$c"; else timed "$c" & echo $! >"$TMP/$c.pid"; fi; done; }
+finish() { for c in "$@"; do [ -e "$TMP/$c.pid" ] && wait "$(cat "$TMP/$c.pid")"; rm -f "$TMP/$c.pid"; done; }
+show() { for c in "$@"; do cat "$TMP/$c.report"; echo "    ($(cat "$TMP/$c.secs")s)"; done; }
 
-# about a dozen browsers at a time at most: more than that and pages start missing their timeouts
-round smoke policy suite sweep unit lint formal builds
-if [ -e "$TMP/builds.failed" ]; then echo "  (the checks that need the builds are skipped)"
-else round built_site offline pages; round screens e2e; fi
+# about a dozen browsers at a time at most: more than that and pages start missing their timeouts, so the
+# picture comparison waits for the quick page checks, and the journeys for the page snapshot
+EARLY=(smoke policy suite sweep unit lint formal builds)
+LATE=(built_site offline pages screens e2e)
+if [ -n "$SERIAL" ]; then
+  begin "${EARLY[@]}"
+  [ -e "$TMP/builds.failed" ] || begin "${LATE[@]}"
+else
+  begin suite smoke policy unit lint formal
+  timed builds
+  begin sweep
+  if [ ! -e "$TMP/builds.failed" ]; then
+    begin pages offline
+    finish smoke # two Chromes dumping a page at once can hang: the built site waits for the dev server's turn
+    begin built_site
+    finish sweep built_site offline
+    begin screens
+    finish pages
+    begin e2e
+  fi
+  finish "${EARLY[@]}" "${LATE[@]}"
+fi
+if [ -e "$TMP/builds.failed" ]; then show "${EARLY[@]}"; echo "  (the checks that need the builds are skipped)"
+else show "${EARLY[@]}" "${LATE[@]}"; fi
 
 if [ "${1:-}" = "--live-tutor" ]; then
   echo "▶ live tutor (the free cloud tutor and unlimited mode; needs the internet and WebGPU)"
