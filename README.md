@@ -189,7 +189,7 @@ runs on this device is asked before a topic is sent to the cloud.
   practice question with its checked steps, so the tutor explains a known-correct answer. Before the
   learner answers, only the first step is shared, and a filter removes any sentence that gives the answer
   away. Cloud requests give up after 25 s with no reply, so a stuck service never stalls the tutor.
-- **It draws** (`src/core/draw.js`). Ask for a graph ("graph y = 2x + 1 and y = -x + 4") and Procademy draws
+- **It draws** (`src/core/draw.ts`). Ask for a graph ("graph y = 2x + 1 and y = -x + 4") and Procademy draws
   it itself, exactly and at once, before the AI answers, so a graph never depends on the AI getting it
   right; the AI is told what was drawn and the key points, and explains it. The AI can also draw: it
   writes a short block (```` ```graph ````, ```` ```numberline ````, ```` ```chart ````, ```` ```fraction ````) that
@@ -294,7 +294,7 @@ username and a password with no email needed — progress is saved online and co
 | `src/shell/app.js` | hash routing (`#/course/math-7`, `#/cpm/int2/3.1.1`), theme, search |
 | `src/views/cpm-views.js` | the CPM book, chapter and lesson pages |
 | `src/tutor/tutor.js`, `src/tutor/tutor-ui.js`, `src/tutor/tutor-page.js` | the AI tutor's engine, its resizable panel, and its own page |
-| `src/core/draw.js`, `src/tutor/pictures.js`, `src/tutor/files.js` | the tutor's exact drawings, pictures from the picture AI, and attached files |
+| `src/core/draw.ts`, `src/tutor/pictures.js`, `src/tutor/files.js` | the tutor's exact drawings, pictures from the picture AI, and attached files |
 | `src/practice/coach.js`, `src/practice/worksheet.js`, `src/tools/calc.js` | the mistake coach and reading aloud, printable worksheets, the graphing calculator |
 | `src/practice/steps.js`, `src/practice/sprint.js`, `src/practice/prep.js` | the step checker, speed sprints, CPM chapter test prep |
 | `src/practice/badges.js`, `src/practice/challenge.js`, `src/practice/report.js` | goals and badges, challenge a friend, the progress report |

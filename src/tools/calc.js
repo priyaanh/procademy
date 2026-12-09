@@ -1,6 +1,6 @@
 /* The graphing calculator (#/graph): type equations, inequalities, points and shapes, one per line, and
    see them drawn as you type. A letter set to a number (m = 2) becomes a slider, so "y = m x + b" can be
-   explored by dragging. Everything is drawn by src/core/draw.js on this device; it works offline.
+   explored by dragging. Everything is drawn by src/core/draw.ts on this device; it works offline.
    Made to be easy for a first-time grapher:
    - one-tap starters (a line, a parabola, a circle…) instead of having to know what to type;
    - a math keypad (x, ², √, |a|, ≤ and the digits) that types at the cursor. On a wide screen it sits under

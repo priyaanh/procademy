@@ -42,7 +42,7 @@ import './cpm/int1.js';
 import './cpm/int2.js';
 import './cpm/int3.js';
 import './tutor/tutor.js';
-import './core/draw.js';
+import './core/draw.ts';
 import './tutor/pictures.js';
 import './tutor/files.js';
 import './practice/coach.js';

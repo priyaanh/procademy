@@ -2,7 +2,7 @@
 
    An equation line is right when it has the same solutions as the line before; an inequality, when the
    same numbers make it true; an expression, when it is equal to the line before for every value of its
-   letters. Each is decided by calculation (src/core/draw.js reads the math), never by an AI, so a check mark
+   letters. Each is decided by calculation (src/core/draw.ts reads the math), never by an AI, so a check mark
    can be trusted. A wrong line says what kind of slip it looks like — the inequality sign not flipped,
    a sign lost moving a term, the two sides treated differently — and a solved line (x = 4) is checked in
    the first line. On its own page (#/steps) for homework, and under "Solve…" practice questions. */

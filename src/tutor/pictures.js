@@ -1,6 +1,6 @@
 /* Pictures from words: a free picture AI draws what the learner asks for ("draw me a castle").
 
-   Only on request, and never for math: graphs, number lines and shapes are drawn exactly by src/core/draw.js,
+   Only on request, and never for math: graphs, number lines and shapes are drawn exactly by src/core/draw.ts,
    because picture AIs get numbers and labels wrong. The service is Pollinations' free image API: no key,
    no account, one picture at a time, at most one every 45 seconds per connection, and sometimes full.
    Procademy waits and tries again by itself, with a countdown. Safe mode is always on, and requests that

@@ -7342,7 +7342,7 @@ kbd {
   }
 }
 
-/* drawings: graphs, number lines, charts and fraction models (src/core/draw.js) */
+/* drawings: graphs, number lines, charts and fraction models (src/core/draw.ts) */
 .viz {
   margin: 8px 0 10px;
   padding: 8px;
