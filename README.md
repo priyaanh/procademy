@@ -166,7 +166,10 @@ so they begin at once with no AI request. Any other topic is written by the free
 would make the learner wait, unlimited mode's model on this device writes them instead. The next questions
 are written while the learner works. A second check runs in the background only when a service is free: the
 AI answers the questions again without the key, and a question whose answers disagree is dropped before it
-is shown. "Report a problem" takes a question out of the score. Answers count toward the day's questions,
+is shown. A topic is shown by a tidy name: the AI sums up what was typed in a few words ("can you quiz me on why
+ww2 started" becomes "Causes of World War II") in the same reply as the first questions, topics listed before they
+had a name are named together in the background, and until then the typed words show with a capital letter.
+"Report a problem" takes a question out of the score. Answers count toward the day's questions,
 points and streak, never toward skill levels; the topic goes into the progress log. A learner whose tutor
 runs on this device is asked before a topic is sent to the cloud.
 

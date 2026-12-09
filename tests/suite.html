@@ -3416,7 +3416,7 @@
 
   { // the Practice page: tabs, My sets, two courses, CPM lessons, like the test, the time, picking up, a sound, the pace, a set with a friend, photos and topics
   const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 3000)) { if (fn()) return true; await tick(20); } return false; };
-  const UI_KEYS = ['procademy.ui.unlimited', 'procademy.ullen.v1', 'procademy.topiclevel.v1', 'procademy.topicq.v1', 'procademy.topics.v1', 'procademy.vs.v1'];
+  const UI_KEYS = ['procademy.ui.unlimited', 'procademy.ullen.v1', 'procademy.topiclevel.v1', 'procademy.topicq.v1', 'procademy.topics.v1', 'procademy.topicnames.v1', 'procademy.vs.v1'];
   try { UI_KEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {}
   S.reset(); S.setProfile({ grade: 7, welcomed: true, seenNews: 'n12', enrolled: ['math-7'] });
   /** answer every question right until the summary shows (a set of a fixed length) */
@@ -3604,7 +3604,7 @@
     ok(firstQ && sizeOf(firstQ) <= sizes[0] + 40, 'topic level: Easier starts with the shorter built-in questions');
     try { localStorage.removeItem('procademy.topiclevel.v1'); } catch (e) {}
     m = await go('#/unlimited/topics');
-    const tideRow = [...m.querySelectorAll('#ul-mytopics .tp-row')].find(r => /tides/.test(text(r)));
+    const tideRow = [...m.querySelectorAll('#ul-mytopics .tp-row')].find(r => /Tides/.test(text(r)));
     ok(tideRow && /2 questions, 50% right/.test(text(tideRow)) && tideRow.querySelector('a[href="#/unlimited/topic/7/tides"]') && ![...m.querySelectorAll('#ul-topic .tiny')].some(x => /Recent/.test(text(x))), 'your topics: each topic practiced, with how it’s going (in place of the recent chips)');
     tideRow.querySelector('[data-tp-off]').click(); await tick(5);
     const off = tideRow.querySelector('.tp-off');
@@ -3614,7 +3614,7 @@
     ok(TOPICS.savedFor('tides', 7).length >= 30 && /30 questions kept/.test(text(off)), 'offline: Keep 30 writes them now and keeps them on this device');
     off.querySelector('[data-print]').click(); await tick(10);
     m = document.getElementById('main');
-    ok(m.querySelectorAll('.ws-q').length === 30 && /tides/.test(text(m.querySelector('.ws-head h1'))) && m.querySelector('.ws-key') && m.querySelector('a[href="#/unlimited/topics"]'), 'offline: a topic prints as a worksheet with its answers, to save as a PDF');
+    ok(m.querySelectorAll('.ws-q').length === 30 && text(m.querySelector('.ws-head h1')) === 'Tides' && m.querySelector('.ws-key') && m.querySelector('a[href="#/unlimited/topics"]'), 'offline: a topic prints as a worksheet with its answers, to save as a PDF');
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
     try {
       const g3 = sysSeen.length;
@@ -3624,7 +3624,7 @@
       ok(/written online\. Connect to the internet/.test(text(m)) && sysSeen.length === g3, 'offline: a new topic says so plainly, with no wait');
     } finally { delete navigator.onLine; }
     const pc = TOPICS.progressCard();
-    ok(/tides/.test(pc) && /50% right/.test(pc) && !/Photosynthesis/.test(pc), 'progress: the topics practiced, each with how it’s going, for Progress');
+    ok(/<b>Tides<\/b>/.test(pc) && /50% right/.test(pc) && !/Photosynthesis/.test(pc), 'progress: the topics practiced, each with how it’s going, for Progress');
   } finally {
     TUt.fetch = realF; TUt.cloud.use = use0; Object.keys(TUt._nextFree).forEach(k => delete TUt._nextFree[k]);
   }
@@ -4725,21 +4725,27 @@
 
   const SUGGESTED_ALL_BANKED = m => [...m.querySelectorAll('#ul-topic .chip-btn')].slice(-12).every(a => TOPICS.bankFor(a.textContent.trim()));
   { // practice any topic: reviewed questions start at once; AI questions stream in, checked in the background
-  const TUt = TUTOR, realF = TUt.fetch, use0 = TUt.cloud.use.slice(), gen = [], chk = [];
+  const TUt = TUTOR, realF = TUt.fetch, use0 = TUt.cloud.use.slice(), gen = [], chk = [], namer = [];
   const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 3000)) { if (fn()) return true; await tick(20); } return false; };
   const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   let tpN = 0, tpMode = 'ok', tpGap = 5, streaming = false;
   const enc = new TextEncoder();
   const stream = parts => new Response(new ReadableStream({ async start(c) { streaming = true; for (const w of parts) { await tick(tpGap); c.enqueue(enc.encode('data: ' + JSON.stringify({ choices: [{ delta: { content: w } }] }) + '\n\n')); } c.enqueue(enc.encode('data: [DONE]\n\n')); c.close(); streaming = false; } }), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
   Object.keys(TUt._nextFree).forEach(k => delete TUt._nextFree[k]);
-  try { localStorage.removeItem('procademy.topicq.v1'); localStorage.removeItem('procademy.aiwait.v1'); } catch (e) {}
+  try { localStorage.removeItem('procademy.topicq.v1'); localStorage.removeItem('procademy.aiwait.v1'); localStorage.removeItem('procademy.topicnames.v1'); } catch (e) {}
   TUt.cloud.use = ['llm7'];
   TUt.fetch = async (url, init) => {
     const b = JSON.parse(init.body), sys = b.messages[0].content;
+    if (/Give each one a short name/.test(sys)) {                    // naming topics listed before they had a name
+      namer.push(b);
+      return stream([JSON.stringify({ titles: b.messages[1].content.split('\n').map(l => 'Named ' + l.replace(/^\d+\.\s*/, '')) })]);
+    }
     if (/You write multiple-choice/.test(sys)) {
       gen.push(b);
       if (tpMode === 'unsuitable') return stream(['{"error": "not suitable"}']);
-      const n = Number((b.messages[1].content.match(/Write (\d+) questions/) || [])[1] || 5), parts = ['```json\n{"questions": ['];
+      const topic = (b.messages[1].content.match(/^Topic: (.*)$/m) || [])[1] || '';
+      // asked for a name: it comes first, as the AI writes it (with a full stop to tidy away)
+      const n = Number((b.messages[1].content.match(/Write (\d+) questions/) || [])[1] || 5), parts = ['```json\n{' + (/"title" is a short name/.test(sys) ? `"title": ${JSON.stringify('All about ' + topic + '.')}, ` : '') + '"questions": ['];
       for (let k = 0; k < n; k++) { tpN++; parts.push((k ? ',' : '') + JSON.stringify({ question: `Question number ${tpN}?`, choices: [`Right ${tpN}`, `Wrong ${tpN}a`, `Wrong ${tpN}b`, `Wrong ${tpN}c`], work: 'Because.', answer: 0, why: `Because of ${tpN}.` })); }
       parts.push(']}\n```');
       return stream(parts);                                          // one question per chunk, as it would stream
@@ -4764,10 +4770,11 @@
   // any other topic: the first question shows while the rest are still being written
   tpGap = 120;
   m = await go('#/unlimited/topic/7/lighthouses');
-  ok(/Getting questions ready on lighthouses/.test(text(m)) && !/busy/i.test(text(m)), 'topics: while the first questions are written it says so plainly, never that the AI is busy');
+  ok(/Getting questions ready on Lighthouses/.test(text(m)) && text(m.querySelector('.ex-head h1')) === 'Lighthouses' && !/busy/i.test(text(m)), 'topics: while the first questions are written it says so plainly, never that the AI is busy; the topic shows as typed, with a capital letter');
   await until(() => document.querySelector('#main #choices'));
   m = document.getElementById('main');
   ok(m.querySelector('#choices') && streaming && /Question number 1\?/.test(text(m.querySelector('.question'))) && !/\bAI\b/.test(text(m)) && /Write 5 questions/.test(gen[gen.length - 1].messages[1].content) && /7th grade/.test(gen[gen.length - 1].messages[0].content) && /friendly tone/.test(gen[gen.length - 1].messages[0].content) && /No emojis/.test(gen[gen.length - 1].messages[0].content), 'topics: the first question appears as soon as it is written, while the rest are still coming');
+  ok(text(m.querySelector('.ex-head h1')) === 'All about lighthouses' && /"title" is a short name/.test(gen[gen.length - 1].messages[0].content) && /Causes of World War II/.test(gen[gen.length - 1].messages[0].content) && (localStorage.getItem('procademy.topicnames.v1') || '').includes('All about lighthouses'), 'topic names: the AI sums the topic up in a short name in the same reply as its first questions, and the heading shows it');
   tpGap = 5;
   await until(() => !streaming && chk.length === 1 && gen.length === g0 + 2, 4000);
   const pickT = good => { const b = [...m.querySelectorAll('#choices button')].find(x => good === /Right/.test(x.textContent)); b.click(); };
@@ -4782,6 +4789,7 @@
   ok(/won’t count toward your score/.test(text(m)) && /Answered 1/.test(text(m.querySelector('.ul-tally'))) && /Streak 1/.test(text(m.querySelector('.ul-tally'))), 'topics: “Report a problem” takes the question out of the score and gives the streak back');
   m.querySelector('#next').click(); await tick(10);
   ok(/Question number 4\?/.test(text(m.querySelector('.question'))) && /Write 10 questions/.test(gen[gen.length - 1].messages[1].content) && /Question number 1\?/.test(gen[gen.length - 1].messages[1].content), 'topics: the background check dropped the doubted question 3 before it was shown; the next ten were written ahead, told the earlier ones');
+  ok(!/"title"/.test(gen[gen.length - 1].messages[0].content), 'topic names: once a topic has its name, the next questions are asked for without one');
   ok(m.__tp.checked && !/\bAI\b/.test(text(m)), 'topics: a question the background check agreed with is marked checked, with no label on the page');
   const logN = S.get().log.length;
   m.querySelector('#stop').click(); await tick(10);
@@ -4823,6 +4831,18 @@
   m = await go('#/unlimited/topic/7/lighthouses');
   ok(m.querySelector('#choices') && keptV.some(q => q.question === text(m.querySelector('.question p'))) && m.__tp.source === 'saved', 'topics: going back to a topic starts at once with the questions kept for it');
   m = await go('#/unlimited'); tpGap = 5;
+  // Your topics: the AI's names, and topics listed before they had one, named together in the background
+  ok(TOPICS.nameOf('factoring quadratics') === 'Factoring quadratics' && TOPICS.nameOf('the water cycle for kids') === 'The water cycle' && TOPICS.nameOf('The planets') === 'The solar system' && TOPICS.cleanName('“Causes of World War II.”') === 'Causes of World War II' && TOPICS.cleanName('see {this}') === '' && TOPICS.cleanName('a'.repeat(61)) === '' && TOPICS.cleanName('one two three four five six seven eight nine') === '' && TOPICS.finished('{"title": "Lists [1]", "questions": [{"question": "One?", "choices": ["a", "b", "c", "d"], "answer": 0}').length === 1, 'topic names: what was typed shows with a capital letter, a suggested topic by its own name, and a name from the AI only when it is short and plain');
+  try { const rec = JSON.parse(localStorage.getItem('procademy.topics.v1') || '[]'); rec.push({ topic: 'factoring quadratics', grade: 7, t: Date.now() - 864e5 }); localStorage.setItem('procademy.topics.v1', JSON.stringify(rec)); } catch (e) {}
+  Object.keys(TUt._nextFree).forEach(k => delete TUt._nextFree[k]);
+  const nm0 = namer.length;
+  m = await go('#/unlimited/topics');
+  await until(() => [...document.querySelectorAll('#main #ul-mytopics .tp-row b')].some(b => text(b) === 'Named factoring quadratics'), 3000);
+  m = document.getElementById('main');
+  const rowsN = [...m.querySelectorAll('#ul-mytopics .tp-row')], lhRow = rowsN.find(r => /All about lighthouses/.test(text(r))), fqRow = rowsN.find(r => /Named factoring quadratics/.test(text(r)));
+  ok(namer.length === nm0 + 1 && /factoring quadratics/.test(namer[nm0].messages[1].content) && !/lighthouses/.test(namer[nm0].messages[1].content) && lhRow && lhRow.querySelector('a[href="#/unlimited/topic/7/lighthouses"]') && fqRow && fqRow.querySelector('a[href="#/unlimited/topic/7/factoring%20quadratics"]'), 'topic names: Your topics shows the AI’s names; ones listed before they had a name are named together in one background request; links still go to what was typed');
+  m = await go('#/settings'); m = await go('#/unlimited/topics'); await tick(30);
+  ok(namer.length === nm0 + 1, 'topic names: a topic is asked about once a visit, not each time the list is drawn');
   ok(TOPICS.bankFor('The planets') === TOPIC_BANK['solar system'] && TOPICS.bankFor('the water cycle for kids') === TOPIC_BANK['water cycle'] && TOPICS.bankFor('Spanish') === TOPIC_BANK['spanish greetings'] && !TOPICS.bankFor('lighthouses') && !TOPICS.bankFor('solar cells') && !TOPICS.bankFor('weather in Spanish'), 'topics: another name for a suggested topic, or one with words like “for kids” around it, starts at once with reviewed questions; a different topic that only shares a word doesn’t');
   ok(TOPICS.MORE.every(([, list]) => list.every(t => TOPICS.bankFor(t))) && TOPICS.MORE.reduce((n, [, list]) => n + list.length, 0) === 32 && TOPICS.bankFor('WW2') === TOPIC_BANK['world war ii'] && TOPICS.bankFor('5th grade volcanoes') === TOPIC_BANK.volcanoes && TOPICS.bankFor('Phases of the Moon') === TOPIC_BANK.moon && TOPICS.bankFor('Newton’s laws') === TOPIC_BANK['forces and motion'], 'topics: thirty-two more topics have reviewed questions, found by their other names too (WW2, phases of the Moon, Newton’s laws)');
   m = await go('#/settings'); m = await go('#/unlimited');
