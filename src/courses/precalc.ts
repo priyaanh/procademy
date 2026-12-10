@@ -489,7 +489,7 @@ type HoleParams = { kind: 'hole' | 'none' | 'holeY'; num: number[]; den: number[
       const { f, v } = q.params;
       const inv = { sin: Math.asin, cos: Math.acos, tan: Math.atan }[f](v);
       const m = (q.answer as string).match(/^(−?)(\d*)(π)?(?:\/(\d+))?$/);
-      if (!m) return ('unparsed ' + q.answer) as unknown as boolean;
+      if (!m) return 'unparsed ' + q.answer;
       const val =
         q.answer === '0' ? 0 : ((m[1] ? -1 : 1) * (m[2] ? Number(m[2]) : 1) * Math.PI) / (m[4] ? Number(m[4]) : 1);
       return near(val, inv, 1e-9);

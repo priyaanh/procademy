@@ -453,7 +453,7 @@ type Graph = {
         .replace('☐', String(q.answer))
         .replace('−', '-')
         .match(/^(\d+) ([+-]) (\d+) = (\d+)$/);
-      if (!m) return 'unparsed' as unknown as boolean;
+      if (!m) return 'unparsed';
       const [a, op, b, c] = [Number(m[1]), m[2], Number(m[3]), Number(m[4])];
       return (op === '+' ? a + b : a - b) === c;
     },

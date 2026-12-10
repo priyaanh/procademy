@@ -291,7 +291,7 @@ type SearchParams = { kind: 'most'; n: number } | { kind: 'binary' | 'linear'; l
         });
         if (ok) fits.push(names.filter((_, i) => isK(i)));
       }
-      if (fits.length !== 1) return 'not a unique solution' as unknown as boolean;
+      if (fits.length !== 1) return 'not a unique solution';
       const ks = fits[0]!,
         want =
           ks.length === 0

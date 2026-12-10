@@ -299,7 +299,7 @@ type Expr = readonly [string, (t: number) => number];
     },
     verify(q) {
       const { a, b, c, at, f } = q.params;
-      if (a * a + b * b !== c * c) return 'not a right triangle' as unknown as boolean;
+      if (a * a + b * b !== c * c) return 'not a right triangle';
       const ang = at === 'A' ? Math.atan2(a, b) : Math.atan2(b, a);
       const v = f === 'sin' ? Math.sin(ang) : f === 'cos' ? Math.cos(ang) : Math.tan(ang);
       return near(v, q.answer as number, 1e-9);
@@ -588,7 +588,7 @@ type Expr = readonly [string, (t: number) => number];
         .replace(/\s+/g, ' ')
         .trim()
         .match(/^(−)?(\d*)π(?: (\d+))?$/);
-      if (!m) return 'unreadable radian answer' as unknown as boolean;
+      if (!m) return 'unreadable radian answer';
       const deg = ((m[1] ? -1 : 1) * (m[2] ? Number(m[2]) : 1) * 180) / (m[3] ? Number(m[3]) : 1);
       return near(deg, d, 1e-9);
     },
@@ -1038,8 +1038,7 @@ type Expr = readonly [string, (t: number) => number];
         g = (x: number) => (f === 'sin' ? Math.sin : Math.cos)(b * x - b * rad(cd)),
         base = (x: number) => (f === 'sin' ? Math.sin : Math.cos)(b * x);
       // the graph is the base graph moved by cd: g(x) = base(x − c)
-      if (![0.3, 1.1, 2.4].every((x) => near(g(x), base(x - rad(cd)), 1e-9)))
-        return 'shift mismatch' as unknown as boolean;
+      if (![0.3, 1.1, 2.4].every((x) => near(g(x), base(x - rad(cd)), 1e-9))) return 'shift mismatch';
       return (
         (q.answer as string).includes(cd > 0 ? 'right' : 'left') &&
         near(degOf(((t) => t)(rad(Math.abs(cd)))), Math.abs(cd), 1e-9)

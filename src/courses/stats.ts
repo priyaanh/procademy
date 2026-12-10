@@ -532,7 +532,7 @@ type Grid2 = [[number, number], [number, number]];
         sd = sdev(mids);
       const skew = sum(mids.map((x) => ((x - m) / sd) ** 3)) / mids.length;
       const s = skew > 0.4 ? 2 : skew < -0.4 ? 0 : Math.abs(skew) < 0.2 ? 1 : -1;
-      if (s < 0) return 'unclear skew' as unknown as boolean;
+      if (s < 0) return 'unclear skew';
       return q.answer === (ask === 'shape' ? SHAPES : MEANMED)[s];
     },
   });
@@ -1283,7 +1283,7 @@ type Grid2 = [[number, number], [number, number]];
         both = P.kind === 'or' ? P.pab! : (q.answer as number) * 100,
         onlyA = P.pa - both,
         onlyB = P.pb - both;
-      if (onlyA < 0 || onlyB < 0) return 'impossible overlap' as unknown as boolean;
+      if (onlyA < 0 || onlyB < 0) return 'impossible overlap';
       return P.kind === 'or'
         ? near((onlyA + onlyB + both) / 100, q.answer as number, 1e-9)
         : near(onlyA + onlyB + both, P.por!, 1e-9);

@@ -2365,7 +2365,7 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
             : Math.abs(tau) < 0.3
               ? 'No association'
               : 'unclear';
-      return q.answer === want || (('unclear: tau ' + tau.toFixed(2)) as unknown as boolean);
+      return q.answer === want || 'unclear: tau ' + tau.toFixed(2);
     },
   });
 
@@ -2649,7 +2649,7 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
       if (p.kind === 'points') {
         const pts = readPoints(q.prompt),
           labs = Object.keys(pts);
-        if (labs.length !== 5) return 'expected five dots' as unknown as boolean;
+        if (labs.length !== 5) return 'expected five dots';
         let want: string | undefined;
         if (p.ask === 'extreme')
           want = labs.slice().sort((u, v) => p.sign * (pts[v]![p.axis] - pts[u]![p.axis]))[0]; // sort, take the end
@@ -2658,7 +2658,7 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
           const hits = labs.filter(
             (l) => l !== p.ref && Math.sign(pts[l]![0] - R[0]) === p.sx && Math.sign(pts[l]![1] - R[1]) === p.sy,
           );
-          if (hits.length !== 1) return 'not exactly one match' as unknown as boolean;
+          if (hits.length !== 1) return 'not exactly one match';
           want = hits[0];
         }
         return q.answer === `Point ${want}`;
@@ -2666,7 +2666,7 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
       const { verts } = p;
       if (p.ask === 'read') return Math.abs(distAt(verts, p.t) - (q.answer as number)) < 1e-9;
       if (p.ask === 'segment') {
-        if (verts.some(([t]) => t > p.t0 && t < p.t1)) return 'interval spans a corner' as unknown as boolean;
+        if (verts.some(([t]) => t > p.t0 && t < p.t1)) return 'interval spans a corner';
         const d = distAt(verts, p.t1) - distAt(verts, p.t0);
         return q.answer === (d > 0 ? WALK[0] : d < 0 ? WALK[2] : WALK[1]);
       }
@@ -3322,7 +3322,7 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
       const { kind, T, count, pct, deg, counts, pcts } = q.params,
         a = q.answer as number;
       if (counts.reduce((s, c) => s + c, 0) !== T || pcts.reduce((s, c) => s + c, 0) !== 100)
-        return 'parts do not add up to the whole' as unknown as boolean;
+        return 'parts do not add up to the whole';
       if (kind === 'angle') return a * T === 360 * count; // cross-multiplied: a/360 = count/T
       if (kind === 'percent') return a * T === 100 * count;
       if (kind === 'read-count') return a * 100 === pct * T;
@@ -3605,7 +3605,7 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
       if (p.kind === 'predict' || p.kind === 'meaning') {
         const shown = (q.prompt.match(/<span data-eq>(.*?)<\/span>/) || [])[1],
           e = shown && parseDecEqn(shown); // the equation the learner sees
-        if (!e) return 'no equation in the prompt' as unknown as boolean;
+        if (!e) return 'no equation in the prompt';
         return p.kind === 'meaning'
           ? Math.abs((q.answer as number) - Math.abs(e[0] * 7 + e[1] - (e[0] * 6 + e[1]))) < 1e-9
           : Math.abs(e[0] * p.x + e[1] - (q.answer as number)) < 1e-9;
@@ -4015,7 +4015,7 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
           rights.length === 1 && rights[0] === q.answer && q.choices!.every((c) => validTri(c.split(', ').map(Number)))
         );
       }
-      if (!validTri(p.s)) return 'not a triangle' as unknown as boolean;
+      if (!validTri(p.s)) return 'not a triangle';
       if (p.kind === 'corner') {
         // the corner is the angle opposite the diagonal, the third length
         const [a, b, c] = p.s,

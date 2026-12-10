@@ -262,14 +262,19 @@ type ExtremaParams =
     };
   }
   /** verify for choose(): exactly one option on show behaves like `target`, and it is the answer */
-  function checkOpts(q: Question, opts: readonly Opt[], target: Fn, xs?: readonly number[], tol?: number): boolean {
+  function checkOpts(
+    q: Question,
+    opts: readonly Opt[],
+    target: Fn,
+    xs?: readonly number[],
+    tol?: number,
+  ): boolean | string {
     const good = [
       ...new Set(opts.filter((o) => q.choices!.includes(o.html) && sameFn(o.f, target, xs, tol)).map((o) => o.html)),
     ];
-    if (good.length !== 1) return `${good.length} options match` as unknown as boolean;
-    if (!q.choices!.every((c) => opts.some((o) => o.html === c)))
-      return 'a choice was not built from the options' as unknown as boolean;
-    return good[0] === q.answer ? true : ('the matching option is not the answer' as unknown as boolean);
+    if (good.length !== 1) return `${good.length} options match`;
+    if (!q.choices!.every((c) => opts.some((o) => o.html === c))) return 'a choice was not built from the options';
+    return good[0] === q.answer ? true : 'the matching option is not the answer';
   }
 
   A.course({
@@ -1795,7 +1800,7 @@ type ExtremaParams =
         }
         return y;
       };
-      if (Math.abs(G(pr.p, pr.q) - pr.c) > 1e-9) return 'the point is not on the curve' as unknown as boolean;
+      if (Math.abs(G(pr.p, pr.q) - pr.c) > 1e-9) return 'the point is not on the curve';
       const h = 1e-5;
       return near((solveY(pr.p + h) - solveY(pr.p - h)) / (2 * h), q.answer as number, 1e-5);
     },
@@ -3204,7 +3209,7 @@ type ExtremaParams =
       const { kind, top, bot, lo, hi } = q.params,
         g = (x: number) => evalP(top, x) - evalP(bot, x);
       if (kind !== 'interval' && (Math.abs(g(lo)) > 1e-9 || Math.abs(g(hi)) > 1e-9))
-        return 'the curves do not meet at the limits' as unknown as boolean;
+        return 'the curves do not meet at the limits';
       return near(
         simpson((x) => Math.abs(g(x)), lo, hi),
         q.answer as number,

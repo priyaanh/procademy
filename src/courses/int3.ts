@@ -589,10 +589,9 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
     },
     verify(q) {
       const { coefs, fac } = q.params;
-      if (q.answer !== renderFac(fac)) return 'answer does not match the factors' as unknown as boolean;
+      if (q.answer !== renderFac(fac)) return 'answer does not match the factors';
       for (let t = -3; t <= 4; t++)
-        if (!close(evalFac(fac, t), peval(coefs, t)))
-          return `the factors and the polynomial differ at x = ${t}` as unknown as boolean;
+        if (!close(evalFac(fac, t), peval(coefs, t))) return `the factors and the polynomial differ at x = ${t}`;
       return true;
     },
   });
@@ -689,7 +688,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
       if (kind === 'quot') {
         for (let t = -2; t <= 3; t++)
           if (!close(peval(q.params.qc!, t) * (t - a), peval(coefs, t)))
-            return 'quotient times divisor is not the dividend' as unknown as boolean;
+            return 'quotient times divisor is not the dividend';
         return q.answer === M.poly(q.params.qc!);
       }
       if (kind === 'rem') return q.answer === synthRem(coefs);
@@ -893,7 +892,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
     },
     verify(q) {
       const { kind, a, b, c, d, ansN, ansD } = q.params;
-      if (q.answer !== fr(lp(ansN), lp(ansD))) return 'answer text does not match' as unknown as boolean;
+      if (q.answer !== fr(lp(ansN), lp(ansD))) return 'answer text does not match';
       const Q = (u: number, v: number, t: number) => t * t + (u + v) * t + u * v;
       for (const t of [0.37, 1.9, 8.3, -9.6]) {
         const orig =
@@ -902,7 +901,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
             : kind === 'mul'
               ? ((Q(a, b, t) / Q(c, d, t)) * (t + c)) / (t + a)
               : Q(a, b, t) / Q(c, d, t) / ((t + a) / (t + c));
-        if (!close(orig, (t + ansN) / (t + ansD), 1e-9)) return `differs at x = ${t}` as unknown as boolean;
+        if (!close(orig, (t + ansN) / (t + ansD), 1e-9)) return `differs at x = ${t}`;
       }
       return true;
     },
@@ -968,7 +967,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
       const { a, b, pp, qq, sg, num } = q.params;
       for (const t of [0.5, 2.25, -7.5, 9.1])
         if (!close(a / (t + pp) + (sg * b) / (t + qq), (num[0] * t + num[1]) / ((t + pp) * (t + qq)), 1e-9))
-          return `differs at x = ${t}` as unknown as boolean;
+          return `differs at x = ${t}`;
       return q.answer === fr(M.poly(num), `(${lp(pp)})(${lp(qq)})`);
     },
   });
@@ -1176,7 +1175,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
       const P = q.params;
       if (P.kind === 'formula') {
         const g = (t: number) => (t - P.b) / P.a;
-        for (const t of [-3, 0.5, 7]) if (!close(P.a * g(t) + P.b, t)) return 'not an inverse' as unknown as boolean;
+        for (const t of [-3, 0.5, 7]) if (!close(P.a * g(t) + P.b, t)) return 'not an inverse';
         return q.answer === fr(`${X} ${M.signed(-P.b)}`, N(P.a));
       }
       const y = q.answer as number;
@@ -3185,7 +3184,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
         T = SURVEY_TOPICS[P.t]!;
       if (P.kind === 'pick') return q.answer === T.fair && q.choices!.length === 4;
       const text = P.variant === 'fair' ? T.fair : P.variant === 'two' ? T.two : T.lead[Number(P.variant.slice(4))]!;
-      if (!q.prompt.includes(text)) return 'the question shown is not the one classified' as unknown as boolean;
+      if (!q.prompt.includes(text)) return 'the question shown is not the one classified';
       // a second reading: the fair version is the only one with no loaded phrasing, and the two-part version is the one built with “and”
       const fault = text === T.fair ? 'fair' : text === T.two ? 'two' : T.lead.includes(text) ? 'lead' : null;
       return q.answer === SURVEY_FAULTS[fault!];
@@ -3531,7 +3530,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
       const P = q.params,
         C = CONCLUSION_CASES[P.c]!;
       const randomized = /randomly assigned|randomly chose/.test(C.text); // read the design from the description itself
-      if (randomized === C.obs) return 'the case is labeled with the wrong design' as unknown as boolean;
+      if (randomized === C.obs) return 'the case is labeled with the wrong design';
       if (P.kind === 'conclude') return q.answer === (randomized ? C.cause : C.link);
       if (P.kind === 'why') return !randomized && (q.answer as string).includes(C.lurk!);
       return !randomized && /^Randomly assign/.test(q.answer as string);
@@ -3721,7 +3720,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
       P.counts.forEach((c, j) => {
         for (let t = 0; t < c; t++) data.push(ctx.start + (j + 0.5) * ctx.w);
       });
-      if (data.length !== P.n) return 'the counts do not add up to the total' as unknown as boolean;
+      if (data.length !== P.n) return 'the counts do not add up to the total';
       if (P.kind === 'bin') {
         const lo = ctx.start + P.i * ctx.w;
         return close(data.filter((x) => x >= lo && x < lo + ctx.w).length / data.length, q.answer as number);
@@ -4581,8 +4580,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
         const f = (x: number) => Math.tan(P.b * x),
           pts = [0.13, 0.41, 0.77];
         const per = typeof q.answer === 'number' ? q.answer : Math.PI / P.b;
-        if (typeof q.answer !== 'number' && q.answer !== piFrac(1, P.b))
-          return 'wrong period text' as unknown as boolean;
+        if (typeof q.answer !== 'number' && q.answer !== piFrac(1, P.b)) return 'wrong period text';
         return pts.every((x) => close(f(x + per), f(x), 1e-6)) && !pts.every((x) => close(f(x + per / 2), f(x), 1e-6));
       }
       if (P.kind === 'asym') {
@@ -4705,7 +4703,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
         return close((q.answer as number) * v, 1);
       }
       const A0 = Math.atan2(P.opp, P.adj); // the angle itself, from its two legs
-      if (!close(Math.hypot(P.opp, P.adj), P.hyp)) return 'not a right triangle' as unknown as boolean;
+      if (!close(Math.hypot(P.opp, P.adj), P.hyp)) return 'not a right triangle';
       return close(
         q.answer as number,
         P.fn === 'sec' ? 1 / Math.cos(A0) : P.fn === 'csc' ? 1 / Math.sin(A0) : 1 / Math.tan(A0),
@@ -5034,7 +5032,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
       const P = q.params,
         cs = ssaSides(P.Ad, P.a, P.b);
       if (P.kind === 'count') return q.answer === SSA_OPTS[cs.length];
-      if (cs.length !== 2) return 'expected two triangles' as unknown as boolean;
+      if (cs.length !== 2) return 'expected two triangles';
       if (P.kind === 'side')
         return Math.abs((P.shortSide ? Math.min(...cs) : Math.max(...cs)) - (q.answer as number)) <= 0.05 + 1e-9;
       // angle B from the law of cosines in each triangle
@@ -5285,7 +5283,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
       // the formula itself must hold: brute-force sums for n = 1 … 12
       for (let n = 1, s = 0; n <= 12; n++) {
         s += I.term(n);
-        if (!close(s, I.sum(n))) return `the formula fails at n = ${n}` as unknown as boolean;
+        if (!close(s, I.sum(n))) return `the formula fails at n = ${n}`;
       }
       if (P.kind === 'check') {
         let s = 0;
@@ -5297,10 +5295,8 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
       const ks = [1, 2, 3, 4, 5, 7];
       const [right, wrong, want]: [Opt, readonly Opt[], NumFn] =
         P.kind === 'term' ? [I.add, I.badAdd, (k) => I.term(k + 1)] : [I.next, I.badNext, (k) => I.sum(k + 1)];
-      if (!ks.every((k) => close(right[1](k), want(k))))
-        return 'the shown answer does not equal the target' as unknown as boolean;
-      if (wrong.some(([, g]) => ks.every((k) => close(g(k), want(k)))))
-        return 'a distractor is also right' as unknown as boolean;
+      if (!ks.every((k) => close(right[1](k), want(k)))) return 'the shown answer does not equal the target';
+      if (wrong.some(([, g]) => ks.every((k) => close(g(k), want(k))))) return 'a distractor is also right';
       return q.answer === right[0];
     },
   });
@@ -5925,7 +5921,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
     verify(q) {
       const P = q.params,
         D = det3(P.rows);
-      if (!D) return 'the system has no single solution' as unknown as boolean;
+      if (!D) return 'the system has no single solution';
       // Cramer’s rule: replace one column by the right-hand sides
       const sol = [0, 1, 2].map(
         (i) => det3(P.rows.map((r, j) => r.map((t, k) => (k === i ? P.ds[j]! : t))) as Mat3) / D,

@@ -1364,7 +1364,7 @@ type GridOpts = {
       const P = q.params;
       if (P.kind === 'num') {
         const i = P.html.indexOf(q.answer as string);
-        if (i < 0) return 'answer not among options' as unknown as boolean;
+        if (i < 0) return 'answer not among options';
         const [mn, md, kn, kd] = P.opts[i]!,
           other = (u: number) => (mn / md) * u + kn / kd;
         // put each trial value in for the free letter and the claimed expression for the solved one
@@ -1496,12 +1496,12 @@ type GridOpts = {
     verify(q) {
       const P = q.params,
         test = parseCompound(q.answer as string);
-      if (!test) return ('could not read ' + plain(q.answer)) as unknown as boolean;
+      if (!test) return 'could not read ' + plain(q.answer);
       const orig =
         P.kind === 'and'
           ? (t: number) => holds(P.lo, P.opLo, P.b * t + P.c) && holds(P.b * t + P.c, P.opHi, P.hi)
           : (t: number) => P.ineqs.some(([a, k, o, r]) => holds(a * t + k, o, r));
-      for (let t = -40; t <= 40; t += 0.25) if (orig(t) !== test(t)) return ('differs at ' + t) as unknown as boolean;
+      for (let t = -40; t <= 40; t += 0.25) if (orig(t) !== test(t)) return 'differs at ' + t;
       return true;
     },
   });
@@ -2558,7 +2558,7 @@ type GridOpts = {
               : COUNT_CHOICES[1];
         return q.answer === expect;
       }
-      if (det === 0) return 'singular system' as unknown as boolean;
+      if (det === 0) return 'singular system';
       const x = (c1 * b2 - c2 * b1) / det,
         y = (a1 * c2 - a2 * c1) / det; // Cramer's rule
       return (
@@ -3304,11 +3304,11 @@ type GridOpts = {
       const P = q.params;
       if (P.kind === 'formula') {
         const f = (x: number) => P.a * x * x + P.b * x + P.c;
-        if (f(P.x1) !== P.y1 || f(P.x2) !== P.y2) return 'table mismatch' as unknown as boolean;
+        if (f(P.x1) !== P.y1 || f(P.x2) !== P.y2) return 'table mismatch';
       }
       if (P.kind === 'cubic') {
         const f = (x: number) => P.a * Math.pow(x, 3) + P.b * x * x + P.c;
-        if (f(P.x1) !== P.y1 || f(P.x2) !== P.y2) return 'table mismatch' as unknown as boolean;
+        if (f(P.x1) !== P.y1 || f(P.x2) !== P.y2) return 'table mismatch';
       }
       return Math.abs((q.answer as number) * (P.x2 - P.x1) - (P.y2 - P.y1)) < 1e-9;
     },
@@ -3622,7 +3622,7 @@ type GridOpts = {
       }
       if (P.kind === 'arith-formula') {
         const i = P.html.indexOf(q.answer as string);
-        if (i < 0) return 'not an option' as unknown as boolean;
+        if (i < 0) return 'not an option';
         const [A0, D, s] = P.opts[i]!;
         return P.t.every((v, k) => A0 + D * (k + 1 - s) === v);
       }
@@ -3849,8 +3849,7 @@ type GridOpts = {
       }
       const g = (x: number) => P.a * Math.abs(x - P.h) + P.k;
       if (P.kind === 'abs-eval') return Math.abs(g(P.x) - (q.answer as number)) < 1e-9;
-      for (let x = -10; x <= 10; x++)
-        if (x !== P.h && (g(x) - g(P.h)) * P.a <= 0) return 'vertex is not the extreme' as unknown as boolean;
+      for (let x = -10; x <= 10; x++) if (x !== P.h && (g(x) - g(P.h)) * P.a <= 0) return 'vertex is not the extreme';
       return q.answer === M.pt(P.h, g(P.h));
     },
   });
@@ -5036,7 +5035,7 @@ type GridOpts = {
     verify(q) {
       const P = q.params,
         i = P.html.indexOf(q.answer as string);
-      if (i < 0) return 'answer not among options' as unknown as boolean;
+      if (i < 0) return 'answer not among options';
       const got = coefsOf(prodOf(P.opts[i]!));
       // the same polynomial, and factored completely: no binomial still has a common factor
       return got.every((v, j) => v === P.coefs[j]) && P.opts[i]!.every(([a, b]) => a === 0 || M.gcd(a, b) === 1);
@@ -5235,7 +5234,7 @@ type GridOpts = {
         const n = Math.abs(fv) < 1e-12 ? 1 : fv * a > 0 ? 0 : 2;
         return q.answer === NSOL[n] && (n !== 2 || roots.length === 2);
       }
-      if (roots.length !== 2) return ('expected two roots, found ' + roots.length) as unknown as boolean;
+      if (roots.length !== 2) return 'expected two roots, found ' + roots.length;
       const want = P.ask === 'greater' ? Math.max(...roots) : Math.min(...roots);
       return Math.abs(want - (q.answer as number)) <= (P.kind === 'formula' ? 0.0051 : 1e-6);
     },
@@ -5365,7 +5364,7 @@ type GridOpts = {
       const P = q.params;
       if (P.kind === 'convert') {
         const i = P.html.indexOf(q.answer as string);
-        if (i < 0) return 'not an option' as unknown as boolean;
+        if (i < 0) return 'not an option';
         const [h, k] = P.opts[i]!,
           a = P.a || 1;
         return [-2, 0, 3].every((x) => a * (x - h) * (x - h) + k === a * x * x + P.b * x + P.c);

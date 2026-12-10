@@ -2372,7 +2372,7 @@ type EvalParams =
         inSet = (t) => cmp(Number(m![1]), m![2], t) && cmp(t, m![3], Number(m![4]));
       else if ((m = s.match(/^x ([<≤]) (-?\d+) or x ([>≥]) (-?\d+)$/)))
         inSet = (t) => cmp(t, m![1], Number(m![2])) || cmp(t, m![3], Number(m![4]));
-      else return ('could not parse ' + s) as unknown as boolean;
+      else return 'could not parse ' + s;
       const truth =
         p.kind === 'flip'
           ? (t: number) => cmp((p.a + p.c) * t + p.b, p.rel, p.c * t + p.d)
@@ -2520,7 +2520,7 @@ type EvalParams =
               : p.a * x + p.b * y === p.e && p.c * x + p.d * y === p.f;
           if (ok) found.push([x, y]);
         }
-      if (found.length !== 1) return ('solutions found: ' + found.length) as unknown as boolean;
+      if (found.length !== 1) return 'solutions found: ' + found.length;
       const [x, y] = found[0]!;
       return p.ask === 'pt' ? q.answer === M.pt(x, y) : q.answer === (p.ask === 'x' ? x : y);
     },
@@ -4817,7 +4817,7 @@ type EvalParams =
           (Math.abs(skew) < 0.05 ? 'Symmetric' : skew > 0.3 ? 'Skewed right' : skew < -0.3 ? 'Skewed left' : 'unclear')
         );
       }
-      if (dip) return 'bimodal data in a center question' as unknown as boolean;
+      if (dip) return 'bimodal data in a center question';
       const at = (k: number) => {
         let c = 0;
         for (let i = 0; i < n; i++) {
@@ -5337,7 +5337,7 @@ type EvalParams =
         inSet = (t) => cmp(Number(mm![1]), mm![2], t) && cmp(t, mm![3], Number(mm![4]));
       else if ((mm = s.match(/^x ([<≤]) (-?\d+) or x ([>≥]) (-?\d+)$/)))
         inSet = (t) => cmp(t, mm![1], Number(mm![2])) || cmp(t, mm![3], Number(mm![4]));
-      else return ('could not parse ' + s) as unknown as boolean;
+      else return 'could not parse ' + s;
       for (let t = -40; t <= 40; t += 0.25) if (inSet(t) !== truth(t)) return false;
       return true;
     },
@@ -7211,7 +7211,7 @@ type EvalParams =
         cr = (a: P2, b: P2) => a[0] * b[1] - a[1] * b[0];
       const S = [0, 1, 2, 3].map(side),
         turns = S.map((s, i) => Math.sign(cr(s, S[(i + 1) % 4]!)));
-      if (new Set(turns).size !== 1 || turns[0] === 0) return 'not a convex quadrilateral' as unknown as boolean; // every corner turns the same way
+      if (new Set(turns).size !== 1 || turns[0] === 0) return 'not a convex quadrilateral'; // every corner turns the same way
       const p1 = cr(S[0]!, S[2]!) === 0,
         p2 = cr(S[1]!, S[3]!) === 0,
         right = dot(S[0]!, S[1]!) === 0,

@@ -1723,7 +1723,7 @@ type KnownRow = ['exp' | 'sin' | 'cos' | 'log', (v: number) => string, (v: numbe
         }
         return Math.abs(t(64000)) < 1e-2 && Math.abs(s2 - s1) < 0.05;
       };
-      if (!conv(a + c * 0.9) || !conv(a - c * 0.9) || conv(a + c * 1.1)) return 'radius mismatch' as unknown as boolean;
+      if (!conv(a + c * 0.9) || !conv(a - c * 0.9) || conv(a + c * 1.1)) return 'radius mismatch';
       if (kind === 'R') return q.answer === c;
       const L = conv(a - c),
         Rr = conv(a + c);
@@ -2018,8 +2018,7 @@ type KnownRow = ['exp' | 'sin' | 'cos' | 'log', (v: number) => string, (v: numbe
     verify(q) {
       const { n, xn, xd, Mb } = q.params,
         x = xn / xd;
-      if (!near((Mb * x ** (n + 1)) / fact(n + 1), q.answer as number, 1e-12))
-        return 'bound mismatch' as unknown as boolean;
+      if (!near((Mb * x ** (n + 1)) / fact(n + 1), q.answer as number, 1e-12)) return 'bound mismatch';
       if (Mb !== 1) return true;
       // the true error of sin's polynomial really is within the bound
       let P = 0;

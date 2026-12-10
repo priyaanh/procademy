@@ -44,7 +44,8 @@ export interface Skill<P extends object = Params> {
   /** a harder question with the same shape, which still passes verify() */
   challenge?(rng: Rng): Question<P>;
   /** works the answer out a second way; the content check runs it on hundreds of seeds */
-  verify?(q: Question<P> & { params: P }): boolean;
+  /** true when it agrees; false, or a message saying what went wrong (the content check prints it), when not */
+  verify?(q: Question<P> & { params: P }): boolean | string;
   [extra: string]: unknown;
 }
 
