@@ -1,10 +1,11 @@
 /* The page shell around each page: breadcrumbs, tabs, the menus and the sidebar. Routes live in the hash so the site
    works from a file as well as a server; react-router picks the page (router.tsx) and page-flow.ts draws it. */
 import { LAZY, missingFor, need, pagePath, render, routeFor, visitIndex } from './page-flow.ts';
-import { BACK_IC, crumbsLine, noCrumbs, STAR } from './crumbs.tsx';
-import { dec } from './route-table.ts';
+import { BACK_IC, crumbsLine } from './crumbs.tsx';
+import { favKey, isFav, notePage, recentPages, toggleFav } from './favorites.ts';
 import { hearAddress, startRouter } from './router.tsx';
 import { sectionOf } from './sections.ts';
+import { isPhone, PAGES, tabsAndMore } from './tabbar.tsx';
 
 (function () {
   const V = window.VIEWS,
@@ -316,250 +317,13 @@ import { sectionOf } from './sections.ts';
     show();
   };
 
-  // phones: the main pages in a bar along the bottom (src/styles/app.css shows it below 700 px), and More for the rest. Home and
-  // More stay put; the learner chooses the three between them (profile.tabs). On a computer the same More opens
-  // from a button in the header, under the menu.
-  const PAGES = {
-    unlimited: ['#/unlimited', 'Practice', 'unlimited', 'Any skill or topic, as long as you like'],
-    courses: ['#/courses', 'Courses', 'book', 'Every grade, and the CPM books'],
-    tutor: ['#/tutor', 'Tutor', 'sparkle', 'Ask about any question'],
-    cpm: ['#/cpm', 'CPM books', 'bookmark', 'Your class book, lesson by lesson'],
-    tools: ['#/tools', 'Tools', 'calc', 'Calculators, labs and puzzles'],
-    progress: ['#/progress', 'Progress', 'trophy', 'Your skills, streak and badges'],
-    family: ['#/family', 'Family and class', 'school', 'Progress for everyone you help'],
-    profile: ['#/profile', 'Profile', 'person', 'Your account, and who is learning'],
-    settings: ['#/settings', 'Settings', 'settings', 'Theme, text size and more'],
-    help: ['#/help', 'Help', 'info', 'Short how-tos for every part'],
-    sitemap: ['#/sitemap', 'All pages', 'globe', 'Everything in Procademy, in one place'],
-  };
-  const CHOOSABLE = ['unlimited', 'courses', 'tutor', 'cpm', 'tools', 'progress'],
-    DEFAULT_TABS = ['unlimited', 'courses', 'tutor'];
-  const tabsChosen = () => {
-    const t = S.get().profile.tabs;
-    return Array.isArray(t) && t.length === 3 && t.every((k) => CHOOSABLE.includes(k)) ? t : DEFAULT_TABS;
-  };
-  const isPhone = () => (window.matchMedia ? matchMedia('(max-width: 700px)').matches : window.innerWidth <= 700);
-  const tabbar = document.createElement('nav'),
-    moreSheet = document.createElement('nav'),
-    backdrop = document.createElement('div');
-  tabbar.className = 'tabbar';
-  tabbar.setAttribute('aria-label', 'Main');
-  moreSheet.className = 'more-sheet';
-  moreSheet.id = 'more-sheet';
-  moreSheet.hidden = true;
-  moreSheet.setAttribute('aria-label', 'More pages');
-  backdrop.className = 'more-backdrop';
-  backdrop.hidden = true;
-  let moreBtn = null,
-    moreFrom = null;
-  // a computer: More beside the profile button, for the pages the menu has no room for
-  const topMore = document.createElement('button');
-  topMore.type = 'button';
-  topMore.className = 'iconbtn top-more';
-  topMore.id = 'top-more';
-  topMore.setAttribute('aria-expanded', 'false');
-  topMore.setAttribute('aria-controls', 'more-sheet');
-  topMore.setAttribute('aria-label', 'More');
-  topMore.title = 'More pages, your favorites and recent pages';
-  topMore.innerHTML = ICONS.svg('more', 20);
-  (function () {
-    const bar = document.querySelector('header.top .bar'),
-      av = document.getElementById('avatar-btn');
-    if (bar) bar.insertBefore(topMore, av && av.parentNode === bar ? av : null);
-  })();
-
-  /* favorites (profile.favs, per learner, kept with the account) and recent pages (this device, per learner) */
-  const favKey = (h) => String(h || '').replace(/\/+$/, '') || '#';
-  const favs = () => {
-    const f = S.get().profile.favs;
-    return Array.isArray(f) ? f.filter((x) => x && typeof x.h === 'string' && typeof x.t === 'string') : [];
-  };
-  const isFav = (h) => favs().some((x) => favKey(x.h) === favKey(h));
-  const RECENT_PAGES = () =>
-    'procademy.recentpages.v1' + (window.LEARNERS && LEARNERS.active ? '.' + LEARNERS.active() : '');
-  function recentPages() {
-    try {
-      const v = JSON.parse(localStorage.getItem(RECENT_PAGES()) || '[]');
-      return Array.isArray(v) ? v.filter((x) => x && typeof x.h === 'string' && typeof x.t === 'string') : [];
-    } catch (e) {
-      return [];
-    }
-  }
-  /** a page's name in Favorites and Recent: a search says what was searched */
-  const pageName = () => {
-    const q = /^\/search\/(.+)$/.exec(here.path);
-    return q ? `Search: ${dec(q[1])}` : here.title;
-  };
-  /** the page on screen goes to the top of Recent (not Home, a practice set, or a page still loading) */
-  function notePage() {
-    if (noCrumbs(here, main) || !here.title || /^\/(search\/?$|sitemap|move|vs|family\/add)/.test(here.path)) return;
-    const h = location.hash.length > 300 ? '#' + here.path.split('/').slice(0, 2).join('/') : location.hash;
-    const list = [{ h, t: pageName() }].concat(recentPages().filter((x) => favKey(x.h) !== favKey(h))).slice(0, 8);
-    try {
-      localStorage.setItem(RECENT_PAGES(), JSON.stringify(list));
-    } catch (e) {
-      /* fine */
-    }
-  }
-  function toggleFav(btn) {
-    const h = location.hash || '#/',
-      on = isFav(h),
-      list = favs();
-    S.setProfile({
-      favs: on ? list.filter((x) => favKey(x.h) !== favKey(h)) : [{ h, t: pageName() }].concat(list).slice(0, 12),
-    });
-    if (btn) crumbs.fav(!on);
-    V.toast(on ? 'Removed from favorites.' : 'Added to favorites. They’re listed under More.');
-  }
-
-  function drawTabs() {
-    const tabs = tabsChosen();
-    tabbar.innerHTML =
-      [['home', '#/', 'Home', 'home']]
-        .concat(tabs.map((k) => [k, PAGES[k][0], PAGES[k][1], PAGES[k][2]]))
-        .map(
-          ([k, href, name, ic]) =>
-            `<a href="${href}" data-nav="${k}"><span class="tab-ic">${ICONS.svg(ic, 22)}</span>${name}</a>`,
-        )
-        .join('') +
-      `<button type="button" id="tab-more" aria-expanded="false" aria-controls="more-sheet"><span class="tab-ic">${ICONS.svg('more', 22)}</span>More</button>`;
-    moreBtn = tabbar.querySelector('#tab-more');
-    moreBtn.addEventListener('click', () => showMore(moreSheet.hidden, moreBtn));
-    drawMore(moreSheet.hidden ? isPhone() : moreFrom !== topMore); // an open More keeps its kind (the tabs were just chosen in it)
-  }
-  /** what More holds: the pages not in the tab bar (on a computer, not in the menu), favorites, recent pages, then
-      every other page in groups, tools by subject, so each is two taps away on a phone */
-  function drawMore(phone) {
-    const esc = V._h.esc,
-      tabs = tabsChosen(),
-      hereKey = favKey(location.hash || '#/');
-    const keys = (
-      phone
-        ? ['cpm', 'tools', 'progress', 'unlimited', 'courses', 'tutor', 'family', 'profile', 'settings'].filter(
-            (k) => !tabs.includes(k),
-          )
-        : ['family', 'profile', 'settings']
-    ).concat('help', 'sitemap');
-    const chips = (list) =>
-      `<ul class="more-links">${list.map(([h, t, star]) => `<li><a href="${esc(h)}"${favKey(h) === hereKey ? ' aria-current="page"' : ''}>${star ? `<span class="more-star">${STAR(true)}</span>` : ''}${esc(t)}</a></li>`).join('')}</ul>`;
-    const sec = (name, body, cls) =>
-      `<section class="more-sec${cls ? ' ' + cls : ''}"><h3 class="more-h">${esc(name)}</h3>${body}</section>`;
-    const fav = favs(),
-      rec = recentPages()
-        .filter((r) => favKey(r.h) !== hereKey && !fav.some((f) => favKey(f.h) === favKey(r.h)))
-        .slice(0, 4);
-    const g = V.sitemap && V.sitemap.groups ? V.sitemap.groups() : null,
-      shown = new Set(
-        keys
-          .map((k) => PAGES[k][0])
-          .concat(
-            tabs.map((k) => PAGES[k][0]),
-            '#/',
-          ),
-      );
-    const rest = (list) => list.filter(([h]) => !shown.has(h));
-    const a =
-      `<div class="more-pages">${keys.map((k) => `<a class="more-page" href="${PAGES[k][0]}" data-nav="${k}"><span class="more-ic">${ICONS.svg(PAGES[k][2], 20)}</span><span><b>${PAGES[k][1]}</b><small>${PAGES[k][3]}</small></span></a>`).join('')}</div>` +
-      (fav.length ? sec('Favorites', chips(fav.map((x) => [x.h, x.t, true]))) : '') +
-      (rec.length ? sec('Recent', chips(rec.map((x) => [x.h, x.t])), 'more-recent') : '') +
-      (g ? [g.day, g.practice].map(([n, list]) => sec(n, chips(rest(list)))).join('') : '');
-    const b = g
-      ? sec(
-          'Tools by subject',
-          g.tools.map(([n, list]) => `<h4 class="more-sub">${esc(n)}</h4>${chips(list)}`).join(''),
-          'more-tools',
-        ) + [g.help, g.you, g.courses].map(([n, list]) => (rest(list).length ? sec(n, chips(rest(list))) : '')).join('')
-      : '';
-    moreSheet.innerHTML = `<div class="more-a">${a}</div><div class="more-b">${b}</div>${phone ? '<div class="more-foot"><button type="button" class="btn sm ghost more-choose" id="tabs-choose" aria-expanded="false">Choose the tabs at the bottom</button><div class="tab-pick" id="tab-pick" hidden></div></div>' : ''}`;
-    const tc = moreSheet.querySelector('#tabs-choose');
-    if (tc) tc.addEventListener('click', chooseTabs);
-    const sec2 = sectionOf(location.hash.replace(/^#/, '') || '/');
-    moreSheet.querySelectorAll('[data-nav]').forEach((x) => {
-      const on = x.dataset.nav === sec2;
-      x.classList.toggle('active', on);
-      if (on) x.setAttribute('aria-current', 'page');
-    });
-  }
-  /** the three tabs between Home and More, chosen in the More sheet */
-  function chooseTabs() {
-    const box = moreSheet.querySelector('#tab-pick'),
-      btn = moreSheet.querySelector('#tabs-choose');
-    if (!box.hidden) {
-      box.hidden = true;
-      btn.setAttribute('aria-expanded', 'false');
-      return;
-    }
-    const on = tabsChosen();
-    box.innerHTML = `<p class="small muted" style="margin:0 0 6px">Choose three. Home and More always stay.</p>${CHOOSABLE.map((k) => `<label class="tab-opt"><input type="checkbox" value="${k}" ${on.includes(k) ? 'checked' : ''}> ${PAGES[k][1]}</label>`).join('')}
-      <div class="btn-row" style="margin-top:8px"><button type="button" class="btn sm primary" id="tabs-save">Save</button></div>`;
-    box.hidden = false;
-    btn.setAttribute('aria-expanded', 'true');
-    box.scrollIntoView({ block: 'nearest' });
-    const boxes = [...box.querySelectorAll('input')],
-      save = box.querySelector('#tabs-save');
-    const sync = () => {
-      const n = boxes.filter((b) => b.checked).length;
-      save.disabled = n !== 3;
-      boxes.forEach((b) => {
-        b.disabled = !b.checked && n >= 3;
-      });
-    };
-    boxes.forEach((b) => b.addEventListener('change', sync));
-    sync();
-    save.addEventListener('click', () => {
-      S.setProfile({ tabs: CHOOSABLE.filter((k) => boxes.find((b) => b.value === k).checked) });
-      drawTabs();
-      render();
-      V.toast('Tabs saved');
-    });
-  }
-  document.body.append(backdrop, moreSheet, tabbar);
-  const showMore = (on, from) => {
-    if (on) {
-      moreFrom = from || moreBtn;
-      drawMore(moreFrom !== topMore);
-    } // from the tab bar: a phone's More
-    moreSheet.hidden = backdrop.hidden = !on;
-    document.body.classList.toggle('more-open', on);
-    [moreBtn, topMore].forEach((b) => b.setAttribute('aria-expanded', String(on && b === moreFrom)));
-    if (on) {
-      moreSheet.scrollTop = 0;
-      const first = moreSheet.querySelector('a');
-      if (first) first.focus({ preventScroll: true });
-    }
-  };
-  drawTabs();
-  topMore.addEventListener('click', () => showMore(moreSheet.hidden, topMore));
-  backdrop.addEventListener('click', () => showMore(false));
-  moreSheet.addEventListener('click', (ev) => {
-    if (ev.target.closest('a')) showMore(false);
-  }); // also when it's the page already open
-  tabbar.addEventListener('click', (ev) => {
-    if (ev.target.closest('a')) showMore(false);
-  });
-  document.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && !moreSheet.hidden) {
-      const back = moreFrom;
-      showMore(false);
-      if (back) back.focus();
-    }
-  });
+  const tabs = tabsAndMore(render);
   // the menu says a little more about each page when pointed at
   document.querySelectorAll('.nav a[data-nav]').forEach((a) => {
     const pg = PAGES[a.dataset.nav];
     if (pg) a.title = pg[3];
     else if (a.dataset.nav === 'home') a.title = 'Today’s plan, your streak and your courses';
   });
-  window.addEventListener('hashchange', () => showMore(false));
-  // the window crossing between phone and computer widths: More fits the new one
-  if (window.matchMedia) {
-    const mq = matchMedia('(max-width: 700px)');
-    const flip = () => {
-      if (!moreSheet.hidden) showMore(false);
-      drawMore(isPhone());
-    };
-    if (mq.addEventListener) mq.addEventListener('change', flip);
-  }
 
   /* ---------- a computer's sidebar (app.css, 1000 px and wider): the menu down the left with an icon for each page,
      the learner's courses and recent pages under it, and the profile at the bottom. Settings puts it on the left or
@@ -668,7 +432,7 @@ import { sectionOf } from './sections.ts';
     html.classList.toggle('side-rail', on);
     sideSave({ sideRail: on, sideTop: false });
     sideLabel();
-    showMore(false);
+    tabs.showMore(false);
     if (window.TUTORUI && TUTORUI.fit) TUTORUI.fit();
   }
   /** where the menu is: 'left' or 'right' */
@@ -676,7 +440,7 @@ import { sectionOf } from './sections.ts';
   function placeSide(at) {
     document.documentElement.classList.toggle('side-right', at === 'right');
     sideSave({ side: at === 'right' ? 'right' : 'left' });
-    showMore(false);
+    tabs.showMore(false);
     document
       .querySelectorAll('#side [data-v]')
       .forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === at))); // Settings, if it's open
@@ -743,7 +507,7 @@ import { sectionOf } from './sections.ts';
   if (brandLink)
     brandLink.addEventListener('click', (ev) => {
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button) return; // a new tab stays a new tab
-      showMore(false);
+      tabs.showMore(false);
       if (window.QUICKSEARCH && QUICKSEARCH.isOpen()) QUICKSEARCH.close();
       const kd = document.getElementById('keys-dialog');
       if (kd && kd.open) kd.close();
@@ -758,7 +522,11 @@ import { sectionOf } from './sections.ts';
     const fav = ev.target.closest('.crumb-fav'),
       share = ev.target.closest('.crumb-share'),
       full = ev.target.closest('.crumb-full');
-    if (fav) toggleFav(fav);
+    if (fav) {
+      const on = toggleFav(here);
+      crumbs.fav(on);
+      V.toast(on ? 'Added to favorites. They’re listed under More.' : 'Removed from favorites.');
+    }
     if (share) shareLink();
     if (full) toolFull(true);
   });
@@ -1000,17 +768,18 @@ import { sectionOf } from './sections.ts';
       restoreTabs();
     },
     settled(path) {
-      notePage();
+      notePage(here, main);
       drawSide();
       // the menu item, tab or More for the page's section is lit, on every page inside it too (a skill lights Courses)
       const sec = sectionOf(path);
       document.querySelectorAll('[data-nav]').forEach((a) => {
+        if (a.closest('.tabbar, #more-sheet')) return; // their own (tabs.light)
         const on = a.dataset.nav === sec;
         a.classList.toggle('active', on);
         if (on) a.setAttribute('aria-current', 'page');
         else a.removeAttribute('aria-current');
       });
-      moreBtn.classList.toggle('active', !!sec && sec !== 'home' && !tabsChosen().includes(sec));
+      tabs.light(sec);
       const si = document.getElementById('search-input');
       if (si && !path.startsWith('/search')) si.value = '';
     },
@@ -1219,7 +988,7 @@ import { sectionOf } from './sections.ts';
         t.clientX > EDGE ||
         location.hash.replace(/^#\/?/, '') === '' ||
         document.body.classList.contains('qs-lock') ||
-        !moreSheet.hidden ||
+        tabs.isOpen() ||
         document.querySelector('dialog[open], .wb-wrap, .crop-wrap, .tour')
       )
         return;
@@ -1693,7 +1462,7 @@ import { sectionOf } from './sections.ts';
         !isPhone() ||
         !onHome() ||
         window.scrollY > 2 ||
-        !moreSheet.hidden ||
+        tabs.isOpen() ||
         document.querySelector('dialog[open], .tour, #learner-menu')
       )
         return;

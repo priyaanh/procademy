@@ -5,6 +5,7 @@
  */
 import type { Finished, Session } from './core/engine.ts';
 import type { Course, CpmLesson, Unit } from './core/types.ts';
+import type { SiteGroups } from './shell/tabbar.tsx';
 
 interface LegacyExerciseOpts {
   back?: string;
@@ -122,7 +123,10 @@ interface LegacyPages {
   notes(root: HTMLElement): void;
   search(root: HTMLElement, q: string): void;
   mastered(root: HTMLElement): void;
-  sitemap(root: HTMLElement): void;
+  sitemap: ((root: HTMLElement) => void) & {
+    /** the site's pages in groups, as All pages and More list them */
+    groups?(): SiteGroups;
+  };
   /** the site's name as the learner set it */
   brand(): string;
 }
