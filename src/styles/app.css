@@ -8275,7 +8275,7 @@ body.calc-kp-open main {
   }
 }
 
-/* printable worksheets (src/practice/worksheet.js) */
+/* printable worksheets (src/practice/worksheet.ts) */
 .ws-controls {
   margin-bottom: 16px;
 }
@@ -8454,7 +8454,7 @@ body.calc-kp-open main {
   }
 }
 
-/* the step checker (src/practice/steps.js) */
+/* the step checker (src/practice/steps.ts) */
 .steps-page {
   max-width: 760px;
   margin: 0 auto;
@@ -8584,7 +8584,7 @@ body.calc-kp-open main {
   color: var(--ink);
 }
 
-/* speed sprints (src/practice/sprint.js) */
+/* speed sprints (src/practice/sprint.ts) */
 .sprint-deck {
   display: flex;
   flex-direction: column;
@@ -8720,7 +8720,7 @@ body.calc-kp-open main {
   padding-left: 1.2rem;
 }
 
-/* test prep (src/practice/prep.js) */
+/* test prep (src/practice/prep.ts) */
 .prep-home,
 .prep-today {
   margin-top: 18px;
@@ -9501,7 +9501,7 @@ label.set-row {
   height: 18px;
 }
 
-/* goals and badges (src/practice/badges.js) */
+/* goals and badges (src/practice/badges.ts) */
 .goal-tile {
   display: flex;
   align-items: center;
@@ -9602,7 +9602,7 @@ label.set-row {
   line-height: 1.2;
 }
 
-/* challenge a friend (src/practice/challenge.js) */
+/* challenge a friend (src/practice/challenge.ts) */
 .vs-box {
   margin-top: 16px;
   display: flex;
@@ -9664,7 +9664,7 @@ label.set-row {
   color: var(--warn);
 }
 
-/* the progress report (src/practice/report.js) */
+/* the progress report (src/practice/report.ts) */
 .report h2 {
   font-size: 1.05rem;
   margin: 18px 0 8px;
@@ -10412,7 +10412,7 @@ label.set-row {
   margin: 0;
 }
 
-/* math words (src/practice/words.js, src/practice/vocab.js) */
+/* math words (src/practice/words.ts, src/practice/vocab.ts) */
 .term {
   font: inherit;
   color: inherit;
@@ -15025,7 +15025,7 @@ body {
   padding-left: max(4px, env(safe-area-inset-left, 0px));
   padding-right: max(4px, env(safe-area-inset-right, 0px));
 }
-/* find your starting point (src/practice/placement.js): the course page's line, the intro and the result */
+/* find your starting point (src/practice/placement.ts): the course page's line, the intro and the result */
 .place-call {
   display: flex;
   align-items: center;
@@ -18978,7 +18978,7 @@ mark.key-hl {
   border-top: 1px solid var(--line);
 }
 
-/* progress and family (Progress, the report, Family and class: src/views/views.js progress(), src/practice/report.js, src/account/family.ts) */
+/* progress and family (Progress, the report, Family and class: src/views/views.js progress(), src/practice/report.ts, src/account/family.ts) */
 @media print {
   .no-print,
   .pr-filter,

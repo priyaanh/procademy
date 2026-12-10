@@ -31,6 +31,22 @@ declare global {
   var FILES: typeof import('../tutor/files.ts').FILES;
   var PICTURES: typeof import('../tutor/pictures.ts').PICTURES;
   var TUTORCHECK: typeof import('../tutor/tutor-check.ts').TUTORCHECK;
+  var BADGES: typeof import('../practice/badges.ts').BADGES;
+  var CHALLENGE: typeof import('../practice/challenge.ts').CHALLENGE;
+  var COACH: typeof import('../practice/coach.ts').COACH;
+  var PLACEMENT: typeof import('../practice/placement.ts').PLACEMENT;
+  var PREP: typeof import('../practice/prep.ts').PREP;
+  var REPORT: typeof import('../practice/report.ts').REPORT;
+  var SETUP: typeof import('../practice/setup.ts').SETUP;
+  var SPRINT: typeof import('../practice/sprint.ts').SPRINT;
+  var STEPS: typeof import('../practice/steps.ts').STEPS;
+  var TOPIC_BANK: typeof import('../practice/topicbank.ts').TOPIC_BANK;
+  var TOPICS: typeof import('../practice/topics.ts').TOPICS;
+  var TROPHIES: typeof import('../practice/trophies.ts').TROPHIES;
+  var UNLIMITED: typeof import('../practice/unlimited.ts').UNLIMITED;
+  var VOCAB: typeof import('../practice/vocab.ts').VOCAB;
+  var WORDS: typeof import('../practice/words.ts').WORDS;
+  var WORKSHEET: typeof import('../practice/worksheet.ts').WORKSHEET;
 }
 
 Object.assign(globalThis, { RNG: rng, M: math, ACADEMY: academy });

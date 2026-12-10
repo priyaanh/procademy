@@ -42,26 +42,26 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed).
   mixes the skills due, up to three missed questions and new skills from the class lesson and saved
   courses, interleaved; each question says why it is there. It never lowers a level. Progress lists what
   is due under *Keep fresh*.
-- **The mistake coach** (`src/practice/coach.js`). A wrong answer gets a note on the likely slip, without giving
+- **The mistake coach** (`src/practice/coach.ts`). A wrong answer gets a note on the likely slip, without giving
   the answer away: a sign, a flipped fraction, the decimal point, a percent read as a decimal, adding
   where it needed multiplying (from the numbers in the question), stopping a step early (a number from
   the working), giving back a number from the question, swapped digits, rounding, off by one. Slips are
   counted, and Progress shows *Your mistake patterns* with a tip for each and where it happens most.
-- **Printable worksheets** (`src/practice/worksheet.js`): 🖨 on every skill, unit and CPM lesson makes a fresh
+- **Printable worksheets** (`src/practice/worksheet.ts`): 🖨 on every skill, unit and CPM lesson makes a fresh
   sheet (6–30 questions, name and score lines, two columns) with an answer key on its own page,
   optionally with the worked steps. A set's code rebuilds the same sheet.
 - **A graphing calculator** (`src/tools/calc.js`, **Graph** in the top bar): one equation, inequality, point or
   shape per line, drawn as you type; a letter set to a number (`m = 2`) becomes a slider, so
   `y = m x + b` can be explored by dragging. Sliders work in the tutor's graphs too, and any graph the
   tutor draws opens in the calculator. Copy link shares a graph.
-- **Check my steps** (`src/practice/steps.js`, `#/steps`, and under every "Solve…" practice question): write the
+- **Check my steps** (`src/practice/steps.ts`, `#/steps`, and under every "Solve…" practice question): write the
   working one line at a time and each line is checked exactly, by calculation: an equation line must keep
   the same solutions, an inequality the same true numbers, an expression the same value for every
   value of its letters. A wrong line names the slip (the inequality not flipped after dividing by a
   negative, a sign lost moving a term, a solution lost by square-rooting, the x terms combined wrongly,
   or "right from the line above, but that line had a slip"), and a solved line is checked in the first
   line ("2(4) + 3 = 11 → 11 = 11 ✓"). In practice, checking a finished line counts as a hint.
-- **Word problems → equations** (`src/practice/setup.js`, `#/setup`, a Home tool): a set of five stories (a gym
+- **Word problems → equations** (`src/practice/setup.ts`, `#/setup`, a Home tool): a set of five stories (a gym
   membership, savings, a taxi ride, ages, tickets, consecutive integers, supplementary angles, a
   perimeter, "at least" and "at most" budgets…) worked the CPM way: the variable is defined, you write the
   equation or inequality, solve it in the step checker, and answer the question. An equation is accepted
@@ -81,29 +81,29 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed).
   or 1,000 times; a table and bars of experimental against theoretical probability, a line showing one
   outcome settle towards its theory as trials add up, and "Predict first" before 100 trials. Offered from
   CPM probability lessons and probability skills.
-- **Speed sprints** (`src/practice/sprint.js`, `#/sprint`): one-minute rounds of facts (times tables, division,
+- **Speed sprints** (`src/practice/sprint.ts`, `#/sprint`): one-minute rounds of facts (times tables, division,
   negatives, squares and roots, fractions ↔ decimals ↔ percents, percent of a number, or all mixed),
   checked as they are typed. Missed and slow facts come back more often; the best score per deck is
   kept; phones get an on-screen keypad with a minus key.
-- **CPM chapter test prep** (`src/practice/prep.js`, `#/prep/<book>/<chapter>`, from every chapter and the class
+- **CPM chapter test prep** (`src/practice/prep.ts`, `#/prep/<book>/<chapter>`, from every chapter and the class
   lesson): give the test date and get a plan — a prep set each day weighted to the weakest lessons, a
   practice test the day before (a question from every lesson, no hints, scored lesson by lesson with
   practice for the misses), a warm-up on the day — with a readiness meter, a countdown on Home, and
   the plan as calendar reminders (.ics).
-- **Goals and badges** (`src/practice/badges.js`): a daily goal (10–50 questions, every kind of practice and
+- **Goals and badges** (`src/practice/badges.ts`): a daily goal (10–50 questions, every kind of practice and
   sprints count) shown as a ring on Home, and 27 badges for real milestones — streaks, goals met, a
   perfect set, Proficient and Mastered skills, a unit test ace, a mistake put right, sprint scores, an
   equation solved in the step checker, a CPM practice test passed, equations written from word problems. They are worked out from what is
   already saved, kept with the day earned, and shown on Progress.
-- **Challenge a friend** (`src/practice/challenge.js`, `#/vs/<code>`): after a practice set, a CPM lesson set or a
+- **Challenge a friend** (`src/practice/challenge.ts`, `#/vs/<code>`): after a practice set, a CPM lesson set or a
   sprint, a link gives a friend exactly the same questions (the same seed) with your score — and your
   name only if ticked — and says who won, with a challenge back. Nothing but the link; every field of a
   link is checked before it is used.
-- **A progress report** (`src/practice/report.js`, `#/report`, from Progress): the last 7 or 30 days on one
+- **A progress report** (`src/practice/report.ts`, `#/report`, from Progress): the last 7 or 30 days on one
   printable page for a parent or teacher — days practiced, questions and first-try accuracy, a bar a day,
   skills leveled up, what kinds of practice, usual slips with tips, what is due, a coming CPM test,
   new badges and three suggestions — to print, save as PDF or copy as text.
-- **Math words** (`src/practice/words.js`, `src/practice/vocab.js`, `#/words`): 174 words of school math, Kindergarten to
+- **Math words** (`src/practice/words.ts`, `src/practice/vocab.ts`, `#/words`): 174 words of school math, Kindergarten to
   Algebra, each with a plain definition and an example, searchable and filtered by grade, with the
   Procademy practice that uses it. Lessons underline the first use of each word (never everyday words
   like *mean* or *range*, and never inside pictures or math layout); tapping one shows the definition.
@@ -158,9 +158,9 @@ every subject, not only math: science, reading and writing, history, languages, 
 curious student asks, at the learner's grade, kept right for school-age children; with an essay it helps
 the learner write it rather than writing it for them.
 
-**Practice any topic** (`src/practice/topics.js`, on the Practice page `#/unlimited` and offered by search): the
+**Practice any topic** (`src/practice/topics.ts`, on the Practice page `#/unlimited` and offered by search): the
 learner types a topic and multiple-choice questions follow without end, at the learner's grade, and without
-waiting. The twelve suggested topics start with questions written and checked by hand (`src/practice/topicbank.js`),
+waiting. The twelve suggested topics start with questions written and checked by hand (`src/practice/topicbank.ts`),
 so they begin at once with no AI request. Any other topic is written by the free AI through
 `TUTOR.complete()`, and each question is shown as soon as it has streamed in; when the free cloud services
 would make the learner wait, unlimited mode's model on this device writes them instead. The next questions
@@ -295,14 +295,14 @@ username and a password with no email needed — progress is saved online and co
 | `src/views/cpm-views.js` | the CPM book, chapter and lesson pages |
 | `src/tutor/tutor.ts`, `src/tutor/tutor-ui.ts`, `src/tutor/tutor-page.ts` | the AI tutor's engine, its resizable panel, and its own page |
 | `src/core/draw.ts`, `src/tutor/pictures.ts`, `src/tutor/files.ts` | the tutor's exact drawings, pictures from the picture AI, and attached files |
-| `src/practice/coach.js`, `src/practice/worksheet.js`, `src/tools/calc.js` | the mistake coach and reading aloud, printable worksheets, the graphing calculator |
-| `src/practice/steps.js`, `src/practice/sprint.js`, `src/practice/prep.js` | the step checker, speed sprints, CPM chapter test prep |
-| `src/practice/badges.js`, `src/practice/challenge.js`, `src/practice/report.js` | goals and badges, challenge a friend, the progress report |
+| `src/practice/coach.ts`, `src/practice/worksheet.ts`, `src/tools/calc.js` | the mistake coach and reading aloud, printable worksheets, the graphing calculator |
+| `src/practice/steps.ts`, `src/practice/sprint.ts`, `src/practice/prep.ts` | the step checker, speed sprints, CPM chapter test prep |
+| `src/practice/badges.ts`, `src/practice/challenge.ts`, `src/practice/report.ts` | goals and badges, challenge a friend, the progress report |
 | `src/account/account.ts`, `src/account/firebase-config.ts`, `firestore.rules` | profiles, online accounts and sync (see SETUP-ACCOUNTS.md) |
 | `src/account/move.ts` | moving progress to another computer with a link (no account, no file) |
 | `src/account/learners.ts` | several learners on one computer |
-| `src/practice/words.js`, `src/practice/vocab.js` | math words: the glossary, tap-to-define in lessons, flashcards |
-| `src/practice/setup.js` | word problems → equations |
+| `src/practice/words.ts`, `src/practice/vocab.ts` | math words: the glossary, tap-to-define in lessons, flashcards |
+| `src/practice/setup.ts` | word problems → equations |
 | `src/tools/tiles.js`, `src/tools/chance.js` | algebra tiles (equation and comparison mats), the probability simulator |
 | `src/shell/boot.js` | sets the theme before the first paint and shows the loading screen (a file, so no inline script is needed) |
 | `public/sw.js` | offline support when served over http(s); the build fills in its list of files |

@@ -3,14 +3,33 @@
  * a typed file uses, typed from their source. When a part becomes TypeScript, its entry here is removed and
  * src/core/globals.ts takes its real type (`typeof import(…)`).
  */
-import type { Learner } from './core/store.ts';
-import type { Course, CpmLesson, Question, Unit } from './core/types.ts';
+import type { Finished, Session } from './core/engine.ts';
+import type { Course, CpmLesson, Unit } from './core/types.ts';
+
+interface LegacyExerciseOpts {
+  back?: string;
+  backLabel?: string;
+  again?: () => void;
+  againLabel?: string;
+  banner?: string;
+  challengeLabel?: string;
+  minutes?: number;
+  next?: { href: string; label: string };
+  relaxed?: boolean;
+  resumed?: boolean;
+  onFinish?(s: Session, f: Finished): void;
+  /** a page with its own result screen (the placement check) */
+  result?(s: Session, f: Finished): void;
+  summaryExtra?(s: Session, f: Finished): string;
+}
 
 interface LegacyHelpers {
   esc(s: unknown): string;
   /** HTML as plain text */
   plain(html: unknown): string;
   plural(k: number, one: string, many?: string): string;
+  /** a number with thousands separators: 1,250 */
+  fmt(k: number): string;
   skillHref(sid: string): string;
   tutorCtx(c: Record<string, unknown> | null): void;
   courseHref(c: { id: string }): string;
@@ -32,6 +51,18 @@ interface LegacyHelpers {
   }): string;
   /** the level dots for a skill's level */
   lvl(level: number, big?: boolean): string;
+  practiceHref(sid: string): string;
+  /** the exercise player: runs a set in root */
+  exercise(root: HTMLElement, s: Session, opts?: LegacyExerciseOpts): void;
+  /** a Settings row with a choice: its name, a line of help, then the choice; opts are [value, label, lang, aria-label] */
+  setSeg(
+    id: string,
+    label: string,
+    help: string,
+    opts: [string | number, string, string?, string?][],
+    cur: unknown,
+    keys?: string,
+  ): string;
   searchBox(o: {
     id: string;
     label: string;
@@ -67,18 +98,26 @@ interface LegacySearch {
 interface LegacyViews {
   _h: LegacyHelpers;
   toast(msg: string): void;
+  /** up to five skills to practice next, each with why */
+  nextUp?(): { id: string; why: string }[];
   /** '0' to '12', 'adult', or '' for not set */
   setGrade(v: string | null | undefined): void;
   meTabs?(on: 'profile' | 'settings'): string;
   mergeHelp(): string;
+  /** the tools page; how(key) is a tool's folded how-to (views.js toolHow), empty for a tool without one */
+  tools?: { how?(id: string): string };
   notFound(root: HTMLElement): void;
   find(raw: string): LegacySearch;
   /** a test for text that has every word of q */
   matcher(q: string, opts?: { whole?: boolean }): (text: string) => boolean;
   /** Procademy's own skills for a topic (none when it is another subject) */
   mathTopic(q: string): string[];
+  /** skills that match a search, at most 40: those nearest the grade (opts.grade, else the learner's) first */
+  findSkills(q: string, opts?: { whole?: boolean; grade?: number | null }): string[];
   suggest?(q: string, n: number): string[];
   popular?(): { list: string[]; grade: string | null };
+  /** the streak and points pills in the header */
+  stats?(): string;
 }
 
 /** a calculator value: an exact fraction (q) or a decimal (v) */
@@ -88,16 +127,6 @@ interface LegacyCalcResult {
   value?: LegacyCalcValue;
   answer?: { text: string; html: string };
   error?: string;
-}
-
-interface LegacyWord {
-  id: string;
-  term: string;
-  grade: number;
-  def: string;
-  ex: string;
-  also: string[];
-  link: boolean;
 }
 
 interface LegacyBadge {
@@ -122,36 +151,24 @@ interface LegacyFlag {
 
 declare global {
   var VIEWS: LegacyViews;
-  var APP: { applyPrefs(): void; refreshStats(): void; render(): void };
-  var BADGES: { all(): LegacyBadge[]; check(quiet?: boolean): LegacyBadge[]; flag(k: string): void };
-  var TOPICS: { href(topic: string, grade: unknown): string; clip(s: unknown): string };
-  var TROPHIES: { longest(st?: Learner): number };
-  var COACH: { TIPS: Record<string, string>; canSpeak(): boolean; say(html: string, onEnd?: () => void): boolean };
-  var REPORT: {
-    areaOf(sid: string): string;
-    FLAG_WHY: Record<string, string>;
-    flaggedText(f: LegacyFlag): string;
-    plannedReady(st: Learner, t: LegacyTest): number;
-    privateNote(kind: string): string;
-    tutorUse(
-      raw: string | null,
-      since: number,
-      until?: number,
-    ): { chats: number; asked: number; all: number; titles: { title: string; t: number }[] };
+  var APP: {
+    applyPrefs(): void;
+    refreshStats(): void;
+    render(): void;
+    /** a message that stays until it's put away */
+    notice(
+      text: string,
+      opts?: {
+        id?: string;
+        icon?: string;
+        ok?: string;
+        actions?: [string, (bar: HTMLElement) => void][];
+        quiet?: boolean;
+      },
+    ): HTMLElement;
   };
   var CPMVIEWS: { lessonName(l: CpmLesson): string };
-  /** the math glossary (src/practice/words.js) */
-  var WORDS: { LIST: LegacyWord[]; byId: Record<string, LegacyWord>; slug(t: string): string };
-  var VOCAB: { linkify(el: HTMLElement, opts?: { topic?: string }): number };
-  var STEPS: { fromQuestion(q: { prompt: string }): string | null };
   var CALCULATOR: { calc(src: string, ctx?: { deg?: boolean; vars?: boolean }): LegacyCalcResult } | undefined;
-  var WORKSHEET: {
-    build(src: { skills: string[] }, n: number, seed: string): { sid: string; q: Question }[];
-    sheet(
-      root: HTMLElement,
-      src: { title: string; sub?: string; items: { sid?: string; q: Question }[]; back: string; backLabel?: string },
-    ): void;
-  };
   /** the site owner's Firebase project (src/account/firebase-config.ts); null keeps profiles on each device */
   var PROCADEMY_FIREBASE: {
     apiKey: string;
@@ -166,6 +183,18 @@ declare global {
   var PROCADEMY_OFFLINE: boolean | undefined;
   /** set by the one-file offline build: the tutor worker's source text */
   var PROCADEMY_WORKER: string | undefined;
+  /** the daily puzzles (src/tools/puzzles.js), loaded with the puzzles page */
+  var PUZZLES: {
+    /** what is kept: the daily puzzles solved, by day then kind (stars) */
+    load(): { done: Record<string, Record<string, number> | undefined>; three: Record<string, unknown> };
+    /** the daily puzzles solved on a day, by kind */
+    doneOn(date: string): Record<string, number>;
+    /** days with a daily puzzle solved (any kind), newest first */
+    solvedDays(): string[];
+    season(iso?: string): 'fall' | 'winter' | 'spring' | 'summer';
+    /** a drawn picture for the season: 'fall', 'winter', 'spring' or 'summer' */
+    seasonArt(sea: string, size?: number): string;
+  };
 }
 
 export type { LegacyBadge, LegacyCalcResult, LegacyFlag, LegacyTest };

@@ -17,7 +17,7 @@ import '../src/tools/fractions.js';
 import '../src/tools/integers.js';
 import '../src/tools/chance.js';
 import '../src/tools/tiles.js';
-import '../src/practice/setup.js';
+import '../src/practice/setup.ts';
 import '../src/tools/leap.js';
 import '../src/tutor/tutor-check.ts';
 import '../src/shell/app.js';

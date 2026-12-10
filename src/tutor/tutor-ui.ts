@@ -416,7 +416,7 @@ const ICON_TOOL = {
   fraction: tsvg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6.4 5.6"/>', 15),
 };
 
-/** glossary words (src/practice/words.js) in a text: the longest names first; harder words first when asked */
+/** glossary words (src/practice/words.ts) in a text: the longest names first; harder words first when asked */
 let gloss: { re: RegExp; by: Map<string, GlossWord> } | null = null;
 function glossaryIn(text: unknown, max?: number, hardFirst?: boolean): GlossWord[] {
   const W = window.WORDS;

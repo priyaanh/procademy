@@ -1,5 +1,5 @@
 /* Typing practice (#/typing, a Tools card): type math words, or the words with their meanings, from the math
-   glossary (src/practice/words.js), at the learner's grade. Speed is words per minute (the letters of the words typed
+   glossary (src/practice/words.ts), at the learner's grade. Speed is words per minute (the letters of the words typed
    right, and a space after each, divided by 5, per minute); accuracy is the share of letters typed right the
    first time. Gentle by design: no countdown, a mistake never stops you, capital letters don't matter, and on a
    phone the set starts short. Space or Enter moves on; Backspace fixes the word you're on; Esc starts again.

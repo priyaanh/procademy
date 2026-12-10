@@ -21,7 +21,7 @@
     integers: () => import('../tools/integers.js'),
     chance: () => import('../tools/chance.js'),
     tiles: () => import('../tools/tiles.js'),
-    setup: () => import('../practice/setup.js'),
+    setup: () => import('../practice/setup.ts'),
     leap: () => import('../tools/leap.js'),
     check: () => import('../tutor/tutor-check.ts'),
   };
@@ -238,7 +238,7 @@
     [/^\/summer\/?$/, () => V.summer(main), 'Summer review'],
     [/^\/ready\/?$/, () => V.ready(main), 'Ready for high school'],
     // puzzles: every puzzle of the day and past days, Leap's other number lines, a game for two, a fact race (src/tools/puzzles.js);
-    // the trophy room, certificates, the treasure map and family leagues (src/practice/trophies.js)
+    // the trophy room, certificates, the treasure map and family leagues (src/practice/trophies.ts)
     [/^\/puzzles\/?$/, () => PUZZLES.hub(main), 'Puzzles'],
     [/^\/puzzles\/archive$/, () => PUZZLES.archive(main), 'Past puzzles'],
     [

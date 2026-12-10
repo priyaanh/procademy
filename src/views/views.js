@@ -8758,7 +8758,7 @@
       : GRADE_PICKS.find(([upTo]) => p.grade <= upTo)[1];
     return `For ${p.adult ? 'adult learners' : ordinal(p.grade)}: ${picks.map(([h, t]) => `<a href="${h}">${t}</a>`).join(' <span class="muted" aria-hidden="true">·</span> ')}`;
   }
-  /** the kinds of slip the coach recognizes (src/practice/coach.js), as Review and Progress name them */
+  /** the kinds of slip the coach recognizes (src/practice/coach.ts), as Review and Progress name them */
   const SLIPS = {
     sign: 'Sign slips',
     flip: 'Flipped fractions',
