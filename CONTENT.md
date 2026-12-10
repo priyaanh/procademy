@@ -12,7 +12,7 @@ The shapes it builds (`Course`, `Unit`, `Skill`, `Question`) are typed in `src/c
 the offline file (`public/procademy-offline.html`) pick up every module the list names; `./tests/run.sh` rebuilds
 the offline file.
 
-Check a file while writing it with `node tests/content.js src/courses/<file>.js`; it must print `PASS`.
+Check a file while writing it with `node tests/content.mts src/courses/<file>.ts`; it must print `PASS`.
 
 ## A course
 
@@ -81,7 +81,7 @@ nothing.
 }
 ```
 
-The checker (`tests/content.js`) rejects: a `choice` whose answer is not among the options or appears
+The checker (`tests/content.mts`) rejects: a `choice` whose answer is not among the options or appears
 twice, options that read the same, an answer that does not check as correct through the real checker,
 `undefined`/`NaN` leaking into the text, fewer than 8 distinct prompts in 300 seeds, every seed giving
 the same answer, and a right choice that is by far the longest option in most questions.
@@ -94,7 +94,7 @@ these rules.
 
 - **No emojis or pictographs**, anywhere: not as decoration, icons, bullets or pictures. Icons are the line
   drawings in `src/shell/icons.ts` (`ICONS.svg(name)`); pictures to count or compare are drawn with `M.items`.
-  `node tests/formal.js` fails on any emoji.
+  `node tests/formal.mts` fails on any emoji.
 - **Symbols that are allowed**, because they are notation: math symbols (+ − × ÷ = < > ≤ ≥ √ π ° ∞),
   arrows in math and navigation ("fraction → decimal", "← Back"), ✓ and ✗ where a step is marked right or
   wrong, ✕ as a close button, ☐ as the blank in an equation such as 3 + ☐ = 5, and ⌫ on a calculator key.

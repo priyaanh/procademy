@@ -4,7 +4,7 @@
    primary chords, and the common Italian terms for tempo and dynamics. US names throughout: quarter note,
    measure, half step. Staffs, notes, rests and the keyboard are drawn as SVG. The sharp, flat and natural signs
    are made with String.fromCharCode: they are music notation, but they share a Unicode block with
-   pictographs that tests/formal.js rules out. verify() checks each answer a second way: note names from
+   pictographs that tests/formal.mts rules out. verify() checks each answer a second way: note names from
    hand-written tables of the lines and spaces, pitches by counting piano keys, scales and keys from
    key-signature tables, and terms from a glossary kept apart from the generators. Lessons link to the note
    flashcards and the metronome (src/tools/piano.ts), and a Play button there sounds a scale, an interval or a chord. */

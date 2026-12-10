@@ -1,7 +1,7 @@
-// Every course and skill under the content rules (tests/lib/checks.js): structure, determinism, variety, answers
+// Every course and skill under the content rules (tests/lib/checks.mts): structure, determinism, variety, answers
 // that check as right, choices without giveaways, and each skill's own verify(), over SEEDS seeds (default 300).
 import { describe, expect, test } from 'vitest';
-import checks from '../lib/checks.js';
+import checks from '../lib/checks.mts';
 
 const SEEDS = Number(process.env.SEEDS || 300);
 const A = checks.core();

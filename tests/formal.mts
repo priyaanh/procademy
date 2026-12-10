@@ -2,12 +2,12 @@
    shows. This scans every page, script, content and CPM file for them. Notation stays allowed: math symbols,
    arrows, ✓ ✗ for checked steps, ✕ for close, ☐ for an equation blank, and the dice faces ⚀–⚅ in the
    probability simulator.
-     node tests/formal.js */
-'use strict';
-const fs = require('fs'),
-  path = require('path');
-const root = path.join(__dirname, '..');
-const walk = (d) =>
+     node tests/formal.mts */
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.join(import.meta.dirname, '..');
+const walk = (d: string): string[] =>
   fs
     .readdirSync(path.join(root, d), { withFileTypes: true })
     .flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : [d + '/' + e.name]));

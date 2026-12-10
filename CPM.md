@@ -30,4 +30,4 @@ ACADEMY.cpmBook({
 - **skills**: 0–4 existing skill ids, the best match first, from any course. Leave it empty rather than
   link a skill that does not practice the lesson.
 
-Check a book with `node tests/cpm.js src/cpm/<book>.ts`.
+Check a book with `node tests/cpm.mts src/cpm/<book>.ts`.

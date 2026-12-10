@@ -1,40 +1,49 @@
 /* The content rules, in one place: Vitest runs them (tests/unit/*.test.ts) and so do the command-line checks
-   authors use while writing a file (node tests/content.js src/courses/<file>.js, node tests/cpm.js src/cpm/<book>.ts).
+   authors use while writing a file (node tests/content.mts src/courses/<file>.ts, node tests/cpm.mts src/cpm/<book>.ts).
    Each returns the problems it found as sentences; an empty list means it passes. */
-'use strict';
-const fs = require('fs'),
-  path = require('path');
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import type { ACADEMY } from '../../src/core/content.ts';
+import type { CpmBook, Params, Question } from '../../src/core/types.ts';
 
-const ROOT = path.join(__dirname, '..', '..');
+type Academy = typeof ACADEMY;
+type Verifiable = Question & { params: Params };
+type Official = Record<string, { homework: string; chapters: Record<string, string[]> }>;
+
+// course and book files register themselves as they load, so they are loaded synchronously, in order
+const require = createRequire(import.meta.url);
+
+const ROOT = path.join(import.meta.dirname, '..', '..');
 
 /** the files the app loads from one folder (courses or cpm), in order, from src/app-modules.ts */
-function listed(dir) {
+function listed(dir: string): string[] {
   const mods = fs.readFileSync(path.join(ROOT, 'src', 'app-modules.ts'), 'utf8');
   return [...mods.matchAll(new RegExp(`'\\./(${dir}/[\\w-]+\\.[jt]s)'`, 'g'))].map((m) => 'src/' + m[1]);
 }
 
 /** the registry with the typed core on the global object, as the course files expect */
-function core() {
-  global.window = global;
+function core(): Academy {
+  Object.assign(globalThis, { window: globalThis });
   require(path.join(ROOT, 'src', 'core', 'globals.ts'));
-  return global.ACADEMY;
+  return globalThis.ACADEMY;
 }
 
 /** load course or book files; returns [file, error] for each one that threw */
-function load(files) {
-  const broken = [];
+function load(files: string[]): [string, Error][] {
+  const broken: [string, Error][] = [];
   for (const f of files) {
     try {
       require(path.resolve(ROOT, f));
     } catch (e) {
-      broken.push([f, e]);
+      broken.push([f, e as Error]);
     }
   }
   return broken;
 }
 
-function registryProblems(A) {
-  const out = [];
+function registryProblems(A: Academy): string[] {
+  const out: string[] = [];
   const { unplaced, missing } = A.orphans();
   unplaced.forEach((id) => out.push(`skill ${id} is registered but not in any unit`));
   missing.forEach((id) => out.push(`a unit lists ${id} but no such skill is registered`));
@@ -54,30 +63,30 @@ const BREAKS_SVG =
   /<(b|big|blockquote|body|br|center|code|dd|div|dl|dt|em|embed|h[1-6]|head|hr|i|img|li|listing|menu|meta|nobr|ol|p|pre|ruby|s|small|span|strong|strike|sub|sup|table|tt|u|ul|var)[\s>/]/i;
 
 /** one skill's make() (or its challenge() when hard) over `seeds` seeds; returns { problems, checks } */
-function skillProblems(A, id, hard, seeds) {
-  const def = A.skills[id],
-    out = [];
+function skillProblems(A: Academy, id: string, hard: boolean, seeds: number) {
+  const def = A.skills[id]!,
+    out: string[] = [];
   const tag = hard ? `${id} (challenge)` : id;
   if (!hard && (!def.learn || A.stripTags(def.learn).replace(/\s+/g, ' ').trim().length < 120))
     out.push(`${id}: learn article missing or too short`);
-  const prompts = new Set(),
-    answers = new Set();
+  const prompts = new Set<string>(),
+    answers = new Set<string>();
   let longest = 0,
     choiceQs = 0,
     checks = 0;
   for (let k = 0; k < seeds; k++) {
     const seed = hard ? A.challengeSeed('s' + k) : 's' + k;
-    let q;
+    let q: Question;
     try {
       q = A.question(id, seed);
     } catch (e) {
-      out.push(`${tag} seed ${seed}: ${e.message}`);
+      out.push(`${tag} seed ${seed}: ${(e as Error).message}`);
       break;
     }
-    let q2;
+    let q2: Question | null;
     try {
       q2 = A.question(id, seed);
-    } catch (e) {
+    } catch {
       q2 = null;
     }
     if (!q2 || JSON.stringify(q) !== JSON.stringify(q2)) {
@@ -85,27 +94,29 @@ function skillProblems(A, id, hard, seeds) {
       break;
     }
     prompts.add(
-      A.normText(A.stripTags(q.prompt)) + '|' + (q.type === 'choice' ? q.choices.slice().sort().join('|') : ''),
+      A.normText(A.stripTags(q.prompt)) + '|' + (q.type === 'choice' ? q.choices!.slice().sort().join('|') : ''),
     );
     answers.add(String(q.answer));
     if (q.type === 'number') {
-      if (!A.check(q, String(q.answer)).correct)
-        out.push(`${tag} seed ${seed}: the numeric answer ${q.answer} does not check as correct`);
+      const answer = q.answer as number;
+      if (!A.check(q, String(answer)).correct)
+        out.push(`${tag} seed ${seed}: the numeric answer ${answer} does not check as correct`);
       if (q.answerText != null && !A.check(q, String(q.answerText)).correct)
-        out.push(`${tag} seed ${seed}: answerText "${q.answerText}" does not check as the answer ${q.answer}`);
-      if (q.tolerance != null && q.tolerance > Math.max(0.051, Math.abs(q.answer) * 0.011))
-        out.push(`${tag} seed ${seed}: tolerance ${q.tolerance} is too loose for ${q.answer}`);
-      if (Math.abs(q.answer) > 1e9) out.push(`${tag} seed ${seed}: answer ${q.answer} is absurdly large`);
+        out.push(`${tag} seed ${seed}: answerText "${q.answerText}" does not check as the answer ${answer}`);
+      if (q.tolerance != null && q.tolerance > Math.max(0.051, Math.abs(answer) * 0.011))
+        out.push(`${tag} seed ${seed}: tolerance ${q.tolerance} is too loose for ${answer}`);
+      if (Math.abs(answer) > 1e9) out.push(`${tag} seed ${seed}: answer ${answer} is absurdly large`);
     } else if (!A.check(q, q.answer).correct) out.push(`${tag} seed ${seed}: the answer does not check as correct`);
     if (q.type === 'choice') {
+      const choices = q.choices!,
+        at = q.answerIndex!;
       choiceQs++;
-      if (q.choices[q.answerIndex] !== q.answer)
-        out.push(`${tag} seed ${seed}: answerIndex points at the wrong choice`);
-      const lens = q.choices.map((c) => A.stripTags(c).replace(/\s+/g, ' ').trim().length);
-      const mine = lens[q.answerIndex],
-        others = lens.filter((_, i) => i !== q.answerIndex);
+      if (choices[at] !== q.answer) out.push(`${tag} seed ${seed}: answerIndex points at the wrong choice`);
+      const lens = choices.map((c) => A.stripTags(c).replace(/\s+/g, ' ').trim().length);
+      const mine = lens[at]!,
+        others = lens.filter((_, i) => i !== at);
       if (others.every((l) => mine >= l * 1.5 + 4)) longest++;
-      if (q.choices.length > 6) out.push(`${tag} seed ${seed}: ${q.choices.length} choices is too many`);
+      if (choices.length > 6) out.push(`${tag} seed ${seed}: ${choices.length} choices is too many`);
     }
     if (q.type === 'text' && A.normText(q.answer).length > 60)
       out.push(`${tag} seed ${seed}: text answer is too long to type (${q.answer})`);
@@ -122,11 +133,11 @@ function skillProblems(A, id, hard, seeds) {
       }
     }
     if (def.verify) {
-      let v;
+      let v: boolean | string;
       try {
-        v = def.verify(q);
+        v = def.verify(q as Verifiable);
       } catch (e) {
-        v = 'threw: ' + e.message;
+        v = 'threw: ' + (e as Error).message;
       }
       if (v !== true)
         out.push(
@@ -148,9 +159,9 @@ function skillProblems(A, id, hard, seeds) {
 /** a skill's verify() handed wrong answers: every wrong choice, or for a number the answer ±1 beyond its tolerance
     and +7.5, or for text 'zzz'. A verify() that says true to any of them can't catch a mistake in make(), however
     often the skill check above passes. Returns { problems, tried } (no verify(): nothing to try). */
-function verifyStrength(A, id, hard, seeds) {
+function verifyStrength(A: Academy, id: string, hard: boolean, seeds: number) {
   const def = A.skills[id],
-    out = [],
+    out: string[] = [],
     tag = id + (hard ? ' (challenge)' : '');
   let tried = 0;
   if (!def || !def.verify) return { problems: out, tried };
@@ -158,18 +169,24 @@ function verifyStrength(A, id, hard, seeds) {
     const seed = hard ? A.challengeSeed('wrong-' + i) : 'wrong-' + i,
       q = A.question(id, seed),
       tol = q.tolerance != null ? q.tolerance : 1e-9;
+    const answer = q.answer as number;
     const wrongs =
       q.type === 'choice'
-        ? q.choices.filter((c) => c !== q.answer)
+        ? q.choices!.filter((c) => c !== q.answer)
         : q.type === 'number'
-          ? [q.answer + 1 + 10 * tol, q.answer - 1 - 10 * tol, q.answer + 7.5]
+          ? [answer + 1 + 10 * tol, answer - 1 - 10 * tol, answer + 7.5]
           : ['zzz'];
     for (const w of wrongs) {
-      const bad = Object.assign({}, q, { answer: w }, q.type === 'choice' ? { answerIndex: q.choices.indexOf(w) } : {});
-      let v;
+      const bad = Object.assign(
+        {},
+        q,
+        { answer: w },
+        q.type === 'choice' ? { answerIndex: q.choices!.indexOf(w as string) } : {},
+      );
+      let v: boolean | string;
       try {
-        v = def.verify(bad);
-      } catch (e) {
+        v = def.verify(bad as Verifiable);
+      } catch {
         v = 'threw';
       }
       tried++;
@@ -183,9 +200,9 @@ function verifyStrength(A, id, hard, seeds) {
 }
 
 /** a CPM book against CPM's own lesson list (tests/cpm-lessons.json); returns { problems, lessons, titled, linked } */
-function bookProblems(A, book) {
-  const official = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'cpm-lessons.json'), 'utf8'));
-  const out = [];
+function bookProblems(A: Academy, book: CpmBook) {
+  const official: Official = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'cpm-lessons.json'), 'utf8'));
+  const out: string[] = [];
   const want = official[book.id];
   if (!want)
     return {
@@ -230,4 +247,5 @@ function bookProblems(A, book) {
   return { problems: out, lessons, titled, linked };
 }
 
-module.exports = { ROOT, listed, core, load, registryProblems, skillProblems, verifyStrength, bookProblems };
+export { bookProblems, core, listed, load, registryProblems, ROOT, skillProblems, verifyStrength };
+export default { ROOT, listed, core, load, registryProblems, skillProblems, verifyStrength, bookProblems };

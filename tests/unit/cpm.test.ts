@@ -1,7 +1,7 @@
 // Every CPM book against CPM's own lesson list (tests/cpm-lessons.json), with a topic for every lesson and only
 // skills that exist.
 import { expect, test } from 'vitest';
-import checks from '../lib/checks.js';
+import checks from '../lib/checks.mts';
 
 const A = checks.core();
 checks.load(checks.listed('courses'));

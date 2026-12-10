@@ -26,7 +26,7 @@ if printf '%s\n' "$STAGED" | grep -qE '^(src/(core|courses|cpm)/|tests/(lib|unit
   bun run check || fail 'The content rules failed.'
 elif printf '%s\n' "$STAGED" | grep -qE '^(src/|index\.html$)'; then
   step 'The no-emoji rule'
-  node tests/formal.js || fail 'An emoji or pictograph slipped in.'
+  node tests/formal.mts || fail 'An emoji or pictograph slipped in.'
 fi
 
 printf '\n\033[0;32mThe checks before the commit passed.\033[0m\n'

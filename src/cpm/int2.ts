@@ -1,5 +1,5 @@
 /* CPM Core Connections Integrated II, chapter by chapter.
-   Chapter and lesson numbers: CPM homework help (checked by tests/cpm.js against tests/cpm-lessons.json).
+   Chapter and lesson numbers: CPM homework help (checked by tests/cpm.mts against tests/cpm-lessons.json).
    Chapter titles and lesson titles from chapter 2 on: Mathleaks' table of contents for the 2015 edition.
    Chapter 1 lesson titles: the family's own printed copy of the book, which corrects two Mathleaks entries
    (1.2.2 adds "Tile", and 1.3.4 is "Angles and Sides of a Triangle", not a repeat of 1.3.3).

@@ -28,8 +28,8 @@ bun run verify           # tools/verify.sh: install, format, lint, types, then t
 Single tests:
 
 ```
-node tests/content.js src/courses/int2.js                  # one course file while writing it (prints PASS/FAIL)
-node tests/cpm.js src/cpm/int2.ts                          # one CPM book
+node tests/content.mts src/courses/int2.ts                 # one course file while writing it (prints PASS/FAIL)
+node tests/cpm.mts src/cpm/int2.ts                         # one CPM book
 bunx vitest run --project unit -t "math7.add-negatives"    # one skill
 SEEDS=2000 bun run test                                    # more seeds per skill
 bunx playwright test tests/e2e/practice.spec.ts --project=chromium
@@ -95,15 +95,15 @@ still read.
 - The tutor worker must stay a separate file: the CSP allows workers from `'self'` and `blob:` only.
 - CDN imports (WebLLM, PDF.js, Firebase) use `import(/* @vite-ignore */ url)`.
 
-**Content rules** (CONTENT.md, enforced by the checks): no emoji or pictographs anywhere (`tests/formal.js`;
+**Content rules** (CONTENT.md, enforced by the checks): no emoji or pictographs anywhere (`tests/formal.mts`;
 icons come from `ICONS.svg`, counting pictures from `M.items`); no HTML tags inside `<svg>`; wrong choices are real
 mistakes, of similar length to the answer; every skill should have a `verify()` that works the answer out a
 second way. Plain, warm wording, American spelling, buttons that say what they do.
 
 ## Tests
 
-- **Content rules**: `tests/lib/checks.js`, run by Vitest (`tests/unit/`) and the CLIs `tests/content.js` and
-  `tests/cpm.js`. Course files are found through `src/app-modules.ts`; a check that finds nothing fails.
+- **Content rules**: `tests/lib/checks.mts`, run by Vitest (`tests/unit/`) and the CLIs `tests/content.mts` and
+  `tests/cpm.mts`. Course files are found through `src/app-modules.ts`; a check that finds nothing fails.
   `tests/unit/verify-strength.test.ts` hands every `verify()` wrong answers and fails one that accepts any
   (`WRONG_SEEDS=200 bun run test` for more seeds).
 - **Browser suite and sweep**: `tests/suite.html` (~1,700 checks driving the real app) and `tests/sweep.html`

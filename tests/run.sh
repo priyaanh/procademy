@@ -92,8 +92,8 @@ lint() {
 }
 
 formal() {
-  echo "▶ formal (node tests/formal.js)"
-  if node tests/formal.js >"$TMP/formal.out" 2>&1; then echo "  ✓ $(tail -1 "$TMP/formal.out" | sed 's/^PASS: //')"
+  echo "▶ formal (node tests/formal.mts)"
+  if node tests/formal.mts >"$TMP/formal.out" 2>&1; then echo "  ✓ $(tail -1 "$TMP/formal.out" | sed 's/^PASS: //')"
   else failed formal; head -12 "$TMP/formal.out" | sed 's/^/  /'; fi
 }
 

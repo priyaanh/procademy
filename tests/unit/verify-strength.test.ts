@@ -1,9 +1,9 @@
-// Every skill's verify() can tell a wrong answer from a right one (tests/lib/checks.js, verifyStrength): handed each
+// Every skill's verify() can tell a wrong answer from a right one (tests/lib/checks.mts, verifyStrength): handed each
 // wrong choice, or a number off by more than its tolerance, it must not say true. The content test proves verify()
 // accepts the real answers; this proves it can fail, so it would catch a mistake in make(). WRONG_SEEDS seeds a skill
 // (default 40).
 import { describe, expect, test } from 'vitest';
-import checks from '../lib/checks.js';
+import checks from '../lib/checks.mts';
 
 const SEEDS = Number(process.env.WRONG_SEEDS || 40);
 const A = checks.core();

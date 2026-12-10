@@ -15,7 +15,7 @@
     "lint:fix": "biome lint --write . && prettier --write .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "vitest run --project unit && node tests/formal.js",
+    "check": "vitest run --project unit && node tests/formal.mts",
     "test": "vitest run --project unit",
     "build:offline": "node tools/build-offline.mts",
     "test:parity": "vitest run --project parity",

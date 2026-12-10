@@ -2,14 +2,13 @@
 /* Checks every course and skill: structure, determinism, variety, answers that round-trip through the
    checker, choice sets without giveaways, and each skill's own verify() where it has one. A skill's challenge()
    maker, where it has one, is run over the same seeds under the same rules, and must pass the same verify().
-   The rules are in tests/lib/checks.js (Vitest runs them too: tests/unit/content.test.ts).
-     node tests/content.js                         every course file the app loads (src/app-modules.ts)
-     node tests/content.js src/courses/int2.js     just that file, while writing it
-     SEEDS=2000 node tests/content.js              more seeds per skill */
-'use strict';
-const fs = require('fs'),
-  path = require('path');
-const { ROOT, listed, core, load, registryProblems, skillProblems } = require('./lib/checks.js');
+   The rules are in tests/lib/checks.mts (Vitest runs them too: tests/unit/content.test.ts).
+     node tests/content.mts                         every course file the app loads (src/app-modules.ts)
+     node tests/content.mts src/courses/int2.ts     just that file, while writing it
+     SEEDS=2000 node tests/content.mts              more seeds per skill */
+import fs from 'node:fs';
+import path from 'node:path';
+import { core, listed, load, ROOT, registryProblems, skillProblems } from './lib/checks.mts';
 
 const A = core();
 const args = process.argv.slice(2);
@@ -22,7 +21,7 @@ if (!files.length) {
 
 let fails = 0;
 const seen = new Set();
-const fail = (msg) => {
+const fail = (msg: string) => {
   fails++;
   if (!seen.has(msg)) {
     seen.add(msg);

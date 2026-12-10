@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 /* Checks the CPM book files in src/cpm/: every chapter and lesson number matches CPM's own homework-help
    site (tests/cpm-lessons.json), every lesson has a topic, and every linked skill exists.
-   The rules are in tests/lib/checks.js (Vitest runs them too: tests/unit/cpm.test.ts).
-     node tests/cpm.js                     every book the app loads (src/app-modules.ts)
-     node tests/cpm.js src/cpm/int2.ts     just that book */
-'use strict';
-const fs = require('fs'),
-  path = require('path');
-const { ROOT, listed, core, load, bookProblems } = require('./lib/checks.js');
+   The rules are in tests/lib/checks.mts (Vitest runs them too: tests/unit/cpm.test.ts).
+     node tests/cpm.mts                     every book the app loads (src/app-modules.ts)
+     node tests/cpm.mts src/cpm/int2.ts     just that book */
+import fs from 'node:fs';
+import path from 'node:path';
+import { bookProblems, core, listed, load, ROOT } from './lib/checks.mts';
 
 const A = core();
 load(listed('courses')).forEach(([f, e]) => console.log(`FAIL ${f} threw while loading: ${e.message}`));
@@ -19,7 +18,7 @@ if (!files.length) {
 }
 
 let fails = 0;
-const fail = (m) => {
+const fail = (m: string) => {
   fails++;
   console.log('FAIL ' + m);
 };
@@ -31,7 +30,7 @@ for (const f of files) {
   const before = A.cpm.length;
   const broken = load([f]);
   if (broken.length) {
-    fail(`${f} threw while loading: ${broken[0][1].message}`);
+    fail(`${f} threw while loading: ${broken[0]![1].message}`);
     continue;
   }
   const book = A.cpm[before];
