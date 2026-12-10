@@ -5010,33 +5010,193 @@ type Scene = {
     }
     return An.every((x) => S[0]!.includes(x[1])) ? 'ASA' : 'AAS';
   }
-  /** a quick test that a reason fits its statement: st = the statement, g = the given, before = earlier statements */
+  /** a test that a reason fits its statement: st = the statement, g = the given, before = earlier statements */
   const sameParts = (a: string, b: string) => a === b || a === [...b].reverse().join('');
+  const sameSet = (a: string, b: string) => [...a].sort().join('') === [...b].sort().join('');
+  const clauses = (st: string) => st.split(' and ');
+  const pairOf = (c: string, re: RegExp) => c.match(re)?.slice(1, 3) as [string, string] | undefined;
+  const segPair = (c: string) => pairOf(c, /^(\w\w) ≅ (\w\w)$/);
+  const angPair = (c: string) => pairOf(c, /^∠(\w\w\w) ≅ ∠(\w\w\w)$/);
+  /** [m, a, b] for every point m the given puts between a and b */
+  const betweens = (g: string) => {
+    const out: string[][] = [];
+    for (const m of g.matchAll(/(\w) is the midpoint of (\w)(\w)(?: and of (\w)(\w))?/g)) {
+      out.push([m[1]!, m[2]!, m[3]!]);
+      if (m[4]) out.push([m[1]!, m[4], m[5]!]);
+    }
+    for (const m of g.matchAll(/(\w) is on (\w)(\w)/g)) out.push([m[1]!, m[2]!, m[3]!]);
+    for (const m of g.matchAll(/(\w)(\w) and (\w)(\w) cross at (\w)/g))
+      out.push([m[5]!, m[1]!, m[2]!], [m[5]!, m[3]!, m[4]!]);
+    return out;
+  };
+  const isBetween = (g: string, m: string, a: string, b: string) =>
+    betweens(g).some((t) => t[0] === m && sameSet(t[1]! + t[2]!, a + b));
+  /** ∠a and ∠b are the two halves that ray vx cuts ∠pvq into */
+  const halves = (a: string, b: string, v: string, x: string, p: string, q: string) =>
+    a[1] === v &&
+    b[1] === v &&
+    ((sameSet(a[0]! + a[2]!, p + x) && sameSet(b[0]! + b[2]!, q + x)) ||
+      (sameSet(a[0]! + a[2]!, q + x) && sameSet(b[0]! + b[2]!, p + x)));
+  /** whether a pair of angles at two parallel lines is alternate interior or corresponding */
+  function parallelKind(c: string, g: string, before: string) {
+    const ang = angPair(c);
+    if (!ang) return null;
+    const [a, b] = ang;
+    for (const m of (g + ' ' + before).matchAll(/(\w\w) ∥ (\w\w)/g))
+      for (const [l1, l2] of [
+        [m[1]!, m[2]!],
+        [m[2]!, m[1]!],
+      ] as const) {
+        // each angle has one arm along its parallel line; the other arm runs along the transversal
+        const arm = (an: string, line: string) =>
+          sameSet(an[1]! + an[0]!, line) ? an[2]! : sameSet(an[1]! + an[2]!, line) ? an[0]! : null;
+        const t1 = arm(a, l1),
+          t2 = arm(b, l2),
+          v1 = a[1]!,
+          v2 = b[1]!;
+        if (!t1 || !t2) continue;
+        if (t1 === v2 && t2 === v1) return 'alt';
+        if (t1 === t2 && isBetween(g, t1, v1, v2)) return 'alt';
+        if (t1 === t2 && (isBetween(g, v1, t1, v2) || isBetween(g, v2, t1, v1))) return 'corr';
+      }
+    return null;
+  }
+  /** segments sp are the two halves of ab that its midpoint m makes */
+  function halvesOfSeg(sp: [string, string], m: string, a: string, b: string) {
+    return (sameSet(sp[0], a + m) && sameSet(sp[1], b + m)) || (sameSet(sp[0], b + m) && sameSet(sp[1], a + m));
+  }
+  const quadSides = (quad: string) => [0, 1, 2, 3].map((i) => quad[i]! + quad[(i + 1) % 4]!);
+  const isSide = (seg: string, quad: string) => quadSides(quad).some((s) => sameSet(s, seg));
+  /** the letter map from a "△XYZ ≅ △UVW" (or ~) statement earlier in the proof */
+  function matching(before: string, rel: string) {
+    const m = before.match(new RegExp(`△(\\w{3}) ${rel} △(\\w{3})`));
+    if (!m) return null;
+    const map: Record<string, string> = {};
+    [...m[1]!].forEach((ch, i) => (map[ch] = m[2]![i]!));
+    return (part: string) => [...part].map((ch) => map[ch] || '?').join('');
+  }
+  const lastOf = (before: string) => before.split(' ; ').pop() || '';
   const RULES: Record<string, Rule> = {
-    mid: (st, g) => /midpoint/.test(g) && !/[∠△]/.test(st),
-    bis: (st, g) => /bisects/.test(st) || (/bisects/.test(g) && /∠/.test(st)),
-    perp: (st, g) => /⟂/.test(g) && /right angles/.test(st),
-    rightc: (st, g, before) => /right angles/.test(before) && /^∠\w+ ≅ ∠\w+$/.test(st),
+    mid: (st, g) => {
+      const mids = betweens(g).filter(([m]) => g.includes(`${m} is the midpoint`));
+      return clauses(st).every((c) => {
+        const sp = segPair(c);
+        return !!sp && mids.some(([m, a, b]) => halvesOfSeg(sp, m!, a!, b!));
+      });
+    },
+    bis: (st, g, before) => {
+      const said = st.match(/^(\w)(\w) bisects ∠(\w)(\w)(\w)$/);
+      if (said) {
+        const v = said[4]!,
+          x = said[1] === v ? said[2]! : said[1]!;
+        return clauses(before.replace(/ ; /g, ' and ')).some((c) => {
+          const ap = angPair(c);
+          return !!ap && halves(ap[0], ap[1], v, x, said[3]!, said[5]!);
+        });
+      }
+      const ray = g.match(/(\w)(\w) bisects ∠(\w)(\w)(\w)/);
+      if (!ray) return false;
+      const v = ray[4]!,
+        x = ray[1] === v ? ray[2]! : ray[1]!;
+      return clauses(st).every((c) => {
+        const ap = angPair(c);
+        return !!ap && halves(ap[0], ap[1], v, x, ray[3]!, ray[5]!);
+      });
+    },
+    perp: (st, g) => {
+      const lines = g.match(/(\w\w) ⟂ (\w\w)/),
+        m = st.match(/^∠(\w\w\w) and ∠(\w\w\w) are right angles$/);
+      if (!lines || !m || m[1] === m[2]) return false;
+      const [l1, l2] = [lines[1]!, lines[2]!];
+      return [m[1]!, m[2]!].every(
+        (an) =>
+          (l1 + l2).includes(an[1]!) &&
+          ((l1.includes(an[0]!) && l2.includes(an[2]!)) || (l2.includes(an[0]!) && l1.includes(an[2]!))),
+      );
+    },
+    rightc: (st, _g, before) => {
+      const r = before.match(/∠(\w\w\w) and ∠(\w\w\w) are right angles/),
+        ap = angPair(st);
+      return !!r && !!ap && sameSet(r[1]! + '|' + r[2]!, ap[0] + '|' + ap[1]) && ap[0] !== ap[1];
+    },
     refl: (st) => {
       const m = st.match(/^(∠?)(\w+) ≅ (∠?)(\w+)$/);
       return !!m && m[1] === m[3] && sameParts(m[2]!, m[4]!);
     },
-    vert: (st) => {
-      const m = st.match(/^∠(\w)(\w)(\w) ≅ ∠(\w)(\w)(\w)$/);
-      return !!m && m[2] === m[5] && m[1] !== m[4] && m[3] !== m[6];
+    vert: (st, g) => {
+      const ap = angPair(st);
+      if (!ap) return false;
+      const [a, b] = ap,
+        v = a[1]!;
+      // each arm of one angle is the opposite ray of an arm of the other
+      return (
+        b[1] === v &&
+        ((isBetween(g, v, a[0]!, b[0]!) && isBetween(g, v, a[2]!, b[2]!)) ||
+          (isBetween(g, v, a[0]!, b[2]!) && isBetween(g, v, a[2]!, b[0]!)))
+      );
     },
-    alt: (st, g, before) => /∥/.test(g + before) && /∠/.test(st),
-    corr: (st, g, before) => /∥/.test(g + before) && /∠/.test(st),
-    para: (st, g) => /parallelogram/.test(g) && /∥/.test(st),
-    rhom: (st, g) => /rhombus/.test(g) && !/[∠△]/.test(st),
-    linear: (st, g) => /linear pair/.test(g) && /= 180°$/.test(st),
-    tri180: (st) => (st.match(/m∠/g) || []).length === 3 && /= 180°$/.test(st),
-    subst: (st) => /^\d+° \+/.test(st) && /= 180°$/.test(st),
-    subtr: (st) => /^m∠\w = \d+°$/.test(st),
-    cpctc: (st, g, before) => /△\w+ ≅ △/.test(before) && !/△/.test(st),
-    simsides: (st, g, before) => /△\w+ ~ △/.test(before) && /=/.test(st),
+    alt: (st, g, before) => clauses(st).every((c) => parallelKind(c, g, before) === 'alt'),
+    corr: (st, g, before) => clauses(st).every((c) => parallelKind(c, g, before) === 'corr'),
+    para: (st, g) => {
+      const quad = g.match(/(\w{4}) is a parallelogram/)?.[1];
+      return (
+        !!quad &&
+        clauses(st).every((c) => {
+          const m = c.match(/^(\w\w) ∥ (\w\w)$/);
+          return !!m && isSide(m[1]!, quad) && isSide(m[2]!, quad) && !/(\w).*\1/.test(m[1]! + m[2]!);
+        })
+      );
+    },
+    rhom: (st, g) => {
+      const quad = g.match(/(\w{4}) is a rhombus/)?.[1];
+      return (
+        !!quad &&
+        clauses(st).every((c) => {
+          const sp = segPair(c);
+          return !!sp && isSide(sp[0], quad) && isSide(sp[1], quad) && !sameSet(sp[0], sp[1]);
+        })
+      );
+    },
+    linear: (st, g) => {
+      const m = g.match(/∠(\w+) and ∠(\w+) form a linear pair/);
+      return !!m && st === `m∠${m[1]} + m∠${m[2]} = 180°`;
+    },
+    tri180: (st, g) => {
+      const t = g.match(/△(\w{3})/),
+        m = st.match(/^m∠(\w) \+ m∠(\w) \+ m∠(\w) = 180°$/);
+      return !!t && !!m && sameSet(m[1]! + m[2]! + m[3]!, t[1]!);
+    },
+    subst: (st, g, before) => {
+      const prev = lastOf(before);
+      let put = prev;
+      for (const m of g.matchAll(/m∠(\w+) = (\d+)°/g)) put = put.replace(`m∠${m[1]}`, `${m[2]}°`);
+      return put !== prev && put === st;
+    },
+    subtr: (st, _g, before) => {
+      const m = st.match(/^m∠(\w+) = (\d+)°$/),
+        prev = lastOf(before).match(/^((?:\d+° \+ )+)m∠(\w+) = 180°$/);
+      if (!m || !prev || prev[2] !== m[1]) return false;
+      const known = [...prev[1]!.matchAll(/\d+/g)].reduce((t, x) => t + Number(x[0]), 0);
+      return 180 - known === Number(m[2]);
+    },
+    cpctc: (st, _g, before) => {
+      const map = matching(before, '≅');
+      return (
+        !!map &&
+        clauses(st).every((c) => {
+          const pr = segPair(c) || angPair(c);
+          if (!pr) return false;
+          const img = map(pr[0]);
+          return pr[0].length === 3 ? img[1] === pr[1][1] && sameSet(img, pr[1]) : sameParts(img, pr[1]);
+        })
+      );
+    },
+    simsides: (st, _g, before) => {
+      const map = matching(before, '~'),
+        fr = [...st.matchAll(/<span class="num">(\w\w)<\/span><span class="den">(\w\w)<\/span>/g)];
+      return !!map && fr.length === 2 && fr.every((f) => sameParts(map(f[1]!), f[2]!));
+    },
   };
-
   A.skill({
     id: 'int2.proof-reasons',
     title: 'Reasons in proofs',

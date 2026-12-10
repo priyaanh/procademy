@@ -909,7 +909,10 @@ type KnownRow = ['exp' | 'sin' | 'cos' | 'log', (v: number) => string, (v: numbe
     verify(q) {
       const { k, Mc, kind, P0 } = q.params,
         f = (t: number, P: number) => k * P - (k / Mc) * P * P;
-      if (kind === 'limit') return near(rk4(f, 0, P0, 300, 30000), q.answer as number, 1e-3);
+      if (kind === 'limit') {
+        const end = rk4(f, 0, P0, 300, 30000);
+        return near(end, q.answer as number, 1e-7) || `the population settles at ${M.round(end, 4)}, not ${q.answer}`;
+      }
       if (kind === 'M') return near(f(0, q.answer as number), 0, 1e-9) && (q.answer as number) > 0;
       // the growth rate kP − bP² is largest where its derivative k − 2bP is 0
       return near(k - 2 * (k / Mc) * (q.answer as number), 0, 1e-9);
@@ -1372,7 +1375,11 @@ type KnownRow = ['exp' | 'sin' | 'cos' | 'log', (v: number) => string, (v: numbe
                     .map(Number)
                     .reduce((x, y) => x / y)
                 : Number(s);
-      return near(v1, target, 1e-4);
+      // two terms in a row, so a sequence that flips between values never counts as converging
+      return (
+        (near(v1, target, 1e-4) && near(v2, target, 1e-4)) ||
+        `the terms are near ${M.round(v1, 4)} and ${M.round(v2, 4)}, not ${s}`
+      );
     },
   });
 

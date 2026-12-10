@@ -1225,11 +1225,14 @@ type Expr = readonly [string, (t: number) => number];
           return m ? ((m[1] ? +m[1] : 1) * Math.PI) / (m[2] ? +m[2] : 1) : NaN;
         };
       const v = read(q.answer);
-      if (kind === 'period')
-        return (
-          [0.1, 0.25].every((x) => near(Math.tan(b * (x + v)), Math.tan(b * x), 1e-6)) &&
-          !near(Math.tan(b * (0.1 + v / 2)), Math.tan(b * 0.1), 1e-3)
-        );
+      if (kind === 'period') {
+        const repeatsAfter = (s: number) =>
+          [0.1, 0.25].every((x) => near(Math.tan(b * (x + s)), Math.tan(b * x), 1e-6));
+        if (!repeatsAfter(v)) return `the graph does not repeat after ${A.stripTags(q.answer)}`;
+        // the period is the shortest repeat, so no whole fraction of it may repeat too
+        const shorter = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].find((k) => repeatsAfter(v / k));
+        return !shorter || `the graph already repeats after 1/${shorter} of ${A.stripTags(q.answer)}`;
+      }
       return near(Math.cos(b * v), 0, 1e-9) && [0.25, 0.5, 0.75].every((t) => Math.abs(Math.cos(b * v * t)) > 1e-6);
     },
   });

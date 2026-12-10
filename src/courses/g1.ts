@@ -1420,8 +1420,10 @@ type Graph = {
       }
       if (p.kind === 'equal') {
         // measure the two widths from the drawing
-        const w = (q.prompt.match(/h(\d+) v/g) || []).slice(0, 2).map((s) => Number(s.slice(1, -2)));
-        return (q.answer as string).startsWith(w[0] === w[1] ? 'Yes' : 'No');
+        const w = (q.prompt.match(/h(\d+) v/g) || []).map((s) => Number(s.slice(1, -2)));
+        if (w.length !== 2) return `the picture has ${w.length} parts, not 2`;
+        const want = w[0] === w[1] ? 'Yes. The 2 parts are the same size.' : 'No. The 2 parts are not the same size.';
+        return q.answer === want || `the parts are ${w[0]} and ${w[1]} wide, so the answer is "${want}"`;
       }
       const shaded = (q.prompt.match(/class="fill"/g) || []).length,
         total = shaded + (q.prompt.match(/class="stroke"/g) || []).length;

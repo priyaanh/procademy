@@ -191,6 +191,17 @@ type MulParams = { kind: string; a: number[]; b: number[]; k?: number };
   }
   const sameAt = (f: (t: number) => number, g: (t: number) => number) =>
     [-3, -2, -1, 0, 1, 2, 3, 5].every((t) => Math.abs(f(t) - g(t)) < 1e-6 * Math.max(1, Math.abs(g(t))));
+  /** why a factor of at most degree 2 still factors over the integers, or null when it doesn't */
+  function stillFactors(html: string) {
+    const f = readPoly(html),
+      c = f(0),
+      a = (f(1) + f(-1)) / 2 - c,
+      b = (f(1) - f(-1)) / 2;
+    if (![a, b, c].every(Number.isInteger) || f(2) !== 4 * a + 2 * b + c) return `${html} is not read as a quadratic`;
+    if (Math.abs(M.gcd(M.gcd(a, b), c)) !== 1) return `${html} has a common factor`;
+    const disc = b * b - 4 * a * c;
+    return a !== 0 && disc >= 0 && Number.isInteger(Math.sqrt(disc)) ? `${html} factors further` : null;
+  }
 
   /* ----- complex numbers ----- */
   function cx(a: number, b: number) {
@@ -1104,7 +1115,12 @@ type MulParams = { kind: string; a: number[]; b: number[]; k?: number };
     verify(q) {
       const pr = q.params,
         f = readFactors(q.answer);
-      if (pr.kind === 'qform') return sameAt(f, (t) => (t * t - pr.u) * (t * t - pr.v));
+      if (pr.kind === 'qform') {
+        if (!sameAt(f, (t) => (t * t - pr.u) * (t * t - pr.v))) return 'the factors multiply to a different polynomial';
+        if (!q.prompt.includes('completely')) return true;
+        const pieces = String(q.answer).trim().replace(/^\(/, '').replace(/\)$/, '').split(')(');
+        return pieces.map(stillFactors).find(Boolean) || true;
+      }
       return sameAt(f, (t) => horner(pr.coefs, t));
     },
   });

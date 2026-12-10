@@ -4574,7 +4574,9 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
       if (P.kind === 'exact') {
         const s = Math.sin(rad(P.dg)),
           c = Math.cos(rad(P.dg));
-        return Math.abs(c) < 1e-12 ? q.answer === 'Undefined' : close(tvValue(q.answer as string)!, s / c, 1e-9);
+        if (Math.abs(c) < 1e-12) return q.answer === 'Undefined' || 'cos is 0 here, so tan is undefined';
+        const v = tvValue(q.answer as string);
+        return (v != null && close(v, s / c, 1e-9)) || `tan is ${M.round(s / c, 4)} here, not ${q.answer}`;
       }
       if (P.kind === 'period') {
         const f = (x: number) => Math.tan(P.b * x),
@@ -4695,8 +4697,10 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
         const s = Math.sin(rad(P.dg)),
           c = Math.cos(rad(P.dg));
         const den = P.fn === 'sec' ? c : s;
-        if (Math.abs(den) < 1e-12) return q.answer === 'Undefined';
-        return close(tvValue(q.answer as string)!, P.fn === 'sec' ? 1 / c : P.fn === 'csc' ? 1 / s : c / s, 1e-9);
+        if (Math.abs(den) < 1e-12) return q.answer === 'Undefined' || `${P.fn} is undefined here`;
+        const want = P.fn === 'sec' ? 1 / c : P.fn === 'csc' ? 1 / s : c / s,
+          v = tvValue(q.answer as string);
+        return (v != null && close(v, want, 1e-9)) || `${P.fn} is ${M.round(want, 4)} here, not ${q.answer}`;
       }
       if (P.kind === 'flip') {
         const v = P.n / P.d;

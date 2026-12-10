@@ -4614,7 +4614,8 @@ type EvalParams =
       if (p.kind === 'plot') {
         const r = pearson(p.pts),
           best = p.opts.slice().sort((a, b) => Math.abs(a - r) - Math.abs(b - r))[0]!;
-        return Math.abs(best - r) < 0.1 && (q.answer as string).endsWith(N(best));
+        if (Math.abs(best - r) >= 0.1) return `the points have r = ${M.round(r, 2)}, far from every choice`;
+        return q.answer === `${V('r')} = ${N(best)}` || `the points have r = ${M.round(r, 2)}, closest to ${N(best)}`;
       } // r measured from the drawn points
       if (p.kind === 'interpret')
         return (
@@ -4623,7 +4624,7 @@ type EvalParams =
         );
       if (p.kind === 'strongest') {
         const best = p.vals.slice().sort((a, b) => Math.abs(b) - Math.abs(a))[0];
-        return (q.answer as string).endsWith(N(best));
+        return q.answer === `${V('r')} = ${N(best)}` || `r = ${N(best)} is the strongest`;
       }
       return (q.answer as string).includes(CAUSES[p.ci]!.lurk) && (q.answer as string).endsWith('does not show cause');
     },

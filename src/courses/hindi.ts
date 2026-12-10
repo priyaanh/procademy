@@ -249,6 +249,15 @@ declare global {
       .replace(/[^a-z]/g, '')
       .replace(/[any]/g, '');
   const spells = (dev: string, r: string) => skel(translit(dev)) === skel(r);
+  /** a closer skeleton for telling apart the choices of one question: keeps n and y, which skel() drops */
+  const closeSkel = (r: string) =>
+    A.normText(r)
+      .replace(/w/g, 'v')
+      .replace(/aa/g, 'a')
+      .replace(/ee/g, 'i')
+      .replace(/oo/g, 'u')
+      .replace(/[^a-z]/g, '')
+      .replace(/a/g, '');
   /** a word in the pieces it's read in: each letter with its signs, a half letter joined to the next (पा + नी, स्कू + ल) */
   function aksharas(dev: string) {
     const out: string[] = [];
@@ -1518,7 +1527,11 @@ declare global {
       },
       verify(qq) {
         const P = qq.params;
-        if (P.form === 'read') return spells(P.w, qq.answer as string);
+        if (P.form === 'read') {
+          const fits = (c: string) => spells(P.w, c) && closeSkel(translit(P.w)) === closeSkel(c);
+          const right = qq.choices!.filter((c) => fits(String(c)));
+          return (right.length === 1 && right[0] === qq.answer) || `${right.length} choices read as ${P.w}`;
+        }
         if (P.form === 'which') return qq.answer === hi(P.w) && spells(P.w, P.said!);
         return meaningOf(P.w) === P.en && A.normText(qq.answer) === A.normText(P.en);
       },
