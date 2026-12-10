@@ -206,9 +206,13 @@ function makeScene(init?: ((S: Scene) => void) | null): Scene {
     });
   };
   S.addPt = (x, y, on) => {
+    // the first name not in use, so a point erased earlier doesn't leave two of the same name
+    const nameAt = (k: number) => NAMES[k % 26]! + (k >= 26 ? Math.floor(k / 26) : '');
+    let k = 0;
+    while (S.pts.some((q) => q.name === nameAt(k))) k++;
     const p = {
       id: 'p' + ++S.n,
-      name: NAMES[S.pts.length % 26]! + (S.pts.length >= 26 ? Math.floor(S.pts.length / 26) : ''),
+      name: nameAt(k),
       x,
       y,
       on,
@@ -990,7 +994,16 @@ function page(root: GeoRoot, mode: string | null) {
     function progress() {
       if (!guided) return;
       const L = LESSONS[lesson!]!;
-      while (step < L.steps.length && L.steps[step]![1](S, U)) step++;
+      // a step's check reads the lesson's own points (A, B…): with one erased it can't be met, so the lesson waits
+      // for Undo instead of stopping the lab
+      const met = (k: number) => {
+        try {
+          return L.steps[k]![1](S, U);
+        } catch (e) {
+          return false;
+        }
+      };
+      while (step < L.steps.length && met(step)) step++;
     }
     const update = () => {
       progress();

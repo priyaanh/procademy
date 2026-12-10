@@ -1657,6 +1657,12 @@
   ok(mm.__geo.step === 4 && mm.querySelector('.gl-side .feedback.good') && mm.__geo.pts.filter(p => p.on).length === 2, 'geometry: bisecting a segment with compass and straightedge, each step checked, crossings snapped exactly');
   mm.__geoTool('len'); mm.__geoTap(-3, -1); mm.__geoTap(3, -1);
   ok(mm.__geo.meas.some(t => /= 6$/.test(t)), 'geometry: the ruler measures 6');
+  // erasing one of the lesson's own points (A) leaves the lesson waiting for it, not broken
+  location.hash = '#/'; await tick(15);
+  mm = await go('#/geometry/construct');
+  { let threw = null;
+    try { mm.__geoTool('erase'); mm.__geoTap(-3, -1); mm.__geoTool('point'); mm.__geoTap(1, 2); } catch (e) { threw = e; }
+    ok(!threw && mm.__geo.step === 0 && mm.__geo.pts.map(p => p.name).join() === 'B,A' && Math.abs(mm.__geo.pts[1].x - 1) < 0.01 && Math.abs(mm.__geo.pts[1].y - 2) < 0.01, 'geometry: erasing a lesson point keeps the lab working, the lesson waiting, and a new point takes the free name' + (threw ? ` (${threw.message})` : '')); }
   mm = await go('#/geometry/transform');
   mm.__geoSet({ kind: 'reflect', line: 'y' });
   ok(mm.__geo.rule === '(x, y) → (−x, y)' && JSON.stringify(mm.__geo.after) === JSON.stringify([[-1, 1], [-4, 1], [-1, 3]]), 'geometry: a reflection across the y-axis, with its rule');
