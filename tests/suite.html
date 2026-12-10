@@ -1663,6 +1663,15 @@
   { let threw = null;
     try { mm.__geoTool('erase'); mm.__geoTap(-3, -1); mm.__geoTool('point'); mm.__geoTap(1, 2); } catch (e) { threw = e; }
     ok(!threw && mm.__geo.step === 0 && mm.__geo.pts.map(p => p.name).join() === 'B,A' && Math.abs(mm.__geo.pts[1].x - 1) < 0.01 && Math.abs(mm.__geo.pts[1].y - 2) < 0.01, 'geometry: erasing a lesson point keeps the lab working, the lesson waiting, and a new point takes the free name' + (threw ? ` (${threw.message})` : '')); }
+  // the compass closes when a point that set its width is erased (it would keep the old width otherwise)
+  location.hash = '#/'; await tick(15);
+  mm = await go('#/geometry/sketch');
+  mm.__geoTool('point'); mm.__geoTap(-6, 5); mm.__geoTap(-3, 5); mm.__geoTap(5, -4);
+  mm.__geoTool('compass'); mm.__geoTap(-6, 5); mm.__geoTap(-3, 5);
+  const openTo = mm.__geo.compass;
+  mm.__geoTool('erase'); mm.__geoTap(-6, 5);
+  mm.__geoTool('compass'); mm.__geoTap(5, -4);
+  ok(openTo === 3 && mm.__geo.compass === null && !mm.__geo.objs.includes('circ'), 'geometry: erasing a point the compass was set from closes the compass');
   mm = await go('#/geometry/transform');
   mm.__geoSet({ kind: 'reflect', line: 'y' });
   ok(mm.__geo.rule === '(x, y) → (−x, y)' && JSON.stringify(mm.__geo.after) === JSON.stringify([[-1, 1], [-4, 1], [-1, 3]]), 'geometry: a reflection across the y-axis, with its rule');

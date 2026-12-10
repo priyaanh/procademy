@@ -1070,6 +1070,9 @@ function page(root: GeoRoot, mode: string | null) {
         if (p || o) {
           keep();
           S.remove((p || o)!.id);
+          // a compass set from a point that's gone would keep its old width
+          if (U.compass && U.compass.some((k) => !S.pts.some((q) => q.id === k))) U.compass = null;
+          pick = pick.filter((k) => S.pts.some((q) => q.id === k));
         }
         return;
       }
