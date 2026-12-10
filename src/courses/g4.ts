@@ -1079,6 +1079,26 @@ type Unit = BigUnit | 'centimeters' | 'grams' | 'milliliters' | 'seconds' | 'inc
     },
   });
 
+  const fracOf = (html: string) => {
+    const m = html.match(/<span class="num">(\d+)<\/span><span class="den">(\d+)<\/span>/);
+    return m ? { num: +m[1]!, den: +m[2]! } : null;
+  };
+  /** turns the answer back into a mixed number and compares it with the prompt's; null when all is well */
+  const improperProblem = (prompt: string, answer: string, choices: readonly string[]) => {
+    const m = prompt.match(/as (\d+)<span class="mixed">(.*?)\?$/),
+      part = m && fracOf(m[2]!),
+      ans = fracOf(answer);
+    if (!m || !part || !ans) return 'cannot read the fractions';
+    const w = +m[1]!;
+    if (ans.den !== part.den) return `the answer has ${ans.den} on the bottom, not ${part.den}`;
+    if (Math.floor(ans.num / ans.den) !== w || ans.num % ans.den !== part.num)
+      return `${ans.num}/${ans.den} is not ${w} ${part.num}/${part.den}`;
+    const same = choices.find((c) => {
+      const x = fracOf(c);
+      return c !== answer && !!x && x.num * part.den === (w * part.den + part.num) * x.den;
+    });
+    return same ? `the choice ${A.stripTags(same)} is also right` : null;
+  };
   A.skill<{
     kind: string;
     d: number;
@@ -1171,7 +1191,7 @@ type Unit = BigUnit | 'centimeters' | 'grams' | 'milliliters' | 'seconds' | 'inc
     },
     verify(q) {
       const p = q.params;
-      if (p.kind === 'improper') return A.stripTags(q.answer).trim().split(/\s+/).map(Number)[0] === p.w! * p.d + p.n!;
+      if (p.kind === 'improper') return improperProblem(q.prompt, q.answer as string, q.choices!) || true;
       const v1 = p.w1! + p.n1! / p.d,
         v2 = p.w2! + p.n2! / p.d;
       return Math.abs((p.sub ? v1 - v2 : v1 + v2) - (q.answer as number)) < 1e-9 && (q.answer as number) > 0;
@@ -1983,7 +2003,7 @@ type Unit = BigUnit | 'centimeters' | 'grams' | 'milliliters' | 'seconds' | 'inc
     ['weeks', 'days', 7],
     ['days', 'hours', 24],
   ];
-  const IN_SMALLEST: Partial<Record<Unit, number>> = {
+  const IN_SMALLEST: Record<Unit, number> = {
     kilometers: 100000,
     meters: 100,
     centimeters: 1,
@@ -1991,10 +2011,11 @@ type Unit = BigUnit | 'centimeters' | 'grams' | 'milliliters' | 'seconds' | 'inc
     grams: 1,
     liters: 1000,
     milliliters: 1,
-    weeks: 10080,
-    days: 1440,
-    hours: 60,
-    minutes: 1,
+    weeks: 604800,
+    days: 86400,
+    hours: 3600,
+    minutes: 60,
+    seconds: 1,
     yards: 36,
     feet: 12,
     inches: 1,
@@ -2112,11 +2133,8 @@ type Unit = BigUnit | 'centimeters' | 'grams' | 'milliliters' | 'seconds' | 'inc
       };
     },
     verify(q) {
-      const p = q.params,
-        s = IN_SMALLEST[p.small] || 1 / 60,
-        b = IN_SMALLEST[p.bigU]!;
-      const smallVal = p.small === 'seconds' ? 1 / 60 : s;
-      const total = Math.round((p.k * b) / smallVal) + (p.extra || 0);
+      const p = q.params;
+      const total = (p.k * IN_SMALLEST[p.bigU]) / IN_SMALLEST[p.small] + (p.extra || 0);
       if (p.kind === 'compare') {
         const r =
           Math.abs(total - p.other!) < 1e-9

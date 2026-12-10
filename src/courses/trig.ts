@@ -367,10 +367,16 @@ type Expr = readonly [string, (t: number) => number];
     verify(q) {
       const { th, known, want, len } = q.params;
       // rebuild the triangle from the angle at B (90° − θ) and check against the answer
-      const B = rad(90 - q.params.th),
+      const B = rad(90 - th),
         hyp = known === 'hyp' ? len : known === 'adj' ? len / Math.sin(B) : len / Math.cos(B);
       const got = { hyp, opp: hyp * Math.cos(B), adj: hyp * Math.sin(B) }[want];
-      return near(got, q.answer as number, 0.006) && th > 0;
+      if (!near(got, q.answer as number, 0.006)) return `the triangle gives ${got}, not ${q.answer}`;
+      // the third side by Pythagoras, then the angle back from the two legs; the bound covers the rounded answer
+      const sides = { [known]: len, [want]: q.answer as number } as Partial<Record<Side, number>>;
+      const opp = sides.opp ?? Math.sqrt(sides.hyp! ** 2 - sides.adj! ** 2),
+        adj = sides.adj ?? Math.sqrt(sides.hyp! ** 2 - sides.opp! ** 2);
+      const back = degOf(Math.atan2(opp, adj));
+      return near(back, th, 0.5) || `those sides make a ${back.toFixed(2)}° angle, not ${th}°`;
     },
   });
 
@@ -1034,17 +1040,36 @@ type Expr = readonly [string, (t: number) => number];
       };
     },
     verify(q) {
-      const { b, cd, f } = q.params,
-        g = (x: number) => (f === 'sin' ? Math.sin : Math.cos)(b * x - b * rad(cd)),
-        base = (x: number) => (f === 'sin' ? Math.sin : Math.cos)(b * x);
-      // the graph is the base graph moved by cd: g(x) = base(x − c)
-      if (![0.3, 1.1, 2.4].every((x) => near(g(x), base(x - rad(cd)), 1e-9))) return 'shift mismatch';
-      return (
-        (q.answer as string).includes(cd > 0 ? 'right' : 'left') &&
-        near(degOf(((t) => t)(rad(Math.abs(cd)))), Math.abs(cd), 1e-9)
-      );
+      // read the equation as shown, then shifting sin(bx) or cos(bx) by the answer must give that graph
+      const eq = shownText(q.prompt).match(/=(sin|cos)\((\d*)(\(?)x([−+])([\dπ/]+)\)?\)$/);
+      if (!eq) return 'cannot read the equation';
+      const fn = eq[1] === 'sin' ? Math.sin : Math.cos,
+        b = eq[2] ? +eq[2] : 1,
+        k = (eq[4] === '−' ? -1 : 1) * radValue(eq[5]!) * (eq[3] ? b : 1);
+      const graph = (x: number) => fn(b * x + k);
+      const shift = (choice: string) => {
+        const m = shownText(choice).match(/^([\dπ/]+)tothe(right|left)$/);
+        return m ? (m[2] === 'right' ? 1 : -1) * radValue(m[1]!) : NaN;
+      };
+      const fits = (s: number) => [0, 0.3, 1.1, 2.4].every((x) => near(graph(x + s), fn(b * x), 1e-9));
+      const s = shift(q.answer as string);
+      if (!fits(s)) return `moving the graph by ${A.stripTags(q.answer)} does not match the equation`;
+      // a whole period further also fits, so the start of the cycle (inside = 0) must be at the answer itself
+      return near(b * s + k, 0, 1e-9) || `the cycle starts at ${degOf(-k / b)}°, not at the answer`;
     },
   });
+
+  /** the text shown, with no spaces and each stacked fraction written as n/d */
+  const shownText = (html: string) =>
+    A.stripTags(html.replace(/<span class="num">(.*?)<\/span><span class="den">(.*?)<\/span>/g, '$1/$2')).replace(
+      /\s+/g,
+      '',
+    );
+  /** a radian amount written like 2π/3 */
+  const radValue = (s: string) => {
+    const m = s.match(/^(\d*)π(?:\/(\d+))?$/);
+    return m ? ((m[1] ? +m[1] : 1) * Math.PI) / (m[2] ? +m[2] : 1) : NaN;
+  };
 
   /** a sinusoid drawn from 0 to 2π, with the y-axis marked in whole numbers */
   function sinusoidPic(a: number, f: string, b: number, d: number) {
@@ -1773,10 +1798,14 @@ type Expr = readonly [string, (t: number) => number];
       };
     },
     verify(q) {
-      const { a, b, Cc } = q.params,
-        x = b * Math.cos(rad(Cc)),
-        y = b * Math.sin(rad(Cc));
-      return near(Math.abs(a * y - 0 * x) / 2, q.answer as number, 0.006); // shoelace with C at the origin, B at (a, 0)
+      // read the two sides and the angle from the prompt, then use Heron's formula
+      const nums = (A.stripTags(q.prompt.split('<svg')[0]!).match(/\d+/g) || []).map(Number);
+      if (nums.length < 3) return 'cannot read the sides and angle';
+      const [a, b, Cc] = nums as [number, number, number];
+      const c = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(rad(Cc))),
+        s = (a + b + c) / 2,
+        heron = Math.sqrt(s * (s - a) * (s - b) * (s - c));
+      return near(heron, q.answer as number, 0.006) || `Heron's formula gives ${heron.toFixed(3)}, not ${q.answer}`;
     },
   });
 
