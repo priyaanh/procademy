@@ -2,6 +2,14 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.4.5](https://github.com/priyaanh/procademy/compare/v1.4.4...v1.4.5) (2026-12-10)
+
+
+### Bug Fixes
+
+* **geometry:** keep the lab working when a lesson's own point is erased ([147625d](https://github.com/priyaanh/procademy/commit/147625d53239310b09fee8f621838d7d4831953b))
+* **tutor:** pass photo previews' blob addresses through encodeURI ([923b157](https://github.com/priyaanh/procademy/commit/923b1579fa191f88c1ba8b4f4f48084d90e9fa07)), closes [js/xss-throu#dom](https://github.com/js/xss-throu/issues/dom)
+
 ## [1.4.4](https://github.com/priyaanh/procademy/compare/v1.4.3...v1.4.4) (2026-12-10)
 
 
