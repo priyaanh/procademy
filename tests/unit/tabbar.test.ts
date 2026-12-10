@@ -283,7 +283,7 @@ describe('the More sheet', () => {
                   n++;
                 }
     expect(n).toBeGreaterThan(10_000);
-  });
+  }, 120_000); // over 10,000 cases: well under the 30 s default alone, past it when the browser checks run beside it
 
   test('Choose the tabs: the boxes and Save for each count ticked', () => {
     const data = T.moreData({

@@ -443,7 +443,7 @@ test('react-router draws every address as the old table did: the same view, argu
   }
   expect(addresses.length).toBeGreaterThan(15_000);
   expect(differ).toEqual([]);
-});
+}, 120_000); // ~18,000 addresses: about 12 s alone, past the 30 s default when the browser checks run beside it
 
 test('every route is reached, and the address list covers them all', () => {
   const reached = new Set(addresses.map((h) => pick(ROUTES, OBJECTS, h.replace(/^#/, '') || '/')?.route));
