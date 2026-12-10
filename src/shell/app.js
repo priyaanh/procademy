@@ -2,10 +2,11 @@
    works from a file as well as a server; react-router picks the page (router.tsx) and page-flow.ts draws it. */
 import { LAZY, missingFor, need, pagePath, render, routeFor, visitIndex } from './page-flow.ts';
 import { BACK_IC, crumbsLine } from './crumbs.tsx';
-import { favKey, isFav, notePage, recentPages, toggleFav } from './favorites.ts';
+import { isFav, notePage, toggleFav } from './favorites.ts';
 import { hearAddress, startRouter } from './router.tsx';
 import { sectionOf } from './sections.ts';
-import { isPhone, PAGES, tabsAndMore } from './tabbar.tsx';
+import { brandHome, sidebar } from './sidebar.tsx';
+import { isPhone, tabsAndMore } from './tabbar.tsx';
 
 (function () {
   const V = window.VIEWS,
@@ -318,205 +319,12 @@ import { isPhone, PAGES, tabsAndMore } from './tabbar.tsx';
   };
 
   const tabs = tabsAndMore(render);
-  // the menu says a little more about each page when pointed at
-  document.querySelectorAll('.nav a[data-nav]').forEach((a) => {
-    const pg = PAGES[a.dataset.nav];
-    if (pg) a.title = pg[3];
-    else if (a.dataset.nav === 'home') a.title = 'Today’s plan, your streak and your courses';
-  });
-
-  /* ---------- a computer's sidebar (app.css, 1000 px and wider): the menu down the left with an icon for each page,
-     the learner's courses and recent pages under it, and the profile at the bottom. Settings puts it on the left or
-     the right; the panel button folds it to a rail of icons and back. Kept on this device (procademy.device.v1:
-     side 'right', sideRail true; src/shell/boot.js sets the classes before the first paint). ---------- */
-  const SIDE_DEV = 'procademy.device.v1';
-  const sideDev = () => {
-    try {
-      const o = JSON.parse(localStorage.getItem(SIDE_DEV) || 'null');
-      return o && typeof o === 'object' ? o : {};
-    } catch (e) {
-      return {};
-    }
-  };
-  const sideSave = (patch) => {
-    try {
-      localStorage.setItem(SIDE_DEV, JSON.stringify(Object.assign(sideDev(), patch)));
-    } catch (e) {
-      /* this visit only */
-    }
-  };
-  const NAV_IC = {
-    home: 'home',
-    courses: 'book',
-    unlimited: 'unlimited',
-    cpm: 'bookmark',
-    tutor: 'sparkle',
-    tools: 'calc',
-    progress: 'trophy',
-  };
-  document.querySelectorAll('header.top .nav a[data-nav]').forEach((a) => {
-    if (a.querySelector('.nav-ic')) return;
-    const label = document.createElement('span');
-    label.className = 'nav-tx';
-    label.textContent = a.textContent.trim();
-    a.replaceChildren(label);
-    a.insertAdjacentHTML(
-      'afterbegin',
-      `<span class="nav-ic" aria-hidden="true">${ICONS.svg(NAV_IC[a.dataset.nav] || 'more', 18)}</span>`,
-    );
-  });
-  const sideBell = document.createElement('a'),
-    sideToggle = document.createElement('button'),
-    sideExtra = document.createElement('div');
-  sideBell.className = 'iconbtn side-bell';
-  sideBell.href = '#/new';
-  sideBell.setAttribute('aria-label', 'Updates');
-  sideBell.title = 'What’s new in Procademy';
-  sideBell.innerHTML = ICONS.svg('bell', 19);
-  sideToggle.type = 'button';
-  sideToggle.className = 'iconbtn side-toggle';
-  sideToggle.id = 'side-toggle';
-  sideToggle.innerHTML = ICONS.svg('panel', 19);
-  sideExtra.className = 'side-extra';
-  sideExtra.id = 'side-extra';
-  (function () {
-    const bar = document.querySelector('header.top .bar'),
-      brand = bar && bar.querySelector('.brand'),
-      search = bar && bar.querySelector('.search');
-    if (!bar || !brand) return;
-    const word = brand.querySelector('.word');
-    if (word) {
-      // the name with the release under it (shown in the sidebar only, app.css)
-      const text = document.createElement('span');
-      const version = document.createElement('span');
-      text.className = 'brand-text';
-      version.className = 'brand-version';
-      version.textContent = 'Version ' + __APP_VERSION__;
-      word.replaceWith(text);
-      text.append(word, version);
-    }
-    brand.after(sideBell, sideToggle);
-    if (search) search.after(sideExtra);
-    else bar.append(sideExtra);
-  })();
-  const sideRail = () => document.documentElement.classList.contains('side-rail');
-  function sideLabel() {
-    sideToggle.setAttribute('aria-label', sideRail() ? 'Expand the sidebar' : 'Collapse the sidebar');
-    sideToggle.title = sideRail() ? 'Show the menu with its names' : 'Fold the menu to icons';
-    sideToggle.setAttribute('aria-expanded', String(!sideRail()));
-  }
-  /* folding and opening slide (html.side-anim, app.css) where the menu runs down the side, except with reduced
-     motion; the fold itself happens at once, so what reads it (the setting, labels, search) never waits */
-  let sideSlideT = 0;
-  const sideSlideMs = () => {
-    const v = getComputedStyle(document.documentElement).getPropertyValue('--side-slide').trim();
-    return /ms$/.test(v) ? parseFloat(v) : (parseFloat(v) || 0.45) * 1000;
-  };
-  function railSide(on) {
-    const html = document.documentElement;
-    const still =
-      html.dataset.motion === 'reduce' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (
-      sideRail() !== on &&
-      !still &&
-      window.matchMedia &&
-      matchMedia('(min-width: 1000px) and (min-height: 560px)').matches
-    ) {
-      html.classList.add('side-anim');
-      clearTimeout(sideSlideT);
-      sideSlideT = setTimeout(() => {
-        html.classList.remove('side-anim');
-        if (window.TUTORUI && TUTORUI.fit) TUTORUI.fit(); // the tutor's panel settles beside the menu's final width
-      }, sideSlideMs() + 50);
-    }
-    html.classList.toggle('side-rail', on);
-    sideSave({ sideRail: on, sideTop: false });
-    sideLabel();
-    tabs.showMore(false);
-    if (window.TUTORUI && TUTORUI.fit) TUTORUI.fit();
-  }
-  /** where the menu is: 'left' or 'right' */
-  const sideAt = () => (document.documentElement.classList.contains('side-right') ? 'right' : 'left');
-  function placeSide(at) {
-    document.documentElement.classList.toggle('side-right', at === 'right');
-    sideSave({ side: at === 'right' ? 'right' : 'left' });
-    tabs.showMore(false);
-    document
-      .querySelectorAll('#side [data-v]')
-      .forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === at))); // Settings, if it's open
-    if (window.TUTORUI && TUTORUI.fit) TUTORUI.fit(); // the tutor's panel keeps clear of the menu
-  }
-  sideToggle.addEventListener('click', () => railSide(!sideRail()));
-  sideLabel();
-  APP.sideAt = sideAt;
-  APP.placeSide = placeSide;
-  APP.railSide = railSide;
-  /** the sidebar's lists: the learner's courses and books, and the pages visited lately */
-  function drawSide() {
-    const esc = V._h.esc,
-      A = window.ACADEMY,
-      p = S.get().profile,
-      hereKey = favKey(location.hash || '#/');
-    const mine = (p.enrolled || [])
-      .map((id) => {
-        if (id.startsWith('cpm:')) {
-          const b = A.cpmById && A.cpmById(id.slice(4));
-          return b && { h: '#/cpm/' + b.id, t: b.title, c: b };
-        }
-        const c = A.courseById(id);
-        return c && { h: V._h.courseHref(c), t: c.title, c };
-      })
-      .filter(Boolean)
-      .slice(0, 6);
-    const known = new Set(
-      mine
-        .map((x) => favKey(x.h))
-        .concat([...document.querySelectorAll('header.top .nav a[href]')].map((a) => favKey(a.getAttribute('href')))),
-    ); // the menu has these already
-    const rec = recentPages()
-      .filter((r) => !known.has(favKey(r.h)))
-      .slice(0, 6);
-    const row = (x, badge) =>
-      `<a class="sb-link${favKey(x.h) === hereKey ? ' on' : ''}" href="${esc(x.h)}"${favKey(x.h) === hereKey ? ' aria-current="page"' : ''}>${badge || ''}<span>${esc(x.t)}</span></a>`;
-    sideExtra.innerHTML =
-      `<section class="sb-sec" aria-labelledby="sb-h-courses"><h2 class="sb-h" id="sb-h-courses">My courses</h2>${mine.length ? mine.map((x) => row(x, `<span class="sb-badge" ${V._h.courseVar(x.c)}>${esc(String(x.c.icon || '').slice(0, 4))}</span>`)).join('') : '<p class="sb-none">Save a course and it shows up here.</p>'}<a class="sb-more" href="#/courses">See all courses</a></section>` +
-      (rec.length
-        ? `<section class="sb-sec" aria-labelledby="sb-h-recent"><h2 class="sb-h" id="sb-h-recent">Recent</h2>${rec.map((x) => row(x)).join('')}</section>`
-        : '');
-    const av = document.getElementById('avatar-btn'),
-      name = (p.name || '').trim();
-    if (av) {
-      av.dataset.who = name || 'Your profile';
-      av.dataset.sub = p.adult
-        ? 'Learning for fun'
-        : p.grade != null
-          ? p.grade === 0
-            ? 'Kindergarten'
-            : 'Grade ' + p.grade
-          : 'Set your grade';
-    }
-  }
-  S.onChange(() => {
-    clearTimeout(drawSide.t);
-    drawSide.t = setTimeout(drawSide, 250);
-  });
-
-  // the logo is Home in one tap from anywhere: it puts away More, the search and any menu on the way, and on Home
-  // itself it goes back to the top
+  const side = sidebar(tabs);
+  APP.sideAt = side.sideAt;
+  APP.placeSide = side.placeSide;
+  APP.railSide = side.railSide;
   const brandLink = document.querySelector('header.top .brand');
-  if (brandLink)
-    brandLink.addEventListener('click', (ev) => {
-      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button) return; // a new tab stays a new tab
-      tabs.showMore(false);
-      if (window.QUICKSEARCH && QUICKSEARCH.isOpen()) QUICKSEARCH.close();
-      const kd = document.getElementById('keys-dialog');
-      if (kd && kd.open) kd.close();
-      if ((location.hash.replace(/^#\/?/, '') || '') === '') {
-        ev.preventDefault();
-        window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
-        main.focus({ preventScroll: true });
-      }
-    });
+  brandHome(brandLink, tabs, main, () => calm());
   // the breadcrumbs' buttons: the favorite star, and Copy link on a tool
   main.addEventListener('click', (ev) => {
     const fav = ev.target.closest('.crumb-fav'),
@@ -589,7 +397,7 @@ import { isPhone, PAGES, tabsAndMore } from './tabbar.tsx';
   if (window.ResizeObserver) new ResizeObserver(fitHint).observe(searchIn);
   const so = document.getElementById('search-open');
   const focusSearch = () => {
-    if (sideRail() && matchMedia('(min-width: 1000px) and (min-height: 560px)').matches) railSide(false); // the rail has no room for the box, so the menu opens to its full width
+    if (side.rail() && matchMedia('(min-width: 1000px) and (min-height: 560px)').matches) side.railSide(false); // the rail has no room for the box, so the menu opens to its full width
     document.getElementById('search-input').focus();
   };
   if (so) so.addEventListener('click', focusSearch); // phones and the rail: search behind an icon
@@ -769,7 +577,7 @@ import { isPhone, PAGES, tabsAndMore } from './tabbar.tsx';
     },
     settled(path) {
       notePage(here, main);
-      drawSide();
+      side.draw(false);
       // the menu item, tab or More for the page's section is lit, on every page inside it too (a skill lights Courses)
       const sec = sectionOf(path);
       document.querySelectorAll('[data-nav]').forEach((a) => {
