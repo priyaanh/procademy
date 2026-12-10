@@ -11,6 +11,7 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import { Icon as Drawn } from '../ui/icon.tsx';
 import { Star } from './crumbs.tsx';
 import { favKey, favs, type PageLink, recentPages } from './favorites.ts';
 import { type Section, sectionOf } from './sections.ts';
@@ -131,8 +132,11 @@ export function moreData({ phone, tabs, hereKey, favs: fav, recent, groups: g }:
 
 /* ---------- drawing ---------- */
 function Icon({ cls, name, size }: { cls: string; name: string; size: number }) {
-  // the app's own icons (src/shell/icons.ts), never page or saved text
-  return <span className={cls} dangerouslySetInnerHTML={{ __html: ICONS.svg(name, size) }} />;
+  return (
+    <span className={cls}>
+      <Drawn name={name} size={size} />
+    </span>
+  );
 }
 
 /** a style attribute written as it is (React would write margin:0 0 6px as margin: 0px 0px 6px) */

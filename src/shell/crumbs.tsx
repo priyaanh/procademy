@@ -10,6 +10,7 @@
  */
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import { Icon } from '../ui/icon.tsx';
 import { dec } from './route-table.ts';
 import { sectionHome, sectionOf } from './sections.ts';
 
@@ -79,11 +80,6 @@ export function courseOfPage(path: string) {
 /* ---------- the icons (app.js uses the star and the back arrow as markup) ---------- */
 const STAR_D = 'm12 3.5 2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z';
 const BACK_D = 'M19 12H5M11 6l-6 6 6 6';
-const FULL_D = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';
-const LINK_D = [
-  'M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1',
-  'M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1',
-];
 
 export const STAR = (on: boolean): string =>
   `<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${STAR_D}"/></svg>`;
@@ -104,28 +100,6 @@ export function Star({ on }: { on: boolean }) {
       focusable="false"
     >
       <path d={STAR_D} />
-    </svg>
-  );
-}
-
-function LineIcon({ d }: { d: readonly string[] }) {
-  return (
-    <svg
-      className="ic"
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {d.map((p) => (
-        <path key={p} d={p} />
-      ))}
     </svg>
   );
 }
@@ -159,7 +133,7 @@ export function CrumbsLine({ trail }: { trail: Trail }) {
       <span className="crumb-acts">
         {back ? (
           <a className="crumb-btn crumb-back" href={back.href} title={back.title}>
-            <LineIcon d={[BACK_D]} />
+            <Icon name="back" size={18} />
             <span className="cb-long">Back to course</span>
             <span className="cb-short">Course</span>
           </a>
@@ -171,11 +145,11 @@ export function CrumbsLine({ trail }: { trail: Trail }) {
               className="crumb-btn crumb-share"
               title="Copy a link that opens this tool as it is now"
             >
-              <LineIcon d={LINK_D} />
+              <Icon name="link" size={18} />
               <span>Copy link</span>
             </button>
             <button type="button" className="crumb-btn crumb-full" title="Use the whole screen for this tool">
-              <LineIcon d={[FULL_D]} />
+              <Icon name="full" size={18} />
               <span>Full screen</span>
             </button>
           </>

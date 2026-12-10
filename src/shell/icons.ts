@@ -71,4 +71,4 @@ export const ICONS = {
     return `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${p}</svg>`;
   },
 };
-window.ICONS = ICONS;
+if (typeof window !== 'undefined') window.ICONS = ICONS;
