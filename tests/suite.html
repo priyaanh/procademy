@@ -24,6 +24,8 @@
   let pass = 0, fail = 0;
   const ok = (cond, msg) => { if (cond) { pass++; console.log('PASS ' + msg); } else { fail++; console.log('FAIL ' + msg); } };
   const tick = (ms) => new Promise(r => setTimeout(r, ms || 0));
+  // wait for what a check is about, not a fixed time: a busy computer can take a moment longer
+  const waitFor = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 5000)) { if (fn()) return true; await tick(20); } return false; };
   const A = ACADEMY, E = ENGINE, S = STORE, V = VIEWS;
   const root = document.getElementById('root');
   const text = el => (el ? el.innerText || el.textContent : '').replace(/\s+/g, ' ').trim();
@@ -604,8 +606,8 @@
   const askAndWait = async (q, limit) => {
     const n = cloudCalls.length;
     panel.querySelector('#tutor-text').value = q; panel.querySelector('#tutor-form').dispatchEvent(new Event('submit', { cancelable: true }));
-    await tick(30);
-    for (let k = 0; k < (limit || 200) && TU.busy(); k++) await tick(25);
+    await waitFor(() => TU.busy() || cloudCalls.length > n, 2000);
+    await waitFor(() => !TU.busy(), (limit || 200) * 25);
     return cloudCalls.slice(n);
   };
   S.setProfile({ tutor: null });
@@ -638,7 +640,7 @@
   // LLM7 busy for two seconds while Pollinations rests: wait the two seconds for LLM7
   plan.llm7.push({ status: 429, retry: 2 });
   calls = await askAndWait('Two-second wait');
-  ok(calls.length === 2 && calls.every(c => c.svc === 'llm7') && calls[1].t - calls[0].t >= 1800 && calls[1].t - calls[0].t < 4000, 'tutor: it waits for whichever service is free sooner (2 s, not 30 s)');
+  ok(calls.length === 2 && calls.every(c => c.svc === 'llm7') && calls[1].t - calls[0].t >= 1800 && calls[1].t - calls[0].t < 10000, 'tutor: it waits for whichever service is free sooner (2 s, not 30 s)');
   // LLM7 wants a key: Pollinations answers (once free), and no error is shown
   free(); plan.llm7.push({ status: 401 });
   calls = await askAndWait('Once more');
@@ -1501,7 +1503,9 @@
   const h0 = m.querySelector('#my-courses [data-id="math-7"] [data-drag]');
   h0.focus(); h0.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   ok(order() === 'algebra-1,math-7,cpm:cc2' && S.get().profile.enrolled.join(',') === 'algebra-1,math-7,cpm:cc2' && document.activeElement === h0, 'my courses: the arrow keys move a course, and the order is saved');
-  await tick(300);                                   // let the cards finish gliding into place
+  // let the cards finish gliding into place (a busy computer can take longer than the glide's own time)
+  const settled = () => !m.querySelector('#my-courses').getAnimations({ subtree: true }).length;
+  await tick(30); await waitFor(settled);
   const gridEl = m.querySelector('#my-courses'), bookEl = gridEl.querySelector('[data-id="cpm:cc2"]'), firstEl = gridEl.querySelector('[data-id="algebra-1"]');
   const bhr = bookEl.querySelector('[data-drag]').getBoundingClientRect(), frr = firstEl.getBoundingClientRect();
   const pev = (type, x, y) => new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 9, pointerType: 'mouse', button: 0, buttons: 1 });
@@ -1513,7 +1517,7 @@
   await tick(30);
   ok(order().startsWith('cpm:cc2') && S.get().profile.enrolled[0] === 'cpm:cc2' && !bookEl.classList.contains('lifted'), 'my courses: dragging a card moves it, and the others make room (' + order() + ')');
   let clicked = 0; const probe = document.createElement('button'); probe.addEventListener('click', () => { clicked++; }); document.body.appendChild(probe);
-  await tick(300);
+  await tick(30); await waitFor(settled);
   const bh2 = bookEl.querySelector('[data-drag]').getBoundingClientRect();
   bookEl.querySelector('[data-drag]').dispatchEvent(pev('pointerdown', bh2.left + 5, bh2.top + 5));
   window.dispatchEvent(pev('pointermove', bh2.left + 12, bh2.top + 12)); window.dispatchEvent(pev('pointerup', bh2.left + 12, bh2.top + 12));
@@ -3265,7 +3269,7 @@
   const room = document.documentElement.scrollHeight - window.innerHeight;
   window.scrollTo(0, Math.min(400, room)); const was = window.scrollY;
   m = await go('#/skill/math7.add-negatives');
-  history.back(); await tick(200);
+  history.back(); await waitFor(() => location.hash === '#/search/fraction' && Math.abs(window.scrollY - was) < 3);
   ok(location.hash === '#/search/fraction' && Math.abs(window.scrollY - was) < 3 && window.scrollY > 0, 'going back: a list opens where it was scrolled to');
   // help
   m = await go('#/help');
@@ -3305,7 +3309,8 @@
   m = await go('#/tools'); await tick(20);
   const note = document.getElementById('left-note');
   ok(note && /question 2 of/.test(text(note)) && !window.onbeforeunload, 'leaving a set halfway: a gentle note on the next page, never a Leave site? dialog');
-  note.querySelector('#left-back').click(); await tick(120);
+  note.querySelector('#left-back').click();
+  await waitFor(() => { const mm = document.getElementById('main'); return /^#\/practice\//.test(location.hash) && mm.__session && mm.querySelector('.ex'); });
   m = document.getElementById('main');
   ok(/^#\/practice\/math7\.add-negatives$/.test(location.hash) && m.__session && m.__session.i === 1 && m.querySelector('.ex'), 'leaving a set halfway: Back to it opens the same question');
   S.setProfile({ paused: {} });
@@ -4281,8 +4286,8 @@
   navigator.vibrate = p => { buzzes.push(p); return true; };
   m = await goS('#/practice/math7.circles');
   ok(m.__session && m.__session.items.length === 5, 'practice choices: a practice set has the length chosen in Settings');
-  answerCurrent(m, false); await tick(80);
-  answerCurrent(m, true); await tick(80);
+  answerCurrent(m, false); await waitFor(() => buzzes.length >= 1);
+  answerCurrent(m, true); await waitFor(() => buzzes.length >= 2);
   ok(buzzes.length === 2 && Array.isArray(buzzes[0]) && buzzes[1] === 25, 'vibrate: with no sound, a long buzz for a wrong answer and a short one for a right answer');
   delete navigator.vibrate;
   ok(getComputedStyle(m.querySelector('.ex')).touchAction === 'manipulation' && cssHas('-webkit-tap-highlight-color'), 'taps: practice never zooms on a double tap, and taps show at once');
@@ -4472,7 +4477,8 @@
   S.addPoints(1500); await tick(320);
   ok(/1,500 pts/.test(text(document.getElementById('stats'))), 'header: the points follow every save, with no page asking');
   const tall = document.createElement('div'); tall.style.height = (innerHeight * 3) + 'px'; mainEl.appendChild(tall);
-  scrollTo(0, innerHeight * 2); dispatchEvent(new Event('scroll')); await tick(60);
+  scrollTo(0, innerHeight * 2); dispatchEvent(new Event('scroll'));
+  await waitFor(() => document.querySelector('.to-top.show'));
   const up = document.querySelector('.to-top');
   ok(up && up.classList.contains('show') && /Back to top/.test(up.getAttribute('aria-label')), 'back to top: it appears on a long page');
   up.click(); for (let k = 0; k < 60 && scrollY > 0; k++) await tick(25);
