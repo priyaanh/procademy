@@ -23,6 +23,7 @@
     "tests/*.mts",
     "tests/routes.ts",
     "tests/live-extras.ts",
+    "tests/gallery.tsx",
     "tests/parity/**/*.mts",
     "tests/parity/**/*.ts"
   ]

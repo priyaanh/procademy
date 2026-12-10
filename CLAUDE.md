@@ -169,3 +169,10 @@ journeys and the suite still pass without changes; only then is its old code rem
 `docs/FEATURES.md`. Tailwind (`src/styles/tailwind.css`) is set up for new screens and not loaded yet:
 utilities use the `tw:` prefix (app.css already has `.grid`, `.card`, `.row`…), there is no preflight, and
 colors come from app.css tokens.
+
+Screens are built from the shared kit in `src/ui/` (`Icon`, `Button`, `ButtonRow`, `ButtonLink`, `Card`, `Chip`,
+`ChipButton`, `Field`, `Switch`, `Segmented`, `SegmentedRow`, `Tabs`, `Sheet`, `Dialog`, `toast`), not hand-written
+class strings: each component draws exactly the markup and app.css classes the old helpers write, with the
+accessibility built in. `tests/unit/ui.test.ts` checks that markup against the old helpers, and
+`tests/gallery.html` (`bun run dev`, then `/tests/gallery.html`) shows every component and state in light and dark.
+A new look or variant goes into the kit (and the gallery) first, never into one screen.
