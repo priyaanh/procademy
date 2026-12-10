@@ -1024,7 +1024,17 @@ type Expr = readonly [string, (t: number) => number];
       const eq = `${V('y')} = ${f}(${inner})`;
       const say = (deg: number) => `${radHtml(Math.abs(deg))} to the ${deg > 0 ? 'right' : 'left'}`;
       const answer = say(cd);
-      const wrong = [say(-cd), say(cd * b), say(cd * 2), say(-cd * b), say(cd / 2)];
+      // a shift a whole period (360°/b) from the answer draws the same graph, so it can't be a wrong choice;
+      // when one is dropped, shifts that really are wrong take its place
+      const period = 360 / b,
+        samePlace = (deg: number) => {
+          const turns = (deg - cd) / period;
+          return Math.abs(turns - Math.round(turns)) < 1e-9;
+        };
+      const tries = [-cd, cd * b, cd * 2, -cd * b, cd / 2],
+        kept = tries.filter((deg) => !samePlace(deg)),
+        spare = kept.length < tries.length ? [cd + period / 2, -cd * 2, cd * 3].filter((deg) => !samePlace(deg)) : [];
+      const wrong = kept.concat(spare).map(say);
       return {
         prompt: `What is the phase shift of the graph?${big(eq)}`,
         type: 'choice',
@@ -1054,6 +1064,8 @@ type Expr = readonly [string, (t: number) => number];
       const fits = (s: number) => [0, 0.3, 1.1, 2.4].every((x) => near(graph(x + s), fn(b * x), 1e-9));
       const s = shift(q.answer as string);
       if (!fits(s)) return `moving the graph by ${A.stripTags(q.answer)} does not match the equation`;
+      const twin = q.choices!.find((c) => c !== q.answer && fits(shift(c)));
+      if (twin) return `${A.stripTags(twin)} draws the same graph, so it is right too`;
       // a whole period further also fits, so the start of the cycle (inside = 0) must be at the answer itself
       return near(b * s + k, 0, 1e-9) || `the cycle starts at ${degOf(-k / b)}°, not at the answer`;
     },
