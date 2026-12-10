@@ -2,6 +2,13 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.4.2](https://github.com/priyaanh/procademy/compare/v1.4.1...v1.4.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **courses:** stop phase-shift questions offering a second right answer ([7cdeea7](https://github.com/priyaanh/procademy/commit/7cdeea7f82278892e7d09c2880d1ec1d586c3b89))
+
 ## [1.4.1](https://github.com/priyaanh/procademy/compare/v1.4.0...v1.4.1) (2026-12-09)
 
 
