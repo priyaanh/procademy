@@ -105,7 +105,11 @@ interface LegacyViews {
   meTabs?(on: 'profile' | 'settings'): string;
   mergeHelp(): string;
   /** the tools page; how(key) is a tool's folded how-to (views.js toolHow), empty for a tool without one */
-  tools?: { how?(id: string): string };
+  tools?: {
+    how?(id: string): string;
+    /** a tool's remembered choices (views.js toolPref): read them, or merge patch in and save */
+    pref?(tool: string, patch?: Record<string, unknown>): Record<string, unknown>;
+  };
   notFound(root: HTMLElement): void;
   find(raw: string): LegacySearch;
   /** a test for text that has every word of q */
@@ -119,16 +123,6 @@ interface LegacyViews {
   /** the streak and points pills in the header */
   stats?(): string;
 }
-
-/** a calculator value: an exact fraction (q) or a decimal (v) */
-type LegacyCalcValue = { q: true; n: bigint; d: bigint } | { q: false; v: number };
-
-interface LegacyCalcResult {
-  value?: LegacyCalcValue;
-  answer?: { text: string; html: string };
-  error?: string;
-}
-
 interface LegacyBadge {
   id: string;
   name: string;
@@ -168,7 +162,6 @@ declare global {
     ): HTMLElement;
   };
   var CPMVIEWS: { lessonName(l: CpmLesson): string };
-  var CALCULATOR: { calc(src: string, ctx?: { deg?: boolean; vars?: boolean }): LegacyCalcResult } | undefined;
   /** the site owner's Firebase project (src/account/firebase-config.ts); null keeps profiles on each device */
   var PROCADEMY_FIREBASE: {
     apiKey: string;
@@ -183,18 +176,6 @@ declare global {
   var PROCADEMY_OFFLINE: boolean | undefined;
   /** set by the one-file offline build: the tutor worker's source text */
   var PROCADEMY_WORKER: string | undefined;
-  /** the daily puzzles (src/tools/puzzles.js), loaded with the puzzles page */
-  var PUZZLES: {
-    /** what is kept: the daily puzzles solved, by day then kind (stars) */
-    load(): { done: Record<string, Record<string, number> | undefined>; three: Record<string, unknown> };
-    /** the daily puzzles solved on a day, by kind */
-    doneOn(date: string): Record<string, number>;
-    /** days with a daily puzzle solved (any kind), newest first */
-    solvedDays(): string[];
-    season(iso?: string): 'fall' | 'winter' | 'spring' | 'summer';
-    /** a drawn picture for the season: 'fall', 'winter', 'spring' or 'summer' */
-    seasonArt(sea: string, size?: number): string;
-  };
 }
 
-export type { LegacyBadge, LegacyCalcResult, LegacyFlag, LegacyTest };
+export type { LegacyBadge, LegacyFlag, LegacyTest };

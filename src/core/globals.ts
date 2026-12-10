@@ -47,6 +47,26 @@ declare global {
   var VOCAB: typeof import('../practice/vocab.ts').VOCAB;
   var WORDS: typeof import('../practice/words.ts').WORDS;
   var WORKSHEET: typeof import('../practice/worksheet.ts').WORKSHEET;
+  var BALANCE: typeof import('../tools/balance.ts').BALANCE;
+  var CALC: typeof import('../tools/calc.ts').CALC;
+  var CALCULATOR: typeof import('../tools/calculator.ts').CALCULATOR;
+  var CALENDAR: typeof import('../tools/calendar.ts').CALENDAR;
+  var CHANCE: typeof import('../tools/chance.ts').CHANCE;
+  var DATA: typeof import('../tools/data.ts').DATA;
+  var FRACTIONS: typeof import('../tools/fractions.ts').FRACTIONS;
+  var GEOMETRY: typeof import('../tools/geometry.ts').GEOMETRY;
+  var INTEGERS: typeof import('../tools/integers.ts').INTEGERS;
+  var LAB: typeof import('../tools/lab.ts').LAB;
+  var LEAP: typeof import('../tools/leap.ts').LEAP;
+  var MEASURE: typeof import('../tools/measure.ts').MEASURE;
+  var NUMBERS: typeof import('../tools/numbers.ts').NUMBERS;
+  var PERCENT: typeof import('../tools/percent.ts').PERCENT;
+  var PIANO: typeof import('../tools/piano.ts').PIANO;
+  var PUZZLES: typeof import('../tools/puzzles.ts').PUZZLES;
+  var SHAPES: typeof import('../tools/shapes.ts').SHAPES;
+  var TILES: typeof import('../tools/tiles.ts').TILES;
+  var SCOUTS: typeof import('../tools/tracker.ts').SCOUTS;
+  var TYPING: typeof import('../tools/typing.ts').TYPING;
 }
 
 Object.assign(globalThis, { RNG: rng, M: math, ACADEMY: academy });

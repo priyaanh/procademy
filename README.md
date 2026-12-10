@@ -50,7 +50,7 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed).
 - **Printable worksheets** (`src/practice/worksheet.ts`): 🖨 on every skill, unit and CPM lesson makes a fresh
   sheet (6–30 questions, name and score lines, two columns) with an answer key on its own page,
   optionally with the worked steps. A set's code rebuilds the same sheet.
-- **A graphing calculator** (`src/tools/calc.js`, **Graph** in the top bar): one equation, inequality, point or
+- **A graphing calculator** (`src/tools/calc.ts`, **Graph** in the top bar): one equation, inequality, point or
   shape per line, drawn as you type; a letter set to a number (`m = 2`) becomes a slider, so
   `y = m x + b` can be explored by dragging. Sliders work in the tutor's graphs too, and any graph the
   tutor draws opens in the calculator. Copy link shares a graph.
@@ -69,14 +69,14 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed).
   story's numbers; the answer on its own is turned away. A wrong one has its own solution checked in the
   story ("your equation says m = 7; $50 + $30 × 7 = $260, but Maya paid $290"), and > for "at least"
   gets its own note. Hint and Show me are there; only equations right on the first try count as right.
-- **Algebra tiles** (`src/tools/tiles.js`, `#/tiles`, `#/tiles/compare`): CPM's equation mat and expression
+- **Algebra tiles** (`src/tools/tiles.ts`, `#/tiles`, `#/tiles/compare`): CPM's equation mat and expression
   comparison mat with legal moves — tap a tile and then its match on the other side to take both away, or
   its opposite on the same side to remove a zero pair; add the same tile to both sides; flip every tile;
   split into equal groups. Every move is written as algebra beside the mat and checked by the step
   checker. Made-up equations (one step, two steps, x on both sides, with negatives) or your own typed one;
   "What next?" suggests a legal move. On the comparison mat: which side is greater, or does it depend on
   x — and where are they equal? Offered from CPM lessons on the mats and from equation skills.
-- **Probability simulator** (`src/tools/chance.js`, `#/chance`): a coin, two coins, a number cube, two number
+- **Probability simulator** (`src/tools/chance.ts`, `#/chance`): a coin, two coins, a number cube, two number
   cubes (the sum), a spinner and a bag of marbles (the last two with your own sections), run once, 10, 100
   or 1,000 times; a table and bars of experimental against theoretical probability, a line showing one
   outcome settle towards its theory as trials add up, and "Predict first" before 100 trials. Offered from
@@ -295,7 +295,7 @@ username and a password with no email needed — progress is saved online and co
 | `src/views/cpm-views.js` | the CPM book, chapter and lesson pages |
 | `src/tutor/tutor.ts`, `src/tutor/tutor-ui.ts`, `src/tutor/tutor-page.ts` | the AI tutor's engine, its resizable panel, and its own page |
 | `src/core/draw.ts`, `src/tutor/pictures.ts`, `src/tutor/files.ts` | the tutor's exact drawings, pictures from the picture AI, and attached files |
-| `src/practice/coach.ts`, `src/practice/worksheet.ts`, `src/tools/calc.js` | the mistake coach and reading aloud, printable worksheets, the graphing calculator |
+| `src/practice/coach.ts`, `src/practice/worksheet.ts`, `src/tools/calc.ts` | the mistake coach and reading aloud, printable worksheets, the graphing calculator |
 | `src/practice/steps.ts`, `src/practice/sprint.ts`, `src/practice/prep.ts` | the step checker, speed sprints, CPM chapter test prep |
 | `src/practice/badges.ts`, `src/practice/challenge.ts`, `src/practice/report.ts` | goals and badges, challenge a friend, the progress report |
 | `src/account/account.ts`, `src/account/firebase-config.ts`, `firestore.rules` | profiles, online accounts and sync (see SETUP-ACCOUNTS.md) |
@@ -303,7 +303,7 @@ username and a password with no email needed — progress is saved online and co
 | `src/account/learners.ts` | several learners on one computer |
 | `src/practice/words.ts`, `src/practice/vocab.ts` | math words: the glossary, tap-to-define in lessons, flashcards |
 | `src/practice/setup.ts` | word problems → equations |
-| `src/tools/tiles.js`, `src/tools/chance.js` | algebra tiles (equation and comparison mats), the probability simulator |
+| `src/tools/tiles.ts`, `src/tools/chance.ts` | algebra tiles (equation and comparison mats), the probability simulator |
 | `src/shell/boot.js` | sets the theme before the first paint and shows the loading screen (a file, so no inline script is needed) |
 | `public/sw.js` | offline support when served over http(s); the build fills in its list of files |
 | `vite.config.mts`, `tools/check-dist.js` | the website build, and the check that runs after it |

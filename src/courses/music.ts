@@ -7,7 +7,7 @@
    pictographs that tests/formal.js rules out. verify() checks each answer a second way: note names from
    hand-written tables of the lines and spaces, pitches by counting piano keys, scales and keys from
    key-signature tables, and terms from a glossary kept apart from the generators. Lessons link to the note
-   flashcards and the metronome (src/tools/piano.js), and a Play button there sounds a scale, an interval or a chord. */
+   flashcards and the metronome (src/tools/piano.ts), and a Play button there sounds a scale, an interval or a chord. */
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
 import type { Rng } from '../core/rng.ts';
@@ -124,7 +124,7 @@ declare global {
     }
     return out;
   }
-  /** a Play button (src/tools/piano.js sounds it): notes as MIDI numbers, together (chord) or one after another */
+  /** a Play button (src/tools/piano.ts sounds it): notes as MIDI numbers, together (chord) or one after another */
   const play = (midis: readonly number[], label?: string, together?: boolean) =>
     `<button type="button" class="btn ghost sm mus-play" data-midi="${midis.join(',')}"${together ? ' data-together="1"' : ''}>${label || 'Play'}</button>`;
 

@@ -4,7 +4,7 @@
    only (localStorage, never in a backup file). */
 
 import type { Course, Question } from '../core/types.ts';
-import type { LegacyCalcResult } from '../legacy-globals.d.ts';
+import type { CalcResult } from '../tools/calculator.ts';
 import type { TutorCtx, TutorMsg } from './tutor-ui.ts';
 
 export interface PlanItem {
@@ -1592,7 +1592,7 @@ function modelView(msgs: ChatMsg[]): ChatMsg[] {
 }
 
 /* ---------- finished work, checked by Procademy's calculator before the tutor reads it ---------- */
-const numOf = (v: NonNullable<LegacyCalcResult['value']>) => (v.q ? Number(v.n) / Number(v.d) : v.v);
+const numOf = (v: NonNullable<CalcResult['value']>) => (v.q ? Number(v.n) / Number(v.d) : v.v);
 /** lines such as "3/4 + 1/6 = 11/12" or "4. 12 × 3 = 36" in what the learner typed or attached */
 function checkWork(text: string): CheckedLine[] {
   const C = window.CALCULATOR;
@@ -1615,7 +1615,7 @@ function checkWork(text: string): CheckedLine[] {
         .replace(/\)\s*[x×*]\s*(\d)/g, ')×$1');
       if (!/\d/.test(lhs) || !/[+\-−×÷/^()²√]/.test(lhs.replace(/^-/, '')) || /[a-z]/i.test(lhs.replace(/sqrt/gi, '')))
         return;
-      let a: LegacyCalcResult, b: LegacyCalcResult;
+      let a: CalcResult, b: CalcResult;
       try {
         a = C.calc(lhs, { deg: true });
         b = C.calc(m[2]!.replace(/,/g, '').trim(), { deg: true });

@@ -6,7 +6,7 @@
    crossing point, physics answers by putting the answer back into the formula, Punnett squares by allele
    probabilities, element facts from the atomic number, and atom counts by spelling formulas out in full.
    Masses in reactions follow the real proportions (from atomic masses). Lessons link to the matching experiment
-   in the science lab (src/tools/lab.js, #/lab). */
+   in the science lab (src/tools/lab.ts, #/lab). */
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
 

@@ -4025,7 +4025,7 @@
   const goL = async h => { location.hash = '#/x-look'; await tick(15); return go(h); };
   const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   S.reset(); S.setProfile({ welcomed: true, grade: 7, enrolled: ['math-7'] });
-  ok(APP.LAZY && Object.keys(APP.LAZY).length >= 10 && Object.keys(APP.LAZY).every(g => window[g]) && Object.values(APP.LAZY).every(list => list.length && list.every(get => typeof get === 'function')) && APP.LAZY.CALC.length === 2 && /calc\.js/.test(String(APP.LAZY.CALC[0])) && /calculator\.js/.test(String(APP.LAZY.CALC[1])), 'look: the tools that load when first opened are listed, and the suite has them all');
+  ok(APP.LAZY && Object.keys(APP.LAZY).length >= 10 && Object.keys(APP.LAZY).every(g => window[g]) && Object.values(APP.LAZY).every(list => list.length && list.every(get => typeof get === 'function')) && APP.LAZY.CALC.length === 2 && /calc\.[jt]s/.test(String(APP.LAZY.CALC[0])) && /calculator\.[jt]s/.test(String(APP.LAZY.CALC[1])), 'look: the tools that load when first opened are listed, and the suite has them all');
   // one blue, four shades, high contrast
   const classic = cssVar('--primary');
   S.setProfile({ blue: 'navy' }); APP.applyPrefs();

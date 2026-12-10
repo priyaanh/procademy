@@ -7821,7 +7821,7 @@ body.sorting-cards {
   accent-color: var(--primary);
 }
 
-/* the graphing calculator (src/tools/calc.js) */
+/* the graphing calculator (src/tools/calc.ts) */
 .calc {
   display: grid;
   gap: 20px;
@@ -13984,7 +13984,7 @@ label.set-row {
     flex-basis: 100%;
   }
 }
-/* Balance, the seesaw puzzle (src/tools/balance.js) */
+/* Balance, the seesaw puzzle (src/tools/balance.ts) */
 .bl-page {
   max-width: 760px;
   margin: 0 auto;

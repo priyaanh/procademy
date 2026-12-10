@@ -7,22 +7,22 @@
 
   /* Tools whose code a page needs only when it opens: each is its own file in the build, fetched then, so a first
      visit downloads less. Every other page works without them; the one-file build and the service worker's offline
-     copy still hold them all. Each list is in load order (calculator.js uses calc.js). */
+     copy still hold them all. Each list is in load order (calculator.ts uses calc.ts). */
   const load = {
-    calc: () => import('../tools/calc.js'),
-    calculator: () => import('../tools/calculator.js'),
-    shapes: () => import('../tools/shapes.js'),
-    geometry: () => import('../tools/geometry.js'),
-    measure: () => import('../tools/measure.js'),
-    numbers: () => import('../tools/numbers.js'),
-    data: () => import('../tools/data.js'),
-    percent: () => import('../tools/percent.js'),
-    fractions: () => import('../tools/fractions.js'),
-    integers: () => import('../tools/integers.js'),
-    chance: () => import('../tools/chance.js'),
-    tiles: () => import('../tools/tiles.js'),
+    calc: () => import('../tools/calc.ts'),
+    calculator: () => import('../tools/calculator.ts'),
+    shapes: () => import('../tools/shapes.ts'),
+    geometry: () => import('../tools/geometry.ts'),
+    measure: () => import('../tools/measure.ts'),
+    numbers: () => import('../tools/numbers.ts'),
+    data: () => import('../tools/data.ts'),
+    percent: () => import('../tools/percent.ts'),
+    fractions: () => import('../tools/fractions.ts'),
+    integers: () => import('../tools/integers.ts'),
+    chance: () => import('../tools/chance.ts'),
+    tiles: () => import('../tools/tiles.ts'),
     setup: () => import('../practice/setup.ts'),
-    leap: () => import('../tools/leap.js'),
+    leap: () => import('../tools/leap.ts'),
     check: () => import('../tutor/tutor-check.ts'),
   };
   const LAZY = {
@@ -237,7 +237,7 @@
     [/^\/warmup\/?$/, () => V.warmup(main), 'Mental math warm-up'],
     [/^\/summer\/?$/, () => V.summer(main), 'Summer review'],
     [/^\/ready\/?$/, () => V.ready(main), 'Ready for high school'],
-    // puzzles: every puzzle of the day and past days, Leap's other number lines, a game for two, a fact race (src/tools/puzzles.js);
+    // puzzles: every puzzle of the day and past days, Leap's other number lines, a game for two, a fact race (src/tools/puzzles.ts);
     // the trophy room, certificates, the treasure map and family leagues (src/practice/trophies.ts)
     [/^\/puzzles\/?$/, () => PUZZLES.hub(main), 'Puzzles'],
     [/^\/puzzles\/archive$/, () => PUZZLES.archive(main), 'Past puzzles'],
