@@ -1614,19 +1614,56 @@ type ParentQuad = Exclude<Quad, 'trapezoid'>;
     },
   });
 
-  /** evaluate a printed expression with JavaScript's own rules, as a second opinion */
+  /** verify-only: evaluate numbers, single-letter variables, + − × ÷ **, ( ) with the usual precedence; NaN for anything else */
+  function arith(src: string, vars: Record<string, number> = {}): number {
+    const toks = src.match(/\d+(?:\.\d+)?|\*\*|\S/g) ?? [];
+    let i = 0;
+    const atom = (): number => {
+      const t = toks[i++];
+      if (t === '(') {
+        const v = sum();
+        return toks[i++] === ')' ? v : NaN;
+      }
+      if (t !== undefined && /^\d/.test(t)) return Number(t);
+      return t !== undefined && /^[a-z]$/.test(t) && Object.hasOwn(vars, t) ? vars[t]! : NaN;
+    };
+    const power = (): number => {
+      const base = atom();
+      if (toks[i] !== '**') return base;
+      i++;
+      return base ** unary();
+    };
+    const unary = (): number => {
+      if (toks[i] !== '-') return power();
+      i++;
+      return -unary();
+    };
+    const product = (): number => {
+      let v = unary();
+      while (toks[i] === '*' || toks[i] === '/') v = toks[i++] === '*' ? v * unary() : v / unary();
+      return v;
+    };
+    const sum = (): number => {
+      let v = product();
+      while (toks[i] === '+' || toks[i] === '-') v = toks[i++] === '+' ? v + product() : v - product();
+      return v;
+    };
+    const v = sum();
+    return i === toks.length ? v : NaN;
+  }
+
+  /** verify-only: evaluate the printed expression the learner sees, a second opinion on make()'s arithmetic */
   const evalExpr = (s: string): number =>
-    new Function(
-      'return ' +
-        s
-          .replace(/&#40;/g, '(')
-          .replace(/&#41;/g, ')')
-          .replace(/×/g, '*')
-          .replace(/÷/g, '/')
-          .replace(/−/g, '-')
-          .replace(/\[/g, '(')
-          .replace(/\]/g, ')'),
-    )();
+    arith(
+      s
+        .replace(/&#40;/g, '(')
+        .replace(/&#41;/g, ')')
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-')
+        .replace(/\[/g, '(')
+        .replace(/\]/g, ')'),
+    );
 
   A.skill<{ kind: string; expr?: string; first?: string; second?: string; t?: number; target?: number }>({
     id: 'g5.order-of-operations',

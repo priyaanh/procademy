@@ -1764,6 +1764,44 @@ type DoubleBarParams = { kind: string; i: number; j: number; which: boolean; k?:
   });
 
   /* ---------- Unit 7: Variables and expressions ---------- */
+  /** verify-only: evaluate numbers, single-letter variables, + − × ÷ **, ( ) with the usual precedence; NaN for anything else */
+  function arith(src: string, vars: Record<string, number> = {}): number {
+    const toks = src.match(/\d+(?:\.\d+)?|\*\*|\S/g) ?? [];
+    let i = 0;
+    const atom = (): number => {
+      const t = toks[i++];
+      if (t === '(') {
+        const v = sum();
+        return toks[i++] === ')' ? v : NaN;
+      }
+      if (t !== undefined && /^\d/.test(t)) return Number(t);
+      return t !== undefined && /^[a-z]$/.test(t) && Object.hasOwn(vars, t) ? vars[t]! : NaN;
+    };
+    const power = (): number => {
+      const base = atom();
+      if (toks[i] !== '**') return base;
+      i++;
+      return base ** unary();
+    };
+    const unary = (): number => {
+      if (toks[i] !== '-') return power();
+      i++;
+      return -unary();
+    };
+    const product = (): number => {
+      let v = unary();
+      while (toks[i] === '*' || toks[i] === '/') v = toks[i++] === '*' ? v * unary() : v / unary();
+      return v;
+    };
+    const sum = (): number => {
+      let v = product();
+      while (toks[i] === '+' || toks[i] === '-') v = toks[i++] === '+' ? v + product() : v - product();
+      return v;
+    };
+    const v = sum();
+    return i === toks.length ? v : NaN;
+  }
+
   A.skill<EvalParams>({
     id: 'g6.evaluate-expressions',
     title: 'Exponents, order of operations, and evaluating expressions',
@@ -1905,8 +1943,7 @@ type DoubleBarParams = { kind: string; i: number; j: number; which: boolean; k?:
     },
     verify(q) {
       const pr = q.params;
-      const v: number =
-        pr.kind === 'sub' ? new Function('x', 'y', 'return ' + pr.js)(pr.x, pr.y) : new Function('return ' + pr.js)(); // JavaScript's own precedence
+      const v = pr.kind === 'sub' ? arith(pr.js, { x: pr.x!, y: pr.y! }) : arith(pr.js);
       return Math.abs(v - (q.answer as number)) < 1e-9;
     },
   });
@@ -2069,7 +2106,7 @@ type DoubleBarParams = { kind: string; i: number; j: number; which: boolean; k?:
     },
     verify(q) {
       const { opts } = q.params,
-        f = (js: string) => new Function('n', 'return ' + js) as (n: number) => number;
+        f = (js: string) => (n: number) => arith(js, { n });
       const ansJs = opts.find(([h]) => h === q.answer)![1];
       const tests = [2, 3, 7, 11.5];
       const same = (a: string, b: string) => tests.every((t) => Math.abs(f(a)(t) - f(b)(t)) < 1e-9);

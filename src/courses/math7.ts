@@ -593,6 +593,44 @@ type PercentChangeParams =
     },
   });
 
+  /** verify-only: evaluate numbers, single-letter variables, + − × ÷ **, ( ) with the usual precedence; NaN for anything else */
+  function arith(src: string, vars: Record<string, number> = {}): number {
+    const toks = src.match(/\d+(?:\.\d+)?|\*\*|\S/g) ?? [];
+    let i = 0;
+    const atom = (): number => {
+      const t = toks[i++];
+      if (t === '(') {
+        const v = sum();
+        return toks[i++] === ')' ? v : NaN;
+      }
+      if (t !== undefined && /^\d/.test(t)) return Number(t);
+      return t !== undefined && /^[a-z]$/.test(t) && Object.hasOwn(vars, t) ? vars[t]! : NaN;
+    };
+    const power = (): number => {
+      const base = atom();
+      if (toks[i] !== '**') return base;
+      i++;
+      return base ** unary();
+    };
+    const unary = (): number => {
+      if (toks[i] !== '-') return power();
+      i++;
+      return -unary();
+    };
+    const product = (): number => {
+      let v = unary();
+      while (toks[i] === '*' || toks[i] === '/') v = toks[i++] === '*' ? v * unary() : v / unary();
+      return v;
+    };
+    const sum = (): number => {
+      let v = product();
+      while (toks[i] === '+' || toks[i] === '-') v = toks[i++] === '+' ? v + product() : v - product();
+      return v;
+    };
+    const v = sum();
+    return i === toks.length ? v : NaN;
+  }
+
   A.skill({
     id: 'math7.order-ops-negatives',
     title: 'Order of operations with negative numbers',
@@ -682,9 +720,9 @@ type PercentChangeParams =
       return { prompt: `Evaluate.${big(expr)}`, type: 'number', answer: ans, hints, params: { form, a, b, c, d } };
     },
     verify(q) {
-      const { form, a, b, c, d } = q.params;
-      const expr = form.replace(/a/g, `(${a})`).replace(/b/g, `(${b})`).replace(/c/g, `(${c})`).replace(/d/g, `(${d})`);
-      return Math.abs(new Function('return ' + expr)() - (q.answer as number)) < 1e-9; // JavaScript's own precedence as the second opinion
+      const shown = /<div class="big">(.*?)<\/div>/.exec(q.prompt)?.[1] ?? '';
+      const v = arith(shown.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-'));
+      return Math.abs(v - (q.answer as number)) < 1e-9 || `the printed expression ${shown} is ${v}, not ${q.answer}`;
     },
   });
 
@@ -3794,10 +3832,7 @@ type PercentChangeParams =
     verify(q) {
       const P = q.params;
       // every equation offered must be true: evaluate both sides for several values of x
-      const holds = (e: PropEq) =>
-        [-3, 2, 7].every(
-          (x) => Math.abs(new Function('x', 'return ' + e.l)(x) - new Function('x', 'return ' + e.r)(x)) < 1e-9,
-        );
+      const holds = (e: PropEq) => [-3, 2, 7].every((x) => Math.abs(arith(e.l, { x }) - arith(e.r, { x })) < 1e-9);
       if (!P.eqs.every(holds)) return false;
       // and the shape must fit the property: + or × only, parentheses where the property needs them
       const e = P.eqs[0]!,
@@ -3826,7 +3861,7 @@ type PercentChangeParams =
         return i === 0 ? s : s.startsWith('−') ? ' − ' + s.slice(1) : ' + ' + s;
       })
       .join('');
-  const termsJs = (ts: Term[]) => ts.map((t) => (t.x ? `(${t.c})*x` : `(${t.c})`)).join('+');
+  const termsAt = (ts: Term[], x: number) => ts.reduce((s, t) => s + t.c * (t.x ? x : 1), 0);
   /** split a total coefficient into two non-zero pieces (or keep it whole) */
   function splitTerms(rng: Rng, ax: number, b: number, pieces: number) {
     const ts: Term[] = [];
@@ -3967,11 +4002,11 @@ type PercentChangeParams =
     },
     verify(q) {
       const P = q.params,
-        l = new Function('x', 'return ' + termsJs(P.L)),
-        r = new Function('x', 'return ' + termsJs(P.R));
-      if (P.kind === 'solve') return l(q.answer) === r(q.answer);
+        l = (x: number) => termsAt(P.L, x),
+        r = (x: number) => termsAt(P.R, x);
+      if (P.kind === 'solve') return l(q.answer as number) === r(q.answer as number);
       if (P.kind === 'test') {
-        const d = l(P.t) - r(P.t);
+        const d = l(P.t!) - r(P.t!);
         return (q.answer as string).includes(d > 0 ? 'left' : d < 0 ? 'right' : 'equal');
       }
       let gt = 0,

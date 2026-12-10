@@ -677,14 +677,15 @@ type EvalParams =
     },
     verify(q) {
       const p = q.params,
-        x = `(${p.x})`;
-      const expr =
+        x = p.x;
+      const value =
         p.kind === 'linear'
-          ? `(${p.m})*${x}+(${p.b})`
+          ? p.m! * x + p.b!
           : p.kind === 'quad'
-            ? `(${p.a})*${x}**2+(${p.b})*${x}+(${p.c})`
-            : `(${p.a})*Math.abs(${x}-(${p.h}))+(${p.k})`;
-      return (new Function('return ' + expr) as () => number)() === q.answer; // JavaScript's own arithmetic as the second opinion
+            ? p.a! * x ** 2 + p.b! * x + p.c!
+            : p.a! * Math.abs(x - p.h!) + p.k!;
+      if (!Number.isFinite(value)) return 'the rule does not give a number at x = ' + x;
+      return value === q.answer || `the rule gives ${value} at x = ${x}, not ${q.answer}`;
     },
   });
 
@@ -1591,14 +1592,14 @@ type EvalParams =
     },
     verify(q) {
       const { kind, a, b, c, d } = q.params;
-      const [l, r] =
+      if (![a, b, c, d].every((v) => Number.isFinite(v))) return 'the equation has a missing number';
+      const f = (x: number): [number, number] =>
         kind === 'both'
-          ? [`(${a})*x+(${b})`, `(${c})*x+(${d})`]
+          ? [a! * x + b, c! * x + d!]
           : kind === 'dist'
-            ? [`(${a})*(x+(${b}))+(${c})`, `${d}`]
-            : [`(${a})*(x+(${b}))`, `(${c})*x+(${d})`];
-      const f = new Function('x', `return [${l}, ${r}];`) as (x: number) => [number, number],
-        [lv, rv] = f(q.answer as number),
+            ? [a! * (x + b) + c!, d!]
+            : [a! * (x + b), c! * x + d!];
+      const [lv, rv] = f(q.answer as number),
         [l1, r1] = f((q.answer as number) + 1);
       return lv === rv && l1 !== r1; // the answer balances the equation, and it is not an identity
     },
