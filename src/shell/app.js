@@ -1,52 +1,15 @@
 /* The page shell around each page: breadcrumbs, tabs, the menus and the sidebar. Routes live in the hash so the site
    works from a file as well as a server; react-router picks the page (router.tsx) and page-flow.ts draws it. */
 import { LAZY, missingFor, need, pagePath, render, routeFor, visitIndex } from './page-flow.ts';
+import { BACK_IC, crumbsLine, noCrumbs, STAR } from './crumbs.tsx';
 import { dec } from './route-table.ts';
 import { hearAddress, startRouter } from './router.tsx';
+import { sectionOf } from './sections.ts';
 
 (function () {
   const V = window.VIEWS,
     S = window.STORE;
   const main = document.getElementById('main');
-
-  /* ---------- where each page belongs: the menu item and tab lit for it, and the start of its breadcrumbs ---------- */
-  const TOOLS_RE =
-    /^\/(tools|calc|graph|numbers|data|shapes|geometry|measure|ratios|money|typing|percent|leap|balance|fractions|integers|chance|tiles|setup|steps|sprint|words|timer|puzzles|lab|piano|metronome|scouts|calendar)(\/|$)/;
-  /** the section a page is in (a key of SECTION_HOME, or 'home'), or null for pages outside them (search, a challenge link) */
-  function sectionOf(path) {
-    if (path === '/' || path === '' || path === '/daily') return 'home';
-    if (/^\/(cpm|cpm-practice|prep)(\/|$)/.test(path) || /^\/worksheet\/lesson\//.test(path)) return 'cpm';
-    if (
-      /^\/(courses|course|unit|skill|practice|test|challenge|mastery|quiz|boss|speed|placement|worksheet)(\/|$)/.test(
-        path,
-      )
-    )
-      return 'courses';
-    if (/^\/(unlimited|warmup|weekly|summer|ready)(\/|$)/.test(path)) return 'unlimited';
-    if (/^\/tutor(\/|$)/.test(path)) return 'tutor';
-    if (TOOLS_RE.test(path)) return 'tools';
-    if (/^\/(progress|notes|report|review|mastered|trophies|map|league|certificate)(\/|$)/.test(path))
-      return 'progress';
-    if (/^\/family(\/|$)/.test(path)) return 'family';
-    if (/^\/(profile|move)(\/|$)/.test(path)) return 'profile';
-    if (/^\/(settings|new)(\/|$)/.test(path)) return 'settings';
-    if (/^\/help(\/|$)/.test(path)) return 'help';
-    if (/^\/sitemap\/?$/.test(path)) return 'sitemap';
-    return null;
-  }
-  const SECTION_HOME = {
-    courses: ['#/courses', 'Courses'],
-    unlimited: ['#/unlimited', 'Practice'],
-    cpm: ['#/cpm', 'CPM books'],
-    tutor: ['#/tutor', 'Tutor'],
-    tools: ['#/tools', 'Tools'],
-    progress: ['#/progress', 'Progress'],
-    family: ['#/family', 'Family and class'],
-    profile: ['#/profile', 'Profile'],
-    settings: ['#/settings', 'Settings'],
-    help: ['#/help', 'Help'],
-    sitemap: ['#/sitemap', 'All pages'],
-  };
 
   /** the page being left (render calls this first, while it is still on screen): a practice set left halfway is
       remembered for the note on the next page (leftNote) */
@@ -78,90 +41,11 @@ import { hearAddress, startRouter } from './router.tsx';
     }
   }
 
-  /* ---------- breadcrumbs: the same line, in the same place, at the top of every page but Home ----------
-     A page's own trail (a skill's course and unit, a CPM chapter's book) is kept and tidied: it moves to the very
-     top, starts at Home, and ends with the page itself. Other pages get Home, their section and their name. The
-     line also holds Back to course (units and skills), Copy link (tools) and the favorite star. A page that draws
-     itself again (a filter, a tab) gets its line back at once. */
   let here = { path: '', title: '' };
-  const STAR = (on) =>
-    `<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z"/></svg>`;
+  const crumbs = crumbsLine(main, (h) => isFav(h));
   const LINE_IC = (d) =>
     `<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
-  const FULL_IC = LINE_IC('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
-    CLOSE_IC = LINE_IC('<path d="M6 6l12 12M18 6 6 18"/>');
-  const BACK_IC = LINE_IC('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
-    LINK_IC = LINE_IC(
-      '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
-    );
-  /** no breadcrumbs on Home, in a practice set or flashcards (their own Back is in the same spot), on the tutor's full-height page, or while a page loads */
-  const noCrumbs = () =>
-    here.none ||
-    sectionOf(here.path) === 'home' ||
-    !!main.querySelector('.ex-head, .boot-wait') ||
-    document.body.classList.contains('on-ai-page');
-  /** the course a unit or skill page belongs to */
-  function courseOfPage(path) {
-    let m = /^\/unit\/([^/]+)\//.exec(path);
-    if (m) return ACADEMY.courseById(m[1]);
-    m = /^\/skill\/([^/]+)$/.exec(path);
-    const w = m && ACADEMY.whereIs(dec(m[1]));
-    return w ? w.course : null;
-  }
-  function placeCrumbs() {
-    const path = here.path,
-      mine = main.querySelector(':scope > nav.crumbs[data-app]');
-    if (noCrumbs()) {
-      if (mine) mine.remove();
-      return;
-    }
-    const own = [...main.querySelectorAll('.crumbs:not([data-app])')];
-    if (mine && mine.dataset.path === path && main.firstElementChild === mine && !own.length) return; // already in place
-    const now = Date.now();
-    here.times = (here.times || []).filter((t) => now - t < 1000).concat(now);
-    if (here.times.length > 6) return; // never a tug of war with a page
-    const esc = V._h.esc;
-    let items;
-    if (own.length) {
-      // the page's own trail, from Home
-      items = [...own[0].children]
-        .filter((e) => /^(A|SPAN|B|STRONG)$/.test(e.tagName))
-        .map((e) => ({ href: e.tagName === 'A' ? e.getAttribute('href') : null, text: e.textContent.trim() }))
-        .filter((x) => x.text);
-      if (!items.length || items[0].href !== '#/') items.unshift({ href: '#/', text: 'Home' });
-      const top = SECTION_HOME[sectionOf(path)]; // and through its section: a skill's trail goes by Courses
-      if (top && !items.some((x) => x.href === top[0]) && '#' + path !== top[0])
-        items.splice(1, 0, { href: top[0], text: top[1] });
-    } else {
-      const top = SECTION_HOME[sectionOf(path)],
-        t = here.title || '';
-      items = [{ href: '#/', text: 'Home' }];
-      if (top && top[1] !== t && '#' + path !== top[0] && '#' + path + '/' !== top[0])
-        items.push({ href: top[0], text: top[1] });
-      if (t) items.push({ href: null, text: t });
-    }
-    if (items.length < 2) {
-      if (mine) mine.remove();
-      return;
-    }
-    own.forEach((el) => el.remove());
-    const last = items.length - 1,
-      course = courseOfPage(path),
-      fav = isFav(location.hash);
-    const nav = mine || document.createElement('nav');
-    nav.className = 'crumbs';
-    nav.dataset.app = '1';
-    nav.dataset.path = path;
-    nav.setAttribute('aria-label', 'Breadcrumb');
-    // on a phone the line keeps Home and the page just above this one (the page's own name is its heading)
-    const li = (x, k) =>
-      `<li class="${k === last ? 'cr-cur' : k > 0 && k < last - 1 ? 'cr-mid' : 'cr-up'}">${x.href && k < last ? `<a href="${esc(x.href)}">${esc(x.text)}</a>` : `<span${k === last ? ' aria-current="page"' : ''}>${esc(x.text)}</span>`}</li>`;
-    if (items.length > 2) nav.dataset.long = '1';
-    else delete nav.dataset.long;
-    nav.innerHTML = `<ol>${items.map((x, k) => (k === 1 && last > 2 ? '<li class="cr-gap" aria-hidden="true">…</li>' : '') + li(x, k)).join('')}</ol>
-      <span class="crumb-acts">${course ? `<a class="crumb-btn crumb-back" href="${V._h.courseHref(course)}" title="${esc(course.title)}">${BACK_IC}<span class="cb-long">Back to course</span><span class="cb-short">Course</span></a>` : ''}${sectionOf(path) === 'tools' && path !== '/tools' ? `<button type="button" class="crumb-btn crumb-share" title="Copy a link that opens this tool as it is now">${LINK_IC}<span>Copy link</span></button><button type="button" class="crumb-btn crumb-full" title="Use the whole screen for this tool">${FULL_IC}<span>Full screen</span></button>` : ''}<button type="button" class="crumb-btn crumb-fav${fav ? ' on' : ''}" aria-pressed="${fav}" aria-label="Favorite" title="${fav ? 'Remove from favorites' : 'Add to favorites (they’re listed under More)'}">${STAR(fav)}</button></span>`;
-    main.prepend(nav);
-  }
+  const CLOSE_IC = LINE_IC('<path d="M6 6l12 12M18 6 6 18"/>');
   /* ---------- tabbed pages open on the tab last chosen: the tab is remembered when the learner picks it (profile.uiTabs) ---------- */
   const ROUTE_TABS = {
     '/tiles': ['/tiles', '/tiles/compare', '/tiles/factor'],
@@ -263,7 +147,7 @@ import { hearAddress, startRouter } from './router.tsx';
     Promise.resolve().then(() => {
       crumbsQueued = false;
       if (here.path === (location.hash.replace(/^#/, '') || '/')) {
-        placeCrumbs();
+        crumbs.place(here, true);
         wordTabs();
       }
     });
@@ -508,7 +392,7 @@ import { hearAddress, startRouter } from './router.tsx';
   };
   /** the page on screen goes to the top of Recent (not Home, a practice set, or a page still loading) */
   function notePage() {
-    if (noCrumbs() || !here.title || /^\/(search\/?$|sitemap|move|vs|family\/add)/.test(here.path)) return;
+    if (noCrumbs(here, main) || !here.title || /^\/(search\/?$|sitemap|move|vs|family\/add)/.test(here.path)) return;
     const h = location.hash.length > 300 ? '#' + here.path.split('/').slice(0, 2).join('/') : location.hash;
     const list = [{ h, t: pageName() }].concat(recentPages().filter((x) => favKey(x.h) !== favKey(h))).slice(0, 8);
     try {
@@ -524,12 +408,7 @@ import { hearAddress, startRouter } from './router.tsx';
     S.setProfile({
       favs: on ? list.filter((x) => favKey(x.h) !== favKey(h)) : [{ h, t: pageName() }].concat(list).slice(0, 12),
     });
-    if (btn) {
-      btn.classList.toggle('on', !on);
-      btn.setAttribute('aria-pressed', String(!on));
-      btn.title = !on ? 'Remove from favorites' : 'Add to favorites (they’re listed under More)';
-      btn.innerHTML = STAR(!on);
-    }
+    if (btn) crumbs.fav(!on);
     V.toast(on ? 'Removed from favorites.' : 'Added to favorites. They’re listed under More.');
   }
 
@@ -1116,7 +995,7 @@ import { hearAddress, startRouter } from './router.tsx';
     shown(page) {
       here = page;
       if (page.none) return;
-      placeCrumbs();
+      crumbs.place(here, false);
       wordTabs();
       restoreTabs();
     },
