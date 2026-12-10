@@ -9766,7 +9766,7 @@ label.set-row {
   }
 }
 
-/* profiles and accounts (src/account/account.js) */
+/* profiles and accounts (src/account/account.ts) */
 .avatar {
   --av: 215;
   display: inline-grid;
@@ -10215,7 +10215,7 @@ label.set-row {
   font-weight: 600;
 }
 
-/* moving progress with a link (src/account/move.js) */
+/* moving progress with a link (src/account/move.ts) */
 .move-box {
   margin-top: 12px;
 }
@@ -10242,7 +10242,7 @@ label.set-row {
   text-align: center;
 }
 
-/* several learners on one computer (src/account/learners.js), QR codes, reminders, what's new */
+/* several learners on one computer (src/account/learners.ts), QR codes, reminders, what's new */
 .learners {
   margin-top: 16px;
 }
@@ -14531,7 +14531,7 @@ label.set-row {
 .vs-list li.lose .ic {
   color: var(--primary-ink);
 }
-/* family and class (src/account/family.js) */
+/* family and class (src/account/family.ts) */
 .fam-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
@@ -18978,7 +18978,7 @@ mark.key-hl {
   border-top: 1px solid var(--line);
 }
 
-/* progress and family (Progress, the report, Family and class: src/views/views.js progress(), src/practice/report.js, src/account/family.js) */
+/* progress and family (Progress, the report, Family and class: src/views/views.js progress(), src/practice/report.js, src/account/family.ts) */
 @media print {
   .no-print,
   .pr-filter,

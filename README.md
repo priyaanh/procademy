@@ -228,7 +228,7 @@ runs on this device is asked before a topic is sent to the cloud.
 
 ## Profiles and accounts
 
-**Profile** (the avatar at the top right, `#/profile`, `src/account/account.js`): a name, a grade (the tutor
+**Profile** (the avatar at the top right, `#/profile`, `src/account/account.ts`): a name, a grade (the tutor
 explains at that level) and an avatar. With an account — Continue with Google (or GitHub or Facebook), or a
 username and a password with no email needed — progress is saved online and comes back on any computer: log in and it is there, no files to move.
 
@@ -251,13 +251,13 @@ username and a password with no email needed — progress is saved online and co
   files never do. A learner can delete the account, and everything saved online, from the Profile page.
   [`privacy.html`](public/privacy.html) explains what leaves the device, for learners and parents (and is the
   privacy policy the sign-in services ask for).
-- **Several learners on one computer** (`src/account/learners.js`, "Who's practicing?" on Profile): a brother, a
+- **Several learners on one computer** (`src/account/learners.ts`, "Who's practicing?" on Profile): a brother, a
   sister or a parent each get their own progress, badges, sprint bests, tutor chats and graphs, with an
   optional 4-digit PIN (a lock against mistakes, not a strong one). The learner on screen uses the usual
   storage; the others are kept aside under their own keys and swapped in when chosen.
 - **A daily reminder**: Profile makes a calendar file with a daily reminder at a chosen time that opens
   today's practice.
-- **Without an account: a move link** (`src/account/move.js`, on Profile and in Settings). It carries the progress
+- **Without an account: a move link** (`src/account/move.ts`, on Profile and in Settings). It carries the progress
   itself — compressed, after the `#` of the address, so no website ever receives it (a few hundred
   characters to about 10 KB) — and opening it on another computer copies the progress there, added to
   what is there or instead of it. A link is untrusted on arrival: size-limited (a link that would unpack
@@ -298,9 +298,9 @@ username and a password with no email needed — progress is saved online and co
 | `src/practice/coach.js`, `src/practice/worksheet.js`, `src/tools/calc.js` | the mistake coach and reading aloud, printable worksheets, the graphing calculator |
 | `src/practice/steps.js`, `src/practice/sprint.js`, `src/practice/prep.js` | the step checker, speed sprints, CPM chapter test prep |
 | `src/practice/badges.js`, `src/practice/challenge.js`, `src/practice/report.js` | goals and badges, challenge a friend, the progress report |
-| `src/account/account.js`, `src/account/firebase-config.js`, `firestore.rules` | profiles, online accounts and sync (see SETUP-ACCOUNTS.md) |
-| `src/account/move.js` | moving progress to another computer with a link (no account, no file) |
-| `src/account/learners.js` | several learners on one computer |
+| `src/account/account.ts`, `src/account/firebase-config.ts`, `firestore.rules` | profiles, online accounts and sync (see SETUP-ACCOUNTS.md) |
+| `src/account/move.ts` | moving progress to another computer with a link (no account, no file) |
+| `src/account/learners.ts` | several learners on one computer |
 | `src/practice/words.js`, `src/practice/vocab.js` | math words: the glossary, tap-to-define in lessons, flashcards |
 | `src/practice/setup.js` | word problems → equations |
 | `src/tools/tiles.js`, `src/tools/chance.js` | algebra tiles (equation and comparison mats), the probability simulator |

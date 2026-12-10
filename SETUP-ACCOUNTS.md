@@ -34,7 +34,7 @@ owner sets this up once, in about five minutes; learners never visit Firebase.
    };
    ```
 
-   Copy it into `src/account/firebase-config.js` as `window.PROCADEMY_FIREBASE = { apiKey: …, authDomain: …,
+   Copy it into `src/account/firebase-config.ts` as `window.PROCADEMY_FIREBASE = { apiKey: …, authDomain: …,
    projectId: …, appId: … };` (or send it to Claude to do). These values are not secret: every Firebase web
    app publishes them. The passwords and the rules are what keep accounts safe.
 8. **If this is your own project** (not `procademy-9d972`): in `index.html`'s security policy, change
@@ -48,7 +48,7 @@ owner sets this up once, in about five minutes; learners never visit Firebase.
 
 ## Optional: GitHub and Facebook buttons
 
-Each button appears once its name is in `signIn` in `src/account/firebase-config.js`, for example
+Each button appears once its name is in `signIn` in `src/account/firebase-config.ts`, for example
 `signIn: ['google', 'github', 'facebook']`. Switch the service on first (below), then add its name. GitHub
 and Facebook accept only people aged 13 and over, so these buttons are for older learners and parents.
 

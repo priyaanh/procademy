@@ -7,7 +7,7 @@
    staff (lines and spaces, or ledger lines too), answered with its letter or with the exact piano key; notes
    missed come back sooner (boxes 0–4), and each round ends with what to practice.
    Kept per learner in profile.piano = { log: { day: { min, pieces, note, t } }, cards: { id: { box, right, miss, t } },
-   goal }, so they travel with an account (merged entry by entry, the newer edit winning: src/account/account.js). An
+   goal }, so they travel with an account (merged entry by entry, the newer edit winning: src/account/account.ts). An
    empty entry is a removal. The metronome's settings are a tool preference on this device. Also here: the Play
    buttons in the music theory lessons (.mus-play). */
 
