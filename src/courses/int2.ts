@@ -3,6 +3,266 @@
    Connections Integrated II course (Khan Academy's "Integrated math 2" covers the same ground). */
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
+import type { Rng } from '../core/rng.ts';
+import type { Question } from '../core/types.ts';
+
+type Num = number | string;
+type Pt = readonly [number, number];
+type TxtOpts = { size?: number; anchor?: string; halo?: boolean };
+type Lab = Num | null | undefined;
+type Hard<P extends object> = (rng: Rng, hard?: boolean) => Question<P>;
+type Abc = { a: number; b: number; c: number };
+type QfParams = { kind: 'root' | 'count' | 'disc'; a: number; b: number; c: number; which?: boolean };
+type FeatParams = {
+  kind: 'axis' | 'vertex' | 'yint' | 'xint';
+  a?: number;
+  b?: number;
+  c?: number;
+  coefs?: number[];
+  r?: number;
+  s?: number;
+};
+type ShiftParams = { kind: 'describe' | 'equation' | 'stretch'; h?: number; k?: number; a?: number };
+type Pair = [number, number];
+type PowOpt = { t: string; v: number };
+type RatExpParams =
+  | { kind: 'power'; m: number; n: number; opts: PowOpt[] }
+  | { kind: 'eval'; base: number; m: number; n: number; neg: boolean };
+type Kr = { k: number; r: number };
+type RadOpt = { t: string; k: number; r: number };
+type RadParams = {
+  kind: 'simplify' | 'add' | 'mul';
+  opts: RadOpt[];
+  n?: number;
+  a?: number;
+  b?: number;
+  r?: number;
+  s?: number;
+  sub?: boolean;
+  hidden?: boolean;
+};
+type ImKr = { k: number; r: number; im: boolean };
+type ImOpt = ImKr & { t: string };
+type ImagParams = { kind: 'power'; n: number } | { kind: 'sqrt' | 'simplify'; K: number; opts: ImOpt[] };
+type CxOpt = { t: string; re: number; im: number };
+type CxParams = { op: 'add' | 'sub' | 'mul' | 'sq'; a: number; b: number; c: number; d: number; opts: CxOpt[] };
+type Idx = 0 | 1 | 2;
+type Triple = [number, number, number];
+type PythParams = { find: 'leg'; a: number; c: number } | { find: 'hyp'; a: number; b: number };
+type SpecKind = '45leg' | '45hyp' | '30short' | '30hyp' | '30long';
+type ValOpt = { t: string; v: number };
+type SpecParams = { kind: SpecKind; s: number; opts: ValOpt[] };
+type Trig = 'sin' | 'cos' | 'tan';
+type SideName = 'hyp' | 'adj' | 'opp';
+type SolveTriParams =
+  | { kind: 'angle'; num: number; den: number; fn: Trig }
+  | { kind: 'side'; deg: number; known: SideName; want: SideName; len: number };
+type InscParams = { kind: 'semi'; x: number } | { kind: 'central' | 'inscribed' | 'arc'; m: number };
+type CircleEqParams = { kind: 'r' | 'h' | 'eq'; h: number; k: number; r: number };
+type TestKey = 'even' | 'odd' | 'm3' | 'm4' | 'm5' | 'gt' | 'lt';
+type Test = [string, (x: number) => boolean];
+type CompoundParams =
+  | { kind: 'indep'; s1: number; w1: number; d: number; w2: number }
+  | { kind: 'mutex' | 'overlap'; top: number; a: TestKey; b: TestKey; big1: number; small1: number };
+type Strs2 = [string, string];
+type CondParams = { kind: 'colGivenRow' | 'rowGivenCol' | 'joint'; t: [Pair, Pair] };
+type EvParams =
+  { kind: 'ticket'; nT: number; prize: number; cost: number } | { kind: 'spinner'; vals: number[]; cost: number };
+type Shape = { w: number; h: number; a: number };
+type Case = number | Pair | Shape;
+type Conj = {
+  s: string;
+  t?: 'pair' | 'ang' | 'quad';
+  h(x: Case): boolean;
+  c(x: Case): boolean;
+  ce: Case[];
+  sup: Case[];
+  nh: Case[];
+};
+type CaseOpt = { t: string; x: Case };
+type CounterParams = { ci: number; kind: 'find'; opts: CaseOpt[] } | { ci: number; kind: 'judge'; x: Case };
+type Quad4 = [Pair, Pair, Pair, Pair];
+type QuadInfo = {
+  eqSides: boolean;
+  right: boolean;
+  para: boolean;
+  square: boolean;
+  rhombus: boolean;
+  rectangle: boolean;
+  perpDiag: boolean;
+  eqDiag: boolean;
+  bisect: boolean;
+  oneParallel: boolean;
+};
+type TriInfo = { equi: boolean; iso: boolean; congAng: boolean; right: boolean; acute2: boolean; pyth: boolean };
+type AngCase = { a: number; b: number; rel: string };
+type LineCase = { par: boolean; t1: number; t2: number };
+type TriPair = [Triple, Triple];
+type World = {
+  num: number[];
+  whole: number[];
+  tri: TriInfo[];
+  quad: QuadInfo[];
+  ang: AngCase[];
+  lines: LineCase[];
+  tripair: TriPair[];
+};
+type WorldItem = World[keyof World][number];
+type Conv = {
+  S: string;
+  it?: string;
+  P: string;
+  nP: string;
+  Q: string;
+  nQ: string;
+  w: keyof World;
+  p(x: WorldItem): boolean;
+  q(x: WorldItem): boolean;
+  x?: string;
+};
+type ConvParams = { ii: number; kind: 'write'; stmt: string } | { ii: number; kind: 'judge'; flip: boolean };
+type PbcParams =
+  | { kind: 'eq'; a: number; b: number; c: number; k: number }
+  | { kind: 'angle'; al: number; be: number; ga: number }
+  | { kind: 'assume' | 'contra'; pi: number };
+type ProofPart = [string, string, string?];
+type RowExtra = { parts?: ProofPart[]; from?: number[]; near?: string[] };
+type ProofRow = [string, string, RowExtra?];
+type Proof = { g: string; pr: string; rows: ProofRow[] };
+type Rule = (st: string, g: string, before: string) => boolean;
+type CurveDot = [number, number, string, string?];
+type CurveOpts = { hlines?: [number, string][]; dots?: CurveDot[]; label?: string };
+type M3 = [Triple, Triple, Triple];
+type WqOpt = { t: string; a: number; r: number; s: number };
+type WqParams =
+  | { asked: 'a'; r: number; s: number; x0: number; y0: number }
+  | { asked: 'eq'; r: number; s: number; x0: number; y0: number; opts: WqOpt[] };
+type Interval = { k: 'in' | 'out'; lo: number; hi: number; st: boolean };
+type Op = '<' | '>' | '≤' | '≥';
+type QIneqParams =
+  | { kind: 'algebra'; coefs: number[]; op: Op; opts: Interval[] }
+  | { kind: 'duration'; b: number; c: number; H: number }
+  | { kind: 'interval'; b: number; c: number; H: number; opts: Interval[] };
+type FdParams =
+  | { kind: 'vertex'; h: number; fy: number; dy: number; opts: string[] }
+  | { kind: 'equation'; h: number; fy: number; dy: number; opts: string[] }
+  | { kind: 'focus'; h: number; k: number; a: number; opts: string[] }
+  | { kind: 'directrix'; h: number; k: number; a: number }
+  | { kind: 'dist'; h: number; fy: number; x0: number; y0: number };
+type QShape = 'parallelogram' | 'rectangle' | 'rhombus' | 'square' | 'kite';
+type Four = [number, number, number, number];
+type QpParams =
+  | { kind: 'which'; shape: QShape; idx: number[] }
+  | { kind: 'extra'; big0: QShape; small: QShape; idx: number[] }
+  | { kind: 'grid'; P: Quad4 }
+  | { kind: 'algebra'; t: 'bisect'; ask: 'x' | 'len'; p1: number; q1: number; r1: number; s1: number }
+  | { kind: 'algebra'; t: 'rectDiag'; ask: 'x' | 'len'; p1: number; q1: number; r1: number; s1: number }
+  | { kind: 'algebra'; t: 'perp'; p1: number; q1: number }
+  | { kind: 'algebra'; t: 'side'; d1: number; d2: number }
+  | { kind: 'algebra'; t: 'consec'; ask: 'x' | 'A'; p1: number; q1: number; r1: number; s1: number }
+  | { kind: 'algebra'; t: 'rhAngle'; th: number };
+type Seg3 = 'AG' | 'GM' | 'AM';
+type Tri3 = [Pair, Pair, Pair];
+type TcParams =
+  | { kind: 'which'; desc: string }
+  | { kind: 'story'; desc: string }
+  | { kind: 'ratio'; giv: Seg3; ask: Seg3; v: number }
+  | { kind: 'coords'; P: Tri3; opts: string[] }
+  | { kind: 'angle'; th: number }
+  | { kind: 'equal'; p1: number; q1: number; r1: number; s1: number }
+  | { kind: 'right'; a: number; b: number };
+type NgonLab = { side?: string; apothem?: string; radius?: string };
+type RpaParams =
+  | { kind: 'given'; n: number; s: number; a: number }
+  | { kind: 'side'; n: number; s: number }
+  | { kind: 'radius'; n: number; Rr: number }
+  | { kind: 'apothem'; n: number; a: number };
+type SolidLens = 'heights' | 'radii' | 'lengths' | 'edges';
+type SsParams =
+  | { kind: 'ratio'; pp: number; qq: number; what: 'surface areas' | 'volumes' }
+  | { kind: 'area' | 'volume'; L1: number; L2: number; given: number; pow: number }
+  | { kind: 'fromVolume'; V1: number; V2: number; L1: number };
+type ProbFigData = {
+  R?: number;
+  r1?: number;
+  r2?: number;
+  ring?: boolean;
+  deg?: number;
+  s?: number;
+  r?: number;
+  W?: number;
+  H?: number;
+  w?: number;
+  h?: number;
+};
+type XY = (x: number, y: number) => boolean;
+type GpParams =
+  | { kind: 'segment'; L: number; c: number; d: number }
+  | { kind: 'wait'; T: number; w: number; less: boolean }
+  | { kind: 'target'; r1: number; r2: number; R: number; ring: boolean }
+  | { kind: 'sector'; deg: number }
+  | { kind: 'square'; s: number; r: number }
+  | { kind: 'rect'; Wd: number; Hd: number; w: number; h: number };
+type CircOpts = {
+  pts: Record<string, Pair>;
+  arcs?: [string, string, string?, number?][];
+  segs?: [string, string, boolean?][];
+  right?: [string, string, string][];
+  segLabels?: [string, string, string, number?][];
+  angleLabels?: [string, string, string, string][];
+  notes?: [number, number, string][];
+  angleR?: number;
+  showO?: boolean;
+  off?: Record<string, Pair>;
+  label?: string;
+};
+type ChordParams =
+  | { kind: 'half'; giveHalf: boolean; hc: number }
+  | { kind: 'chord'; r: number; d: number }
+  | { kind: 'dist'; r: number; c: number }
+  | { kind: 'radius'; d: number; c: number };
+type IcParams =
+  | { kind: 'seg'; ae: number; eb: number; ce: number }
+  | { kind: 'arc' | 'angle' | 'other'; a0: number; x1: number; y1: number; x2: number };
+type TlParams =
+  | { kind: 'angle'; th: number; giveP: boolean; ask?: undefined }
+  | { kind: 'equal'; ask: 'x' | 'PB'; p1: number; q1: number; r1: number; s1: number }
+  | { kind: 'length'; r: number; op: number; ask?: undefined }
+  | { kind: 'dist'; r: number; pa: number; ask?: undefined }
+  | { kind: 'radius'; pa: number; op: number; ask?: undefined };
+type TsParams =
+  | { kind: 'secants'; al: number; be: number; giveAngle: boolean }
+  | { kind: 'tangents'; minor: number; giveArc: boolean }
+  | { kind: 'tanSec'; x: number; y: number; giveAngle: boolean }
+  | { kind: 'tanLen'; e: number; i: number; t: number; askT: boolean }
+  | { kind: 'secLen'; e1: number; i1: number; e2: number };
+type TanParams =
+  | { kind: 'ratio'; ac: number; bc: number; ang: 'A' | 'B' }
+  | { kind: 'side'; deg: number; len: number; want: 'opp' | 'adj' }
+  | { kind: 'table'; rise: number; run: number; opts: number[] };
+type TanAppParams =
+  | { kind: 'angle'; h: number; d: number }
+  | { kind: 'depression'; h: number; deg: number }
+  | { kind: 'ramp' | 'eye' | 'elevation' | 'shadow'; deg: number; d: number; eye: number };
+type ModelParams =
+  { kind: 'area'; P: number; wantArea: boolean } | { kind: 'max' | 'tmax' | 'ground'; v: number; h0: number };
+type SqrtParams =
+  | { kind: 'shift'; h: number; k: number; which: boolean }
+  | { kind: 'plain' | 'coef' | 'const' | 'both'; a: number; d: number; rhs: number };
+type Tri = [Pt, Pt, Pt];
+type SpecLab = { AC?: string; BC?: string; AB?: string };
+type Corner = 'A' | 'B' | 'C' | 'D';
+type Scene = {
+  kind: 'up' | 'down' | 'eye' | 'ramp';
+  deg: number;
+  ang: string;
+  base: string;
+  height: string;
+  eye?: string;
+  what?: string;
+  spot?: string;
+};
+
 (function () {
   const F = M.frac,
     N = M.n,
@@ -62,18 +322,19 @@ import { M } from '../core/math.ts';
     'Dmitri',
     'Esi',
   ];
-  const p = (s) => `<p>${s}</p>`;
-  const example = (title, body) => `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
-  const big = (s) => `<div class="big">${s}</div>`;
-  const wrap = (x) => (x < 0 ? `(${N(x)})` : N(x));
-  const sq = (s) => S(s, 2); // s²
-  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  const coef = (a) => (a === 1 ? '' : a === -1 ? '−' : N(a)); // the coefficient in front of a bracket
-  const key = (s) => A.normText(A.stripTags(s));
+  const p = (s: string) => `<p>${s}</p>`;
+  const example = (title: string, body: string) =>
+    `<div class="example"><div class="ex-title">${title}</div>${body}</div>`;
+  const big = (s: string) => `<div class="big">${s}</div>`;
+  const wrap = (x: number) => (x < 0 ? `(${N(x)})` : N(x));
+  const sq = (s: Num) => S(s, 2); // s²
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const coef = (a: number) => (a === 1 ? '' : a === -1 ? '−' : N(a)); // the coefficient in front of a bracket
+  const key = (s: string) => A.normText(A.stripTags(s));
   /** the first `need` candidates that read differently from the answer and from each other */
-  function distinct(answer, cands, need) {
+  function distinct(answer: string, cands: readonly string[], need: number) {
     const seen = new Set([key(answer)]),
-      out = [];
+      out: string[] = [];
     for (const c of cands) {
       const k = key(c);
       if (!seen.has(k)) {
@@ -85,7 +346,7 @@ import { M } from '../core/math.ts';
     return out;
   }
   /** √n = k√r with r square-free: rootParts(72) → [6, 2] */
-  function rootParts(n) {
+  function rootParts(n: number): [number, number] {
     let k = 1,
       r = n;
     for (let f = 2; f * f <= r; f++)
@@ -95,74 +356,74 @@ import { M } from '../core/math.ts';
       }
     return [k, r];
   }
-  const squareFree = (r) => rootParts(r)[0] === 1;
+  const squareFree = (r: number) => rootParts(r)[0] === 1;
   /** k√r as HTML: rad(6, 2) → 6√2, rad(1, 2) → √2, rad(5, 1) → 5; a `mid` goes between them: rad(2, 3, i) → 2i√3 */
-  function rad(k, r, mid) {
+  function rad(k: number, r: number, mid?: string) {
     mid = mid || '';
     if (r === 1) return N(k) + mid;
     return (k === 1 ? '' : k === -1 ? '−' : N(k)) + mid + R(N(r));
   }
   /** ⁿ√x */
-  const nroot = (n, x) => (n === 2 ? '' : `<sup>${n}</sup>`) + R(x);
+  const nroot = (n: Num, x: Num) => (n === 2 ? '' : `<sup>${n}</sup>`) + R(x);
   /** multiply two coefficient lists (highest power first) */
-  function mulPoly(a, b) {
-    const out = new Array(a.length + b.length - 1).fill(0);
+  function mulPoly(a: readonly number[], b: readonly number[]) {
+    const out: number[] = new Array(a.length + b.length - 1).fill(0);
     a.forEach((x, i) =>
       b.forEach((y, j) => {
-        out[i + j] += x * y;
+        out[i + j]! += x * y;
       }),
     );
     return out;
   }
-  const evalPoly = (coefs, x) => coefs.reduce((acc, c) => acc * x + c, 0);
+  const evalPoly = (coefs: readonly number[], x: number) => coefs.reduce((acc, c) => acc * x + c, 0);
   /** (px + r)(qx + s), the two brackets in a fixed order so the same factorization always reads the same */
-  function factors2(p1, r, q1, s) {
+  function factors2(p1: number, r: number, q1: number, s: number) {
     if (p1 > q1 || (p1 === q1 && r > s)) [p1, r, q1, s] = [q1, s, p1, r];
     return `(${M.poly([p1, r])})(${M.poly([q1, s])})`;
   }
   /** (x − h)² as HTML, or x² when h is 0 */
-  const sqBin = (varName, h) => (h === 0 ? sq(V(varName)) : sq(`(${M.poly([1, -h], varName)})`));
+  const sqBin = (varName: string, h: number) => (h === 0 ? sq(V(varName)) : sq(`(${M.poly([1, -h], varName)})`));
   /** a + bi */
-  function cplx(re, im) {
+  function cplx(re: number, im: number) {
     const imPart = Math.abs(im) === 1 ? I : N(Math.abs(im)) + I;
     if (im === 0) return N(re);
     if (re === 0) return (im < 0 ? '−' : '') + imPart;
     return `${N(re)} ${im < 0 ? '−' : '+'} ${imPart}`;
   }
   /* ---------- Figures. Each drawing gets role="img", a specific label and a matching <desc>, built from what it shows. ---------- */
-  const plain = (s) => A.stripTags(String(s)).replace(/\s+/g, ' ').replace(/"/g, '').trim();
-  const said = (s) => (s === '?' ? 'unknown' : plain(s));
+  const plain = (s: unknown) => A.stripTags(String(s)).replace(/\s+/g, ' ').replace(/"/g, '').trim();
+  const said = (s: unknown) => (s === '?' ? 'unknown' : plain(s));
   /** wrap a drawing; labels may use <i>/<b>, which become SVG tspans (lessons are not passed through the registry) */
-  function figSvg(w, h, label, body, vb) {
+  function figSvg(w: Num, h: Num, label: string, body: string, vb?: string) {
     const l = plain(label);
     return A.fixAngles(
       `<svg class="figure" viewBox="${vb || `0 0 ${w} ${h}`}" width="${w}" height="${h}" role="img" aria-label="${l}"><desc>${l}</desc>${body}</svg>`,
     );
   }
-  const f1 = (v) => (+v).toFixed(1);
-  const txt = (x, y, s, o) =>
+  const f1 = (v: Num) => (+v).toFixed(1);
+  const txt = (x: number, y: number, s: Lab, o?: TxtOpts) =>
     s === '' || s == null
       ? ''
       : `<text x="${f1(x)}" y="${f1(y)}" font-size="${(o && o.size) || 13}"${o && o.anchor ? ` text-anchor="${o.anchor}"` : ''}${o && o.halo ? ' paint-order="stroke" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round"' : ''}>${s}</text>`;
-  const dot = (x, y) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="2.8" fill="currentColor"/>`;
-  const seg = (p, q, cls, extra) =>
+  const dot = (x: number, y: number) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="2.8" fill="currentColor"/>`;
+  const seg = (p: Pt, q: Pt, cls?: string, extra?: string) =>
     `<line class="${cls || 'stroke'}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}"${extra || ''}/>`;
   /** a square corner mark at v, between the directions to a and b (screen coordinates) */
-  function cornerMark(v, a, b, s) {
+  function cornerMark(v: Pt, a: Pt, b: Pt, s?: number) {
     s = s || 11;
-    const u = [a[0] - v[0], a[1] - v[1]],
-      w = [b[0] - v[0], b[1] - v[1]],
+    const u: Pt = [a[0] - v[0], a[1] - v[1]],
+      w: Pt = [b[0] - v[0], b[1] - v[1]],
       lu = Math.hypot(...u),
       lw = Math.hypot(...w);
-    const p1 = [v[0] + (u[0] / lu) * s, v[1] + (u[1] / lu) * s],
-      p3 = [v[0] + (w[0] / lw) * s, v[1] + (w[1] / lw) * s],
-      p2 = [p1[0] + (w[0] / lw) * s, p1[1] + (w[1] / lw) * s];
+    const p1: Pt = [v[0] + (u[0] / lu) * s, v[1] + (u[1] / lu) * s],
+      p3: Pt = [v[0] + (w[0] / lw) * s, v[1] + (w[1] / lw) * s],
+      p2: Pt = [p1[0] + (w[0] / lw) * s, p1[1] + (w[1] / lw) * s];
     return `<path class="stroke" stroke-width="1.5" d="M${f1(p1[0])},${f1(p1[1])} L${f1(p2[0])},${f1(p2[1])} L${f1(p3[0])},${f1(p3[1])}"/>`;
   }
   /** a label beside the middle of segment pq, pushed away from the point c */
-  function sideLab(p, q, c, s, gap) {
-    const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2],
-      d = [m[0] - c[0], m[1] - c[1]],
+  function sideLab(p: Pt, q: Pt, c: Pt, s: Lab, gap?: number) {
+    const m: Pt = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2],
+      d: Pt = [m[0] - c[0], m[1] - c[1]],
       l = Math.hypot(...d) || 1,
       g = gap || 13;
     const x = m[0] + (d[0] / l) * g,
@@ -171,19 +432,19 @@ import { M } from '../core/math.ts';
     return txt(x, y, s, { anchor });
   }
   /** a vertex name just outside the point p, away from c */
-  function vLab(p, c, s) {
-    const d = [p[0] - c[0], p[1] - c[1]],
+  function vLab(p: Pt, c: Pt, s: Lab) {
+    const d: Pt = [p[0] - c[0], p[1] - c[1]],
       l = Math.hypot(...d) || 1;
     return txt(p[0] + (d[0] / l) * 13, p[1] + (d[1] / l) * 13 + 5, s, { size: 14, anchor: 'middle' });
   }
-  const sideList = (pairs) =>
+  const sideList = (pairs: readonly (readonly [string, Lab])[]) =>
     pairs
       .filter((p) => p[1] !== '' && p[1] != null)
       .map(([s, v]) => `${s} = ${said(v)}`)
       .join(', ');
 
   /** a right triangle with the right angle at C (bottom right), A bottom left, B top right; `angleAt` marks A or B */
-  function triFig(bottom, right, hyp, angleAt, angleLabel) {
+  function triFig(bottom: Lab, right: Lab, hyp: Lab, angleAt?: string, angleLabel?: string) {
     const arc =
       angleAt === 'A'
         ? '<path class="stroke light" d="M60,150 A40,40 0 0 0 54,130"/>'
@@ -212,28 +473,33 @@ import { M } from '../core/math.ts';
     );
   }
   /** a circle with named points on it (angles in degrees) joined by the given segments; 'O' is the center */
-  function circleFig(points, segments, arc, label) {
+  function circleFig(
+    points: Record<string, number>,
+    segments: readonly (readonly [string, string])[],
+    arc?: readonly [string, string] | null,
+    label?: string,
+  ) {
     const cx = 110,
       cy = 100,
       rr = 80;
-    const pos = {};
+    const pos: Record<string, Pt> = {};
     Object.keys(points).forEach((k) => {
-      const t = (points[k] * Math.PI) / 180;
+      const t = (points[k]! * Math.PI) / 180;
       pos[k] = [cx + rr * Math.cos(t), cy - rr * Math.sin(t)];
     });
     pos.O = [cx, cy];
     const useO = segments.some((s) => s.includes('O'));
-    const segs = segments.map(([a, b]) => seg(pos[a], pos[b])).join('');
+    const segs = segments.map(([a, b]) => seg(pos[a]!, pos[b]!)).join('');
     let arcPath = '';
     if (arc) {
       const [a, b] = arc;
-      const sweep = (((points[b] - points[a]) % 360) + 360) % 360;
-      arcPath = `<path class="stroke" style="stroke-width:5;opacity:.45" d="M${f1(pos[a][0])},${f1(pos[a][1])} A${rr},${rr} 0 ${sweep > 180 ? 1 : 0} 0 ${f1(pos[b][0])},${f1(pos[b][1])}"/>`;
+      const sweep = (((points[b]! - points[a]!) % 360) + 360) % 360;
+      arcPath = `<path class="stroke" style="stroke-width:5;opacity:.45" d="M${f1(pos[a]![0])},${f1(pos[a]![1])} A${rr},${rr} 0 ${sweep > 180 ? 1 : 0} 0 ${f1(pos[b]![0])},${f1(pos[b]![1])}"/>`;
     }
     const labels = Object.keys(pos)
       .filter((k) => k !== 'O' || useO)
       .map((k) => {
-        const [x, y] = pos[k];
+        const [x, y] = pos[k]!;
         const dx = k === 'O' ? 6 : ((x - cx) / rr) * 14,
           dy = k === 'O' ? -6 : ((cy - y) / rr) * -14;
         return txt(x + dx, y + dy + 5, k, { size: 15, anchor: 'middle' });
@@ -250,17 +516,17 @@ import { M } from '../core/math.ts';
     );
   }
   /** a 45°-45°-90° (kind '45') or 30°-60°-90° (kind '30') triangle, right angle at C; lab = { AC, BC, AB } as plain text */
-  function specFig(kind, lab) {
-    const P =
+  function specFig(kind: string, lab: SpecLab) {
+    const P: Record<'A' | 'B' | 'C', Pt> =
       kind === '45' ? { A: [30, 162], C: [168, 162], B: [168, 24] } : { A: [20, 150], C: [220, 150], B: [220, 34.5] };
-    const c = [(P.A[0] + P.B[0] + P.C[0]) / 3, (P.A[1] + P.B[1] + P.C[1]) / 3],
+    const c: Pt = [(P.A[0] + P.B[0] + P.C[0]) / 3, (P.A[1] + P.B[1] + P.C[1]) / 3],
       W = kind === '45' ? 250 : 300;
-    let g = `<polygon class="fill" points="${['A', 'B', 'C'].map((k) => P[k].map(f1).join(',')).join(' ')}"/>${cornerMark(P.C, P.A, P.B)}`;
+    let g = `<polygon class="fill" points="${(['A', 'B', 'C'] as const).map((k) => P[k].map(f1).join(',')).join(' ')}"/>${cornerMark(P.C, P.A, P.B)}`;
     g +=
       txt(P.A[0] + 40, P.A[1] - 7, kind === '45' ? '45°' : '30°') +
       txt(P.B[0] - 8, P.B[1] + (kind === '45' ? 44 : 36), kind === '45' ? '45°' : '60°', { anchor: 'end' });
     g +=
-      ['A', 'B', 'C'].map((k) => vLab(P[k], c, k)).join('') +
+      (['A', 'B', 'C'] as const).map((k) => vLab(P[k], c, k)).join('') +
       sideLab(P.A, P.C, c, lab.AC || '') +
       sideLab(P.C, P.B, c, lab.BC || '') +
       sideLab(P.A, P.B, c, lab.AB || '');
@@ -277,8 +543,8 @@ import { M } from '../core/math.ts';
     );
   }
   /** two similar triangles ABC and DEF (same shape, not to scale); labels are [AB, BC, AC] and [DE, EF, DF]; bigFirst draws ABC larger */
-  function simFig(labABC, labDEF, bigFirst) {
-    const shape = [
+  function simFig(labABC: readonly Lab[], labDEF: readonly Lab[], bigFirst: boolean) {
+    const shape: Pt[] = [
         [0, 0],
         [0.3, 0.8],
         [1, 0],
@@ -287,9 +553,9 @@ import { M } from '../core/math.ts';
       sD = bigFirst ? 86 : 130,
       top = 18,
       base = top + 0.8 * 130 + 6;
-    const place = (s, x0) => shape.map(([x, y]) => [x0 + x * s, base - y * s]);
-    const one = (pts, names, labs) => {
-      const c = [(pts[0][0] + pts[1][0] + pts[2][0]) / 3, (pts[0][1] + pts[1][1] + pts[2][1]) / 3];
+    const place = (s: number, x0: number) => shape.map(([x, y]): Pt => [x0 + x * s, base - y * s]) as Tri;
+    const one = (pts: Tri, names: readonly string[], labs: readonly Lab[]) => {
+      const c: Pt = [(pts[0][0] + pts[1][0] + pts[2][0]) / 3, (pts[0][1] + pts[1][1] + pts[2][1]) / 3];
       return (
         `<polygon class="fill" points="${pts.map((p) => p.map(f1).join(',')).join(' ')}"/>` +
         pts.map((p, i) => vLab(p, c, names[i])).join('') +
@@ -300,7 +566,8 @@ import { M } from '../core/math.ts';
     };
     const W = 30 + sA + 58 + sD + 30;
     const g = one(place(sA, 30), ['A', 'B', 'C'], labABC) + one(place(sD, 30 + sA + 58), ['D', 'E', 'F'], labDEF);
-    const d = (names, labs) => sideList(names.map((n, i) => [n, labs[i]]));
+    const d = (names: readonly string[], labs: readonly Lab[]) =>
+      sideList(names.map((n, i): [string, Lab] => [n, labs[i]]));
     return figSvg(
       W,
       base + 28,
@@ -309,13 +576,13 @@ import { M } from '../core/math.ts';
     );
   }
   /** a circle of radius rLab with a central angle of deg degrees, shading the sector (mode 'area') or the arc (mode 'arc') */
-  function sectorFig(deg, rLab, mode, angLab) {
+  function sectorFig(deg: number, rLab: string, mode: string, angLab: string) {
     const cx = 110,
       cy = 104,
       r = 82,
       t = (deg * Math.PI) / 180,
-      S0 = [cx + r, cy],
-      E0 = [cx + r * Math.cos(t), cy - r * Math.sin(t)],
+      S0: Pt = [cx + r, cy],
+      E0: Pt = [cx + r * Math.cos(t), cy - r * Math.sin(t)],
       large = deg > 180 ? 1 : 0;
     const arcD = `M${f1(S0[0])},${f1(S0[1])} A${r},${r} 0 ${large} 0 ${f1(E0[0])},${f1(E0[1])}`;
     let g = `<circle class="stroke light" cx="${cx}" cy="${cy}" r="${r}"/>`;
@@ -337,7 +604,7 @@ import { M } from '../core/math.ts';
     );
   }
   /** a circle with center (h, k) and radius r on a coordinate grid that also shows the origin */
-  function circleGridFig(h, k, r) {
+  function circleGridFig(h: number, k: number, r: number) {
     const xlo = Math.min(h - r, 0) - 1,
       xhi = Math.max(h + r, 0) + 1,
       ylo = Math.min(k - r, 0) - 1,
@@ -348,8 +615,8 @@ import { M } from '../core/math.ts';
       S = 220,
       u = S / span,
       pad = 14;
-    const px = (x) => pad + (x - x0) * u,
-      py = (y) => pad + (y0 + span - y) * u,
+    const px = (x: number) => pad + (x - x0) * u,
+      py = (y: number) => pad + (y0 + span - y) * u,
       step = span <= 14 ? 1 : span <= 28 ? 2 : 5;
     let g = '';
     for (let x = Math.ceil(x0 / step) * step; x <= x0 + span; x += step)
@@ -374,20 +641,20 @@ import { M } from '../core/math.ts';
     );
   }
   /** parallelogram, rectangle or rhombus ABCD; its diagonals (AC, BD or both) meet at E */
-  function quadFig(shape, diags) {
-    const P =
+  function quadFig(shape: string, diags?: string[]) {
+    const P: Record<Corner, Pt> =
       shape === 'rectangle'
         ? { A: [24, 140], B: [214, 140], C: [214, 40], D: [24, 40] }
         : shape === 'rhombus'
           ? { A: [24, 140], B: [144, 140], C: [204, 36.1], D: [84, 36.1] }
           : { A: [24, 140], B: [184, 140], C: [230, 40], D: [70, 40] };
     diags = diags || ['AC', 'BD'];
-    const E = [(P.A[0] + P.C[0]) / 2, (P.A[1] + P.C[1]) / 2];
-    let g = `<polygon class="fill" points="${['A', 'B', 'C', 'D'].map((k) => P[k].map(f1).join(',')).join(' ')}"/>`;
+    const E: Pt = [(P.A[0] + P.C[0]) / 2, (P.A[1] + P.C[1]) / 2];
+    let g = `<polygon class="fill" points="${(['A', 'B', 'C', 'D'] as const).map((k) => P[k].map(f1).join(',')).join(' ')}"/>`;
     diags.forEach((dg) => {
-      g += seg(P[dg[0]], P[dg[1]], 'stroke', ' stroke-width="1.5"');
+      g += seg(P[dg[0] as Corner], P[dg[1] as Corner], 'stroke', ' stroke-width="1.5"');
     });
-    g += ['A', 'B', 'C', 'D'].map((k) => vLab(P[k], E, k)).join('');
+    g += (['A', 'B', 'C', 'D'] as const).map((k) => vLab(P[k], E, k)).join('');
     if (diags.length === 2) g += dot(...E) + txt(E[0], E[1] + 22, 'E', { anchor: 'middle' });
     return figSvg(
       254,
@@ -397,19 +664,19 @@ import { M } from '../core/math.ts';
     );
   }
   /** triangle ABC with the median from A and the centroid G (kind 'centroid'), or with the incenter I and its angle bisectors (kind 'incenter') */
-  function centerFig(kind) {
-    const A0 = [26, 150],
-      B0 = [104, 22],
-      C0 = [236, 150],
-      c = [(A0[0] + B0[0] + C0[0]) / 3, (A0[1] + B0[1] + C0[1]) / 3];
+  function centerFig(kind: string) {
+    const A0: Pt = [26, 150],
+      B0: Pt = [104, 22],
+      C0: Pt = [236, 150],
+      c: Pt = [(A0[0] + B0[0] + C0[0]) / 3, (A0[1] + B0[1] + C0[1]) / 3];
     let g =
       `<polygon class="fill" points="${[A0, B0, C0].map((p) => p.map(f1).join(',')).join(' ')}"/>` +
       vLab(A0, c, 'A') +
       vLab(B0, c, 'B') +
       vLab(C0, c, 'C');
     if (kind === 'centroid') {
-      const M0 = [(B0[0] + C0[0]) / 2, (B0[1] + C0[1]) / 2],
-        G0 = [A0[0] + (2 / 3) * (M0[0] - A0[0]), A0[1] + (2 / 3) * (M0[1] - A0[1])];
+      const M0: Pt = [(B0[0] + C0[0]) / 2, (B0[1] + C0[1]) / 2],
+        G0: Pt = [A0[0] + (2 / 3) * (M0[0] - A0[0]), A0[1] + (2 / 3) * (M0[1] - A0[1])];
       g +=
         seg(A0, M0) +
         seg(B0, [(A0[0] + C0[0]) / 2, (A0[1] + C0[1]) / 2], 'stroke light', ' stroke-dasharray="4 3"') +
@@ -425,7 +692,7 @@ import { M } from '../core/math.ts';
     const a = Math.hypot(B0[0] - C0[0], B0[1] - C0[1]),
       b = Math.hypot(A0[0] - C0[0], A0[1] - C0[1]),
       cc = Math.hypot(A0[0] - B0[0], A0[1] - B0[1]);
-    const I0 = [
+    const I0: Pt = [
       (a * A0[0] + b * B0[0] + cc * C0[0]) / (a + b + cc),
       (a * A0[1] + b * B0[1] + cc * C0[1]) / (a + b + cc),
     ];
@@ -443,11 +710,11 @@ import { M } from '../core/math.ts';
     );
   }
   /** two similar solids side by side, drawn to the ratio of the lengths a : b, each captioned */
-  function solidsFig(kind, a, b, capA, capB) {
+  function solidsFig(kind: string, a: number, b: number, capA: string, capB: string) {
     const big0 = 86,
       sa = big0 * Math.min(1, a / Math.max(a, b)),
       sb = big0 * Math.min(1, b / Math.max(a, b));
-    const draw = (x, U) => {
+    const draw = (x: number, U: number): [string, number] => {
       // x = left edge, U = size; returns [svg, width]; ground at y = 150
       const y = 150;
       if (kind === 'cylinders' || kind === 'cones') {
@@ -480,27 +747,28 @@ import { M } from '../core/math.ts';
         dx = 0.32 * w,
         dy = 0.24 * w;
       if (kind === 'square pyramids') {
-        const p = [
+        const p: Pt[] = [
             [x, y],
             [x + w, y],
             [x + w + dx, y - dy],
             [x + dx, y - dy],
           ],
-          apex = [x + (w + dx) / 2, y - U];
+          apex: Pt = [x + (w + dx) / 2, y - U];
         return [
-          `<polygon class="fill" points="${[p[0], p[1], apex].map((q) => q.map(f1).join(',')).join(' ')}"/><polygon class="fill2" style="opacity:.6" points="${[p[1], p[2], apex].map((q) => q.map(f1).join(',')).join(' ')}"/>${seg(p[3], p[0], 'stroke light', ' stroke-dasharray="4 3"')}${seg(p[3], p[2], 'stroke light', ' stroke-dasharray="4 3"')}${seg(p[3], apex, 'stroke light', ' stroke-dasharray="4 3"')}`,
+          `<polygon class="fill" points="${[p[0]!, p[1]!, apex].map((q) => q.map(f1).join(',')).join(' ')}"/><polygon class="fill2" style="opacity:.6" points="${[p[1]!, p[2]!, apex].map((q) => q.map(f1).join(',')).join(' ')}"/>${seg(p[3]!, p[0]!, 'stroke light', ' stroke-dasharray="4 3"')}${seg(p[3]!, p[2]!, 'stroke light', ' stroke-dasharray="4 3"')}${seg(p[3]!, apex, 'stroke light', ' stroke-dasharray="4 3"')}`,
           w + dx,
         ];
       }
-      const fr = [
+      const fr: [Pt, Pt, Pt, Pt] = [
           [x, y],
           [x + w, y],
           [x + w, y - h],
           [x, y - h],
         ],
-        tp = [fr[3], fr[2], [fr[2][0] + dx, fr[2][1] - dy], [fr[3][0] + dx, fr[3][1] - dy]],
-        sd = [fr[1], [fr[1][0] + dx, fr[1][1] - dy], tp[2], fr[2]];
-      const poly = (pts, cls) => `<polygon class="${cls}" points="${pts.map((q) => q.map(f1).join(',')).join(' ')}"/>`;
+        tp: [Pt, Pt, Pt, Pt] = [fr[3], fr[2], [fr[2][0] + dx, fr[2][1] - dy], [fr[3][0] + dx, fr[3][1] - dy]],
+        sd: Pt[] = [fr[1], [fr[1][0] + dx, fr[1][1] - dy], tp[2], fr[2]];
+      const poly = (pts: readonly Pt[], cls: string) =>
+        `<polygon class="${cls}" points="${pts.map((q) => q.map(f1).join(',')).join(' ')}"/>`;
       return [poly(fr, 'fill') + poly(tp, 'fill') + poly(sd, 'fill2'), w + dx];
     };
     const [ga, wa] = draw(24, sa),
@@ -511,7 +779,7 @@ import { M } from '../core/math.ts';
       gb +
       txt(24 + wa / 2, 176, capA, { anchor: 'middle' }) +
       txt(24 + wa + 46 + wb / 2, 176, capB, { anchor: 'middle' });
-    const cp = (c) => plain(c).replace('?', 'unknown');
+    const cp = (c: string) => plain(c).replace('?', 'unknown');
     return figSvg(
       Math.max(W, 200),
       150,
@@ -521,11 +789,11 @@ import { M } from '../core/math.ts';
     );
   }
   /** a number line from 0 to L with the part from c to d highlighted */
-  function numLineFig(L, c, d) {
+  function numLineFig(L: number, c: number, d: number) {
     const x0 = 20,
       W = 280,
       u = (W - 2 * x0) / L,
-      X0 = (v) => x0 + v * u,
+      X0 = (v: number) => x0 + v * u,
       y = 40,
       step = L <= 16 ? 1 : L <= 30 ? 2 : 5;
     let g = seg([X0(0), y], [X0(L), y], 'stroke', ' stroke-width="1.5"');
@@ -540,7 +808,7 @@ import { M } from '../core/math.ts';
   }
   /** a right triangle in a scene: o.kind 'up' (look up at a height), 'down' (look down from a height), 'eye' (look up from eye level),
       'ramp'; o.deg sets the shape; o.ang, o.base, o.height, o.eye are labels; o.what names the tall thing for the description */
-  function sceneFig(o) {
+  function sceneFig(o: Scene) {
     const L = 34,
       R = 214,
       G = 150,
@@ -548,10 +816,10 @@ import { M } from '../core/math.ts';
       rise = Math.max(28, Math.min(112, run * Math.tan((o.deg * Math.PI) / 180))),
       eyeH = o.kind === 'eye' ? 22 : 0;
     let g = seg([10, G], [258, G], 'stroke light', ' stroke-width="1.5"');
-    const lab = (x, y, s, anchor) => txt(x, y, s, { anchor });
+    const lab = (x: number, y: number, s: Lab, anchor: string) => txt(x, y, s, { anchor });
     if (o.kind === 'down') {
-      const T = [L, G - rise],
-        B0 = [R, G];
+      const T: Pt = [L, G - rise],
+        B0: Pt = [R, G];
       g +=
         seg([L, G], T, 'stroke', ' stroke-width="3"') +
         seg(T, [R + 20, G - rise], 'stroke light', ' stroke-dasharray="5 3"') +
@@ -573,8 +841,8 @@ import { M } from '../core/math.ts';
         `-20 ${y0} 290 ${178 - y0}`,
       );
     }
-    const E = [L, G - eyeH],
-      T = [R, G - eyeH - rise];
+    const E: Pt = [L, G - eyeH],
+      T: Pt = [R, G - eyeH - rise];
     if (o.kind === 'ramp') g += `<polygon class="fill" points="${L},${G} ${R},${G} ${f1(T[0])},${f1(T[1])}"/>`;
     else g += seg([R, G], T, 'stroke', ' stroke-width="3"') + seg(E, T, 'stroke', ' stroke-dasharray="6 4"');
     if (eyeH)
@@ -586,7 +854,8 @@ import { M } from '../core/math.ts';
       cornerMark([R, E[1]], E, T) +
       `<path class="stroke" d="M${f1(E[0] + 34)},${f1(E[1])} A34,34 0 0 0 ${f1(E[0] + 34 * Math.cos(Math.atan2(rise, run)))},${f1(E[1] - 34 * Math.sin(Math.atan2(rise, run)))}"/>`;
     const th = Math.atan2(rise, run),
-      angPos = th < 0.45 ? [E[0] + 30, E[1] + 15] : [E[0] + 48 * Math.cos(th / 2), E[1] - 48 * Math.sin(th / 2) + 5];
+      angPos: Pt =
+        th < 0.45 ? [E[0] + 30, E[1] + 15] : [E[0] + 48 * Math.cos(th / 2), E[1] - 48 * Math.sin(th / 2) + 5];
     g +=
       lab(angPos[0], angPos[1], o.ang, 'start') +
       lab(R + 8, G - (eyeH + rise) / 2 + 5, o.height, 'start') +
@@ -744,12 +1013,12 @@ import { M } from '../core/math.ts';
       const g = rng.int(2, 7),
         vp = rng.int(1, 3),
         tri = rng.chance(0.4);
-      let inner;
+      let inner: number[];
       do {
         inner = tri ? [rng.int(1, 5), rng.nz(-6, 6), rng.nz(-6, 6)] : [rng.int(1, 6), rng.nz(-7, 7)];
       } while (inner.reduce((a, b) => M.gcd(a, b)) !== 1);
       const full = inner.map((c) => g * c).concat(new Array(vp).fill(0)); // g·x^vp · inner, as coefficients
-      const render = (gg, pw, inn) => `${M.term(gg, 'x', pw)}(${M.poly(inn)})`;
+      const render = (gg: number, pw: number, inn: number[]) => `${M.term(gg, 'x', pw)}(${M.poly(inn)})`;
       const answer = render(g, vp, inner),
         gcf = M.term(g, 'x', vp);
       const cands = [
@@ -759,7 +1028,7 @@ import { M } from '../core/math.ts';
           vp,
           inner.map((c, i) => (i === inner.length - 1 ? -c : c)),
         ),
-        render(g, vp, [g * inner[0]].concat(inner.slice(1))),
+        render(g, vp, [g * inner[0]!].concat(inner.slice(1))),
         render(g === 2 ? 3 : g - 1, vp, inner),
       ];
       const choices = rng.shuffle([answer].concat(distinct(answer, cands, 3)));
@@ -773,7 +1042,7 @@ import { M } from '../core/math.ts';
         hints: [
           `The GCF of the coefficients ${M.list(full.filter((c) => c).map((c) => N(Math.abs(c))))} is ${N(g)}.`,
           `Every term contains at least ${S(X, vp)}, so the GCF is ${gcf}.`,
-          `Divide each term by ${gcf}: ${M.list(terms.map((t, i) => `${t} ÷ ${gcf} = ${M.term(inner[i], 'x', inner.length - 1 - i)}`))}.`,
+          `Divide each term by ${gcf}: ${M.list(terms.map((t, i) => `${t} ÷ ${gcf} = ${M.term(inner[i]!, 'x', inner.length - 1 - i)}`))}.`,
           `<b>${answer}</b>. Multiply back to check: ${M.poly(full)}.`,
         ],
       };
@@ -810,7 +1079,7 @@ import { M } from '../core/math.ts';
         `${big(`Factor ${M.poly([1, -2, -15])}`)}We need a product of −15 and a sum of −2, so the signs differ. The pair is 3 and −5. So <b>(${X} + 3)(${X} − 5)</b>. Check: ${sq(X)} − 5${X} + 3${X} − 15 = ${M.poly([1, -2, -15])}. ✓`,
       ),
     make(rng) {
-      let r, s;
+      let r: number, s: number;
       do {
         r = rng.nz(-9, 9);
         s = rng.nz(-9, 9);
@@ -818,10 +1087,10 @@ import { M } from '../core/math.ts';
       if (r > s) [r, s] = [s, r];
       const b = r + s,
         c = r * s;
-      const fac = (u, w) =>
+      const fac = (u: number, w: number) =>
         u <= w ? `(${M.poly([1, u])})(${M.poly([1, w])})` : `(${M.poly([1, w])})(${M.poly([1, u])})`;
       const answer = fac(r, s);
-      const pairs = [];
+      const pairs: [number, number][] = [];
       for (let u = -Math.abs(c); u <= Math.abs(c); u++) if (u && c % u === 0 && u <= c / u) pairs.push([u, c / u]);
       const shown = pairs.filter(([u]) => c < 0 || u > 0 === b > 0);
       const cands = [fac(-r, -s), fac(r, -s), fac(-r, s)].concat(
@@ -854,7 +1123,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<Abc>({
     id: 'int2.factor-trinomials-a',
     title: 'Factoring quadratics: leading coefficient not 1',
     learn:
@@ -872,8 +1141,8 @@ import { M } from '../core/math.ts';
         'Example 2: a negative last term',
         `${big(`Factor ${M.poly([3, -4, -4])}`)}${V('a')}·${V('c')} = 3 × (−4) = −12. Numbers that multiply to −12 and add to −4: 2 and −6. Split: 3${sq(X)} + 2${X} − 6${X} − 4 = ${X}(3${X} + 2) − 2(3${X} + 2) = <b>(3${X} + 2)(${X} − 2)</b>.`,
       ),
-    make(rng, hard) {
-      let p1, q1, r, s, a, b, c;
+    make(rng: Rng, hard?: boolean) {
+      let p1: number, q1: number, r: number, s: number, a: number, b: number, c: number;
       do {
         p1 = rng.int(hard ? 2 : 1, hard ? 6 : 3);
         q1 = rng.int(hard ? 2 : 1, hard ? 5 : 3);
@@ -897,7 +1166,7 @@ import { M } from '../core/math.ts';
       const m1 = p1 * s,
         m2 = q1 * r,
         shared = M.poly([q1, s]);
-      const sgn = (k, t) => `${k < 0 ? ' − ' : ' + '}${t}`;
+      const sgn = (k: number, t: string) => `${k < 0 ? ' − ' : ' + '}${t}`;
       return {
         prompt: `Factor.${big(M.poly([a, b, c]))}`,
         type: 'choice',
@@ -913,7 +1182,7 @@ import { M } from '../core/math.ts';
       };
     },
     challenge(rng) {
-      return A.skills['int2.factor-trinomials-a'].make(rng, true);
+      return (A.skills['int2.factor-trinomials-a']!.make as Hard<Abc>)(rng, true);
     },
     verify(q) {
       const { a, b, c } = q.params;
@@ -969,11 +1238,11 @@ import { M } from '../core/math.ts';
       }
       const A2 = a * a,
         K2 = k * k;
-      const fac = (aa, kk) =>
+      const fac = (aa: number, kk: number) =>
         kind === 'rev'
           ? `(${N(kk)} + ${M.term(aa, 'x')})(${N(kk)} − ${M.term(aa, 'x')})`
           : `(${M.poly([aa, kk])})(${M.poly([aa, -kk])})`;
-      const sqr = (aa, kk, sign) =>
+      const sqr = (aa: number, kk: number, sign: string) =>
         kind === 'rev' ? sq(`(${N(kk)} ${sign} ${M.term(aa, 'x')})`) : sq(`(${M.poly([aa, sign === '+' ? kk : -kk])})`);
       const answer = fac(a, k);
       const cands = [sqr(a, k, '−'), sqr(a, k, '+'), fac(a, K2), fac(A2, k), fac(a, 2 * k), fac(a, k + 1)];
@@ -1029,7 +1298,7 @@ import { M } from '../core/math.ts';
         `${big(`Solve ${M.poly([1, -7, 0])} = −10`)}Add 10 to both sides: ${M.poly([1, -7, 10])} = 0. Factor: (${X} − 2)(${X} − 5) = 0. So <b>${X} = 2 or ${X} = 5</b>.`,
       ),
     make(rng) {
-      let r, s;
+      let r: number, s: number;
       do {
         r = rng.nz(-9, 9);
         s = rng.nz(-9, 9);
@@ -1041,7 +1310,7 @@ import { M } from '../core/math.ts';
       const eqn = moved ? `${M.poly([1, b, 0])} = ${N(-c)}` : `${M.poly([1, b, c])} = 0`;
       const factored = `(${M.poly([1, -r])})(${M.poly([1, -s])}) = 0`;
       const kind = rng.pick(['small', 'large', 'pair', 'pair']);
-      const pairTxt = (u, w) => `${X} = ${N(Math.min(u, w))} or ${X} = ${N(Math.max(u, w))}`;
+      const pairTxt = (u: number, w: number) => `${X} = ${N(Math.min(u, w))} or ${X} = ${N(Math.max(u, w))}`;
       const hints = [
         moved
           ? `First get 0 on one side: ${c < 0 ? 'subtract' : 'add'} ${N(Math.abs(c))} from both sides to get ${M.poly([1, b, c])} = 0.`
@@ -1073,8 +1342,8 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { kind, b, c } = q.params,
-        f = (x) => x * x + b * x + c;
-      const roots = [];
+        f = (x: number) => x * x + b * x + c;
+      const roots: number[] = [];
       for (let x = -60; x <= 60; x++) if (f(x) === 0) roots.push(x); // brute force the roots
       if (roots.length !== 2) return false;
       if (kind === 'pair') return q.answer === `${X} = ${N(roots[0])} or ${X} = ${N(roots[1])}`;
@@ -1082,7 +1351,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<SqrtParams>({
     id: 'int2.solve-square-roots',
     title: 'Solving quadratics with square roots',
     learn:
@@ -1101,7 +1370,7 @@ import { M } from '../core/math.ts';
         `${big(`${sq(`(${X} − 2)`)} = 25`)}Square root: ${X} − 2 = ±5. Add 2: ${X} = 2 + 5 or ${X} = 2 − 5, so <b>${X} = 7 or ${X} = −3</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['plain', 'coef', 'shift', 'shift', 'const', 'both']);
+      const kind = rng.pick(['plain', 'coef', 'shift', 'shift', 'const', 'both'] as const);
       const root = rng.int(2, 12),
         k = root * root;
       if (kind === 'shift') {
@@ -1146,7 +1415,7 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params,
-        x = q.answer;
+        x = q.answer as number;
       if (P.kind === 'shift') return (x - P.h) * (x - P.h) === P.k && (P.which ? x > P.h : x < P.h); // substitute back
       return P.a * x * x + P.d === P.rhs && x > 0;
     },
@@ -1175,7 +1444,8 @@ import { M } from '../core/math.ts';
         c = rng.int(-12, 15);
       const b = 2 * m,
         k = c - m * m;
-      const vf = (mm, kk) => `${Y} = ${sq(`(${M.poly([1, mm])})`)}${kk === 0 ? '' : ' ' + M.signed(kk)}`;
+      const vf = (mm: number, kk: number) =>
+        `${Y} = ${sq(`(${M.poly([1, mm])})`)}${kk === 0 ? '' : ' ' + M.signed(kk)}`;
       const answer = vf(m, k);
       const cands = [vf(-m, k), vf(m, c), vf(m, c + m * m), vf(-m, c), vf(b, c - b * b)];
       const choices = rng.shuffle([answer].concat(distinct(answer, cands, 3)));
@@ -1195,7 +1465,7 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { b, c } = q.params,
-        f = (x) => x * x + b * x + c;
+        f = (x: number) => x * x + b * x + c;
       let best = -20,
         bestV = f(-20); // brute-force the minimum: that is the vertex
       for (let x = -20; x <= 20; x += 0.5)
@@ -1207,7 +1477,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<QfParams>({
     id: 'int2.quadratic-formula',
     title: 'The quadratic formula and the discriminant',
     learn:
@@ -1225,9 +1495,11 @@ import { M } from '../core/math.ts';
         'Example 2: counting with the discriminant',
         `${big(`${M.poly([1, 4, 5])} = 0`)}Discriminant: ${sq(4)} − 4(1)(5) = 16 − 20 = −4. It’s negative, so there are <b>no real solutions</b>. For ${M.poly([1, -6, 9])} = 0 it is 36 − 36 = 0: <b>exactly one</b> solution.`,
       ),
-    make(rng, hard) {
-      const kind = rng.pick(hard ? ['root', 'root', 'root', 'disc'] : ['root', 'root', 'count', 'disc']);
-      let a, b, c, D;
+    make(rng: Rng, hard?: boolean) {
+      const kind = rng.pick(
+        hard ? (['root', 'root', 'root', 'disc'] as const) : (['root', 'root', 'count', 'disc'] as const),
+      );
+      let a: number, b: number, c: number, D: number;
       do {
         a = rng.int(hard ? 2 : 1, hard ? 6 : 3);
         b = rng.nz(hard ? -15 : -9, hard ? 15 : 9);
@@ -1256,7 +1528,7 @@ import { M } from '../core/math.ts';
             `${N(b * b)} − ${wrap(4 * a * c)} = <b>${N(D)}</b>.`,
           ],
         };
-      const counts = ['Two real solutions', 'One real solution', 'No real solutions'];
+      const counts: [string, string, string] = ['Two real solutions', 'One real solution', 'No real solutions'];
       if (kind === 'count') {
         const ans = D > 0 ? counts[0] : D === 0 ? counts[1] : counts[2];
         return {
@@ -1292,20 +1564,20 @@ import { M } from '../core/math.ts';
       };
     },
     challenge(rng) {
-      return A.skills['int2.quadratic-formula'].make(rng, true);
+      return (A.skills['int2.quadratic-formula']!.make as Hard<QfParams>)(rng, true);
     },
     verify(q) {
       const { kind, a, b, c, which } = q.params,
-        f = (x) => a * x * x + b * x + c;
+        f = (x: number) => a * x * x + b * x + c;
       const xv = -b / (2 * a),
         fv = f(xv); // the vertex decides everything
-      if (kind === 'disc') return Math.abs(q.answer - -4 * a * fv) < 1e-6;
+      if (kind === 'disc') return Math.abs((q.answer as number) - -4 * a * fv) < 1e-6;
       if (kind === 'count')
         return (
           q.answer ===
           (a * fv < -1e-9 ? 'Two real solutions' : Math.abs(fv) < 1e-9 ? 'One real solution' : 'No real solutions')
         );
-      const x = q.answer,
+      const x = q.answer as number,
         slope = Math.abs(2 * a * x + b);
       if (Math.abs(f(x)) > slope * 0.0051 + 1e-6) return false; // f(x) ≈ 0, allowing for the rounding of x
       return which ? x >= xv - 0.006 : x <= xv + 0.006;
@@ -1313,7 +1585,7 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 3: Quadratic functions ---------- */
-  A.skill({
+  A.skill<FeatParams>({
     id: 'int2.parabola-features',
     title: 'Features of parabolas',
     learn:
@@ -1332,7 +1604,7 @@ import { M } from '../core/math.ts';
         `${big(`${Y} = (${X} + 1)(${X} − 5)`)}Set each factor to 0: ${X} = −1 or ${X} = 5, so the ${X}-intercepts are <b>(−1, 0) and (5, 0)</b>. At ${X} = 0, ${Y} = (1)(−5) = −5, so the ${Y}-intercept is (0, −5). The axis is halfway between, at ${X} = 2.`,
       ),
     make(rng) {
-      const kind = rng.pick(['axis', 'vertex', 'vertex', 'yint', 'xint']);
+      const kind = rng.pick(['axis', 'vertex', 'vertex', 'yint', 'xint'] as const);
       if (kind === 'xint') {
         const a = rng.pick([1, 1, -1, 2]);
         let r = rng.nz(-7, 7),
@@ -1342,7 +1614,7 @@ import { M } from '../core/math.ts';
         const coefs = mulPoly([a], mulPoly([1, -r], [1, -s]));
         const fact = `${coef(a)}(${M.poly([1, -r])})(${M.poly([1, -s])})`;
         const shown = rng.bool() ? fact : M.poly(coefs);
-        const pts = (u, w) => `${M.pt(Math.min(u, w), 0)} and ${M.pt(Math.max(u, w), 0)}`;
+        const pts = (u: number, w: number) => `${M.pt(Math.min(u, w), 0)} and ${M.pt(Math.max(u, w), 0)}`;
         const answer = pts(r, s);
         return {
           prompt: `What are the ${X}-intercepts of the graph?${big(`${Y} = ${shown}`)}`,
@@ -1406,13 +1678,15 @@ import { M } from '../core/math.ts';
     verify(q) {
       const { kind, a, b, c, coefs, r, s } = q.params;
       if (kind === 'xint')
-        return evalPoly(coefs, r) === 0 && evalPoly(coefs, s) === 0 && q.answer === `${M.pt(r, 0)} and ${M.pt(s, 0)}`;
-      const f = (x) => a * x * x + b * x + c;
+        return (
+          evalPoly(coefs!, r!) === 0 && evalPoly(coefs!, s!) === 0 && q.answer === `${M.pt(r!, 0)} and ${M.pt(s!, 0)}`
+        );
+      const f = (x: number) => a! * x * x + b! * x + c!;
       if (kind === 'yint') return q.answer === f(0);
       let best = -30,
         bestV = f(-30); // brute-force the extreme point on a half-unit grid
       for (let x = -30; x <= 30; x += 0.5)
-        if ((a > 0 && f(x) < bestV) || (a < 0 && f(x) > bestV)) {
+        if ((a! > 0 && f(x) < bestV) || (a! < 0 && f(x) > bestV)) {
           bestV = f(x);
           best = x;
         }
@@ -1420,7 +1694,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<ShiftParams>({
     id: 'int2.transformations',
     title: 'Transforming the parent function y = x²',
     learn:
@@ -1443,10 +1717,11 @@ import { M } from '../core/math.ts';
         `${big(`${Y} = −2${sq(`(${X} + 1)`)} + 5`)}Compared with ${Y} = ${sq(X)}: <b>reflected over the ${X}-axis, stretched vertically by a factor of 2</b>, then shifted left 1 and up 5. The vertex is (−1, 5).`,
       ),
     make(rng) {
-      const kind = rng.pick(['describe', 'describe', 'equation', 'stretch']);
-      const dir = (h, k) =>
+      const kind = rng.pick(['describe', 'describe', 'equation', 'stretch'] as const);
+      const dir = (h: number, k: number) =>
         `${h < 0 ? 'left' : 'right'} ${N(Math.abs(h))} and ${k < 0 ? 'down' : 'up'} ${N(Math.abs(k))}`;
-      const vform = (a, h, k) => `${Y} = ${coef(a)}${sq(`(${M.poly([1, -h])})`)} ${M.signed(k)}`;
+      const vform = (a: number, h: number, k: number) =>
+        `${Y} = ${coef(a)}${sq(`(${M.poly([1, -h])})`)} ${M.signed(k)}`;
       const h = rng.nz(-7, 7),
         k = rng.nz(-7, 7);
       if (kind === 'describe') {
@@ -1480,7 +1755,7 @@ import { M } from '../core/math.ts';
         };
       }
       const a = rng.pick([2, 3, 4, -2, -3, 0.5, 0.25, -0.5]);
-      const words = (aa) =>
+      const words = (aa: number) =>
         cap(
           (aa < 0 ? `reflected over the ${X}-axis and ` : '') +
             (Math.abs(aa) > 1
@@ -1516,13 +1791,13 @@ import { M } from '../core/math.ts';
         return (
           q.answer ===
             cap(
-              (a < 0 ? `reflected over the ${X}-axis and ` : '') +
-                (Math.abs(a) > 1
-                  ? `stretched vertically by a factor of ${N(Math.abs(a))}`
-                  : `compressed vertically by a factor of ${N(Math.abs(a))}`),
-            ) && Math.abs(a * 4 - a * (2 * 2)) < 1e-9
+              (a! < 0 ? `reflected over the ${X}-axis and ` : '') +
+                (Math.abs(a!) > 1
+                  ? `stretched vertically by a factor of ${N(Math.abs(a!))}`
+                  : `compressed vertically by a factor of ${N(Math.abs(a!))}`),
+            ) && Math.abs(a! * 4 - a! * (2 * 2)) < 1e-9
         );
-      const f = (x) => (x - h) * (x - h) + k; // brute-force the vertex of the shifted graph
+      const f = (x: number) => (x - h!) * (x - h!) + k!; // brute-force the vertex of the shifted graph
       let best = -20,
         bestV = f(-20);
       for (let x = -20; x <= 20; x++)
@@ -1538,7 +1813,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<ModelParams>({
     id: 'int2.quadratic-models',
     title: 'Quadratic word problems',
     learn:
@@ -1560,8 +1835,10 @@ import { M } from '../core/math.ts';
         'Example 3: the largest area',
         `${big('60 meters of fencing for a rectangular garden')}${V('A')}(${V('w')}) = ${V('w')}(30 − ${V('w')}) = −${sq(V('w'))} + 30${V('w')}. The vertex is at ${V('w')} = −30 ÷ (2 · (−1)) = 15, so the best garden is 15 m by 15 m, with area <b>225 m²</b>.`,
       ),
-    make(rng, hard) {
-      const kind = rng.pick(hard ? ['max', 'ground', 'ground', 'area'] : ['max', 'tmax', 'ground', 'area']);
+    make(rng: Rng, hard?: boolean) {
+      const kind = rng.pick(
+        hard ? (['max', 'ground', 'ground', 'area'] as const) : (['max', 'tmax', 'ground', 'area'] as const),
+      );
       const name = rng.pick(NAMES),
         T = V('t');
       if (kind === 'area') {
@@ -1656,7 +1933,7 @@ import { M } from '../core/math.ts';
       };
     },
     challenge(rng) {
-      return A.skills['int2.quadratic-models'].make(rng, true);
+      return (A.skills['int2.quadratic-models']!.make as Hard<ModelParams>)(rng, true);
     },
     verify(q) {
       const P = q.params;
@@ -1670,10 +1947,10 @@ import { M } from '../core/math.ts';
             bestW = w;
           }
         }
-        return Math.abs(q.answer - (P.wantArea ? bestA : bestW)) < 1e-9;
+        return Math.abs((q.answer as number) - (P.wantArea ? bestA : bestW)) < 1e-9;
       }
-      const h = (t) => -16 * t * t + P.v * t + P.h0;
-      if (P.kind === 'ground') return q.answer > 0 && Math.abs(h(q.answer)) < 1e-9;
+      const h = (t: number) => -16 * t * t + P.v * t + P.h0;
+      if (P.kind === 'ground') return (q.answer as number) > 0 && Math.abs(h(q.answer as number)) < 1e-9;
       let bestT = 0,
         bestH = h(0); // scan the flight in small steps
       for (let t = 0; t <= 10; t += 0.005)
@@ -1681,12 +1958,12 @@ import { M } from '../core/math.ts';
           bestH = h(t);
           bestT = t;
         }
-      return Math.abs(q.answer - (P.kind === 'tmax' ? bestT : bestH)) < 1e-6;
+      return Math.abs((q.answer as number) - (P.kind === 'tmax' ? bestT : bestH)) < 1e-6;
     },
   });
 
   /* ---------- Unit 4: Exponents and radicals ---------- */
-  A.skill({
+  A.skill<RatExpParams>({
     id: 'int2.rational-exponents',
     title: 'Rational exponents',
     learn:
@@ -1709,12 +1986,12 @@ import { M } from '../core/math.ts';
         `${big(nroot(5, S(X, 2)))}The root’s index, 5, becomes the denominator and the power inside, 2, becomes the numerator: <b>${S(X, '2/5')}</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['eval', 'eval', 'eval', 'power']);
+      const kind = rng.pick(['eval', 'eval', 'eval', 'power'] as const);
       if (kind === 'power') {
         const n = rng.pick([2, 3, 3, 4, 5]),
           m = rng.pick([1, 2, 3, 5, 7].filter((x) => x !== n && M.gcd(x, n) === 1));
         const X = V(rng.pick(['x', 'x', 'y', 'a', 'b', 't'])),
-          e = (num, den) => (den === 1 ? String(num) : `${num}/${den}`);
+          e = (num: number, den: number) => (den === 1 ? String(num) : `${num}/${den}`);
         const opts =
           m === 1
             ? [
@@ -1732,17 +2009,17 @@ import { M } from '../core/math.ts';
         return {
           prompt: `Write as a single power of ${X}.${big(nroot(n, m === 1 ? X : S(X, m)))}`,
           type: 'choice',
-          answer: opts[0].t,
+          answer: opts[0]!.t,
           choices: rng.shuffle(opts.map((o) => o.t)),
           params: { kind, m, n, opts },
           hints: [
             `The index of the root (${N(n)}) becomes the denominator of the exponent: ${nroot(n, X)} = ${S(X, e(1, n))}.`,
             `The power inside (${N(m)}) is the numerator.`,
-            `<b>${opts[0].t}</b>.`,
+            `<b>${opts[0]!.t}</b>.`,
           ],
         };
       }
-      const [r, n] = rng.pick([
+      const [r, n] = rng.pick<Pair>([
         [2, 2],
         [3, 2],
         [4, 2],
@@ -1795,11 +2072,14 @@ import { M } from '../core/math.ts';
         const o = P.opts.find((x) => x.t === q.answer);
         return !!o && Math.abs(Math.pow(2, o.v) - Math.pow(Math.pow(2, P.m), 1 / P.n)) < 1e-9;
       }
-      return Math.abs(Math.pow(P.base, ((P.neg ? -1 : 1) * P.m) / P.n) - q.answer) < 1e-9 * Math.max(1, q.answer);
+      return (
+        Math.abs(Math.pow(P.base, ((P.neg ? -1 : 1) * P.m) / P.n) - (q.answer as number)) <
+        1e-9 * Math.max(1, q.answer as number)
+      );
     },
   });
 
-  A.skill({
+  A.skill<RadParams>({
     id: 'int2.radicals',
     title: 'Simplifying and combining radicals',
     learn:
@@ -1821,13 +2101,15 @@ import { M } from '../core/math.ts';
         'Example 3: multiplying',
         `${big(`2${R(3)} · 5${R(6)}`)}Outside: 2 · 5 = 10. Inside: 3 · 6 = 18. So 10${R(18)} = 10 · 3${R(2)} = <b>30${R(2)}</b>.`,
       ),
-    make(rng, hard) {
-      const kind = rng.pick(hard ? ['add', 'add', 'mul'] : ['simplify', 'simplify', 'add', 'mul']);
+    make(rng: Rng, hard?: boolean) {
+      const kind = rng.pick(
+        hard ? (['add', 'add', 'mul'] as const) : (['simplify', 'simplify', 'add', 'mul'] as const),
+      );
       const sqf = [2, 3, 5, 6, 7, 10, 11, 13];
-      const val = (o) => o.k * Math.sqrt(o.r);
-      const opts = (ans, cands) => {
+      const val = (o: Kr) => o.k * Math.sqrt(o.r);
+      const opts = (ans: Kr, cands: readonly Kr[]) => {
         // the answer first, then up to three choices that differ in value and in text
-        const out = [{ t: rad(ans.k, ans.r), k: ans.k, r: ans.r }];
+        const out: RadOpt[] = [{ t: rad(ans.k, ans.r), k: ans.k, r: ans.r }];
         for (const c of cands) {
           const t = rad(c.k, c.r);
           if (
@@ -1840,10 +2122,15 @@ import { M } from '../core/math.ts';
         }
         return out;
       };
-      const finish = (prompt, o, params, hints) => ({
+      const finish = (
+        prompt: string,
+        o: RadOpt[],
+        params: Omit<RadParams, 'kind' | 'opts'>,
+        hints: string[],
+      ): Question<RadParams> => ({
         prompt,
         type: 'choice',
-        answer: o[0].t,
+        answer: o[0]!.t,
         choices: rng.shuffle(o.map((x) => x.t)),
         params: Object.assign({ kind, opts: o }, params),
         hints,
@@ -1861,7 +2148,7 @@ import { M } from '../core/math.ts';
         return finish(`Simplify.${big(R(N(n)))}`, o, { n }, [
           `Look for the largest perfect square that divides ${N(n)}: ${N(n)} = ${N(k * k)} × ${N(r)}.`,
           `${R(N(n))} = ${R(N(k * k))} · ${R(N(r))} = ${N(k)} · ${R(N(r))}.`,
-          `<b>${o[0].t}</b>.`,
+          `<b>${o[0]!.t}</b>.`,
         ]);
       }
       if (kind === 'add') {
@@ -1875,7 +2162,7 @@ import { M } from '../core/math.ts';
         const o = opts({ k: total, r }, [
           { k: sub ? a + b : a - b, r },
           { k: a * b, r },
-          hidden ? { k: sub ? a - b * b : a + b * b, r } : { k: total, r: sqf[(sqf.indexOf(r) + 1) % sqf.length] },
+          hidden ? { k: sub ? a - b * b : a + b * b, r } : { k: total, r: sqf[(sqf.indexOf(r) + 1) % sqf.length]! },
           { k: total + 1, r },
         ]);
         return finish(
@@ -1888,7 +2175,7 @@ import { M } from '../core/math.ts';
                 ? `First simplify ${R(N(b * b * r))}: ${N(b * b * r)} = ${N(b * b)} × ${N(r)}, so ${R(N(b * b * r))} = ${rad(b, r)}.`
                 : `Both terms are multiples of ${R(N(r))}, so they are like radicals.`),
             `${sub ? 'Subtract' : 'Add'} the numbers in front and keep the radical: ${N(a)} ${sub ? '−' : '+'} ${N(b)} = ${N(total)}.`,
-            `<b>${o[0].t}</b>.`,
+            `<b>${o[0]!.t}</b>.`,
           ],
         );
       }
@@ -1909,11 +2196,11 @@ import { M } from '../core/math.ts';
         k2 === 1
           ? `${R(N(r * s))} has no perfect-square factor, so it is already simplified.`
           : `Simplify ${R(N(r * s))}: ${N(r * s)} = ${N(k2 * k2)} × ${N(r2)}, so ${R(N(r * s))} = ${rad(k2, r2)}.`,
-        `<b>${o[0].t}</b>.`,
+        `<b>${o[0]!.t}</b>.`,
       ]);
     },
     challenge(rng) {
-      return A.skills['int2.radicals'].make(rng, true);
+      return (A.skills['int2.radicals']!.make as Hard<RadParams>)(rng, true);
     },
     verify(q) {
       const P = q.params,
@@ -1921,16 +2208,16 @@ import { M } from '../core/math.ts';
       if (!o || !squareFree(o.r)) return false; // must be fully simplified
       const v =
         P.kind === 'simplify'
-          ? Math.sqrt(P.n)
+          ? Math.sqrt(P.n!)
           : P.kind === 'add'
-            ? P.a * Math.sqrt(P.r) + (P.sub ? -1 : 1) * Math.sqrt(P.b * P.b * P.r)
-            : P.a * Math.sqrt(P.r) * P.b * Math.sqrt(P.s);
+            ? P.a! * Math.sqrt(P.r!) + (P.sub ? -1 : 1) * Math.sqrt(P.b! * P.b! * P.r!)
+            : P.a! * Math.sqrt(P.r!) * P.b! * Math.sqrt(P.s!);
       return Math.abs(v - o.k * Math.sqrt(o.r)) < 1e-9;
     },
   });
 
   /* ---------- Unit 5: Complex numbers ---------- */
-  A.skill({
+  A.skill<ImagParams>({
     id: 'int2.imaginary-numbers',
     title: 'The imaginary unit',
     learn:
@@ -1953,7 +2240,7 @@ import { M } from '../core/math.ts';
         `${big(R('−12'))}${R('−12')} = ${R(12)} · ${I}, and ${R(12)} = ${R(4)} · ${R(3)} = 2${R(3)}. So the answer is <b>2${I}${R(3)}</b>, with the ${I} written before the root.`,
       ),
     make(rng) {
-      const kind = rng.pick(['power', 'power', 'sqrt', 'simplify']);
+      const kind = rng.pick(['power', 'power', 'sqrt', 'simplify'] as const);
       if (kind === 'power') {
         const n = rng.int(5, 60),
           rem = n % 4,
@@ -1963,7 +2250,7 @@ import { M } from '../core/math.ts';
           type: 'choice',
           choices: cycle,
           keepOrder: true,
-          answer: cycle[rem],
+          answer: cycle[rem]!,
           params: { kind, n },
           hints: [
             `Powers of ${I} repeat every 4: ${I}, −1, −${I}, 1, ${I}, −1, …`,
@@ -1972,9 +2259,9 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const val = (o) => o.k * Math.sqrt(o.r) * (o.im ? 1 : -1000); // keeps real and imaginary options apart
-      const opts = (ans, cands) => {
-        const out = [Object.assign({ t: rad(ans.k, ans.r, ans.im ? I : '') }, ans)];
+      const val = (o: ImKr) => o.k * Math.sqrt(o.r) * (o.im ? 1 : -1000); // keeps real and imaginary options apart
+      const opts = (ans: ImKr, cands: readonly ImKr[]) => {
+        const out: ImOpt[] = [Object.assign({ t: rad(ans.k, ans.r, ans.im ? I : '') }, ans)];
         for (const c of cands) {
           const t = rad(c.k, c.r, c.im ? I : '');
           if (out.length < 4 && Math.abs(val(c) - val(ans)) > 1e-9 && !out.some((o) => key(o.t) === key(t)))
@@ -1994,13 +2281,13 @@ import { M } from '../core/math.ts';
         return {
           prompt: `Simplify.${big(R(N(-K)))}`,
           type: 'choice',
-          answer: o[0].t,
+          answer: o[0]!.t,
           choices: rng.shuffle(o.map((x) => x.t)),
           params: { kind, K, opts: o },
           hints: [
             `Split off the negative: ${R(N(-K))} = ${R(N(K))} · ${R('−1')}.`,
             `${R(N(K))} = ${N(k)} and ${R('−1')} = ${I}.`,
-            `<b>${o[0].t}</b>.`,
+            `<b>${o[0]!.t}</b>.`,
           ],
         };
       }
@@ -2016,13 +2303,13 @@ import { M } from '../core/math.ts';
       return {
         prompt: `Simplify.${big(R(N(-K)))}`,
         type: 'choice',
-        answer: o[0].t,
+        answer: o[0]!.t,
         choices: rng.shuffle(o.map((x) => x.t)),
         params: { kind, K, opts: o },
         hints: [
           `Split off the negative: ${R(N(-K))} = ${R(N(K))} · ${R('−1')} = ${R(N(K))} · ${I}.`,
           `Simplify ${R(N(K))}: ${N(K)} = ${N(k * k)} × ${N(r)}, so ${R(N(K))} = ${rad(k, r)}.`,
-          `<b>${o[0].t}</b> (the ${I} is usually written before the root so it is not mistaken for part of the radicand).`,
+          `<b>${o[0]!.t}</b> (the ${I} is usually written before the root so it is not mistaken for part of the radicand).`,
         ],
       };
     },
@@ -2039,7 +2326,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<CxParams>({
     id: 'int2.complex-arithmetic',
     title: 'Adding, subtracting, and multiplying complex numbers',
     learn:
@@ -2061,8 +2348,8 @@ import { M } from '../core/math.ts';
         'Example 3: multiplying',
         `${big(`(4 − ${I})(2 + 3${I})`)}FOIL: 8 + 12${I} − 2${I} − 3${sq(I)}. Since ${sq(I)} = −1, −3${sq(I)} = 3. Collect: 8 + 3 + 10${I} = <b>11 + 10${I}</b>.`,
       ),
-    make(rng, hard) {
-      let op = rng.pick(hard ? ['sub', 'mul', 'mul', 'sq'] : ['add', 'sub', 'mul', 'mul']);
+    make(rng: Rng, hard?: boolean) {
+      let op = rng.pick(hard ? (['sub', 'mul', 'mul', 'sq'] as const) : (['add', 'sub', 'mul', 'mul'] as const));
       const lim = hard ? 12 : 9,
         a = rng.nz(-lim, lim),
         b = rng.nz(-lim, lim);
@@ -2074,8 +2361,8 @@ import { M } from '../core/math.ts';
         c = a;
         d = b;
       } // (a + bi)² is (a + bi)(a + bi)
-      const z = (re, im) => `(${cplx(re, im)})`;
-      let re, im, cands, expr, hints;
+      const z = (re: number, im: number) => `(${cplx(re, im)})`;
+      let re: number, im: number, cands: Pair[], expr: string, hints: string[];
       if (op === 'add') {
         re = a + c;
         im = b + d;
@@ -2129,14 +2416,14 @@ import { M } from '../core/math.ts';
       return {
         prompt: `${op === 'add' ? 'Add' : op === 'sub' ? 'Subtract' : square ? 'Square' : 'Multiply'}. Write the result in the form ${V('a')} + ${V('b')}${I}.${big(expr)}`,
         type: 'choice',
-        answer: opts[0].t,
+        answer: opts[0]!.t,
         choices: rng.shuffle(opts.map((o) => o.t)),
         params: { op, a, b, c, d, opts },
-        hints: hints.concat(`<b>${opts[0].t}</b>.`),
+        hints: hints.concat(`<b>${opts[0]!.t}</b>.`),
       };
     },
     challenge(rng) {
-      return A.skills['int2.complex-arithmetic'].make(rng, true);
+      return (A.skills['int2.complex-arithmetic']!.make as Hard<CxParams>)(rng, true);
     },
     verify(q) {
       const { op, a, b, c, d, opts } = q.params,
@@ -2150,7 +2437,7 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 6: Similarity and right triangles ---------- */
-  const TRIPLES = [
+  const TRIPLES: Triple[] = [
     [3, 4, 5],
     [5, 12, 13],
     [8, 15, 17],
@@ -2158,7 +2445,7 @@ import { M } from '../core/math.ts';
     [20, 21, 29],
     [9, 40, 41],
   ];
-  const toRad = (d) => (d * Math.PI) / 180;
+  const toRad = (d: number) => (d * Math.PI) / 180;
 
   A.skill({
     id: 'int2.similar-triangles',
@@ -2179,7 +2466,7 @@ import { M } from '../core/math.ts';
         `△ABC ~ △DEF with DF = 21, EF = 28 and AC = 6. Going from DEF back to ABC, the scale factor is 6 ÷ 21 = ${F(2, 7)}, so BC = 28 × ${F(2, 7)} = <b>8</b>.`,
       ),
     make(rng) {
-      const [k] = rng.pick([
+      const [k] = rng.pick<[number, string]>([
         [2, '2'],
         [3, '3'],
         [1.5, '1.5'],
@@ -2187,16 +2474,16 @@ import { M } from '../core/math.ts';
         [0.5, '0.5'],
         [4, '4'],
       ]);
-      const base = [rng.int(2, 9) * 2, rng.int(2, 9) * 2, rng.int(2, 9) * 2];
+      const base: Triple = [rng.int(2, 9) * 2, rng.int(2, 9) * 2, rng.int(2, 9) * 2];
       const names = [
         ['AB', 'DE'],
         ['BC', 'EF'],
         ['AC', 'DF'],
-      ];
-      const [known, ask] = rng.sample([0, 1, 2], 2);
+      ] as const;
+      const [known, ask] = rng.sample([0, 1, 2] as const, 2) as [Idx, Idx];
       const reverse = rng.bool(); // ask for a side of the small triangle instead
       const small = base,
-        large = base.map((s) => s * k);
+        large = base.map((s) => s * k) as Triple;
       const given = reverse ? { orig: large, img: small, from: 1, to: 0 } : { orig: small, img: large, from: 0, to: 1 };
       const ans = given.img[ask];
       const sentence = reverse
@@ -2231,11 +2518,11 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { a1, b1, a2 } = q.params;
-      return Math.abs(a1 * q.answer - b1 * a2) < 1e-9;
+      return Math.abs(a1 * (q.answer as number) - b1 * a2) < 1e-9;
     }, // cross-multiply the proportion
   });
 
-  A.skill({
+  A.skill<PythParams>({
     id: 'int2.pythagorean-theorem',
     title: 'The Pythagorean theorem',
     learn:
@@ -2256,11 +2543,11 @@ import { M } from '../core/math.ts';
     make(rng) {
       const t = rng.pick(TRIPLES),
         m = t[2] > 20 ? 1 : rng.int(1, t[2] > 13 ? 2 : 4);
-      const [a, b, c] = t.map((x) => x * m),
-        kind = rng.pick(['hyp', 'leg', 'leg', 'word']);
+      const [a, b, c] = t.map((x) => x * m) as Triple,
+        kind = rng.pick(['hyp', 'leg', 'leg', 'word'] as const);
       if (kind === 'word') {
         const name = rng.pick(NAMES);
-        const st = rng.pick([
+        const st = rng.pick<[string, string]>([
           [
             `${name} leans a ${N(c)}-foot ladder against a wall. The foot of the ladder is ${N(a)} feet from the wall. How high up the wall does the ladder reach?`,
             'The wall, the ground and the ladder form a right triangle; the ladder is the hypotenuse.',
@@ -2326,12 +2613,12 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       return P.find === 'hyp'
-        ? Math.abs(Math.hypot(P.a, P.b) - q.answer) < 1e-9
-        : Math.abs(Math.hypot(P.a, q.answer) - P.c) < 1e-9;
+        ? Math.abs(Math.hypot(P.a, P.b) - (q.answer as number)) < 1e-9
+        : Math.abs(Math.hypot(P.a, q.answer as number) - P.c) < 1e-9;
     },
   });
 
-  A.skill({
+  A.skill<SpecParams>({
     id: 'int2.special-right-triangles',
     title: 'Special right triangles',
     learn:
@@ -2355,8 +2642,8 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       const s = rng.int(2, 20),
-        kind = rng.pick(['45leg', '45hyp', '30short', '30hyp', '30long']);
-      let given, ask, ans, cands, hints;
+        kind = rng.pick(['45leg', '45hyp', '30short', '30hyp', '30long'] as const);
+      let given: string, ask: string, ans: Kr, cands: Kr[], hints: string[];
       if (kind === '45leg') {
         given = `each leg is ${N(s)}`;
         ask = 'the hypotenuse';
@@ -2431,10 +2718,10 @@ import { M } from '../core/math.ts';
       cands.forEach((c) => {
         const t = rad(c.k, c.r),
           v = c.k * Math.sqrt(c.r);
-        if (opts.length < 4 && Math.abs(v - opts[0].v) > 1e-9 && !opts.some((o) => key(o.t) === key(t)))
+        if (opts.length < 4 && Math.abs(v - opts[0]!.v) > 1e-9 && !opts.some((o) => key(o.t) === key(t)))
           opts.push({ t, v });
       });
-      const rt = (k, r) => (k === 1 ? '' : String(k)) + '√' + r; // plain text for the drawing
+      const rt = (k: number, r: number) => (k === 1 ? '' : String(k)) + '√' + r; // plain text for the drawing
       const lab = {
         '45leg': { AC: String(s), BC: String(s), AB: '?' },
         '45hyp': { AC: '?', AB: rt(s, 2) },
@@ -2445,15 +2732,15 @@ import { M } from '../core/math.ts';
       return {
         prompt: `In a ${kind.startsWith('45') ? '45°-45°-90°' : '30°-60°-90°'} triangle, ${given}. What is ${ask}?${specFig(kind.slice(0, 2), lab)}`,
         type: 'choice',
-        answer: opts[0].t,
+        answer: opts[0]!.t,
         choices: rng.shuffle(opts.map((o) => o.t)),
         params: { kind, s, opts },
         hints,
       };
     },
     challenge(rng) {
-      const kind = rng.pick(['45hyp', '45leg', '30long']);
-      let s, given, ask, ans, cands, hints, lab;
+      const kind = rng.pick(['45hyp', '45leg', '30long'] as const);
+      let s: number, given: string, ask: string, ans: Kr, cands: Kr[], hints: string[], lab: SpecLab;
       if (kind === '45hyp') {
         const H = 2 * rng.int(2, 13);
         s = H / Math.SQRT2;
@@ -2516,13 +2803,13 @@ import { M } from '../core/math.ts';
       cands.forEach((c) => {
         const t = rad(c.k, c.r),
           v = c.k * Math.sqrt(c.r);
-        if (opts.length < 4 && Math.abs(v - opts[0].v) > 1e-9 && !opts.some((o) => key(o.t) === key(t)))
+        if (opts.length < 4 && Math.abs(v - opts[0]!.v) > 1e-9 && !opts.some((o) => key(o.t) === key(t)))
           opts.push({ t, v });
       });
       return {
         prompt: `In a ${kind.startsWith('45') ? '45°-45°-90°' : '30°-60°-90°'} triangle, ${given}. What is ${ask}?${ans.r === 1 ? '' : ' Write it in simplest radical form.'}${specFig(kind.slice(0, 2), lab)}`,
         type: 'choice',
-        answer: opts[0].t,
+        answer: opts[0]!.t,
         choices: rng.shuffle(opts.map((o) => o.t)),
         params: { kind, s, opts },
         hints,
@@ -2571,8 +2858,8 @@ import { M } from '../core/math.ts';
       const swap = rng.bool(),
         [ac, bc] = swap ? [t[1] * m, t[0] * m] : [t[0] * m, t[1] * m],
         ab = t[2] * m;
-      const ang = rng.pick(['A', 'B']),
-        fn = rng.pick(['sin', 'cos', 'tan']);
+      const ang = rng.pick(['A', 'B'] as const),
+        fn = rng.pick(['sin', 'cos', 'tan'] as const);
       const opp = ang === 'A' ? bc : ac,
         adj = ang === 'A' ? ac : bc;
       const [num, den] = fn === 'sin' ? [opp, ab] : fn === 'cos' ? [adj, ab] : [opp, adj];
@@ -2596,11 +2883,11 @@ import { M } from '../core/math.ts';
       const { ac, bc, ab, ang, fn } = q.params;
       const A0 = Math.atan2(bc, ac),
         theta = ang === 'A' ? A0 : Math.PI / 2 - A0; // measure the angle, then use Math's trig
-      return Math.abs(ac * ac + bc * bc - ab * ab) < 1e-9 && Math.abs(Math[fn](theta) - q.answer) < 1e-9;
+      return Math.abs(ac * ac + bc * bc - ab * ab) < 1e-9 && Math.abs(Math[fn](theta) - (q.answer as number)) < 1e-9;
     },
   });
 
-  A.skill({
+  A.skill<SolveTriParams>({
     id: 'int2.solve-right-triangles',
     title: 'Solving right triangles with trigonometry',
     learn:
@@ -2622,13 +2909,13 @@ import { M } from '../core/math.ts';
         'Example 3: finding an angle',
         `The legs are 5 (opposite angle A) and 8 (adjacent to A). tan A = ${F(5, 8)} = 0.625, so A = tan<sup>−1</sup>(0.625) ≈ <b>32°</b>.`,
       ),
-    make(rng, hard) {
-      const kind = rng.pick(['side', 'side', 'angle']); // a challenge gives no table value and longer sides
+    make(rng: Rng, hard?: boolean) {
+      const kind = rng.pick(['side', 'side', 'angle'] as const); // a challenge gives no table value and longer sides
       if (kind === 'angle') {
         const ac = rng.int(3, hard ? 60 : 20),
           bc = rng.int(3, hard ? 60 : 20),
           ab = Math.hypot(ac, bc);
-        const fn = rng.pick(['tan', 'sin', 'cos']);
+        const fn = rng.pick(['tan', 'sin', 'cos'] as const);
         const f2 = fn !== 'tan' && Number.isInteger(ab) ? fn : 'tan'; // sin and cos only when the hypotenuse is a whole number
         const [num, den] = f2 === 'sin' ? [bc, ab] : f2 === 'cos' ? [ac, ab] : [bc, ac];
         const ans = Math.round((Math.atan2(bc, ac) * 180) / Math.PI);
@@ -2649,8 +2936,8 @@ import { M } from '../core/math.ts';
         };
       }
       const deg = rng.int(15, 75),
-        known = rng.pick(['hyp', 'adj', 'opp']);
-      const want = rng.pick(['hyp', 'adj', 'opp'].filter((x) => x !== known)),
+        known = rng.pick(['hyp', 'adj', 'opp'] as const);
+      const want = rng.pick((['hyp', 'adj', 'opp'] as const).filter((x) => x !== known)),
         len = rng.int(hard ? 12 : 4, hard ? 90 : 30);
       const sides = { hyp: 1, opp: Math.sin(toRad(deg)), adj: Math.cos(toRad(deg)) };
       const ans = M.round((len * sides[want]) / sides[known], 1);
@@ -2659,7 +2946,7 @@ import { M } from '../core/math.ts';
       const val = M.round(Math[fn](toRad(deg)), 4);
       const top = fn === 'cos' ? 'adj' : 'opp',
         bottom = fn === 'tan' ? 'adj' : 'hyp';
-      const lab = (s) => (s === known ? N(len) : s === want ? X : '');
+      const lab = (s: SideName) => (s === known ? N(len) : s === want ? X : '');
       const unknownOnTop = want === top;
       return {
         prompt: `In right triangle ABC, angle C is the right angle and angle A = ${N(deg)}°. Find ${X}, to the nearest tenth. ${hard ? '(Use a calculator in degree mode.)' : `(Use ${fn} ${N(deg)}° ≈ ${N(val)}.)`}${triFig(lab('adj'), lab('opp'), lab('hyp'), 'A', deg + '°')}`,
@@ -2678,14 +2965,14 @@ import { M } from '../core/math.ts';
       };
     },
     challenge(rng) {
-      return A.skills['int2.solve-right-triangles'].make(rng, true);
+      return (A.skills['int2.solve-right-triangles']!.make as Hard<SolveTriParams>)(rng, true);
     },
     verify(q) {
       const P = q.params;
       if (P.kind === 'angle') {
         const ratio = P.num / P.den,
           inv = { sin: Math.asin, cos: Math.acos, tan: Math.atan }[P.fn];
-        return Math.abs((inv(ratio) * 180) / Math.PI - q.answer) <= 0.5;
+        return Math.abs((inv(ratio) * 180) / Math.PI - (q.answer as number)) <= 0.5;
       }
       const opp = P.known === 'opp' ? P.len : null,
         t = toRad(P.deg); // rebuild the whole triangle from the known side
@@ -2695,7 +2982,7 @@ import { M } from '../core/math.ts';
         opp: opp != null ? opp : hyp * Math.sin(t),
         adj: Math.sqrt(hyp * hyp - Math.pow(opp != null ? opp : hyp * Math.sin(t), 2)),
       };
-      return Math.abs(sides[P.want] - q.answer) <= 0.05 + 1e-9;
+      return Math.abs(sides[P.want] - (q.answer as number)) <= 0.05 + 1e-9;
     },
   });
 
@@ -2773,11 +3060,11 @@ import { M } from '../core/math.ts';
       const { deg, r, area } = q.params,
         rad0 = toRad(deg); // radians: s = rθ, A = r²θ/2, with 3.14 for π
       const v = area ? (r * r * rad0) / 2 : r * rad0;
-      return Math.abs((v * 3.14) / Math.PI - q.answer) <= 0.006;
+      return Math.abs((v * 3.14) / Math.PI - (q.answer as number)) <= 0.006;
     },
   });
 
-  A.skill({
+  A.skill<InscParams>({
     id: 'int2.inscribed-angles',
     title: 'Inscribed angles',
     learn:
@@ -2819,7 +3106,7 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       const m = rng.int(20, 80) * 2; // an even arc from 40° to 160°, so the inscribed angle is whole
-      const kind = rng.pick(['central', 'inscribed', 'arc', 'semi']);
+      const kind = rng.pick(['central', 'inscribed', 'arc', 'semi'] as const);
       const aPos = 230,
         bPos = aPos + m,
         cPos = 50 + m / 2;
@@ -2894,22 +3181,22 @@ import { M } from '../core/math.ts';
       if (P.kind === 'semi') {
         // coordinates: A(−1,0), B(1,0), C on the unit circle
         const t = toRad(2 * P.x),
-          C = [Math.cos(t), Math.sin(t)];
+          C: Pt = [Math.cos(t), Math.sin(t)];
         const ang = (Math.atan2(C[1], 1 - C[0]) * 180) / Math.PI; // angle at B between BA and BC
-        return Math.abs(ang - q.answer) < 1e-6;
+        return Math.abs(ang - (q.answer as number)) < 1e-6;
       }
       const a = toRad(230),
         b = toRad(230 + P.m),
         c = toRad(50 + P.m / 2); // measure angle ACB from coordinates
-      const v1 = [Math.cos(a) - Math.cos(c), Math.sin(a) - Math.sin(c)],
-        v2 = [Math.cos(b) - Math.cos(c), Math.sin(b) - Math.sin(c)];
+      const v1: Pt = [Math.cos(a) - Math.cos(c), Math.sin(a) - Math.sin(c)],
+        v2: Pt = [Math.cos(b) - Math.cos(c), Math.sin(b) - Math.sin(c)];
       const acb =
         (Math.acos((v1[0] * v2[0] + v1[1] * v2[1]) / (Math.hypot(...v1) * Math.hypot(...v2))) * 180) / Math.PI;
-      return Math.abs((P.kind === 'central' ? acb : 2 * acb) - q.answer) < 1e-6;
+      return Math.abs((P.kind === 'central' ? acb : 2 * acb) - (q.answer as number)) < 1e-6;
     },
   });
 
-  A.skill({
+  A.skill<CircleEqParams>({
     id: 'int2.circle-equation',
     title: 'Equation of a circle',
     learn:
@@ -2931,7 +3218,7 @@ import { M } from '../core/math.ts';
       const h = rng.int(-8, 8),
         k = rng.int(-8, 8),
         r = rng.int(2, 9);
-      const eqn = (hh, kk, rr) => `${sqBin('x', hh)} + ${sqBin('y', kk)} = ${N(rr)}`;
+      const eqn = (hh: number, kk: number, rr: number) => `${sqBin('x', hh)} + ${sqBin('y', kk)} = ${N(rr)}`;
       if (rng.chance(0.35)) {
         const wantR = rng.bool();
         return {
@@ -2976,7 +3263,7 @@ import { M } from '../core/math.ts';
     challenge(rng) {
       const h = rng.int(-7, 7),
         k = rng.int(-7, 7),
-        [p0, q0, r] = rng.pick([
+        [p0, q0, r] = rng.pick<Triple>([
           [3, 4, 5],
           [4, 3, 5],
           [6, 8, 10],
@@ -2989,7 +3276,7 @@ import { M } from '../core/math.ts';
       const dx = p0 * rng.sign() || 0,
         dy = q0 * rng.sign() || 0,
         diam = rng.bool(); // || 0 turns −0 into 0
-      const eqn = (hh, kk, rr) => `${sqBin('x', hh)} + ${sqBin('y', kk)} = ${N(rr)}`,
+      const eqn = (hh: number, kk: number, rr: number) => `${sqBin('x', hh)} + ${sqBin('y', kk)} = ${N(rr)}`,
         answer = eqn(h, k, r * r);
       const given = diam
         ? `The endpoints of a diameter are ${M.pt(h - dx, k - dy)} and ${M.pt(h + dx, k + dy)}.`
@@ -3016,7 +3303,7 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const { kind, h, k, r } = q.params;
-      if (kind === 'r') return q.answer * q.answer === r * r && q.answer > 0;
+      if (kind === 'r') return (q.answer as number) * (q.answer as number) === r * r && (q.answer as number) > 0;
       if (kind === 'h') return q.answer === h;
       // test four points that must lie on the circle against the chosen equation's own numbers
       const m = A.stripTags(q.answer)
@@ -3028,12 +3315,14 @@ import { M } from '../core/math.ts';
         kk = -(Number(m[2]) || 0),
         rr = Number(m[3]);
       return (
-        [
-          [h + r, k],
-          [h - r, k],
-          [h, k + r],
-          [h, k - r],
-        ].every(([x, y]) => (x - hh) ** 2 + (y - kk) ** 2 === rr) &&
+        (
+          [
+            [h + r, k],
+            [h - r, k],
+            [h, k + r],
+            [h, k - r],
+          ] as Pair[]
+        ).every(([x, y]) => (x - hh) ** 2 + (y - kk) ** 2 === rr) &&
         hh === h &&
         kk === k
       );
@@ -3041,7 +3330,7 @@ import { M } from '../core/math.ts';
   });
 
   /* ---------- Unit 8: Probability ---------- */
-  A.skill({
+  A.skill<CompoundParams>({
     id: 'int2.compound-probability',
     title: 'Probability of “and” and “or” events',
     learn:
@@ -3064,16 +3353,16 @@ import { M } from '../core/math.ts';
         `A number is picked from 1 to 10. P(even or greater than 7)? Even: 5 numbers. Greater than 7: 8, 9, 10, so 3 numbers. Both: 8 and 10, 2 numbers. P = ${F(5, 10, { raw: true })} + ${F(3, 10, { raw: true })} − ${F(2, 10, { raw: true })} = ${F(6, 10, { raw: true })} = <b>${F(3, 5)}</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['indep', 'indep', 'mutex', 'overlap', 'overlap']);
+      const kind = rng.pick(['indep', 'indep', 'mutex', 'overlap', 'overlap'] as const);
       const name = rng.pick(NAMES);
-      const fracHint = (n, d) => `<b>${M.fracText(n, d)}</b>`;
+      const fracHint = (n: number, d: number) => `<b>${M.fracText(n, d)}</b>`;
       if (kind === 'indep') {
         const s1 = rng.pick([4, 5, 6, 8]),
           w1 = rng.int(1, s1 - 1),
           d = rng.pick([6, 10, 12]),
           w2 = rng.int(1, d - 1);
         const [n, dd] = M.simp(w1 * w2, s1 * d);
-        const [first, hit, verb] = rng.pick([
+        const [first, hit, verb] = rng.pick<[string, string, string]>([
           [
             `A spinner has ${N(s1)} equal sections, ${N(w1)} of them red. ${name} spins it`,
             'the spinner lands on red',
@@ -3095,7 +3384,7 @@ import { M } from '../core/math.ts';
             'card',
           ],
         ]);
-        const [second, show] = rng.pick([
+        const [second, show] = rng.pick<Strs2>([
           [`also rolls a fair ${N(d)}-sided die numbered 1 to ${N(d)}`, 'the die shows'],
           [`also draws a ticket from a jar of ${N(d)} tickets numbered 1 to ${N(d)}`, 'the ticket shows'],
         ]);
@@ -3119,21 +3408,21 @@ import { M } from '../core/math.ts';
         m3: ['a multiple of 3', (x) => x % 3 === 0],
         m4: ['a multiple of 4', (x) => x % 4 === 0],
         m5: ['a multiple of 5', (x) => x % 5 === 0],
-      };
+      } as Record<TestKey, Test>;
       const big1 = rng.int(Math.floor(top / 2), top - 2),
         small1 = rng.int(2, Math.floor(top / 3));
       tests.gt = [`greater than ${big1}`, (x) => x > big1];
       tests.lt = [`less than ${small1}`, (x) => x < small1];
-      let a, b;
+      let a: TestKey, b: TestKey;
       if (kind === 'mutex')
-        [a, b] = rng.pick([
+        [a, b] = rng.pick<[TestKey, TestKey]>([
           ['lt', 'gt'],
           ['gt', 'lt'],
           ['odd', 'm4'],
           ['m4', 'odd'],
         ]);
       else
-        [a, b] = rng.pick([
+        [a, b] = rng.pick<[TestKey, TestKey]>([
           ['even', 'm3'],
           ['even', 'm5'],
           ['m3', 'm5'],
@@ -3178,24 +3467,24 @@ import { M } from '../core/math.ts';
         // list every (section, face) pair
         let hit = 0;
         for (let s = 1; s <= P.s1; s++) for (let f = 1; f <= P.d; f++) if (s <= P.w1 && f <= P.w2) hit++;
-        return Math.abs(hit / (P.s1 * P.d) - q.answer) < 1e-12;
+        return Math.abs(hit / (P.s1 * P.d) - (q.answer as number)) < 1e-12;
       }
       const t = {
-        even: (x) => x % 2 === 0,
-        odd: (x) => x % 2 === 1,
-        m3: (x) => x % 3 === 0,
-        m4: (x) => x % 4 === 0,
-        m5: (x) => x % 5 === 0,
-        gt: (x) => x > P.big1,
-        lt: (x) => x < P.small1,
+        even: (x: number) => x % 2 === 0,
+        odd: (x: number) => x % 2 === 1,
+        m3: (x: number) => x % 3 === 0,
+        m4: (x: number) => x % 4 === 0,
+        m5: (x: number) => x % 5 === 0,
+        gt: (x: number) => x > P.big1,
+        lt: (x: number) => x < P.small1,
       };
       let hit = 0;
       for (let x = 1; x <= P.top; x++) if (t[P.a](x) || t[P.b](x)) hit++;
-      return Math.abs(hit / P.top - q.answer) < 1e-12;
+      return Math.abs(hit / P.top - (q.answer as number)) < 1e-12;
     },
   });
 
-  A.skill({
+  A.skill<CondParams>({
     id: 'int2.conditional-probability',
     title: 'Conditional probability and two-way tables',
     learn:
@@ -3221,8 +3510,8 @@ import { M } from '../core/math.ts';
         'Example 2: “and” uses the grand total',
         `In the same table, P(10th grade <i>and</i> likes soccer) = ${F(18, 60, { raw: true })} = <b>${F(3, 10)}</b>, because nothing is given: the denominator is all 60 students.`,
       ),
-    make(rng, hard) {
-      const [rows, cols] = rng.pick([
+    make(rng: Rng, hard?: boolean) {
+      const [rows, cols] = rng.pick<[Strs2, Strs2]>([
         [
           ['Juniors', 'Seniors'],
           ['Has a pet', 'No pet'],
@@ -3265,7 +3554,7 @@ import { M } from '../core/math.ts';
         ],
       ]);
       const hi = hard ? 60 : 30,
-        t = [
+        t: [Pair, Pair] = [
           [rng.int(4, hi), rng.int(4, hi)],
           [rng.int(4, hi), rng.int(4, hi)],
         ];
@@ -3280,7 +3569,7 @@ import { M } from '../core/math.ts';
           ['Total', c0, t[0][1] + t[1][1], tot],
         ],
       );
-      const kind = rng.pick(['colGivenRow', 'rowGivenCol', 'joint']);
+      const kind = rng.pick(['colGivenRow', 'rowGivenCol', 'joint'] as const);
       const [num, den] =
         kind === 'colGivenRow' ? [t[0][0], r0] : kind === 'rowGivenCol' ? [t[0][0], c0] : [t[0][0], tot];
       const [n, d] = M.simp(num, den);
@@ -3311,7 +3600,7 @@ import { M } from '../core/math.ts';
       };
     },
     challenge(rng) {
-      return A.skills['int2.conditional-probability'].make(rng, true);
+      return (A.skills['int2.conditional-probability']!.make as Hard<CondParams>)(rng, true);
     },
     verify(q) {
       const { kind, t } = q.params; // P(A and B) / P(A) with probabilities out of the grand total
@@ -3319,11 +3608,11 @@ import { M } from '../core/math.ts';
         both = t[0][0] / all;
       const given =
         kind === 'colGivenRow' ? (t[0][0] + t[0][1]) / all : kind === 'rowGivenCol' ? (t[0][0] + t[1][0]) / all : 1;
-      return Math.abs(both / given - q.answer) < 1e-12;
+      return Math.abs(both / given - (q.answer as number)) < 1e-12;
     },
   });
 
-  A.skill({
+  A.skill<EvParams>({
     id: 'int2.expected-value',
     title: 'Expected value',
     learn:
@@ -3342,7 +3631,7 @@ import { M } from '../core/math.ts';
         `A raffle sells 200 tickets at $2 each, and one ticket wins $150. The chance of winning is ${F(1, 200)}, so the expected prize is $150 ÷ 200 = $0.75. Subtract the $2 cost: the expected net gain is <b>−$1.25</b> per ticket.`,
       ),
     make(rng) {
-      const kind = rng.pick(['spinner', 'spinner', 'ticket']);
+      const kind = rng.pick(['spinner', 'spinner', 'ticket'] as const);
       const name = rng.pick(NAMES);
       if (kind === 'ticket') {
         const nT = rng.pick([50, 100, 200, 250, 500]),
@@ -3376,14 +3665,14 @@ import { M } from '../core/math.ts';
       const vals = Array.from({ length: n }, () => rng.pick([0, 0, 1, 2, 3, 5, 8, 10, 20]));
       const sum = vals.reduce((a, b) => a + b, 0),
         ans = M.round(sum / n - cost, 2);
-      const counts = {};
+      const counts: Record<number, number> = {};
       vals.forEach((v) => {
         counts[v] = (counts[v] || 0) + 1;
       });
       const terms = Object.keys(counts)
         .map(Number)
         .sort((a, b) => a - b)
-        .map((v) => `${N(v)} × ${F(counts[v], n, { raw: true })}`);
+        .map((v) => `${N(v)} × ${F(counts[v]!, n, { raw: true })}`);
       const where = rng.pick([
         'A spinner',
         'A prize wheel at a school fair',
@@ -3411,29 +3700,29 @@ import { M } from '../core/math.ts';
       if (P.kind === 'ticket') {
         // total money in minus total money out, shared over every ticket
         const perTicket = (P.prize - P.nT * P.cost) / P.nT;
-        return Math.abs(perTicket - q.answer) < 0.0051;
+        return Math.abs(perTicket - (q.answer as number)) < 0.0051;
       }
       let total = 0;
       P.vals.forEach((v) => {
         total += v - P.cost;
       }); // net result of one spin on each section, averaged
-      return Math.abs(total / P.vals.length - q.answer) < 0.0051;
+      return Math.abs(total / P.vals.length - (q.answer as number)) < 0.0051;
     },
   });
 
   /* ---------- Unit 9: Logic and proof ---------- */
-  const isPrime = (n) => {
+  const isPrime = (n: number) => {
     if (!Number.isInteger(n) || n < 2) return false;
     for (let f = 2; f * f <= n; f++) if (n % f === 0) return false;
     return true;
   };
-  const isOdd = (n) => Math.abs(n % 2) === 1;
-  const close = (x, y) => Math.abs(x - y) < 1e-6;
+  const isOdd = (n: number) => Math.abs(n % 2) === 1;
+  const close = (x: number, y: number) => Math.abs(x - y) < 1e-6;
   const nV = V('n'),
     ell = V('ℓ'),
     mV = V('m');
   /** a parallelogram with sides w and h (cm) and one angle a, described in words */
-  const shapeTxt = (s) =>
+  const shapeTxt = (s: Shape) =>
     s.a === 90
       ? s.w === s.h
         ? `a square with ${s.w} cm sides`
@@ -3443,7 +3732,7 @@ import { M } from '../core/math.ts';
         : `a parallelogram with ${s.w} cm and ${s.h} cm sides and a ${s.a}° angle`;
   /* Conjectures: h is the hypothesis, c the conclusion. The case lists are sorted by hand (ce = counterexamples,
      sup = cases that fit, nh = cases where the hypothesis is false); verify() re-checks them with h and c. */
-  const CONJ = [
+  const CONJ: Conj[] = [
     {
       s: `If ${nV} is a prime number, then ${nV} is odd.`,
       h: isPrime,
@@ -3454,24 +3743,24 @@ import { M } from '../core/math.ts';
     },
     {
       s: `If ${nV} is a multiple of 4, then ${nV} is a multiple of 8.`,
-      h: (n) => n % 4 === 0,
-      c: (n) => n % 8 === 0,
+      h: (n: number) => n % 4 === 0,
+      c: (n: number) => n % 8 === 0,
       ce: [4, 12, 20, 28, 36, 44],
       sup: [8, 16, 24, 32, 40, 48],
       nh: [2, 6, 10, 14, 18, 22],
     },
     {
       s: `If ${sq(nV)} &gt; 25, then ${nV} &gt; 5.`,
-      h: (n) => n * n > 25,
-      c: (n) => n > 5,
+      h: (n: number) => n * n > 25,
+      c: (n: number) => n > 5,
       ce: [-6, -7, -8, -9, -10],
       sup: [6, 7, 8, 9, 10],
       nh: [-5, -4, -3, -1, 0, 2, 4, 5],
     },
     {
       s: `If ${nV} is an integer, then ${sq(nV)} &gt; ${nV}.`,
-      h: (n) => Number.isInteger(n),
-      c: (n) => n * n > n,
+      h: (n: number) => Number.isInteger(n),
+      c: (n: number) => n * n > n,
       ce: [0, 1],
       sup: [2, 3, 4, 5, -1, -2, -3],
       nh: [],
@@ -3479,23 +3768,23 @@ import { M } from '../core/math.ts';
     {
       s: `If ${nV} is odd, then ${nV} + 2 is prime.`,
       h: isOdd,
-      c: (n) => isPrime(n + 2),
+      c: (n: number) => isPrime(n + 2),
       ce: [7, 13, 19, 23, 25],
       sup: [1, 3, 5, 9, 11, 15, 17],
       nh: [2, 4, 6, 8, 10, 12],
     },
     {
       s: `If ${nV} is divisible by 3, then ${nV} is divisible by 6.`,
-      h: (n) => n % 3 === 0,
-      c: (n) => n % 6 === 0,
+      h: (n: number) => n % 3 === 0,
+      c: (n: number) => n % 6 === 0,
       ce: [3, 9, 15, 21, 27, 33],
       sup: [6, 12, 18, 24, 30, 36],
       nh: [4, 8, 10, 14, 16, 20],
     },
     {
       s: `If ${nV} is a whole number, then ${M.poly([1, 1, 11], 'n')} is prime.`,
-      h: (n) => Number.isInteger(n) && n >= 0,
-      c: (n) => isPrime(n * n + n + 11),
+      h: (n: number) => Number.isInteger(n) && n >= 0,
+      c: (n: number) => isPrime(n * n + n + 11),
       ce: [10, 11],
       sup: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
       nh: [],
@@ -3503,8 +3792,8 @@ import { M } from '../core/math.ts';
     {
       s: 'If the sum of two whole numbers is even, then both numbers are even.',
       t: 'pair',
-      h: ([a, b]) => (a + b) % 2 === 0,
-      c: ([a, b]) => a % 2 === 0 && b % 2 === 0,
+      h: ([a, b]: Pair) => (a + b) % 2 === 0,
+      c: ([a, b]: Pair) => a % 2 === 0 && b % 2 === 0,
       ce: [
         [3, 5],
         [1, 7],
@@ -3528,8 +3817,8 @@ import { M } from '../core/math.ts';
     {
       s: 'If the product of two integers is positive, then both integers are positive.',
       t: 'pair',
-      h: ([a, b]) => a * b > 0,
-      c: ([a, b]) => a > 0 && b > 0,
+      h: ([a, b]: Pair) => a * b > 0,
+      c: ([a, b]: Pair) => a > 0 && b > 0,
       ce: [
         [-3, -4],
         [-2, -5],
@@ -3552,8 +3841,8 @@ import { M } from '../core/math.ts';
     {
       s: 'If two angles are supplementary, then one of them is obtuse.',
       t: 'ang',
-      h: ([a, b]) => a + b === 180,
-      c: ([a, b]) => a > 90 || b > 90,
+      h: ([a, b]: Pair) => a + b === 180,
+      c: ([a, b]: Pair) => a > 90 || b > 90,
       ce: [[90, 90]],
       sup: [
         [100, 80],
@@ -3571,8 +3860,8 @@ import { M } from '../core/math.ts';
     {
       s: 'If two angles are both acute, then together they make an acute angle.',
       t: 'ang',
-      h: ([a, b]) => a < 90 && b < 90,
-      c: ([a, b]) => a + b < 90,
+      h: ([a, b]: Pair) => a < 90 && b < 90,
+      c: ([a, b]: Pair) => a + b < 90,
       ce: [
         [50, 60],
         [45, 70],
@@ -3594,8 +3883,8 @@ import { M } from '../core/math.ts';
     {
       s: 'If a quadrilateral has four right angles, then it is a square.',
       t: 'quad',
-      h: (q) => q.a === 90,
-      c: (q) => q.a === 90 && q.w === q.h,
+      h: (q: Shape) => q.a === 90,
+      c: (q: Shape) => q.a === 90 && q.w === q.h,
       ce: [
         { w: 3, h: 5, a: 90 },
         { w: 2, h: 6, a: 90 },
@@ -3614,8 +3903,8 @@ import { M } from '../core/math.ts';
     {
       s: 'If a quadrilateral has four congruent sides, then it is a square.',
       t: 'quad',
-      h: (q) => q.w === q.h,
-      c: (q) => q.a === 90 && q.w === q.h,
+      h: (q: Shape) => q.w === q.h,
+      c: (q: Shape) => q.a === 90 && q.w === q.h,
       ce: [
         { w: 4, h: 4, a: 60 },
         { w: 5, h: 5, a: 70 },
@@ -3631,15 +3920,15 @@ import { M } from '../core/math.ts';
       ],
     },
   ];
-  const caseTxt = (t, x) =>
+  const caseTxt = (t: Conj['t'], x: Case) =>
     t === 'pair'
-      ? `the pair ${N(x[0])} and ${N(x[1])}`
+      ? `the pair ${N((x as Pair)[0])} and ${N((x as Pair)[1])}`
       : t === 'ang'
-        ? `angles of ${N(x[0])}° and ${N(x[1])}°`
+        ? `angles of ${N((x as Pair)[0])}° and ${N((x as Pair)[1])}°`
         : t === 'quad'
-          ? shapeTxt(x)
+          ? shapeTxt(x as Shape)
           : `${nV} = ${N(x)}`;
-  const partsTxt = (cj, x) =>
+  const partsTxt = (cj: Conj, x: Case) =>
     `For ${caseTxt(cj.t, x)}, the “if” part is ${cj.h(x) ? 'true' : 'false'} and the “then” part is ${cj.c(x) ? 'true' : 'false'}.`;
   const SHOWS = [
     'It is a counterexample, so the conjecture is false.',
@@ -3648,7 +3937,7 @@ import { M } from '../core/math.ts';
     'It does not test the conjecture: the “if” part is false.',
   ];
 
-  A.skill({
+  A.skill<CounterParams>({
     id: 'int2.counterexamples',
     title: 'Conjectures and counterexamples',
     learn:
@@ -3668,33 +3957,33 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       const ci = rng.int(0, CONJ.length - 1),
-        cj = CONJ[ci],
+        cj = CONJ[ci]!,
         intro = `<p>Conjecture: “${cj.s}”</p>`;
       if (rng.chance(0.55)) {
         const ce = rng.pick(cj.ce);
-        let others;
+        let others: Case[];
         if (cj.nh.length) {
-          const s2 = rng.sample(cj.sup, 2),
-            n2 = rng.sample(cj.nh, 2);
+          const s2 = rng.sample(cj.sup, 2) as [Case, Case],
+            n2 = rng.sample(cj.nh, 2) as [Case, Case];
           others = rng.bool() ? [s2[0], s2[1], n2[0]] : [s2[0], n2[0], n2[1]];
         } else others = rng.sample(cj.sup, 3);
         const opts = [ce].concat(others).map((x) => ({ t: caseTxt(cj.t, x), x }));
         return {
           prompt: `${intro}Which of these is a counterexample?`,
           type: 'choice',
-          answer: opts[0].t,
+          answer: opts[0]!.t,
           choices: rng.shuffle(opts.map((o) => o.t)),
           params: { ci, kind: 'find', opts },
           hints: [
             'A counterexample must make the “if” part true and the “then” part false.',
             others.map((x) => partsTxt(cj, x)).join(' ') + ' None of these breaks the conjecture.',
-            `${partsTxt(cj, ce)} So <b>${opts[0].t}</b> gives a counterexample, and the conjecture is false.`,
+            `${partsTxt(cj, ce)} So <b>${opts[0]!.t}</b> gives a counterexample, and the conjecture is false.`,
           ],
         };
       }
-      const kind = rng.pick(['ce', 'sup', 'nh'].filter((k) => cj[k].length)),
+      const kind = rng.pick((['ce', 'sup', 'nh'] as const).filter((k) => cj[k].length)),
         x = rng.pick(cj[kind]);
-      const ans = SHOWS[kind === 'ce' ? 0 : kind === 'sup' ? 1 : 3];
+      const ans = SHOWS[kind === 'ce' ? 0 : kind === 'sup' ? 1 : 3]!;
       const why =
         kind === 'ce'
           ? 'The “if” part holds but the “then” part fails, so the conjecture breaks.'
@@ -3713,8 +4002,8 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params,
-        cj = CONJ[P.ci],
-        isCE = (x) => cj.h(x) && !cj.c(x);
+        cj = CONJ[P.ci]!,
+        isCE = (x: Case) => cj.h(x) && !cj.c(x);
       if (P.kind === 'find') {
         const o = P.opts.find((y) => y.t === q.answer);
         return !!o && isCE(o.x) && P.opts.filter((y) => isCE(y.x)).length === 1;
@@ -3725,17 +4014,17 @@ import { M } from '../core/math.ts';
 
   /* Converses. Each statement "If S P, then it Q" is true by design; x describes a counterexample when the
      converse is false. verify() checks every truth value against a small world of numbers or shapes. */
-  const vsub = (p1, p2) => [p1[0] - p2[0], p1[1] - p2[1]],
-    vdot = (u, v) => u[0] * v[0] + u[1] * v[1],
-    vcross = (u, v) => u[0] * v[1] - u[1] * v[0];
+  const vsub = (p1: Pt, p2: Pt): Pt => [p1[0] - p2[0], p1[1] - p2[1]],
+    vdot = (u: Pt, v: Pt) => u[0] * v[0] + u[1] * v[1],
+    vcross = (u: Pt, v: Pt) => u[0] * v[1] - u[1] * v[0];
   /** what can be said about the quadrilateral with these vertices, in order */
-  function quadInfo(P) {
-    const s = [0, 1, 2, 3].map((i) => vsub(P[(i + 1) % 4], P[i])),
+  function quadInfo(P: Quad4): QuadInfo {
+    const s = [0, 1, 2, 3].map((i) => vsub(P[(i + 1) % 4]!, P[i]!)),
       d1 = vsub(P[2], P[0]),
       d2 = vsub(P[3], P[1]);
-    const eqSides = s.every((v) => vdot(v, v) === vdot(s[0], s[0])),
-      right = [0, 1, 2, 3].every((i) => vdot(s[i], s[(i + 1) % 4]) === 0);
-    const para = vcross(s[0], s[2]) === 0 && vcross(s[1], s[3]) === 0;
+    const eqSides = s.every((v) => vdot(v, v) === vdot(s[0]!, s[0]!)),
+      right = [0, 1, 2, 3].every((i) => vdot(s[i]!, s[(i + 1) % 4]!) === 0);
+    const para = vcross(s[0]!, s[2]!) === 0 && vcross(s[1]!, s[3]!) === 0;
     return {
       eqSides,
       right,
@@ -3746,94 +4035,100 @@ import { M } from '../core/math.ts';
       perpDiag: vdot(d1, d2) === 0,
       eqDiag: vdot(d1, d1) === vdot(d2, d2),
       bisect: P[0][0] + P[2][0] === P[1][0] + P[3][0] && P[0][1] + P[2][1] === P[1][1] + P[3][1],
-      oneParallel: vcross(s[0], s[2]) === 0 || vcross(s[1], s[3]) === 0,
+      oneParallel: vcross(s[0]!, s[2]!) === 0 || vcross(s[1]!, s[3]!) === 0,
     };
   }
   /** the angle opposite each side of a triangle, by the law of cosines */
-  const triAngles = ([a, b, c]) =>
-    [
-      [a, b, c],
-      [b, c, a],
-      [c, a, b],
-    ].map(([x, y, z]) => (Math.acos((y * y + z * z - x * x) / (2 * y * z)) * 180) / Math.PI);
-  function triInfo(t) {
+  const triAngles = ([a, b, c]: Triple) =>
+    (
+      [
+        [a, b, c],
+        [b, c, a],
+        [c, a, b],
+      ] as Triple[]
+    ).map(([x, y, z]) => (Math.acos((y * y + z * z - x * x) / (2 * y * z)) * 180) / Math.PI);
+  function triInfo(t: Triple): TriInfo {
     const g = triAngles(t),
       s = t.slice().sort((x, y) => x - y),
-      two = (arr) => close(arr[0], arr[1]) || close(arr[1], arr[2]) || close(arr[0], arr[2]);
+      two = (arr: readonly number[]) => close(arr[0]!, arr[1]!) || close(arr[1]!, arr[2]!) || close(arr[0]!, arr[2]!);
     return {
       equi: close(t[0], t[1]) && close(t[1], t[2]),
       iso: two(t),
       congAng: two(g),
       right: g.some((x) => close(x, 90)),
       acute2: g.filter((x) => x < 90 - 1e-6).length >= 2,
-      pyth: close(s[0] * s[0] + s[1] * s[1], s[2] * s[2]),
+      pyth: close(s[0]! * s[0]! + s[1]! * s[1]!, s[2]! * s[2]!),
     };
   }
-  const lineAngle = (m) => 90 - (Math.atan(m) * 180) / Math.PI; // angle between a line of slope m and a vertical transversal
-  const WORLD = {
+  const lineAngle = (m: number) => 90 - (Math.atan(m) * 180) / Math.PI; // angle between a line of slope m and a vertical transversal
+  const WORLD: World = {
     num: Array.from({ length: 151 }, (_, i) => i - 30),
     whole: Array.from({ length: 121 }, (_, i) => i),
-    tri: [
-      [5, 5, 5],
-      [5, 5, 8],
-      [5, 5, 6],
-      [3, 4, 5],
-      [5, 12, 13],
-      [5, 6, 7],
-      [3, 5, 7],
-      [1, 1, Math.SQRT2],
-      [4, 4, 7],
-    ].map(triInfo),
-    quad: [
+    tri: (
       [
-        [0, 0],
-        [4, 0],
-        [4, 4],
-        [0, 4],
-      ],
+        [5, 5, 5],
+        [5, 5, 8],
+        [5, 5, 6],
+        [3, 4, 5],
+        [5, 12, 13],
+        [5, 6, 7],
+        [3, 5, 7],
+        [1, 1, Math.SQRT2],
+        [4, 4, 7],
+      ] as Triple[]
+    ).map(triInfo),
+    quad: (
       [
-        [0, 0],
-        [6, 0],
-        [6, 3],
-        [0, 3],
-      ],
-      [
-        [0, 0],
-        [5, 0],
-        [8, 4],
-        [3, 4],
-      ],
-      [
-        [0, 0],
-        [6, 0],
-        [8, 3],
-        [2, 3],
-      ],
-      [
-        [0, 0],
-        [3, -2],
-        [8, 0],
-        [3, 2],
-      ],
-      [
-        [0, 0],
-        [8, 0],
-        [6, 3],
-        [2, 3],
-      ],
-      [
-        [0, 0],
-        [7, 0],
-        [5, 3],
-        [1, 3],
-      ],
-      [
-        [0, 0],
-        [6, 1],
-        [5, 4],
-        [1, 3],
-      ],
-    ].map(quadInfo),
+        [
+          [0, 0],
+          [4, 0],
+          [4, 4],
+          [0, 4],
+        ],
+        [
+          [0, 0],
+          [6, 0],
+          [6, 3],
+          [0, 3],
+        ],
+        [
+          [0, 0],
+          [5, 0],
+          [8, 4],
+          [3, 4],
+        ],
+        [
+          [0, 0],
+          [6, 0],
+          [8, 3],
+          [2, 3],
+        ],
+        [
+          [0, 0],
+          [3, -2],
+          [8, 0],
+          [3, 2],
+        ],
+        [
+          [0, 0],
+          [8, 0],
+          [6, 3],
+          [2, 3],
+        ],
+        [
+          [0, 0],
+          [7, 0],
+          [5, 3],
+          [1, 3],
+        ],
+        [
+          [0, 0],
+          [6, 1],
+          [5, 4],
+          [1, 3],
+        ],
+      ] as Quad4[]
+    ).map(quadInfo),
     ang: [
       { a: 40, b: 40, rel: 'vertical' },
       { a: 90, b: 90, rel: 'vertical' },
@@ -3845,14 +4140,16 @@ import { M } from '../core/math.ts';
       { a: 70, b: 110, rel: 'apart' },
       { a: 30, b: 60, rel: 'adjacent' },
     ],
-    lines: [
-      [0.5, 0.5],
-      [0.5, 1],
-      [2, 2],
-      [-1, 1],
-      [0, 0],
-      [0, 3],
-    ].map(([m1, m2]) => ({ par: m1 === m2, t1: lineAngle(m1), t2: lineAngle(m2) })),
+    lines: (
+      [
+        [0.5, 0.5],
+        [0.5, 1],
+        [2, 2],
+        [-1, 1],
+        [0, 0],
+        [0, 3],
+      ] as Pair[]
+    ).map(([m1, m2]) => ({ par: m1 === m2, t1: lineAngle(m1), t2: lineAngle(m2) })),
     tripair: [
       [
         [3, 4, 5],
@@ -3877,7 +4174,7 @@ import { M } from '../core/math.ts';
     ],
   };
   const abc = `${sq(V('a'))} + ${sq(V('b'))} = ${sq(V('c'))}`;
-  const CONV = [
+  const CONV: Conv[] = [
     {
       S: 'a number',
       P: 'is a multiple of 10',
@@ -3885,8 +4182,8 @@ import { M } from '../core/math.ts';
       Q: 'is even',
       nQ: 'is not even',
       w: 'num',
-      p: (n) => n % 10 === 0,
-      q: (n) => n % 2 === 0,
+      p: (n: number) => n % 10 === 0,
+      q: (n: number) => n % 2 === 0,
       x: '12 is even, but it is not a multiple of 10',
     },
     {
@@ -3896,8 +4193,8 @@ import { M } from '../core/math.ts';
       Q: 'is divisible by 3',
       nQ: 'is not divisible by 3',
       w: 'whole',
-      p: (n) => n % 6 === 0,
-      q: (n) => n % 3 === 0,
+      p: (n: number) => n % 6 === 0,
+      q: (n: number) => n % 3 === 0,
       x: '9 is divisible by 3, but not by 6',
     },
     {
@@ -3907,8 +4204,8 @@ import { M } from '../core/math.ts';
       Q: 'is divisible by 5',
       nQ: 'is not divisible by 5',
       w: 'whole',
-      p: (n) => String(n).endsWith('0'),
-      q: (n) => n % 5 === 0,
+      p: (n: number) => String(n).endsWith('0'),
+      q: (n: number) => n % 5 === 0,
       x: '15 is divisible by 5, but it ends in 5',
     },
     {
@@ -3918,8 +4215,8 @@ import { M } from '../core/math.ts';
       Q: 'is divisible by 6',
       nQ: 'is not divisible by 6',
       w: 'whole',
-      p: (n) => n % 2 === 0 && n % 3 === 0,
-      q: (n) => n % 6 === 0,
+      p: (n: number) => n % 2 === 0 && n % 3 === 0,
+      q: (n: number) => n % 6 === 0,
     },
     {
       S: 'a number',
@@ -3928,8 +4225,8 @@ import { M } from '../core/math.ts';
       Q: 'has a positive square',
       nQ: 'does not have a positive square',
       w: 'num',
-      p: (n) => n < 0,
-      q: (n) => n * n > 0,
+      p: (n: number) => n < 0,
+      q: (n: number) => n * n > 0,
       x: '3 has a positive square, 9, but 3 is not negative',
     },
     {
@@ -3939,8 +4236,8 @@ import { M } from '../core/math.ts';
       Q: 'is isosceles',
       nQ: 'is not isosceles',
       w: 'tri',
-      p: (t) => t.equi,
-      q: (t) => t.iso,
+      p: (t: TriInfo) => t.equi,
+      q: (t: TriInfo) => t.iso,
       x: 'a triangle with sides 5, 5 and 8 is isosceles, but it is not equilateral',
     },
     {
@@ -3950,8 +4247,8 @@ import { M } from '../core/math.ts';
       Q: 'has two congruent angles',
       nQ: 'does not have two congruent angles',
       w: 'tri',
-      p: (t) => t.iso,
-      q: (t) => t.congAng,
+      p: (t: TriInfo) => t.iso,
+      q: (t: TriInfo) => t.congAng,
     },
     {
       S: 'a triangle',
@@ -3960,8 +4257,8 @@ import { M } from '../core/math.ts';
       Q: 'has two acute angles',
       nQ: 'does not have two acute angles',
       w: 'tri',
-      p: (t) => t.right,
-      q: (t) => t.acute2,
+      p: (t: TriInfo) => t.right,
+      q: (t: TriInfo) => t.acute2,
       x: 'an equilateral triangle has two (in fact three) acute angles, but no right angle',
     },
     {
@@ -3971,8 +4268,8 @@ import { M } from '../core/math.ts';
       Q: `has ${abc}`,
       nQ: `does not have ${abc}`,
       w: 'tri',
-      p: (t) => t.right,
-      q: (t) => t.pyth,
+      p: (t: TriInfo) => t.right,
+      q: (t: TriInfo) => t.pyth,
     },
     {
       S: 'a quadrilateral',
@@ -3981,8 +4278,8 @@ import { M } from '../core/math.ts';
       Q: 'has four right angles',
       nQ: 'does not have four right angles',
       w: 'quad',
-      p: (s) => s.square,
-      q: (s) => s.right,
+      p: (s: QuadInfo) => s.square,
+      q: (s: QuadInfo) => s.right,
       x: 'a 3 by 6 rectangle has four right angles, but it is not a square',
     },
     {
@@ -3992,8 +4289,8 @@ import { M } from '../core/math.ts';
       Q: 'has perpendicular diagonals',
       nQ: 'does not have perpendicular diagonals',
       w: 'quad',
-      p: (s) => s.rhombus,
-      q: (s) => s.perpDiag,
+      p: (s: QuadInfo) => s.rhombus,
+      q: (s: QuadInfo) => s.perpDiag,
       x: 'a kite that is not a rhombus has perpendicular diagonals',
     },
     {
@@ -4003,8 +4300,8 @@ import { M } from '../core/math.ts';
       Q: 'has diagonals that bisect each other',
       nQ: 'does not have diagonals that bisect each other',
       w: 'quad',
-      p: (s) => s.para,
-      q: (s) => s.bisect,
+      p: (s: QuadInfo) => s.para,
+      q: (s: QuadInfo) => s.bisect,
     },
     {
       S: 'a quadrilateral',
@@ -4013,8 +4310,8 @@ import { M } from '../core/math.ts';
       Q: 'has congruent diagonals',
       nQ: 'does not have congruent diagonals',
       w: 'quad',
-      p: (s) => s.rectangle,
-      q: (s) => s.eqDiag,
+      p: (s: QuadInfo) => s.rectangle,
+      q: (s: QuadInfo) => s.eqDiag,
       x: 'an isosceles trapezoid has congruent diagonals, but it is not a rectangle',
     },
     {
@@ -4024,8 +4321,8 @@ import { M } from '../core/math.ts';
       Q: 'has four congruent sides',
       nQ: 'does not have four congruent sides',
       w: 'quad',
-      p: (s) => s.rhombus,
-      q: (s) => s.eqSides,
+      p: (s: QuadInfo) => s.rhombus,
+      q: (s: QuadInfo) => s.eqSides,
     },
     {
       S: 'two angles',
@@ -4035,8 +4332,8 @@ import { M } from '../core/math.ts';
       Q: 'are congruent',
       nQ: 'are not congruent',
       w: 'ang',
-      p: (g) => g.rel === 'vertical',
-      q: (g) => g.a === g.b,
+      p: (g: AngCase) => g.rel === 'vertical',
+      q: (g: AngCase) => g.a === g.b,
       x: 'two separate 40° angles are congruent, but they are not vertical angles',
     },
     {
@@ -4047,8 +4344,8 @@ import { M } from '../core/math.ts';
       Q: 'are supplementary',
       nQ: 'are not supplementary',
       w: 'ang',
-      p: (g) => g.rel === 'linear',
-      q: (g) => g.a + g.b === 180,
+      p: (g: AngCase) => g.rel === 'linear',
+      q: (g: AngCase) => g.a + g.b === 180,
       x: 'a 70° angle and a 110° angle far apart are supplementary, but they do not form a linear pair',
     },
     {
@@ -4059,8 +4356,8 @@ import { M } from '../core/math.ts';
       Q: 'form congruent alternate interior angles',
       nQ: 'do not form congruent alternate interior angles',
       w: 'lines',
-      p: (l) => l.par,
-      q: (l) => close(l.t1, l.t2),
+      p: (l: LineCase) => l.par,
+      q: (l: LineCase) => close(l.t1, l.t2),
     },
     {
       S: 'two lines cut by a transversal',
@@ -4070,8 +4367,8 @@ import { M } from '../core/math.ts';
       Q: 'form congruent corresponding angles',
       nQ: 'do not form congruent corresponding angles',
       w: 'lines',
-      p: (l) => l.par,
-      q: (l) => close(l.t1, l.t2),
+      p: (l: LineCase) => l.par,
+      q: (l: LineCase) => close(l.t1, l.t2),
     },
     {
       S: 'two lines cut by a transversal',
@@ -4081,8 +4378,8 @@ import { M } from '../core/math.ts';
       Q: 'form supplementary same-side interior angles',
       nQ: 'do not form supplementary same-side interior angles',
       w: 'lines',
-      p: (l) => l.par,
-      q: (l) => close(l.t1 + (180 - l.t2), 180),
+      p: (l: LineCase) => l.par,
+      q: (l: LineCase) => close(l.t1 + (180 - l.t2), 180),
     },
     {
       S: 'two triangles',
@@ -4092,13 +4389,13 @@ import { M } from '../core/math.ts';
       Q: 'have congruent corresponding angles',
       nQ: 'do not have congruent corresponding angles',
       w: 'tripair',
-      p: ([s, t]) => s.every((x, i) => x === t[i]),
-      q: ([s, t]) => triAngles(s).every((x, i) => close(x, triAngles(t)[i])),
+      p: ([s, t]: TriPair) => s.every((x, i) => x === t[i]),
+      q: ([s, t]: TriPair) => triAngles(s).every((x, i) => close(x, triAngles(t)[i]!)),
       x: 'triangles with sides 3, 4, 5 and 6, 8, 10 have the same angles, but they are not congruent',
     },
   ];
-  const ifThen = (it, a, b) => `If ${it.S} ${a}, then ${it.it || 'it'} ${b}.`;
-  const holds = (it, fwd) => WORLD[it.w].every((w) => (fwd ? !it.p(w) || it.q(w) : !it.q(w) || it.p(w)));
+  const ifThen = (it: Conv, a: string, b: string) => `If ${it.S} ${a}, then ${it.it || 'it'} ${b}.`;
+  const holds = (it: Conv, fwd: boolean) => WORLD[it.w].every((w) => (fwd ? !it.p(w) || it.q(w) : !it.q(w) || it.p(w)));
   const TRUTHS = [
     'Both the statement and its converse are true.',
     'The statement is true, but its converse is false.',
@@ -4106,7 +4403,7 @@ import { M } from '../core/math.ts';
     'Both the statement and its converse are false.',
   ];
 
-  A.skill({
+  A.skill<ConvParams>({
     id: 'int2.converses',
     title: 'Converses of conditional statements',
     learn:
@@ -4124,9 +4421,9 @@ import { M } from '../core/math.ts';
         'Example 2: a true statement with a false converse',
         `${big('If a number is a multiple of 10, then it is even.')}This is true. Its converse, “If a number is even, then it is a multiple of 10”, is false: 12 is even but not a multiple of 10. So <b>the statement is true, but its converse is false</b>.`,
       ),
-    make(rng, hard) {
+    make(rng: Rng, hard?: boolean) {
       const ii = rng.int(0, CONV.length - 1),
-        it = CONV[ii],
+        it = CONV[ii]!,
         flip = rng.bool();
       const [H, C, nH, nC] = flip ? [it.Q, it.P, it.nQ, it.nP] : [it.P, it.Q, it.nP, it.nQ];
       const stmt = ifThen(it, H, C),
@@ -4150,8 +4447,8 @@ import { M } from '../core/math.ts';
       const convFalse = !!it.x,
         stmtTrue = !(flip && convFalse),
         convTrue = !(convFalse && !flip);
-      const ans = TRUTHS[stmtTrue ? (convTrue ? 0 : 1) : convTrue ? 2 : 3];
-      const judge = (what, ok) =>
+      const ans = TRUTHS[stmtTrue ? (convTrue ? 0 : 1) : convTrue ? 2 : 3]!;
+      const judge = (what: string, ok: boolean) =>
         ok
           ? `The ${what} is true: no case makes its “if” part true and its “then” part false.`
           : `The ${what} is false: ${it.x}.`;
@@ -4171,17 +4468,17 @@ import { M } from '../core/math.ts';
       };
     },
     challenge(rng) {
-      return A.skills['int2.converses'].make(rng, true);
+      return (A.skills['int2.converses']!.make as Hard<ConvParams>)(rng, true);
     },
     verify(q) {
       const P = q.params,
-        it = CONV[P.ii];
+        it = CONV[P.ii]!;
       if (P.kind === 'write') {
         // pull the statement apart and swap its clauses
         const m = P.stmt.match(/^If (.+), then (.+)\.$/),
           pro = (it.it || 'it') + ' ';
-        if (!m || !m[1].startsWith(it.S + ' ') || !m[2].startsWith(pro)) return false;
-        return q.answer === `If ${it.S} ${m[2].slice(pro.length)}, then ${pro}${m[1].slice(it.S.length + 1)}.`;
+        if (!m || !m[1]!.startsWith(it.S + ' ') || !m[2]!.startsWith(pro)) return false;
+        return q.answer === `If ${it.S} ${m[2]!.slice(pro.length)}, then ${pro}${m[1]!.slice(it.S.length + 1)}.`;
       }
       const fwd = holds(it, true),
         back = holds(it, false),
@@ -4311,7 +4608,7 @@ import { M } from '../core/math.ts';
     },
   ];
 
-  A.skill({
+  A.skill<PbcParams>({
     id: 'int2.proof-by-contradiction',
     title: 'Proof by contradiction',
     learn:
@@ -4334,7 +4631,7 @@ import { M } from '../core/math.ts';
         `${big('In △ABC, m∠A = 50° and m∠B = 60°. Prove m∠C ≠ 80°.')}Assume m∠C = 80°. Then the three angles add to 50° + 60° + 80° = <b>190°</b>, but a triangle’s angles always add to 180°. So m∠C ≠ 80°.`,
       ),
     make(rng) {
-      const kind = rng.pick(['assume', 'assume', 'contra', 'contra', 'eq', 'angle']);
+      const kind = rng.pick(['assume', 'assume', 'contra', 'contra', 'eq', 'angle'] as const);
       if (kind === 'eq') {
         const a = rng.int(2, 9),
           s = rng.int(-6, 9),
@@ -4373,7 +4670,7 @@ import { M } from '../core/math.ts';
         };
       }
       const pi = rng.int(0, PBC.length - 1),
-        it = PBC[pi],
+        it = PBC[pi]!,
         head = `${it.g ? `<p>Given: ${it.g}</p>` : ''}<p>Prove: ${it.pr}</p>`;
       if (kind === 'assume')
         return {
@@ -4405,10 +4702,10 @@ import { M } from '../core/math.ts';
       const P = q.params;
       if (P.kind === 'eq') {
         const sol = (P.c - P.b) / P.a;
-        return sol !== P.k && q.answer - P.c === P.a * (P.k - sol);
+        return sol !== P.k && (q.answer as number) - P.c === P.a * (P.k - sol);
       } // how far the left side misses
-      if (P.kind === 'angle') return q.answer - 180 === P.ga - (180 - P.al - P.be) && q.answer !== 180;
-      const it = PBC[P.pi],
+      if (P.kind === 'angle') return (q.answer as number) - 180 === P.ga - (180 - P.al - P.be) && q.answer !== 180;
+      const it = PBC[P.pi]!,
         right = P.kind === 'assume' ? it.as : it.co,
         wrong = P.kind === 'assume' ? it.wa : it.wc;
       return q.answer === right && !wrong.includes(right);
@@ -4417,7 +4714,7 @@ import { M } from '../core/math.ts';
 
   /* Reasons in proofs. Each proof is a list of [statement, reason key, extra]; extra.parts lists the congruent
      pairs (S = side, A = angle at a vertex) that a triangle congruence or similarity rests on. */
-  const RS = {
+  const RS: Record<string, string> = {
     mid: 'Definition of midpoint',
     bis: 'Definition of angle bisector',
     perp: 'Definition of perpendicular lines',
@@ -4443,7 +4740,7 @@ import { M } from '../core/math.ts';
     SASs: 'SAS ~',
     SSSs: 'SSS ~',
   };
-  const WHY = {
+  const WHY: Record<string, string> = {
     mid: 'A midpoint cuts a segment into two congruent pieces, and the given names a midpoint.',
     bis: 'An angle bisector cuts an angle into two congruent angles.',
     perp: 'Perpendicular lines meet to form right angles.',
@@ -4467,7 +4764,7 @@ import { M } from '../core/math.ts';
     HL: 'They are right triangles with congruent hypotenuses and a pair of congruent legs.',
     AA: 'Two pairs of angles are congruent, which is enough for similarity.',
   };
-  const PROOFS = [
+  const PROOFS: Proof[] = [
     {
       g: 'C is the midpoint of AE and of BD.',
       pr: '△ABC ≅ △EDC',
@@ -4698,31 +4995,31 @@ import { M } from '../core/math.ts';
     SIMS = ['AA', 'SASs', 'SSSs'];
   const FACTS = Object.keys(RS).filter((k) => !CRITERIA.includes(k) && !SIMS.includes(k));
   /** the congruence or similarity shortcut that a list of congruent parts supports */
-  function criterion(parts, sim) {
+  function criterion(parts: ProofPart[], sim: boolean) {
     const S = parts.filter((x) => x[0] === 'S').map((x) => x[1]),
       An = parts.filter((x) => x[0] === 'A');
     if (sim) return An.length >= 2 ? 'AA' : S.length === 3 ? 'SSSs' : 'SASs';
     if (S.length === 3) return 'SSS';
     if (S.length === 2) {
-      const v = An[0][1];
+      const v = An[0]![1];
       return S.every((s) => s.includes(v))
         ? 'SAS'
-        : An[0][2] === 'right' && S.some((s) => !s.includes(v))
+        : An[0]![2] === 'right' && S.some((s) => !s.includes(v))
           ? 'HL'
           : 'SSA';
     }
-    return An.every((x) => S[0].includes(x[1])) ? 'ASA' : 'AAS';
+    return An.every((x) => S[0]!.includes(x[1])) ? 'ASA' : 'AAS';
   }
   /** a quick test that a reason fits its statement: st = the statement, g = the given, before = earlier statements */
-  const sameParts = (a, b) => a === b || a === [...b].reverse().join('');
-  const RULES = {
+  const sameParts = (a: string, b: string) => a === b || a === [...b].reverse().join('');
+  const RULES: Record<string, Rule> = {
     mid: (st, g) => /midpoint/.test(g) && !/[∠△]/.test(st),
     bis: (st, g) => /bisects/.test(st) || (/bisects/.test(g) && /∠/.test(st)),
     perp: (st, g) => /⟂/.test(g) && /right angles/.test(st),
     rightc: (st, g, before) => /right angles/.test(before) && /^∠\w+ ≅ ∠\w+$/.test(st),
     refl: (st) => {
       const m = st.match(/^(∠?)(\w+) ≅ (∠?)(\w+)$/);
-      return !!m && m[1] === m[3] && sameParts(m[2], m[4]);
+      return !!m && m[1] === m[3] && sameParts(m[2]!, m[4]!);
     },
     vert: (st) => {
       const m = st.match(/^∠(\w)(\w)(\w) ≅ ∠(\w)(\w)(\w)$/);
@@ -4760,62 +5057,64 @@ import { M } from '../core/math.ts';
       ),
     make(rng) {
       const pi = rng.int(0, PROOFS.length - 1),
-        pf = PROOFS[pi],
+        pf = PROOFS[pi]!,
         ri = rng.int(1, pf.rows.length - 1),
-        row = pf.rows[ri],
+        row = pf.rows[ri]!,
         ex = row[2] || {},
         key = row[1];
       const isTri = !!ex.parts,
         avoid = [key].concat(ex.near || []);
       const pool = isTri ? (key === 'AA' ? ['SASs', 'SSSs', 'ASA', 'SAS'] : CRITERIA.concat(['AA'])) : FACTS;
-      const choices = [RS[key]].concat(
+      const choices = [RS[key]!].concat(
         rng
           .sample(
             pool.filter((k) => !avoid.includes(k)),
             3,
           )
-          .map((k) => RS[k]),
+          .map((k) => RS[k]!),
       );
       const head = `<p>Given: ${pf.g}<br>Prove: ${pf.pr}</p>`;
       const known = isTri
-        ? ex.parts
-            .map((x) => (x[0] === 'S' ? `side ${x[1]}` : `${x[2] === 'right' ? 'the right angle' : 'angle'} ${x[1]}`))
+        ? ex
+            .parts!.map((x) =>
+              x[0] === 'S' ? `side ${x[1]}` : `${x[2] === 'right' ? 'the right angle' : 'angle'} ${x[1]}`,
+            )
             .join(', ')
         : '';
-      let prompt;
+      let prompt: string;
       if (isTri && rng.bool())
-        prompt = `${head}In a flowchart proof, the bubbles ${ex.from.map((i) => `“${pf.rows[i][0]}”`).join(', ')} all point to the bubble “${row[0]}”. Which reason belongs under that bubble?`;
+        prompt = `${head}In a flowchart proof, the bubbles ${ex.from!.map((i) => `“${pf.rows[i]![0]}”`).join(', ')} all point to the bubble “${row[0]}”. Which reason belongs under that bubble?`;
       else
         prompt = `${head}${M.table(
           ['Statement', 'Reason'],
-          pf.rows.map((r, i) => [`${i + 1}. ${r[0]}`, i === ri ? '<b>?</b>' : r[1] === 'given' ? 'Given' : RS[r[1]]]),
+          pf.rows.map((r, i) => [`${i + 1}. ${r[0]}`, i === ri ? '<b>?</b>' : r[1] === 'given' ? 'Given' : RS[r[1]]!]),
         )}What is the reason for step ${ri + 1}?`;
       return {
         prompt,
         type: 'choice',
-        answer: RS[key],
+        answer: RS[key]!,
         choices: rng.shuffle(choices),
         params: { pi, ri },
         hints: [
           isTri
             ? `List the congruent pairs you know, named by the first triangle's letters: ${known}.`
             : `Ask which earlier fact, definition or property makes “${row[0]}” true.`,
-          WHY[key],
+          WHY[key]!,
           `<b>${RS[key]}</b>.`,
         ],
       };
     },
     verify(q) {
       const P = q.params,
-        pf = PROOFS[P.pi],
-        row = pf.rows[P.ri],
+        pf = PROOFS[P.pi]!,
+        row = pf.rows[P.ri]!,
         ex = row[2] || {};
       const key = Object.keys(RS).find((k) => RS[k] === q.answer);
       if (!key || (ex.near || []).includes(key)) return false;
       if (ex.parts) return criterion(ex.parts, row[0].includes('~')) === key; // work the shortcut out from the parts
       return (
         !!RULES[key] &&
-        RULES[key](
+        RULES[key]!(
           row[0],
           pf.g,
           pf.rows
@@ -4829,14 +5128,14 @@ import { M } from '../core/math.ts';
 
   /* ---------- Unit 10: More about parabolas ---------- */
   /** a grid for x in xr and y in yr, with the curve y = f(x), dashed lines y = c, and labelled dots [x, y, label] */
-  function curveFig(f, xr, yr, opts) {
+  function curveFig(f: (x: number) => number, xr: Pair, yr: Pair, opts?: CurveOpts) {
     opts = opts || {};
     const W = 260,
       H = 240,
       pad = 14;
-    const px = (x) => +(pad + ((x - xr[0]) / (xr[1] - xr[0])) * (W - 2 * pad)).toFixed(1),
-      py = (y) => +(H - pad - ((y - yr[0]) / (yr[1] - yr[0])) * (H - 2 * pad)).toFixed(1);
-    const step = (r) => {
+    const px = (x: number) => +(pad + ((x - xr[0]) / (xr[1] - xr[0])) * (W - 2 * pad)).toFixed(1),
+      py = (y: number) => +(H - pad - ((y - yr[0]) / (yr[1] - yr[0])) * (H - 2 * pad)).toFixed(1);
+    const step = (r: Pair) => {
       const span = r[1] - r[0];
       return span <= 16 ? 1 : span <= 32 ? 2 : span <= 80 ? 5 : 10;
     };
@@ -4878,35 +5177,35 @@ import { M } from '../core/math.ts';
       W,
       H,
       opts.label ||
-        `Graph of a parabola${(opts.dots || []).length ? ` through ${M.list(opts.dots.map((d0) => plain(d0[2])))}` : ''}${(opts.hlines || []).length ? `, with the dashed line ${plain(opts.hlines[0][1])}` : ''}`,
+        `Graph of a parabola${(opts.dots || []).length ? ` through ${M.list(opts.dots!.map((d0) => plain(d0[2])))}` : ''}${(opts.hlines || []).length ? `, with the dashed line ${plain(opts.hlines![0]![1])}` : ''}`,
       g,
     );
   }
   /** a number as a coefficient in front of brackets: 1 → '', −1 → '−', 0.5 → ½ as a fraction */
-  function coefTxt(a) {
+  function coefTxt(a: number) {
     if (Number.isInteger(a)) return coef(a);
     for (let dd = 2; dd <= 12; dd++)
       if (Number.isInteger(M.round(a * dd, 9))) return (a < 0 ? '−' : '') + F(Math.abs(M.round(a * dd, 9)), dd);
     return N(a);
   }
   /** a value as a number or a fraction, for hints */
-  function numTxt(a) {
+  function numTxt(a: number) {
     if (Number.isInteger(a)) return N(a);
     for (let dd = 2; dd <= 12; dd++) if (Number.isInteger(M.round(a * dd, 9))) return F(M.round(a * dd, 9), dd);
     return N(a);
   }
   /** solve for A in y = Ax² + Bx + C through three points, by Cramer's rule */
-  function leadThrough(pts) {
-    const det3 = (m) =>
+  function leadThrough(pts: readonly Pair[]) {
+    const det3 = (m: M3) =>
       m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
       m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
       m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
-    const D = det3(pts.map(([x]) => [x * x, x, 1])),
-      DA = det3(pts.map(([x, y]) => [y, x, 1]));
+    const D = det3(pts.map(([x]) => [x * x, x, 1]) as M3),
+      DA = det3(pts.map(([x, y]) => [y, x, 1]) as M3);
     return DA / D;
   }
 
-  A.skill({
+  A.skill<WqParams>({
     id: 'int2.write-quadratic',
     title: 'Writing quadratic equations from x-intercepts',
     learn:
@@ -4925,7 +5224,7 @@ import { M } from '../core/math.ts';
         `${big(`${X}-intercepts 1 and 5, vertex (3, 8)`)}${Y} = ${V('a')}(${X} − 1)(${X} − 5). Substitute (3, 8): 8 = ${V('a')}(2)(−2) = −4${V('a')}, so ${V('a')} = −2 and <b>${Y} = −2(${X} − 1)(${X} − 5)</b>. It opens down, as a vertex above the intercepts should.`,
       ),
     make(rng) {
-      let r, s, a, x0, y0, kind;
+      let r: number, s: number, a: number, x0: number, y0: number, kind: string;
       do {
         r = rng.int(-6, 5);
         s = rng.int(r + 1, 6);
@@ -4941,8 +5240,8 @@ import { M } from '../core/math.ts';
         Math.abs(y0) > 24 ||
         Math.abs((a * (s - r) * (s - r)) / 4) > 30
       );
-      const fac = (v) => (v === 0 ? X : `(${M.poly([1, -v])})`);
-      const eqTxt = (aa, u, w) => {
+      const fac = (v: number) => (v === 0 ? X : `(${M.poly([1, -v])})`);
+      const eqTxt = (aa: number, u: number, w: number) => {
         if (w === 0) [u, w] = [w, u];
         return `${Y} = ${coefTxt(aa)}${fac(u)}${fac(w)}`;
       };
@@ -4950,7 +5249,7 @@ import { M } from '../core/math.ts';
       const prod = (x0 - r) * (x0 - s),
         asked = rng.bool() ? 'a' : 'eq',
         graph = rng.bool();
-      let intro;
+      let intro: string;
       if (graph) {
         const yv = a * ((s - r) / 2) * ((r - s) / 2),
           lo = Math.min(0, yv, y0),
@@ -4985,7 +5284,7 @@ import { M } from '../core/math.ts';
         };
       const answer = eqTxt(a, r, s),
         target = mulPoly([a], mulPoly([1, -r], [1, -s]));
-      const cands = [
+      const cands: Triple[] = [
         [a, -r, -s],
         [-a, r, s],
         [1 / a, r, s],
@@ -4999,7 +5298,7 @@ import { M } from '../core/math.ts';
         if (opts.length === 4 || !aa || Math.abs(aa) > 30) continue;
         const poly = mulPoly([aa], mulPoly([1, -u], [1, -w])),
           t = eqTxt(aa, u, w);
-        if (poly.every((c, i) => Math.abs(c - target[i]) < 1e-9) || opts.some((o) => key(o.t) === key(t))) continue;
+        if (poly.every((c, i) => Math.abs(c - target[i]!) < 1e-9) || opts.some((o) => key(o.t) === key(t))) continue;
         opts.push({ t, a: aa, r: u, s: w });
       }
       return {
@@ -5013,24 +5312,24 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params,
-        pts = [
+        pts: Pair[] = [
           [P.r, 0],
           [P.s, 0],
           [P.x0, P.y0],
         ];
-      if (P.asked === 'a') return Math.abs(leadThrough(pts) - q.answer) < 1e-9; // fit y = Ax² + Bx + C through the three points
+      if (P.asked === 'a') return Math.abs(leadThrough(pts) - (q.answer as number)) < 1e-9; // fit y = Ax² + Bx + C through the three points
       const o = P.opts.find((x) => x.t === q.answer);
       return !!o && pts.every(([x, y]) => Math.abs(o.a * (x - o.r) * (x - o.s) - y) < 1e-9);
     },
   });
 
   /** an interval of x (or t) values: k = 'in' for lo..hi, 'out' for below lo or above hi; st = strict */
-  function setTxt(o, v) {
+  function setTxt(o: Interval, v: string) {
     const lt = o.st ? '&lt;' : '≤',
       gt = o.st ? '&gt;' : '≥';
     return o.k === 'in' ? `${N(o.lo)} ${lt} ${v} ${lt} ${N(o.hi)}` : `${v} ${lt} ${N(o.lo)} or ${v} ${gt} ${N(o.hi)}`;
   }
-  const inSet = (o, x) =>
+  const inSet = (o: Interval, x: number) =>
     o.k === 'in'
       ? o.st
         ? x > o.lo && x < o.hi
@@ -5038,14 +5337,14 @@ import { M } from '../core/math.ts';
       : o.st
         ? x < o.lo || x > o.hi
         : x <= o.lo || x >= o.hi;
-  const OPS = {
+  const OPS: Record<Op, [string, (u: number, w: number) => boolean]> = {
     '<': ['&lt;', (u, w) => u < w],
     '>': ['&gt;', (u, w) => u > w],
     '≤': ['≤', (u, w) => u <= w],
     '≥': ['≥', (u, w) => u >= w],
   };
 
-  A.skill({
+  A.skill<QIneqParams>({
     id: 'int2.quadratic-inequalities',
     title: 'Quadratic inequalities',
     learn:
@@ -5063,21 +5362,21 @@ import { M } from '../core/math.ts';
         'Example 2: a height story',
         `${big(`${V('h')}(${V('t')}) = ${M.poly([-16, 56, 10], 't')}. When is ${V('h')} &gt; 50?`)}Set −16${sq(V('t'))} + 56${V('t')} + 10 = 50, then divide by −16: ${M.poly([1, -3.5, 2.5], 't')} = 0, so (${V('t')} − 1)(${V('t')} − 2.5) = 0. The ball is above 50 feet for <b>1 &lt; ${V('t')} &lt; 2.5</b>, which is 2.5 − 1 = 1.5 seconds.`,
       ),
-    make(rng, hard) {
-      const kind = hard ? 'algebra' : rng.pick(['interval', 'interval', 'duration', 'algebra', 'algebra']);
+    make(rng: Rng, hard?: boolean) {
+      const kind = hard ? 'algebra' : rng.pick(['interval', 'interval', 'duration', 'algebra', 'algebra'] as const);
       if (kind === 'algebra') {
         const r = rng.int(hard ? -9 : -8, 6),
           s = rng.int(r + 1, hard ? 9 : 8),
           lead = rng.pick(hard ? [2, 3, -2, -3, -1] : [1, 1, -1]),
-          op = rng.pick(['<', '>', '≤', '≥']);
-        const coefs = mulPoly([lead], mulPoly([1, -r], [1, -s])),
+          op = rng.pick(['<', '>', '≤', '≥'] as const);
+        const coefs = mulPoly([lead], mulPoly([1, -r], [1, -s])) as Triple,
           st = op === '<' || op === '>',
           below = op === '<' || op === '≤';
         const inside = lead > 0 === below,
           k = inside ? 'in' : 'out',
           kk = inside ? 'out' : 'in';
-        const ans = { k, lo: r, hi: s, st };
-        const cands = [
+        const ans: Interval = { k, lo: r, hi: s, st };
+        const cands: Interval[] = [
           { k: kk, lo: r, hi: s, st },
           { k, lo: r, hi: s, st: !st },
           { k, lo: -s, hi: -r, st },
@@ -5143,9 +5442,9 @@ import { M } from '../core/math.ts';
             `The parabola opens down, so it is above ${N(H)} feet between those times: ${N(t2)} − ${N(t1)} = <b>${N(t2 - t1)}</b> seconds.`,
           ),
         };
-      const ans = { k: 'in', lo: t1, hi: t2, st: strictQ },
+      const ans: Interval = { k: 'in', lo: t1, hi: t2, st: strictQ },
         tv = (t1 + t2) / 2;
-      const cands = [
+      const cands: Interval[] = [
         { k: 'out', lo: t1, hi: t2, st: strictQ },
         { k: 'in', lo: 0, hi: t2, st: strictQ },
         { k: 'in', lo: t1, hi: tv, st: strictQ },
@@ -5164,7 +5463,7 @@ import { M } from '../core/math.ts';
       };
     },
     challenge(rng) {
-      return A.skills['int2.quadratic-inequalities'].make(rng, true);
+      return (A.skills['int2.quadratic-inequalities']!.make as Hard<QIneqParams>)(rng, true);
     },
     verify(q) {
       const P = q.params;
@@ -5175,14 +5474,14 @@ import { M } from '../core/math.ts';
         for (let x = -20; x <= 20; x += 0.25) if (OPS[P.op][1](evalPoly(P.coefs, x), 0) !== inSet(o, x)) return false;
         return true;
       }
-      const h = (t) => -16 * t * t + P.b * t + P.c;
+      const h = (t: number) => -16 * t * t + P.b * t + P.c;
       const land = (P.b + Math.sqrt(P.b * P.b + 64 * P.c)) / 32;
       if (P.kind === 'duration') {
         // add up the time spent above H in small steps
         let above = 0;
         const dt = 0.0005;
         for (let t = dt / 2; t < land; t += dt) if (h(t) > P.H) above += dt;
-        return Math.abs(above - q.answer) < 0.002;
+        return Math.abs(above - (q.answer as number)) < 0.002;
       }
       const o = P.opts.find((x) => setTxt(x, V('t')) === q.answer);
       if (!o) return false;
@@ -5191,7 +5490,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<FdParams>({
     id: 'int2.focus-directrix',
     title: 'Parabolas from a focus and directrix',
     learn:
@@ -5210,7 +5509,7 @@ import { M } from '../core/math.ts';
         `${big(`${Y} = ${F(1, 8)}${sq(`(${X} − 1)`)} + 2`)}The vertex is (1, 2), and ${F(1, `4${V('p')}`)} = ${F(1, 8)}, so 4${V('p')} = 8 and ${V('p')} = 2. The focus is 2 above the vertex, at <b>(1, 4)</b>, and the directrix is 2 below it: <b>${Y} = 0</b>. Any point on this parabola is the same distance from (1, 4) as from that line.`,
       ),
     make(rng) {
-      const kind = rng.pick(['vertex', 'equation', 'equation', 'focus', 'directrix', 'dist']);
+      const kind = rng.pick(['vertex', 'equation', 'equation', 'focus', 'directrix', 'dist'] as const);
       const h = rng.int(-5, 5),
         k = rng.int(-5, 5),
         p = rng.pick([0.5, 1, 1, 2, 2, 3, -0.5, -1, -1, -2, -2, -3]);
@@ -5218,12 +5517,12 @@ import { M } from '../core/math.ts';
         dy = k - p,
         foc = M.pt(h, fy),
         dirTxt = `${Y} = ${N(dy)}`;
-      const eqTxt = (hh, kk, four) =>
+      const eqTxt = (hh: number, kk: number, four: number) =>
         `${sqBin('x', hh)} = ${four === 1 ? '' : four === -1 ? '−' : N(four)}${kk === 0 ? Y : `(${M.poly([1, -kk], 'y')})`}`;
       const given = `A parabola has focus ${foc} and directrix ${dirTxt}.`;
       const mid = `The vertex is halfway between the focus and the directrix: ${Y} = (${N(fy)} + ${wrap(dy)}) ÷ 2 = ${N(k)}, so it is ${M.pt(h, k)}.`;
       const pHint = `The focus is ${N(Math.abs(p))} unit${Math.abs(p) === 1 ? '' : 's'} ${p > 0 ? 'above' : 'below'} the vertex, so ${V('p')} = ${N(p)} and 4${V('p')} = ${N(4 * p)}.`;
-      const pick = (answer, cands) => [answer].concat(distinct(answer, cands, 3));
+      const pick = (answer: string, cands: readonly string[]) => [answer].concat(distinct(answer, cands, 3));
       if (kind === 'vertex') {
         const answer = M.pt(h, k),
           ch = pick(answer, [foc, M.pt(h, dy), M.pt(h, fy - dy), M.pt(k, h), M.pt(h, k + 2 * p)]);
@@ -5324,15 +5623,16 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params,
-        eqd = (x, y, fx, fyy, d) => Math.abs(Math.hypot(x - fx, y - fyy) - Math.abs(y - d)) < 1e-9; // equidistant from focus and directrix
-      if (P.kind === 'dist') return Math.abs(Math.hypot(P.x0 - P.h, P.y0 - P.fy) - q.answer) < 1e-9;
-      const nums = (t) =>
+        eqd = (x: number, y: number, fx: number, fyy: number, d: number) =>
+          Math.abs(Math.hypot(x - fx, y - fyy) - Math.abs(y - d)) < 1e-9; // equidistant from focus and directrix
+      if (P.kind === 'dist') return Math.abs(Math.hypot(P.x0 - P.h, P.y0 - P.fy) - (q.answer as number)) < 1e-9;
+      const nums = (t: unknown) =>
         A.stripTags(t)
           .replace(/−/g, '-')
-          .match(/-?\d+(\.\d+)?/g)
+          .match(/-?\d+(\.\d+)?/g)!
           .map(Number);
       if (P.kind === 'vertex') {
-        const [vx, vy] = nums(q.answer);
+        const [vx, vy] = nums(q.answer) as Pair;
         return vx === P.h && eqd(vx, vy, P.h, P.fy, P.dy);
       }
       if (P.kind === 'equation') {
@@ -5345,12 +5645,12 @@ import { M } from '../core/math.ts';
           kk = -(Number(m[3]) || 0);
         return [-3, -1, 0, 2, 5].every((dx) => eqd(hh + dx, kk + (dx * dx) / four, P.h, P.fy, P.dy));
       }
-      const pts = [1, 2, -3].map((dx) => [P.h + dx, P.k + P.a * dx * dx]);
+      const pts = [1, 2, -3].map((dx): Pair => [P.h + dx, P.k + P.a * dx * dx]);
       if (P.kind === 'directrix') {
-        const fyy = 2 * P.k - q.answer;
-        return pts.every(([x, y]) => eqd(x, y, P.h, fyy, q.answer));
+        const fyy = 2 * P.k - (q.answer as number);
+        return pts.every(([x, y]) => eqd(x, y, P.h, fyy, q.answer as number));
       }
-      const [fx, fyy] = nums(q.answer);
+      const [fx, fyy] = nums(q.answer) as Pair;
       return pts.every(([x, y]) => eqd(x, y, fx, fyy, 2 * P.k - fyy));
     },
   });
@@ -5369,7 +5669,7 @@ import { M } from '../core/math.ts';
     'Consecutive angles are supplementary.',
   ];
   /* which properties every shape of each kind has (1) or not (0), in the order of QUAD_PROPS */
-  const QUAD_TABLE = {
+  const QUAD_TABLE: Record<QShape, number[]> = {
     parallelogram: [1, 1, 0, 0, 1, 0, 0, 0, 1, 1],
     rectangle: [1, 1, 0, 1, 1, 1, 0, 0, 1, 1],
     rhombus: [1, 1, 1, 0, 1, 0, 1, 1, 1, 1],
@@ -5377,7 +5677,7 @@ import { M } from '../core/math.ts';
     kite: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
   };
   /* two sample shapes of each kind, for verify() to measure */
-  const QUAD_SAMPLES = {
+  const QUAD_SAMPLES: Record<QShape, Quad4[]> = {
     parallelogram: [
       [
         [0, 0],
@@ -5450,21 +5750,21 @@ import { M } from '../core/math.ts';
     ],
   };
   /** measure all ten properties of the quadrilateral with these vertices */
-  function quadProps(P) {
+  function quadProps(P: Quad4) {
     const q = quadInfo(P),
-      s = [0, 1, 2, 3].map((i) => vsub(P[(i + 1) % 4], P[i]));
-    const ang = (i) => {
-      const u = vsub(P[(i + 3) % 4], P[i]),
-        w = vsub(P[(i + 1) % 4], P[i]);
+      s = [0, 1, 2, 3].map((i) => vsub(P[(i + 1) % 4]!, P[i]!)) as Quad4;
+    const ang = (i: number) => {
+      const u = vsub(P[(i + 3) % 4]!, P[i]!),
+        w = vsub(P[(i + 1) % 4]!, P[i]!);
       return (Math.acos(vdot(u, w) / Math.hypot(...u) / Math.hypot(...w)) * 180) / Math.PI;
     };
-    const between = (i, j) => {
-      const u = vsub(P[j], P[i]),
-        w = vsub(P[(i + 1) % 4], P[i]);
+    const between = (i: number, j: number) => {
+      const u = vsub(P[j]!, P[i]!),
+        w = vsub(P[(i + 1) % 4]!, P[i]!);
       return (Math.acos(vdot(u, w) / Math.hypot(...u) / Math.hypot(...w)) * 180) / Math.PI;
     };
-    const halves = (i) => close(between(i, (i + 2) % 4) * 2, ang(i)); // the diagonal from vertex i splits its angle in half
-    const g = [0, 1, 2, 3].map(ang);
+    const halves = (i: number) => close(between(i, (i + 2) % 4) * 2, ang(i)); // the diagonal from vertex i splits its angle in half
+    const g = [0, 1, 2, 3].map(ang) as Four;
     return [
       q.para,
       vdot(s[0], s[0]) === vdot(s[2], s[2]) && vdot(s[1], s[1]) === vdot(s[3], s[3]),
@@ -5475,16 +5775,16 @@ import { M } from '../core/math.ts';
       q.perpDiag,
       [0, 1, 2, 3].every(halves),
       close(g[0], g[2]) && close(g[1], g[3]),
-      [0, 1, 2, 3].every((i) => close(g[i] + g[(i + 1) % 4], 180)),
+      [0, 1, 2, 3].every((i) => close(g[i]! + g[(i + 1) % 4]!, 180)),
     ];
   }
   /** vertices on a 0–10 grid with labels A, B, C, D */
-  function gridQuad(P) {
+  function gridQuad(P: readonly Pt[]) {
     const S = 20,
       pad = 12,
       W = 10 * S + 2 * pad,
-      px = (x) => pad + x * S,
-      py = (y) => pad + (10 - y) * S;
+      px = (x: number) => pad + x * S,
+      py = (y: number) => pad + (10 - y) * S;
     let g = '';
     for (let k = 0; k <= 10; k++)
       g += `<line class="light" x1="${px(k)}" y1="${py(0)}" x2="${px(k)}" y2="${py(10)}" stroke-width="1"/><line class="light" x1="${px(0)}" y1="${py(k)}" x2="${px(10)}" y2="${py(k)}" stroke-width="1"/>`;
@@ -5505,10 +5805,10 @@ import { M } from '../core/math.ts';
     );
   }
   const QUAD_NAMES = ['Square', 'Rectangle', 'Rhombus', 'Parallelogram'];
-  const sideSlope = (nm, d) =>
+  const sideSlope = (nm: string, d: Pt) =>
     d[0] === 0 ? `${nm} is vertical` : d[1] === 0 ? `${nm} is horizontal` : `${nm} has slope ${M.fracText(d[1], d[0])}`;
 
-  A.skill({
+  A.skill<QpParams>({
     id: 'int2.quadrilateral-properties',
     title: 'Properties of parallelograms, rectangles and rhombuses',
     learn:
@@ -5530,34 +5830,34 @@ import { M } from '../core/math.ts';
         'Example 3: naming a shape on a grid',
         `A(1, 1), B(5, 1), C(5, 4), D(1, 4). AB = 4 and AD = 3, so neighboring sides differ: not a rhombus. AB is horizontal and AD is vertical, so the angle at A is a right angle. ABCD is a <b>rectangle</b>.`,
       ),
-    make(rng, hard) {
-      const kind = hard ? 'algebra' : rng.pick(['which', 'extra', 'algebra', 'algebra', 'grid']);
+    make(rng: Rng, hard?: boolean) {
+      const kind = hard ? 'algebra' : rng.pick(['which', 'extra', 'algebra', 'algebra', 'grid'] as const);
       if (kind === 'which') {
-        const shape = rng.pick(['parallelogram', 'rectangle', 'rhombus', 'kite']),
+        const shape = rng.pick(['parallelogram', 'rectangle', 'rhombus', 'kite'] as const),
           row = QUAD_TABLE[shape];
         const yes = rng.pick(row.map((v, i) => (v ? i : -1)).filter((i) => i >= 0)),
           no = rng.sample(
             row.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0),
             3,
           );
-        const answer = QUAD_PROPS[yes];
+        const answer = QUAD_PROPS[yes]!;
         return {
           prompt: `Which statement is true for every ${shape}?`,
           type: 'choice',
           answer,
-          choices: rng.shuffle([yes].concat(no).map((i) => QUAD_PROPS[i])),
+          choices: rng.shuffle([yes].concat(no).map((i) => QUAD_PROPS[i]!)),
           params: { kind, shape, idx: [yes].concat(no) },
           hints: [
             shape === 'kite'
               ? 'A kite has two pairs of congruent adjacent sides; it is usually not a parallelogram at all.'
               : `A ${shape} is a parallelogram${shape === 'parallelogram' ? '' : shape === 'rectangle' ? ' with four right angles' : ' with four congruent sides'}, so it has every parallelogram property${shape === 'parallelogram' ? '' : ' and some extra ones'}.`,
-            `The other ${no.length === 2 ? 'two' : 'three'} can fail: ${no.map((i) => QUAD_PROPS[i].replace(/\.$/, '').toLowerCase()).join('; ')}.`,
+            `The other ${no.length === 2 ? 'two' : 'three'} can fail: ${no.map((i) => QUAD_PROPS[i]!.replace(/\.$/, '').toLowerCase()).join('; ')}.`,
             `<b>${answer}</b>`,
           ],
         };
       }
       if (kind === 'extra') {
-        const [big0, small] = rng.pick([
+        const [big0, small] = rng.pick<[QShape, QShape]>([
           ['parallelogram', 'rectangle'],
           ['parallelogram', 'rhombus'],
           ['rectangle', 'square'],
@@ -5572,25 +5872,25 @@ import { M } from '../core/math.ts';
             2,
           ),
           none = rng.pick(idx.filter((i) => !ts[i]).concat(idx.filter((i) => ts[i] && tb[i] && !both.includes(i))));
-        const answer = QUAD_PROPS[yes];
+        const answer = QUAD_PROPS[yes]!;
         return {
           prompt: `Which property does every ${small} have, but not every ${big0}?`,
           type: 'choice',
           answer,
-          choices: rng.shuffle([yes].concat(both, [none]).map((i) => QUAD_PROPS[i])),
+          choices: rng.shuffle([yes].concat(both, [none]).map((i) => QUAD_PROPS[i]!)),
           params: { kind, big0, small, idx: [yes].concat(both, [none]) },
           hints: [
             `Every ${small} is a ${big0}, so it has all the ${big0} properties. You want one it has <i>extra</i>.`,
-            `${both.map((i, j) => (j ? QUAD_PROPS[i].charAt(0).toLowerCase() + QUAD_PROPS[i].slice(1) : QUAD_PROPS[i]).replace(/\.$/, '')).join(', and ')}: every ${big0} has ${both.length > 1 ? 'these' : 'this'} already.`,
+            `${both.map((i, j) => (j ? QUAD_PROPS[i]!.charAt(0).toLowerCase() + QUAD_PROPS[i]!.slice(1) : QUAD_PROPS[i]!).replace(/\.$/, '')).join(', and ')}: every ${big0} has ${both.length > 1 ? 'these' : 'this'} already.`,
             `The extra one is <b>${answer}</b>`,
           ],
         };
       }
       if (kind === 'grid') {
         const type = rng.int(0, 3);
-        let u, v;
+        let u: Pair, v: Pair;
         if (type === 0) {
-          const [a, b] = rng.pick([
+          const [a, b] = rng.pick<Pair>([
             [3, 0],
             [4, 0],
             [2, 1],
@@ -5601,7 +5901,7 @@ import { M } from '../core/math.ts';
           u = [a, b];
           v = [-b, a];
         } else if (type === 1)
-          [u, v] = rng.pick([
+          [u, v] = rng.pick<[Pair, Pair]>([
             [
               [4, 0],
               [0, 2],
@@ -5636,7 +5936,7 @@ import { M } from '../core/math.ts';
             ],
           ]);
         else if (type === 2)
-          [u, v] = rng.pick([
+          [u, v] = rng.pick<[Pair, Pair]>([
             [
               [5, 0],
               [3, 4],
@@ -5663,7 +5963,7 @@ import { M } from '../core/math.ts';
             ],
           ]);
         else
-          [u, v] = rng.pick([
+          [u, v] = rng.pick<[Pair, Pair]>([
             [
               [4, 0],
               [1, 2],
@@ -5693,16 +5993,16 @@ import { M } from '../core/math.ts';
           u = [-u[0], u[1]];
           v = [-v[0], v[1]];
         }
-        let P = [[0, 0], u, [u[0] + v[0], u[1] + v[1]], v];
+        let P: Quad4 = [[0, 0], u, [u[0] + v[0], u[1] + v[1]], v];
         const mx = Math.min(...P.map((t) => t[0])),
           my = Math.min(...P.map((t) => t[1])),
           Mx = Math.max(...P.map((t) => t[0])),
           My = Math.max(...P.map((t) => t[1]));
         const ox = rng.int(0, Math.max(0, 10 - (Mx - mx))) - mx,
           oy = rng.int(0, Math.max(0, 10 - (My - my))) - my;
-        P = P.map(([x, y]) => [x + ox, y + oy]);
-        const d2 = (i, j) => (P[i][0] - P[j][0]) ** 2 + (P[i][1] - P[j][1]) ** 2,
-          answer = QUAD_NAMES[type];
+        P = P.map(([x, y]) => [x + ox, y + oy]) as Quad4;
+        const d2 = (i: number, j: number) => (P[i]![0] - P[j]![0]) ** 2 + (P[i]![1] - P[j]![1]) ** 2,
+          answer = QUAD_NAMES[type]!;
         const right = vdot(vsub(P[1], P[0]), vsub(P[3], P[0])) === 0;
         return {
           prompt: `ABCD has vertices A${M.pt(...P[0])}, B${M.pt(...P[1])}, C${M.pt(...P[2])} and D${M.pt(...P[3])}. It is a parallelogram. What is its most specific name?${gridQuad(P)}`,
@@ -5720,8 +6020,8 @@ import { M } from '../core/math.ts';
       }
       const t = rng.pick(
         hard
-          ? ['bisect', 'rectDiag', 'rectDiag', 'consec']
-          : ['bisect', 'rectDiag', 'perp', 'side', 'consec', 'rhAngle'],
+          ? (['bisect', 'rectDiag', 'rectDiag', 'consec'] as const)
+          : (['bisect', 'rectDiag', 'perp', 'side', 'consec', 'rhAngle'] as const),
       );
       const x = rng.int(2, hard ? 14 : 9);
       if (t === 'bisect' || t === 'rectDiag') {
@@ -5827,15 +6127,15 @@ import { M } from '../core/math.ts';
       };
     },
     challenge(rng) {
-      return A.skills['int2.quadrilateral-properties'].make(rng, true);
+      return (A.skills['int2.quadrilateral-properties']!.make as Hard<QpParams>)(rng, true);
     },
     verify(q) {
       const P = q.params;
       if (P.kind === 'which' || P.kind === 'extra') {
         // measure the sample shapes instead of trusting the table
-        const idx = QUAD_PROPS.indexOf(q.answer);
+        const idx = QUAD_PROPS.indexOf(q.answer as string);
         if (idx < 0) return false;
-        const always = (shape, i) => QUAD_SAMPLES[shape].every((c) => quadProps(c)[i]);
+        const always = (shape: QShape, i: number) => QUAD_SAMPLES[shape].every((c) => quadProps(c)[i]);
         if (P.kind === 'which') return always(P.shape, idx) && P.idx.slice(1).every((i) => !always(P.shape, i));
         return (
           always(P.small, idx) &&
@@ -5849,7 +6149,7 @@ import { M } from '../core/math.ts';
           g.para && q.answer === (g.square ? 'Square' : g.right ? 'Rectangle' : g.eqSides ? 'Rhombus' : 'Parallelogram')
         );
       }
-      const solve = (f) => {
+      const solve = (f: (x: number) => number) => {
         for (let x = -100; x <= 200; x += 0.5) if (Math.abs(f(x)) < 1e-9) return x;
         return NaN;
       };
@@ -5857,20 +6157,20 @@ import { M } from '../core/math.ts';
         const x = solve((x) => (P.t === 'bisect' ? 1 : 2) * (P.p1 * x + P.q1) - (P.r1 * x + P.s1));
         return q.answer === (P.ask === 'x' ? x : 2 * (P.p1 * x + P.q1)) && P.p1 * x + P.q1 > 0;
       }
-      if (P.t === 'perp') return P.p1 * q.answer + P.q1 === 90;
-      if (P.t === 'side') return close(q.answer, Math.hypot(P.d1, P.d2) / 2);
+      if (P.t === 'perp') return P.p1 * (q.answer as number) + P.q1 === 90;
+      if (P.t === 'side') return close(q.answer as number, Math.hypot(P.d1, P.d2) / 2);
       if (P.t === 'consec') {
         const x = solve((x) => P.p1 * x + P.q1 + P.r1 * x + P.s1 - 180);
         return q.answer === (P.ask === 'x' ? x : P.p1 * x + P.q1);
       }
       const t = toRad(P.th),
-        D = [1 + Math.cos(t), Math.sin(t)]; // B at the origin, A = (1, 0), C at angle th, D = A + C
-      return close((Math.atan2(D[1], D[0]) * 180) / Math.PI, q.answer);
+        D: Pair = [1 + Math.cos(t), Math.sin(t)]; // B at the origin, A = (1, 0), C at angle th, D = A + C
+      return close((Math.atan2(D[1], D[0]) * 180) / Math.PI, q.answer as number);
     },
   });
 
   const CENTERS = ['Centroid', 'Circumcenter', 'Incenter', 'Orthocenter'];
-  const CENTER_DESC = [
+  const CENTER_DESC: [string, number][] = [
     ['the meeting point of the three medians', 0],
     ['the balance point of a triangle cut from cardboard', 0],
     ['the point that splits each median in the ratio 2 : 1', 0],
@@ -5882,7 +6182,7 @@ import { M } from '../core/math.ts';
     ['the center of the largest circle that fits inside the triangle', 2],
     ['the meeting point of the three altitudes', 3],
   ];
-  const CENTER_STORY = [
+  const CENTER_STORY: [string, number][] = [
     ['Three villages form a triangle. A cell tower must be the same distance from all three villages.', 1],
     [
       'A triangular park is bounded by three straight roads. A fountain must be the same distance from all three roads.',
@@ -5910,7 +6210,7 @@ import { M } from '../core/math.ts';
     'The orthocenter is where the altitudes meet.',
   ];
 
-  A.skill({
+  A.skill<TcParams>({
     id: 'int2.triangle-centers',
     title: 'Triangle centers',
     learn:
@@ -5933,10 +6233,10 @@ import { M } from '../core/math.ts';
         `A bench must be the same distance from three straight paths around a triangular lawn. Equal distances to three <i>sides</i> means the <b>incenter</b>. Equal distances to three <i>corners</i> would mean the circumcenter.`,
       ),
     make(rng) {
-      const kind = rng.pick(['which', 'story', 'ratio', 'ratio', 'coords', 'angle', 'equal', 'right']);
+      const kind = rng.pick(['which', 'story', 'ratio', 'ratio', 'coords', 'angle', 'equal', 'right'] as const);
       if (kind === 'which' || kind === 'story') {
         const [desc, ci] = rng.pick(kind === 'which' ? CENTER_DESC : CENTER_STORY),
-          answer = CENTERS[ci];
+          answer = CENTERS[ci]!;
         return {
           prompt:
             kind === 'which'
@@ -5951,7 +6251,7 @@ import { M } from '../core/math.ts';
             kind === 'story'
               ? `Decide what must be equal or balanced: ${ci === 1 ? 'distances to three points (the vertices)' : ci === 2 ? 'distances to three lines (the sides)' : 'the weight on every side'}.`
               : 'Match the description to the lines that meet there: medians, perpendicular bisectors, angle bisectors or altitudes.',
-            CENTER_WHY[ci],
+            CENTER_WHY[ci]!,
             `<b>${answer}</b>.`,
           ],
         };
@@ -5959,7 +6259,7 @@ import { M } from '../core/math.ts';
       if (kind === 'ratio') {
         const g = rng.int(2, 15),
           vals = { AG: 2 * g, GM: g, AM: 3 * g },
-          [giv, ask] = rng.sample(['AG', 'GM', 'AM'], 2);
+          [giv, ask] = rng.sample(['AG', 'GM', 'AM'] as const, 2) as [Seg3, Seg3];
         return {
           prompt: `G is the centroid of △ABC, and AM is the median from A. ${giv} = ${N(vals[giv])}. What is ${ask}?${centerFig('centroid')}`,
           type: 'number',
@@ -5973,9 +6273,9 @@ import { M } from '../core/math.ts';
         };
       }
       if (kind === 'coords') {
-        let P;
+        let P: Tri3;
         do {
-          P = [0, 1, 2].map(() => [rng.int(-8, 8), rng.int(-8, 8)]);
+          P = [0, 1, 2].map((): Pair => [rng.int(-8, 8), rng.int(-8, 8)]) as Tri3;
         } while (
           (P[0][0] + P[1][0] + P[2][0]) % 3 ||
           (P[0][1] + P[1][1] + P[2][1]) % 3 ||
@@ -5984,7 +6284,7 @@ import { M } from '../core/math.ts';
         const sx = P[0][0] + P[1][0] + P[2][0],
           sy = P[0][1] + P[1][1] + P[2][1],
           answer = M.pt(sx / 3, sy / 3);
-        const mAB = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2];
+        const mAB: Pair = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2];
         const ch = [answer].concat(
           distinct(
             answer,
@@ -6047,7 +6347,7 @@ import { M } from '../core/math.ts';
       }
       const tr = rng.pick(TRIPLES.slice(0, 4)),
         m = rng.pick([1, 2]),
-        [a, b, c] = tr.map((v) => v * m);
+        [a, b, c] = tr.map((v) => v * m) as Triple;
       return {
         prompt: `A right triangle has legs ${N(a)} and ${N(b)}. How far is its circumcenter from each vertex?`,
         type: 'number',
@@ -6079,49 +6379,49 @@ import { M } from '../core/math.ts';
         // a triangle with its median along the x-axis: A(0, 0), M(len, 0)
         const am = P.giv === 'AM' ? P.v : P.giv === 'AG' ? P.v * 1.5 : P.v * 3,
           Mx = am,
-          B = [Mx + 2, 3],
-          C = [Mx - 2, -3],
+          B: Pair = [Mx + 2, 3],
+          C: Pair = [Mx - 2, -3],
           Gx = (0 + B[0] + C[0]) / 3;
-        return close(q.answer, { AG: Gx, GM: Mx - Gx, AM: Mx }[P.ask]);
+        return close(q.answer as number, { AG: Gx, GM: Mx - Gx, AM: Mx }[P.ask]);
       }
       if (P.kind === 'coords') {
         // intersect two medians
         const [A0, B0, C0] = P.P,
-          mBC = [(B0[0] + C0[0]) / 2, (B0[1] + C0[1]) / 2],
-          mAC = [(A0[0] + C0[0]) / 2, (A0[1] + C0[1]) / 2];
+          mBC: Pair = [(B0[0] + C0[0]) / 2, (B0[1] + C0[1]) / 2],
+          mAC: Pair = [(A0[0] + C0[0]) / 2, (A0[1] + C0[1]) / 2];
         const d1 = vsub(mBC, A0),
           d2 = vsub(mAC, B0),
           t = vcross(vsub(B0, A0), d2) / vcross(d1, d2),
-          G = [A0[0] + t * d1[0], A0[1] + t * d1[1]];
+          G: Pair = [A0[0] + t * d1[0], A0[1] + t * d1[1]];
         return q.answer === M.pt(M.round(G[0], 9), M.round(G[1], 9));
       }
       if (P.kind === 'angle') {
         // build the triangle, find the incenter by the weighted average, measure ∠IBC
         const t = toRad(P.th),
-          B0 = [0, 0],
-          C0 = [6, 0],
-          A0 = [4 * Math.cos(t), 4 * Math.sin(t)];
+          B0: Pair = [0, 0],
+          C0: Pair = [6, 0],
+          A0: Pair = [4 * Math.cos(t), 4 * Math.sin(t)];
         const a = Math.hypot(...vsub(B0, C0)),
           b = Math.hypot(...vsub(A0, C0)),
           c = Math.hypot(...vsub(A0, B0));
-        const I = [
+        const I: Pair = [
           (a * A0[0] + b * B0[0] + c * C0[0]) / (a + b + c),
           (a * A0[1] + b * B0[1] + c * C0[1]) / (a + b + c),
         ];
-        return close((Math.atan2(I[1], I[0]) * 180) / Math.PI, q.answer);
+        return close((Math.atan2(I[1], I[0]) * 180) / Math.PI, q.answer as number);
       }
-      if (P.kind === 'equal') return P.p1 * q.answer + P.q1 === P.r1 * q.answer + P.s1;
-      const O = [P.a / 2, P.b / 2]; // right angle at the origin: the circumcenter is equidistant from (0,0), (a,0), (0,b)
+      if (P.kind === 'equal') return P.p1 * (q.answer as number) + P.q1 === P.r1 * (q.answer as number) + P.s1;
+      const O: Pair = [P.a / 2, P.b / 2]; // right angle at the origin: the circumcenter is equidistant from (0,0), (a,0), (0,b)
       return (
-        close(Math.hypot(...O), q.answer) &&
-        close(Math.hypot(O[0] - P.a, O[1]), q.answer) &&
-        close(Math.hypot(O[0], O[1] - P.b), q.answer)
+        close(Math.hypot(...O), q.answer as number) &&
+        close(Math.hypot(O[0] - P.a, O[1]), q.answer as number) &&
+        close(Math.hypot(O[0], O[1] - P.b), q.answer as number)
       );
     },
   });
 
   /* ---------- Unit 12: Area, volume and geometric probability ---------- */
-  const POLY_NAMES = {
+  const POLY_NAMES: Record<number, string> = {
     5: 'pentagon',
     6: 'hexagon',
     7: 'heptagon',
@@ -6131,27 +6431,27 @@ import { M } from '../core/math.ts';
     12: 'dodecagon',
   };
   /** shoelace area of a regular n-gon with circumradius R, built from its vertices */
-  function ngonArea(n, R) {
-    const v = Array.from({ length: n }, (_, k) => [
+  function ngonArea(n: number, R: number) {
+    const v = Array.from({ length: n }, (_, k): Pair => [
       R * Math.cos((2 * Math.PI * k) / n),
       R * Math.sin((2 * Math.PI * k) / n),
     ]);
-    return Math.abs(v.reduce((t, p1, k) => t + vcross(p1, v[(k + 1) % n]), 0)) / 2;
+    return Math.abs(v.reduce((t, p1, k) => t + vcross(p1, v[(k + 1) % n]!), 0)) / 2;
   }
   /** a regular n-gon with a horizontal bottom side, its apothem (dashed) and one radius; labels for the side, apothem and radius */
-  function ngonFig(n, lab) {
+  function ngonFig(n: number, lab: NgonLab) {
     const cx = 120,
       cy = 100,
       Rd = 82,
       h = Math.PI / n;
-    const pt = (k) => {
+    const pt = (k: number): Pair => {
       const t = -Math.PI / 2 - h + (2 * Math.PI * k) / n;
       return [cx + Rd * Math.cos(t), cy - Rd * Math.sin(t)];
     };
     const pts = Array.from({ length: n }, (_, k) => pt(k)),
       [x1, y1] = pt(1),
       my = cy + Rd * Math.cos(h),
-      f = (v) => v.toFixed(1);
+      f = (v: number) => v.toFixed(1);
     let g = `<polygon class="fill" points="${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(' ')}"/><circle cx="${cx}" cy="${cy}" r="2.5" fill="currentColor"/>`;
     g += `<line class="stroke" x1="${cx}" y1="${cy}" x2="${cx}" y2="${f(my)}" stroke-dasharray="5 3"/><path class="stroke" d="M${cx + 9},${f(my)} V${f(my - 9)} H${cx}" stroke-width="1.5"/>`;
     if (lab.radius)
@@ -6174,7 +6474,7 @@ import { M } from '../core/math.ts';
     );
   }
 
-  A.skill({
+  A.skill<RpaParams>({
     id: 'int2.regular-polygon-area',
     title: 'Area of regular polygons',
     learn:
@@ -6196,16 +6496,18 @@ import { M } from '../core/math.ts';
         'Example 3: radius only',
         `A regular pentagon has radius 10 cm. The center angle is 180° ÷ 5 = 36°. Apothem = 10 cos 36° ≈ 8.090 cm and half a side = 10 sin 36° ≈ 5.878 cm, so the perimeter ≈ 10 × 5.878 = 58.78 cm. Area ≈ ½ × 8.090 × 58.78 ≈ <b>237.8 cm²</b>.`,
       ),
-    make(rng, hard) {
+    make(rng: Rng, hard?: boolean) {
       const n = rng.pick(hard ? [5, 7, 7, 9, 10, 12] : [5, 6, 6, 8, 9, 10, 12]),
         name = POLY_NAMES[n],
         half = 180 / n,
         hr = toRad(half),
         kind = rng.pick(
-          hard ? ['side', 'radius', 'radius', 'apothem'] : ['given', 'side', 'side', 'radius', 'apothem'],
+          hard
+            ? (['side', 'radius', 'radius', 'apothem'] as const)
+            : (['given', 'side', 'side', 'radius', 'apothem'] as const),
         );
-      const r3 = (v) => N(M.round(v, 3)),
-        tol = (v) => Math.max(0.05, M.round(v * 0.003, 2));
+      const r3 = (v: number) => N(M.round(v, 3)),
+        tol = (v: number) => Math.max(0.05, M.round(v * 0.003, 2));
       const split = `A regular ${name} splits into ${n} congruent triangles at its center. The apothem cuts each in half, leaving a right triangle with a ${N(M.round(half, 2))}° angle at the center.`;
       if (kind === 'given') {
         const s = rng.int(3, 20),
@@ -6281,7 +6583,7 @@ import { M } from '../core/math.ts';
       };
     },
     challenge(rng) {
-      return A.skills['int2.regular-polygon-area'].make(rng, true);
+      return (A.skills['int2.regular-polygon-area']!.make as Hard<RpaParams>)(rng, true);
     },
     verify(q) {
       const P = q.params,
@@ -6289,14 +6591,14 @@ import { M } from '../core/math.ts';
       if (P.kind === 'given') {
         let t = 0;
         for (let k = 0; k < P.n; k++) t += (P.s * P.a) / 2;
-        return Math.abs(t - q.answer) < 0.006;
+        return Math.abs(t - (q.answer as number)) < 0.006;
       } // n triangles of base s, height a
       const Rr = P.kind === 'side' ? P.s / (2 * Math.sin(h)) : P.kind === 'radius' ? P.Rr : P.a / Math.cos(h); // the circumradius, then the shoelace formula
-      return Math.abs(ngonArea(P.n, Rr) - q.answer) <= 0.05 + 1e-9;
+      return Math.abs(ngonArea(P.n, Rr) - (q.answer as number)) <= 0.05 + 1e-9;
     },
   });
 
-  const SOLIDS = [
+  const SOLIDS: [string, SolidLens][] = [
     ['cylinders', 'heights'],
     ['cones', 'radii'],
     ['rectangular prisms', 'lengths'],
@@ -6304,7 +6606,7 @@ import { M } from '../core/math.ts';
     ['spheres', 'radii'],
     ['cubes', 'edges'],
   ];
-  const KPAIRS = [
+  const KPAIRS: Pair[] = [
     [1, 2],
     [2, 3],
     [3, 4],
@@ -6319,12 +6621,12 @@ import { M } from '../core/math.ts';
     [5, 2],
   ];
   /** surface area and volume of a box with sides proportional to 2 : 3 : 5, scaled to the length L */
-  const boxSV = (L) => {
+  const boxSV = (L: number): Pair => {
     const [a, b, c] = [2 * L, 3 * L, 5 * L];
     return [2 * (a * b + b * c + a * c), a * b * c];
   };
 
-  A.skill({
+  A.skill<SsParams>({
     id: 'int2.similar-solids',
     title: 'Similar solids',
     learn:
@@ -6349,18 +6651,18 @@ import { M } from '../core/math.ts';
     make(rng) {
       const [sol, lens] = rng.pick(SOLIDS),
         [pp, qq] = rng.pick(KPAIRS),
-        kind = rng.pick(['area', 'volume', 'volume', 'fromVolume', 'ratio']);
+        kind = rng.pick(['area', 'volume', 'volume', 'fromVolume', 'ratio'] as const);
       const m = rng.int(1, 4),
         L1 = qq * m,
         L2 = pp * m,
         kTxt = F(pp, qq),
         name = rng.pick(NAMES);
       const one = { heights: 'height', radii: 'radius', lengths: 'length', edges: 'edge' }[lens],
-        pic = (c1, c2) => solidsFig(sol, L1, L2, c1, c2);
+        pic = (c1: string, c2: string) => solidsFig(sol, L1, L2, c1, c2);
       if (kind === 'ratio') {
-        const what = rng.pick(['surface areas', 'volumes']),
+        const what = rng.pick(['surface areas', 'volumes'] as const),
           choices = [`${pp} : ${qq}`, `${pp * pp} : ${qq * qq}`, `${pp ** 3} : ${qq ** 3}`],
-          answer = choices[what === 'volumes' ? 2 : 1];
+          answer = choices[what === 'volumes' ? 2 : 1]!;
         return {
           prompt: `The ${lens} of two similar ${sol} are in the ratio ${pp} : ${qq}. What is the ratio of their ${what}?${solidsFig(sol, pp, qq, '', '')}`,
           type: 'choice',
@@ -6433,43 +6735,44 @@ import { M } from '../core/math.ts';
         const [s1, v1] = boxSV(P.qq),
           [s2, v2] = boxSV(P.pp),
           r = P.what === 'volumes' ? v2 / v1 : s2 / s1;
-        const [a, b] = q.answer.split(' : ').map(Number);
+        const [a, b] = (q.answer as string).split(' : ').map(Number) as Pair;
         return close(a / b, r);
       }
-      if (P.kind === 'fromVolume') return close(q.answer, P.L1 * Math.cbrt(P.V2 / P.V1));
+      if (P.kind === 'fromVolume') return close(q.answer as number, P.L1 * Math.cbrt(P.V2 / P.V1));
       const [s1, v1] = boxSV(P.L1),
         [s2, v2] = boxSV(P.L2); // measure two real boxes with those lengths
-      return close(q.answer, P.given * (P.pow === 2 ? s2 / s1 : v2 / v1));
+      return close(q.answer as number, P.given * (P.pow === 2 ? s2 / s1 : v2 / v1));
     },
   });
 
   /** figures for the probability skill: a target of rings, a spinner sector, a circle in a square, a rectangle in a rectangle */
-  function probFig(kind, d) {
+  function probFig(kind: string, d: ProbFigData) {
     const W = 200;
     let g = '';
     if (kind === 'target') {
-      const sc = 88 / d.R;
+      const sc = 88 / d.R!;
       [d.R, d.r2, d.r1].forEach((r, i) => {
         if (r)
           g += `<circle cx="100" cy="100" r="${(r * sc).toFixed(1)}" ${i === (d.ring ? 1 : 2) ? 'class="fill"' : 'class="stroke"'}/>`;
       });
-      if (d.ring) g += `<circle cx="100" cy="100" r="${(d.r1 * sc).toFixed(1)}" fill="var(--surface)" class="stroke"/>`;
+      if (d.ring)
+        g += `<circle cx="100" cy="100" r="${(d.r1! * sc).toFixed(1)}" fill="var(--surface)" class="stroke"/>`;
     }
     if (kind === 'sector') {
-      const t = toRad(d.deg),
+      const t = toRad(d.deg!),
         x = 100 + 88 * Math.cos(t),
         y = 100 - 88 * Math.sin(t);
-      g += `<circle class="stroke" cx="100" cy="100" r="88"/><path class="fill" d="M100,100 L188,100 A88,88 0 ${d.deg > 180 ? 1 : 0} 0 ${x.toFixed(1)},${y.toFixed(1)} Z"/><text x="${(100 + 30 * Math.cos(t / 2)).toFixed(1)}" y="${(104 - 30 * Math.sin(t / 2)).toFixed(1)}" font-size="13" text-anchor="middle">${d.deg}°</text>`;
+      g += `<circle class="stroke" cx="100" cy="100" r="88"/><path class="fill" d="M100,100 L188,100 A88,88 0 ${d.deg! > 180 ? 1 : 0} 0 ${x.toFixed(1)},${y.toFixed(1)} Z"/><text x="${(100 + 30 * Math.cos(t / 2)).toFixed(1)}" y="${(104 - 30 * Math.sin(t / 2)).toFixed(1)}" font-size="13" text-anchor="middle">${d.deg}°</text>`;
     }
     if (kind === 'square') {
-      const sc = 176 / d.s;
-      g += `<rect class="stroke" x="12" y="12" width="176" height="176"/><circle class="fill" cx="100" cy="100" r="${(d.r * sc).toFixed(1)}"/>`;
+      const sc = 176 / d.s!;
+      g += `<rect class="stroke" x="12" y="12" width="176" height="176"/><circle class="fill" cx="100" cy="100" r="${(d.r! * sc).toFixed(1)}"/>`;
     }
     if (kind === 'rect') {
-      const sc = 176 / Math.max(d.W, d.H),
-        w = d.W * sc,
-        h = d.H * sc;
-      g += `<rect class="stroke" x="12" y="12" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/><rect class="fill" x="${(12 + w * 0.15).toFixed(1)}" y="${(12 + h * 0.2).toFixed(1)}" width="${(d.w * sc).toFixed(1)}" height="${(d.h * sc).toFixed(1)}"/>`;
+      const sc = 176 / Math.max(d.W!, d.H!),
+        w = d.W! * sc,
+        h = d.H! * sc;
+      g += `<rect class="stroke" x="12" y="12" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/><rect class="fill" x="${(12 + w * 0.15).toFixed(1)}" y="${(12 + h * 0.2).toFixed(1)}" width="${(d.w! * sc).toFixed(1)}" height="${(d.h! * sc).toFixed(1)}"/>`;
       return figSvg(
         (w + 24).toFixed(1),
         (h + 24).toFixed(1),
@@ -6486,7 +6789,7 @@ import { M } from '../core/math.ts';
     return figSvg(W, W, desc, g);
   }
 
-  A.skill({
+  A.skill<GpParams>({
     id: 'int2.geometric-probability',
     title: 'Geometric probability',
     learn:
@@ -6509,10 +6812,17 @@ import { M } from '../core/math.ts';
         `A circle of radius 3 in is painted on a 10 in square board. P = ${F(`π · ${sq(3)}`, sq(10))} = ${F('9π', 100)} ≈ <b>0.28</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['segment', 'wait', 'target', 'target', 'sector', 'square', 'rect']),
+      const kind = rng.pick(['segment', 'wait', 'target', 'target', 'sector', 'square', 'rect'] as const),
         name = rng.pick(NAMES);
-      const piTxt = (k) => (k === 1 ? 'π' : `${N(k)}π`);
-      const frac = (num, den, params, prompt, hints, fig) => {
+      const piTxt = (k: number) => (k === 1 ? 'π' : `${N(k)}π`);
+      const frac = (
+        num: number,
+        den: number,
+        params: GpParams,
+        prompt: string,
+        hints: string[],
+        fig?: string,
+      ): Question<GpParams> => {
         const [a, b] = M.simp(num, den);
         return {
           prompt: prompt + ' Give a fraction.' + (fig || ''),
@@ -6607,7 +6917,7 @@ import { M } from '../core/math.ts';
         Hd = rng.int(5, 9),
         w = rng.int(2, Math.floor(Wd * 0.6)),
         h = rng.int(2, Math.floor(Hd * 0.6));
-      const [big0, small0, falls, prep] = rng.pick([
+      const [big0, small0, falls, prep] = rng.pick<[string, string, string, string]>([
         ['field', 'sandpit', 'A ball dropped from a drone lands', 'in'],
         ['yard', 'flower bed', 'A leaf blows in and lands', 'in'],
         ['parking lot', 'puddle', 'A raindrop lands', 'in'],
@@ -6627,7 +6937,7 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params,
         N0 = 250;
-      const share = (inner, outer, x0, x1, y0, y1) => {
+      const share = (inner: XY, outer: XY, x0: number, x1: number, y0: number, y1: number) => {
         // count points of a fine grid: in the part / in the whole
         let a = 0,
           b = 0;
@@ -6642,10 +6952,13 @@ import { M } from '../core/math.ts';
           }
         return a / b;
       };
-      let est;
+      let est: number;
       if (P.kind === 'segment' || P.kind === 'wait') {
         const L = P.kind === 'segment' ? P.L : P.T,
-          inside = P.kind === 'segment' ? (x) => x > P.c && x < P.d : (x) => (P.less ? L - x < P.w : L - x > P.w); // wait = time until the next train
+          inside =
+            P.kind === 'segment'
+              ? (x: number) => x > P.c && x < P.d
+              : (x: number) => (P.less ? L - x < P.w : L - x > P.w); // wait = time until the next train
         let a = 0;
         for (let i = 0; i < 100000; i++) if (inside((L * (i + 0.5)) / 100000)) a++;
         est = a / 100000;
@@ -6691,31 +7004,31 @@ import { M } from '../core/math.ts';
           0,
           P.Hd,
         );
-      return Math.abs(est - q.answer) < 0.012;
+      return Math.abs(est - (q.answer as number)) < 0.012;
     },
   });
 
   /* ---------- Unit 13: Circles: chords, tangents and secants ---------- */
-  const onC = (deg) => [Math.cos(toRad(deg)), Math.sin(toRad(deg))];
-  const angAt = (V0, A0, B0) => {
+  const onC = (deg: number): Pair => [Math.cos(toRad(deg)), Math.sin(toRad(deg))];
+  const angAt = (V0: Pt, A0: Pt, B0: Pt) => {
     const u = vsub(A0, V0),
       w = vsub(B0, V0);
     return (Math.acos(vdot(u, w) / Math.hypot(...u) / Math.hypot(...w)) * 180) / Math.PI;
   };
   /** where line p1p2 meets line p3p4 */
-  function meet(p1, p2, p3, p4) {
+  function meet(p1: Pt, p2: Pt, p3: Pt, p4: Pt): Pair {
     const d1 = vsub(p2, p1),
       d2 = vsub(p4, p3),
       t = vcross(vsub(p3, p1), d2) / vcross(d1, d2);
     return [p1[0] + t * d1[0], p1[1] + t * d1[1]];
   }
   /** a circle of radius 1 at the origin O, drawn 70 px wide per unit, with named points, segments, highlighted arcs and labels */
-  function circFig(o) {
+  function circFig(o: CircOpts) {
     const rr = 70,
-      pts = Object.assign({ O: [0, 0] }, o.pts),
+      pts: Record<string, Pair> = Object.assign({ O: [0, 0] }, o.pts),
       ext = o.arcs && o.arcs.length ? 1.45 : 1;
     const all = Object.values(pts).concat(
-      (o.notes || []).map(([x, y]) => [x + 1, y]),
+      (o.notes || []).map(([x, y]): Pair => [x + 1, y]),
       [
         [-ext, -ext],
         [ext, ext],
@@ -6725,9 +7038,9 @@ import { M } from '../core/math.ts';
       x1 = Math.max(...all.map((p) => p[0])) * rr + 26,
       y0 = -Math.max(...all.map((p) => p[1])) * rr - 26,
       y1 = -Math.min(...all.map((p) => p[1])) * rr + 26;
-    const X0 = (p) => +(p[0] * rr - x0).toFixed(1),
-      Y0 = (p) => +(-p[1] * rr - y0).toFixed(1),
-      at = (k) => pts[k];
+    const X0 = (p: Pt) => +(p[0] * rr - x0).toFixed(1),
+      Y0 = (p: Pt) => +(-p[1] * rr - y0).toFixed(1),
+      at = (k: string) => pts[k]!;
     let g = `<circle class="stroke light" cx="${X0([0, 0])}" cy="${Y0([0, 0])}" r="${rr}"/>`;
     (o.arcs || []).forEach(([a, b, lab, lr]) => {
       const ta = Math.atan2(at(a)[1], at(a)[0]),
@@ -6748,13 +7061,13 @@ import { M } from '../core/math.ts';
         lu = Math.hypot(...u),
         lw = Math.hypot(...w),
         s = 9 / rr;
-      const p1 = [at(v)[0] + (u[0] / lu) * s, at(v)[1] + (u[1] / lu) * s],
-        p3 = [at(v)[0] + (w[0] / lw) * s, at(v)[1] + (w[1] / lw) * s],
-        p2 = [p1[0] + (w[0] / lw) * s, p1[1] + (w[1] / lw) * s];
+      const p1: Pair = [at(v)[0] + (u[0] / lu) * s, at(v)[1] + (u[1] / lu) * s],
+        p3: Pair = [at(v)[0] + (w[0] / lw) * s, at(v)[1] + (w[1] / lw) * s],
+        p2: Pair = [p1[0] + (w[0] / lw) * s, p1[1] + (w[1] / lw) * s];
       g += `<path class="stroke" stroke-width="1.5" d="M${X0(p1)},${Y0(p1)} L${X0(p2)},${Y0(p2)} L${X0(p3)},${Y0(p3)}"/>`;
     });
     (o.segLabels || []).forEach(([a, b, lab, side]) => {
-      const m = [(at(a)[0] + at(b)[0]) / 2, (at(a)[1] + at(b)[1]) / 2],
+      const m: Pair = [(at(a)[0] + at(b)[0]) / 2, (at(a)[1] + at(b)[1]) / 2],
         d = vsub(at(b), at(a)),
         l = Math.hypot(...d),
         nx = (-d[1] / l) * (side || 1) * 0.17,
@@ -6777,9 +7090,9 @@ import { M } from '../core/math.ts';
     });
     Object.keys(pts).forEach((k) => {
       if (k === 'O' && !o.showO) return;
-      const p0 = pts[k],
+      const p0 = pts[k]!,
         d = Math.hypot(...p0),
-        off = (o.off && o.off[k]) || (d < 0.05 ? [-0.14, 0.12] : [(p0[0] / d) * 0.17, (p0[1] / d) * 0.17]);
+        off: Pt = (o.off && o.off[k]) || (d < 0.05 ? [-0.14, 0.12] : [(p0[0] / d) * 0.17, (p0[1] / d) * 0.17]);
       g += `<circle cx="${X0(p0)}" cy="${Y0(p0)}" r="2.5" fill="currentColor"/><text x="${X0([p0[0] + off[0], p0[1] + off[1]])}" y="${Y0([p0[0] + off[0], p0[1] + off[1]]) + 5}" text-anchor="middle" font-size="14">${k}</text>`;
     });
     const W = +(x1 - x0).toFixed(1),
@@ -6787,12 +7100,12 @@ import { M } from '../core/math.ts';
     return figSvg(W, H, o.label || 'Circle with center O', g);
   }
   /** a secant from the outside point P0 through the circle point B0: returns [nearer point, B0] */
-  function secant(P0, B0) {
+  function secant(P0: Pair, B0: Pair): [Pair, Pair] {
     const d = vsub(B0, P0),
       t = (vdot(P0, P0) - 1) / vdot(d, d);
     return [[P0[0] + t * d[0], P0[1] + t * d[1]], B0];
   }
-  const BIG_TRIPLES = [
+  const BIG_TRIPLES: Triple[] = [
     [3, 4, 5],
     [6, 8, 10],
     [5, 12, 13],
@@ -6809,7 +7122,7 @@ import { M } from '../core/math.ts';
     [24, 32, 40],
   ];
 
-  A.skill({
+  A.skill<ChordParams>({
     id: 'int2.chords',
     title: 'Chords and the perpendicular from the center',
     learn:
@@ -6848,14 +7161,14 @@ import { M } from '../core/math.ts';
         `A chord of length 30 is 8 units from the center. Half the chord is 15, and the radius is the hypotenuse: ${R(`${sq(15)} + ${sq(8)}`)} = ${R(289)} = <b>17</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['chord', 'chord', 'dist', 'radius', 'half']),
+      const kind = rng.pick(['chord', 'chord', 'dist', 'radius', 'half'] as const),
         t = rng.pick(BIG_TRIPLES),
         swap = rng.bool(),
         d = swap ? t[1] : t[0],
         hc = swap ? t[0] : t[1],
         r = t[2];
-      const pts = { A: [-hc / r, -d / r], B: [hc / r, -d / r], M: [0, -d / r] };
-      const fig = (lr, ld, lam, lmb) =>
+      const pts: Record<string, Pair> = { A: [-hc / r, -d / r], B: [hc / r, -d / r], M: [0, -d / r] };
+      const fig = (lr: string, ld: string, lam: string, lmb?: string) =>
         circFig({
           pts,
           segs: [
@@ -6933,14 +7246,14 @@ import { M } from '../core/math.ts';
       if (P.kind === 'half') return q.answer === (P.giveHalf ? P.hc * 2 : P.hc);
       if (P.kind === 'chord') {
         const x = Math.sqrt(P.r * P.r - P.d * P.d);
-        return close(Math.hypot(2 * x, 0), q.answer);
+        return close(Math.hypot(2 * x, 0), q.answer as number);
       } // where y = −d meets the circle
-      if (P.kind === 'dist') return close(Math.hypot(P.c / 2, q.answer), P.r);
-      return close(Math.hypot(P.c / 2, P.d), q.answer);
+      if (P.kind === 'dist') return close(Math.hypot(P.c / 2, q.answer as number), P.r);
+      return close(Math.hypot(P.c / 2, P.d), q.answer as number);
     },
   });
 
-  A.skill({
+  A.skill<IcParams>({
     id: 'int2.intersecting-chords',
     title: 'Angles and segments of intersecting chords',
     learn:
@@ -6981,8 +7294,8 @@ import { M } from '../core/math.ts';
         `AE = 4, EB = 6 and CE = 3. Then 4 · 6 = 3 · ED, so 24 = 3 · ED and <b>ED = 8</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['angle', 'angle', 'arc', 'other', 'seg', 'seg']);
-      let x1, x2, y1, y2, a0, A0, B0, C0, D0, E0;
+      const kind = rng.pick(['angle', 'angle', 'arc', 'other', 'seg', 'seg'] as const);
+      let x1: number, x2: number, y1: number, y2: number, a0: number, A0: Pair, B0: Pair, C0: Pair, D0: Pair, E0: Pair;
       do {
         x1 = rng.int(4, 15) * 10;
         x2 = rng.int(4, 15) * 10;
@@ -6998,14 +7311,16 @@ import { M } from '../core/math.ts';
       const pts = { A: A0, B: B0, C: C0, D: D0, E: E0 },
         uc = vsub(C0, E0),
         ub = vsub(B0, E0),
-        bis = [
+        bis: Pair = [
           uc[0] / Math.hypot(...uc) + ub[0] / Math.hypot(...ub),
           uc[1] / Math.hypot(...uc) + ub[1] / Math.hypot(...ub),
         ];
-      const off = { E: [(bis[0] / Math.hypot(...bis)) * 0.17, (bis[1] / Math.hypot(...bis)) * 0.17] };
+      const off: Record<string, Pair> = {
+        E: [(bis[0] / Math.hypot(...bis)) * 0.17, (bis[1] / Math.hypot(...bis)) * 0.17],
+      };
       const geo = { a0, x1, y1, x2 };
       if (kind === 'seg') {
-        const [Pd, pairs] = rng.pick([
+        const [Pd, pairs] = rng.pick<[number, Pair[]]>([
           [
             12,
             [
@@ -7079,7 +7394,7 @@ import { M } from '../core/math.ts';
             ],
           ],
         ]);
-        const [p1, p2] = rng.sample(pairs, 2),
+        const [p1, p2] = rng.sample(pairs, 2) as [Pair, Pair],
           [ae, eb] = rng.bool() ? p1 : [p1[1], p1[0]],
           [ce, ed] = rng.bool() ? p2 : [p2[1], p2[0]];
         const fig = circFig({
@@ -7180,20 +7495,20 @@ import { M } from '../core/math.ts';
     },
     verify(q) {
       const P = q.params;
-      if (P.kind === 'seg') return P.ae * P.eb === P.ce * q.answer;
+      if (P.kind === 'seg') return P.ae * P.eb === P.ce * (q.answer as number);
       const A0 = onC(P.a0),
         C0 = onC(P.a0 + P.x1),
         B0 = onC(P.a0 + P.x1 + P.y1),
         D0 = onC(P.a0 + P.x1 + P.y1 + P.x2),
         E0 = meet(A0, B0, C0, D0); // measure the drawing
       const aec = angAt(E0, A0, C0);
-      if (P.kind === 'angle') return close(aec, q.answer);
-      if (P.kind === 'other') return close(angAt(E0, A0, D0), q.answer);
-      return close(2 * aec - P.x1, q.answer);
+      if (P.kind === 'angle') return close(aec, q.answer as number);
+      if (P.kind === 'other') return close(angAt(E0, A0, D0), q.answer as number);
+      return close(2 * aec - P.x1, q.answer as number);
     },
   });
 
-  A.skill({
+  A.skill<TlParams>({
     id: 'int2.tangent-lines',
     title: 'Tangent lines to a circle',
     learn:
@@ -7235,10 +7550,10 @@ import { M } from '../core/math.ts';
         `PA and PB are tangents and m∠APB = 50°. The angles at A and B are 90° each, so m∠AOB = 180° − 50° = <b>130°</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['length', 'length', 'dist', 'radius', 'equal', 'angle']);
-      const draw = (rN, oN, extra, one) => {
+      const kind = rng.pick(['length', 'length', 'dist', 'radius', 'equal', 'angle'] as const);
+      const draw = (rN: number, oN: number, extra: Partial<CircOpts>, one?: boolean) => {
         const al = (Math.acos(rN / oN) * 180) / Math.PI;
-        return Object.assign(
+        return Object.assign<CircOpts, Partial<CircOpts>>(
           {
             pts: one ? { A: onC(al), P: [oN / rN, 0] } : { A: onC(al), B: onC(-al), P: [oN / rN, 0] },
             showO: true,
@@ -7343,7 +7658,7 @@ import { M } from '../core/math.ts';
         },
         true,
       );
-      if (kind === 'radius') o.segLabels[0][2] = X;
+      if (kind === 'radius') o.segLabels![0]![2] = X;
       const H1 =
         'The tangent PA is perpendicular to the radius OA, so triangle OAP has a right angle at A, with hypotenuse OP.';
       if (kind === 'length')
@@ -7373,27 +7688,30 @@ import { M } from '../core/math.ts';
     verify(q) {
       const P = q.params;
       if (P.kind === 'equal') {
-        const x = q.params.ask === 'x' ? q.answer : (P.q1 - P.s1) / (P.r1 - P.p1);
+        const x = q.params.ask === 'x' ? (q.answer as number) : (P.q1 - P.s1) / (P.r1 - P.p1);
         return P.p1 * x + P.q1 === P.r1 * x + P.s1 && (P.ask === 'x' || q.answer === P.r1 * x + P.s1);
       }
       if (P.kind === 'angle') {
         // draw it: tangent points at ±α on a unit circle, P on the x-axis
         const al = toRad((180 - P.th) / 2),
-          A0 = [Math.cos(al), Math.sin(al)],
-          B0 = [Math.cos(al), -Math.sin(al)],
-          P0 = [1 / Math.cos(al), 0];
-        return close(P.giveP ? angAt([0, 0], A0, B0) : angAt(P0, A0, B0), q.answer) && close(vdot(A0, vsub(P0, A0)), 0);
+          A0: Pair = [Math.cos(al), Math.sin(al)],
+          B0: Pair = [Math.cos(al), -Math.sin(al)],
+          P0: Pair = [1 / Math.cos(al), 0];
+        return (
+          close(P.giveP ? angAt([0, 0], A0, B0) : angAt(P0, A0, B0), q.answer as number) &&
+          close(vdot(A0, vsub(P0, A0)), 0)
+        );
       }
-      const r = P.kind === 'radius' ? q.answer : P.r,
-        op = P.kind === 'dist' ? q.answer : P.op; // tangent point from the angle at the center
+      const r = P.kind === 'radius' ? (q.answer as number) : P.r,
+        op = P.kind === 'dist' ? (q.answer as number) : P.op; // tangent point from the angle at the center
       const al = Math.acos(r / op),
-        A0 = [r * Math.cos(al), r * Math.sin(al)],
+        A0: Pair = [r * Math.cos(al), r * Math.sin(al)],
         pa = Math.hypot(op - A0[0], A0[1]);
-      return P.kind === 'length' ? close(pa, q.answer) : close(pa, P.pa);
+      return P.kind === 'length' ? close(pa, q.answer as number) : close(pa, P.pa);
     },
   });
 
-  A.skill({
+  A.skill<TsParams>({
     id: 'int2.tangents-secants',
     title: 'Tangents, secants and arcs',
     learn:
@@ -7432,22 +7750,22 @@ import { M } from '../core/math.ts';
           });
         })()}A tangent from P touches the circle at T, and a secant cuts it at A and B, with PA = 4 and AB = 5. The whole secant is PB = 9, so PT² = 4 · 9 = 36 and <b>PT = 6</b>. With two secants, PA = 3, AB = 9 and PC = 4: 3 · 12 = 4 · PD, so PD = 9 and <b>CD = 5</b>.`,
       ),
-    make(rng, hard) {
+    make(rng: Rng, hard?: boolean) {
       const kind = rng.pick(
         hard
-          ? ['secants', 'tanSec', 'tangents', 'tanLen']
-          : ['secants', 'tanSec', 'tangents', 'tanLen', 'tanLen', 'secLen'],
+          ? (['secants', 'tanSec', 'tangents', 'tanLen'] as const)
+          : (['secants', 'tanSec', 'tangents', 'tanLen', 'tanLen', 'secLen'] as const),
       ); // a challenge asks the reverse questions
       const lab = 'lines from an outside point P to a circle';
       if (kind === 'secants') {
-        let al, be, Px;
+        let al: number, be: number, Px: number;
         do {
           al = rng.int(3, 12) * 5;
           be = rng.int(al / 5 + 4, 17) * 5;
           Px = meet(onC(180 - be), onC(al), [0, 0], [1, 0])[0];
         } while (Px > 3.2 || Px < 1.5);
         const giveAngle = hard || rng.bool(),
-          pts = { A: onC(al), B: onC(180 - be), C: onC(-al), D: onC(180 + be), P: [Px, 0] };
+          pts: Record<string, Pair> = { A: onC(al), B: onC(180 - be), C: onC(-al), D: onC(180 + be), P: [Px, 0] };
         const fig = circFig({
           pts,
           off: { P: [0.15, 0] },
@@ -7483,7 +7801,7 @@ import { M } from '../core/math.ts';
         const minor = rng.int(20, 35) * 4,
           ga = minor / 2,
           giveArc = !hard && rng.bool(),
-          pts = { T: onC(ga), U: onC(-ga), P: [1 / Math.cos(toRad(ga)), 0] };
+          pts: Record<string, Pair> = { T: onC(ga), U: onC(-ga), P: [1 / Math.cos(toRad(ga)), 0] };
         const fig = circFig({
           pts,
           showO: true,
@@ -7514,7 +7832,7 @@ import { M } from '../core/math.ts';
         };
       }
       if (kind === 'tanSec') {
-        let x, y, Pp;
+        let x: number, y: number, Pp: Pair;
         do {
           x = rng.int(4, 14) * 10;
           y = rng.int(x / 10 + 4, 24) * 10;
@@ -7524,7 +7842,7 @@ import { M } from '../core/math.ts';
           !(Pp[0] > 1.3 && Pp[0] < 3) ||
           Math.hypot(...vsub(Pp, onC(90 - x))) > Math.hypot(...vsub(Pp, onC(90 + y)))
         );
-        const pts = { T: [0, 1], N: onC(90 - x), F: onC(90 + y), P: Pp },
+        const pts: Record<string, Pair> = { T: [0, 1], N: onC(90 - x), F: onC(90 + y), P: Pp },
           giveAngle = hard || rng.bool(),
           ang = (y - x) / 2;
         const fig = circFig({
@@ -7558,22 +7876,24 @@ import { M } from '../core/math.ts';
       }
       if (kind === 'tanLen') {
         const [e, w] = rng.pick(
-            [
-              [4, 9],
-              [2, 8],
-              [3, 12],
-              [4, 16],
-              [1, 9],
-              [5, 20],
-              [2, 18],
-              [3, 27],
-              [8, 18],
-              [9, 16],
-              [4, 25],
-              [6, 24],
-              [1, 16],
-              [3, 75],
-            ].filter((z) => z[1] <= (hard ? 80 : 40)),
+            (
+              [
+                [4, 9],
+                [2, 8],
+                [3, 12],
+                [4, 16],
+                [1, 9],
+                [5, 20],
+                [2, 18],
+                [3, 27],
+                [8, 18],
+                [9, 16],
+                [4, 25],
+                [6, 24],
+                [1, 16],
+                [3, 75],
+              ] as Pair[]
+            ).filter((z) => z[1] <= (hard ? 80 : 40)),
           ),
           t = Math.sqrt(e * w),
           i = w - e,
@@ -7607,7 +7927,7 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      const [Pd, pairs] = rng.pick([
+      const [Pd, pairs] = rng.pick<[number, Pair[]]>([
         [
           24,
           [
@@ -7667,7 +7987,7 @@ import { M } from '../core/math.ts';
           ],
         ],
       ]);
-      const [[e1, w1], [e2, w2]] = rng.sample(pairs, 2);
+      const [[e1, w1], [e2, w2]] = rng.sample(pairs, 2) as [Pair, Pair];
       const [A1, B1] = secant([2.3, 0], onC(150)),
         [C1, D1] = secant([2.3, 0], onC(205));
       const fig = circFig({
@@ -7698,43 +8018,43 @@ import { M } from '../core/math.ts';
       };
     },
     challenge(rng) {
-      return A.skills['int2.tangents-secants'].make(rng, true);
+      return (A.skills['int2.tangents-secants']!.make as Hard<TsParams>)(rng, true);
     },
     verify(q) {
       const P = q.params;
       if (P.kind === 'tanLen') {
-        const pt = P.askT ? q.answer : P.t,
-          i = P.askT ? P.i : q.answer;
+        const pt = P.askT ? (q.answer as number) : P.t,
+          i = P.askT ? P.i : (q.answer as number);
         return close(pt * pt, P.e * (P.e + i));
       }
-      if (P.kind === 'secLen') return close(P.e1 * (P.e1 + P.i1), P.e2 * (P.e2 + q.answer));
+      if (P.kind === 'secLen') return close(P.e1 * (P.e1 + P.i1), P.e2 * (P.e2 + (q.answer as number)));
       if (P.kind === 'secants') {
         // measure the angle at P in the drawing
         const A0 = onC(P.al),
           B0 = onC(180 - P.be),
           P0 = meet(B0, A0, [0, 0], [1, 0]),
           ang = angAt(P0, A0, onC(-P.al));
-        return P.giveAngle ? close(2 * P.be - 2 * ang, q.answer) : close(ang, q.answer);
+        return P.giveAngle ? close(2 * P.be - 2 * ang, q.answer as number) : close(ang, q.answer as number);
       }
       if (P.kind === 'tangents') {
         const T0 = onC(P.minor / 2),
-          P0 = [1 / Math.cos(toRad(P.minor / 2)), 0],
+          P0: Pair = [1 / Math.cos(toRad(P.minor / 2)), 0],
           ang = angAt(P0, T0, onC(-P.minor / 2));
-        return P.giveArc ? close(ang, q.answer) : close(180 - ang, q.answer);
+        return P.giveArc ? close(ang, q.answer as number) : close(180 - ang, q.answer as number);
       }
       const N0 = onC(90 - P.x),
         F0 = onC(90 + P.y),
         P0 = meet(F0, N0, [0, 1], [1, 1]),
         ang = angAt(P0, [0, 1], N0);
-      return P.giveAngle ? close(2 * ang + P.x, q.answer) : close(ang, q.answer);
+      return P.giveAngle ? close(2 * ang + P.x, q.answer as number) : close(ang, q.answer as number);
     },
   });
 
   /* ---------- Unit 14: The tangent ratio ---------- */
   const TAN_TABLE = [10, 20, 30, 40, 50, 60, 70, 80];
-  const tan4 = (d) => M.round(Math.tan(toRad(d)), 4);
+  const tan4 = (d: number) => M.round(Math.tan(toRad(d)), 4);
 
-  A.skill({
+  A.skill<TanParams>({
     id: 'int2.tangent-ratio',
     title: 'The tangent ratio',
     learn:
@@ -7757,11 +8077,11 @@ import { M } from '../core/math.ts';
         `A slope has rise 7 and run 12, so its ratio is 7 ÷ 12 ≈ 0.583. In a table, tan 30° ≈ 0.577 is the closest value, so the angle is about <b>30°</b>.`,
       ),
     make(rng) {
-      const kind = rng.pick(['ratio', 'ratio', 'side', 'side', 'table']);
+      const kind = rng.pick(['ratio', 'ratio', 'side', 'side', 'table'] as const);
       if (kind === 'ratio') {
         const ac = rng.int(2, 20),
           bc = rng.int(2, 20),
-          ang = rng.pick(['A', 'B']),
+          ang = rng.pick(['A', 'B'] as const),
           [num, den] = ang === 'A' ? [bc, ac] : [ac, bc];
         return {
           prompt: `In right triangle ABC, angle C is the right angle. Find tan ${ang} as a fraction in simplest form.${triFig(N(ac), N(bc), '', ang)}`,
@@ -7779,7 +8099,7 @@ import { M } from '../core/math.ts';
       if (kind === 'side') {
         const deg = rng.int(15, 70),
           len = rng.int(3, 30),
-          want = rng.pick(['opp', 'adj']),
+          want = rng.pick(['opp', 'adj'] as const),
           t = tan4(deg);
         const ans = M.round(want === 'opp' ? len * Math.tan(toRad(deg)) : len / Math.tan(toRad(deg)), 1);
         const fig = triFig(want === 'adj' ? X : N(len), want === 'opp' ? X : N(len), '', 'A', deg + '°');
@@ -7798,9 +8118,9 @@ import { M } from '../core/math.ts';
           ],
         };
       }
-      let th,
-        run,
-        rise,
+      let th: number,
+        run: number,
+        rise: number,
         guard = 0;
       do {
         th = rng.pick(TAN_TABLE.slice(1, 7));
@@ -7836,12 +8156,12 @@ import { M } from '../core/math.ts';
       if (P.kind === 'ratio') {
         const A0 = Math.atan2(P.bc, P.ac),
           th = P.ang === 'A' ? A0 : Math.PI / 2 - A0;
-        return close(Math.tan(th), q.answer);
+        return close(Math.tan(th), q.answer as number);
       } // measure the angle, then use Math.tan
       if (P.kind === 'side') {
         const t = toRad(P.deg),
           want = P.want === 'opp' ? (P.len * Math.sin(t)) / Math.cos(t) : (P.len * Math.cos(t)) / Math.sin(t);
-        return Math.abs(want - q.answer) <= 0.05 + 1e-9;
+        return Math.abs(want - (q.answer as number)) <= 0.05 + 1e-9;
       }
       const deg = (Math.atan2(P.rise, P.run) * 180) / Math.PI,
         best = P.opts.reduce((b, d) => (Math.abs(d - deg) < Math.abs(b - deg) ? d : b));
@@ -7849,7 +8169,7 @@ import { M } from '../core/math.ts';
     },
   });
 
-  A.skill({
+  A.skill<TanAppParams>({
     id: 'int2.tangent-applications',
     title: 'Using the tangent ratio',
     learn:
@@ -7871,16 +8191,16 @@ import { M } from '../core/math.ts';
         'Example 3: finding the angle',
         `A 30 m tower stands 50 m away. tan θ = ${F(30, 50)} = 0.6, so θ = tan<sup>−1</sup>(0.6) ≈ <b>31°</b>.`,
       ),
-    make(rng, hard) {
+    make(rng: Rng, hard?: boolean) {
       const kind = rng.pick(
           hard
-            ? ['eye', 'eye', 'depression', 'depression', 'angle']
-            : ['elevation', 'eye', 'depression', 'shadow', 'ramp', 'angle'],
+            ? (['eye', 'eye', 'depression', 'depression', 'angle'] as const)
+            : (['elevation', 'eye', 'depression', 'shadow', 'ramp', 'angle'] as const),
         ),
         name = rng.pick(NAMES),
         deg = rng.int(12, 70),
         t = tan4(deg);
-      const tolOf = (v) => Math.max(0.05, M.round(v * 0.002, 2));
+      const tolOf = (v: number) => Math.max(0.05, M.round(v * 0.002, 2));
       if (kind === 'angle') {
         const h = rng.int(5, 60),
           d = rng.int(5, 80),
@@ -7902,7 +8222,7 @@ import { M } from '../core/math.ts';
       if (kind === 'depression') {
         const h = rng.int(20, 120),
           ans = M.round(h / Math.tan(toRad(deg)), 1);
-        const [place, spot] = rng.pick([
+        const [place, spot] = rng.pick<Strs2>([
           ['cliff', 'boat'],
           ['lighthouse', 'sailboat'],
           ['fire lookout tower', 'campsite'],
@@ -7987,17 +8307,17 @@ import { M } from '../core/math.ts';
       };
     },
     challenge(rng) {
-      return A.skills['int2.tangent-applications'].make(rng, true);
+      return (A.skills['int2.tangent-applications']!.make as Hard<TanAppParams>)(rng, true);
     },
     verify(q) {
       const P = q.params; // rebuild the triangle with the law of sines instead of tan
       if (P.kind === 'angle')
-        return Math.abs((Math.asin(P.h / Math.hypot(P.h, P.d)) * 180) / Math.PI - q.answer) <= 0.5;
+        return Math.abs((Math.asin(P.h / Math.hypot(P.h, P.d)) * 180) / Math.PI - (q.answer as number)) <= 0.5;
       const t = toRad(P.deg),
-        sides = (len) => (len * Math.sin(t)) / Math.sin(Math.PI / 2 - t);
+        sides = (len: number) => (len * Math.sin(t)) / Math.sin(Math.PI / 2 - t);
       if (P.kind === 'depression')
-        return Math.abs((P.h * Math.sin(Math.PI / 2 - t)) / Math.sin(t) - q.answer) <= q.tolerance + 1e-9;
-      return Math.abs(sides(P.d) + P.eye - q.answer) <= (P.kind === 'ramp' ? 0.005 : 0.05) + 1e-9;
+        return Math.abs((P.h * Math.sin(Math.PI / 2 - t)) / Math.sin(t) - (q.answer as number)) <= q.tolerance! + 1e-9;
+      return Math.abs(sides(P.d) + P.eye - (q.answer as number)) <= (P.kind === 'ramp' ? 0.005 : 0.05) + 1e-9;
     },
   });
 })();

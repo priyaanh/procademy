@@ -33,7 +33,7 @@ import './courses/hindi.ts';
 import './courses/music.ts';
 import './courses/science.ts';
 import './courses/int1.ts';
-import './courses/int2.js';
+import './courses/int2.ts';
 import './courses/int3.js';
 import './cpm/cc1.ts';
 import './cpm/cc2.ts';
