@@ -34,7 +34,7 @@ import './courses/music.ts';
 import './courses/science.ts';
 import './courses/int1.ts';
 import './courses/int2.ts';
-import './courses/int3.js';
+import './courses/int3.ts';
 import './cpm/cc1.ts';
 import './cpm/cc2.ts';
 import './cpm/cc3.ts';
