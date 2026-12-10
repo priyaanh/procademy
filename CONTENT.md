@@ -93,7 +93,7 @@ Everything a learner reads, in lessons, questions, hints, buttons, headings, mes
 these rules.
 
 - **No emojis or pictographs**, anywhere: not as decoration, icons, bullets or pictures. Icons are the line
-  drawings in `src/shell/icons.js` (`ICONS.svg(name)`); pictures to count or compare are drawn with `M.items`.
+  drawings in `src/shell/icons.ts` (`ICONS.svg(name)`); pictures to count or compare are drawn with `M.items`.
   `node tests/formal.js` fails on any emoji.
 - **Symbols that are allowed**, because they are notation: math symbols (+ − × ÷ = < > ≤ ≥ √ π ° ∞),
   arrows in math and navigation ("fraction → decimal", "← Back"), ✓ and ✗ where a step is marked right or

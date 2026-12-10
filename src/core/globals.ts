@@ -19,6 +19,12 @@ declare global {
   var MOVE: typeof import('../account/move.ts').MOVE;
   var LEARNERS: typeof import('../account/learners.ts').LEARNERS;
   var FAMILY: typeof import('../account/family.ts').FAMILY;
+  var ICONS: typeof import('../shell/icons.ts').ICONS;
+  var WHATSNEW: typeof import('../shell/whatsnew.ts').WHATSNEW;
+  var ESQ: typeof import('../shell/es-questions.ts').ESQ;
+  var INSTALL: typeof import('../shell/install.ts').INSTALL;
+  var HELP: typeof import('../shell/help.ts').HELP;
+  var LANG: typeof import('../shell/lang.ts').LANG;
 }
 
 Object.assign(globalThis, { RNG: rng, M: math, ACADEMY: academy });

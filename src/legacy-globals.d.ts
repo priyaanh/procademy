@@ -4,7 +4,7 @@
  * src/core/globals.ts takes its real type (`typeof import(…)`).
  */
 import type { Learner } from './core/store.ts';
-import type { Question } from './core/types.ts';
+import type { Course, Question, Unit } from './core/types.ts';
 
 interface LegacyHelpers {
   esc(s: unknown): string;
@@ -13,6 +13,33 @@ interface LegacyHelpers {
   plural(k: number, one: string, many?: string): string;
   skillHref(sid: string): string;
   tutorCtx(c: Record<string, unknown> | null): void;
+  courseHref(c: { id: string }): string;
+  unitHref(c: { id: string }, u: { id: string }): string;
+  /** a course's style="…" attribute: its hue */
+  courseVar(c: { hue?: number | null }): string;
+  /** a course's or book's short label in a badge */
+  mono(icon: string | undefined, cls: string): string;
+}
+
+/** what the main search finds for a query (VIEWS.find) */
+interface LegacySearch {
+  q: string;
+  rest: string;
+  grade: number | null;
+  numbered: boolean;
+  /** a course or CPM book the query may have meant */
+  guess: { id: string; title: string; icon?: string; hue?: number | null; chapters?: unknown } | null;
+  /** [id, href, title, description, icon] */
+  tools: [string, string, string, string, string][];
+  courses: Course[];
+  units: { c: Course; u: Unit }[];
+  skills: string[];
+  cpm: { href: string; title: string; where: string }[];
+  words: { id: string; term: string; def: string }[];
+  /** [id, name, formula html] */
+  formulas: [string, string, string][];
+  help: { href: string; title: string; line: string }[];
+  chats: { id: string; title: string; snip: string }[];
 }
 
 interface LegacyViews {
@@ -22,6 +49,14 @@ interface LegacyViews {
   setGrade(v: string | null | undefined): void;
   meTabs?(on: 'profile' | 'settings'): string;
   mergeHelp(): string;
+  notFound(root: HTMLElement): void;
+  find(raw: string): LegacySearch;
+  /** a test for text that has every word of q */
+  matcher(q: string, opts?: { whole?: boolean }): (text: string) => boolean;
+  /** Procademy's own skills for a topic (none when it is another subject) */
+  mathTopic(q: string): string[];
+  suggest?(q: string, n: number): string[];
+  popular?(): { list: string[]; grade: string | null };
 }
 
 interface LegacyBadge {
@@ -52,7 +87,7 @@ declare global {
   var VIEWS: LegacyViews;
   var APP: { applyPrefs(): void; refreshStats(): void; render(): void };
   var BADGES: { all(): LegacyBadge[]; check(quiet?: boolean): LegacyBadge[] };
-  var ICONS: { svg(name: string, size?: number): string };
+  var TOPICS: { href(topic: string, grade: unknown): string; clip(s: unknown): string };
   var TROPHIES: { longest(st?: Learner): number };
   var COACH: { TIPS: Record<string, string> };
   var REPORT: {

@@ -5862,7 +5862,7 @@
       /%/.test(t) ? 'percent' : /\//.test(t) ? 'fraction' : /\d\.\d|^\.\d/.test(t) ? 'decimal' : 'whole';
     const PRAISE = ['Well done.', 'Nicely done.', 'Good work.', 'That’s it.'];
     /* feedback in the learner's language (an option; it follows the menus' language unless chosen): fixed phrases come
-       from src/shell/lang.js (phrases with numbers in them through its patterns). A message translated here is marked data-raw,
+       from src/shell/lang.ts (phrases with numbers in them through its patterns). A message translated here is marked data-raw,
        so the menus' own translation leaves it alone. */
     const fbLang = () => {
       const p = playerPref().fbLang;
@@ -10755,7 +10755,7 @@
     ['xxlarge', 'Largest', 1.42],
   ];
   const sizeName = (v) => (TEXT_SIZES.find((x) => x[0] === v) || TEXT_SIZES[1])[1];
-  /** the page Procademy opens on (src/shell/install.js goes there when the site opens with no page in its address) */
+  /** the page Procademy opens on (src/shell/install.ts goes there when the site opens with no page in its address) */
   const START_PAGES = [
     ['#/', 'Home'],
     ['#/daily', 'Today’s practice'],

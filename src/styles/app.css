@@ -356,7 +356,7 @@ a:not([class]):focus-visible {
   color: var(--muted);
   pointer-events: none;
 }
-/* the search box grows when selected (src/shell/quicksearch.js): wider, over the menu, on a computer; the whole screen on a phone */
+/* the search box grows when selected (src/shell/quicksearch.ts): wider, over the menu, on a computer; the whole screen on a phone */
 .qs-field {
   position: relative;
   display: block;
@@ -8897,7 +8897,7 @@ body.calc-kp-open main {
   font-size: 1.6rem;
   line-height: 1;
 }
-/* icons (src/shell/icons.js): a tool's icon sits on a soft tile of the tool's own hue */
+/* icons (src/shell/icons.ts): a tool's icon sits on a soft tile of the tool's own hue */
 .ic {
   display: block;
   flex: none;
@@ -14984,7 +14984,7 @@ label.set-row {
     grid-column: 1 / -1;
   }
 }
-/* get the app (src/shell/install.js) */
+/* get the app (src/shell/install.ts) */
 .install-slot:not(:empty) + .card,
 .card + .install-slot > .card {
   margin-top: 16px;
@@ -20518,7 +20518,7 @@ html.hi-voice .hi-say {
 }
 
 /* nav and search */
-/* Help (src/shell/help.js): the articles in a grid, then one short article at a time */
+/* Help (src/shell/help.ts): the articles in a grid, then one short article at a time */
 .help-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
@@ -20728,7 +20728,7 @@ html.tool-full main {
     transform: none;
   }
 }
-/* the search box: a skill's level in its results, the quieter Clear row, and a microphone on phones (src/shell/quicksearch.js) */
+/* the search box: a skill's level in its results, the quieter Clear row, and a microphone on phones (src/shell/quicksearch.ts) */
 .qs-ic .lvl {
   width: 18px;
   height: 18px;

@@ -218,7 +218,7 @@
     [/^\/search\/?(.*)$/, (m) => V.search(main, dec(m[1])), 'Search'],
     [/^\/mastered\/?$/, () => V.mastered(main), 'Mastered skills'],
     [/^\/sitemap\/?$/, () => V.sitemap(main), 'All pages'],
-    // help: short how-to articles (src/shell/help.js)
+    // help: short how-to articles (src/shell/help.ts)
     [/^\/help\/?$/, () => HELP.page(main, null), 'Help'],
     [
       /^\/help\/([a-z-]+)$/,
