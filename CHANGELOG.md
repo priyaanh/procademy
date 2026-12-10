@@ -2,6 +2,13 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.4.4](https://github.com/priyaanh/procademy/compare/v1.4.3...v1.4.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **draw:** take graph colors and step-solver tags from fixed lists ([8d304ba](https://github.com/priyaanh/procademy/commit/8d304baa8921a96a3fd36e95cf57a8b38ace95e6)), closes [js/xss-throu#dom](https://github.com/js/xss-throu/issues/dom)
+
 ## [1.4.3](https://github.com/priyaanh/procademy/compare/v1.4.2...v1.4.3) (2026-12-10)
 
 
