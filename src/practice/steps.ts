@@ -943,7 +943,7 @@ const mathNodes = (html: string) => {
     } else if (tag[1]) {
       at = at === frag ? frag : at.parentNode!;
     } else {
-      const el = document.createElement(tag[2]!);
+      const el = document.createElement(tag[2] === 'i' ? 'i' : 'sup');
       at.append(el);
       at = el;
     }

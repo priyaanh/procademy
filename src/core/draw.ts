@@ -1505,7 +1505,8 @@ function keyPoints(g: Graph, v: View, hidden?: Set<number> | null): KeyPoint[] {
 let uid = 0;
 const TXT =
   'font-size:12.5px;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round';
-const col = (c: string | null | undefined) => `var(--${COLORS.includes(c as string) ? c : 'vz1'})`;
+// the color comes from the list, never from what was typed (a graph's text sets it)
+const col = (c: string | null | undefined) => `var(--${COLORS[COLORS.indexOf(c as string)] || 'vz1'})`;
 function graphSvg(g: Graph, v: View, hidden: Set<number> | null, opts?: SvgOpts): string {
   opts = opts || {};
   const { x0, x1, y0, y1 } = v;
