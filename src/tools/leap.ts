@@ -444,7 +444,7 @@ const diff = () => (window.PUZZLES && PUZZLES.diff ? PUZZLES.diff() : 'normal');
 const DAILY = [2, 2, 2, 3, 4, 4, 9, 14, 18];
 const dailyLevel = (d?: string): number => {
   const p = STORE.get().profile,
-    L = p.grade == null ? 12 : (p.grade as number) >= 9 ? 24 : DAILY[p.grade as number]!;
+    L = p.grade == null ? 12 : p.grade >= 9 ? 24 : DAILY[p.grade]!;
   d = d || diff();
   return d === 'easier' ? Math.max(1, L - 4) : d === 'harder' ? Math.min(30, L + 5) : L;
 };

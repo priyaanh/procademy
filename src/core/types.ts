@@ -74,6 +74,8 @@ export interface CpmLesson {
   /** null when the book gives the lesson no title of its own */
   title?: string | null;
   skills: string[];
+  /** one sentence on what the lesson is about (the CPM checks require it) */
+  topic?: string;
   /** set by ACADEMY.cpmBook() */
   chapter?: number;
   [extra: string]: unknown;

@@ -13,10 +13,6 @@ const S = window.STORE,
       /[&<>"]/g,
       (c) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]!,
     );
-/** profile.typing: the best words per minute for each kind */
-interface TypingSave {
-  best?: Record<string, number>;
-}
 /** a page with the last set's result and the running set kept on it for the browser suite */
 type TypingRoot = HTMLElement & {
   __typing?: Score;
@@ -81,8 +77,7 @@ function score(target: string[], typed: string[], ms: number, keys: number, righ
     missed,
   };
 }
-const best = (): Record<string, number> =>
-  ((S.get().profile.typing as TypingSave | undefined) && (S.get().profile.typing as TypingSave).best) || {};
+const best = (): Record<string, number> => (S.get().profile.typing && S.get().profile.typing!.best) || {};
 const clock = (ms: number) => {
   const s = Math.round(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

@@ -10,31 +10,9 @@
      everyone else's you know about. When a new week starts, last week's table is kept and a reminder says so.
    The league lives in the learner's profile (profile.league), checked field by field whenever a link is read. */
 
-import type { Learner } from '../core/store.ts';
+import type { League, LeagueRow, Learner } from '../core/store.ts';
 import type { Course, Unit } from '../core/types.ts';
 
-interface LeagueRow {
-  m: string;
-  n: string;
-  w: string;
-  p: number;
-  d: number;
-  q: number;
-  z: number;
-  s: Record<string, number>;
-  t: number;
-}
-interface League {
-  id: string;
-  name: string;
-  me: string;
-  myName?: string;
-  week?: string;
-  rows?: Record<string, LeagueRow>;
-  last?: { week: string; rows: LeagueRow[] } | null;
-  remind?: boolean;
-  joined?: number;
-}
 interface LeagueLink {
   id: string;
   name: string;
@@ -365,7 +343,7 @@ function map(root: HTMLElement, cid?: string | null): void {
             'geometry',
             'algebra-2',
             'precalculus',
-          ][p.grade as number]!
+          ][p.grade]!
         : 'math-7',
     ) ||
     A.courses[0]!;
@@ -510,7 +488,7 @@ function readLink(code: string): LeagueLink | null {
   };
 }
 const league = (): League | null => {
-  const l = S.get().profile.league as League | null | undefined;
+  const l = S.get().profile.league;
   return l && SEED.test(String(l.id || '')) && SEED.test(String(l.me || '')) ? l : null;
 };
 /** my own row for this week, worked out from what I did */

@@ -7,50 +7,24 @@
    The ways of looking at progress here (areas, months, time of day, forecasts, a skill's growth, goal
    history, topics and puzzles, tutor counts, the weekly recap, the progress picture) are shared with the
    Progress page and Family and class: each takes a learner's saved state, so a parent can see anyone's. */
-import type { DayLog, Learner, Mistake, Profile } from '../core/store.ts';
+import type {
+  DayLog,
+  FlaggedQuestion,
+  HelpNote,
+  Learner,
+  LogEvent,
+  Mistake,
+  PlannedTest,
+  PrepPlan,
+} from '../core/store.ts';
 import type { Course, CpmBook, CpmChapter } from '../core/types.ts';
-import type { LegacyBadge, LegacyFlag, LegacyTest } from '../legacy-globals.d.ts';
+import type { LegacyBadge } from '../legacy-globals.d.ts';
 
-interface LevelChange {
-  skillId: string;
-  from: number;
-  to: number;
-}
-type LogEntry = {
-  t: number;
-  kind: string;
-  skill?: string;
-  course?: string;
-  title?: string;
-  right?: number;
-  total?: number;
-  pts?: number;
-  changes?: LevelChange[];
-};
 interface Up {
   id: string;
   from: number;
   to: number;
 }
-interface PrepPlan {
-  book: string;
-  ch: number;
-  date: string;
-  tests?: { t: number; right: number; total: number; byLesson: Record<string, [number, number]> }[];
-}
-interface ReportProfile extends Profile {
-  prep?: PrepPlan;
-  helpNote?: { text?: string; seen?: boolean; skill?: string };
-  tests?: LegacyTest[];
-  flagged?: LegacyFlag[];
-  recapSeen?: string;
-  goalLog?: { t: number; goal?: number; week?: number }[];
-  goal?: number;
-  weekGoal?: number;
-  chatTitlesShared?: boolean;
-  limit?: number;
-}
-type ReportLearner = Learner & { profile: ReportProfile };
 interface SavedChat {
   title?: string;
   messages?: { role?: string }[];
@@ -166,7 +140,7 @@ interface Week extends DayTotals {
   prev: DayTotals;
   best: { iso: string; q: number } | null;
   ups: Up[];
-  tests: LogEntry[];
+  tests: LogEvent[];
   badges: string[];
   goal: number;
 }
@@ -181,7 +155,7 @@ interface Gathered {
   q: number;
   right: number;
   active: number;
-  log: LogEntry[];
+  log: LogEvent[];
   ups: Up[];
   kinds: Record<string, number>;
   skillsSeen: Record<string, number>;
@@ -200,7 +174,7 @@ interface Gathered {
   name: string;
   points: number;
   min: number;
-  tests: LogEntry[];
+  tests: LogEvent[];
   strong: string[];
   units: { name: string; pct: number }[];
   prev: DayTotals;
@@ -210,9 +184,9 @@ interface Gathered {
   extras: Extras;
   areas: AreaRow[];
   forecasts: Forecast[];
-  flagged: LegacyFlag[];
-  planned: LegacyTest[];
-  help: ReportProfile['helpNote'] | null;
+  flagged: FlaggedQuestion[];
+  planned: PlannedTest[];
+  help: HelpNote | null;
 }
 interface SavedJSON {
   daily?: Record<string, unknown>;
@@ -315,7 +289,7 @@ function sumDays(st: Learner, from: string, to: string): DayTotals {
 /** skills that went up a level between two moments: [{ id, from, to }] (ids: only these skills) */
 function upsIn(st: Learner, since: number, until: number, ids?: Set<string>): Up[] {
   const out: Up[] = [];
-  ((st.log || []) as LogEntry[])
+  (st.log || [])
     .slice()
     .reverse()
     .forEach((e) => {
@@ -331,7 +305,7 @@ function upsIn(st: Learner, since: number, until: number, ids?: Set<string>): Up
   return out;
 }
 /** does a log entry belong to a course (with its skills as a Set)? */
-const entryIn = (e: LogEntry, c: Course, ids: Set<string>): boolean =>
+const entryIn = (e: LogEvent, c: Course, ids: Set<string>): boolean =>
   e.course === c.id || (!!e.skill && ids.has(e.skill)) || (e.changes || []).some((ch) => ids.has(ch.skillId));
 /** the courses being learned: saved, or with any progress */
 const coursesOf = (st: Learner): Course[] =>
@@ -432,9 +406,7 @@ function spanStats(st: Learner, from: string, to: string): SpanStats {
   const since = msOf(from),
     until = msOf(S.dayShift(to, 1)),
     d = sumDays(st, from, to);
-  const tests = ((st.log || []) as LogEntry[]).filter(
-    (e) => e && TESTS[e.kind] && e.total && e.t >= since && e.t < until,
-  );
+  const tests = (st.log || []).filter((e) => e && TESTS[e.kind] && e.total && e.t >= since && e.t < until);
   const badges = Object.values(st.badges || {}).filter((t) => t >= since && t < until).length;
   return Object.assign(d, {
     from,
@@ -468,7 +440,7 @@ const PARTS: [string, string, string, number, number][] = [
   ['night', 'Night', 'at night', 21, 29],
 ];
 const UNSCORED = new Set(['cards']); // flashcards are rated by the learner, not checked
-function timeOfDay(st: Learner, since?: number, until?: number, keep?: (e: LogEntry) => boolean): TimeOfDay {
+function timeOfDay(st: Learner, since?: number, until?: number, keep?: (e: LogEvent) => boolean): TimeOfDay {
   const out: DayPart[] = PARTS.map(([id, name, phrase, from, to]) => ({
     id,
     name,
@@ -479,7 +451,7 @@ function timeOfDay(st: Learner, since?: number, until?: number, keep?: (e: LogEn
     q: 0,
     right: 0,
   }));
-  ((st.log || []) as LogEntry[]).forEach((e) => {
+  (st.log || []).forEach((e) => {
     if (!e || !e.total || UNSCORED.has(e.kind) || e.t < (since || 0) || (until && e.t >= until) || (keep && !keep(e)))
       return;
     let h = new Date(e.t).getHours();
@@ -516,7 +488,7 @@ function forecast(st: Learner, c: Course): Forecast {
     left = ids.length - done;
   const since = Date.now() - 28 * DAY,
     got = new Set<string>();
-  ((st.log || []) as LogEntry[]).forEach((e) => {
+  (st.log || []).forEach((e) => {
     if (e && e.t >= since)
       (e.changes || []).forEach((ch) => {
         if (set.has(ch.skillId) && ch.to >= 3 && ch.from < 3) got.add(ch.skillId);
@@ -559,7 +531,7 @@ function forecastSentence(f: Forecast): string {
 /* ---------- a skill's growth over time ---------- */
 function growth(st: Learner, sid: string): Growth {
   const ev: GrowthEvent[] = [];
-  ((st.log || []) as LogEntry[])
+  (st.log || [])
     .slice()
     .reverse()
     .forEach((e) => {
@@ -587,7 +559,7 @@ const grownSkills = (st: Learner): string[] =>
 
 /* ---------- goals: the last weeks against the goals, and when the goals changed ---------- */
 function goalHistory(st: Learner, n?: number): GoalHistory {
-  const p = (st.profile || {}) as ReportProfile,
+  const p = st.profile || {},
     log = (Array.isArray(p.goalLog) ? p.goalLog : []).filter((x) => x && x.t);
   const cur = { goal: Number(p.goal) || 20, week: Number(p.weekGoal) || 5 };
   const at = (t: number) => {
@@ -622,7 +594,7 @@ function goalHistory(st: Learner, n?: number): GoalHistory {
 
 /* ---------- topic practice and puzzles ---------- */
 function extras(st: Learner, since: number, until: number, own?: (k: string) => string | null): Extras {
-  const log = ((st.log || []) as LogEntry[]).filter((e) => e && e.t >= since && e.t < until),
+  const log = (st.log || []).filter((e) => e && e.t >= since && e.t < until),
     get = own || ownNow;
   const of = (k: string) => log.filter((e) => e.kind === k);
   const topic = of('topic'),
@@ -701,9 +673,7 @@ function week(st: Learner, mon: string): Week {
       x = (st.days || {})[iso];
     if (x && x.q && (!best || x.q > best.q)) best = { iso, q: x.q };
   }
-  const tests = ((st.log || []) as LogEntry[])
-    .filter((e) => e && TESTS[e.kind] && e.total && e.t >= since && e.t < until)
-    .reverse();
+  const tests = (st.log || []).filter((e) => e && TESTS[e.kind] && e.total && e.t >= since && e.t < until).reverse();
   const badges = (window.BADGES ? BADGES.LIST : [])
     .filter((b: { id: string; name: string }) => (st.badges || {})[b.id]! >= since && (st.badges || {})[b.id]! < until)
     .map((b: { id: string; name: string }) => b.name);
@@ -715,7 +685,7 @@ function week(st: Learner, mon: string): Week {
     ups: upsIn(st, since, until).filter((u) => A.whereIs(u.id)),
     tests,
     badges,
-    goal: ((st.profile || {}) as ReportProfile).weekGoal || 5,
+    goal: (st.profile || {}).weekGoal || 5,
   });
 }
 /** the week compared with the one before, in a few words */
@@ -734,7 +704,7 @@ function weekVs(w: Week): string {
     for it): the week against the one before, the best day, tests and badges, what leveled up, and one thing to do
     next; See the full report opens the report on last week */
 function weekRecap(): string {
-  const st = S.get() as ReportLearner,
+  const st = S.get(),
     mon = mondayOf(S.today()),
     last = S.dayShift(mon, -7);
   if (st.profile.recapSeen === mon) return '';
@@ -783,7 +753,7 @@ document.addEventListener('click', (ev: MouseEvent) => {
 const LOCK =
   '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>';
 function privateNote(kind: string): string {
-  const p = S.get().profile as ReportProfile,
+  const p = S.get().profile,
     acct = window.ACCOUNT && ACCOUNT.user && ACCOUNT.user();
   const where = acct ? 'on this device and in your account' : 'on this device';
   const text =
@@ -993,13 +963,13 @@ function span(p: string): { from: string; to: string; before: string } {
   return { from: S.dayShift(today, -(n - 1)), to: today, before: `the ${n} days before` };
 }
 /** how ready a learner is for a test a parent put on the calendar (its skills' levels, as test prep counts them) */
-const plannedReady = (st: Learner, t: LegacyTest): number => {
+const plannedReady = (st: Learner, t: PlannedTest): number => {
   const ids = (t.ids || []).filter((id) => A.skills[id]);
   return ids.length ? Math.round((ids.reduce((a, id) => a + READY[lvOf(st, id)]!, 0) / ids.length) * 100) : 0;
 };
 /** everything the report says, for a period (a number of days ending today, or a name from PERIODS) */
 function gather(period?: string | number): Gathered {
-  const st = S.get() as ReportLearner,
+  const st = S.get(),
     { from, to, before } = span(String(period || 7)),
     since = msOf(from),
     until = msOf(S.dayShift(to, 1));
@@ -1011,7 +981,7 @@ function gather(period?: string | number): Gathered {
   const days = dayList.length;
   const q = dayList.reduce((a, d) => a + d.q, 0),
     right = dayList.reduce((a, d) => a + d.right, 0);
-  const log = (st.log as LogEntry[]).filter((e) => e.t >= since && e.t < until);
+  const log = st.log.filter((e) => e.t >= since && e.t < until);
   const ups = upsIn(st, since, until);
   const kinds: Record<string, number> = {};
   log.forEach((e) => {
@@ -1178,7 +1148,7 @@ const FLAG_WHY: Record<string, string> = {
 };
 const clip = (t: string, n: number) => (t.length > n ? t.slice(0, n - 3).replace(/\s+\S*$/, '') + '…' : t);
 /** a flagged question, rebuilt from its skill and seed, as a line of plain text */
-const flaggedText = (f: LegacyFlag): string => {
+const flaggedText = (f: FlaggedQuestion): string => {
   try {
     return clip(H.plain(A.question(f.skill, f.seed).prompt), 110);
   } catch (e) {

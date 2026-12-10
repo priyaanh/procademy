@@ -7,34 +7,12 @@
    so it travels with an account (merged badge by badge, the newer edit winning; a removed badge is kept as
    { gone, t } so it stays removed). */
 
+import type { ScoutBadgeSaved, ScoutReq, ScoutsSave } from '../core/store.ts';
+
 const S = window.STORE,
   V = window.VIEWS,
   H = V && V._h;
-export interface ScoutReq {
-  id: string;
-  label: string;
-  level: number;
-  text: string;
-  /** the day it was done, or '' */
-  done?: string;
-  note?: string;
-}
-/** a badge as profile.scouts keeps it; a removed one is { gone, t } */
-export interface ScoutBadgeSaved {
-  id?: string;
-  name?: string;
-  counselor?: string;
-  started?: string;
-  done?: string;
-  notes?: string;
-  reqs?: ScoutReq[];
-  t?: number;
-  gone?: boolean;
-}
 export type ScoutBadge = ScoutBadgeSaved & { id: string };
-interface ScoutsSave {
-  badges?: Record<string, ScoutBadgeSaved>;
-}
 type ScoutsRoot = HTMLElement & { __scouts?: { id: string | null; adding: boolean } };
 
 const esc = (s: unknown) =>

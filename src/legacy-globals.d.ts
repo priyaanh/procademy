@@ -129,20 +129,6 @@ interface LegacyBadge {
   at: number | null;
 }
 
-interface LegacyTest {
-  id: string;
-  name: string;
-  date: string;
-  ids?: string[];
-}
-
-interface LegacyFlag {
-  skill: string;
-  seed: string | number;
-  why: string;
-  note?: string;
-}
-
 declare global {
   var VIEWS: LegacyViews;
   var APP: {
@@ -178,4 +164,4 @@ declare global {
   var PROCADEMY_WORKER: string | undefined;
 }
 
-export type { LegacyBadge, LegacyFlag, LegacyTest };
+export type { LegacyBadge };

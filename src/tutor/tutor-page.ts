@@ -249,7 +249,7 @@ function contextFor(chat: Chat): TutorCtx {
         course: f.book.title,
         lesson: CPMVIEWS.lessonName(f.lesson),
         notes:
-          (f.lesson.topic as string) +
+          f.lesson.topic +
           ' Skills practiced: ' +
           f.lesson.skills
             .filter((id) => A.skills[id])

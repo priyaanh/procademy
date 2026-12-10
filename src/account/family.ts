@@ -12,9 +12,17 @@
    The lists here are kept on this device (procademy.family.v1); nothing goes to a server. The class links travel
    after the # of the address, which no website receives. */
 
-import type { DayLog, Learner, Profile, SkillProgress } from '../core/store.ts';
+import type {
+  Assignment,
+  Avatar,
+  DayLog,
+  Learner,
+  ParentNote,
+  PlannedTest,
+  Profile,
+  SkillProgress,
+} from '../core/store.ts';
 import type { Course } from '../core/types.ts';
-import type { LegacyFlag, LegacyTest } from '../legacy-globals.d.ts';
 
 interface Week {
   days: number;
@@ -54,37 +62,6 @@ interface RawSummary {
   week?: Record<string, unknown>;
   help?: Record<string, unknown>;
   [k: string]: unknown;
-}
-interface Assignment {
-  id: string;
-  title: string;
-  ids: string[];
-  t: number;
-}
-interface FamTest extends LegacyTest {
-  by?: string;
-  t?: number;
-}
-interface Avatar {
-  hue?: number | string;
-}
-/** the profile fields this page reads and writes */
-interface FamProfile extends Profile {
-  goal?: number;
-  grade?: number | null;
-  helpNote?: { text: string; skill?: string | null; seen?: boolean; reply?: { text: string; t: number } };
-  standing?: { on: boolean; nick: string };
-  shareId?: string;
-  parentNote?: { text: string; by: string; t: number; seen: boolean; reply?: { text?: string } };
-  assigned?: Assignment[];
-  tests?: FamTest[];
-  flagged?: (LegacyFlag & { seed: string | number })[];
-  limit?: number | null;
-  tutorOff?: boolean;
-  chatTitlesShared?: boolean;
-  limitSaid?: string;
-  parentSetup?: unknown;
-  avatar?: Avatar;
 }
 interface StandRow {
   n: string;
@@ -151,7 +128,7 @@ interface CardOpts {
   where?: string;
   goalFor?: string;
   local?: string | null;
-  note?: FamProfile['parentNote'] | null;
+  note?: ParentNote | null;
   assigned?: (Assignment & { got: number; done: boolean })[];
   avatar?: Avatar;
   switchTo?: boolean | 0;
@@ -206,7 +183,7 @@ function summarize(st: Learner, nameFallback?: string): Summary {
     day = S.dayShift(day, -1);
   }
   const monday = S.dayShift(S.today(), -((new Date(S.today() + 'T12:00').getDay() + 6) % 7));
-  const p0 = (st.profile || {}) as FamProfile,
+  const p0 = st.profile || {},
     goal0 = Number.isInteger(p0.goal) && p0.goal! >= 5 && p0.goal! <= 200 ? p0.goal! : 20;
   const week = { days: 0, q: 0, right: 0 },
     w7: number[] = [];
@@ -244,7 +221,7 @@ function summarize(st: Learner, nameFallback?: string): Summary {
   Object.keys(st.skills || {}).forEach((id) => {
     if (A.skills[id]) counts[lv(id)]!++;
   });
-  const p = (st.profile || {}) as FamProfile,
+  const p = st.profile || {},
     enrolled = (p.enrolled || []).map((id) => A.courseById(id)).filter(Boolean) as Course[];
   const courses = enrolled.slice(0, 6).map((c) => {
     const ids = A.courseSkills(c);
@@ -411,9 +388,7 @@ function add(sum: Summary) {
 
 const siteBase = (): string => (window.MOVE ? MOVE.siteBase() : location.href.split('#')[0]!);
 const shareIdOf = (p: Profile | undefined) =>
-  /^[a-z0-9]{6,16}$/.test(String(((p || {}) as FamProfile).shareId || ''))
-    ? ((p as FamProfile).shareId as string)
-    : null;
+  /^[a-z0-9]{6,16}$/.test(String((p || {}).shareId || '')) ? ((p as Profile).shareId as string) : null;
 const newShareId = () => Math.random().toString(36).slice(2, 12).padEnd(8, '0');
 /** this learner's progress link, for a parent or teacher */
 function link() {
@@ -427,7 +402,7 @@ function link() {
 }
 /** the share box on the report page and here */
 function shareBox() {
-  const sd: Partial<NonNullable<FamProfile['standing']>> = (S.get().profile as FamProfile).standing || {};
+  const sd: Partial<NonNullable<Profile['standing']>> = S.get().profile.standing || {};
   return `<div class="card no-print share-progress"><h2>Share progress with a parent or teacher</h2>
       <p class="small muted">A link with a short summary: your first name, grade, streak, this week, skill levels and what to practice next. No answers or history. Opening it adds you to their Family and class page; send a new link any time to update it.</p>
       <div class="fam-optin"><label class="fam-check"><input type="checkbox" id="fam-rank" ${sd.on ? 'checked' : ''}> Show me in my class’s standings, under a nickname</label>
@@ -453,7 +428,7 @@ function wireShare(root: HTMLElement) {
     nick.addEventListener('input', saveRank);
   }
   c.addEventListener('click', () => {
-    const sd = (S.get().profile as FamProfile).standing;
+    const sd = S.get().profile.standing;
     if (sd && sd.on && !NICK.test(String(sd.nick || '').trim())) {
       V.toast('Choose a nickname of 2 to 16 letters or numbers, or untick the standings.');
       nick.focus();
@@ -974,7 +949,7 @@ function card(sum: Summary, opts: CardOpts) {
   const pct = sum.week.q ? Math.round((sum.week.right / sum.week.q) * 100) : 0;
   const grade = sum.grade == null ? '' : sum.grade === 0 ? 'Kindergarten' : `Grade ${sum.grade}`;
   const st = opts.st,
-    p = (st ? st.profile || {} : {}) as FamProfile,
+    p = (st ? st.profile || {} : {}) as Profile,
     local = opts.local;
   const av = opts.avatar
     ? `<span class="avatar fam-av" style="--av:${Number(opts.avatar.hue) || 215}" aria-hidden="true">${esc((Array.from((sum.name || '?').trim())[0] || '?').toUpperCase())}</span>`
@@ -1037,7 +1012,7 @@ function card(sum: Summary, opts: CardOpts) {
 /* ---------- for a parent: a note on a learner's Home, practice assigned to them, tests, controls ---------- */
 /** practice assigned to a learner, each with how many of its skills were practiced since */
 function assignedOf(st: Learner) {
-  return (((st.profile || {}) as FamProfile).assigned || [])
+  return ((st.profile || {}).assigned || [])
     .filter((a) => a && Array.isArray(a.ids))
     .map((a) => {
       const got = a.ids.filter(
@@ -1126,7 +1101,7 @@ function panel(root: HTMLElement, id: string, kind: string, preset?: string) {
   const box = root.querySelector(`[data-fam-panel="${CSS.escape(id)}"]`);
   if (!box) return;
   const st = LEARNERS.stateOf(id) || { profile: {} },
-    p = (st.profile || {}) as FamProfile;
+    p = (st.profile || {}) as Profile;
   if (kind === 'note') {
     box.innerHTML = `<form class="fam-form"><label class="field"><span class="label">${preset ? 'Your reply, for their Home page' : 'A note for their Home page'}</span><textarea rows="2" maxlength="200" class="fn-text" placeholder="For example: Great work this week. Try ten minutes before dinner."></textarea></label>
         <label class="field"><span class="label">From</span><input class="fn-by" maxlength="24" placeholder="Mom, Dad, Ms. Lee…"></label>
@@ -1189,7 +1164,7 @@ function panel(root: HTMLElement, id: string, kind: string, preset?: string) {
       const title = f.querySelector<HTMLInputElement>('.fa-title')!.value.trim() || 'Practice from a parent';
       LEARNERS.patch(id, (q) => ({
         assigned: [{ id: Date.now().toString(36), title: title.slice(0, 60), ids: ids.slice(0, 40), t: Date.now() }]
-          .concat((q as FamProfile).assigned || [])
+          .concat(q.assigned || [])
           .slice(0, 5),
       }));
       V.toast('Assigned. It shows on their Home page.');
@@ -1217,9 +1192,9 @@ function panel(root: HTMLElement, id: string, kind: string, preset?: string) {
               by: by.slice(0, 24),
               t: Date.now(),
             },
-          ] as FamTest[]
+          ] as PlannedTest[]
         )
-          .concat(((q as FamProfile).tests || []).filter((t) => t && t.date >= S.today()))
+          .concat((q.tests || []).filter((t) => t && t.date >= S.today()))
           .slice(0, 8),
       }));
       V.toast('The test is on their calendar. Progress shows how ready they are.');
@@ -1331,7 +1306,7 @@ const herePeople = (): Here[] =>
         .filter((x) => x.st) as Here[])
     : [
         {
-          l: { id: 'me', name: S.get().profile.name, avatar: S.get().profile.avatar as Avatar | undefined },
+          l: { id: 'me', name: S.get().profile.name, avatar: S.get().profile.avatar },
           st: S.get(),
         },
       ];
@@ -1385,7 +1360,7 @@ function poster(root: HTMLElement) {
     people = here
       .map(({ l, st }): Summary & { hue?: number | string } =>
         Object.assign(summarize(st, l.name), {
-          hue: ((((st.profile || {}) as FamProfile).avatar || l.avatar || {}) as Avatar).hue,
+          hue: ((st.profile || {}).avatar || l.avatar || {}).hue,
         }),
       )
       .concat(shared());
@@ -1523,7 +1498,7 @@ function keepCard(here: Here[]) {
 /* ---------- Getting started, and Privacy, for parents ---------- */
 function guideHtml(here: Here[]) {
   const many = window.LEARNERS ? LEARNERS.count() > 1 : false,
-    ps = here.map((x) => (x.st.profile || {}) as FamProfile);
+    ps = here.map((x) => x.st.profile || {});
   const step = (n: number, done: boolean, title: string, body: string, act?: string) =>
     `<li class="fam-gstep${done ? ' done' : ''}"><span class="fam-gn" aria-hidden="true">${n}</span><div><h3>${title}${done ? ' <span class="chip fit-mine">Done</span>' : ''}</h3><p>${body}</p>${act || ''}</div></li>`;
   return `<p class="muted">Five short steps to set Procademy up for your family. Each takes a minute or two, and you can come back to this page any time.</p>
@@ -1611,7 +1586,7 @@ function page(root: HTMLElement, tab?: string) {
       <div class="section-title"><h2>On this device</h2><a href="#/report">Full report →</a></div>
       ${here.length ? goalCard(here) : ''}
       ${compare(rows)}
-      <div class="fam-grid">${here.map(({ l, st }) => card(summarize(st, l.name), { st, where: window.LEARNERS && l.id === active ? 'Using Procademy now' : 'On this device', goalFor: l.id, local: local ? l.id : null, note: ((st.profile || {}) as FamProfile).parentNote || null, assigned: assignedOf(st), avatar: ((st.profile || {}) as FamProfile).avatar || l.avatar || { hue: 215 }, switchTo: local && l.id !== active, chats: chatsOf(l) })).join('')}</div>
+      <div class="fam-grid">${here.map(({ l, st }) => card(summarize(st, l.name), { st, where: window.LEARNERS && l.id === active ? 'Using Procademy now' : 'On this device', goalFor: l.id, local: local ? l.id : null, note: (st.profile || {}).parentNote || null, assigned: assignedOf(st), avatar: (st.profile || {}).avatar || l.avatar || { hue: 215 }, switchTo: local && l.id !== active, chats: chatsOf(l) })).join('')}</div>
       <div class="section-title"><h2>Shared with you</h2>${stale.length ? `<button type="button" class="btn sm ghost" id="fam-stale">Remove ${H.plural(stale.length, 'link')} older than 30 days</button>` : ''}</div>
       ${
         away.length
@@ -1692,7 +1667,7 @@ function page(root: HTMLElement, tab?: string) {
             t: Date.now(),
           },
         ]
-          .concat((q as FamProfile).assigned || [])
+          .concat(q.assigned || [])
           .slice(0, 5),
       }));
       V.toast('Assigned. It shows on their Home page.');
@@ -1702,7 +1677,7 @@ function page(root: HTMLElement, tab?: string) {
   root.querySelectorAll<HTMLElement>('[data-fam-test-del]').forEach((b) =>
     b.addEventListener('click', () => {
       const [id, tid] = JSON.parse(b.dataset.famTestDel!);
-      LEARNERS.patch(id, (q) => ({ tests: ((q as FamProfile).tests || []).filter((t) => t && t.id !== tid) }));
+      LEARNERS.patch(id, (q) => ({ tests: (q.tests || []).filter((t) => t && t.id !== tid) }));
       page(root);
     }),
   );
@@ -1710,7 +1685,7 @@ function page(root: HTMLElement, tab?: string) {
     b.addEventListener('click', () => {
       const [id, tid] = JSON.parse(b.dataset.famIcs!),
         st = LEARNERS.stateOf(id),
-        t = ((st && (st.profile as FamProfile).tests) || []).find((x) => x && x.id === tid);
+        t = ((st && st.profile.tests) || []).find((x) => x && x.id === tid);
       if (t) download(`procademy-test-${t.date}.ics`, testIcs(t.name, t.date, st!.profile.name), 'text/calendar');
     }),
   );
@@ -1718,7 +1693,7 @@ function page(root: HTMLElement, tab?: string) {
     b.addEventListener('click', () => {
       const [id, skill, seed] = JSON.parse(b.dataset.famUnflag!);
       LEARNERS.patch(id, (q) => ({
-        flagged: ((q as FamProfile).flagged || []).filter((f) => !(f && f.skill === skill && f.seed === seed)),
+        flagged: (q.flagged || []).filter((f) => !(f && f.skill === skill && f.seed === seed)),
       }));
       V.toast('The flag is off.');
       page(root);

@@ -78,7 +78,7 @@ function sourceOf(kind: string, a: string, b?: string): WorksheetSource | null {
       if (ids.length)
         return {
           title: `${f.book.short} ${window.CPMVIEWS ? CPMVIEWS.lessonName(f.lesson) : f.lesson.id}`,
-          sub: f.lesson.topic as string | undefined,
+          sub: f.lesson.topic,
           skills: ids,
           back: `#/cpm/${f.book.id}/${encodeURIComponent(f.lesson.id)}`,
           n: 12,

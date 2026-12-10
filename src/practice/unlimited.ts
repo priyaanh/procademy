@@ -5,7 +5,7 @@
    points and review dates count as usual. End session shows the results; leaving the page saves the rest. */
 
 import type { Session } from '../core/engine.ts';
-import type { DayLog } from '../core/store.ts';
+import type { DayLog, SessionLeft as Left, SavedSet as MySet, PracticeStop as Stop } from '../core/store.ts';
 import type { CpmBook, CpmChapter, CpmLesson, Course } from '../core/types.ts';
 
 interface Limit {
@@ -21,24 +21,6 @@ interface Pool {
   day?: boolean;
   similar?: string[];
   find?: boolean;
-}
-interface MySet {
-  id: string;
-  name: string;
-  ids: string[];
-  t: number;
-}
-interface Left {
-  questions?: number;
-  ms?: number;
-}
-interface Stop {
-  href: string;
-  title: string;
-  n: number;
-  right: number;
-  left?: Left | null;
-  t: number;
 }
 interface VsInfo {
   ids: string[];
@@ -247,7 +229,7 @@ function pool(kind: string, a?: string, b?: string): Pool | null {
   }
   // a math topic typed in Practice any topic: the skills that match it, near the learner's grade when there are some
   if (kind === 'find') {
-    const g = /^\d+$/.test(b || '') ? Number(b) : (st.profile.grade as number | null | undefined),
+    const g = /^\d+$/.test(b || '') ? Number(b) : st.profile.grade,
       gradeOf = (id: string) => A.whereIs(id)!.course.grade!;
     const ids = (V.mathTopic(a!).length ? V.mathTopic(a!) : V.findSkills(a!, { whole: true })).filter(inCourse);
     const near = g == null ? [] : ids.filter((id) => Math.abs(gradeOf(id) - g) <= 1);
@@ -269,7 +251,7 @@ const partOf = (id: string) => {
 };
 /** the test being prepared for, while its date hasn't passed: { b, ch, lessons } */
 function testChapter(): PrepChapter | null {
-  const pr = S.get().profile.prep as { date: string; book: string; ch: number } | undefined;
+  const pr = S.get().profile.prep;
   if (!pr || !window.PREP || pr.date < S.today()) return null;
   const c = PREP.chapterOf(pr.book, pr.ch);
   return c && c.lessons.length ? c : null;
@@ -516,7 +498,7 @@ const gradeName = () => {
 let resumeNext: Stop | null = null,
   leaving: (() => void) | null = null; // leaving: notes the session on screen, before the next page draws
 const lastStop = (): Stop | null => {
-  const r = S.get().profile.ulLast as Stop | null | undefined;
+  const r = S.get().profile.ulLast;
   return r &&
     typeof r === 'object' &&
     typeof r.href === 'string' &&
@@ -1010,7 +992,7 @@ function forYouHtml(ui: UiPrefs) {
       test && [
         '#/unlimited/test',
         'Practice for my test',
-        `${test.b.short} chapter ${test.ch.n}, on ${new Date((st.profile.prep as { date: string }).date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
+        `${test.b.short} chapter ${test.ch.n}, on ${new Date(st.profile.prep!.date + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`,
         'flag',
       ],
       f &&
@@ -1675,7 +1657,7 @@ function mathWords(raw: unknown): string {
 /** the skills most like a question: its words and its kind of math, near the learner's grade (at most 3) */
 function likeThis(text: string): string[] {
   if (!window.TUTORPAGE) return [];
-  const g = S.get().profile.grade as number | null | undefined,
+  const g = S.get().profile.grade,
     hint = mathWords(text),
     out: string[] = [];
   const add = (ids: string[]) =>
@@ -1773,7 +1755,7 @@ function wireShot(root: UlRoot) {
     ['pointerenter', 'focusin', 'touchstart'].forEach((e) =>
       box.addEventListener(e, () => FILES.warm(), { once: true, passive: true }),
     );
-  const g = S.get().profile.grade as number | null | undefined;
+  const g = S.get().profile.grade;
   const card = (ids: string[], k: number) => {
     const id = ids[k]!,
       w = A.whereIs(id)!;

@@ -4,12 +4,8 @@
    swapped in when chosen. A learner can add a 4-digit PIN so nobody switches to their profile by mistake
    (it is a lock against accidents, not a strong one: anyone with the computer can read its storage). */
 
-import type { Learner, Profile } from '../core/store.ts';
+import type { Avatar, Learner, Profile } from '../core/store.ts';
 
-interface Avatar {
-  hue?: number | string;
-  [extra: string]: unknown;
-}
 interface LearnerEntry {
   id: string;
   name: string;
@@ -81,7 +77,7 @@ function reg() {
         {
           id: 'l1',
           name: p.name || '',
-          avatar: (p.avatar as Avatar | undefined) || null,
+          avatar: p.avatar || null,
           pin: null,
           created: Date.now(),
         },
@@ -120,7 +116,7 @@ function sync() {
     me = r.list.find((x) => x.id === r.active)!,
     p = S.get().profile;
   me.name = p.name || '';
-  me.avatar = (p.avatar as Avatar | undefined) || null;
+  me.avatar = p.avatar || null;
   save(r);
   return r;
 }
@@ -210,7 +206,7 @@ const L = {
     set(stashKey(id), JSON.stringify(b));
     return true;
   },
-  setGoal(id: string, n: unknown): boolean {
+  setGoal(id: string, n: number): boolean {
     return L.patch(id, () => ({ goal: n }));
   },
   /** switch to another learner (with their PIN, if they have one) */

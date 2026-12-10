@@ -76,7 +76,7 @@ const inBand = (w: VocabWord, b: string) =>
 /** the learner's grade: from Profile, else the class book, else the first saved course */
 function myGrade(): number | null {
   const p = S.get().profile;
-  if (p.grade != null && p.grade !== '') return Number(p.grade);
+  if (p.grade != null && (p.grade as unknown) !== '') return Number(p.grade);
   const c = p.cpm && ACADEMY.cpmById(p.cpm.book);
   if (c && c.grade != null) return c.grade as number;
   const co = p.enrolled.map((id) => ACADEMY.courseById(id)).filter(Boolean)[0];
@@ -468,7 +468,7 @@ function formulas(root: HTMLElement): void {
 function page(root: HTMLElement, focusId?: string) {
   if (focusId === 'formulas') return formulas(root);
   const g = myGrade(),
-    starred = () => (S.get().profile.starredWords as string[] | undefined) || [];
+    starred = () => S.get().profile.starredWords || [];
   let band = 'all',
     q = '';
   const draw = () => {
@@ -563,7 +563,7 @@ const hindiCards = (): Card[] =>
   }));
 function deckOf(kind: string): Card[] {
   const g = myGrade(),
-    st = (S.get().profile.starredWords as string[] | undefined) || [];
+    st = S.get().profile.starredWords || [];
   if (kind === 'hindi') return hindiCards();
   if (kind === 'formulas') {
     const b = bandOf(g),
@@ -594,9 +594,7 @@ function pickSet(kind: string, n: number): Card[] {
 }
 function cards(root: HTMLElement, deck?: string): void {
   let kind =
-    deck ||
-    wantDeck ||
-    (S.get().profile.starredWords && (S.get().profile.starredWords as string[]).length ? 'starred' : 'grade');
+    deck || wantDeck || (S.get().profile.starredWords && S.get().profile.starredWords!.length ? 'starred' : 'grade');
   wantDeck = null;
   const back =
     deck === 'hindi'

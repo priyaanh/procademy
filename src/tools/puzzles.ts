@@ -166,7 +166,7 @@ const OPS: Record<Op, (a: Frac, b: Frac) => Frac | null> = {
 /* ---------- the grade and the difficulty: a step from 1 (gentlest) to 5 ---------- */
 function step(kind?: string): number {
   const p = S.get().profile,
-    g = p.adult ? 9 : p.grade == null ? 7 : (p.grade as number);
+    g = p.adult ? 9 : p.grade == null ? 7 : p.grade;
   const base = g <= 2 ? 1 : g <= 4 ? 2 : g <= 6 ? 3 : g <= 8 ? 4 : 5,
     d = diff();
   return Math.max(1, Math.min(5, base + (d === 'easier' ? -1 : d === 'harder' ? 1 : 0)));
@@ -901,7 +901,7 @@ const KINDS: Record<string, Kind> = {
 /** the puzzles that suit the learner, best first: gentle ones for younger learners, grids and cross-numbers later */
 function forGrade(): string[] {
   const p = S.get().profile,
-    g = p.adult ? 12 : (p.grade as number | null | undefined);
+    g = p.adult ? 12 : p.grade;
   if (g == null) return ['leap', 'balance', 'target', 'cages', 'cross'];
   if (g <= 2) return ['target', 'leap', 'balance'];
   if (g <= 5) return ['target', 'balance', 'leap', 'cages'];
@@ -1892,7 +1892,7 @@ function threePage(root: PzRoot, date?: string | null): void {
 function duelPage(root: PzRoot): void {
   const o = load(),
     p = S.get().profile,
-    g = p.adult ? 9 : p.grade == null ? 7 : (p.grade as number);
+    g = p.adult ? 9 : p.grade == null ? 7 : p.grade;
   let names: string[] =
     Array.isArray(o.duelNames) && o.duelNames.length === 2
       ? o.duelNames.map((x) => String(x).slice(0, 16))

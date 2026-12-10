@@ -11,24 +11,9 @@
    empty entry is a removal. The metronome's settings are a tool preference on this device. Also here: the Play
    buttons in the music theory lessons (.mus-play). */
 
+import type { PianoCard as CardEntry, PianoLogEntry as LogEntry, PianoSave as PianoKept } from '../core/store.ts';
+
 type Clef = 'treble' | 'bass';
-interface LogEntry {
-  min: number;
-  pieces: string[];
-  note: string;
-  t?: number;
-}
-interface CardEntry {
-  box: number;
-  right: number;
-  miss: number;
-  t?: number;
-}
-interface PianoKept {
-  log?: Record<string, LogEntry>;
-  cards?: Record<string, CardEntry>;
-  goal?: number;
-}
 interface PianoWeek {
   start: string;
   days: string[];

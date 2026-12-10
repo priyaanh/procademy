@@ -1835,7 +1835,7 @@ function translate(q: QuestionText | null | undefined) {
   return null;
 }
 const on = () => {
-  const p = window.STORE && (STORE.get().profile.player as { es?: boolean } | undefined);
+  const p = window.STORE && STORE.get().profile.player;
   return !!(p && p.es);
 };
 const covers = (id: string) => !!R[id];

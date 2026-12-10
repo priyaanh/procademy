@@ -7,15 +7,8 @@
    toward it); meeting the weekly goal brings a summary of the week (once a week); and coming back after three or
    more days away earns a welcome-back boost of bonus points with the first answer (once). */
 
-import type { Change } from '../core/engine.ts';
 import type { DayLog, Learner, LogEvent } from '../core/store.ts';
 
-interface Logged extends LogEvent {
-  kind: string;
-  total: number;
-  right: number;
-  changes?: Change[];
-}
 type BadgeDef = { id: string; icon: string; name: string; how: string; test: (st: Learner) => boolean };
 export type Badge = BadgeDef & { at: number | null };
 export interface BadgeProgress {
@@ -41,7 +34,7 @@ const totalQ = (st: Learner) => Object.values(st.days).reduce((a, d) => a + (d.q
 const goal = () => Number(S.get().profile.goal) || 20;
 const goalDays = (st: Learner) => Object.values(st.days).filter((d) => (d.q || 0) >= goal()).length;
 const levelCount = (st: Learner, l: number) => Object.values(st.skills).filter((x) => x.level >= l).length;
-const logHas = (st: Learner, f: (e: Logged) => unknown) => (st.log as Logged[]).some(f);
+const logHas = (st: Learner, f: (e: LogEvent) => unknown) => st.log.some(f);
 const sprintBest = () => {
   try {
     const o: Record<string, { best?: number }> = JSON.parse(localStorage.getItem('procademy.sprints.v1') || '{}');
@@ -140,7 +133,7 @@ const LIST = (
       '',
       'Word problem solver',
       'Write 5 equations from word problems correctly on the first try.',
-      (st) => (st.log as Logged[]).filter((e) => e.kind === 'setup').reduce((a, e) => a + (e.right || 0), 0) >= 5,
+      (st) => st.log.filter((e) => e.kind === 'setup').reduce((a, e) => a + (e.right || 0), 0) >= 5,
     ],
     [
       'tiles',
@@ -240,10 +233,7 @@ const PROGRESS: Record<string, (st: Learner) => [number, number]> = {
   daily5: (st) => [Object.values(st.days).filter((d) => d.daily).length, 5],
   sprint20: () => [sprintBest(), 20],
   sprint40: () => [sprintBest(), 40],
-  storyteller: (st) => [
-    (st.log as Logged[]).filter((e) => e.kind === 'setup').reduce((a, e) => a + (e.right || 0), 0),
-    5,
-  ],
+  storyteller: (st) => [st.log.filter((e) => e.kind === 'setup').reduce((a, e) => a + (e.right || 0), 0), 5],
   leap: () => [Math.min(10, leapLevel() - 1), 10],
   puzzler: () => [puzzleDays(), 7],
   words25: (st) => [learned(st, (k) => !k.startsWith('f-') && !k.startsWith('h-')), 25],
@@ -354,7 +344,7 @@ function week(st?: Learner): Week {
     if (window.PUZZLES) out.puzzles += Object.keys(PUZZLES.doneOn(iso)).length;
   }
   const from = new Date(mon + 'T00:00').getTime();
-  (st.log as Logged[])
+  st.log
     .filter((e) => e.t >= from)
     .forEach((e) =>
       (e.changes || []).forEach((ch) => {

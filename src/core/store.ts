@@ -1,5 +1,7 @@
 /* Everything the site remembers lives in one localStorage key. Nothing is sent anywhere. */
 
+import type { Change, PackedSession } from './engine.ts';
+
 /** one day's practice: questions, right answers, points, and (since November 2026) about how many seconds */
 export interface DayLog {
   q: number;
@@ -90,8 +92,255 @@ export interface Savers {
   used: Record<string, boolean>;
 }
 
+/** the learner's avatar: a color (hue) and the looks chosen on the Profile page */
+export interface Avatar {
+  hue?: number;
+  /** the picture avatar of older saves */
+  emoji?: string;
+  shape?: string;
+  face?: string;
+  pattern?: string;
+  frame?: string;
+  shade?: string | null;
+}
+
+/** device id → when it last saved to the account */
+export type Devices = Record<string, { name?: string; at?: number } | null>;
+
+export interface NoteReply {
+  text: string;
+  t: number;
+}
+
+/** a learner's note asking a parent for help (Progress page) */
+export interface HelpNote {
+  text: string;
+  skill?: string | null;
+  t?: number;
+  seen?: boolean;
+  reply?: NoteReply;
+}
+
+/** a parent's note for the learner's Home page (Family and class) */
+export interface ParentNote {
+  text: string;
+  by: string;
+  t: number;
+  seen: boolean;
+  reply?: NoteReply;
+}
+
+/** practice a parent assigned */
+export interface Assignment {
+  id: string;
+  title: string;
+  ids: string[];
+  t: number;
+}
+
+/** a test a parent put on the calendar */
+export interface PlannedTest {
+  id: string;
+  name: string;
+  date: string;
+  ids?: string[];
+  by?: string;
+  t?: number;
+}
+
+/** a question the learner flagged in practice, for a grown-up to check */
+export interface FlaggedQuestion {
+  skill: string;
+  seed: string | number;
+  why: string;
+  note?: string;
+  t?: number;
+}
+
+/** one change of the daily or weekly goal (profile.goalLog) */
+export interface GoalChange {
+  t: number;
+  goal: number;
+  week: number;
+}
+
+/** a practice test for a CPM chapter: right of total, and [right, total] for each lesson */
+export interface PrepTest {
+  t: number;
+  right: number;
+  total: number;
+  byLesson: Record<string, [number, number]>;
+}
+
+/** the plan for a CPM chapter test (profile.prep) */
+export interface PrepPlan {
+  book: string;
+  ch: number;
+  date: string;
+  done?: Record<string, boolean>;
+  tests?: PrepTest[];
+  check?: Record<string, boolean>;
+}
+
+/** the learner's tutor choices (profile.tutor) */
+export interface TutorPref {
+  ratings?: { t: number; v: string; why: string }[];
+  memory?: boolean;
+  memoryFrom?: number;
+  length?: string | null;
+  textSize?: number;
+  lang?: string;
+  voice?: boolean;
+  cloudOff?: string[];
+  engine?: string;
+  enabled?: boolean;
+  unlimited?: boolean;
+}
+
+/** the practice player's choices (profile.player) */
+export interface PlayerPref {
+  len?: number;
+  sound?: boolean;
+  vol?: string;
+  buzz?: boolean;
+  timer?: boolean;
+  auto?: boolean;
+  focus?: boolean;
+  why?: boolean;
+  hintStyle?: string;
+  /** the language of the feedback after an answer */
+  fbLang?: string;
+  /** questions in Spanish */
+  es?: boolean;
+}
+
+/** one member's week in a family league */
+export interface LeagueRow {
+  m: string;
+  n: string;
+  w: string;
+  p: number;
+  d: number;
+  q: number;
+  z: number;
+  s: Record<string, number>;
+  t: number;
+}
+
+/** the family league the learner is in (profile.league) */
+export interface League {
+  id: string;
+  name: string;
+  me: string;
+  myName?: string;
+  week?: string;
+  rows?: Record<string, LeagueRow>;
+  last?: { week: string; rows: LeagueRow[] } | null;
+  remind?: boolean;
+  joined?: number;
+}
+
+/** profile.typing: the best words per minute for each kind */
+export interface TypingSave {
+  best?: Record<string, number>;
+}
+
+export interface ScoutReq {
+  id: string;
+  label: string;
+  level: number;
+  text: string;
+  /** the day it was done, or '' */
+  done?: string;
+  note?: string;
+}
+
+/** a merit badge as profile.scouts keeps it; a removed one is { gone, t } */
+export interface ScoutBadgeSaved {
+  id?: string;
+  name?: string;
+  counselor?: string;
+  started?: string;
+  done?: string;
+  notes?: string;
+  reqs?: ScoutReq[];
+  t?: number;
+  gone?: boolean;
+}
+
+export interface ScoutsSave {
+  badges?: Record<string, ScoutBadgeSaved>;
+}
+
+/** a day in the piano practice log; an empty one records a removal */
+export interface PianoLogEntry {
+  min: number;
+  pieces: string[];
+  note: string;
+  t?: number;
+}
+
+/** a note-reading flashcard's box and counts */
+export interface PianoCard {
+  box: number;
+  right: number;
+  miss: number;
+  t?: number;
+}
+
+export interface PianoSave {
+  log?: Record<string, PianoLogEntry>;
+  cards?: Record<string, PianoCard>;
+  goal?: number;
+}
+
+/** an entry on the family calendar; a removed one is kept as { gone, t } */
+export interface CalendarEntry {
+  title: string;
+  kind: string;
+  date: string;
+  time: string;
+  dur: number;
+  repeat: string;
+  days: number[];
+  until: string;
+  skip: string[];
+  who: string;
+  notes: string;
+  t: number;
+  gone?: boolean;
+}
+
+export interface CalendarSave {
+  events?: Record<string, Partial<CalendarEntry>>;
+}
+
+/** a set of skills the learner made in Practice and play */
+export interface SavedSet {
+  id: string;
+  name: string;
+  ids: string[];
+  t: number;
+}
+
+/** what was left of a session's limit: questions, or milliseconds */
+export interface SessionLeft {
+  questions?: number;
+  ms?: number;
+}
+
+/** a Practice and play session left before its end, to pick up later (profile.ulLast) */
+export interface PracticeStop {
+  href: string;
+  title: string;
+  n: number;
+  right: number;
+  left?: SessionLeft | null;
+  t: number;
+}
+
 /** Home adds: busy { day, goal }, homework { what, due, book, lesson }, homeLayout { order, hidden, compact },
-    lastSet { key, packed }, courseSeen, wlDraft, langAsked, firstWeekDone, parentNote.reply */
+    courseSeen, wlDraft, langAsked, firstWeekDone */
 export interface Profile {
   name: string;
   theme: string;
@@ -117,11 +366,78 @@ export interface Profile {
   mjournal?: Record<string, JournalEntry>;
   missedSets?: MissedSet[];
   oldMistakes?: MissedQuestion[];
+  avatar?: Avatar;
+  /** the banner chosen on the Profile page */
+  banner?: string;
+  favSubject?: string | null;
+  /** 0 (Kindergarten) to 12, or null when not set or an adult */
+  grade?: number | null;
+  adult?: boolean;
+  devices?: Devices;
+  /** course id → when it was started over */
+  resets?: Record<string, number>;
+  /** the daily goal, in questions */
+  goal?: number;
+  /** the weekly goal, in days */
+  weekGoal?: number;
+  goalLog?: GoalChange[];
+  /** the day the welcome-back boost was given */
+  backBoost?: string;
+  /** the Monday of the last week whose goal was met */
+  weekMet?: string;
+  helpNote?: HelpNote | null;
+  /** shown in the class standings under a nickname */
+  standing?: { on: boolean; nick: string };
+  shareId?: string | null;
+  parentNote?: ParentNote;
+  assigned?: Assignment[];
+  tests?: PlannedTest[];
+  flagged?: FlaggedQuestion[];
+  /** a parent's daily limit, in minutes */
+  limit?: number | null;
+  tutorOff?: boolean;
+  chatTitlesShared?: boolean;
+  /** the day the limit was last told */
+  limitSaid?: string;
+  /** when a parent set the site up in the welcome */
+  parentSetup?: number;
+  /** the Monday of the weekly recap last put away */
+  recapSeen?: string;
+  prep?: PrepPlan | null;
+  tutor?: TutorPref;
+  player?: PlayerPref;
+  lang?: string;
+  /** the page Procademy opens on, or null for Home */
+  startPage?: string | null;
+  starredWords?: string[];
+  league?: League | null;
+  typing?: TypingSave;
+  scouts?: ScoutsSave;
+  piano?: PianoSave;
+  calendar?: CalendarSave;
+  sets?: SavedSet[];
+  ulLast?: PracticeStop | null;
+  /** the day the puzzle of the day was done */
+  pod?: string;
+  /** set key → a set paused on purpose */
+  paused?: Record<string, PackedSession>;
+  /** a set left halfway, for Home's Continue */
+  lastSet?: { key: string; packed: PackedSession };
+  welcomed?: boolean;
   [extra: string]: unknown;
 }
 
 export interface LogEvent {
   t: number;
+  kind: string;
+  skill?: string | null;
+  course?: string | null;
+  unit?: string | null;
+  title?: string;
+  right: number;
+  total: number;
+  pts?: number;
+  changes?: Change[];
   [extra: string]: unknown;
 }
 
@@ -515,7 +831,7 @@ export const STORE = {
     save();
     return state;
   },
-  logEvent(e: Record<string, unknown>): void {
+  logEvent(e: Partial<LogEvent> & Pick<LogEvent, 'kind' | 'right' | 'total'>): void {
     const s = load();
     s.log.unshift(Object.assign({ t: Date.now() }, e));
     if (s.log.length > 500) s.log.length = 500;

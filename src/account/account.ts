@@ -23,7 +23,7 @@
    The owner turns accounts on once, by following SETUP-ACCOUNTS.md and filling src/account/firebase-config.ts.
    Until then (and in the one-file offline build) the Profile page works on this device only. */
 
-import type { DayLog, Learner, LogEvent, Profile } from '../core/store.ts';
+import type { Avatar, DayLog, Devices, Learner, LogEvent, Profile } from '../core/store.ts';
 
 type FirebaseConfig = NonNullable<typeof window.PROCADEMY_FIREBASE>;
 
@@ -134,25 +134,6 @@ interface Sprint {
   plays?: number;
   last?: number;
   weak?: unknown;
-}
-interface Avatar {
-  hue?: number | string | null;
-  shape?: string;
-  face?: string;
-  pattern?: string;
-  frame?: string;
-  shade?: string | null;
-}
-type Devices = Record<string, { name?: string; at?: number } | null>;
-/** the profile fields this file keeps */
-interface AccountProfile extends Profile {
-  avatar?: Avatar;
-  banner?: string;
-  favSubject?: string | null;
-  grade?: number | string | null;
-  adult?: boolean;
-  devices?: Devices;
-  resets?: Record<string, number | string>;
 }
 /** anything with a name and an avatar: a profile, or a learner */
 interface HasAvatar {
@@ -532,15 +513,15 @@ function merge(a: unknown, b: unknown): Learner {
     if (!q || (p.ivl || 0) > (q.ivl || 0)) out.words[k] = p;
   });
   // when each device last saved to the account: the later time from either copy
-  const dv: Devices = Object.assign({}, (older.profile as AccountProfile).devices);
-  Object.entries((newer.profile as AccountProfile).devices || {}).forEach(([k, v]) => {
+  const dv: Devices = Object.assign({}, older.profile.devices);
+  Object.entries(newer.profile.devices || {}).forEach(([k, v]) => {
     if (v && (!dv[k] || (v.at || 0) >= (dv[k].at || 0))) dv[k] = v;
   });
   if (Object.keys(dv).length) out.profile.devices = dv;
   // a course started over in Settings stays started over: its practice from before then, in either copy, is left out
   const resets: Record<string, number> = {};
   [older, newer].forEach((c) =>
-    Object.entries((c.profile as AccountProfile).resets || {}).forEach(([cid, t]) => {
+    Object.entries(c.profile.resets || {}).forEach(([cid, t]) => {
       resets[cid] = Math.max(resets[cid] || 0, Number(t) || 0);
     }),
   );
@@ -736,7 +717,7 @@ function deviceName() {
     marked, so saving never makes another change to save) */
 function pack(username: string, created?: number | null): AccountDoc {
   const st: Learner = JSON.parse(JSON.stringify(S.get())),
-    all: Devices = Object.assign({}, (st.profile as AccountProfile).devices, {
+    all: Devices = Object.assign({}, st.profile.devices, {
       [deviceId()]: { name: deviceName(), at: Date.now() },
     });
   st.profile.devices = Object.fromEntries(
@@ -1259,7 +1240,7 @@ const bannerClass = (p?: HasAvatar | null) => {
 };
 
 /** the looks to choose from on the profile page: earned ones to pick, the rest with what earns them */
-function looksHtml(p: AccountProfile) {
+function looksHtml(p: Profile) {
   const st = S.get(),
     a: Avatar = p.avatar || {},
     cur: Record<LookKind, string | null> = {
@@ -1350,7 +1331,7 @@ function reveal(el: ParentNode | null) {
 function page(root: HTMLElement) {
   const draw = () => {
     const st = S.get(),
-      p = st.profile as AccountProfile,
+      p = st.profile,
       a = avatarOf(p);
     const q = Object.values(st.days).reduce((x, d) => x + (d.q || 0), 0);
     const badges = window.BADGES ? BADGES.all().filter((b) => b.at) : [];
@@ -1453,7 +1434,7 @@ function page(root: HTMLElement) {
           <form id="ac-link-done" class="ac-form" novalidate><div class="field"><label for="ac-link-email2">Email</label><input id="ac-link-email2" type="email" autocomplete="email" required></div>
           <div class="btn-row"><button class="btn primary" type="submit">Sign in</button><button class="btn ghost" type="button" id="ac-link-cancel">Cancel</button></div><p class="ac-msg" role="alert"></p></form>`;
     }
-    const p = S.get().profile as AccountProfile,
+    const p = S.get().profile,
       gradeKnown = p.grade != null || p.adult,
       linkOn = !!(getBackend() && getBackend()!.linkOn);
     return `<div class="ac-cols"><div class="ac-col"><h2>Save your progress online</h2>
@@ -1539,7 +1520,7 @@ function page(root: HTMLElement) {
   /** each device that saves to this account, and when it last did */
   function devicesHtml() {
     const mine = deviceId(),
-      list: Devices = Object.assign({}, (S.get().profile as AccountProfile).devices);
+      list: Devices = Object.assign({}, S.get().profile.devices);
     const here = list[mine] || { name: deviceName(), at: 0 };
     list[mine] = { name: here.name || deviceName(), at: Math.max(here.at || 0, sync.at || 0) };
     const when = (t: number | undefined) => {
@@ -1633,7 +1614,7 @@ function page(root: HTMLElement) {
         else
           S.setProfile({
             avatar: Object.assign({}, S.get().profile.avatar, {
-              [kind]: kind === 'shade' && ((S.get().profile as AccountProfile).avatar || {}).shade === id ? null : id,
+              [kind]: kind === 'shade' && (S.get().profile.avatar || {}).shade === id ? null : id,
             }),
           });
         avatarButton();
@@ -1698,7 +1679,7 @@ function page(root: HTMLElement) {
             );
             if (window.BADGES) BADGES.check();
             draw();
-            const pf = S.get().profile as AccountProfile;
+            const pf = S.get().profile;
             if (pf.grade == null && !pf.adult) {
               const sel = root.querySelector<HTMLElement>('#pf-grade');
               if (sel) {

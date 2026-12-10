@@ -1474,4 +1474,4 @@ function set(code: string) {
 
 export const LANG = { set, tr, apply, get: () => lang, NAMES: { en: 'English', es: 'Español', hi: 'हिन्दी' } };
 window.LANG = LANG;
-set((window.STORE && (STORE.get().profile.lang as string | undefined)) || 'en');
+set((window.STORE && STORE.get().profile.lang) || 'en');

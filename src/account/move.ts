@@ -253,7 +253,7 @@ function clean(link: unknown): Moved {
     });
   if (Array.isArray(pr.starredWords))
     out.profile.starredWords = (pr.starredWords as unknown[])
-      .filter((x) => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x))
+      .filter((x): x is string => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x))
       .slice(0, 300);
   out.saved = num(s.saved);
   const sprints: Record<string, Sprint> = {};

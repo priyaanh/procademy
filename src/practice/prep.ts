@@ -7,23 +7,10 @@
    reminders. One plan at a time, kept in the profile (profile.prep). */
 
 import type { Session } from '../core/engine.ts';
+import type { PrepPlan } from '../core/store.ts';
 import type { CpmBook, CpmChapter, CpmLesson } from '../core/types.ts';
 
 type TaskKind = 'prep' | 'test' | 'warmup';
-interface PrepTest {
-  t: number;
-  right: number;
-  total: number;
-  byLesson: Record<string, [number, number]>;
-}
-interface PrepPlan {
-  book: string;
-  ch: number;
-  date: string;
-  done?: Record<string, boolean>;
-  tests?: PrepTest[];
-  check?: Record<string, boolean>;
-}
 type PrepRef = Pick<PrepPlan, 'book' | 'ch' | 'tests'>;
 interface Chapter {
   b: CpmBook;
@@ -80,7 +67,7 @@ function chapterOf(bookId: string, n: number | string): Chapter | null {
   return { b, ch, lessons };
 }
 const prepFor = (b: CpmBook, ch: CpmChapter): PrepPlan | null => {
-  const p = S.get().profile.prep as PrepPlan | null | undefined;
+  const p = S.get().profile.prep;
   return p && p.book === b.id && p.ch === ch.n ? p : null;
 };
 const daysBetween = (a: string, b: string): number =>
@@ -143,7 +130,7 @@ function page(root: HTMLElement, bookId: string, n: number | string) {
     return;
   }
   const prep = prepFor(c.b, c.ch),
-    other = S.get().profile.prep && !prep ? (S.get().profile.prep as PrepPlan) : null;
+    other = S.get().profile.prep && !prep ? S.get().profile.prep : null;
   const head = `<div class="crumbs"><a href="#/cpm">CPM books</a> › <a href="#/cpm/${c.b.id}">${esc(c.b.short)}</a> › <span>Chapter ${c.ch.n} test prep</span></div>
       <div class="hero"><div class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em">${esc(c.b.short)} · Chapter ${c.ch.n}</div><h1>${esc(c.ch.title)}: test prep</h1>
         <p class="muted" style="margin:0">${H.plural(c.lessons.length, 'lesson')} with practice · ${H.plural(new Set(c.lessons.flatMap((x) => x.ids)).size, 'skill')}</p></div>`;
@@ -232,7 +219,7 @@ function page(root: HTMLElement, bookId: string, n: number | string) {
   root.querySelector('#prep-ics')!.addEventListener('click', () => calendar(c, prep));
   root.querySelectorAll<HTMLInputElement>('[data-check]').forEach((b) =>
     b.addEventListener('change', () => {
-      const cur = S.get().profile.prep as PrepPlan | null | undefined;
+      const cur = S.get().profile.prep;
       if (!cur) return;
       S.setProfile({
         prep: Object.assign({}, cur, { check: Object.assign({}, cur.check, { [b.dataset.check!]: b.checked }) }),
@@ -280,7 +267,7 @@ function checklist(c: Chapter, prep: PrepPlan, rd: Readiness): string {
 
 /* ---------- the day's task ---------- */
 function markDone(prep: PrepRef): void {
-  const p = S.get().profile.prep as PrepPlan | null | undefined;
+  const p = S.get().profile.prep;
   if (p && p.book === prep.book && p.ch === prep.ch) {
     p.done = Object.assign({}, p.done, { [S.today()]: true });
     S.setProfile({ prep: p });
@@ -315,7 +302,7 @@ function task(root: HTMLElement, bookId: string, n: number | string, kind: strin
             b[0] += g ? 1 : 0;
             b[1] += 1;
           });
-          const p = S.get().profile.prep as PrepPlan | null | undefined;
+          const p = S.get().profile.prep;
           if (p && p.book === c.b.id && p.ch === c.ch.n) {
             p.tests = [
               {
@@ -383,7 +370,7 @@ function calendar(c: Chapter, prep: PrepPlan): void {
 
 /** the Home card while a plan is on */
 function homeCard(): string {
-  const prep = S.get().profile.prep as PrepPlan | null | undefined;
+  const prep = S.get().profile.prep;
   if (!prep) return '';
   const c = chapterOf(prep.book, prep.ch);
   if (!c || daysBetween(S.today(), prep.date) < 0) return '';

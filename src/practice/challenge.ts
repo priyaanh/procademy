@@ -249,9 +249,7 @@ function card(): string {
     st = S.get();
   if (!Object.keys(st.days).some((d) => st.days[d]!.q) && !h.length) return '';
   const deck = window.SPRINT
-    ? SPRINT.DECKS.find(
-        (d) => d.id === (st.profile.grade != null && (st.profile.grade as number) < 3 ? 'add' : 'times'),
-      )
+    ? SPRINT.DECKS.find((d) => d.id === (st.profile.grade != null && st.profile.grade < 3 ? 'add' : 'times'))
     : null;
   const rows = h
     .map((e) =>

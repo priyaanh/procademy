@@ -4,6 +4,8 @@
    The free cloud tutor is the default, so the panel is ready the moment it opens; the on-device tutor
    is a choice in the settings view, for anyone who wants it private and offline. */
 
+import type { TutorPref } from '../core/store.ts';
+
 /** a file sent with a question, as a message keeps it */
 type ChatFile = ReturnType<NonNullable<typeof window.FILES>['keep']>;
 /** a picture to make instead of an AI reply */
@@ -51,20 +53,6 @@ export interface TutorCtx {
   drawn?: string;
   files?: string;
   [extra: string]: unknown;
-}
-/** the learner's tutor choices (profile.tutor) */
-export interface TutorPref {
-  ratings?: { t: number; v: string; why: string }[];
-  memory?: boolean;
-  memoryFrom?: number;
-  length?: string | null;
-  textSize?: number;
-  lang?: string;
-  voice?: boolean;
-  cloudOff?: string[];
-  engine?: string;
-  enabled?: boolean;
-  unlimited?: boolean;
 }
 interface Tool {
   label: string;
@@ -484,7 +472,7 @@ function glossaryLinks(el: HTMLElement | null, max?: number): void {
 function learnerGrade(): number {
   const p = S.get().profile,
     A = window.ACADEMY;
-  if (p.grade != null && p.grade !== '') return Number(p.grade);
+  if (p.grade != null && (p.grade as unknown) !== '') return Number(p.grade);
   const c = p.cpm,
     book = c && A && A.cpmById && A.cpmById(c.book);
   if (book && book.grade != null) return book.grade as number;
@@ -1530,7 +1518,7 @@ const ORD = (g: number) => (g === 1 ? '1st' : g === 2 ? '2nd' : g === 3 ? '3rd' 
 function myLevel(): string {
   const p = S.get().profile;
   if (p.adult) return 'An adult learner';
-  if (p.grade != null && p.grade !== '') {
+  if (p.grade != null && (p.grade as unknown) !== '') {
     const g = Number(p.grade);
     return g <= 0 ? 'Kindergarten' : g >= 9 ? 'High school' : `${ORD(g)} grade`;
   }
@@ -1736,7 +1724,7 @@ function stepsOf(bubble: Element | null | undefined): string[] {
 }
 
 function pref(): TutorPref {
-  return (S.get().profile.tutor as TutorPref | undefined) || {};
+  return S.get().profile.tutor || {};
 }
 function setPref(p: TutorPref): void {
   S.setProfile({ tutor: Object.assign({}, pref(), p) });

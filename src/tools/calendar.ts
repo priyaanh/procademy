@@ -7,27 +7,9 @@
    { events: { id: { title, kind, date, time, dur, repeat, days, until, skip, who, notes, t } } }, so it travels
    with an account (merged entry by entry, the newer edit winning; a removed entry is kept as { gone, t }). */
 
-import type { LegacyTest } from '../legacy-globals.d.ts';
+import type { CalendarEntry as CalEntry, CalendarSave as Kept } from '../core/store.ts';
 
-interface CalEntry {
-  title: string;
-  kind: string;
-  date: string;
-  time: string;
-  dur: number;
-  repeat: string;
-  days: number[];
-  until: string;
-  skip: string[];
-  who: string;
-  notes: string;
-  t: number;
-  gone?: boolean;
-}
 type Stored = Partial<CalEntry>;
-interface Kept {
-  events?: Record<string, Stored>;
-}
 export type CalEvent = CalEntry & { id: string };
 export interface CalInput {
   title?: string;
@@ -153,7 +135,7 @@ function known(d: string): CalKnown[] {
       k: 'piano',
       text: `Piano practice: ${pl.min} min${(pl.pieces || []).length ? ` (${pl.pieces.join(', ')})` : ''}`,
     });
-  (Array.isArray(st.profile.tests) ? (st.profile.tests as LegacyTest[]) : [])
+  (Array.isArray(st.profile.tests) ? st.profile.tests : [])
     .filter((t) => t && t.date === d && t.name)
     .forEach((t) => out.push({ k: 'test', text: `Test: ${t.name}` }));
   if (window.SCOUTS)

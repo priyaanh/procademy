@@ -601,7 +601,7 @@ function remember(topic: string, grade: number | null, forget?: boolean) {
 
 /** the card on the Practice page's Topics tab: type any topic (recent ones show in Your topics, when it is there) */
 function card(opts?: { recent?: boolean } | null): string {
-  const g = S.get().profile.grade as Grade,
+  const g = S.get().profile.grade,
     mine = opts && opts.recent === false ? [] : recent(),
     lv = levelPref();
   const chip = (topic: string, grade: Grade) =>
@@ -692,7 +692,7 @@ const statLine = (x: TopicTally) =>
   (x.n ? `${H.plural(x.n, 'question')}, ${Math.round((x.right / x.n) * 100)}% right` : 'Not answered yet') +
   (x.last ? ` · ${when(x.last)}` : '');
 const cloudFine = () => {
-  const e = ((S.get().profile.tutor as { engine?: string } | undefined) || {}).engine;
+  const e = (S.get().profile.tutor || {}).engine;
   return !window.PROCADEMY_OFFLINE && !!(window.TUTOR && TUTOR.complete) && (!e || e === 'cloud');
 };
 /** the list on the Topics tab, or '' when nothing has been practiced yet */
@@ -882,7 +882,7 @@ function page(
     return;
   }
   // a learner who keeps the tutor on this device is asked before a topic goes to the cloud
-  const engine = ((S.get().profile.tutor as { engine?: string } | undefined) || {}).engine;
+  const engine = (S.get().profile.tutor || {}).engine;
   const cloudOk = opts.cloudOk || !engine || engine === 'cloud';
   if (!bank && !cloudOk) {
     root.innerHTML = `<div class="ex"><div class="ex-head">${back}</div><div class="card"><h1 style="font-size:1.3rem">Use the free cloud AI service?</h1>
