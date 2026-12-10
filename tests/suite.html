@@ -3869,6 +3869,11 @@
   ok(S.get().profile.theme === 'system' && S.get().profile.textSize === 'normal' && !document.documentElement.hasAttribute('data-theme'), 'settings: Reset to defaults puts the look back');
   // Profile: wide, the reminder beside the summary; signing up a step at a time, with the password rules shown
   ACCOUNT.useBackend({ ready: Promise.resolve(), status: () => 'ready', providers: [], onChange() {}, current: () => null, reauth: async () => {} });
+  // a session saved on this browser that has since signed out (elsewhere, or expired): the page starts signed out
+  try { localStorage.setItem('procademy.account.v1', JSON.stringify({ uid: 'u-gone', username: 'gone_1' })); } catch (e) {}
+  { let threw = null; try { await ACCOUNT.start(); } catch (e) { threw = e; }
+    ok(!threw && !ACCOUNT.user(), 'accounts: a saved session that has signed out starts signed out, without an error' + (threw ? ` (${threw.message})` : '')); }
+  try { localStorage.removeItem('procademy.account.v1'); } catch (e) {}
   try { localStorage.setItem('procademy.lastuser.v1', 'sam_7'); } catch (e) {}
   m = await go('#/profile');
   ok(m.querySelector('.me-tabs .tab.on').getAttribute('href') === '#/profile' && m.querySelector('.profile-grid > .reminder'), 'profile: the same tabs, and the reminder sits with the summary');

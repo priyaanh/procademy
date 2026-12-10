@@ -939,7 +939,7 @@ ACCOUNT.start = async function () {
   }
   const u = b.current();
   const username =
-    (saved && saved.uid === u!.uid && saved.username) || (u && u.name) || ((u && u.email) || '').split('@')[0]!;
+    (saved && u && saved.uid === u.uid && saved.username) || (u && u.name) || ((u && u.email) || '').split('@')[0]!;
   if (u && needsConfirming(u)) {
     waitFor(u, username, false);
     emit();
