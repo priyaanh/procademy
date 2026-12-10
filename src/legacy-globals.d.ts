@@ -4,7 +4,7 @@
  * src/core/globals.ts takes its real type (`typeof import(…)`).
  */
 import type { Learner } from './core/store.ts';
-import type { Course, Question, Unit } from './core/types.ts';
+import type { Course, CpmLesson, Question, Unit } from './core/types.ts';
 
 interface LegacyHelpers {
   esc(s: unknown): string;
@@ -19,6 +19,28 @@ interface LegacyHelpers {
   courseVar(c: { hue?: number | null }): string;
   /** a course's or book's short label in a badge */
   mono(icon: string | undefined, cls: string): string;
+  /** one choice from a few: radio buttons in the .seg track; opts are [value, label, extra attributes] */
+  choice(o: {
+    id?: string;
+    label?: string;
+    labelledBy?: string;
+    opts: [string | number, string, string?][];
+    cur: unknown;
+    attr?: string;
+    cls?: string;
+    attrs?: string;
+  }): string;
+  /** the level dots for a skill's level */
+  lvl(level: number, big?: boolean): string;
+  searchBox(o: {
+    id: string;
+    label: string;
+    placeholder?: string;
+    value?: string;
+    labelled?: boolean;
+    landmark?: boolean;
+    cls?: string;
+  }): string;
 }
 
 /** what the main search finds for a query (VIEWS.find) */
@@ -59,6 +81,25 @@ interface LegacyViews {
   popular?(): { list: string[]; grade: string | null };
 }
 
+/** a calculator value: an exact fraction (q) or a decimal (v) */
+type LegacyCalcValue = { q: true; n: bigint; d: bigint } | { q: false; v: number };
+
+interface LegacyCalcResult {
+  value?: LegacyCalcValue;
+  answer?: { text: string; html: string };
+  error?: string;
+}
+
+interface LegacyWord {
+  id: string;
+  term: string;
+  grade: number;
+  def: string;
+  ex: string;
+  also: string[];
+  link: boolean;
+}
+
 interface LegacyBadge {
   id: string;
   name: string;
@@ -79,17 +120,13 @@ interface LegacyFlag {
   note?: string;
 }
 
-interface LegacyTutorOpen {
-  ask?: string;
-}
-
 declare global {
   var VIEWS: LegacyViews;
   var APP: { applyPrefs(): void; refreshStats(): void; render(): void };
-  var BADGES: { all(): LegacyBadge[]; check(quiet?: boolean): LegacyBadge[] };
+  var BADGES: { all(): LegacyBadge[]; check(quiet?: boolean): LegacyBadge[]; flag(k: string): void };
   var TOPICS: { href(topic: string, grade: unknown): string; clip(s: unknown): string };
   var TROPHIES: { longest(st?: Learner): number };
-  var COACH: { TIPS: Record<string, string> };
+  var COACH: { TIPS: Record<string, string>; canSpeak(): boolean; say(html: string, onEnd?: () => void): boolean };
   var REPORT: {
     areaOf(sid: string): string;
     FLAG_WHY: Record<string, string>;
@@ -102,12 +139,12 @@ declare global {
       until?: number,
     ): { chats: number; asked: number; all: number; titles: { title: string; t: number }[] };
   };
-  var TUTORUI: {
-    open(opts?: LegacyTutorOpen): void;
-    reset(): void;
-    setContext(c: Record<string, unknown> | null): void;
-  };
-  var TUTORPAGE: { tutorPage(el: HTMLElement, id?: string): void };
+  var CPMVIEWS: { lessonName(l: CpmLesson): string };
+  /** the math glossary (src/practice/words.js) */
+  var WORDS: { LIST: LegacyWord[]; byId: Record<string, LegacyWord>; slug(t: string): string };
+  var VOCAB: { linkify(el: HTMLElement, opts?: { topic?: string }): number };
+  var STEPS: { fromQuestion(q: { prompt: string }): string | null };
+  var CALCULATOR: { calc(src: string, ctx?: { deg?: boolean; vars?: boolean }): LegacyCalcResult } | undefined;
   var WORKSHEET: {
     build(src: { skills: string[] }, n: number, seed: string): { sid: string; q: Question }[];
     sheet(
@@ -127,6 +164,8 @@ declare global {
   } | null;
   /** set by the one-file offline build */
   var PROCADEMY_OFFLINE: boolean | undefined;
+  /** set by the one-file offline build: the tutor worker's source text */
+  var PROCADEMY_WORKER: string | undefined;
 }
 
-export type { LegacyBadge, LegacyFlag, LegacyTest };
+export type { LegacyBadge, LegacyCalcResult, LegacyFlag, LegacyTest };

@@ -23,7 +23,7 @@
     tiles: () => import('../tools/tiles.js'),
     setup: () => import('../practice/setup.js'),
     leap: () => import('../tools/leap.js'),
-    check: () => import('../tutor/tutor-check.js'),
+    check: () => import('../tutor/tutor-check.ts'),
   };
   const LAZY = {
     CALC: [load.calc, load.calculator],
@@ -1877,7 +1877,7 @@
       main.focus({ preventScroll: true });
   });
 
-  // the picture reader (src/tutor/files.js) is fetched the first time a picture is read; on a fast connection, start
+  // the picture reader (src/tutor/files.ts) is fetched the first time a picture is read; on a fast connection, start
   // it quietly a few seconds into the pages that read pictures, so a screenshot is read at once
   let warmed = false;
   const warmReader = () => {

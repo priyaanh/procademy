@@ -25,6 +25,12 @@ declare global {
   var INSTALL: typeof import('../shell/install.ts').INSTALL;
   var HELP: typeof import('../shell/help.ts').HELP;
   var LANG: typeof import('../shell/lang.ts').LANG;
+  var TUTOR: typeof import('../tutor/tutor.ts').TUTOR;
+  var TUTORUI: typeof import('../tutor/tutor-ui.ts').TUTORUI;
+  var TUTORPAGE: typeof import('../tutor/tutor-page.ts').TUTORPAGE;
+  var FILES: typeof import('../tutor/files.ts').FILES;
+  var PICTURES: typeof import('../tutor/pictures.ts').PICTURES;
+  var TUTORCHECK: typeof import('../tutor/tutor-check.ts').TUTORCHECK;
 }
 
 Object.assign(globalThis, { RNG: rng, M: math, ACADEMY: academy });

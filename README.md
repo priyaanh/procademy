@@ -151,7 +151,7 @@ this week's activity. *Courses* is where everything is browsed: every grade and 
 course page or book page puts it on Home; pressing it again takes it off. My courses can be put in any
 order: drag a card (on a phone, press and hold it, or drag its ⠿), or focus ⠿ and use the arrow keys.
 
-**The tutor** (`src/tutor/tutor.js`, `src/tutor/tutor-ui.js`, `src/tutor/tutor-worker.js`). Procademy has no videos, so a free
+**The tutor** (`src/tutor/tutor.ts`, `src/tutor/tutor-ui.ts`, `src/tutor/tutor-worker.js`). Procademy has no videos, so a free
 AI explains instead: the ✦ Ask button on every page, "Explain it" on every skill and lesson, and "Why is
 that wrong?" after a wrong answer. It needs no account, no key and no sign-up anywhere. It helps with
 every subject, not only math: science, reading and writing, history, languages, coding and anything a
@@ -199,11 +199,11 @@ runs on this device is asked before a topic is sent to the cloud.
   and where curves meet are marked. Also number lines (inequalities, jumps for adding integers), bar,
   line, dot, box (with the same quartiles as the lessons), histogram and pie charts, and fraction bars,
   circles and 10×10 grids. Expressions are parsed, never run. Save turns any drawing into a PNG.
-- **Pictures** (`src/tutor/pictures.js`). "Draw me a picture of a castle" goes to a free picture AI
+- **Pictures** (`src/tutor/pictures.ts`). "Draw me a picture of a castle" goes to a free picture AI
   (Pollinations; no key; one picture at a time, about one every 45 seconds, and sometimes full, so
   Procademy waits and retries by itself). Safe mode is always on, and requests not right for school are
   refused before anything is sent. Math drawings always stay with the exact drawings above.
-- **Attach a file** (`src/tutor/files.js`): 📎, paste or drop a photo of homework, a PDF or a text or CSV file.
+- **Attach a file** (`src/tutor/files.ts`): 📎, paste or drop a photo of homework, a PDF or a text or CSV file.
   The words in a photo are read on the device (Tesseract.js, fetched the first time), a PDF's text with
   PDF.js; the learner can check and correct what was read, and only that text goes with the question.
   A CSV table can be drawn as a chart. Files are judged by their bytes (PNG, JPEG, GIF, WebP, PDF, plain
@@ -293,8 +293,8 @@ username and a password with no email needed — progress is saved online and co
 | `src/views/views.js` | every screen, including the exercise player |
 | `src/shell/app.js` | hash routing (`#/course/math-7`, `#/cpm/int2/3.1.1`), theme, search |
 | `src/views/cpm-views.js` | the CPM book, chapter and lesson pages |
-| `src/tutor/tutor.js`, `src/tutor/tutor-ui.js`, `src/tutor/tutor-page.js` | the AI tutor's engine, its resizable panel, and its own page |
-| `src/core/draw.ts`, `src/tutor/pictures.js`, `src/tutor/files.js` | the tutor's exact drawings, pictures from the picture AI, and attached files |
+| `src/tutor/tutor.ts`, `src/tutor/tutor-ui.ts`, `src/tutor/tutor-page.ts` | the AI tutor's engine, its resizable panel, and its own page |
+| `src/core/draw.ts`, `src/tutor/pictures.ts`, `src/tutor/files.ts` | the tutor's exact drawings, pictures from the picture AI, and attached files |
 | `src/practice/coach.js`, `src/practice/worksheet.js`, `src/tools/calc.js` | the mistake coach and reading aloud, printable worksheets, the graphing calculator |
 | `src/practice/steps.js`, `src/practice/sprint.js`, `src/practice/prep.js` | the step checker, speed sprints, CPM chapter test prep |
 | `src/practice/badges.js`, `src/practice/challenge.js`, `src/practice/report.js` | goals and badges, challenge a friend, the progress report |

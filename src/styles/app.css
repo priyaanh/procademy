@@ -7487,7 +7487,7 @@ pre.code {
   background: var(--surface);
 }
 
-/* attaching files to a question (src/tutor/files.js) */
+/* attaching files to a question (src/tutor/files.ts) */
 .attach-btn {
   flex: none;
 }
@@ -7594,7 +7594,7 @@ pre.code {
   outline-offset: -6px;
 }
 
-/* pictures from the picture AI (src/tutor/pictures.js) */
+/* pictures from the picture AI (src/tutor/pictures.ts) */
 .pic {
   margin: 6px 0 8px;
   max-width: 420px;
