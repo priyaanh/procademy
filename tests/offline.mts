@@ -5,16 +5,33 @@
       tries to reach the network or trips its own security policy;
    2. the website as a phone keeps it: the published build (dist/, from vite build) served once over http so the offline helper (sw.js) saves it,
       then the server is stopped and the site is opened again.
-   Usage: node tests/offline.js            (run by tests/run.sh after tools/build-offline.mts) */
-'use strict';
-const { spawn } = require('child_process');
-const { chromeProfile } = require('./chrome-profile');
-const path = require('path');
-const ROOT = path.join(__dirname, '..');
+   Usage: node tests/offline.mts            (run by tests/run.sh after tools/build-offline.mts) */
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { chromeProfile } from './chrome-profile.mts';
+
+interface CdpResult {
+  targetId?: string;
+  sessionId?: string;
+  result?: { value?: unknown };
+}
+interface CdpMessage {
+  id?: number;
+  method?: string;
+  result?: CdpResult;
+  error?: CdpResult;
+  params: {
+    entry: { level: string; text: string; url?: string };
+    exceptionDetails: { exception?: { description?: string }; text: string };
+  };
+}
+
+const ROOT = path.join(import.meta.dirname, '..');
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 let pass = 0,
   fail = 0;
-const ok = (c, m) => {
+const ok = (c: unknown, m: string) => {
   if (c) {
     pass++;
     console.log('PASS ' + m);
@@ -23,9 +40,9 @@ const ok = (c, m) => {
     console.log('FAIL ' + m);
   }
 };
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function browser(extraFlags) {
+async function browser(extraFlags?: string[]) {
   const port = 9800 + Math.floor(Math.random() * 150);
   const profile = chromeProfile();
   const chrome = spawn(
@@ -43,11 +60,11 @@ async function browser(extraFlags) {
       .concat(extraFlags || [], ['about:blank']),
     { stdio: 'ignore' },
   );
-  let version;
+  let version: { webSocketDebuggerUrl: string } | undefined;
   for (let i = 0; i < 120 && !version; i++) {
     try {
       version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
-    } catch (e) {
+    } catch {
       await wait(100);
     }
   }
@@ -58,12 +75,12 @@ async function browser(extraFlags) {
     ws.onerror = () => rej(new Error('devtools socket failed'));
   });
   let id = 0;
-  const pending = new Map();
-  const logs = [];
+  const pending = new Map<number, (r: CdpResult) => void>();
+  const logs: string[] = [];
   ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data);
+    const msg: CdpMessage = JSON.parse(ev.data);
     if (msg.id && pending.has(msg.id)) {
-      pending.get(msg.id)(msg.result || msg.error);
+      pending.get(msg.id)!(msg.result || msg.error!);
       pending.delete(msg.id);
       return;
     }
@@ -79,8 +96,8 @@ async function browser(extraFlags) {
         'error: ' + ((msg.params.exceptionDetails.exception || {}).description || msg.params.exceptionDetails.text),
       );
   };
-  const send = (method, params, sessionId) =>
-    new Promise((res) => {
+  const send = (method: string, params: Record<string, unknown>, sessionId?: string) =>
+    new Promise<CdpResult>((res) => {
       const m = ++id;
       pending.set(m, res);
       ws.send(JSON.stringify({ id: m, method, params, sessionId }));
@@ -90,17 +107,17 @@ async function browser(extraFlags) {
   await send('Runtime.enable', {}, sessionId);
   await send('Page.enable', {}, sessionId);
   await send('Log.enable', {}, sessionId);
-  const go = async (url) => {
+  const go = async (url: string) => {
     await send('Page.navigate', { url }, sessionId);
     await wait(900);
   };
-  const js = async (expr) => {
+  const js = async <T = unknown,>(expr: string) => {
     const r = await send(
       'Runtime.evaluate',
       { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true },
       sessionId,
     );
-    return r && r.result ? r.result.value : undefined;
+    return (r && r.result ? r.result.value : undefined) as T;
   };
   return {
     go,
@@ -193,24 +210,23 @@ async function browser(extraFlags) {
   // a longer queue and kept-alive connections make the test about the site, not the test server
   const serve = `import http.server as h; h.ThreadingHTTPServer.request_queue_size = 256; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, protocol='HTTP/1.1', port=${port}, bind='127.0.0.1')`;
   const DIST = path.join(ROOT, 'dist');
-  if (!require('fs').existsSync(path.join(DIST, 'index.html')))
-    throw new Error('dist/ is missing: run bun run build first');
+  if (!fs.existsSync(path.join(DIST, 'index.html'))) throw new Error('dist/ is missing: run bun run build first');
   const server = spawn('python3', ['-c', serve], { cwd: DIST, stdio: 'ignore' });
   for (let i = 0; i < 50; i++) {
     try {
       await fetch(`http://127.0.0.1:${port}/index.html`);
       break;
-    } catch (e) {
+    } catch {
       await wait(100);
     }
   }
   const w = await browser();
   // every file the build told the service worker to keep (sw.js SHELL)
-  const shell = JSON.parse(
-    /const SHELL = (\[[^\]]*\]);/.exec(require('fs').readFileSync(path.join(DIST, 'sw.js'), 'utf8'))[1],
+  const shell: string[] = JSON.parse(
+    /const SHELL = (\[[^\]]*\]);/.exec(fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8'))![1]!,
   );
   await w.go(`http://127.0.0.1:${port}/index.html#/`);
-  const saved = await w.js(`
+  const saved = await w.js<number>(`
     for (let i = 0; i < 80; i++) { const keys = (await caches.keys()).filter(k => /^procademy-b[0-9a-f]+$/.test(k)); if (keys.length) { const n = (await (await caches.open(keys[0])).keys()).length; if (n >= ${shell.length} && navigator.serviceWorker.controller) return n; } await new Promise(r => setTimeout(r, 150)); if (i === 20) location.reload(); }
     return 0`);
   ok(saved >= shell.length, `website: the offline helper keeps a copy of the site (${saved} of ${shell.length} files)`);
@@ -227,7 +243,7 @@ async function browser(extraFlags) {
 
   console.log(`RESULTS ${fail} failed of ${pass + fail}`);
   process.exit(fail ? 1 : 0);
-})().catch((e) => {
+})().catch((e: Error) => {
   console.log('FAIL offline check threw: ' + (e.stack || e.message));
   console.log('RESULTS 1 failed of 1');
   process.exit(1);

@@ -2,6 +2,9 @@
    tool and its pages, worksheets. Built from what the app has registered, so call it once the app and every
    tool have loaded. The phone-width sweep visits them all; tests/parity.js snapshots and photographs them. */
 'use strict';
+interface Window {
+  PROCADEMY_ROUTES(): string[];
+}
 window.PROCADEMY_ROUTES = function () {
   const A = ACADEMY;
   const routes = [
@@ -88,9 +91,9 @@ window.PROCADEMY_ROUTES = function () {
     '#/numbers/24-36-60',
     '#/numbers/1',
     '#/data',
-    '#/data/' + DRAW.encode(JSON.stringify(DATA.EXAMPLES[1][1])),
-    '#/data/' + DRAW.encode(JSON.stringify(DATA.EXAMPLES[2][1])),
-    '#/data/' + DRAW.encode(JSON.stringify(DATA.EXAMPLES[3][1])),
+    '#/data/' + DRAW.encode(JSON.stringify(DATA.EXAMPLES[1]![1])),
+    '#/data/' + DRAW.encode(JSON.stringify(DATA.EXAMPLES[2]![1])),
+    '#/data/' + DRAW.encode(JSON.stringify(DATA.EXAMPLES[3]![1])),
   );
   routes.push(
     '#/puzzles',
@@ -208,8 +211,8 @@ window.PROCADEMY_ROUTES = function () {
   // the pages a learner reaches from a skill, unit, course or book: the practice player, tests, challenges, timed
   // quizzes, boss levels, mixed practice for a CPM chapter or lesson (one or two of each kind, not every skill)
   A.courses.forEach((c) => {
-    const u = c.units[0],
-      first = c.units.flatMap((x) => x.skills).find((id) => A.skills[id]);
+    const u = c.units[0]!,
+      first = c.units.flatMap((x) => x.skills).find((id) => A.skills[id])!;
     routes.push(
       '#/practice/' + encodeURIComponent(first),
       '#/test/' + c.id + '/' + u.id,
@@ -218,8 +221,8 @@ window.PROCADEMY_ROUTES = function () {
     );
   });
   ['math-7', 'algebra-1'].forEach((cid) => {
-    const c = A.courseById(cid);
-    routes.push('#/quiz/' + cid + '/' + c.units[0].id, '#/boss/' + cid + '/' + c.units[0].id);
+    const c = A.courseById(cid)!;
+    routes.push('#/quiz/' + cid + '/' + c.units[0]!.id, '#/boss/' + cid + '/' + c.units[0]!.id);
   });
   routes.push(
     '#/speed/math7.add-negatives',
@@ -227,7 +230,7 @@ window.PROCADEMY_ROUTES = function () {
     '#/worksheet/skill/g3.equal-groups' + SET,
   );
   A.cpm.forEach((b) => {
-    const ch = b.chapters[0],
+    const ch = b.chapters[0]!,
       l = b.chapters.flatMap((x) => x.lessons).find((x) => x.skills.some((id) => A.skills[id]));
     routes.push('#/cpm-practice/' + b.id + '/ch/' + ch.n);
     if (l) routes.push('#/cpm-practice/' + b.id + '/' + encodeURIComponent(l.id));
@@ -261,6 +264,6 @@ window.PROCADEMY_ROUTES = function () {
     '#/league/not-a-real-code',
     '#/tutor/shared/not-a-real-code',
   );
-  if (window.SCOUTS) routes.push('#/scouts/' + (SCOUTS.badges().length ? SCOUTS.badges()[0].id : 'r0')); // badge ids are r0, r1…
+  if (window.SCOUTS) routes.push('#/scouts/' + (SCOUTS.badges().length ? SCOUTS.badges()[0]!.id : 'r0')); // badge ids are r0, r1…
   return routes;
 };

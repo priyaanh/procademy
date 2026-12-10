@@ -64,7 +64,7 @@ policy() {
 
 suite() {
   echo "▶ browser suite (tests/suite.html)"
-  CHROME="$CHROME" node tests/cdp.js "$DEV/tests/suite.html" 900000 "RESULTS" >"$TMP/suite.out" 2>&1
+  CHROME="$CHROME" node tests/cdp.mts "$DEV/tests/suite.html" 900000 "RESULTS" >"$TMP/suite.out" 2>&1
   summary=$(grep -oE "RESULTS [0-9]+ failed of [0-9]+" "$TMP/suite.out" | tail -1)
   bad=$(grep -E "^(FAIL|EXCEPTION)" "$TMP/suite.out")
   if [ -n "$bad" ]; then failed suite; echo "  ${summary:-no summary}"; echo "$bad" | sed 's/^/    /' | head -40
@@ -74,7 +74,7 @@ suite() {
 
 sweep() {
   echo "▶ every page at phone width (tests/sweep.html)"
-  WINDOW=390,844 CHROME="$CHROME" node tests/cdp.js "$DEV/tests/sweep.html" 600000 "RESULTS" >"$TMP/sweep.out" 2>&1
+  WINDOW=390,844 CHROME="$CHROME" node tests/cdp.mts "$DEV/tests/sweep.html" 600000 "RESULTS" >"$TMP/sweep.out" 2>&1
   sw=$(grep -oE "RESULTS [0-9]+ failed of [0-9]+" "$TMP/sweep.out" | tail -1)
   if [ -z "$sw" ]; then failed sweep; echo "  ✗ the sweep did not finish"; tail -5 "$TMP/sweep.out" | sed 's/^/    /'
   elif [ "$(echo "$sw" | awk '{print $2}')" != "0" ]; then failed sweep; echo "  ✗ ${sw#RESULTS }"; grep -E "^  (error|text|wide):" "$TMP/sweep.out" | head -12 | sed 's/^/  /'
@@ -117,8 +117,8 @@ built_site() {
 }
 
 offline() {
-  echo "▶ offline checks (tests/offline.js: the one-file build, and dist/ kept by the service worker)"
-  if out=$(CHROME="$CHROME" node tests/offline.js 2>&1); then echo "  ✓ $(echo "$out" | grep -oE 'RESULTS .*' | sed 's/RESULTS 0 failed of //') checks: the one-file build works from disk with the network cut off, and the website still opens once its server is gone"
+  echo "▶ offline checks (tests/offline.mts: the one-file build, and dist/ kept by the service worker)"
+  if out=$(CHROME="$CHROME" node tests/offline.mts 2>&1); then echo "  ✓ $(echo "$out" | grep -oE 'RESULTS .*' | sed 's/RESULTS 0 failed of //') checks: the one-file build works from disk with the network cut off, and the website still opens once its server is gone"
   else failed offline; echo "$out" | grep -E "FAIL|RESULTS" | sed 's/^/    /' | head -12; fi
 }
 
@@ -176,10 +176,10 @@ else show "${EARLY[@]}" "${LATE[@]}"; fi
 
 if [ "${1:-}" = "--live-tutor" ]; then
   echo "▶ live tutor (the free cloud tutor and unlimited mode; needs the internet and WebGPU)"
-  EXTRA_FLAGS="--enable-unsafe-webgpu" CHROME="$CHROME" node tests/cdp.js "$DEV/tests/tutor-live.html?unlimited" 900000 "RESULTS" >"$TMP/tutor.out" 2>&1
+  EXTRA_FLAGS="--enable-unsafe-webgpu" CHROME="$CHROME" node tests/cdp.mts "$DEV/tests/tutor-live.html?unlimited" 900000 "RESULTS" >"$TMP/tutor.out" 2>&1
   if grep -q "RESULTS 0 failed" "$TMP/tutor.out"; then echo "  ✓ $(grep -oE 'RESULTS .*' "$TMP/tutor.out" | sed 's/RESULTS 0 failed of //') checks passed"; else failed tutor; grep -E "FAIL|RESULTS" "$TMP/tutor.out" | sed 's/^/    /' | head -10; fi
   echo "▶ live extras (the real site with its security policy: reading a photo and a PDF, a picture, the tutor drawing)"
-  EXTRA_FLAGS="--enable-unsafe-webgpu" CHROME="$CHROME" node tests/cdp.js "$DEV/tests/live-extras.html" 600000 "RESULTS" >"$TMP/extras.out" 2>&1
+  EXTRA_FLAGS="--enable-unsafe-webgpu" CHROME="$CHROME" node tests/cdp.mts "$DEV/tests/live-extras.html" 600000 "RESULTS" >"$TMP/extras.out" 2>&1
   if grep -q "RESULTS 0 failed" "$TMP/extras.out"; then echo "  ✓ $(grep -oE 'RESULTS .*' "$TMP/extras.out" | sed 's/RESULTS 0 failed of //') checks passed"; grep -E "^PASS (files|pictures|tutor)" "$TMP/extras.out" | sed 's/^PASS /    /' | cut -c1-150; else failed extras; grep -E "FAIL|RESULTS|CSP" "$TMP/extras.out" | sed 's/^/    /' | head -12; fi
 fi
 

@@ -4,8 +4,8 @@
 // steps) are read too. A change to any page shows here as a snapshot difference: review it, and accept it on
 // purpose with `bun run test:parity -u`.
 import { afterAll, beforeAll, test } from 'vitest';
-import server from './server.js';
-import site from './site.js';
+import * as server from './server.mts';
+import * as site from './site.mts';
 
 // The pages are split into PARTS, each checked by its own browser at the same time; a page always falls in the same
 // part (by its address), so adding a route doesn't move the others.

@@ -7,8 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, beforeAll, test } from 'vitest';
-import server from './server.js';
-import site from './site.js';
+import * as server from './server.mts';
+import * as site from './site.mts';
 
 const OUT = path.join(server.ROOT, '.parity', 'screens');
 const BASELINE = !!process.env.PARITY_BASELINE;
@@ -105,7 +105,7 @@ test.concurrent.for(VARIANTS)('$name: every route looks as it did', async (varia
       return png;
     };
     const differs = async (route: string, file: string, png: Buffer) => {
-      const r = await b.js(
+      const r = await b.js<{ size?: [number, number, number, number]; changed: number; total: number; diff: string }>(
         COMPARE(fs.readFileSync(path.join(base, file)).toString('base64'), png.toString('base64')),
         120000,
       );

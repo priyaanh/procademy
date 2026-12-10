@@ -4,7 +4,7 @@
 (async function () {
   let pass = 0,
     fail = 0;
-  const ok = (c, m) => {
+  const ok = (c: unknown, m: string) => {
     if (c) {
       pass++;
       console.log('PASS ' + m);
@@ -13,8 +13,8 @@
       console.log('FAIL ' + m);
     }
   };
-  const tick = (ms) => new Promise((r) => setTimeout(r, ms || 0));
-  const until = async (fn, ms) => {
+  const tick = (ms?: number) => new Promise((r) => setTimeout(r, ms || 0));
+  const until = async (fn: () => unknown, ms: number) => {
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
       try {
@@ -26,11 +26,15 @@
     }
     return false;
   };
-  const frame = document.getElementById('site');
-  await new Promise((r) => frame.addEventListener('load', r, { once: true }));
-  const w = frame.contentWindow,
+  const frame = document.getElementById('site') as HTMLIFrameElement;
+  // the frame starts loading here, so its load event can't come before this script listens for it (a module runs late)
+  const loaded = new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  frame.src = frame.dataset.src!;
+  await loaded;
+  // the site's own window: its globals (APP, FILES, TUTOR…) and the marks the security checks look for
+  const w = frame.contentWindow as Window & typeof globalThis & { __inline?: unknown; __onerror?: unknown },
     doc = w.document;
-  const violations = [];
+  const violations: string[] = [];
   doc.addEventListener('securitypolicyviolation', (e) => {
     violations.push(e.violatedDirective + ' ' + e.blockedURI);
     console.log('CSP blocked: ' + e.violatedDirective + ' ' + e.blockedURI);
@@ -62,17 +66,17 @@
   const cv = doc.createElement('canvas');
   cv.width = 900;
   cv.height = 260;
-  const g = cv.getContext('2d');
+  const g = cv.getContext('2d')!;
   g.fillStyle = '#fff';
   g.fillRect(0, 0, 900, 260);
   g.fillStyle = '#111';
   g.font = 'bold 64px Arial';
   g.fillText('Solve 2x + 3 = 11', 40, 150);
-  const png = await new Promise((r) => cv.toBlob(r, 'image/png'));
+  const png = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
   let t0 = performance.now();
-  const photo = await w.FILES.read(new w.File([png], 'homework.png', { type: 'image/png' }), (p) => {});
+  const photo = await w.FILES.read(new w.File([png!], 'homework.png', { type: 'image/png' }), (p) => {});
   ok(
-    photo.kind === 'image' && /2x/.test(photo.text) && /11/.test(photo.text),
+    photo.kind === 'image' && /2x/.test(photo.text as string) && /11/.test(photo.text as string),
     `files: a photo's words are read on this device (${((performance.now() - t0) / 1000).toFixed(1)} s): "${(photo.text || photo.error || '').replace(/\s+/g, ' ')}"`,
   );
 
@@ -86,7 +90,7 @@
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ];
   let pdf = '%PDF-1.4\n';
-  const offs = [];
+  const offs: number[] = [];
   objs.forEach((o, i) => {
     offs.push(pdf.length);
     pdf += `${i + 1} 0 obj\n${o}\nendobj\n`;
@@ -99,13 +103,16 @@
   t0 = performance.now();
   const doc1 = await w.FILES.read(new w.File([pdf], 'worksheet.pdf', { type: 'application/pdf' }));
   ok(
-    doc1.kind === 'pdf' && /3x\s*=\s*12/.test(doc1.text) && /^data:image\/jpeg/.test(doc1.thumb || ''),
+    doc1.kind === 'pdf' && /3x\s*=\s*12/.test(doc1.text as string) && /^data:image\/jpeg/.test(doc1.thumb || ''),
     `files: a PDF's text is read (${((performance.now() - t0) / 1000).toFixed(1)} s): "${(doc1.text || doc1.error || '').replace(/\s+/g, ' ')}"`,
   );
 
   // 3b. a QR code from the real QR library (loaded from jsDelivr under the policy)
   const qrSvg = await w.MOVE.qr('https://priyaanh.github.io/procademy/#/vs/test');
-  ok(/^<svg/.test(qrSvg || '') && /<path|<rect/.test(qrSvg), 'move: the QR code maker loads and draws a code');
+  ok(
+    /^<svg/.test(qrSvg || '') && /<path|<rect/.test(qrSvg as string),
+    'move: the QR code maker loads and draws a code',
+  );
 
   // 4. a picture from the free picture AI (it may be full for a while: Procademy waits and retries)
   w.location.hash = '#/tutor/new';
@@ -119,9 +126,9 @@
     () => holder.querySelector('img') || (w.PICTURES.state(pic) || {}).status === 'error',
     200000,
   );
-  const st = w.PICTURES.state(pic) || {};
+  const st: { status?: string; error?: string } = w.PICTURES.state(pic) || {};
   ok(
-    got && st.status === 'ready' && holder.querySelector('img').naturalWidth >= 256,
+    got && st.status === 'ready' && holder.querySelector('img')!.naturalWidth >= 256,
     `pictures: the picture AI made a picture (${((performance.now() - t0) / 1000).toFixed(0)} s)${st.error ? ': ' + st.error : ''}`,
   );
   holder.remove();
@@ -133,26 +140,26 @@
     T = w.TUTOR;
   UI.open();
   UI.reset();
-  const ask = async (q) => {
+  const ask = async (q: string) => {
     const n = UI.history().length;
-    const p = doc.getElementById('tutor');
-    p.querySelector('#tutor-text').value = q;
-    p.querySelector('#tutor-form').dispatchEvent(new w.Event('submit', { cancelable: true }));
-    await until(() => UI.history().length >= n + 2 && !T.busy() && UI.history()[n + 1].content, 120000);
-    return UI.history()[n + 1] || {};
+    const p = doc.getElementById('tutor')!;
+    p.querySelector<HTMLTextAreaElement>('#tutor-text')!.value = q;
+    p.querySelector('#tutor-form')!.dispatchEvent(new w.Event('submit', { cancelable: true }));
+    await until(() => UI.history().length >= n + 2 && !T.busy() && UI.history()[n + 1]!.content, 120000);
+    return UI.history()[n + 1] || ({} as { viz?: string | null; content?: string });
   };
   t0 = performance.now();
   let r = await ask('Graph y = x^2 - 4 and tell me where it crosses the x-axis.');
   ok(
     r.viz &&
       /x\^2 - 4/.test(r.viz) &&
-      /\b2\b/.test(r.content) &&
+      /\b2\b/.test(r.content as string) &&
       doc.querySelector('#tutor .tmsg.assistant:last-child .viz-graph svg'),
     `tutor: draws y = x² − 4 and explains it (${((performance.now() - t0) / 1000).toFixed(1)} s): ${String(r.content).replace(/\s+/g, ' ').slice(0, 160)}`,
   );
   t0 = performance.now();
   r = await ask('Make a bar graph of how many legs a spider, a dog and a bird have.');
-  if (/busy/.test(r.content)) {
+  if (/busy/.test(r.content as string)) {
     console.log('  (the free services were busy; asking again in a minute)');
     await tick(60000);
     r = await ask('Make a bar graph of how many legs a spider, a dog and a bird have.');
@@ -161,7 +168,7 @@
     '#tutor .tmsg.assistant:last-child .viz-chart svg rect, #tutor .tmsg.assistant:last-child .viz svg',
   );
   ok(
-    drawn && !/```/.test(doc.querySelector('#tutor .tmsg.assistant:last-child').textContent),
+    drawn && !/```/.test(doc.querySelector('#tutor .tmsg.assistant:last-child')!.textContent as string),
     `tutor: writes its own drawing block when there is nothing to draw from the question (${((performance.now() - t0) / 1000).toFixed(1)} s)`,
   );
   console.log('  reply: ' + String(r.content).replace(/\s+/g, ' ').slice(0, 300));

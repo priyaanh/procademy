@@ -1,11 +1,28 @@
 #!/usr/bin/env node
 /* Runs a page in headless Chrome over the DevTools protocol and prints its console output in REAL time.
    (--virtual-time-budget fast-forwards timers, so suites that wait on real work end early under it.)
-   Usage: node tests/cdp.js <url> [maxMs] [stopWhenLineContains] [--dark]
+   Usage: node tests/cdp.mts <url> [maxMs] [stopWhenLineContains] [--dark]
    WINDOW=390,844 emulates a phone of that size. */
-'use strict';
-const { spawn } = require('child_process');
-const { chromeProfile } = require('./chrome-profile');
+import { type ChildProcess, spawn } from 'node:child_process';
+import net, { type AddressInfo } from 'node:net';
+import { chromeProfile } from './chrome-profile.mts';
+
+interface CdpResult {
+  targetId?: string;
+  sessionId?: string;
+}
+interface CdpMessage {
+  id?: number;
+  method?: string;
+  result?: CdpResult;
+  error?: CdpResult;
+  params: {
+    type: string;
+    args: { value?: unknown; description?: string; type: string }[];
+    exceptionDetails: { exception?: { description?: string }; text: string };
+  };
+}
+
 const url = process.argv[2];
 const maxMs = Number(process.argv[3] || 30000);
 const stopOn = process.argv[4] || null;
@@ -23,15 +40,15 @@ const NO_THROTTLE = [
   '--disable-ipc-flooding-protection',
 ];
 const profile = chromeProfile();
-let chrome = null,
+let chrome: ChildProcess | null = null,
   sawError = false;
 /** a port nothing is using: two test browsers that picked the same one made a run wait forever on the other's */
 const freePort = () =>
-  new Promise((res, rej) => {
-    const srv = require('net').createServer();
+  new Promise<number>((res, rej) => {
+    const srv = net.createServer();
     srv.on('error', rej);
     srv.listen(0, '127.0.0.1', () => {
-      const p = srv.address().port;
+      const p = (srv.address() as AddressInfo).port;
       srv.close(() => res(p));
     });
   });
@@ -54,11 +71,11 @@ const freePort = () =>
       ),
     { stdio: 'ignore' },
   );
-  let version;
+  let version: { webSocketDebuggerUrl: string } | undefined;
   for (let i = 0; i < 120 && !version; i++) {
     try {
       version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
-    } catch (e) {
+    } catch {
       await new Promise((r) => setTimeout(r, 100));
     }
   }
@@ -69,15 +86,15 @@ const freePort = () =>
     ws.onerror = () => rej(new Error('devtools socket failed'));
   });
   let id = 0;
-  const pending = new Map();
-  const send = (method, params, sessionId) =>
-    new Promise((res) => {
+  const pending = new Map<number, (r: CdpResult) => void>();
+  const send = (method: string, params: Record<string, unknown>, sessionId?: string) =>
+    new Promise<CdpResult>((res) => {
       const m = ++id;
       pending.set(m, res);
       ws.send(JSON.stringify({ id: m, method, params, sessionId }));
     });
-  let done;
-  const finished = new Promise((r) => {
+  let done!: () => void;
+  const finished = new Promise<void>((r) => {
     done = r;
   });
   ws.onclose = () => {
@@ -86,9 +103,9 @@ const freePort = () =>
     done();
   };
   ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data);
+    const msg: CdpMessage = JSON.parse(ev.data);
     if (msg.id && pending.has(msg.id)) {
-      pending.get(msg.id)(msg.result || msg.error);
+      pending.get(msg.id)!(msg.result || msg.error!);
       pending.delete(msg.id);
       return;
     }
@@ -140,7 +157,7 @@ const freePort = () =>
   ws.close();
   await profile.stop(chrome);
   process.exit(sawError ? 1 : 0);
-})().catch(async (e) => {
+})().catch(async (e: Error) => {
   console.error('harness error:', e.message);
   await profile.stop(chrome);
   process.exit(2);

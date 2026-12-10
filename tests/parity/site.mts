@@ -1,22 +1,29 @@
 /* The real site (index.html on a dev server) in the repeatable Chrome of chrome.js, holding the made-up learner of
    tests/fixtures/learner.json, with every tool loaded so every route can be visited. Shared by the page snapshots
    and the screenshots. */
-'use strict';
-const fs = require('fs'),
-  path = require('path');
-const { launch } = require('./chrome.js');
-const { ROOT } = require('./server.js');
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import path from 'node:path';
+import { type Browser, launch } from './chrome.mts';
+import { ROOT } from './server.mts';
 
-const fixture = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'learner.json'), 'utf8'));
-const ROUTES_JS = fs.readFileSync(path.join(ROOT, 'tests', 'routes.js'), 'utf8');
+export const fixture: { storage: Record<string, string>; links: Record<string, string> } = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'learner.json'), 'utf8'),
+);
+// a plain script once its types are stripped: it is run inside the page as it is
+const ROUTES_JS = stripTypeScriptTypes(fs.readFileSync(path.join(ROOT, 'tests', 'routes.ts'), 'utf8'));
 
-/** every concrete address (tests/routes.js) and the links the fixture made, in a fixed order */
-async function routesOf(b) {
-  const list = await b.js(`${ROUTES_JS}; return PROCADEMY_ROUTES();`);
+/** every concrete address (tests/routes.ts) and the links the fixture made, in a fixed order */
+export async function routesOf(b: Browser) {
+  const list = await b.js<string[]>(`${ROUTES_JS}; return PROCADEMY_ROUTES();`);
   return [...new Set(list.concat(Object.values(fixture.links)))];
 }
 
-async function open(url, { width = 1280, height = 900, dark = false } = {}) {
+export async function open(
+  url: string,
+  { width = 1280, height = 900, dark = false }: { width?: number; height?: number; dark?: boolean } = {},
+) {
   const b = await launch({ width, height, dark, data: fixture.storage });
   await b.go(url);
   await b.js(
@@ -31,7 +38,7 @@ async function open(url, { width = 1280, height = 900, dark = false } = {}) {
 }
 
 /** go to a route and wait until the page stops changing (tools and links can render a moment later) */
-async function visit(b, route) {
+export async function visit(b: Browser, route: string) {
   await b.js(
     `
     const main = document.getElementById('main');
@@ -55,7 +62,7 @@ async function visit(b, route) {
 
 /** wait until nothing on the page has changed for `ms` (some parts redraw a moment later: the sidebar's lists wait
     250 ms after saved data changes, so a quick look could catch them before or after) */
-async function quiet(b, ms = 400) {
+export async function quiet(b: Browser, ms = 400) {
   await b.js(
     `
     await new Promise(done => {
@@ -74,7 +81,7 @@ async function quiet(b, ms = 400) {
     come and go on a real timer or float over the page wherever it is scrolled (a toast, the tutor button, back to
     top, network and update notes) are left out of pictures; the snapshots still check the tutor button. */
 const PICTURE_CSS = '.toast, .tutor-fab, .to-top, .net-note, .update-bar { visibility: hidden !important; }';
-async function still(b) {
+export async function still(b: Browser) {
   await b.js(`
     if (!document.getElementById('parity-still')) { const st = document.createElement('style'); st.id = 'parity-still'; st.textContent = ${JSON.stringify(PICTURE_CSS)}; document.head.appendChild(st); }
     for (let i = 0; i < 3; i++) {
@@ -86,7 +93,7 @@ async function still(b) {
 
 /** what a page offers: its title, headings, every control a person can reach (with its name and where a link
     goes), and a fingerprint of the text a person reads */
-const RECORD = (scope) => `
+const RECORD = (scope: string) => `
   const clean = s => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, 120);
   // the tutor button slides away while the page scrolls (.away) and comes back: it still counts
   const seen = el => (el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : !!el.offsetParent) || el.matches('.tutor-fab.away');
@@ -122,9 +129,10 @@ const RECORD = (scope) => `
 const PAGE = 'main, [role="dialog"]:not([hidden]), dialog[open]';
 const FRAME = 'body > header, body > nav, body > footer, .tabbar, #tutor-fab';
 
-async function record(b, part = 'page') {
-  const r = await b.js(RECORD(part === 'frame' ? FRAME : PAGE));
-  const crypto = require('crypto');
+export async function record(b: Browser, part = 'page') {
+  const r = await b.js<{ title: string; headings: string[]; controls: string[]; text: string }>(
+    RECORD(part === 'frame' ? FRAME : PAGE),
+  );
   return {
     title: r.title,
     headings: r.headings,
@@ -132,5 +140,3 @@ async function record(b, part = 'page') {
     text: crypto.createHash('sha256').update(r.text).digest('hex').slice(0, 16) + ` (${r.text.length} chars)`,
   };
 }
-
-module.exports = { fixture, open, visit, quiet, still, record, routesOf };

@@ -1,13 +1,13 @@
 /* A throwaway profile for each headless Chrome. Without --user-data-dir, headless Chrome on macOS makes its own
    scoped_dir profile under ~/Library/{Caches,Application Support}/Google/Chrome-headless and never removes it,
    even on a clean exit: 30-50 MB a launch, tens of GB a day of test runs. */
-'use strict';
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+import type { ChildProcess } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
-const live = new Set();
-const remove = (dir) => {
+const live = new Set<string>();
+const remove = (dir: string) => {
   live.delete(dir);
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
 };
@@ -15,13 +15,13 @@ const remove = (dir) => {
 process.once('exit', () => live.forEach(remove));
 
 /** a fresh profile: pass `flag` to Chrome, and `stop(chrome)` instead of chrome.kill() */
-function chromeProfile() {
+export function chromeProfile() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'procademy-chrome-'));
   live.add(dir);
   return {
     flag: '--user-data-dir=' + dir,
     /** ends Chrome, waits (up to 5 s) for it to let go of the profile, then deletes it */
-    stop: async (chrome) => {
+    stop: async (chrome: ChildProcess | null) => {
       if (chrome && chrome.exitCode === null && chrome.signalCode === null) {
         const exited = new Promise((r) => chrome.once('exit', r));
         chrome.kill();
@@ -31,5 +31,3 @@ function chromeProfile() {
     },
   };
 }
-
-module.exports = { chromeProfile };

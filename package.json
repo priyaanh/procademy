@@ -22,7 +22,7 @@
     "test:baseline": "PARITY_BASELINE=1 vitest run --project parity tests/parity/screens.test.ts",
     "test:all": "./tests/run.sh",
     "verify": "sh tools/verify.sh",
-    "inventory": "node tests/parity/inventory.js",
+    "inventory": "node tests/parity/inventory.mts",
     "test:e2e": "playwright test",
     "test:live": "playwright test --config playwright.live.config.ts",
     "setup-hooks": "sh tools/setup-hooks.sh"

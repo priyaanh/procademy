@@ -14,5 +14,15 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["vite.config.mts", "src/**/*", "tools/**/*.mts", "tests/lib/**/*.mts", "tests/*.mts"]
+  "include": [
+    "vite.config.mts",
+    "src/**/*",
+    "tools/**/*.mts",
+    "tests/lib/**/*.mts",
+    "tests/*.mts",
+    "tests/routes.ts",
+    "tests/live-extras.ts",
+    "tests/parity/**/*.mts",
+    "tests/parity/**/*.ts"
+  ]
 }

@@ -5,12 +5,11 @@
    it, with the links it makes (moving progress, a challenge, a graph, worked steps, a shared tutor chat).
    The fixture is a record of today's formats: every later version must still read it. So it is made once and
    committed; run this again only to add to it on purpose.
-     node tests/parity/make-fixture.js */
-'use strict';
-const fs = require('fs'),
-  path = require('path');
-const { launch, NOW } = require('./chrome.js');
-const { start, ROOT } = require('./server.js');
+     node tests/parity/make-fixture.mts */
+import fs from 'node:fs';
+import path from 'node:path';
+import { launch, NOW } from './chrome.mts';
+import { ROOT, start } from './server.mts';
 
 const JOURNEY = `
   const DAY = 864e5, T0 = ${NOW} - 20 * DAY;
@@ -94,11 +93,14 @@ const JOURNEY = `
     await b.js(
       'for (let i = 0; i < 200 && !(window.APP && window.ENGINE && window.MOVE); i++) await new Promise(r => setTimeout(r, 50)); if (!window.APP) throw new Error("the app did not start"); return true;',
     );
-    const out = await b.js(JOURNEY, 120000);
+    const out = await b.js<{ storage: Record<string, string>; links: Record<string, string>; summary: unknown }>(
+      JOURNEY,
+      120000,
+    );
     if (b.errors.length) throw new Error('the page reported errors:\n' + b.errors.slice(0, 5).join('\n'));
     const fixture = {
       about:
-        'A made-up learner saved by Procademy as of commit 5028a1a (Stage 1). Later versions must still read it: see tests/parity/make-fixture.js.',
+        'A made-up learner saved by Procademy as of commit 5028a1a (Stage 1). Later versions must still read it: see tests/parity/make-fixture.mts.',
       now: new Date(NOW).toISOString(),
       storage: out.storage,
       links: out.links,
@@ -111,7 +113,7 @@ const JOURNEY = `
     await b.close();
     server.stop();
   }
-})().catch((e) => {
+})().catch((e: Error) => {
   console.error(e.message || e);
   process.exit(1);
 });

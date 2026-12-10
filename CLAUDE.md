@@ -107,15 +107,15 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
   `tests/unit/verify-strength.test.ts` hands every `verify()` wrong answers and fails one that accepts any
   (`WRONG_SEEDS=200 bun run test` for more seeds).
 - **Browser suite and sweep**: `tests/suite.html` (~1,700 checks driving the real app) and `tests/sweep.html`
-  (every address in `tests/routes.js` at phone width). They load `tests/app-entry.ts`: every tool up front, the
-  store in memory, no Firebase. `tests/run.sh` serves them on a dev server, and `tests/cdp.js` pins the page to
+  (every address in `tests/routes.ts` at phone width). They load `tests/app-entry.ts`: every tool up front, the
+  store in memory, no Firebase. `tests/run.sh` serves them on a dev server, and `tests/cdp.mts` pins the page to
   light mode, so results don't depend on the computer's appearance.
 - **Parity** (`tests/parity/`), the safety net for the framework migration. It drives the real `index.html` with a
   frozen clock, seeded randomness, UTC, reduced motion, no network beyond localhost, and the fixture learner.
   - `pages.test.ts` snapshots every page's headings, controls and text fingerprint.
   - `screens.test.ts` compares one page per route, phone and computer, light and dark, against a baseline kept
     in `.parity/` (not in git); differences go to `.parity/report.html`.
-  - New routes need an address in `tests/routes.js`.
+  - New routes need an address in `tests/routes.ts`.
 - **E2E** (`tests/e2e/`): Playwright against `vite build` + `vite preview`. Locate by role, label and visible
   text (`.filter({ visible: true })` where the sidebar duplicates text), so tests survive a screen being rebuilt.
   The only internal hook is `currentQuestion()` in `fixtures.ts`. `test.use({ learner: 'sam' })` loads the

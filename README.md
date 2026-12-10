@@ -424,9 +424,9 @@ bun run test:all      # everything (tests/run.sh), as CI runs it
 several routes; `index.html`'s security policy (no inline scripts, no `unsafe-inline` or `unsafe-eval`);
 `tests/suite.html` drives the real app in about 1,700 checks (mastery rules, the exercise player as a learner would use it, settings,
 search, the tutor with a stand-in network, drawings, pictures, attached files including ones built to attack the
-page, resizing and reordering); `tests/sweep.html` visits every page in `tests/routes.js` (2,180 of them) at phone
+page, resizing and reordering); `tests/sweep.html` visits every page in `tests/routes.ts` (2,180 of them) at phone
 width for script errors, leaked text and anything wider than the screen; the content rules
-(`tests/lib/checks.mts`, through Vitest); the one-file build and the website build; `tests/offline.js` (the one-file
+(`tests/lib/checks.mts`, through Vitest); the one-file build and the website build; `tests/offline.mts` (the one-file
 build from disk with the network cut off, and the website after its server stops); and the parity checks.
 `SEEDS=1500 bun run test` checks more seeds; `./tests/run.sh --live-tutor` also asks the real free cloud tutor,
 starts unlimited mode, and runs `tests/live-extras.html`.
