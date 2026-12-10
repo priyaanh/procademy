@@ -17,7 +17,7 @@ import './courses/g5.ts';
 import './courses/g6.ts';
 import './courses/math7.js';
 import './courses/math8.ts';
-import './courses/alg1.js';
+import './courses/alg1.ts';
 import './courses/geo.ts';
 import './courses/alg2.ts';
 import './courses/precalc.ts';
