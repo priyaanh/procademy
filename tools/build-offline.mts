@@ -6,22 +6,22 @@
    vite.config.mts) and puts it inside the page: the bundle as one module script, the stylesheet with its fonts
    as data, boot.js, and the tutor's worker as text. The security policy stays: inline scripts are allowed only
    by their SHA-256 hashes, so these run and nothing else inline can. tests/run.sh runs this before every push.
-     node tools/build-offline.js        writes public/procademy-offline.html
+     node tools/build-offline.mts       writes public/procademy-offline.html
    Without the internet the courses, practice, progress and drawings all work; the AI tutor, pictures and
    the readers for attached photos and PDFs need the internet when they are used. */
-'use strict';
-const fs = require('fs'),
-  path = require('path'),
-  crypto = require('crypto');
-const { spawnSync } = require('child_process');
-const ROOT = path.join(__dirname, '..');
+import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.join(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'public', 'procademy-offline.html');
 const BUILD = path.join(ROOT, 'node_modules', '.procademy-offline');
-const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const read = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 // a script inside a page must not contain "</script" or "<!--"; neither changes what the code means here
 // (in a module "<!--" can only be inside a string, where "<\!--" reads the same)
-const safeJs = (s) => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
-const hashOf = (s) => `'sha256-${crypto.createHash('sha256').update(s, 'utf8').digest('base64')}'`;
+const safeJs = (s: string) => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+const hashOf = (s: string) => `'sha256-${crypto.createHash('sha256').update(s, 'utf8').digest('base64')}'`;
 
 const vite = spawnSync(
   path.join(ROOT, 'node_modules', '.bin', 'vite'),
@@ -31,12 +31,12 @@ const vite = spawnSync(
 if (vite.status !== 0) throw new Error('vite build --mode offline failed:\n' + vite.stdout + vite.stderr);
 
 let html = fs.readFileSync(path.join(BUILD, 'index.html'), 'utf8');
-const built = (f) => fs.readFileSync(path.join(BUILD, f), 'utf8');
+const built = (f: string) => fs.readFileSync(path.join(BUILD, f), 'utf8');
 const entry = /<script type="module" crossorigin src="\.\/(assets\/[\w.-]+\.js)"><\/script>\n?/.exec(html);
 const style = /<link rel="stylesheet" crossorigin href="\.\/(assets\/[\w.-]+\.css)">\n?/.exec(html);
 if (!entry || !style) throw new Error('the offline build has no module entry or stylesheet in its index.html');
-const bundle = built(entry[1]),
-  css = built(style[1]);
+const bundle = built(entry[1]!),
+  css = built(style[1]!);
 if (/\bimport\(`\.\//.test(bundle)) throw new Error('the offline bundle still imports separate chunks');
 if (/<\/style/i.test(css)) throw new Error('the stylesheet contains </style');
 if (/url\((?!["']?(data:|#))/.test(css)) throw new Error('the stylesheet still points at a file');
@@ -46,8 +46,8 @@ const boot = read('src/shell/boot.js'),
 // the build is named by what went into it, so the file only changes when the site does
 const build = crypto.createHash('sha256').update([bundle, css, boot, worker].join('\n')).digest('hex').slice(0, 10);
 
-const inline = []; // the text of every inline script, for the policy
-const tag = (code, type) => {
+const inline: string[] = []; // the text of every inline script, for the policy
+const tag = (code: string, type?: string) => {
   const c = safeJs(code);
   inline.push(c);
   return `<script${type ? ` type="${type}"` : ''}>${c}</script>\n`;
@@ -86,7 +86,7 @@ html = html.replace(
 );
 html = html.replace(
   '<meta charset="utf-8">',
-  `<meta charset="utf-8">\n<!-- Procademy, the whole site in one file (build ${build}). Made by tools/build-offline.js from the files in the repository; edit those, not this. -->\n<meta name="procademy-build" content="${build}">`,
+  `<meta charset="utf-8">\n<!-- Procademy, the whole site in one file (build ${build}). Made by tools/build-offline.mts from the files in the repository; edit those, not this. -->\n<meta name="procademy-build" content="${build}">`,
 );
 const markup = html.replace(/<script[^>]*>[\s\S]*?<\/script>/g, '').replace(/<style>[\s\S]*?<\/style>/g, '');
 for (const ref of markup.matchAll(/(?:src|href)="(?!data:|#|https?:|mailto:)([^"]+)"/g))

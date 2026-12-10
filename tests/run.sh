@@ -98,10 +98,10 @@ formal() {
 }
 
 builds() {   # the offline file first: the website build copies it into dist/
-  echo "▶ offline file (tools/build-offline.js)"
-  if out=$(node tools/build-offline.js 2>&1); then echo "  ✓ built $out"; else failed builds; echo "$out" | sed 's/^/    /'; fi
-  echo "▶ website build (vite build, then tools/check-dist.js)"
-  if out=$(node_modules/.bin/vite build --logLevel error 2>&1 && node tools/check-dist.js 2>&1); then echo "  ✓ $(echo "$out" | tail -1)"
+  echo "▶ offline file (tools/build-offline.mts)"
+  if out=$(node tools/build-offline.mts 2>&1); then echo "  ✓ built $out"; else failed builds; echo "$out" | sed 's/^/    /'; fi
+  echo "▶ website build (vite build, then tools/check-dist.mts)"
+  if out=$(node_modules/.bin/vite build --logLevel error 2>&1 && node tools/check-dist.mts 2>&1); then echo "  ✓ $(echo "$out" | tail -1)"
   else failed builds; echo "$out" | tail -12 | sed 's/^/    /'; fi
 }
 

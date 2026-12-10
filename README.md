@@ -271,7 +271,7 @@ username and a password with no email needed — progress is saved online and co
   5.3 MB page that opens with a double-click, from a laptop or a USB stick, with no internet and no
   server. Courses, practice, tests, CPM books, progress and drawings all work; the AI tutor, pictures and
   reading attached photos and PDFs work whenever there is a connection. Its progress is kept apart from
-  the website's; *Save a copy* and *Load a copy* move it across. `tools/build-offline.js` runs the app's
+  the website's; *Save a copy* and *Load a copy* move it across. `tools/build-offline.mts` runs the app's
   offline build (one bundle with every asset inside) and puts it in the page, each script allowed by the
   security policy by its SHA-256 hash, so nothing else inline can run; `tests/run.sh` rebuilds and checks it.
 - **Phones and tablets:** open the website once while online and add it to the home screen. The service worker
@@ -306,8 +306,8 @@ username and a password with no email needed — progress is saved online and co
 | `src/tools/tiles.ts`, `src/tools/chance.ts` | algebra tiles (equation and comparison mats), the probability simulator |
 | `src/shell/boot.js` | sets the theme before the first paint and shows the loading screen (a file, so no inline script is needed) |
 | `public/sw.js` | offline support when served over http(s); the build fills in its list of files |
-| `vite.config.mts`, `tools/check-dist.js` | the website build, and the check that runs after it |
-| `tools/build-offline.js` → `public/procademy-offline.html` | the one-file offline build (edit the sources, not the file) |
+| `vite.config.mts`, `tools/check-dist.mts` | the website build, and the check that runs after it |
+| `tools/build-offline.mts` → `public/procademy-offline.html` | the one-file offline build (edit the sources, not the file) |
 
 The name you give in Settings is used in the greeting and stays on the device. No name is written into
 any page.
@@ -348,7 +348,7 @@ tests/, tools/      checks and build helpers
 ```
 bun install          # Vite, TypeScript, Tailwind (Node 26, see .node-version)
 bun run dev          # the site with live reload at http://localhost:5173
-bun run build        # dist/, the published site; then tools/check-dist.js
+bun run build        # dist/, the published site; then tools/check-dist.mts
 bun run build:offline   # public/procademy-offline.html, the one-file build
 bun run preview      # serve dist/ as GitHub Pages will
 bun run typecheck    # TypeScript (vite.config.mts and src/)
@@ -379,9 +379,9 @@ bun run inventory    # rewrite docs/FEATURES.md
   file in the build.
 - **The build.** `vite build` bundles the app into `dist/assets/`, copies `public/` to the root of `dist/` and
   `boot.js` as it is, and writes the list of built files into `dist/sw.js` (under a version named by them) so
-  the site keeps working offline. `tools/check-dist.js` fails the build if `index.html` has an inline script or
+  the site keeps working offline. `tools/check-dist.mts` fails the build if `index.html` has an inline script or
   more than its one module entry, a copy differs from its source, a chunk is missing, or `sw.js` misses a file.
-- **The offline file.** `tools/build-offline.js` runs `vite build --mode offline` (one bundle, every asset
+- **The offline file.** `tools/build-offline.mts` runs `vite build --mode offline` (one bundle, every asset
   inlined) and puts it inside one page, each inline script allowed by its SHA-256 hash.
 - **Tests.** The pages are modules, so the browser checks run over http: `tests/run.sh` starts a dev server
   and opens `tests/suite.html` and `tests/sweep.html` there, which load `tests/app-entry.ts` (the app with

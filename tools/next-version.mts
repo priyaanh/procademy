@@ -4,21 +4,21 @@
    v* tag, a breaking change bumps the major, a feat the minor, a fix or perf the patch, and anything else keeps
    the last release's version. The build runs before the release job, so the version cannot come from package.json,
    which semantic-release only updates afterwards. With no tags (a shallow clone) it prints package.json's version.
-   Run: node tools/next-version.mjs */
+   Run: node tools/next-version.mts */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const fromPackage = () => JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
-function nextVersion() {
-  let tag;
+function nextVersion(): string {
+  let tag: string;
   try {
     tag = git('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*');
   } catch {
     return fromPackage();
   }
-  const [major, minor, patch] = tag.slice(1).split('.').map(Number);
+  const [major, minor, patch] = tag.slice(1).split('.').map(Number) as [number, number, number];
   // each commit as "subject\nbody", split on a NUL so bodies may hold blank lines
   const commits = git('log', '--format=%s%n%b%x00', `${tag}..HEAD`)
     .split('\0')

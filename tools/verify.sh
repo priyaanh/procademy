@@ -39,7 +39,7 @@ command_for() {
     lint) ./node_modules/.bin/biome lint . ;;
     types) bun run typecheck ;;
     checks) ./tests/run.sh ;;
-    release) echo "This commit releases as v$(node tools/next-version.mjs) (the version the sidebar shows)." ;;
+    release) echo "This commit releases as v$(node tools/next-version.mts) (the version the sidebar shows)." ;;
   esac
 }
 

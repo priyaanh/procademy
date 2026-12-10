@@ -67,8 +67,8 @@ jobs:
         run: bun run check
       - name: The version this commit will be released as (shown in the sidebar)
         id: version
-        run: echo "version=$(node tools/next-version.mjs)" >> "$GITHUB_OUTPUT"
-      - name: Build the site (checked by tools/check-dist.js)
+        run: echo "version=$(node tools/next-version.mts)" >> "$GITHUB_OUTPUT"
+      - name: Build the site (checked by tools/check-dist.mts)
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
         run: bun run build

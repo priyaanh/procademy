@@ -11,7 +11,7 @@ import { defineConfig, type Plugin } from 'vite';
  * Two builds:
  *  - the website (vite build → dist/): the app bundled, each lazily loaded tool in its own file, and public/
  *    sw.js given the list of every built file to keep for offline use;
- *  - mode "offline" (tools/build-offline.js): one bundle with everything inlined, which the tool puts inside
+ *  - mode "offline" (tools/build-offline.mts): one bundle with everything inlined, which the tool puts inside
  *    a single page that opens from disk.
  * boot.js is the one plain script left: it runs in <head> to set the theme before the first paint, so it is
  * copied as it is and every non-module tag in index.html is kept away from Vite.
@@ -115,7 +115,7 @@ function tidyIgnoredTags(): Plugin {
 export default defineConfig(({ mode }) => {
   const offline = mode === 'offline';
   // the version shown under the name in the sidebar: CI's build passes the version this commit will be released as
-  // (tools/next-version.mjs); elsewhere it is the last release's, from package.json
+  // (tools/next-version.mts); elsewhere it is the last release's, from package.json
   const version = process.env.APP_VERSION || JSON.parse(readFileSync('package.json', 'utf8')).version;
   return {
     base: './',

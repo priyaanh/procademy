@@ -13,7 +13,7 @@ Bun for packages and scripts, Node 26 (`.node-version`).
 ```
 bun install
 bun run dev              # Vite dev server, http://localhost:5173 (index.html no longer opens from file://)
-bun run build            # dist/ (the published site), then tools/check-dist.js
+bun run build            # dist/ (the published site), then tools/check-dist.mts
 bun run build:offline    # public/procademy-offline.html, the one-file offline build (generated: never edit it)
 bun run typecheck        # tsc over vite.config.mts and src/
 bun run lint             # Biome lint (bun run lint:fix applies its safe fixes, then formats)
@@ -89,8 +89,8 @@ still read.
 - `index.html`'s CSP forbids inline scripts, `unsafe-eval` and inline handlers; inline styles are allowed.
 - `vite.config.mts` keeps `boot.js` a plain copied file and leaves every non-module tag in `index.html` alone.
 - The build writes the file list and version into `public/sw.js` (`[/* build:shell */]`).
-- `tools/check-dist.js` fails the build on an inline script, a missing chunk, or a file sw.js wouldn't cache.
-- `vite build --mode offline` produces one bundle that `tools/build-offline.js` inlines into a single page, each
+- `tools/check-dist.mts` fails the build on an inline script, a missing chunk, or a file sw.js wouldn't cache.
+- `vite build --mode offline` produces one bundle that `tools/build-offline.mts` inlines into a single page, each
   script allowed by its SHA-256 hash.
 - The tutor worker must stay a separate file: the CSP allows workers from `'self'` and `blob:` only.
 - CDN imports (WebLLM, PDF.js, Firebase) use `import(/* @vite-ignore */ url)`.

@@ -5,7 +5,7 @@
       tries to reach the network or trips its own security policy;
    2. the website as a phone keeps it: the published build (dist/, from vite build) served once over http so the offline helper (sw.js) saves it,
       then the server is stopped and the site is opened again.
-   Usage: node tests/offline.js            (run by tests/run.sh after tools/build-offline.js)
+   Usage: node tests/offline.js            (run by tests/run.sh after tools/build-offline.mts)
    NB: never pass --user-data-dir to Chrome here; it makes headless Chrome hang on macOS. */
 'use strict';
 const { spawn } = require('child_process');

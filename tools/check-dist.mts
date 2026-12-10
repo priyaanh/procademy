@@ -4,30 +4,30 @@
    - what is copied (public/, boot.js) is byte for byte its source;
    - every chunk the app imports is there;
    - the service worker keeps exactly the built files (sw.js SHELL), under a version named by them.
-   Run after `vite build`: node tools/check-dist.js */
-'use strict';
-const fs = require('fs'),
-  path = require('path');
-const root = path.join(__dirname, '..'),
+   Run after `vite build`: node tools/check-dist.mts */
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.join(import.meta.dirname, '..'),
   dist = path.join(root, 'dist');
 if (!fs.existsSync(path.join(dist, 'index.html'))) {
   console.log('dist/ is missing: run bun run build');
   process.exit(1);
 }
 
-const walk = (dir) =>
+const walk = (dir: string): string[] =>
   fs
     .readdirSync(dir, { withFileTypes: true })
     .flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 const files = walk(dist).map((f) => path.relative(dist, f).split(path.sep).join('/'));
-const read = (rel) => fs.readFileSync(path.join(dist, rel));
-const problems = [];
+const read = (rel: string) => fs.readFileSync(path.join(dist, rel));
+const problems: string[] = [];
 
 const html = read('index.html').toString();
 if (!/http-equiv="Content-Security-Policy"/.test(html)) problems.push('index.html: no Content-Security-Policy');
 if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html))
   problems.push('index.html: an inline script (the policy would block it)');
-const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1]);
+const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1]!);
 const modules = scripts.filter((a) => /type="module"/.test(a));
 const plain = scripts.filter((a) => !/type="module"/.test(a));
 if (modules.length !== 1) problems.push(`index.html: ${modules.length} module scripts, expected 1`);
@@ -52,12 +52,11 @@ for (const rel of files.filter((f) => /^assets\/.*\.js$/.test(f))) {
 const sw = read('sw.js').toString();
 const version = /const VERSION = '([^']*)'/.exec(sw);
 const shell = /const SHELL = (\[[^\]]*\]);/.exec(sw);
-if (!version || !/^procademy-b[0-9a-f]{10}$/.test(version[1])) problems.push('sw.js: VERSION was not set by the build');
+if (!version || !/^procademy-b[0-9a-f]{10}$/.test(version[1]!))
+  problems.push('sw.js: VERSION was not set by the build');
 if (!shell) problems.push('sw.js: SHELL was not filled in by the build');
 else {
-  const cached = JSON.parse(shell[1])
-    .filter((f) => f !== './')
-    .map((f) => f.replace(/^\.\//, ''));
+  const cached = (JSON.parse(shell[1]!) as string[]).filter((f) => f !== './').map((f) => f.replace(/^\.\//, ''));
   for (const f of cached) if (!files.includes(f)) problems.push(`sw.js caches ${f}, which is not in dist/`);
   const skipped = /^(sw\.js|procademy-offline\.html|badges\/)/;
   for (const f of files)
