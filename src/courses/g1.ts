@@ -505,20 +505,28 @@ type Graph = {
       return { prompt, type: 'number', answer: ans, unit: thing, hints, params: { kind, a, b } };
     },
     verify(q) {
-      const { kind, a, b } = q.params;
-      for (let x = 0; x <= 20; x++) {
-        // brute force: the story's number sentence holds only for the answer
-        const ok =
-          kind === 'join' || kind === 'total'
-            ? x - a === b
-            : kind === 'take'
-              ? x + b === a + b
-              : kind === 'compare'
-                ? a + x === a + b
-                : a + x === a + b;
-        if (ok) return x === q.answer;
+      const nums = (q.prompt.match(/\d+/g) || []).map(Number);
+      if (nums.length !== 2) return `the story has ${nums.length} numbers, not 2`;
+      const [first, second] = nums as [number, number];
+      const ans = q.answer as number;
+      if (/have now\?|in all\?/.test(q.prompt)) return ans - first === second || `${first} + ${second} is not ${ans}`;
+      if (/have left\?/.test(q.prompt)) return ans + second === first || `${first} − ${second} is not ${ans}`;
+      if (/How many more/.test(q.prompt)) {
+        // match the two groups one to one; what is left unmatched is the difference
+        let more = first,
+          fewer = second;
+        while (fewer > 0) {
+          more--;
+          fewer--;
+        }
+        return more === ans || `${first} has ${more} more than ${second}, not ${ans}`;
       }
-      return false;
+      if (/did \w+ give\?/.test(q.prompt)) {
+        let given = 0;
+        for (let n = first; n < second; n++) given++;
+        return given === ans || `counting up from ${first} to ${second} takes ${given}, not ${ans}`;
+      }
+      return 'the story is not one this check knows';
     },
   });
 
@@ -607,7 +615,13 @@ type Graph = {
     },
     verify(q) {
       const { kind, a, b } = q.params;
-      if (kind === 'missing') return a + (q.answer as number) === a + b && (q.answer as number) % 10 === 0;
+      if (kind === 'missing') {
+        const shown = /(\d+) \+ ☐ = (\d+)/.exec(q.prompt);
+        if (!shown) return 'unparsed';
+        let tens = 0;
+        for (let n = Number(shown[1]); n < Number(shown[2]); n += 10) tens++;
+        return tens * 10 === q.answer || `counting up by tens gives ${tens * 10}, not ${q.answer}`;
+      }
       return kind === 'sub' ? (q.answer as number) + b === a : (q.answer as number) - b === a;
     },
   });
@@ -760,8 +774,18 @@ type Graph = {
     },
     verify(q) {
       const p = q.params;
-      if (p.kind === 'chain')
-        return (q.answer as string).startsWith(p.want === 'longest' ? p.order![0]! : p.order![2]!);
+      if (p.kind === 'chain') {
+        const facts = [...q.prompt.matchAll(/(\w+)'s (?:\w+ )?is longer than (\w+)'s/g)].map((m) => [m[1]!, m[2]!]);
+        const want = /the <b>(longest|shortest)<\/b>/.exec(q.prompt);
+        if (facts.length !== 2 || !want) return 'unparsed';
+        const names = [...new Set(facts.flat())];
+        // the longest is never the shorter one in a comparison; the shortest is never the longer one
+        const side = want[1] === 'longest' ? 1 : 0;
+        const winners = names.filter((n) => !facts.some((f) => f[side] === n));
+        if (winners.length !== 1) return `the comparisons do not pick one ${want[1]}`;
+        const right = (q.choices as string[]).filter((c) => c.startsWith(`${winners[0]}'s `));
+        return (right.length === 1 && right[0] === q.answer) || `the comparisons make ${winners[0]}'s the ${want[1]}`;
+      }
       const lens: Record<string, number> = {};
       p.list!.forEach((r) => {
         lens[r[0]] = r[2];
@@ -842,7 +866,17 @@ type Graph = {
     },
     verify(q) {
       if (q.params.kind === 'count') return (q.prompt.match(/class="fill cube"/g) || []).length === q.answer;
-      return (q.answer as number) + q.params.b! === q.params.a;
+      const ask = /longer<\/b> is the (\w+) than the (\w+)\?/.exec(q.prompt);
+      if (!ask) return 'unparsed';
+      const cubes: Record<string, number> = {};
+      for (const row of q.prompt.split('<text').slice(1)) {
+        const label = />(\w+)<\/text>/.exec(row);
+        if (label) cubes[label[1]!] = (row.match(/class="fill cube"/g) || []).length;
+      }
+      const diff = cubes[ask[1]!]! - cubes[ask[2]!]!;
+      return (
+        diff === q.answer || `the drawing shows ${cubes[ask[1]!]} and ${cubes[ask[2]!]} cubes, not ${q.answer} apart`
+      );
     },
   });
 
@@ -980,6 +1014,15 @@ type Graph = {
     }
     return `<svg class="figure" viewBox="0 0 ${Math.ceil(n / 5) * 46 + 8} 34" width="${Math.ceil(n / 5) * 46 + 8}" style="margin:0" role="img" aria-label="${n} tally marks">${body}</svg>`;
   }
+  /** each graph row's count, read from the drawing: pictures, or tally lines (the slash across a group is one) */
+  function graphRows(html: string) {
+    const rows: Record<string, number> = {};
+    for (const m of html.matchAll(/<tr><td>([^<]+)<\/td><td>(.*?)<\/td><\/tr>/g)) {
+      const cell = m[2]!;
+      rows[m[1]!] = (cell.match(/data-item=/g) || cell.match(/<line /g) || []).length;
+    }
+    return rows;
+  }
 
   A.skill<{ kind: string; want?: string; counts: number[]; names?: string[]; i?: number; j?: number }>({
     id: 'g1.read-graphs',
@@ -1062,10 +1105,12 @@ type Graph = {
         const order = p.names!.map((n, k): [number, string] => [p.counts[k]!, n]).sort((a, b) => a[0] - b[0]);
         return q.answer === (p.want === 'most' ? order[2]![1] : order[0]![1]);
       }
-      if (p.kind === 'count') return q.answer === p.counts[p.i!];
-      if (p.kind === 'more')
-        return (q.answer as number) + p.counts[p.j!]! === p.counts[p.i!] && (q.answer as number) > 0;
-      return [p.i!, p.j!].reduce((s, k) => s + p.counts[k]!, 0) === q.answer;
+      const drawn = graphRows(q.prompt);
+      const asked = [...q.prompt.split('</table>')[1]!.matchAll(/<b>([^<]+)<\/b>/g)].map((m) => drawn[m[1]!]);
+      if (asked.some((n) => n === undefined)) return 'the question names a row the graph does not have';
+      const [x, y] = asked as number[];
+      const want = p.kind === 'count' ? x : p.kind === 'more' ? x! - y! : x! + y!;
+      return want === q.answer || `the graph gives ${want}, not ${q.answer}`;
     },
   });
 
@@ -1103,6 +1148,16 @@ type Graph = {
     hexagon: '6 sides and 6 corners',
     circle: 'no sides and no corners',
   };
+  /** whether a shape matches a description, judged from the shape's sides and corners and its side lengths */
+  function fitsDescription(shape: ShapeName, text: string) {
+    const sides = { circle: 0, triangle: 3, square: 4, rectangle: 4, pentagon: 5, hexagon: 6 }[shape];
+    const sameLengths = shape !== 'rectangle';
+    if (text === 'no sides and no corners') return sides === 0;
+    if (text === '4 sides that are all the same length') return sides === 4 && sameLengths;
+    if (text === '2 long sides and 2 short sides') return sides === 4 && !sameLengths;
+    const m = /^(\d+) sides and (\d+) corners$/.exec(text);
+    return !!m && Number(m[1]) === sides && Number(m[2]) === sides;
+  }
 
   A.skill({
     id: 'g1.shape-attributes',
@@ -1178,6 +1233,12 @@ type Graph = {
       const pts = (q.prompt.match(/points="([^"]+)"/) || [])[1];
       const drawnSides = pts ? pts.trim().split(/\s+/).length : /<rect /.test(q.prompt) ? 4 : 0;
       if (kind === 'sides' || kind === 'corners') return q.answer === drawnSides;
+      if (kind === 'describe') {
+        const told = /It has <b>([^<]+)<\/b>/.exec(q.prompt);
+        const fits = told ? (q.choices as ShapeName[]).filter((c) => fitsDescription(c, told[1]!)) : [];
+        if (fits.length !== 1) return `the description fits ${fits.length} of the choices`;
+        return fits[0] === q.answer || `the description fits a ${fits[0]}, not a ${q.answer}`;
+      }
       return q.answer === name && SHAPES[q.answer as ShapeName] === (kind === 'name' ? drawnSides : SHAPES[name]);
     },
   });
@@ -1346,7 +1407,17 @@ type Graph = {
     verify(q) {
       const p = q.params;
       if (p.kind === 'how-many') return q.answer === (p.word === 'halves' ? 2 : 4);
-      if (p.kind === 'bigger') return q.answer === p.n1; // a half is the bigger piece
+      if (p.kind === 'bigger') {
+        const ate = [...q.prompt.matchAll(/(\w+) eats one (half|fourth) of/g)];
+        if (ate.length !== 2) return 'unparsed';
+        // a piece of the same size food is bigger when the food is cut into fewer parts
+        const [a, b] = ate.map((m) => ({ who: m[1]!, parts: m[2] === 'half' ? 2 : 4 })) as [
+          { who: string; parts: number },
+          { who: string; parts: number },
+        ];
+        const want = a.parts === b.parts ? 'They eat the same' : a.parts < b.parts ? a.who : b.who;
+        return want === q.answer || `${want} eats more, not ${q.answer}`;
+      }
       if (p.kind === 'equal') {
         // measure the two widths from the drawing
         const w = (q.prompt.match(/h(\d+) v/g) || []).slice(0, 2).map((s) => Number(s.slice(1, -2)));

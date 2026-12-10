@@ -993,6 +993,24 @@ type Thing = [string, string, string];
   }
   const FLAT = ['circle', 'triangle', 'square', 'rectangle', 'hexagon'];
   const CORNERS: Record<string, number> = { triangle: 3, square: 4, rectangle: 4, pentagon: 5, hexagon: 6, circle: 0 };
+  const SIDE_COUNT: Record<string, number> = {
+    circle: 0,
+    triangle: 3,
+    square: 4,
+    rectangle: 4,
+    pentagon: 5,
+    hexagon: 6,
+  };
+  /** the shape a "What shape am I?" clue describes, read from the clue's own words */
+  function shapeOfClue(clue: string) {
+    if (/round/.test(clue) && /no sides/.test(clue)) return 'circle';
+    if (/all the same length/.test(clue)) return 'square';
+    if (/2 long and 2 short/.test(clue)) return 'rectangle';
+    const m = /I have (\d+) sides and (\d+) corners/.exec(clue);
+    if (!m || m[1] !== m[2]) return null;
+    const fits = Object.keys(SIDE_COUNT).filter((s) => SIDE_COUNT[s] === Number(m[1]));
+    return fits.length === 1 ? fits[0]! : null;
+  }
 
   A.skill<{ kind: string; name?: string; s?: Flat }>({
     id: 'k.shape-names',
@@ -1061,9 +1079,12 @@ type Thing = [string, string, string];
       };
     },
     verify(q) {
-      return q.params.kind === 'clue'
-        ? CORNERS[q.answer] === CORNERS[q.params.name!] && q.answer === q.params.name
-        : nameOf(q.params.s!) === q.answer;
+      if (q.params.kind !== 'clue') return nameOf(q.params.s!) === q.answer;
+      const clue = /<div class="big">([^<]*)<\/div>/.exec(q.prompt);
+      const fits = clue && shapeOfClue(clue[1]!);
+      if (!fits) return 'the clue does not name one shape';
+      if (fits !== q.answer) return `the clue describes a ${fits}, not a ${q.answer}`;
+      return (q.choices as string[]).filter((c) => c === fits).length === 1 || 'the clue fits more than one choice';
     },
   });
 
@@ -1125,10 +1146,12 @@ type Thing = [string, string, string];
       };
     },
     verify(q) {
-      if (q.params.kind === 'word')
-        return (
-          ({ triangle: 3, square: 4, rectangle: 4, hexagon: 6 } as Record<string, number>)[q.params.name!] === q.answer
-        );
+      if (q.params.kind === 'word') {
+        const asked = /does an? (\w+) have\?/.exec(q.prompt);
+        const real = asked ? SIDE_COUNT[asked[1]!] : undefined;
+        if (real === undefined) return 'the prompt names no known shape';
+        return real === q.answer || `a ${asked![1]} has ${real}, not ${q.answer}`;
+      }
       const m = /points="([^"]*)"/.exec(q.prompt);
       return (m ? m[1]!.trim().split(/\s+/).length : 0) === q.answer;
     },
@@ -1464,8 +1487,31 @@ type Thing = [string, string, string];
         return q.answer === want;
       }
       if (pr.kind === 'between') return q.answer === pr.row![1] && pr.row!.length === 3;
-      const mid = pr.col!.indexOf(pr.col![1]!);
-      return q.answer === pr.col![pr.up ? mid - 1 : mid + 1];
+      const ask = /What is (above|below) the ([^?]+)\?/.exec(q.prompt);
+      if (!ask) return 'unparsed';
+      const stack = itemsTopToBottom(q.prompt);
+      const at = stack.indexOf(ask[2]!);
+      if (at < 0) return `the picture has no ${ask[2]}`;
+      const want = stack[ask[1] === 'above' ? at - 1 : at + 1];
+      return want === q.answer || `the picture shows the ${want} ${ask[1]} the ${ask[2]}, not the ${q.answer}`;
     },
   });
+  /** the data-item names in a drawing, ordered by where each one's top edge sits */
+  function itemsTopToBottom(html: string) {
+    const found: [number, string][] = [];
+    for (const m of html.matchAll(/<(circle|rect|polygon|path) data-item="([^"]+)"([^>]*)>/g)) {
+      const attrs = m[3]!;
+      let ys: number[];
+      if (m[1] === 'circle') ys = [Number(/ cy="([\d.]+)"/.exec(attrs)![1]) - Number(/ r="([\d.]+)"/.exec(attrs)![1])];
+      else if (m[1] === 'rect') ys = [Number(/ y="([\d.]+)"/.exec(attrs)![1])];
+      else if (m[1] === 'polygon')
+        ys = /points="([^"]+)"/
+          .exec(attrs)![1]!
+          .split(' ')
+          .map((pt) => Number(pt.split(',')[1]));
+      else ys = (/ d="([^"]+)"/.exec(attrs)![1]!.match(/-?[\d.]+/g) || []).map(Number).filter((_, i) => i % 2 === 1);
+      found.push([Math.min(...ys), m[2]!]);
+    }
+    return found.sort((a, b) => a[0] - b[0]).map((f) => f[1]);
+  }
 })();
