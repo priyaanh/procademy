@@ -891,6 +891,8 @@ type DigitRuleDef = {
       }
       if (P.kind === 'product') {
         const b = q.answer as number;
+        // the search for the least common multiple below would never end for a number that isn't whole
+        if (!Number.isInteger(b) || b < 1) return 'the answer is not a whole number';
         let g = 1;
         for (let d = 1; d <= Math.min(P.a!, b); d++) if (P.a! % d === 0 && b % d === 0) g = d;
         let l = Math.max(P.a!, b);

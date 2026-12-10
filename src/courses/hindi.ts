@@ -1094,10 +1094,24 @@ declare global {
       };
     },
     verify(qq) {
-      const P = qq.params,
-        r = (ch: string) => translit(ch).replace(/a$/, '');
-      if (P.kind === 'which') return qq.answer === hi(P.b!) && r(P.b!) === r(P.a!) + 'h';
-      return P.withPuff ? r(P.to!) === r(P.from!) + 'h' : r(P.from!) === r(P.to!) + 'h';
+      // read the letters the learner sees and compare their sounds: the puff is an h straight after the sound
+      const r = (ch: string) => translit(ch).replace(/a$/, ''),
+        letter = (html: string) => A.stripTags(html).trim(),
+        said = letter(qq.answer as string),
+        shown = qq.choices!.map(letter);
+      if (/said with a puff of air/.test(qq.prompt)) {
+        const other = shown.filter((c) => c !== said);
+        if (shown.length !== 2 || other.length !== 1) return 'expected two different letters to choose from';
+        return r(said) === r(other[0]!) + 'h' || `${said} is not ${other[0]} with a puff of air`;
+      }
+      const m = /Which letter is <span class="hi" lang="hi">([^<]+)<\/span> \([^)]*\) (with|without) a puff/.exec(
+        qq.prompt,
+      );
+      if (!m) return 'could not read the letter in the prompt';
+      const from = m[1]!,
+        partner = (c: string) => (m[2] === 'with' ? r(c) === r(from) + 'h' : r(from) === r(c) + 'h');
+      if (!partner(said)) return `${said} is not ${from} ${m[2]} a puff of air`;
+      return shown.filter(partner).length === 1 || 'more than one choice is the partner letter';
     },
   });
 

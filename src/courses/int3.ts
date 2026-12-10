@@ -5428,6 +5428,24 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
       any: 'at least one part is faulty',
     },
   ];
+  /** the value of an expression such as ₙCₖ (0.7)⁴ (0.3)¹, read from its markup; NaN if anything is left unread */
+  function binomExprValue(html: string) {
+    let rest = html.trim(),
+      value = 1;
+    const choose = /^<sub>(\d+)<\/sub>C<sub>(\d+)<\/sub>\s*/.exec(rest);
+    if (choose) {
+      const n = Number(choose[1]),
+        k = Number(choose[2]);
+      for (let i = 1; i <= k; i++) value = (value * (n - k + i)) / i;
+      rest = rest.slice(choose[0].length);
+    }
+    const POWER = /^\((\d+(?:\.\d+)?)\)<sup>(\d+)<\/sup>\s*/;
+    for (let m = POWER.exec(rest); m; m = POWER.exec(rest)) {
+      value *= Number(m[1]) ** Number(m[2]);
+      rest = rest.slice(m[0].length);
+    }
+    return rest ? NaN : value;
+  }
   A.skill<BinomProbParams>({
     id: 'int3.binomial-probability',
     title: 'Binomial probability',
@@ -5522,12 +5540,13 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
         if (s === P.k) exact += pr;
         if (s === 0) none += pr;
       }
-      if (P.kind === 'setup')
-        return (
-          (q.answer as string).startsWith(Cn(P.n, P.k)) &&
-          close(nCk(P.n, P.k) * P.pr ** P.k * (1 - P.pr) ** (P.n - P.k), exact, 1e-9) &&
-          (q.answer as string).includes(`(${N(P.pr)})<sup>${P.k}</sup>`)
-        );
+      if (P.kind === 'setup') {
+        // work out the value of each expression as written, and only the answer may match the count of patterns
+        const worth = q.choices!.map(binomExprValue);
+        const mine = binomExprValue(q.answer as string);
+        if (!close(mine, exact, 1e-9)) return `the expression is worth ${mine}, not ${exact}`;
+        return worth.filter((w) => close(w, exact, 1e-9)).length === 1 || 'more than one choice has the right value';
+      }
       return Math.abs((P.kind === 'atleast' ? 1 - none : exact) - (q.answer as number)) <= 0.0005 + 1e-9;
     },
   });

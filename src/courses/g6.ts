@@ -2935,6 +2935,15 @@ type DoubleBarParams = { kind: string; i: number; j: number; which: boolean; k?:
       .join('');
     return `<svg class="figure" viewBox="0 0 340 114" width="340" role="img" aria-label="${label}">${g}</svg>`;
   }
+  /** a median found without sorting: take away the smallest and the largest value until one or two are left */
+  function medianByTrimming(values: readonly number[]) {
+    const left = values.slice();
+    while (left.length > 2) {
+      left.splice(left.indexOf(Math.min(...left)), 1);
+      left.splice(left.indexOf(Math.max(...left)), 1);
+    }
+    return left.length === 1 ? left[0]! : (left[0]! + left[1]!) / 2;
+  }
   A.skill<MeanParams>({
     id: 'g6.mean-median',
     title: 'Mean and median',
@@ -3023,21 +3032,24 @@ type DoubleBarParams = { kind: string; i: number; j: number; which: boolean; k?:
       };
     },
     verify(q) {
-      const pr = q.params;
-      if (pr.kind === 'missing')
-        return close((pr.known.reduce((a, b) => a + b, 0) + (q.answer as number)) / (pr.known.length + 1), pr.mean);
-      if (pr.kind === 'median') {
-        // a median has as many values above it as below it
-        const below = pr.data.filter((v) => v < (q.answer as number)).length,
-          above = pr.data.filter((v) => v > (q.answer as number)).length,
-          at = pr.data.length - below - above;
-        return Math.abs(below - above) <= at;
+      // read the numbers the learner sees
+      const a = q.answer as number;
+      const missing = /The mean of (\d+) numbers is (\d+)\. Here are \d+ of them: ([\d, ]+)\./.exec(q.prompt);
+      if (missing) {
+        const known = missing[3]!.split(', ').map(Number),
+          count = Number(missing[1]);
+        if (known.length !== count - 1) return 'the prompt lists the wrong number of values';
+        const total = known.reduce((t, v) => t + v, a);
+        return close(total, count * Number(missing[2])) || `${a} does not give that mean`;
       }
-      let t = 0;
-      pr.data.forEach((v) => {
-        t += v;
-      });
-      return close((q.answer as number) * pr.data.length, t);
+      const shown = /<div class="big">([\d, ]+)<\/div>/.exec(q.prompt);
+      if (!shown) return 'could not read the data';
+      const data = shown[1]!.split(', ').map(Number);
+      if (/<b>median<\/b>/.test(q.prompt))
+        return close(a, medianByTrimming(data)) || `the median is ${medianByTrimming(data)}`;
+      // the mean shares the total equally: taking it from every value leaves nothing over
+      const leftOver = data.reduce((t, v) => t + (v - a), 0);
+      return close(leftOver, 0) || `${a} is not the mean`;
     },
   });
 
@@ -4225,11 +4237,7 @@ type DoubleBarParams = { kind: string; i: number; j: number; which: boolean; k?:
       if (pr.kind === 'count') return a === vals.length;
       if (pr.kind === 'extreme') return a === (pr.big ? Math.max(...vals) : Math.min(...vals));
       if (pr.kind === 'stem') return a === vals.filter((v) => v >= 10 * pr.st! && v < 10 * pr.st! + 10).length;
-      if (pr.kind === 'median') {
-        const below = vals.filter((v) => v < a).length,
-          above = vals.filter((v) => v > a).length;
-        return Math.abs(below - above) <= vals.length - below - above;
-      }
+      if (pr.kind === 'median') return close(a, medianByTrimming(vals)) || `the median is ${medianByTrimming(vals)}`;
       if (pr.kind === 'range') return a === Math.max(...vals) - Math.min(...vals);
       if (pr.kind === 'atleast') return a === vals.filter((v) => v >= pr.v!).length;
       const freq: Record<number, number> = {};

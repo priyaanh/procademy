@@ -2731,12 +2731,50 @@ type ParentQuad = Exclude<Quad, 'trapezoid'>;
       };
     },
     verify(q) {
-      const P = q.params;
-      if (P.kind === 'read') return q.answer === P.vals[P.i!];
-      if (P.kind === 'change') return q.answer === P.vals[P.j!]! - P.vals[P.i!]!;
-      const ups = P.vals.slice(1).map((x, k) => x - P.vals[k]!),
-        t = P.kind === 'most' ? Math.max.apply(null, ups) : Math.min.apply(null, ups);
-      return ups.indexOf(t) === P.k && ups.filter((u) => u === t).length === 1;
+      const g = readLineGraph(q.prompt);
+      if (typeof g === 'string') return g;
+      const at = (label: string) => {
+        const i = g.times.indexOf(label);
+        return i < 0 ? NaN : g.readings[i]!;
+      };
+      const ask = A.stripTags(q.prompt.slice(q.prompt.lastIndexOf('</svg>'))).trim();
+      if (ask.startsWith('What was the')) {
+        const time = ask.slice(ask.lastIndexOf(' at ') + 4, -1);
+        return q.answer === at(time) || `the dot at ${time} reads ${at(time)}`;
+      }
+      if (ask.startsWith('By how much')) {
+        const [from, to] = ask.slice(ask.indexOf(' from ') + 6, ask.indexOf('?')).split(' to ');
+        const d = at(to!) - at(from!);
+        return q.answer === d || `the graph changes from ${from} to ${to} by ${d}`;
+      }
+      // every choice must be two neighboring times; only the answer's piece is the steepest
+      const up = /go up the most/.test(q.prompt);
+      const piece = (c: string) => {
+        const [from, to] = c.split(' to '),
+          i = g.times.indexOf(from!);
+        return i >= 0 && g.times[i + 1] === to ? (g.readings[i + 1]! - g.readings[i]!) * (up ? 1 : -1) : NaN;
+      };
+      const steeps = q.choices!.map(piece);
+      if (steeps.some(Number.isNaN)) return 'a choice is not two neighboring readings';
+      const all = g.readings.slice(1).map((x, i) => (x - g.readings[i]!) * (up ? 1 : -1)),
+        best = Math.max(...all),
+        mine = piece(q.answer as string);
+      if (best <= 0) return 'no piece of line goes that way';
+      if (mine !== best) return `${q.answer} changes by ${mine}, but another piece changes by ${best}`;
+      return all.filter((x) => x === best).length === 1 || 'two pieces tie for the steepest';
     },
   });
+  /** the dots of a line graph drawn by lineGraph(), read back against its scale */
+  function readLineGraph(html: string): { times: string[]; readings: number[] } | string {
+    const scale = [...html.matchAll(/<text x="[\d.]+" y="([\d.]+)" text-anchor="end" font-size="11">(\d+)<\/text>/g)];
+    const times = [
+      ...html.matchAll(/<text x="[\d.]+" y="[\d.]+" text-anchor="middle" font-size="10\.5">([^<]+)<\/text>/g),
+    ];
+    const dots = [...html.matchAll(/<circle class="dot" cx="[\d.]+" cy="([\d.]+)"/g)];
+    if (scale.length < 2 || dots.length !== times.length) return 'could not read the graph';
+    const [y1, v1] = [Number(scale[0]![1]) - 4, Number(scale[0]![2])],
+      [y2, v2] = [Number(scale[1]![1]) - 4, Number(scale[1]![2])];
+    const readings = dots.map((d) => Math.round(v1 + ((Number(d[1]) - y1) * (v2 - v1)) / (y2 - y1)));
+    return { times: times.map((t) => t[1]!), readings };
+  }
 })();

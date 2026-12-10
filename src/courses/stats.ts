@@ -583,12 +583,30 @@ type Grid2 = [[number, number], [number, number]];
       };
     },
     verify(q) {
-      // the rule's rounded figures against the true normal areas, within the rule's own rounding
-      const { a, b } = q.params,
-        lo = a === -4 ? -Infinity : a,
-        hi = b === 4 ? Infinity : b;
-      const exact = 100 * ((hi === Infinity ? 1 : Phi(hi)) - (lo === -Infinity ? 0 : Phi(lo)));
-      return near(exact, q.answer as number, 0.9);
+      // read the cut-offs from the prompt and turn each into the percent below it, using only 68, 95 and 99.7
+      const num = (s: string) => Number(s.replace('−', '-').replace(/,/g, ''));
+      const NUM = '(−?-?[\\d,]+(?:\\.\\d+)?)';
+      const ms = new RegExp(`mean ${NUM} and standard deviation ${NUM}\\.`).exec(q.prompt),
+        range = new RegExp(`(below|above|between) ${NUM}(?: and ${NUM})?\\?`).exec(q.prompt);
+      if (!ms || !range) return 'could not read the prompt';
+      const mu = num(ms[1]!),
+        sg = num(ms[2]!);
+      const within = [0, 68, 95, 99.7];
+      const zOf = (s: string) => (num(s) - mu) / sg;
+      const ruleBelow = (z: number) =>
+        Number.isInteger(z) && Math.abs(z) <= 3 ? 50 + (Math.sign(z) * within[Math.abs(z)]!) / 2 : NaN;
+      const area = (below: (z: number) => number) => {
+        const z1 = zOf(range[2]!);
+        if (range[1] === 'below') return below(z1);
+        if (range[1] === 'above') return 100 - below(z1);
+        return below(zOf(range[3]!)) - below(z1);
+      };
+      const want = area(ruleBelow);
+      if (Number.isNaN(want)) return 'a cut-off is not a whole number of standard deviations from the mean';
+      // the rule's rounded figures still sit near the true normal area
+      const exact = area((z) => 100 * Phi(z));
+      if (!near(exact, want, 0.5)) return `the rule gives ${want}%, far from the true ${exact.toFixed(2)}%`;
+      return near(q.answer as number, want, 0.005) || `the rule gives ${want}%, not ${q.answer}%`;
     },
   });
 

@@ -915,18 +915,20 @@ type Unit = BigUnit | 'centimeters' | 'grams' | 'milliliters' | 'seconds' | 'inc
       };
     },
     verify(q) {
-      const p = q.params;
-      if (p.kind === 'choice')
-        return (
-          p.ok![0]! * p.d! === p.ok![1]! * p.n! &&
-          q.choices!.filter((c) => {
-            const m = A.stripTags(c).trim().split(/\s+/).map(Number);
-            return m[0]! * p.d! === m[1]! * p.n!;
-          }).length === 1
-        );
-      const c = p.c == null ? (q.answer as number) : p.c,
-        e = p.e == null ? (q.answer as number) : p.e;
-      return p.a! * e === p.b! * c; // cross-multiplying: a/b = c/e
+      // read the fractions the learner sees, and cross-multiply: a/b = c/e when a × e = b × c
+      const fracs = [...q.prompt.matchAll(/<span class="num">([\d?]+)<\/span><span class="den">([\d?]+)<\/span>/g)].map(
+        (m) => [m[1]!, m[2]!],
+      );
+      const same = (x: number[], y: number[]) => x[0]! * y[1]! === x[1]! * y[0]!;
+      if (q.type === 'choice') {
+        const given = fracs[0]!.map(Number),
+          asFrac = (c: string) => A.stripTags(c).trim().split(/\s+/).map(Number);
+        if (!same(asFrac(q.answer as string), given)) return `${A.stripTags(q.answer as string)} is not equivalent`;
+        return q.choices!.filter((c) => same(asFrac(c), given)).length === 1 || 'more than one choice is equivalent';
+      }
+      if (fracs.length !== 2) return 'could not read the two fractions';
+      const filled = fracs.map((f) => f.map((x) => (x === '?' ? (q.answer as number) : Number(x))));
+      return same(filled[0]!, filled[1]!) || `${q.answer} does not make the fractions equal`;
     },
   });
 
