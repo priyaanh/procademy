@@ -2,6 +2,14 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.4.6](https://github.com/priyaanh/procademy/compare/v1.4.5...v1.4.6) (2026-12-10)
+
+
+### Bug Fixes
+
+* **geometry:** close the compass when a point it was set from is erased ([fc51ba1](https://github.com/priyaanh/procademy/commit/fc51ba150dba5ceab78494cd8c9aa176a106e0d1))
+* **progress:** say a picture can't be shared when the browser makes no image ([7d00d3b](https://github.com/priyaanh/procademy/commit/7d00d3bb996ca2f39685d929b1cd84ebd69c0439))
+
 ## [1.4.5](https://github.com/priyaanh/procademy/compare/v1.4.4...v1.4.5) (2026-12-10)
 
 
