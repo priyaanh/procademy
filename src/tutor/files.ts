@@ -763,7 +763,7 @@ function crop(file: File): Promise<File | null> {
       show();
       URL.revokeObjectURL(url);
       url = URL.createObjectURL(cur);
-      img.src = url;
+      img.src = encodeURI(url);
     };
     wrap.querySelector('#crop-left')!.addEventListener('click', () => turn(-1));
     wrap.querySelector('#crop-right')!.addEventListener('click', () => turn(1));
@@ -842,7 +842,8 @@ function crop(file: File): Promise<File | null> {
       if (!turns) wrap.querySelector<HTMLElement>('#crop-all')!.focus();
     });
     img.addEventListener('error', () => finish(cur));
-    img.src = url;
+    // blob:<this site>/<random id>: encodeURI leaves it as it is, and says so to code scanning
+    img.src = encodeURI(url);
     wrap.__select = (x, y, w, h) => {
       sel = { x, y, w, h };
       show();

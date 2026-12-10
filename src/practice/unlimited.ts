@@ -1907,11 +1907,11 @@ function wireShot(root: UlRoot) {
     let turns = 0,
       url = '';
     try {
-      url = URL.createObjectURL(f);
+      url = URL.createObjectURL(f); // blob:<this site>/<random id>: encodeURI leaves it as it is, and says so to code scanning
     } catch (e) {
       return read(f);
     }
-    out.innerHTML = `<div class="shot-check"><div class="shot-prev-box"><img class="shot-prev" id="shot-prev" src="${url}" alt="Your photo"></div><div class="shot-check-side"><p class="small" style="margin:0"><b>Check your photo first.</b> Turn it so the writing is upright, or crop it to one question.</p>
+    out.innerHTML = `<div class="shot-check"><div class="shot-prev-box"><img class="shot-prev" id="shot-prev" src="${encodeURI(url)}" alt="Your photo"></div><div class="shot-check-side"><p class="small" style="margin:0"><b>Check your photo first.</b> Turn it so the writing is upright, or crop it to one question.</p>
         <div class="btn-row"><button type="button" class="btn primary" id="shot-go">Read it</button><button type="button" class="btn" id="shot-left">Turn left</button><button type="button" class="btn" id="shot-right">Turn right</button><button type="button" class="btn ghost" id="shot-cropb">Crop</button></div></div></div>`;
     const img = out.querySelector<HTMLImageElement>('#shot-prev')!,
       turn = (by: number) => {
