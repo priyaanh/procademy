@@ -52,7 +52,7 @@ beforeAll(async () => {
       if (hit && !picks.includes(hit)) picks.push(hit);
     }
   } finally {
-    b.close();
+    await b.close();
   }
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(
@@ -131,7 +131,7 @@ test.concurrent.for(VARIANTS)('$name: every route looks as it did', async (varia
       else if (first) fs.rmSync(path.join(dir, slug(route) + '.diff.png'), { force: true });
     }
   } finally {
-    b.close();
+    await b.close();
   }
   results[variant.name] = failed;
   expect(failed.map((f) => `${f.route}: ${f.why}`)).toEqual([]);

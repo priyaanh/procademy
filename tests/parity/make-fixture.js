@@ -108,7 +108,7 @@ const JOURNEY = `
     fs.writeFileSync(file, JSON.stringify(fixture, null, 2) + '\n');
     console.log('wrote tests/fixtures/learner.json:', JSON.stringify(out.summary), Object.keys(out.storage).join(', '));
   } finally {
-    b.close();
+    await b.close();
     server.stop();
   }
 })().catch((e) => {

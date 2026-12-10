@@ -31,7 +31,7 @@ beforeAll(async () => {
   try {
     routes = await site.routesOf(b);
   } finally {
-    b.close();
+    await b.close();
   }
 });
 afterAll(() => {
@@ -58,7 +58,7 @@ test.concurrent('the frame every page shares (header, menu, footer)', async ({ e
       expect.soft(await site.record(b, 'frame')).toMatchSnapshot('frame ' + route);
     }
   } finally {
-    b.close();
+    await b.close();
   }
 });
 
@@ -78,7 +78,7 @@ for (let part = 0; part < PARTS; part++) {
           expect.soft(await site.record(b)).toMatchSnapshot(route);
         }
       } finally {
-        b.close();
+        await b.close();
       }
       expect(broken).toEqual([]);
     },

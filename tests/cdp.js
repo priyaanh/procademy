@@ -2,10 +2,10 @@
 /* Runs a page in headless Chrome over the DevTools protocol and prints its console output in REAL time.
    (--virtual-time-budget fast-forwards timers, so suites that wait on real work end early under it.)
    Usage: node tests/cdp.js <url> [maxMs] [stopWhenLineContains] [--dark]
-   WINDOW=390,844 emulates a phone of that size.
-   NB: never pass --user-data-dir to Chrome here; it makes headless Chrome hang on macOS. */
+   WINDOW=390,844 emulates a phone of that size. */
 'use strict';
 const { spawn } = require('child_process');
+const { chromeProfile } = require('./chrome-profile');
 const url = process.argv[2];
 const maxMs = Number(process.argv[3] || 30000);
 const stopOn = process.argv[4] || null;
@@ -22,6 +22,7 @@ const NO_THROTTLE = [
   '--disable-features=IntensiveWakeUpThrottling',
   '--disable-ipc-flooding-protection',
 ];
+const profile = chromeProfile();
 let chrome = null,
   sawError = false;
 /** a port nothing is using: two test browsers that picked the same one made a run wait forever on the other's */
@@ -42,11 +43,14 @@ const freePort = () =>
     ['--headless=new']
       .concat(gpu ? [] : ['--disable-gpu'], ['--no-first-run'], NO_THROTTLE)
       .concat(
-        ['--allow-file-access-from-files', '--remote-debugging-port=' + port, '--window-size=1280,1000'].concat(
-          process.env.CI ? ['--no-sandbox'] : [],
-          (process.env.EXTRA_FLAGS || '').split(' ').filter(Boolean),
-          ['about:blank'],
-        ),
+        [
+          profile.flag,
+          '--allow-file-access-from-files',
+          '--remote-debugging-port=' + port,
+          '--window-size=1280,1000',
+        ].concat(process.env.CI ? ['--no-sandbox'] : [], (process.env.EXTRA_FLAGS || '').split(' ').filter(Boolean), [
+          'about:blank',
+        ]),
       ),
     { stdio: 'ignore' },
   );
@@ -134,10 +138,10 @@ const freePort = () =>
   clearTimeout(timer);
   ws.onclose = null;
   ws.close();
-  chrome.kill();
+  await profile.stop(chrome);
   process.exit(sawError ? 1 : 0);
-})().catch((e) => {
+})().catch(async (e) => {
   console.error('harness error:', e.message);
-  if (chrome) chrome.kill();
+  await profile.stop(chrome);
   process.exit(2);
 });

@@ -5,10 +5,10 @@
       tries to reach the network or trips its own security policy;
    2. the website as a phone keeps it: the published build (dist/, from vite build) served once over http so the offline helper (sw.js) saves it,
       then the server is stopped and the site is opened again.
-   Usage: node tests/offline.js            (run by tests/run.sh after tools/build-offline.mts)
-   NB: never pass --user-data-dir to Chrome here; it makes headless Chrome hang on macOS. */
+   Usage: node tests/offline.js            (run by tests/run.sh after tools/build-offline.mts) */
 'use strict';
 const { spawn } = require('child_process');
+const { chromeProfile } = require('./chrome-profile');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -27,9 +27,11 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function browser(extraFlags) {
   const port = 9800 + Math.floor(Math.random() * 150);
+  const profile = chromeProfile();
   const chrome = spawn(
     CHROME,
     [
+      profile.flag,
       '--headless=new',
       '--disable-gpu',
       '--no-first-run',
@@ -106,7 +108,7 @@ async function browser(extraFlags) {
     logs,
     close: () => {
       ws.close();
-      chrome.kill();
+      return profile.stop(chrome);
     },
   };
 }
@@ -183,7 +185,7 @@ async function browser(extraFlags) {
       (csp.length ? ': ' + csp.slice(0, 3).join(' | ') : ''),
   );
   ok(!errs.length, 'offline file: no errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
-  b.close();
+  await b.close();
 
   /* 2. the website, kept by the offline helper, then opened with the server gone */
   const port = 8900 + Math.floor(Math.random() * 90);
@@ -221,7 +223,7 @@ async function browser(extraFlags) {
     ),
     'website: with the server gone it still opens and works',
   );
-  w.close();
+  await w.close();
 
   console.log(`RESULTS ${fail} failed of ${pass + fail}`);
   process.exit(fail ? 1 : 0);

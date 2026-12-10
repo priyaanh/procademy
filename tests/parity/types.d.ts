@@ -13,7 +13,7 @@ declare module '*/site.js' {
     go(url: string): Promise<void>;
     shot(): Promise<Buffer>;
     errors: string[];
-    close(): void;
+    close(): Promise<void>;
   }
   const m: {
     open(url: string, o?: { width?: number; height?: number; dark?: boolean }): Promise<Browser>;

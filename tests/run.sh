@@ -29,7 +29,6 @@ trap 'kill "$DEV_PID" 2>/dev/null; keep_logs; rm -rf "$TMP"' EXIT
 DEV="http://127.0.0.1:$DEV_PORT"
 for _ in $(seq 1 100); do curl -sf "$DEV/" >/dev/null && break; sleep 0.1; done
 curl -sf "$DEV/" >/dev/null || { echo "the dev server did not start:"; cat "$TMP/dev.log"; exit 2; }
-# NB: never pass --user-data-dir here, it makes headless Chrome hang on macOS.
 FLAGS=(--headless=new --disable-gpu --no-first-run --hide-scrollbars --enable-logging=stderr --v=0 --window-size=1300,1500)
 [ -n "${CI:-}" ] && FLAGS+=(--no-sandbox)        # GitHub's Ubuntu runners can't give Chrome its sandbox
 
@@ -39,7 +38,10 @@ failed() { : >"$TMP/$1.failed"; }
 loads_page() {   # $1: name, $2: base url, $3: label
   for route in "" "#/courses" "#/course/math-7" "#/progress" "#/settings"; do
     # a minute at most (perl's alarm: macOS has no timeout command), so a Chrome that hangs fails this check, not the run
-    perl -e 'alarm shift; exec @ARGV' 60 "$CHROME" "${FLAGS[@]}" --virtual-time-budget=6000 --dump-dom "$2/$route" >"$TMP/$1.dom" 2>"$TMP/$1.err"
+    # its own profile, deleted after: left to itself, headless Chrome on macOS keeps one per launch for good
+    profile=$(mktemp -d "$TMP/chrome.XXXXXX")
+    perl -e 'alarm shift; exec @ARGV' 60 "$CHROME" "${FLAGS[@]}" --user-data-dir="$profile" --virtual-time-budget=6000 --dump-dom "$2/$route" >"$TMP/$1.dom" 2>"$TMP/$1.err"
+    rm -rf "$profile"
     errs=$(grep "CONSOLE" "$TMP/$1.err" | grep -iE "error|uncaught|not defined|undefined|failed|refused|content security policy" | grep -v favicon)
     if [ -n "$errs" ]; then failed "$1"; echo "  ✗ $3$route"; echo "$errs" | sed 's/^\[[^]]*\] /    /' | head -5
     elif ! grep -q 'class="card' "$TMP/$1.dom"; then failed "$1"; echo "  ✗ $3$route rendered nothing"

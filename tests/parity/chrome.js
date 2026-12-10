@@ -1,9 +1,9 @@
 /* Headless Chrome for the parity checks, over the DevTools protocol, with the page made repeatable before any of
    its own code runs: a clock that stands still (moved only on purpose), seeded randomness, UTC, en-US, reduced
-   motion, no network beyond the local server, and saved data put in place on first load. The same addresses then give the same pages every run.
-   NB: never pass --user-data-dir; it makes headless Chrome hang on macOS. */
+   motion, no network beyond the local server, and saved data put in place on first load. The same addresses then give the same pages every run. */
 'use strict';
 const { spawn } = require('child_process');
+const { chromeProfile } = require('../chrome-profile');
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -56,7 +56,9 @@ const freePort = () =>
 
 async function launch({ width = 1280, height = 900, data, now = NOW, dark = false } = {}) {
   const port = await freePort();
+  const profile = chromeProfile();
   const flags = [
+    profile.flag,
     '--headless=new',
     '--disable-gpu',
     '--no-first-run',
@@ -85,7 +87,7 @@ async function launch({ width = 1280, height = 900, data, now = NOW, dark = fals
     }
   }
   if (!version) {
-    chrome.kill();
+    await profile.stop(chrome);
     throw new Error('Chrome did not start (set CHROME=/path/to/chrome)');
   }
   const ws = new WebSocket(version.webSocketDebuggerUrl);
@@ -175,7 +177,7 @@ async function launch({ width = 1280, height = 900, data, now = NOW, dark = fals
       } catch (e) {
         /* gone */
       }
-      chrome.kill();
+      return profile.stop(chrome);
     },
   };
 }
