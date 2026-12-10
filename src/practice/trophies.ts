@@ -953,7 +953,11 @@ function page(root: HTMLElement): void {
     if (sh)
       sh.addEventListener('click', () =>
         cv.toBlob((b) => {
-          const f = new File([b!], file, { type: 'image/png' });
+          if (!b) {
+            V.toast('This device can’t share pictures. Save it instead.');
+            return;
+          }
+          const f = new File([b], file, { type: 'image/png' });
           if (navigator.canShare({ files: [f] }))
             navigator.share({ files: [f], title: 'My Procademy progress' }).catch(() => {});
           else V.toast('This device can’t share pictures. Save it instead.');

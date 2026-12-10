@@ -924,8 +924,12 @@ function pictureBox(box: HTMLElement, st?: Learner): void {
   if (sh)
     sh.addEventListener('click', () =>
       c.toBlob((b) => {
+        if (!b) {
+          V.toast('This browser can’t share pictures. Download it instead.');
+          return;
+        }
         try {
-          const file = new File([b!], name, { type: 'image/png' });
+          const file = new File([b], name, { type: 'image/png' });
           if (navigator.canShare({ files: [file] }))
             navigator.share({ files: [file], title: 'My Procademy progress' }).catch(() => {});
           else V.toast('This browser can’t share pictures. Download it instead.');
