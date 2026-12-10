@@ -257,7 +257,7 @@ function find(q: unknown, n?: number): { href: string; title: string; line: stri
     .slice(0, n || 6)
     .map(([a]) => ({ href: '#/help/' + a[0], title: a[1], line: a[2] }));
 }
-function page(root: HTMLElement, id?: string) {
+function page(root: HTMLElement, id?: string | null) {
   const a = id && ARTICLES.find((x) => x[0] === id);
   if (id && !a) return V.notFound(root);
   if (!a) {

@@ -75,10 +75,15 @@ run. Most parts are still classic IIFEs that put one object on `window` (STORE, 
 read earlier parts from there; `src/core/globals.ts` puts the typed core (RNG, M, ACADEMY) on `window` for them.
 Course (`src/courses/`) and CPM (`src/cpm/`) files import the core directly. Shapes are in `src/core/types.ts`.
 
-**Routing** is hash-based: the table at the top of `src/shell/app.js` (`[regex, render, title]`). Tools load on
-first use through `LAZY` (dynamic imports, each its own chunk). Which tools a route needs is found by searching
-the route function's source for the tool's global name (`missingFor`), so a route must name its tool's global,
-e.g. `CALC.page(…)`.
+**Routing** is hash-based, through react-router's `HashRouter` (`src/shell/router.tsx`). The table is
+`src/shell/route-table.ts`: each route keeps its original regex (which gives the view its arguments, exactly as
+before) next to its react-router pattern, all case-sensitive; `tests/unit/routes.test.ts` checks the two agree for
+every address. Pages still draw into `#main` through `LegacyScreen`; `src/shell/page-flow.ts` does what happens
+around each page (title, scroll memory, loading a tool first). The router hears an address change from the
+hashchange listener app.js adds (`hearAddress`), so pages draw in the same order as before. Tools load on first use
+through `LAZY` (dynamic imports, each its own chunk). Which tools a route needs is found by searching the route
+function's source for the tool's global name (`missingFor`), so a route must name its tool's global, e.g.
+`CALC.page(…)`.
 
 **Saved data** is one localStorage key, `procademy.v1` (shape: `Learner` and `blank()` in `src/core/store.ts`), plus a few
 `procademy.*.v1` side keys. Accounts sync the same JSON to Firestore (`firestore.rules`), and move links carry it

@@ -121,6 +121,9 @@ export default defineConfig(({ mode }) => {
     base: './',
     define: { __APP_VERSION__: JSON.stringify(version) },
     publicDir: offline ? false : 'public',
+    // React's automatic JSX runtime, compiled by Vite's own oxc: no @vitejs/plugin-react, whose Fast Refresh
+    // preamble is an inline script the security policy (index.html) refuses
+    oxc: { jsx: { runtime: 'automatic', importSource: 'react' } },
     plugins: [tailwindcss(), plainFiles(), tidyIgnoredTags(), ...(offline ? [] : [offlineShell()])],
     build: {
       outDir: offline ? OFFLINE_OUT : 'dist',

@@ -1,288 +1,14 @@
-/* Routing and the page shell. Routes live in the hash so the site works from a file as well as a server. */
+/* The page shell around each page: breadcrumbs, tabs, the menus and the sidebar. Routes live in the hash so the site
+   works from a file as well as a server; react-router picks the page (router.tsx) and page-flow.ts draws it. */
+import { LAZY, missingFor, need, pagePath, render, routeFor, visitIndex } from './page-flow.ts';
+import { dec } from './route-table.ts';
+import { hearAddress, startRouter } from './router.tsx';
 
 (function () {
   const V = window.VIEWS,
     S = window.STORE;
   const main = document.getElementById('main');
 
-  /* Tools whose code a page needs only when it opens: each is its own file in the build, fetched then, so a first
-     visit downloads less. Every other page works without them; the one-file build and the service worker's offline
-     copy still hold them all. Each list is in load order (calculator.ts uses calc.ts). */
-  const load = {
-    calc: () => import('../tools/calc.ts'),
-    calculator: () => import('../tools/calculator.ts'),
-    shapes: () => import('../tools/shapes.ts'),
-    geometry: () => import('../tools/geometry.ts'),
-    measure: () => import('../tools/measure.ts'),
-    numbers: () => import('../tools/numbers.ts'),
-    data: () => import('../tools/data.ts'),
-    percent: () => import('../tools/percent.ts'),
-    fractions: () => import('../tools/fractions.ts'),
-    integers: () => import('../tools/integers.ts'),
-    chance: () => import('../tools/chance.ts'),
-    tiles: () => import('../tools/tiles.ts'),
-    setup: () => import('../practice/setup.ts'),
-    leap: () => import('../tools/leap.ts'),
-    check: () => import('../tutor/tutor-check.ts'),
-  };
-  const LAZY = {
-    CALC: [load.calc, load.calculator],
-    CALCULATOR: [load.calc, load.calculator],
-    GEOMETRY: [load.shapes, load.geometry],
-    SHAPES: [load.shapes],
-    MEASURE: [load.measure],
-    NUMBERS: [load.numbers],
-    DATA: [load.data],
-    PERCENT: [load.percent],
-    FRACTIONS: [load.fractions],
-    INTEGERS: [load.integers],
-    CHANCE: [load.chance],
-    TILES: [load.tiles],
-    SETUP: [load.setup],
-    LEAP: [load.leap],
-    TUTORCHECK: [load.check],
-  };
-  /** the tool modules a route's code names that haven't loaded yet */
-  const missingFor = (fn) => {
-    const code = String(fn);
-    return Object.keys(LAZY).filter((g) => !window[g] && new RegExp('\\b' + g + '\\.').test(code));
-  };
-  const need = (names) =>
-    [...new Set([].concat(...names.filter((g) => !window[g]).map((g) => LAZY[g])))].reduce(
-      (p, get) => p.then(() => get()),
-      Promise.resolve(),
-    );
-
-  const routes = [
-    [/^\/?$/, () => V.home(main), 'Home'],
-    [/^\/courses\/?$/, () => V.courses(main, lastCourses()), 'Courses'],
-    [/^\/courses\/([^/]+)$/, (m) => V.courses(main, dec(m[1])), 'Courses'],
-    [/^\/course\/([^/]+)$/, (m) => V.course(main, m[1]), (m) => title(ACADEMY.courseById(m[1]))],
-    [/^\/unit\/([^/]+)\/([^/]+)$/, (m) => V.unit(main, m[1], m[2]), (m) => title(ACADEMY.unitById(m[1], m[2]))],
-    [/^\/skill\/([^/]+)$/, (m) => V.skill(main, dec(m[1])), (m) => title(ACADEMY.skills[dec(m[1])])],
-    [
-      /^\/practice\/([^/]+)$/,
-      (m) => V.practice(main, dec(m[1])),
-      (m) => 'Practice: ' + title(ACADEMY.skills[dec(m[1])]),
-    ],
-    [
-      /^\/test\/([^/]+)\/([^/]+)$/,
-      (m) => V.unitTest(main, m[1], m[2]),
-      (m) => 'Unit test: ' + title(ACADEMY.unitById(m[1], m[2])),
-    ],
-    [
-      /^\/challenge\/([^/]+)$/,
-      (m) => V.challenge(main, m[1]),
-      (m) => 'Course challenge: ' + title(ACADEMY.courseById(m[1])),
-    ],
-    [
-      /^\/mastery\/([^/]+)$/,
-      (m) => V.masteryChallenge(main, m[1]),
-      (m) => 'Mastery challenge: ' + title(ACADEMY.courseById(m[1])),
-    ],
-    [/^\/cpm\/?$/, () => CPMVIEWS.cpmHome(main), 'CPM books'],
-    [/^\/cpm\/([^/]+)$/, (m) => CPMVIEWS.cpmBook(main, m[1]), (m) => title(ACADEMY.cpmById(m[1]))],
-    [
-      /^\/cpm\/([^/]+)\/([^/]+)$/,
-      (m) => CPMVIEWS.cpmLesson(main, m[1], dec(m[2])),
-      (m) => {
-        const f = ACADEMY.cpmLesson(m[1], dec(m[2]));
-        return f ? f.book.short + ' ' + CPMVIEWS.lessonName(f.lesson) : 'Not found';
-      },
-    ],
-    [
-      /^\/cpm-practice\/([^/]+)\/ch\/(\d+)$/,
-      (m) => CPMVIEWS.cpmChapterPractice(main, m[1], m[2]),
-      (m) => 'Chapter practice',
-    ],
-    [
-      /^\/cpm-practice\/([^/]+)\/([^/]+)$/,
-      (m) => CPMVIEWS.cpmPractice(main, m[1], dec(m[2])),
-      (m) => 'Lesson practice ' + dec(m[2]),
-    ],
-    // tutor: a chat shared by link (read-only), then the tutor's own page
-    [/^\/tutor\/shared\/([A-Za-z0-9_-]+)$/, (m) => TUTORPAGE.shared(main, m[1]), 'A shared chat'],
-    [/^\/tutor\/?$/, () => TUTORPAGE.tutorPage(main, null), 'Tutor'],
-    [/^\/tutor\/check$/, () => TUTORCHECK.page(main), 'Check the tutor'],
-    [/^\/tutor\/([^/]+)$/, (m) => TUTORPAGE.tutorPage(main, dec(m[1])), 'Tutor'],
-    [/^\/daily$/, () => V.daily(main), 'Today’s practice'],
-    [/^\/vs\/(.+)$/, (m) => CHALLENGE.page(main, m[1]), 'A challenge'],
-    [/^\/report$/, () => REPORT.page(main), 'Progress report'],
-    [/^\/profile$/, () => ACCOUNT.page(main), 'Your profile'],
-    [/^\/setup\/?$/, () => SETUP.page(main), 'Word problems → equations'],
-    [/^\/tiles\/?$/, () => TILES.page(main, 'solve'), 'Algebra tiles'],
-    [/^\/tiles\/compare$/, () => TILES.page(main, 'compare'), 'Algebra tiles: comparison mat'],
-    [/^\/tiles\/(eq|cmp)\/(.+)$/, (m) => TILES.page(main, m[1] === 'cmp' ? 'compare' : 'solve', m[2]), 'Algebra tiles'],
-    [/^\/chance\/?$/, () => CHANCE.page(main), 'Probability simulator'],
-    [/^\/chance\/([a-z0-9]+)$/, (m) => CHANCE.page(main, m[1]), 'Probability simulator'],
-    [/^\/words\/?$/, () => VOCAB.page(main, null), 'Math words'],
-    [/^\/words\/cards$/, () => VOCAB.cards(main), 'Flashcards'],
-    [
-      /^\/words\/([a-z0-9-]+)$/,
-      (m) => VOCAB.page(main, m[1]),
-      (m) => (m[1] === 'formulas' ? 'Formulas' : 'Math words'),
-    ],
-    // languages: Hindi flashcards, and typing practice with math words
-    [/^\/words\/cards\/hindi$/, () => VOCAB.cards(main, 'hindi'), 'Hindi flashcards'],
-    [/^\/typing\/?$/, () => TYPING.page(main), 'Typing practice'],
-    // music, science, family
-    [/^\/lab\/?$/, () => LAB.page(main, null), 'Science lab'],
-    [
-      /^\/lab\/([a-z]+)$/,
-      (m) => LAB.page(main, m[1]),
-      (m) => ((window.LAB && LAB.LABS.find((l) => l[0] === m[1])) || [0, 'Science lab'])[1],
-    ],
-    [/^\/piano\/?$/, () => PIANO.page(main), 'Piano practice log'],
-    [/^\/piano\/cards$/, () => PIANO.cards(main), 'Note flashcards'],
-    [/^\/metronome\/?$/, () => PIANO.metronome(main), 'Metronome'],
-    [/^\/scouts\/?$/, () => SCOUTS.page(main, null), 'Merit badge tracker'],
-    [/^\/scouts\/([a-z0-9]+)$/, (m) => SCOUTS.page(main, m[1]), 'Merit badge tracker'],
-    [/^\/calendar\/?$/, () => CALENDAR.page(main, null), 'Family calendar'],
-    [/^\/calendar\/(\d{4}-\d{2})$/, (m) => CALENDAR.page(main, m[1]), 'Family calendar'],
-    [/^\/move\/(.+)$/, (m) => MOVE.page(main, m[1]), 'Move progress'],
-    [/^\/sprint\/?$/, () => SPRINT.home(main), 'Speed sprints'],
-    [/^\/sprint\/([^/]+)$/, (m) => SPRINT.play(main, m[1]), 'Speed sprint'],
-    [/^\/steps\/?$/, () => STEPS.page(main, null), 'Step checker'],
-    [/^\/steps\/(.+)$/, (m) => STEPS.page(main, m[1]), 'Step checker'],
-    [/^\/prep\/([^/]+)\/(\d+)$/, (m) => PREP.page(main, m[1], m[2]), 'Test prep'],
-    [/^\/prep\/([^/]+)\/(\d+)\/(prep|test|warmup)$/, (m) => PREP.task(main, m[1], m[2], m[3]), 'Test prep'],
-    [/^\/tools\/?$/, () => V.tools(main), 'Tools'],
-    [/^\/calc\/?$/, () => CALCULATOR.page(main, null), 'Calculator'],
-    [/^\/calc\/(.+)$/, (m) => CALCULATOR.page(main, dec(m[1])), 'Calculator'],
-    [/^\/numbers\/?$/, () => NUMBERS.page(main, null), 'Number explorer'],
-    [/^\/numbers\/([\d-]+)$/, (m) => NUMBERS.page(main, m[1]), (m) => 'Number explorer: ' + m[1].split('-').join(', ')],
-    [/^\/data\/?$/, () => DATA.page(main, null), 'Data and statistics'],
-    [/^\/data\/(.+)$/, (m) => DATA.page(main, m[1]), 'Data and statistics'],
-    [/^\/shapes\/?$/, () => SHAPES.page(main, null, null), 'Shapes and space'],
-    [
-      /^\/shapes\/([a-z]+)(?:\/([\w.-]+))?\/?$/,
-      (m) => SHAPES.page(main, m[1], m[2] || null),
-      (m) => 'Shapes: ' + ((SHAPES.KINDS[m[1]] || {}).name || 'shapes'),
-    ],
-    [/^\/percent\/?$/, () => PERCENT.page(main, null, null), 'Percents and money'],
-    [/^\/percent\/([a-z]+)(?:\/([\w.-]+))?\/?$/, (m) => PERCENT.page(main, m[1], m[2] || null), 'Percents and money'],
-    [/^\/leap\/?$/, () => LEAP.page(main, null), 'Leap'],
-    [/^\/leap\/(daily|\d+)$/, (m) => LEAP.page(main, m[1]), 'Leap'],
-    [/^\/balance\/?$/, () => BALANCE.page(main, null), 'Balance'],
-    [/^\/balance\/(daily|\d+)$/, (m) => BALANCE.page(main, m[1]), 'Balance'],
-    [/^\/fractions\/?$/, () => FRACTIONS.page(main, null, null), 'Fraction lab'],
-    [/^\/integers\/?$/, () => INTEGERS.page(main, null, null), 'Integer tiles'],
-    [/^\/integers\/([a-z]+)(?:\/([\w.-]+))?\/?$/, (m) => INTEGERS.page(main, m[1], m[2] || null), 'Integer tiles'],
-    [/^\/fractions\/([a-z]+)(?:\/([\w.-]+))?\/?$/, (m) => FRACTIONS.page(main, m[1], m[2] || null), 'Fraction lab'],
-    [/^\/graph\/?$/, () => CALC.page(main, null), 'Graphing calculator'],
-    [/^\/graph\/(.+)$/, (m) => CALC.page(main, m[1]), 'Graphing calculator'],
-    // tools
-    [/^\/tiles\/factor(?:\/(.+))?$/, (m) => TILES.page(main, 'factor', m[1] || null), 'Algebra tiles: factoring'],
-    [/^\/ratios(?:\/(.+))?\/?$/, (m) => PERCENT.ratios(main, m[1] || null), 'Ratio table'],
-    [/^\/money\/?$/, () => PERCENT.money(main), 'Counting money'],
-    [/^\/numbers\/blocks(?:\/(\d{1,4}))?$/, (m) => NUMBERS.blocks(main, m[1] || null), 'Place value blocks'],
-    [/^\/numbers\/table$/, () => NUMBERS.times(main), 'Multiplication table'],
-    [/^\/geometry\/?$/, () => GEOMETRY.page(main, null), 'Geometry lab'],
-    [/^\/geometry\/([a-z]+)$/, (m) => GEOMETRY.page(main, m[1]), 'Geometry lab'],
-    [/^\/measure\/?$/, () => MEASURE.page(main, null), 'Units and scale'],
-    [/^\/measure\/([a-z]+)$/, (m) => MEASURE.page(main, m[1]), 'Units and scale'],
-    [/^\/worksheet\/skill\/([^/]+)$/, (m) => WORKSHEET.page(main, 'skill', dec(m[1])), 'Worksheet'],
-    [/^\/worksheet\/unit\/([^/]+)\/([^/]+)$/, (m) => WORKSHEET.page(main, 'unit', m[1], m[2]), 'Worksheet'],
-    [/^\/worksheet\/lesson\/([^/]+)\/([^/]+)$/, (m) => WORKSHEET.page(main, 'lesson', m[1], dec(m[2])), 'Worksheet'],
-    [/^\/review$/, () => V.review(main), 'Review'],
-    [/^\/review\/five$/, () => V.quickFive(main, '#/'), 'Review'], // a quick round of five mistakes, from Home
-    [/^\/progress$/, () => V.progress(main), 'Progress'],
-    [/^\/settings$/, () => V.settings(main), 'Settings'],
-    [/^\/new\/?$/, () => WHATSNEW.page(main), 'Updates'],
-    [/^\/notes\/?$/, () => V.notes(main), 'My notes'],
-    [/^\/family\/?$/, () => FAMILY.page(main), 'Family and class'],
-    [/^\/family\/start$/, () => FAMILY.page(main, 'guide'), 'Family and class'],
-    [/^\/family\/privacy$/, () => FAMILY.page(main, 'privacy'), 'Family and class'],
-    [/^\/family\/add\/(.+)$/, (m) => FAMILY.addPage(main, m[1]), 'Family and class'],
-    [/^\/placement\/([^/]+)$/, (m) => PLACEMENT.page(main, m[1]), 'Find your starting point'],
-    [/^\/unlimited\/?$/, () => UNLIMITED.page(main), 'Unlimited practice'],
-    [
-      /^\/unlimited\/([a-z]+)(?:\/([^/]+))?(?:\/([^/]+))?$/,
-      (m) => UNLIMITED.play(main, m[1], dec(m[2] || ''), dec(m[3] || '')),
-      (m) =>
-        ({
-          picture: 'Questions like a picture',
-          pictures: 'Questions like a picture',
-          day: 'Problem of the day',
-          quick: 'Five minutes of practice',
-          weak: 'Mix my weak skills',
-          exam: 'Practice like the test',
-          vs: 'A friend’s challenge',
-          round: 'Challenge a friend',
-          mix: 'Mixed practice',
-          set: 'A practice set',
-          courses: 'Practice a course',
-          topics: 'Practice a topic',
-        })[m[1]] || 'Unlimited practice',
-    ],
-    [/^\/search\/?(.*)$/, (m) => V.search(main, dec(m[1])), 'Search'],
-    [/^\/mastered\/?$/, () => V.mastered(main), 'Mastered skills'],
-    [/^\/sitemap\/?$/, () => V.sitemap(main), 'All pages'],
-    // help: short how-to articles (src/shell/help.ts)
-    [/^\/help\/?$/, () => HELP.page(main, null), 'Help'],
-    [
-      /^\/help\/([a-z-]+)$/,
-      (m) => HELP.page(main, m[1]),
-      (m) => {
-        const a = HELP.ARTICLES.find((x) => x[0] === m[1]);
-        return a ? a[1] : 'Not found';
-      },
-    ],
-    [/^\/timer\/?$/, () => PREP.timer(main), 'Study timer'],
-    // practice: a timed quiz, beat your best, boss levels, the weekly challenge, a warm-up, a summer plan, ready for high school
-    [/^\/quiz\/([^/]+)\/([^/]+)$/, (m) => V.quiz(main, m[1], m[2]), 'Timed quiz'],
-    [/^\/boss\/([^/]+)\/([^/]+)$/, (m) => V.boss(main, m[1], m[2]), 'Boss level'],
-    [/^\/speed\/([^/]+)$/, (m) => V.speed(main, dec(m[1])), 'Beat your best'],
-    [/^\/weekly\/?$/, () => V.weekly(main), 'This week’s challenge'],
-    [/^\/warmup\/?$/, () => V.warmup(main), 'Mental math warm-up'],
-    [/^\/summer\/?$/, () => V.summer(main), 'Summer review'],
-    [/^\/ready\/?$/, () => V.ready(main), 'Ready for high school'],
-    // puzzles: every puzzle of the day and past days, Leap's other number lines, a game for two, a fact race (src/tools/puzzles.ts);
-    // the trophy room, certificates, the treasure map and family leagues (src/practice/trophies.ts)
-    [/^\/puzzles\/?$/, () => PUZZLES.hub(main), 'Puzzles'],
-    [/^\/puzzles\/archive$/, () => PUZZLES.archive(main), 'Past puzzles'],
-    [
-      /^\/puzzles\/(target|cages|cross|three)(?:\/(\d{4}-\d\d-\d\d))?$/,
-      (m) => PUZZLES[m[1] + 'Page'](main, m[2] || null),
-      (m) => ({ target: 'Target', cages: 'Cages', cross: 'Cross-number', three: 'Daily three' })[m[1]],
-    ],
-    [/^\/puzzles\/duel$/, () => PUZZLES.duelPage(main), 'Factor grab'],
-    [
-      /^\/leap\/(negatives|fractions|decimals)(?:\/(\d+))?$/,
-      (m) => LEAP.page(main, m[2] || null, { pack: m[1] }),
-      'Leap',
-    ],
-    [/^\/leap\/day\/(\d{4}-\d\d-\d\d)$/, (m) => LEAP.page(main, 'daily', { date: m[1] }), 'Leap'],
-    [/^\/balance\/day\/(\d{4}-\d\d-\d\d)$/, (m) => BALANCE.page(main, 'daily', { date: m[1] }), 'Balance'],
-    [/^\/sprint\/([^/]+)\/race$/, (m) => SPRINT.race(main, m[1]), 'Race the computer'],
-    [/^\/trophies\/?$/, () => TROPHIES.page(main), 'Trophy room'],
-    [
-      /^\/certificate\/(unit|course)\/([^/]+)(?:\/([^/]+))?$/,
-      (m) => TROPHIES.certificate(main, m[1], m[2], m[3] || null),
-      'Certificate',
-    ],
-    [/^\/map(?:\/([^/]+))?\/?$/, (m) => TROPHIES.map(main, m[1] || null), 'Treasure map'],
-    [/^\/league\/?$/, () => TROPHIES.league(main, null), 'Family league'],
-    [/^\/league\/(.+)$/, (m) => TROPHIES.league(main, m[1]), 'Family league'],
-  ];
-  /* the Courses page opens on the filter last chosen there, unless All was just chosen on it */
-  const UI_COURSES = 'procademy.ui.courses';
-  let lastPath = '';
-  function lastCourses() {
-    if (/^\/courses(\/|$)/.test(lastPath)) {
-      try {
-        localStorage.setItem(UI_COURSES, 'all');
-      } catch (e) {
-        /* fine */
-      }
-      return 'all';
-    }
-    try {
-      return localStorage.getItem(UI_COURSES) || 'all';
-    } catch (e) {
-      return 'all';
-    }
-  }
   /* ---------- where each page belongs: the menu item and tab lit for it, and the start of its breadcrumbs ---------- */
   const TOOLS_RE =
     /^\/(tools|calc|graph|numbers|data|shapes|geometry|measure|ratios|money|typing|percent|leap|balance|fractions|integers|chance|tiles|setup|steps|sprint|words|timer|puzzles|lab|piano|metronome|scouts|calendar)(\/|$)/;
@@ -321,60 +47,6 @@
     help: ['#/help', 'Help'],
     sitemap: ['#/sitemap', 'All pages'],
   };
-  const dec = (s) => {
-    try {
-      return decodeURIComponent(s);
-    } catch (e) {
-      return s;
-    }
-  };
-  const title = (o) => (o && o.title ? ACADEMY.stripTags(o.title).trim() : 'Not found');
-
-  /* ---------- going back keeps your place: each visit is marked in the browser's history, and a page you go back to
-     (with Back, a swipe, or a link to the page you just came from) opens where it was scrolled to ---------- */
-  try {
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  } catch (e) {
-    /* fine */
-  }
-  const scrollMem = new Map(),
-    trail = [];
-  let navKey = null,
-    navI = 0;
-  /** mark this visit in the history (or find its mark): true when it was there already (Back, Forward, or drawn again) */
-  function stampVisit() {
-    let st = history.state;
-    if (st && typeof st === 'object' && st.pk) {
-      navKey = st.pk;
-      navI = st.pi || 1;
-      return true;
-    }
-    st = Object.assign({}, st && typeof st === 'object' ? st : {}, {
-      pk: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-      pi: navI + 1,
-    });
-    try {
-      history.replaceState(st, '');
-    } catch (e) {
-      /* the place just isn't kept */
-    }
-    navKey = st.pk;
-    navI = st.pi;
-    return false;
-  }
-  /** scroll to y once the page is tall enough (a page can take a moment to draw) */
-  function scrollBackTo(y) {
-    let n = 0;
-    const go = () => {
-      const room = document.documentElement.scrollHeight - window.innerHeight;
-      if (room >= y - 2 || n++ > 30) {
-        window.scrollTo(0, Math.min(y, Math.max(0, room)));
-        return;
-      }
-      requestAnimationFrame(go);
-    };
-    go();
-  }
 
   /** the page being left (render calls this first, while it is still on screen): a practice set left halfway is
       remembered for the note on the next page (leftNote) */
@@ -404,106 +76,6 @@
     } catch (e) {
       leftSet = null;
     }
-  }
-
-  function render() {
-    let path = location.hash.replace(/^#/, '') || '/';
-    noteLeaving(lastPath, path);
-    const tabGo = rememberedTab(path); // Words or Algebra tiles open on the tab last chosen there
-    if (tabGo) {
-      try {
-        history.replaceState(history.state, '', '#' + tabGo);
-        path = tabGo;
-      } catch (e) {
-        /* the first tab, then */
-      }
-    }
-    if (navKey && !main.querySelector(':scope > .boot-wait')) scrollMem.set(navKey, window.scrollY); // where the page being left was scrolled to
-    const known = stampVisit();
-    let backY = known ? scrollMem.get(navKey) : undefined;
-    if (!known) {
-      // a link to the page just left before this one: back to its place too
-      const prev = trail[trail.length - 2];
-      if (prev && prev.hash === location.hash && scrollMem.has(prev.key)) backY = scrollMem.get(prev.key);
-    }
-    if (!trail.length || trail[trail.length - 1].key !== navKey) {
-      trail.push({ hash: location.hash, key: navKey });
-      if (trail.length > 20) trail.shift();
-    }
-    if (window.TUTORUI) TUTORUI.setContext(null); // each view says what is on screen
-    document.body.classList.remove('on-ai-page');
-    let matched = false;
-    for (const [re, fn, name] of routes) {
-      const m = path.match(re);
-      if (m) {
-        matched = true;
-        const missing = missingFor(fn);
-        if (missing.length) {
-          // a tool's code comes first, the first time it opens
-          main.innerHTML =
-            '<div class="boot-wait" role="status"><span class="boot-dot" aria-hidden="true"></span>Loading…</div>';
-          need(missing).then(
-            () => {
-              if ((location.hash.replace(/^#/, '') || '/') === path) render();
-            },
-            () => {
-              main.innerHTML =
-                '<div class="card empty"><h1>This page couldn’t load</h1><p class="muted">Check the internet connection, then try again.</p><div class="btn-row" style="justify-content:center"><button type="button" class="btn primary" id="lazy-again">Try again</button><a class="btn" href="#/">Home</a></div></div>';
-              main.querySelector('#lazy-again').addEventListener('click', render);
-            },
-          );
-          break;
-        }
-        if (/\bTUTORPAGE\./.test(String(fn))) need(['CALCULATOR']).catch(() => {}); // the tutor checks homework lines with the calculator
-        try {
-          fn(m);
-          if (main.classList.contains('page-in')) {
-            main.classList.remove('page-in');
-            void main.offsetWidth;
-          }
-          main.classList.add('page-in');
-        } catch (e) {
-          console.error(e);
-          main.innerHTML = `<div class="card empty"><h1>Something went wrong</h1><p class="muted">${M.esc(e.message)}</p><div class="btn-row" style="justify-content:center"><a class="btn primary" href="#/">Home</a></div></div>`;
-        }
-        const t = typeof name === 'function' ? name(m) : name;
-        document.title =
-          (t && t !== 'Home' ? t + ' · ' : '') + V.brand() + (window.PROCADEMY_OFFLINE ? ' (offline)' : '');
-        here = { path, title: t || '' };
-        placeCrumbs();
-        wordTabs();
-        restoreTabs();
-        const ct = path.match(/^\/courses\/([^/]+)$/);
-        if (ct)
-          try {
-            localStorage.setItem(UI_COURSES, dec(ct[1]));
-          } catch (e) {
-            /* fine */
-          }
-        break;
-      }
-    }
-    if (!matched) {
-      V.notFound(main);
-      document.title = 'Not found · ' + V.brand();
-      here = { path, title: '', none: true };
-    }
-    notePage();
-    drawSide();
-    // the menu item, tab or More for the page's section is lit, on every page inside it too (a skill lights Courses)
-    const sec = sectionOf(path);
-    document.querySelectorAll('[data-nav]').forEach((a) => {
-      const on = a.dataset.nav === sec;
-      a.classList.toggle('active', on);
-      if (on) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    });
-    moreBtn.classList.toggle('active', !!sec && sec !== 'home' && !tabsChosen().includes(sec));
-    const si = document.getElementById('search-input');
-    if (si && !path.startsWith('/search')) si.value = '';
-    lastPath = path;
-    if (backY > 0) scrollBackTo(backY);
-    else window.scrollTo(0, 0);
   }
 
   /* ---------- breadcrumbs: the same line, in the same place, at the top of every page but Home ----------
@@ -610,7 +182,7 @@
   function rememberedTab(path) {
     const tabs = ROUTE_TABS[path.replace(/\/$/, '')],
       want = tabs && uiTabs()[path.replace(/\/$/, '')];
-    if (!tabs || !want || want === path || !tabs.includes(want) || tabs.some((t) => lastPath === t)) return null;
+    if (!tabs || !want || want === path || !tabs.includes(want) || tabs.some((t) => pagePath() === t)) return null;
     return want;
   }
   /** a page whose tabs are buttons (a tool's views, Progress's days and weeks) opens on the one last chosen */
@@ -1516,7 +1088,7 @@
     }
     if (!d.open) d.showModal();
   }
-  window.addEventListener('hashchange', render);
+  window.addEventListener('hashchange', hearAddress); // the new page draws here, between the listeners before and after
   // a table too wide for a phone scrolls in its own box (src/styles/app.css); keyboard users can scroll it once it can take focus
   let tablesQueued = false;
   const markWideTables = () => {
@@ -1538,8 +1110,32 @@
   APP.refreshStats();
   if (window.PREP && PREP.timerChip) PREP.timerChip();
   if (window.TUTORUI) TUTORUI.init();
-  render();
-  document.documentElement.classList.remove('booting'); // the loading screen goes (index.html)
+  startRouter({
+    leaving: noteLeaving,
+    redirect: rememberedTab,
+    shown(page) {
+      here = page;
+      if (page.none) return;
+      placeCrumbs();
+      wordTabs();
+      restoreTabs();
+    },
+    settled(path) {
+      notePage();
+      drawSide();
+      // the menu item, tab or More for the page's section is lit, on every page inside it too (a skill lights Courses)
+      const sec = sectionOf(path);
+      document.querySelectorAll('[data-nav]').forEach((a) => {
+        const on = a.dataset.nav === sec;
+        a.classList.toggle('active', on);
+        if (on) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      moreBtn.classList.toggle('active', !!sec && sec !== 'home' && !tabsChosen().includes(sec));
+      const si = document.getElementById('search-input');
+      if (si && !path.startsWith('/search')) si.value = '';
+    },
+  });
   if (window.ACCOUNT) ACCOUNT.start(); // a signed-in learner: merge in what other computers saved
 
   if (
@@ -1726,7 +1322,7 @@
     edgeCue.classList.toggle('ready', dx > 70);
   };
   const goBack = () => {
-    if (navI > 1) {
+    if (visitIndex() > 1) {
       history.back();
       return;
     }
@@ -3330,9 +2926,8 @@
     function fetchAhead(href) {
       if (!href || tried.has(href) || !canFetchAhead()) return;
       tried.add(href);
-      const path = href.replace(/^#/, '') || '/',
-        r = routes.find(([re]) => re.test(path));
-      if (r) need(missingFor(r[1])).catch(() => tried.delete(href));
+      const r = routeFor(href.replace(/^#/, '') || '/');
+      if (r) need(missingFor(r.draw)).catch(() => tried.delete(href));
     }
     APP.fetchAhead = fetchAhead;
     const linkAt = (ev) => {

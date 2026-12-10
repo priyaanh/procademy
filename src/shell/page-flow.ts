@@ -1,0 +1,250 @@
+/*
+ * What happens each time a page is drawn into <main>: the history mark and the scroll place to come back to, a
+ * tool's code fetched the first time its page opens, the page-in animation, the error card, the window title, and
+ * the Courses filter. react-router picks the route (router.tsx); this draws it. The rest of the page frame
+ * (breadcrumbs, tabs, the sidebar, the menus) is still app.js's, which it hands over as hooks.
+ */
+import { dec, legacyRoutes, type Picked, pick, routeObjects } from './route-table.ts';
+
+/** the page the learner is on, as the frame shows it (none: not found) */
+export interface Here {
+  path: string;
+  title: string;
+  none?: boolean;
+}
+
+/** app.js's part in each page drawn */
+export interface FrameHooks {
+  /** the page being left, while it is still on screen */
+  leaving(from: string, to: string): void;
+  /** the tab a tabbed page opens on instead (Words, Algebra tiles), or null */
+  redirect(path: string): string | null;
+  /** a page drawn (not while a tool's code loads) */
+  shown(here: Here): void;
+  /** after every draw: the menus, the sidebar and the search box */
+  settled(path: string): void;
+}
+
+/* Tools whose code a page needs only when it opens: each is its own file in the build, fetched then, so a first
+   visit downloads less. Every other page works without them; the one-file build and the service worker's offline
+   copy still hold them all. Each list is in load order (calculator.ts uses calc.ts). */
+type Load = () => Promise<unknown>;
+const load = {
+  calc: () => import('../tools/calc.ts'),
+  calculator: () => import('../tools/calculator.ts'),
+  shapes: () => import('../tools/shapes.ts'),
+  geometry: () => import('../tools/geometry.ts'),
+  measure: () => import('../tools/measure.ts'),
+  numbers: () => import('../tools/numbers.ts'),
+  data: () => import('../tools/data.ts'),
+  percent: () => import('../tools/percent.ts'),
+  fractions: () => import('../tools/fractions.ts'),
+  integers: () => import('../tools/integers.ts'),
+  chance: () => import('../tools/chance.ts'),
+  tiles: () => import('../tools/tiles.ts'),
+  setup: () => import('../practice/setup.ts'),
+  leap: () => import('../tools/leap.ts'),
+  check: () => import('../tutor/tutor-check.ts'),
+} satisfies Record<string, Load>;
+export const LAZY: Record<string, Load[]> = {
+  CALC: [load.calc, load.calculator],
+  CALCULATOR: [load.calc, load.calculator],
+  GEOMETRY: [load.shapes, load.geometry],
+  SHAPES: [load.shapes],
+  MEASURE: [load.measure],
+  NUMBERS: [load.numbers],
+  DATA: [load.data],
+  PERCENT: [load.percent],
+  FRACTIONS: [load.fractions],
+  INTEGERS: [load.integers],
+  CHANCE: [load.chance],
+  TILES: [load.tiles],
+  SETUP: [load.setup],
+  LEAP: [load.leap],
+  TUTORCHECK: [load.check],
+};
+const loaded = (g: string) => !!(window as unknown as Record<string, unknown>)[g];
+/** the tool modules a route's code names that haven't loaded yet */
+export const missingFor = (fn: (...args: never[]) => unknown): string[] => {
+  const code = String(fn);
+  return Object.keys(LAZY).filter((g) => !loaded(g) && new RegExp('\\b' + g + '\\.').test(code));
+};
+export const need = (names: string[]): Promise<unknown> =>
+  [...new Set(names.filter((g) => !loaded(g)).flatMap((g) => LAZY[g] ?? []))].reduce<Promise<unknown>>(
+    (p, get) => p.then(() => get()),
+    Promise.resolve(),
+  );
+
+/* the Courses page opens on the filter last chosen there, unless All was just chosen on it */
+const UI_COURSES = 'procademy.ui.courses';
+let lastPath = '';
+function lastCourses(): string {
+  if (/^\/courses(\/|$)/.test(lastPath)) {
+    try {
+      localStorage.setItem(UI_COURSES, 'all');
+    } catch {
+      /* fine */
+    }
+    return 'all';
+  }
+  try {
+    return localStorage.getItem(UI_COURSES) || 'all';
+  } catch {
+    return 'all';
+  }
+}
+
+export const ROUTES = legacyRoutes({ lastCourses });
+const OBJECTS = routeObjects(ROUTES);
+/** the address now, as the routes read it */
+export const currentPath = (): string => location.hash.replace(/^#/, '') || '/';
+/** the route an address draws (for fetching a tool's code ahead) */
+export const routeFor = (path: string) => pick(ROUTES, OBJECTS, path)?.route ?? null;
+/** the page last drawn */
+export const pagePath = (): string => lastPath;
+
+/* ---------- going back keeps your place: each visit is marked in the browser's history, and a page you go back to
+   (with Back, a swipe, or a link to the page you just came from) opens where it was scrolled to ---------- */
+try {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+} catch {
+  /* fine */
+}
+const scrollMem = new Map<string, number>(),
+  trail: { hash: string; key: string | null }[] = [];
+let navKey: string | null = null,
+  navI = 0;
+/** how many pages deep this visit is in the history (1: the first) */
+export const visitIndex = (): number => navI;
+/** mark this visit in the history (or find its mark): true when it was there already (Back, Forward, or drawn again) */
+function stampVisit(): boolean {
+  let st: unknown = history.state;
+  if (st && typeof st === 'object' && 'pk' in st && st.pk) {
+    navKey = String(st.pk);
+    navI = ('pi' in st && Number(st.pi)) || 1;
+    return true;
+  }
+  const mark = {
+    pk: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    pi: navI + 1,
+  };
+  st = Object.assign({}, st && typeof st === 'object' ? st : {}, mark);
+  try {
+    history.replaceState(st, '');
+  } catch {
+    /* the place just isn't kept */
+  }
+  navKey = mark.pk;
+  navI = mark.pi;
+  return false;
+}
+/** scroll to y once the page is tall enough (a page can take a moment to draw) */
+function scrollBackTo(y: number) {
+  let n = 0;
+  const go = () => {
+    const room = document.documentElement.scrollHeight - window.innerHeight;
+    if (room >= y - 2 || n++ > 30) {
+      window.scrollTo(0, Math.min(y, Math.max(0, room)));
+      return;
+    }
+    requestAnimationFrame(go);
+  };
+  go();
+}
+
+let hooks: FrameHooks | null = null;
+let redraw: (() => void) | null = null;
+/** app.js's part in each page drawn */
+export function connect(frame: FrameHooks) {
+  hooks = frame;
+}
+/** how to ask the router to draw the page again (before it has drawn one, its first page is still to come) */
+export function onRedraw(again: () => void) {
+  redraw = again;
+}
+/** draw the current page again (APP.render) */
+export const render = () => redraw?.();
+/** the address a page opens on: the tab last chosen for a tabbed page, else the address itself */
+export const openingPath = (raw: string): string => hooks?.redirect(raw) ?? raw;
+
+const LOADING = '<div class="boot-wait" role="status"><span class="boot-dot" aria-hidden="true"></span>Loading…</div>';
+const NO_LOAD =
+  '<div class="card empty"><h1>This page couldn’t load</h1><p class="muted">Check the internet connection, then try again.</p><div class="btn-row" style="justify-content:center"><button type="button" class="btn primary" id="lazy-again">Try again</button><a class="btn" href="#/">Home</a></div></div>';
+
+/** draw the page react-router picked for raw (path: the address it opens on) into main, with everything around it */
+export function showPage(main: HTMLElement, raw: string, path: string, picked: Picked | null) {
+  const V = VIEWS;
+  hooks?.leaving(lastPath, raw);
+  if (path !== raw) {
+    try {
+      history.replaceState(history.state, '', '#' + path); // Words or Algebra tiles open on the tab last chosen there
+    } catch {
+      path = raw; // the first tab, then
+      picked = pick(ROUTES, OBJECTS, raw);
+    }
+  }
+  if (navKey && !main.querySelector(':scope > .boot-wait')) scrollMem.set(navKey, window.scrollY); // where the page being left was scrolled to
+  const known = stampVisit();
+  let backY = known && navKey ? scrollMem.get(navKey) : undefined;
+  if (!known) {
+    // a link to the page just left before this one: back to its place too
+    const prev = trail[trail.length - 2];
+    if (prev && prev.hash === location.hash && prev.key && scrollMem.has(prev.key)) backY = scrollMem.get(prev.key);
+  }
+  if (!trail.length || trail[trail.length - 1]!.key !== navKey) {
+    trail.push({ hash: location.hash, key: navKey });
+    if (trail.length > 20) trail.shift();
+  }
+  if (window.TUTORUI) TUTORUI.setContext(null); // each view says what is on screen
+  document.body.classList.remove('on-ai-page');
+  if (picked) {
+    const { route, m } = picked;
+    const missing = missingFor(route.draw);
+    if (missing.length) {
+      // a tool's code comes first, the first time it opens
+      main.innerHTML = LOADING;
+      need(missing).then(
+        () => {
+          if (currentPath() === path) render();
+        },
+        () => {
+          main.innerHTML = NO_LOAD;
+          main.querySelector('#lazy-again')!.addEventListener('click', render);
+        },
+      );
+    } else {
+      if (/\bTUTORPAGE\./.test(String(route.draw))) need(['CALCULATOR']).catch(() => {}); // the tutor checks homework lines with the calculator
+      try {
+        route.draw(m, main);
+        if (main.classList.contains('page-in')) {
+          main.classList.remove('page-in');
+          void main.offsetWidth;
+        }
+        main.classList.add('page-in');
+      } catch (e) {
+        console.error(e);
+        main.innerHTML = `<div class="card empty"><h1>Something went wrong</h1><p class="muted">${M.esc((e as Error).message)}</p><div class="btn-row" style="justify-content:center"><a class="btn primary" href="#/">Home</a></div></div>`;
+      }
+      const t = typeof route.title === 'function' ? route.title(m) : route.title;
+      document.title =
+        (t && t !== 'Home' ? t + ' · ' : '') + V.brand() + (window.PROCADEMY_OFFLINE ? ' (offline)' : '');
+      hooks?.shown({ path, title: t || '' });
+      const ct = path.match(/^\/courses\/([^/]+)$/);
+      if (ct)
+        try {
+          localStorage.setItem(UI_COURSES, dec(ct[1]!));
+        } catch {
+          /* fine */
+        }
+    }
+  } else {
+    V.notFound(main);
+    document.title = 'Not found · ' + V.brand();
+    hooks?.shown({ path, title: '', none: true });
+  }
+  hooks?.settled(path);
+  lastPath = path;
+  if (backY && backY > 0) scrollBackTo(backY);
+  else window.scrollTo(0, 0);
+  document.documentElement.classList.remove('booting'); // the loading screen goes (index.html), once the first page is drawn
+}

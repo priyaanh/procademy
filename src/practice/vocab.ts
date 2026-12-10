@@ -465,7 +465,7 @@ function formulas(root: HTMLElement): void {
 }
 
 /* ---------- the glossary ---------- */
-function page(root: HTMLElement, focusId?: string) {
+function page(root: HTMLElement, focusId?: string | null) {
   if (focusId === 'formulas') return formulas(root);
   const g = myGrade(),
     starred = () => S.get().profile.starredWords || [];

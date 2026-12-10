@@ -95,7 +95,39 @@ interface LegacySearch {
   chats: { id: string; title: string; snip: string }[];
 }
 
-interface LegacyViews {
+/** the pages views.js draws into a root (the router's routes) */
+interface LegacyPages {
+  home(root: HTMLElement): void;
+  courses(root: HTMLElement, tab: string): void;
+  course(root: HTMLElement, cid: string): void;
+  unit(root: HTMLElement, cid: string, uid: string): void;
+  skill(root: HTMLElement, sid: string): void;
+  practice(root: HTMLElement, sid: string): void;
+  unitTest(root: HTMLElement, cid: string, uid: string): void;
+  challenge(root: HTMLElement, cid: string): void;
+  masteryChallenge(root: HTMLElement, cid: string): void;
+  quiz(root: HTMLElement, cid: string, uid: string): void;
+  boss(root: HTMLElement, cid: string, uid: string): void;
+  speed(root: HTMLElement, sid: string): void;
+  daily(root: HTMLElement): void;
+  weekly(root: HTMLElement): void;
+  warmup(root: HTMLElement): void;
+  summer(root: HTMLElement): void;
+  ready(root: HTMLElement): void;
+  review(root: HTMLElement): void;
+  /** a quick round of five mistakes; back is where its Back goes */
+  quickFive(root: HTMLElement, back: string): void;
+  progress(root: HTMLElement): void;
+  settings(root: HTMLElement): void;
+  notes(root: HTMLElement): void;
+  search(root: HTMLElement, q: string): void;
+  mastered(root: HTMLElement): void;
+  sitemap(root: HTMLElement): void;
+  /** the site's name as the learner set it */
+  brand(): string;
+}
+
+interface LegacyViews extends LegacyPages {
   _h: LegacyHelpers;
   toast(msg: string): void;
   /** up to five skills to practice next, each with why */
@@ -105,7 +137,7 @@ interface LegacyViews {
   meTabs?(on: 'profile' | 'settings'): string;
   mergeHelp(): string;
   /** the tools page; how(key) is a tool's folded how-to (views.js toolHow), empty for a tool without one */
-  tools?: {
+  tools: ((root: HTMLElement) => void) & {
     how?(id: string): string;
     /** a tool's remembered choices (views.js toolPref): read them, or merge patch in and save */
     pref?(tool: string, patch?: Record<string, unknown>): Record<string, unknown>;
@@ -147,7 +179,14 @@ declare global {
       },
     ): HTMLElement;
   };
-  var CPMVIEWS: { lessonName(l: CpmLesson): string };
+  var CPMVIEWS: {
+    lessonName(l: CpmLesson): string;
+    cpmHome(root: HTMLElement): void;
+    cpmBook(root: HTMLElement, id: string): void;
+    cpmLesson(root: HTMLElement, bookId: string, lessonId: string): void;
+    cpmPractice(root: HTMLElement, bookId: string, lessonId: string): void;
+    cpmChapterPractice(root: HTMLElement, bookId: string, n: string): void;
+  };
   /** the site owner's Firebase project (src/account/firebase-config.ts); null keeps profiles on each device */
   var PROCADEMY_FIREBASE: {
     apiKey: string;

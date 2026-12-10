@@ -1431,7 +1431,7 @@ function wireTools(root: UlRoot) {
   });
   upd();
 }
-function page(root: UlRoot, tab: string): void {
+function page(root: UlRoot, tab?: string): void {
   if (leaving) leaving();
   const tabs = TABS.filter((t) => t[0] !== 'topics' || topicsOn());
   if (!tabs.some((t) => t[0] === tab)) tab = 'foryou';
