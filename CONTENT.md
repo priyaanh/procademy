@@ -52,9 +52,13 @@ external links.
 `Math.random` or `Date`. The RNG offers `int(a, b)` (inclusive), `nz(a, b)` (non-zero), `pick(list)`,
 `shuffle(list)`, `sample(list, k)`, `chance(p)`, `bool()`, `sign()`, `dec(a, b, places)`.
 
-**verify(q)** re-derives the answer from `q.params` in a *different* way (brute force, another formula,
-JavaScript's own arithmetic) and returns `true` when `q.answer` is right. It is how the tests catch real
-mistakes, so do not copy the generator's own arithmetic into it.
+**verify(q)** works the answer out a *different* way (brute force, another formula, the inverse operation) and
+returns `true` when `q.answer` is right, and `false` or a short message saying what disagrees when it isn't. It is how
+the tests catch real mistakes, so do not copy the generator's own arithmetic into it, and prefer reading what the
+learner sees (the prompt's numbers, the drawing) over trusting `q.params`. Never evaluate code built as a string
+(`eval`, `new Function`). The tests also hand it wrong answers, every wrong choice or a number off by more than its
+tolerance, and it must reject each one (`tests/unit/verify-strength.test.ts`): a `verify()` that can't fail catches
+nothing.
 
 ## The question object
 

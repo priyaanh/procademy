@@ -145,6 +145,43 @@ function skillProblems(A, id, hard, seeds) {
   return { problems: out, checks };
 }
 
+/** a skill's verify() handed wrong answers: every wrong choice, or for a number the answer ±1 beyond its tolerance
+    and +7.5, or for text 'zzz'. A verify() that says true to any of them can't catch a mistake in make(), however
+    often the skill check above passes. Returns { problems, tried } (no verify(): nothing to try). */
+function verifyStrength(A, id, hard, seeds) {
+  const def = A.skills[id],
+    out = [],
+    tag = id + (hard ? ' (challenge)' : '');
+  let tried = 0;
+  if (!def || !def.verify) return { problems: out, tried };
+  for (let i = 0; i < seeds; i++) {
+    const seed = hard ? A.challengeSeed('wrong-' + i) : 'wrong-' + i,
+      q = A.question(id, seed),
+      tol = q.tolerance != null ? q.tolerance : 1e-9;
+    const wrongs =
+      q.type === 'choice'
+        ? q.choices.filter((c) => c !== q.answer)
+        : q.type === 'number'
+          ? [q.answer + 1 + 10 * tol, q.answer - 1 - 10 * tol, q.answer + 7.5]
+          : ['zzz'];
+    for (const w of wrongs) {
+      const bad = Object.assign({}, q, { answer: w }, q.type === 'choice' ? { answerIndex: q.choices.indexOf(w) } : {});
+      let v;
+      try {
+        v = def.verify(bad);
+      } catch (e) {
+        v = 'threw';
+      }
+      tried++;
+      if (v === true && out.length < 3)
+        out.push(
+          `${tag} seed ${seed}: verify() accepts the wrong answer ${JSON.stringify(w)} (right: ${JSON.stringify(q.answer)})`,
+        );
+    }
+  }
+  return { problems: out, tried };
+}
+
 /** a CPM book against CPM's own lesson list (tests/cpm-lessons.json); returns { problems, lessons, titled, linked } */
 function bookProblems(A, book) {
   const official = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'cpm-lessons.json'), 'utf8'));
@@ -193,4 +230,4 @@ function bookProblems(A, book) {
   return { problems: out, lessons, titled, linked };
 }
 
-module.exports = { ROOT, listed, core, load, registryProblems, skillProblems, bookProblems };
+module.exports = { ROOT, listed, core, load, registryProblems, skillProblems, verifyStrength, bookProblems };

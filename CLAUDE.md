@@ -104,6 +104,8 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
 
 - **Content rules**: `tests/lib/checks.js`, run by Vitest (`tests/unit/`) and the CLIs `tests/content.js` and
   `tests/cpm.js`. Course files are found through `src/app-modules.ts`; a check that finds nothing fails.
+  `tests/unit/verify-strength.test.ts` hands every `verify()` wrong answers and fails one that accepts any
+  (`WRONG_SEEDS=200 bun run test` for more seeds).
 - **Browser suite and sweep**: `tests/suite.html` (~1,700 checks driving the real app) and `tests/sweep.html`
   (every address in `tests/routes.js` at phone width). They load `tests/app-entry.ts`: every tool up front, the
   store in memory, no Firebase. `tests/run.sh` serves them on a dev server, and `tests/cdp.js` pins the page to
