@@ -2,6 +2,13 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.4.3](https://github.com/priyaanh/procademy/compare/v1.4.2...v1.4.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* **account:** start signed out when a saved session has ended, instead of failing ([2d85856](https://github.com/priyaanh/procademy/commit/2d85856ab04a64c1d02533a5f723f95d630369c6))
+
 ## [1.4.2](https://github.com/priyaanh/procademy/compare/v1.4.1...v1.4.2) (2026-12-10)
 
 
