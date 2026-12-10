@@ -472,7 +472,7 @@ function glossaryLinks(el: HTMLElement | null, max?: number): void {
 function learnerGrade(): number {
   const p = S.get().profile,
     A = window.ACADEMY;
-  if (p.grade != null && (p.grade as unknown) !== '') return Number(p.grade);
+  if (p.grade != null) return Number(p.grade);
   const c = p.cpm,
     book = c && A && A.cpmById && A.cpmById(c.book);
   if (book && book.grade != null) return book.grade as number;
@@ -1518,7 +1518,7 @@ const ORD = (g: number) => (g === 1 ? '1st' : g === 2 ? '2nd' : g === 3 ? '3rd' 
 function myLevel(): string {
   const p = S.get().profile;
   if (p.adult) return 'An adult learner';
-  if (p.grade != null && (p.grade as unknown) !== '') {
+  if (p.grade != null) {
     const g = Number(p.grade);
     return g <= 0 ? 'Kindergarten' : g >= 9 ? 'High school' : `${ORD(g)} grade`;
   }

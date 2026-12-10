@@ -76,7 +76,7 @@ const inBand = (w: VocabWord, b: string) =>
 /** the learner's grade: from Profile, else the class book, else the first saved course */
 function myGrade(): number | null {
   const p = S.get().profile;
-  if (p.grade != null && (p.grade as unknown) !== '') return Number(p.grade);
+  if (p.grade != null) return Number(p.grade);
   const c = p.cpm && ACADEMY.cpmById(p.cpm.book);
   if (c && c.grade != null) return c.grade as number;
   const co = p.enrolled.map((id) => ACADEMY.courseById(id)).filter(Boolean)[0];
