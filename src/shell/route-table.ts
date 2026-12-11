@@ -15,7 +15,7 @@ export type RouteMatch = RegExpMatchArray;
 
 /** the pages drawn by React (src/screens/, listed in router.tsx), by name: the table stays free of components so
     the checks that read it in Node (tests/parity) need no DOM */
-export type ScreenName = 'help';
+export type ScreenName = 'help' | 'updates';
 
 export interface LegacyRoute {
   /** react-router patterns (several where the expression has a choice of words) */
@@ -326,7 +326,7 @@ export function legacyRoutes(nav: RouteNav): LegacyRoute[] {
     route('/review/five', /^\/review\/five$/, (_m, main) => V.quickFive(main, '#/'), 'Review'), // a quick round of five mistakes, from Home
     route('/progress', /^\/progress$/, (_m, main) => V.progress(main), 'Progress'),
     route('/settings', /^\/settings$/, (_m, main) => V.settings(main), 'Settings'),
-    route('/new', /^\/new\/?$/, (_m, main) => WHATSNEW.page(main), 'Updates'),
+    screen('/new', /^\/new\/?$/, 'updates', 'Updates'),
     route('/notes', /^\/notes\/?$/, (_m, main) => V.notes(main), 'My notes'),
     route('/family', /^\/family\/?$/, (_m, main) => FAMILY.page(main), 'Family and class'),
     route('/family/start', /^\/family\/start$/, (_m, main) => FAMILY.page(main, 'guide'), 'Family and class'),

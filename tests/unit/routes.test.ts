@@ -298,6 +298,7 @@ const ROUTES = legacyRoutes({ lastCourses });
 /** each page React draws now (router.tsx's SCREENS), as the old view it replaced, called with the same arguments */
 const SCREEN_WAS: Record<ScreenName, (m: RegExpMatchArray) => Call> = {
   help: (m) => ['HELP.page', ['<main>', m[1] ?? null]],
+  updates: () => ['WHATSNEW.page', ['<main>']],
 };
 const OBJECTS = routeObjects(ROUTES);
 /** what it draws now: react-router's pick, its arguments from the route's expression */

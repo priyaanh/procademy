@@ -1,12 +1,11 @@
-/* What's new (#/new): everything added to Procademy, newest first, each with a link to try it. Home's
-   "New in Procademy" card shows only the latest tools and goes away with Got it; this page keeps the
-   whole list. Add an entry here whenever something a learner can see is added. */
+/* What's new: everything added to Procademy, newest first, each with a link to try it, listed on the Updates page
+   (#/new, drawn by src/screens/updates.tsx). The "New in Procademy" popup (whats-new.ts) shows only the latest
+   and goes away with Got it; the page keeps the whole list. Add an entry here whenever something a learner can see
+   is added. */
 
-const V = window.VIEWS,
-  H = V._h,
-  esc = H.esc;
+export type Update = [date: string, items: [href: string, name: string, what: string][]];
 /** [date, [link, name, what it is]...], newest first */
-const UPDATES: [date: string, items: [href: string, name: string, what: string][]][] = [
+export const UPDATES: Update[] = [
   [
     '2026-12-07',
     [
@@ -764,22 +763,5 @@ const UPDATES: [date: string, items: [href: string, name: string, what: string][
     ],
   ],
 ];
-// links outside the app (the privacy page) go to the website, from the offline file too
-const site = () => (window.MOVE ? MOVE.siteBase() : '').replace(/[^/]*$/, '');
-const when = (iso: string) =>
-  new Date(iso + 'T12:00').toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
-
-function page(root: HTMLElement) {
-  root.innerHTML = `<div class="whatsnew"><h1>Updates</h1><p class="muted" style="margin-top:-4px">Everything added to Procademy, newest first.</p>
-      ${UPDATES.map(
-        ([
-          iso,
-          items,
-        ]) => `<section class="card"><h2><time datetime="${iso}">${when(iso)}</time></h2><ul class="wn-list">
-        ${items.map(([href, name, what]) => `<li><div><a href="${href.startsWith('#') ? href : site() + href}">${esc(name)}</a><div class="small muted">${esc(what)}</div></div></li>`).join('')}</ul></section>`,
-      ).join('')}</div>`;
-  H.tutorCtx(null);
-}
-
-export const WHATSNEW = { page, UPDATES };
-window.WHATSNEW = WHATSNEW;
+export const WHATSNEW = { UPDATES };
+if (typeof window !== 'undefined') window.WHATSNEW = WHATSNEW;

@@ -100,7 +100,7 @@ box ticked.
 | 85 | `^\/review\/five$` | Review | 0 | — | — | [ ] |
 | 86 | `^\/progress$` | Progress | 1 | `#/progress` | yes | [ ] |
 | 87 | `^\/settings$` | Settings | 1 | `#/settings` | yes | [ ] |
-| 88 | `^\/new\/?$` | Updates | 1 | `#/new` | yes | [ ] |
+| 88 | `^\/new\/?$` | Updates | 1 | `#/new` | yes | [x] |
 | 89 | `^\/notes\/?$` | My notes | 1 | `#/notes` | yes | [ ] |
 | 90 | `^\/family\/?$` | Family and class | 1 | `#/family` | yes | [ ] |
 | 91 | `^\/family\/start$` | Family and class | 1 | `#/family/start` | yes | [ ] |
