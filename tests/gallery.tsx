@@ -158,7 +158,11 @@ function Buttons() {
 
 function Cards() {
   return (
-    <Section id="cards" title="Card" note="Default, tight and empty (cards inside a card, to compare).">
+    <Section
+      id="cards"
+      title="Card"
+      note="Default, tight and empty (cards inside a card, to compare), and a card that is a link."
+    >
       <div className="grid">
         <Card>
           <h3>Default</h3>
@@ -180,6 +184,17 @@ function Cards() {
           <Button variant="primary" href="#cards">
             Home
           </Button>
+        </Card>
+      </div>
+      <div className="help-grid">
+        <Card href="#cards" className="help-card">
+          <span className="help-ic">
+            <Icon name="home" size={22} />
+          </span>
+          <span>
+            <b>A card that is a link</b>
+            <span className="small muted">The whole card opens its page (Help)</span>
+          </span>
         </Card>
       </div>
     </Section>

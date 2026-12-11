@@ -9,7 +9,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from 'vitest';
 import { matchRoutes } from 'react-router';
-import { legacyRoutes, pick, routeObjects, routeOfId, routerPath } from '../../src/shell/route-table.ts';
+import {
+  legacyRoutes,
+  pick,
+  routeObjects,
+  routeOfId,
+  routerPath,
+  type ScreenName,
+} from '../../src/shell/route-table.ts';
 import checks from '../lib/checks.mts';
 
 const A = checks.core();
@@ -288,13 +295,18 @@ function before(path: string) {
 }
 
 const ROUTES = legacyRoutes({ lastCourses });
+/** each page React draws now (router.tsx's SCREENS), as the old view it replaced, called with the same arguments */
+const SCREEN_WAS: Record<ScreenName, (m: RegExpMatchArray) => Call> = {
+  help: (m) => ['HELP.page', ['<main>', m[1] ?? null]],
+};
 const OBJECTS = routeObjects(ROUTES);
 /** what it draws now: react-router's pick, its arguments from the route's expression */
 function now(path: string) {
   calls = [];
   const p = pick(ROUTES, OBJECTS, path);
   if (!p) return { calls: [['VIEWS.notFound', ['<main>']]], title: 'Not found' };
-  p.route.draw(p.m, main as unknown as HTMLElement);
+  if (p.route.screen) calls.push(SCREEN_WAS[p.route.screen](p.m));
+  else p.route.draw(p.m, main as unknown as HTMLElement);
   return { calls, title: typeof p.route.title === 'function' ? p.route.title(p.m) : p.route.title };
 }
 

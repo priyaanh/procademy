@@ -203,7 +203,7 @@ describe('buttons', () => {
 });
 
 describe('cards and chips', () => {
-  test('Card: plain, tight and empty, as a div or a section', () => {
+  test('Card: plain, tight and empty, as a div, a section or a link', () => {
     // family.ts, an empty page
     expectSame(
       h(
@@ -226,6 +226,11 @@ describe('cards and chips', () => {
       '<section class="card set-card" id="lock-card"></section>',
     );
     expectSame(h(UI.Card, { labelledBy: 'x-h' }, 'a'), '<div class="card" aria-labelledby="x-h">a</div>');
+    // Help, an article
+    expectSame(
+      h(UI.Card, { href: '#/help/start', className: 'help-card' }, h('b', null, 'Getting started')),
+      '<a class="card help-card" href="#/help/start"><b>Getting started</b></a>',
+    );
   });
   test('Chip: each tone and level', () => {
     expectSame(h(UI.Chip, null, '3 skills'), '<span class="chip">3 skills</span>');

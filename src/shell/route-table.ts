@@ -13,11 +13,18 @@ import { matchRoutes, type RouteObject } from 'react-router';
 
 export type RouteMatch = RegExpMatchArray;
 
+/** the pages drawn by React (src/screens/, listed in router.tsx), by name: the table stays free of components so
+    the checks that read it in Node (tests/parity) need no DOM */
+export type ScreenName = 'help';
+
 export interface LegacyRoute {
   /** react-router patterns (several where the expression has a choice of words) */
   paths: string[];
   re: RegExp;
+  /** an old page: drawn into <main> with innerHTML (a React screen's draws nothing) */
   draw(m: RouteMatch, main: HTMLElement): void;
+  /** a page React draws, given the expression's match */
+  screen?: ScreenName;
   title: string | ((m: RouteMatch) => string);
   /** also tried for addresses no pattern can reach: /search's expression needs no slash after the word */
   prefix?: boolean;
@@ -68,6 +75,13 @@ const route = (
   name: LegacyRoute['title'],
   prefix?: boolean,
 ): LegacyRoute => ({ paths: typeof paths === 'string' ? [paths] : paths, re, draw, title: name, prefix });
+const screen = (paths: string, re: RegExp, name: ScreenName, title: LegacyRoute['title']): LegacyRoute => ({
+  paths: [paths],
+  re,
+  draw: () => {},
+  screen: name,
+  title,
+});
 
 /** the table, in the order it was matched in before react-router */
 export function legacyRoutes(nav: RouteNav): LegacyRoute[] {
@@ -335,16 +349,11 @@ export function legacyRoutes(nav: RouteNav): LegacyRoute[] {
     route('/mastered', /^\/mastered\/?$/, (_m, main) => V.mastered(main), 'Mastered skills'),
     route('/sitemap', /^\/sitemap\/?$/, (_m, main) => V.sitemap(main), 'All pages'),
     // help: short how-to articles (src/shell/help.ts)
-    route('/help', /^\/help\/?$/, (_m, main) => HELP.page(main, null), 'Help'),
-    route(
-      '/help/:article',
-      /^\/help\/([a-z-]+)$/,
-      (m, main) => HELP.page(main, m[1]!),
-      (m) => {
-        const a = HELP.ARTICLES.find((x) => x[0] === m[1]);
-        return a ? a[1] : 'Not found';
-      },
-    ),
+    screen('/help', /^\/help\/?$/, 'help', 'Help'),
+    screen('/help/:article', /^\/help\/([a-z-]+)$/, 'help', (m) => {
+      const a = HELP.ARTICLES.find((x) => x[0] === m[1]);
+      return a ? a[1] : 'Not found';
+    }),
     route('/timer', /^\/timer\/?$/, (_m, main) => PREP.timer(main), 'Study timer'),
     // practice: a timed quiz, beat your best, boss levels, the weekly challenge, a warm-up, a summer plan, ready for high school
     route('/quiz/:course/:unit', /^\/quiz\/([^/]+)\/([^/]+)$/, (m, main) => V.quiz(main, m[1]!, m[2]!), 'Timed quiz'),

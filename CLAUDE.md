@@ -172,10 +172,18 @@ The site is moving to a framework in stages. Done: Vite + TypeScript, the `src/`
 the typed core, and the safety net above, then Stage 2: the React shell. react-router picks the page, React draws
 the breadcrumbs, tab bar, More, sidebar, header and keyboard shortcuts list, and the rest of the frame is typed
 modules in `src/shell/` started in order by `startShell()` (`shell.ts`; they share state through `frame.ts`).
-Today's screens still draw into `#main`, wrapped. Next is Stage 3: the screens rewritten one at a time, each built
-from the kit. A screen is done when its snapshot, screenshots,
-journeys and the suite still pass without changes; only then is its old code removed and its row ticked in
-`docs/FEATURES.md`. Tailwind (`src/styles/tailwind.css`) is set up for new screens and not loaded yet:
+Today's screens still draw into `#main`, wrapped. Now Stage 3: the screens rewritten one at a time, each built
+from the kit. A screen is done when its snapshot, screenshots, journeys and the suite still pass without changes;
+only then is its old code removed. Help (`src/screens/help.tsx`) set the pattern:
+
+- The screen is a component in `src/screens/`, drawing exactly the old markup (one text node where the old HTML had
+  one: the snapshot's text fingerprint joins text nodes with spaces).
+- Its routes in `src/shell/route-table.ts` use `screen(path, re, name, title)` instead of `route(…)`; `name` is a
+  `ScreenName`, and `SCREENS` in `src/shell/router.tsx` maps it to the component with the route's match. The
+  router draws it straight into `#main` through a portal (no wrapper element), and `page-flow.ts` does the rest
+  as for every page.
+- `SCREEN_WAS` in `tests/unit/routes.test.ts` names the old view it replaced, with the same arguments.
+- `bun run inventory` then ticks its row in `docs/FEATURES.md` (from the table: a route with a screen is ticked). Tailwind (`src/styles/tailwind.css`) is set up for new screens and not loaded yet:
 utilities use the `tw:` prefix (app.css already has `.grid`, `.card`, `.row`…), there is no preflight, and
 colors come from app.css tokens.
 

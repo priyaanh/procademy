@@ -8,13 +8,21 @@ export interface CardProps {
   /** section when the card has its own heading (name it with labelledBy) */
   as?: 'div' | 'section' | 'article';
   labelledBy?: string;
+  /** the whole card is a link (Help's articles): an <a> with the card's look */
+  href?: string;
   id?: string;
   /** a page's own class beside card (set-card, study-later…) */
   className?: string;
 }
 
 /** The white panel (.card) that holds one part of a page. */
-export function Card({ children, variant = 'default', as: Tag = 'div', labelledBy, id, className }: CardProps) {
+export function Card({ children, variant = 'default', as: Tag = 'div', labelledBy, href, id, className }: CardProps) {
+  if (href !== undefined)
+    return (
+      <a className={cx('card', variant !== 'default' && variant, className)} href={href} id={id}>
+        {children}
+      </a>
+    );
   return (
     <Tag className={cx('card', variant !== 'default' && variant, className)} id={id} aria-labelledby={labelledBy}>
       {children}

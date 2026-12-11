@@ -1,7 +1,7 @@
-/* Help: short how-to articles (#/help, #/help/<id>), each a few steps with links to try it. The main search finds
-   them too (HELP.find). Written for a learner first, with one article for parents and teachers. */
+/* Help: short how-to articles (#/help, #/help/<id>, drawn by src/screens/help.tsx), each a few steps with links to
+   try it. The main search finds them too (HELP.find). Written for a learner first, with one article for parents and teachers. */
 
-type Article = [
+export type Article = [
   id: string,
   title: string,
   line: string,
@@ -10,11 +10,8 @@ type Article = [
   links: [href: string, label: string][],
 ];
 
-const V = window.VIEWS,
-  H = V._h,
-  esc = H.esc;
 /** [id, title, one line, icon, [steps], [[href, label]]] (steps may hold <b> and links) */
-const ARTICLES: Article[] = [
+export const ARTICLES: Article[] = [
   [
     'start',
     'Getting started',
@@ -257,21 +254,5 @@ function find(q: unknown, n?: number): { href: string; title: string; line: stri
     .slice(0, n || 6)
     .map(([a]) => ({ href: '#/help/' + a[0], title: a[1], line: a[2] }));
 }
-function page(root: HTMLElement, id?: string | null) {
-  const a = id && ARTICLES.find((x) => x[0] === id);
-  if (id && !a) return V.notFound(root);
-  if (!a) {
-    root.innerHTML = `<h1>Help</h1><p class="muted">Short how-tos for every part of Procademy. For a math question, <a href="#/tutor">ask the tutor</a>.</p>
-        <div class="help-grid">${ARTICLES.map((x) => `<a class="card help-card" href="#/help/${x[0]}"><span class="help-ic">${ICONS.svg(x[3], 22)}</span><span><b>${esc(x[1])}</b><span class="small muted">${esc(x[2])}</span></span></a>`).join('')}</div>`;
-  } else {
-    const k = ARTICLES.indexOf(a),
-      next = ARTICLES[(k + 1) % ARTICLES.length]!;
-    root.innerHTML = `<article class="help-article"><h1>${esc(a[1])}</h1><p class="muted help-line">${esc(a[2])}.</p>
-        <ol class="help-steps">${a[4].map((t) => `<li>${t}</li>`).join('')}</ol>
-        <div class="btn-row">${a[5].map(([h, l], i) => `<a class="btn${i ? '' : ' primary'}" href="${h}">${esc(l)}</a>`).join('')}</div>
-        <p class="small muted help-next">Next: <a href="#/help/${next[0]}">${esc(next[1])}</a> · <a href="#/help">All help</a></p></article>`;
-  }
-  H.tutorCtx(null);
-}
-export const HELP = { page, find, ARTICLES };
-window.HELP = HELP;
+export const HELP = { find, ARTICLES };
+if (typeof window !== 'undefined') window.HELP = HELP;

@@ -1,14 +1,22 @@
 /*
- * The React root: react-router's HashRouter decides which page an address opens. The pages themselves still draw
- * into <main id="main"> as they always have; each route's element (LegacyScreen) runs its view there, with the
- * bookkeeping of page-flow.ts, before the browser paints. React owns nothing on screen yet: its root is an element
- * kept off the page.
+ * The React root: react-router's HashRouter decides which page an address opens. Most pages still draw into
+ * <main id="main"> as they always have: their route's element (LegacyScreen) runs the view there. A page rewritten
+ * in React (src/screens/) is drawn straight into <main> through a portal (ReactScreen), with no element of its own
+ * around it, so its markup and app.css's `main > …` rules stay as they were. Either way the bookkeeping of
+ * page-flow.ts runs before the browser paints. The root itself is an element kept off the page.
  */
-import { createContext, useContext, useLayoutEffect, useReducer } from 'react';
+import { createContext, Fragment, type ReactNode, useContext, useLayoutEffect, useReducer, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, useRoutes } from 'react-router';
+import { HelpScreen } from '../screens/help.tsx';
 import { connect, currentPath, type FrameHooks, onRedraw, openingPath, ROUTES, showPage } from './page-flow.ts';
-import { type LegacyRoute, routeObjects, routerPath, settle } from './route-table.ts';
+import { type LegacyRoute, type RouteMatch, routeObjects, routerPath, type ScreenName, settle } from './route-table.ts';
+
+/** each React page, given its route's match */
+const SCREENS: Record<ScreenName, (m: RouteMatch) => ReactNode> = {
+  help: (m) => <HelpScreen id={m[1]} />,
+};
 
 interface Page {
   /** the address as it is */
@@ -30,7 +38,32 @@ function LegacyScreen({ route }: { route: LegacyRoute | null }) {
   return null;
 }
 
-const OBJECTS = routeObjects(ROUTES, (route) => <LegacyScreen route={route} />);
+/* The portal adds the screen to <main> while the page before it is still there, so the frame's leaving check
+   (page-flow's leaving hook: a practice set left halfway) still sees it; that page's nodes go as the screen is
+   shown. Drawing again (APP.render) draws the screen afresh (a new key), as innerHTML did, so the language switch
+   translates its words as they are added. */
+function ReactScreen({ route }: { route: LegacyRoute }) {
+  const { raw, path, version } = useContext(PageContext);
+  const before = useRef<ChildNode[] | null>(null);
+  before.current ??= [...main.childNodes];
+  // the route's expression may refuse the address and hand it to another route, an old page or none
+  const picked = settle(ROUTES, OBJECTS, route, path),
+    name = picked?.route.screen;
+  useLayoutEffect(() => {
+    const now = settle(ROUTES, OBJECTS, route, path);
+    const stale = before.current ?? [];
+    before.current = [];
+    const clear = () => {
+      for (const n of stale) if (n.parentNode === main) n.remove();
+    };
+    showPage(main, raw, path, now?.route.screen ? { ...now, route: { ...now.route, draw: clear } } : now);
+  }, [route, raw, path, version]);
+  return picked && name ? createPortal(<Fragment key={version}>{SCREENS[name](picked.m)}</Fragment>, main) : null;
+}
+
+const OBJECTS = routeObjects(ROUTES, (route) =>
+  route?.screen ? <ReactScreen route={route} /> : <LegacyScreen route={route} />,
+);
 
 function Pages() {
   const [version, again] = useReducer((n: number) => n + 1, 0);
