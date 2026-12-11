@@ -876,10 +876,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
 
   // phones: once the page's heading scrolls under the header, its name shows in the header instead of Procademy
   const topBar = document.querySelector('header.top'),
-    topTitle = document.createElement('span');
-  topTitle.className = 'top-title';
-  topTitle.setAttribute('aria-hidden', 'true');
-  if (brandLink) brandLink.after(topTitle);
+    topTitle = (topBar && topBar.querySelector('.top-title')) || document.createElement('span');
   let titleQueued = false;
   const placeTitle = () => {
     titleQueued = false;

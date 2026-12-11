@@ -4,10 +4,9 @@
  * the right; the panel button folds it to a rail of icons and back. Kept on this device (procademy.device.v1:
  * side 'right', sideRail true; src/shell/boot.js sets the classes before the first paint).
  *
- * The menu's links stay the header's own (index.html): React draws each one's icon and name inside it, once. The
+ * The menu, the bell and the panel button are the header's own (header.tsx draws them with NavLabel below). The
  * lists under the menu are one React root, drawn afresh (a new key) each time, as innerHTML did, so the menus'
- * language switch (LANG) still translates the words of the nodes as they are added. The bell and the panel button
- * are plain elements beside the logo, like the header's More.
+ * language switch (LANG) still translates the words of the nodes as they are added.
  */
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
@@ -228,49 +227,9 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
     }
   };
 
-  // the menu says a little more about each page when pointed at
-  document.querySelectorAll<HTMLElement>('.nav a[data-nav]').forEach((a) => {
-    const t = navTitle(a.dataset.nav);
-    if (t !== null) a.title = t;
-  });
-  document.querySelectorAll<HTMLElement>('header.top .nav a[data-nav]').forEach((a) => {
-    const el = <NavLabel nav={a.dataset.nav} label={(a.textContent || '').trim()} />;
-    flushSync(() => createRoot(a).render(el));
-  });
-
-  const bell = document.createElement('a'),
-    toggle = document.createElement('button'),
-    extra = document.createElement('div');
-  bell.className = 'iconbtn side-bell';
-  bell.href = '#/new';
-  bell.setAttribute('aria-label', 'Updates');
-  bell.title = 'What’s new in Procademy';
-  bell.innerHTML = ICONS.svg('bell', 19);
-  toggle.type = 'button';
-  toggle.className = 'iconbtn side-toggle';
-  toggle.id = 'side-toggle';
-  toggle.innerHTML = ICONS.svg('panel', 19);
-  extra.className = 'side-extra';
-  extra.id = 'side-extra';
-  const bar = document.querySelector('header.top .bar'),
-    brand = bar && bar.querySelector('.brand'),
-    search = bar && bar.querySelector('.search');
-  if (bar && brand) {
-    const word = brand.querySelector('.word');
-    if (word) {
-      // the name with the release under it (shown in the sidebar only, app.css)
-      const text = document.createElement('span'),
-        version = document.createElement('span');
-      text.className = 'brand-text';
-      version.className = 'brand-version';
-      version.textContent = 'Version ' + __APP_VERSION__;
-      word.replaceWith(text);
-      text.append(word, version);
-    }
-    brand.after(bell, toggle);
-    if (search) search.after(extra);
-    else bar.append(extra);
-  }
+  // both drawn by the header (header.tsx)
+  const toggle = document.getElementById('side-toggle') ?? document.createElement('button'),
+    extra = document.getElementById('side-extra') ?? document.createElement('div');
 
   const rail = () => html().classList.contains('side-rail');
   const label = () => {

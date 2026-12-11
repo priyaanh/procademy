@@ -355,19 +355,8 @@ export function tabsAndMore(render: () => void): TabsAndMore {
   moreSheet.setAttribute('aria-label', 'More pages');
   backdrop.className = 'more-backdrop';
   backdrop.hidden = true;
-  // a computer: More beside the profile button, for the pages the menu has no room for
-  const topMore = document.createElement('button');
-  topMore.type = 'button';
-  topMore.className = 'iconbtn top-more';
-  topMore.id = 'top-more';
-  topMore.setAttribute('aria-expanded', 'false');
-  topMore.setAttribute('aria-controls', 'more-sheet');
-  topMore.setAttribute('aria-label', 'More');
-  topMore.title = 'More pages, your favorites and recent pages';
-  topMore.innerHTML = ICONS.svg('more', 20);
-  const head = document.querySelector('header.top .bar'),
-    av = document.getElementById('avatar-btn');
-  if (head) head.insertBefore(topMore, av && av.parentNode === head ? av : null);
+  // a computer: More beside the profile button, for the pages the menu has no room for (header.tsx draws it)
+  const topMore = document.getElementById('top-more') ?? document.createElement('button');
 
   const barRoot = createRoot(tabbar),
     sheetRoot = createRoot(moreSheet);

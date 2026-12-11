@@ -48,6 +48,7 @@ import './tutor/files.ts';
 import './practice/coach.ts';
 import './tutor/tutor-ui.ts';
 import './shell/icons.ts';
+import './shell/header-draw.ts';
 import './core/prereq.ts';
 import './views/views.js';
 import './views/cpm-views.js';
