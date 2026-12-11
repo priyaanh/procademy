@@ -126,8 +126,9 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
   The only internal hook is `currentQuestion()` in `fixtures.ts`. `test.use({ learner: 'sam' })` loads the
   fixture learner.
 - **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit`, Prettier format check, Biome lint, typecheck, Vitest, the
-  no-emoji rule, the site build, handed on as an artifact), then `browser` (`tests/run.sh`) and `e2e` (Playwright,
-  browsers cached, against that artifact) in parallel, then `deploy` to Pages, `verify-live` (`tests/live`
+  no-emoji rule, the site build, handed on as an artifact), then `browser` (`tests/run.sh` split over two jobs with
+  `CHECKS`: the suite, and the rest) and `e2e` (Playwright, one job per browser engine, browsers cached, against
+  that artifact), all side by side, then `deploy` to Pages, `verify-live` (`tests/live`
   against the real site), and `release`, on `main` only and only when everything passed; if the live check fails,
   `rollback` republishes the last run's build that passed it and nothing is released. Pull requests also get dependency review. `codeql.yml` runs CodeQL (security-and-quality)
   on the code and the workflows; `.github/dependabot.yml` keeps packages and Actions current. Actions are pinned
@@ -147,6 +148,11 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
   `docs`, `test`, `refactor`, `chore` make none, and a message without a type is ignored. It writes `CHANGELOG.md`,
   sets `version` in package.json, and commits both as `chore(release): x.y.z [skip ci]`. Don't edit either by
   hand, and pull before working, since the release commit lands on `main` after each push.
+- **Pull before committing.** Run `git pull --rebase origin main` before `bun run verify` and the commit, every
+  time. The release commit changes the version that `public/procademy-offline.html` carries, so verify then
+  rebuilds that file from the latest `main` and the fix goes into the same commit. Committing on an older base
+  leaves the push rejected, and the offline file conflicts in the rebase. If it does conflict, don't merge it by
+  hand: take either side and run `bun run build:offline` (it is generated).
 - **Always ask before pushing.** Before every `git push` (any branch, `main` included), say which commits would go
   out and wait for an explicit yes for that push. A yes covers only that one push: an earlier "commit and push",
   a skill or workflow that ends in a push, or a two-step push for a `[skip ci]` commit each need their own yes.
