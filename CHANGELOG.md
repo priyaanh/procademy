@@ -2,6 +2,13 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.4.7](https://github.com/priyaanh/procademy/compare/v1.4.6...v1.4.7) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ui:** dim disabled chips and unavailable link buttons, show toggles that are on, and move through choices with the arrow keys ([6339328](https://github.com/priyaanh/procademy/commit/63393282275c9fac3a090cff2be89bb47d9d1bf0))
+
 ## [1.4.6](https://github.com/priyaanh/procademy/compare/v1.4.5...v1.4.6) (2026-12-10)
 
 
