@@ -4,7 +4,7 @@
 import { type MouseEvent, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { CpmBook } from '../core/types.ts';
-import { Button, ButtonRow, Card, Field, toast } from '../ui/index.ts';
+import { Button, ButtonRow, Card, Field, SearchBox, toast } from '../ui/index.ts';
 
 const EBOOK = 'https://ebooks.cpm.org/';
 const PARENT_GUIDES = 'https://pdfs.cpm.org/CoreConnections/ParentGuide/';
@@ -233,16 +233,12 @@ function CpmHome({ onSaved }: { onSaved: () => void }) {
       ) : (
         <ClassPicker c={null} focus={false} onSaved={onSaved} />
       )}
-      <Card variant="tight" className="cpm-find">
-        <label className="visually-hidden" htmlFor="cpm-find">
-          Find a lesson
-        </label>
-        <input
+      <Card variant="tight" className="cpm-find cpm-tools">
+        <SearchBox
           ref={find}
           id="cpm-find"
-          type="search"
+          label="Find a lesson"
           placeholder="Find a lesson or topic in any book: “slope”, “5.2.1”, “similar triangles”…"
-          autoComplete="off"
         />
       </Card>
       <div id="cpm-results">
