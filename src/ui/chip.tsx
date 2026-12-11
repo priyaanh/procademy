@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ariaOf, type Control, cx, dataOf } from './button.tsx';
+import { ACADEMY } from '../core/content.ts';
 import { Icon } from './icon.tsx';
 
 export interface ChipProps {
@@ -18,6 +19,12 @@ export function Chip({ children, tone = 'default', level, title }: ChipProps) {
       {children}
     </span>
   );
+}
+
+/** A skill's level as its dots (.lvl, views.js lvl), named for screen readers; big on a skill's own page. */
+export function Level({ level, big = false }: { level: number; big?: boolean }) {
+  const name = ACADEMY.LEVELS[level];
+  return <span className={cx('lvl', `lvl-${level}`, big && 'big')} role="img" aria-label={name} title={name} />;
 }
 
 export interface ChipButtonProps extends Control {

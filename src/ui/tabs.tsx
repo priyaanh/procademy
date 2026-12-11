@@ -14,10 +14,29 @@ export interface TabsProps {
   current: string;
   /** a page's own class beside tabs (me-tabs…) */
   className?: string;
+  /** tablist: the links narrow one page's list (Courses' school levels), so they are tabs, the chosen one
+      aria-selected, in a tablist named by label */
+  role?: 'navigation' | 'tablist';
 }
 
 /** A strip of links between sibling pages (.tabs), the page on screen filled (views.js meTabs). */
-export function Tabs({ label, tabs, current, className }: TabsProps) {
+export function Tabs({ label, tabs, current, className, role = 'navigation' }: TabsProps) {
+  if (role === 'tablist')
+    return (
+      <div className={cx('tabs', className)} role="tablist" aria-label={label}>
+        {tabs.map((t) => (
+          <a
+            key={t.href}
+            role="tab"
+            className={cx('tab', t.href === current && 'on')}
+            aria-selected={t.href === current}
+            href={t.href}
+          >
+            {t.label}
+          </a>
+        ))}
+      </div>
+    );
   return (
     <nav className={cx('tabs', className)} aria-label={label}>
       {tabs.map((t) => (

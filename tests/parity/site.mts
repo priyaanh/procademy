@@ -28,7 +28,7 @@ export function sample(all: string[]): string[] {
   // Node, nothing is drawn
   const G = globalThis as { VIEWS?: unknown };
   G.VIEWS ??= {};
-  const table = legacyRoutes({ lastCourses: () => '' }),
+  const table = legacyRoutes(),
     objects = routeObjects(table),
     links = new Set(Object.values(fixture.links)),
     seen = new Set<unknown>();

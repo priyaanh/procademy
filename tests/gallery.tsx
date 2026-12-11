@@ -15,6 +15,8 @@ import {
   Field,
   ICON_NAMES,
   Icon,
+  Level,
+  SearchBox,
   Segmented,
   SegmentedRow,
   Sheet,
@@ -221,6 +223,16 @@ function Chips() {
         <Chip level={3}>Mastered</Chip>
         <Chip level={4}>Gold</Chip>
       </Line>
+      <Line name="Level: a skill's dots, 0 to 4, then big; in a skill link">
+        {[0, 1, 2, 3, 4].map((l) => (
+          <Level key={l} level={l} />
+        ))}
+        <Level level={3} big />
+        <ChipButton href="#chips">
+          <Level level={2} />
+          {' Add negative numbers'}
+        </ChipButton>
+      </Line>
       <Line name="ChipButton: links">
         <ChipButton href="#chips">slope</ChipButton>
         <ChipButton href="#chips">y-intercept</ChipButton>
@@ -269,6 +281,7 @@ function Fields() {
         error="That PIN is too short. Use four numbers."
       />
       <Field id="g-off" label="Disabled" type="text" disabled defaultValue="Can’t be changed" />
+      <SearchBox id="g-find" label="Find a course" placeholder="Find a course: “7th”, “algebra”, “geometry”…" />
     </Section>
   );
 }
@@ -327,7 +340,11 @@ function Settings() {
 function TabsDemo() {
   const [on, setOn] = useState('#/settings');
   return (
-    <Section id="tabs" title="Tabs" note="Links between sibling pages; the page on screen is filled (aria-current).">
+    <Section
+      id="tabs"
+      title="Tabs"
+      note="Links between sibling pages, the page on screen filled (aria-current); then a tablist narrowing one page's list (aria-selected)."
+    >
       <div
         onClickCapture={(ev) => {
           const a = ev.target instanceof Element ? ev.target.closest('a') : null;
@@ -344,6 +361,15 @@ function TabsDemo() {
           tabs={[
             { href: '#/profile', label: 'Profile' },
             { href: '#/settings', label: 'Settings' },
+          ]}
+        />
+        <Tabs
+          role="tablist"
+          label="Show"
+          current={on.startsWith('#/courses') ? on : '#/courses'}
+          tabs={[
+            { href: '#/courses', label: 'All' },
+            { href: '#/courses/saved', label: 'Saved' },
           ]}
         />
       </div>

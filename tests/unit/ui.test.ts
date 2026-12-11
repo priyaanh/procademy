@@ -50,6 +50,14 @@ interface OldViews {
     ): string;
     setToggle(id: string, label: string, help: string, on: boolean, keys?: string): string;
     explainBtn(label: string, ask: string): string;
+    searchBox(o: {
+      id: string;
+      label: string;
+      placeholder?: string;
+      labelled?: boolean;
+      landmark?: boolean;
+      cls?: string;
+    }): string;
   };
 }
 const V = (globalThis as unknown as { VIEWS: OldViews }).VIEWS;
@@ -239,6 +247,12 @@ describe('cards and chips', () => {
       h(UI.Card, { href: '#/help/start', className: 'help-card' }, h('b', null, 'Getting started')),
       '<a class="card help-card" href="#/help/start"><b>Getting started</b></a>',
     );
+    // Courses, when nothing matches (hidden until then)
+    expectSame(
+      h(UI.Card, { variant: 'empty', id: 'course-none', hidden: true }, 'No courses match.'),
+      '<div class="card empty" id="course-none" hidden>No courses match.</div>',
+    );
+    expectSame(h(UI.Card, { id: 'course-none', hidden: false }, 'a'), '<div class="card" id="course-none">a</div>');
   });
   test('Chip: each tone and level', () => {
     expectSame(h(UI.Chip, null, '3 skills'), '<span class="chip">3 skills</span>');
@@ -249,6 +263,19 @@ describe('cards and chips', () => {
     expectSame(h(UI.Chip, { tone: 'down' }, 'Down'), '<span class="chip down">Down</span>');
     for (const level of [1, 2, 3, 4] as const)
       expectSame(h(UI.Chip, { level }, 'L'), `<span class="chip lv-${level}">L</span>`);
+  });
+  test('Level is lvl: each level, and big', () => {
+    const names = ['Not started', 'Attempted', 'Familiar', 'Proficient', 'Mastered'];
+    names.forEach((name, level) =>
+      expectSame(
+        h(UI.Level, { level }),
+        `<span class="lvl lvl-${level}" role="img" aria-label="${name}" title="${name}"></span>`,
+      ),
+    );
+    expectSame(
+      h(UI.Level, { level: 4, big: true }),
+      '<span class="lvl lvl-4 big" role="img" aria-label="Mastered" title="Mastered"></span>',
+    );
   });
   test('ChipButton: a link, a filter, a toggle with an icon', () => {
     // Key words (a lesson's summary)
@@ -361,6 +388,25 @@ describe('Field', () => {
   });
 });
 
+describe('SearchBox', () => {
+  test('SearchBox is searchBox: labelled or not, a landmark, a class of its own', () => {
+    // Courses
+    expectSame(
+      h(UI.SearchBox, { id: 'course-find', label: 'Find a course', placeholder: 'Find a course: “7th”…' }),
+      V._h.searchBox({ id: 'course-find', label: 'Find a course', placeholder: 'Find a course: “7th”…' }),
+    );
+    // Practice and play, with its own label; Settings, the page's search
+    expectSame(
+      h(UI.SearchBox, { id: 'ul-q', label: 'Find any skill', labelled: false }),
+      V._h.searchBox({ id: 'ul-q', label: 'Find any skill', labelled: false }),
+    );
+    expectSame(
+      h(UI.SearchBox, { id: 'set-find', label: 'Search settings', landmark: true, className: 'set-find' }),
+      V._h.searchBox({ id: 'set-find', label: 'Search settings', landmark: true, cls: 'set-find' }),
+    );
+  });
+});
+
 describe('settings rows', () => {
   test('Switch is setToggle', () => {
     for (const help of ['', 'Hints stay open.'])
@@ -441,6 +487,16 @@ describe('Tabs', () => {
         V.meTabs(on),
         on,
       );
+  });
+  test('Tabs as a tablist: the school levels on Courses', () => {
+    const tabs = [
+      { href: '#/courses', label: 'All' },
+      { href: '#/courses/Middle%20school', label: 'Middle school' },
+    ];
+    expectSame(
+      h(UI.Tabs, { role: 'tablist', label: 'Show', tabs, current: '#/courses/Middle%20school' }),
+      '<div class="tabs" role="tablist" aria-label="Show"><a role="tab" class="tab" aria-selected="false" href="#/courses">All</a><a role="tab" class="tab on" aria-selected="true" href="#/courses/Middle%20school">Middle school</a></div>',
+    );
   });
 });
 

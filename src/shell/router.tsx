@@ -9,15 +9,37 @@ import { createContext, Fragment, type ReactNode, useContext, useLayoutEffect, u
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, useRoutes } from 'react-router';
+import { CoursesScreen } from '../screens/courses.tsx';
 import { HelpScreen } from '../screens/help.tsx';
-import { UpdatesScreen } from '../screens/updates.tsx';
 import { SitemapScreen } from '../screens/sitemap.tsx';
 import { ToolsScreen } from '../screens/tools.tsx';
-import { connect, currentPath, type FrameHooks, onRedraw, openingPath, ROUTES, showPage } from './page-flow.ts';
-import { type LegacyRoute, type RouteMatch, routeObjects, routerPath, type ScreenName, settle } from './route-table.ts';
+import { UpdatesScreen } from '../screens/updates.tsx';
+import {
+  connect,
+  currentPath,
+  type FrameHooks,
+  lastCourses,
+  onRedraw,
+  openingPath,
+  ROUTES,
+  showPage,
+} from './page-flow.ts';
+import {
+  dec,
+  type LegacyRoute,
+  type RouteMatch,
+  routeObjects,
+  routerPath,
+  type ScreenName,
+  settle,
+} from './route-table.ts';
 
-/** each React page, given its route's match */
+/** each React page, given its route's match (a page that keeps state across addresses is keyed by its address,
+    so each one draws it afresh) */
 const SCREENS: Record<ScreenName, (m: RouteMatch) => ReactNode> = {
+  courses: (m) => (
+    <CoursesScreen key={m[0]} filter={m[1] === undefined ? undefined : dec(m[1])} remembered={lastCourses} />
+  ),
   help: (m) => <HelpScreen id={m[1]} />,
   updates: () => <UpdatesScreen />,
   sitemap: () => <SitemapScreen />,

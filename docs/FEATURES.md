@@ -14,8 +14,8 @@ box ticked.
 | # | Route | Page | Pages checked | Example | Picture | React |
 | ---: | --- | --- | ---: | --- | :---: | :---: |
 | 1 | `^\/?$` | Home | 1 | `#/` | yes | [ ] |
-| 2 | `^\/courses\/?$` | Courses | 1 | `#/courses` | yes | [ ] |
-| 3 | `^\/courses\/([^/]+)$` | Courses | 1 | `#/courses/Elementary` | yes | [ ] |
+| 2 | `^\/courses\/?$` | Courses | 1 | `#/courses` | yes | [x] |
+| 3 | `^\/courses\/([^/]+)$` | Courses | 1 | `#/courses/Elementary` | yes | [x] |
 | 4 | `^\/course\/([^/]+)$` | named by the page | 1 | `#/course/math-k` | yes | [ ] |
 | 5 | `^\/unit\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/unit/math-k/counting` | yes | [ ] |
 | 6 | `^\/skill\/([^/]+)$` | named by the page | 1 | `#/skill/k.count-objects` | yes | [ ] |

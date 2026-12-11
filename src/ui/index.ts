@@ -3,8 +3,8 @@
    every one; tests/unit/ui.test.ts checks their markup against the old helpers. */
 export { Button, ButtonLink, type ButtonLinkProps, type ButtonProps, ButtonRow } from './button.tsx';
 export { Card, type CardProps } from './card.tsx';
-export { Chip, ChipButton, type ChipButtonProps, type ChipProps } from './chip.tsx';
-export { Field, type FieldProps } from './field.tsx';
+export { Chip, ChipButton, type ChipButtonProps, type ChipProps, Level } from './chip.tsx';
+export { Field, type FieldProps, SearchBox, type SearchBoxProps } from './field.tsx';
 export { ICON_NAMES, Icon, type IconProps } from './icon.tsx';
 export { Dialog, type DialogProps, Sheet, type SheetProps } from './overlay.tsx';
 export {

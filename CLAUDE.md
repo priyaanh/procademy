@@ -181,7 +181,14 @@ only then is its old code removed. Help (`src/screens/help.tsx`) set the pattern
 - Its routes in `src/shell/route-table.ts` use `screen(path, re, name, title)` instead of `route(…)`; `name` is a
   `ScreenName`, and `SCREENS` in `src/shell/router.tsx` maps it to the component with the route's match. The
   router draws it straight into `#main` through a portal (no wrapper element), and `page-flow.ts` does the rest
-  as for every page.
+  as for every page. Anything else it needs comes from there too (Courses gets `lastCourses` from `page-flow.ts`,
+  the filter last chosen), and a screen with state of its own is keyed by its address (`key={m[0]}`) so each
+  address draws it afresh, as innerHTML did. State it works out once per drawing goes in a `useState` initializer.
+- Handlers keep the old timing: a filter that the suite checks straight after an event updates with `flushSync`,
+  and a listener the old page put on an element itself (an `input` event a script sends doesn't bubble) is added
+  there in a layout effect. Cards still drawn by a shared string helper (Courses' course and book cards, which
+  Home and the CPM page draw too) are split into their outer element, which React draws and hides, and its inner
+  markup.
 - `SCREEN_WAS` in `tests/unit/routes.test.ts` names the old view it replaced, with the same arguments.
 - Data the screen shares with pages still in views.js (search, All pages) stays there and is read through
   `VIEWS._h` (typed in `src/legacy-globals.d.ts`), as Tools (`src/screens/tools.tsx`) reads its tool list.

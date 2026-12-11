@@ -1632,149 +1632,6 @@
     return out;
   }
 
-  /* ---------- all courses: browse, filter and save ---------- */
-  const COURSE_TABS = [
-    ['all', 'All'],
-    ['Elementary', 'Elementary'],
-    ['Middle school', 'Middle school'],
-    ['High school', 'High school'],
-    ['cpm', 'CPM books'],
-    ['saved', 'Saved'],
-  ];
-  const SUBJECT_KEY = 'procademy.ui.subject';
-  /** the Courses page: math by school level, then each other subject, then the CPM books; filtered by level (the tabs),
-      by subject (the chips; #/courses/coding opens on one) and by the words typed. Saved lists archived courses last. */
-  function courses(root, tab) {
-    wireSaving();
-    const areas = AREAS.filter(([id]) => A.courses.some((c) => areaOf(c) === id));
-    let subject = 'all';
-    if (areas.some((a) => a[0] === tab)) {
-      subject = tab;
-      tab = 'all';
-    } else {
-      try {
-        const k = localStorage.getItem(SUBJECT_KEY);
-        if (areas.some((a) => a[0] === k)) subject = k;
-      } catch {
-        /* All subjects */
-      }
-    }
-    tab = COURSE_TABS.some((t) => t[0] === tab) ? tab : 'all';
-    const books = A.cpm || [],
-      gone = archivedIds()
-        .map((id) => A.courseById(id))
-        .filter(Boolean);
-    const sections = A.subjects()
-      .map((band) => [band, band, A.courses.filter((c) => c.subject === band && areaOf(c) === 'math')])
-      .concat(
-        areas
-          .filter(([id]) => id !== 'math')
-          .map(([id, label]) => ['area-' + id, label, A.courses.filter((c) => areaOf(c) === id)]),
-      )
-      .filter((x) => x[2].length);
-    root.innerHTML = `<h1>Courses</h1>
-      <p class="muted">Math for every grade, from Kindergarten to Calculus, plus test prep, competition math, money, coding, science and music, and the CPM books chapter by chapter. Select <b>Save</b> on a course to keep it on your home page.</p>
-      <div class="course-tools card tight">
-        <div class="tabs" role="tablist" aria-label="Show">${COURSE_TABS.map(([id, label]) => `<a role="tab" class="tab${id === tab ? ' on' : ''}" aria-selected="${id === tab}" href="#/courses${id === 'all' ? '' : '/' + encodeURIComponent(id)}">${label}</a>`).join('')}</div>
-        ${searchBox({ id: 'course-find', label: 'Find a course', placeholder: 'Find a course: “7th”, “algebra”, “geometry”…' })}
-        ${
-          areas.length > 1
-            ? `<div class="subject-row" role="group" aria-label="Subject"><span class="small muted">Subject</span>${[
-                ['all', 'All subjects'],
-              ]
-                .concat(areas)
-                .map(
-                  ([id, label]) =>
-                    `<button type="button" class="chip-btn${id === subject ? ' on' : ''}" data-subject="${id}" aria-pressed="${id === subject}">${label}</button>`,
-                )
-                .join('')}</div>`
-            : ''
-        }
-      </div>
-      ${(tab === 'all' || tab === 'saved') && subject === 'all' ? recCard() : ''}${studyLaterCard()}
-      <div id="course-list">${sections.map(([id, label, list]) => `<section class="band-section" data-band="${esc(id)}"><div class="section-title"><h2>${esc(label)}</h2></div><div class="grid balanced">${list.map((c) => courseCard(c)).join('')}</div></section>`).join('')}
-        ${books.length && window.CPMVIEWS ? `<section class="band-section" data-band="cpm"><div class="section-title"><h2>CPM books</h2><a href="#/cpm">CPM page →</a></div><div class="grid balanced">${books.map((b) => CPMVIEWS.bookCard(b)).join('')}</div></section>` : ''}
-        ${gone.length ? `<section class="band-section" data-band="archived"><div class="section-title"><h2>Archived</h2><span class="small muted">Progress kept. Select Save to bring one back to your home page.</span></div><div class="grid balanced">${gone.map((c) => courseCard(c)).join('')}</div></section>` : ''}
-      </div>
-      <div class="card empty" id="course-none" hidden></div>`;
-    const find = root.querySelector('#course-find'),
-      none = root.querySelector('#course-none'),
-      list = root.querySelector('#course-list');
-    const fits = [...root.querySelectorAll('.grid.balanced')].map((g) => balance(g, 250));
-    const apply = () => {
-      const words = A.normText(find.value).split(' ').filter(Boolean);
-      let shown = 0;
-      root.querySelectorAll('.band-section').forEach((sec) => {
-        let inSec = 0;
-        const inArchive = sec.dataset.band === 'archived';
-        sec.querySelectorAll('.course-card').forEach((card) => {
-          const saveId = (card.querySelector('[data-save]') || { dataset: {} }).dataset.save || '',
-            band = card.dataset.band;
-          const bandOk = inArchive
-            ? tab === 'saved' && !isSaved(saveId)
-            : tab === 'all' || (tab === 'saved' ? isSaved(saveId) : tab === 'cpm' ? band === 'cpm' : band === tab);
-          const subjectOk = subject === 'all' || (card.dataset.area || 'math') === subject;
-          const ok = bandOk && subjectOk && words.every((w) => (card.dataset.filter || '').includes(w));
-          card.hidden = !ok;
-          if (ok) inSec++;
-        });
-        sec.hidden = inSec === 0;
-        shown += inSec;
-      });
-      none.hidden = shown > 0;
-      fits.forEach((f) => f());
-      none.innerHTML =
-        !shown && tab === 'saved' && !words.length && subject === 'all'
-          ? 'You haven’t saved any courses yet. Select <b>Save</b> on a course to show it here and on your home page.'
-          : `No courses match${subject !== 'all' ? ` in ${esc(AREAS.find((a) => a[0] === subject)[1])}` : ''}.${subject !== 'all' ? ' <button type="button" class="btn-link" data-subject="all">Show all subjects</button>' : ' Try a shorter word, such as “grade” or “algebra”.'}`;
-    };
-    const pickSubject = (id) => {
-      subject = id;
-      try {
-        localStorage.setItem(SUBJECT_KEY, id);
-      } catch {
-        /* this visit only */
-      }
-      root.querySelectorAll('.subject-row [data-subject]').forEach((b) => {
-        const on = b.dataset.subject === id;
-        b.classList.toggle('on', on);
-        b.setAttribute('aria-pressed', String(on));
-      });
-      const rec = root.querySelector('#rec-course, .rec-course');
-      if (rec) rec.hidden = id !== 'all';
-      apply();
-    };
-    root.querySelector('.course-tools').addEventListener('click', (ev) => {
-      const b = ev.target.closest('[data-subject]');
-      if (b) pickSubject(b.dataset.subject);
-    });
-    none.addEventListener('click', (ev) => {
-      const b = ev.target.closest('[data-subject]');
-      if (b) pickSubject(b.dataset.subject);
-    });
-    find.addEventListener('input', apply);
-    list.addEventListener('click', (ev) => {
-      if (tab === 'saved' && ev.target.closest('[data-save]')) setTimeout(apply, 0);
-    });
-    apply();
-  }
-
-  /** the course to suggest first on Courses: a saved course, else the one for the learner's grade */
-  function recCard() {
-    const p = S.get().profile,
-      saved = p.enrolled.map((id) => A.courseById(id)).filter(Boolean)[0];
-    const c =
-      saved ||
-      (p.grade != null && !p.adult ? A.courseById(COURSE_FOR[p.grade]) : p.adult ? A.courseById('math-6') : null);
-    if (!c)
-      return `<div class="card rec-course none"><div class="rec-text"><h2>Not sure where to start?</h2><p class="small muted">Choose your grade, and Procademy recommends a course.</p></div><a class="btn primary" href="#/settings">Choose my grade</a></div>`;
-    const nx = nextInCourse(c),
-      m = E.mastery(A.courseSkills(c));
-    return `<div class="card rec-course" id="rec-course"><div class="rec-text"><span class="small muted rec-why">Recommended for you · ${saved ? 'your saved course' : p.adult ? 'a good place to start' : `for ${ordinal(p.grade)}`}</span>
-        <h2><a href="${courseHref(c)}">${esc(c.title)}</a></h2><p class="small muted">${m.pct}% mastered${nx ? ` · next: ${esc(plain(A.skills[nx].title))}` : ''}</p></div>
-      <div class="btn-row">${nx ? `<a class="btn primary" href="${practiceHref(nx)}">Continue</a>` : ''}<a class="btn" href="${courseHref(c)}">Open course</a></div></div>`;
-  }
-
   /* ---------- skills saved to study later (profile.later: skill ids, newest first) ---------- */
   const laterIds = () =>
     Array.isArray(S.get().profile.later)
@@ -1783,18 +1640,6 @@
   function setLater(sid, on) {
     const now = laterIds().filter((x) => x !== sid);
     S.setProfile({ later: on ? [sid].concat(now).slice(0, 60) : now });
-  }
-  /** the skills saved to study later, as a short row on Courses (all of them are on My notes) */
-  function studyLaterCard() {
-    const ids = laterIds();
-    if (!ids.length) return '';
-    return `<div class="card tight study-later"><div class="row between"><h2>Study later</h2><a class="small" href="#/notes">See them all</a></div>
-      <div class="sl-chips">${ids
-        .slice(0, 8)
-        .map((id) => `<a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a>`)
-        .join(
-          '',
-        )}${ids.length > 8 ? `<a class="small" href="#/notes">and ${ids.length - 8} more</a>` : ''}</div></div>`;
   }
 
   /* ---------- a course ---------- */
@@ -12933,7 +12778,6 @@
   window.VIEWS = {
     home,
     tools,
-    courses,
     course,
     unit,
     skill,
@@ -13015,6 +12859,13 @@
       saveBtn,
       wireSaving,
       isSaved,
+      courseCard,
+      archivedIds,
+      areas: AREAS,
+      areaOf,
+      nextInCourse,
+      courseFor: COURSE_FOR,
+      laterIds,
       dragHandle,
       wireReorder,
       unitHref,

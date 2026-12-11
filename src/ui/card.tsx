@@ -13,18 +13,34 @@ export interface CardProps {
   id?: string;
   /** a page's own class beside card (set-card, study-later…) */
   className?: string;
+  /** kept on the page but not shown (a filter's "nothing matches" card until nothing does) */
+  hidden?: boolean;
 }
 
 /** The white panel (.card) that holds one part of a page. */
-export function Card({ children, variant = 'default', as: Tag = 'div', labelledBy, href, id, className }: CardProps) {
+export function Card({
+  children,
+  variant = 'default',
+  as: Tag = 'div',
+  labelledBy,
+  href,
+  id,
+  className,
+  hidden,
+}: CardProps) {
   if (href !== undefined)
     return (
-      <a className={cx('card', variant !== 'default' && variant, className)} href={href} id={id}>
+      <a className={cx('card', variant !== 'default' && variant, className)} href={href} id={id} hidden={hidden}>
         {children}
       </a>
     );
   return (
-    <Tag className={cx('card', variant !== 'default' && variant, className)} id={id} aria-labelledby={labelledBy}>
+    <Tag
+      className={cx('card', variant !== 'default' && variant, className)}
+      id={id}
+      aria-labelledby={labelledBy}
+      hidden={hidden}
+    >
       {children}
     </Tag>
   );

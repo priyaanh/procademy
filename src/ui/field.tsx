@@ -1,4 +1,6 @@
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import { cx } from './button.tsx';
+import { Icon } from './icon.tsx';
 
 interface FieldBase {
   /** the control's id: the label points at it, and the help and error take it with -help and -error */
@@ -63,6 +65,44 @@ export function Field(props: FieldProps) {
           {error}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+export interface SearchBoxProps extends Without<InputHTMLAttributes<HTMLInputElement>> {
+  id: string;
+  /** what the box finds, read out (a visually hidden label), and the placeholder unless one is given */
+  label: string;
+  /** false when the page shows its own label for the box */
+  labelled?: boolean;
+  /** the page's search landmark (Settings) */
+  landmark?: boolean;
+  /** a page's own class beside search-box (set-find…) */
+  className?: string;
+  ref?: Ref<HTMLInputElement>;
+}
+
+/** The pill search box with its magnifier (.search-box, views.js searchBox), filtering a page as you type. */
+export function SearchBox({ id, label, labelled = true, landmark, className, placeholder, ...input }: SearchBoxProps) {
+  return (
+    <div className={cx('search-box', className)} role={landmark ? 'search' : undefined}>
+      <span className="icon" aria-hidden="true">
+        <Icon name="search" size={16} />
+      </span>
+      {labelled ? (
+        <label className="visually-hidden" htmlFor={id}>
+          {label}
+        </label>
+      ) : null}
+      <input
+        id={id}
+        type="search"
+        placeholder={placeholder ?? label}
+        defaultValue=""
+        autoComplete="off"
+        spellCheck={false}
+        {...input}
+      />
     </div>
   );
 }

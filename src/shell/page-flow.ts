@@ -78,7 +78,7 @@ export const need = (names: string[]): Promise<unknown> =>
 /* the Courses page opens on the filter last chosen there, unless All was just chosen on it */
 const UI_COURSES = 'procademy.ui.courses';
 let lastPath = '';
-function lastCourses(): string {
+export function lastCourses(): string {
   if (/^\/courses(\/|$)/.test(lastPath)) {
     try {
       localStorage.setItem(UI_COURSES, 'all');
@@ -94,7 +94,7 @@ function lastCourses(): string {
   }
 }
 
-export const ROUTES = legacyRoutes({ lastCourses });
+export const ROUTES = legacyRoutes();
 const OBJECTS = routeObjects(ROUTES);
 /** the address now, as the routes read it */
 export const currentPath = (): string => location.hash.replace(/^#/, '') || '/';

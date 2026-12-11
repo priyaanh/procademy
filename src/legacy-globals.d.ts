@@ -4,7 +4,7 @@
  * src/core/globals.ts takes its real type (`typeof import(…)`).
  */
 import type { Finished, Session } from './core/engine.ts';
-import type { Course, CpmLesson, Unit } from './core/types.ts';
+import type { Course, CpmBook, CpmLesson, Unit } from './core/types.ts';
 import type { SiteGroups } from './shell/tabbar.tsx';
 
 interface LegacyExerciseOpts {
@@ -86,6 +86,23 @@ interface LegacyHelpers {
     landmark?: boolean;
     cls?: string;
   }): string;
+  /** a course's card, with its Save button (Courses, Home, search) */
+  courseCard(c: Course): string;
+  /** the document's one listener for every Save button (each page with one calls it) */
+  wireSaving(): void;
+  isSaved(id: string): boolean;
+  /** the courses put away: progress kept, off the home page */
+  archivedIds(): string[];
+  /** the subjects courses fall into, [id, name]: math first */
+  areas: [id: string, name: string][];
+  /** a course's subject (its area, else math) */
+  areaOf(c: Course): string;
+  /** the skill to practice next in a course */
+  nextInCourse(c: Course): string;
+  /** the course for each grade, Kindergarten (0) to 12 */
+  courseFor: string[];
+  /** the skills saved to study later, newest first */
+  laterIds(): string[];
 }
 
 /** what the main search finds for a query (VIEWS.find) */
@@ -112,7 +129,6 @@ interface LegacySearch {
 /** the pages views.js draws into a root (the router's routes) */
 interface LegacyPages {
   home(root: HTMLElement): void;
-  courses(root: HTMLElement, tab: string): void;
   course(root: HTMLElement, cid: string): void;
   unit(root: HTMLElement, cid: string, uid: string): void;
   skill(root: HTMLElement, sid: string): void;
@@ -158,6 +174,11 @@ interface LegacyViews extends LegacyPages {
     pref?(tool: string, patch?: Record<string, unknown>): Record<string, unknown>;
   };
   notFound(root: HTMLElement): void;
+  /** the grade's name: Kindergarten, 7th grade */
+  ordinal(g: number): string;
+  /** a grid of cards with no half-empty last row (sets --cols, again as it is resized); call what it gives after
+      cards are hidden or shown */
+  balance(grid: HTMLElement, minW: number): () => void;
   find(raw: string): LegacySearch;
   /** a test for text that has every word of q */
   matcher(q: string, opts?: { whole?: boolean }): (text: string) => boolean;
@@ -222,6 +243,8 @@ declare global {
   };
   var CPMVIEWS: {
     lessonName(l: CpmLesson): string;
+    /** a book's card, with its Save button (Courses, Home, the CPM page) */
+    bookCard(b: CpmBook): string;
     cpmHome(root: HTMLElement): void;
     cpmBook(root: HTMLElement, id: string): void;
     cpmLesson(root: HTMLElement, bookId: string, lessonId: string): void;

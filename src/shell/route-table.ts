@@ -15,7 +15,7 @@ export type RouteMatch = RegExpMatchArray;
 
 /** the pages drawn by React (src/screens/, listed in router.tsx), by name: the table stays free of components so
     the checks that read it in Node (tests/parity) need no DOM */
-export type ScreenName = 'help' | 'updates' | 'sitemap' | 'tools';
+export type ScreenName = 'courses' | 'help' | 'sitemap' | 'tools' | 'updates';
 
 export interface LegacyRoute {
   /** react-router patterns (several where the expression has a choice of words) */
@@ -28,12 +28,6 @@ export interface LegacyRoute {
   title: string | ((m: RouteMatch) => string);
   /** also tried for addresses no pattern can reach: /search's expression needs no slash after the word */
   prefix?: boolean;
-}
-
-/** what the routes ask of the page around them */
-export interface RouteNav {
-  /** the Courses page's filter: the one last chosen there */
-  lastCourses(): string;
 }
 
 export const dec = (s: string): string => {
@@ -84,12 +78,12 @@ const screen = (paths: string, re: RegExp, name: ScreenName, title: LegacyRoute[
 });
 
 /** the table, in the order it was matched in before react-router */
-export function legacyRoutes(nav: RouteNav): LegacyRoute[] {
+export function legacyRoutes(): LegacyRoute[] {
   const V = VIEWS;
   return [
     route('/', /^\/?$/, (_m, main) => V.home(main), 'Home'),
-    route('/courses', /^\/courses\/?$/, (_m, main) => V.courses(main, nav.lastCourses()), 'Courses'),
-    route('/courses/:filter', /^\/courses\/([^/]+)$/, (m, main) => V.courses(main, dec(m[1]!)), 'Courses'),
+    screen('/courses', /^\/courses\/?$/, 'courses', 'Courses'),
+    screen('/courses/:filter', /^\/courses\/([^/]+)$/, 'courses', 'Courses'),
     route(
       '/course/:id',
       /^\/course\/([^/]+)$/,

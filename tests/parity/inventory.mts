@@ -13,7 +13,7 @@ const ROOT = path.join(import.meta.dirname, '..', '..');
 // the table names the page's views (VIEWS) when it is made, and only calls them when a page is drawn: here, in Node,
 // nothing is drawn
 (globalThis as { VIEWS?: unknown }).VIEWS ??= {};
-const routes = legacyRoutes({ lastCourses: () => '' }).map((r) => ({
+const routes = legacyRoutes().map((r) => ({
   source: r.re.source,
   re: r.re,
   name: typeof r.title === 'string' ? r.title : 'named by the page',
