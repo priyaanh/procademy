@@ -172,6 +172,7 @@ export function CrumbsLine({ trail }: { trail: Trail }) {
 export interface CrumbsPage {
   path: string;
   title: string;
+  crumbs?: Crumb[];
   none?: boolean;
   times?: number[];
 }
@@ -217,7 +218,7 @@ export function crumbsLine(main: HTMLElement, isFav: (hash: string) => boolean) 
       const next = crumbsFor({
         path,
         title: page.title || '',
-        own: own[0] ? ownCrumbs(own[0]) : null,
+        own: page.crumbs ?? (own[0] ? ownCrumbs(own[0]) : null),
         back: course ? { href: VIEWS._h.courseHref(course), title: course.title } : null,
         fav: isFav(location.hash),
       });

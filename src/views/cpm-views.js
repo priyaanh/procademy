@@ -1,7 +1,19 @@
 /* The CPM pages: every middle and high school CPM book, chapter by chapter and lesson by lesson.
    Each lesson links to Procademy practice for it, the tutor, and CPM's own homework help.
    The pages are built from the cpm/<book>.ts data, and mastery updates live as skills level up. The list of every
-   book (#/cpm) is src/screens/cpm-home.tsx, drawn from the parts exported here. */
+   book (#/cpm) is src/screens/cpm-home.tsx and the book page is src/screens/cpm-book.tsx. */
+
+import {
+  allLessons,
+  bookHref,
+  bookStats,
+  homeworkHref,
+  lessonHref,
+  lessonName,
+  lessonPracticeHref,
+  matches,
+  practiced,
+} from '../cpm/book-data.ts';
 
 (function () {
   const A = window.ACADEMY,
@@ -10,17 +22,8 @@
     V = window.VIEWS;
   const H = V._h,
     esc = H.esc;
-  const EBOOK = 'https://ebooks.cpm.org/';
-
-  const bookHref = (b) => `#/cpm/${b.id}`;
-  const lessonHref = (b, l) => `#/cpm/${b.id}/${l.id}`;
-  const lessonPracticeHref = (b, l) => `#/cpm-practice/${b.id}/${l.id}`;
-  const chapterPracticeHref = (b, ch) => `#/cpm-practice/${b.id}/ch/${ch.n}`;
-  const homeworkHref = (b, l) => `${b.homework}/chapter/${l.chapter}/lesson/${l.id}`;
   const bookVar = (b) =>
     `style="--course-h:${b.hue == null ? 215 : b.hue};--course:hsl(${b.hue == null ? 215 : b.hue} 70% 45%);--course-deep:hsl(${b.hue == null ? 215 : b.hue} 65% 27%)"`;
-  const lessonName = (l) => (l.title ? `${l.id} ${l.title}` : `Lesson ${l.id}`);
-  const allLessons = (b) => b.chapters.flatMap((ch) => ch.lessons);
   const current = () => {
     advance();
     return S.get().profile.cpm || null;
@@ -61,16 +64,6 @@
   }
   const plural = H.plural;
 
-  function stats(b) {
-    const lessons = allLessons(b),
-      ids = A.cpmSkills(lessons);
-    return {
-      lessons: lessons.length,
-      linked: lessons.filter((l) => l.skills.some((id) => A.skills[id])).length,
-      ids,
-      m: E.mastery(ids),
-    };
-  }
   function levels(l) {
     return l.skills
       .filter((id) => A.skills[id])
@@ -82,28 +75,6 @@
       i = all.indexOf(l);
     return { prev: all[i - 1] || null, next: all[i + 1] || null };
   }
-  /** lessons matching every word of q, in title, topic, number, chapter title or skill titles */
-  function matches(b, q) {
-    const words = A.normText(q).split(' ').filter(Boolean);
-    if (!words.length) return null;
-    const hits = [];
-    b.chapters.forEach((ch) =>
-      ch.lessons.forEach((l) => {
-        const hay = A.normText(
-          [
-            l.id,
-            l.title || '',
-            l.topic,
-            ch.title,
-            l.skills.map((id) => (A.skills[id] ? H.plain(A.skills[id].title) : '')).join(' '),
-          ].join(' '),
-        );
-        if (words.every((w) => hay.includes(w))) hits.push({ ch, l });
-      }),
-    );
-    return hits;
-  }
-
   /* ---------- in-class card for the home page ---------- */
   /** the class lesson, with what its card shows (Home, and the CPM books page in src/screens/cpm-home.tsx), or null */
   function classNow() {
@@ -157,7 +128,7 @@
   }
   function bookCard(b, opts) {
     opts = opts || {};
-    const st = stats(b),
+    const st = bookStats(b),
       c = current(),
       mine = c && c.book === b.id,
       nx = opts.continue ? nextLesson(b) : null;
@@ -170,7 +141,6 @@
       ${nx ? `<a class="btn primary sm continue" href="${lessonHref(b, nx)}">Continue: ${esc(lessonName(nx))}</a>` : ''}</div>`;
   }
 
-  /* ---------- one book ---------- */
   function lessonRow(b, l, opts) {
     opts = opts || {};
     const c = current(),
@@ -186,117 +156,6 @@
         <button class="btn sm ghost tutor-ask" data-ask="${esc(`Explain CPM lesson ${lessonName(l)}: ${l.topic}`)}" aria-label="Explain lesson ${esc(l.id)} with the tutor">Explain</button>
         <a class="btn sm ghost" href="${homeworkHref(b, l)}" target="_blank" rel="noopener" aria-label="CPM homework help for lesson ${esc(l.id)}">Help ↗</a></div></li>`;
   }
-  function cpmBook(root, id) {
-    H.wireSaving();
-    const b = A.cpmById(id);
-    if (!b) return V.notFound(root);
-    const st = stats(b),
-      c = current();
-    const hereCh = c && c.book === b.id ? (A.cpmLesson(b.id, c.lesson) || {}).chapter : null;
-    root.innerHTML = `
-      <div class="crumbs"><a href="#/cpm">CPM books</a> › <span>${esc(b.short)}</span></div>
-      <div class="hero" ${bookVar(b)}>
-        <div class="row between" style="align-items:flex-start"><div class="row">${H.mono(b.icon, 'icon-big mono')}<div><h1 style="margin:0">${esc(b.title)}</h1>
-          <div class="muted">${plural(b.chapters.length, 'chapter')} · ${plural(st.lessons, 'lesson')} · Procademy practice for ${st.linked}</div></div></div>${H.saveBtn('cpm:' + b.id, b.title).replace('class="save-btn', 'class="save-btn big')}</div>
-        <div class="row between" style="margin-top:12px"><b>Book mastery: ${st.m.pct}%</b><span class="muted small">${H.fmt(st.m.points)} of ${H.fmt(st.m.possible)} mastery points across ${plural(st.ids.length, 'skill')}</span></div>
-        ${H.mbar(st.ids)}
-        <div class="btn-row">${hereCh ? `<button class="btn primary sm" id="jump">Go to my lesson (${esc(c.lesson)})</button>` : ''}
-          <a class="btn sm" href="${b.homework}" target="_blank" rel="noopener">CPM homework help ↗</a>
-          <a class="btn sm" href="${EBOOK}" target="_blank" rel="noopener">Open the eBook ↗</a></div>
-      </div>
-      <div class="card tight cpm-tools" style="margin-top:16px">
-        ${H.searchBox({ id: 'lesson-find', label: 'Filter lessons', placeholder: `Filter lessons in ${b.short}…` })}
-        <label class="small"><input type="checkbox" id="only-practice"> Only lessons with practice</label>
-        <button class="btn sm ghost" id="expand">Open all chapters</button>
-      </div>
-      <div id="chapters">${b.chapters.map((ch) => chapterBlock(b, ch, hereCh ? ch.n === hereCh : ch.n === b.chapters[0].n)).join('')}</div>
-      <p class="small muted" style="margin-top:16px">Titles come from CPM’s published tables of contents; a lesson without one shows its number. Each topic line is Procademy’s own summary.</p>`;
-    H.bindExplain(root);
-    H.tutorCtx({ course: b.title });
-    const find = root.querySelector('#lesson-find'),
-      only = root.querySelector('#only-practice');
-    const apply = () => {
-      const q = find.value.trim(),
-        hits = matches(b, q),
-        set = hits ? new Set(hits.map((h) => h.l.id)) : null;
-      root.querySelectorAll('details.chapter').forEach((d) => {
-        let shown = 0;
-        d.querySelectorAll('li[data-lesson]').forEach((li) => {
-          const l = A.cpmLesson(b.id, li.dataset.lesson).lesson;
-          const ok = (!set || set.has(l.id)) && (!only.checked || l.skills.some((x) => A.skills[x]));
-          li.hidden = !ok;
-          if (ok) shown++;
-        });
-        d.hidden = shown === 0;
-        if (set || only.checked) d.open = shown > 0;
-      });
-    };
-    find.addEventListener('input', apply);
-    only.addEventListener('change', apply);
-    root.querySelector('#expand').addEventListener('click', (ev) => {
-      const all = [...root.querySelectorAll('details.chapter')],
-        open = !all.every((d) => d.open);
-      all.forEach((d) => {
-        d.open = open;
-      });
-      ev.target.textContent = open ? 'Close all chapters' : 'Open all chapters';
-    });
-    const jump = root.querySelector('#jump');
-    if (jump)
-      jump.addEventListener('click', () => {
-        const li = root.querySelector('li.here');
-        if (li) {
-          li.closest('details').open = true;
-          li.scrollIntoView({ block: 'center' });
-        }
-      });
-  }
-  /** has any of a lesson's skills been practiced? */
-  const practiced = (l) => l.skills.some((id) => A.skills[id] && S.skill(id).tries > 0);
-  /** the glossary words a chapter uses: in its lessons' titles and topics, and its skills' titles and lessons */
-  function chapterWords(ch) {
-    if (!window.WORDS) return [];
-    const text =
-      ' ' +
-      A.normText(
-        ch.lessons
-          .map((l) =>
-            [l.title || '', l.topic || '']
-              .concat(
-                l.skills
-                  .filter((id) => A.skills[id])
-                  .map((id) => H.plain(A.skills[id].title) + ' ' + H.plain(A.skills[id].learn || '')),
-              )
-              .join(' '),
-          )
-          .join(' '),
-      ) +
-      ' ';
-    return WORDS.LIST.filter((w) =>
-      [w.term].concat(w.also).some((n) => {
-        const k = A.normText(n);
-        return k.length > 2 && text.includes(' ' + k + ' ');
-      }),
-    )
-      .sort((x, y) => x.term.localeCompare(y.term))
-      .slice(0, 30);
-  }
-  function chapterBlock(b, ch, open) {
-    const ids = A.cpmSkills(ch.lessons),
-      m = E.mastery(ids);
-    const withPractice = ch.lessons.filter((l) => l.skills.some((id) => A.skills[id])),
-      done = withPractice.filter(practiced).length,
-      words = chapterWords(ch);
-    return `<details class="card chapter" ${open ? 'open' : ''} style="margin-top:12px" ${bookVar(b)}>
-      <summary><span class="ch-n">Chapter ${ch.n}</span><span class="ch-title">${esc(ch.title)}</span>
-        <span class="ch-meta small muted">${plural(ch.lessons.length, 'lesson')}${withPractice.length ? ` · ${done} of ${withPractice.length} practiced` : ''}${ids.length ? ` · ${m.pct}%` : ''}</span></summary>
-      ${ids.length ? `<div style="margin:10px 0 4px">${H.mbar(ids, true)}</div>` : ''}
-      <ul class="cpm-lessons">${ch.lessons.map((l) => lessonRow(b, l)).join('')}</ul>
-      ${words.length ? `<details class="ch-words"><summary>Math words in chapter ${ch.n} <span class="muted small">(${words.length})</span></summary><div class="ch-word-list">${words.map((w) => `<a class="chip-btn" href="#/words/${w.id}" title="${esc(w.def)}">${esc(w.term)}</a>`).join('')}</div></details>` : ''}
-      ${ids.length ? `<div class="btn-row"><a class="btn sm" href="${chapterPracticeHref(b, ch)}">Practice all of chapter ${ch.n}</a><a class="btn sm ghost" href="#/prep/${b.id}/${ch.n}">Plan for the chapter test</a><span class="small muted">${plural(Math.min(10, Math.max(ids.length, 7)), 'question')} from ${plural(ids.length, 'skill')}</span></div>` : ''}
-    </details>`;
-  }
-
   /* ---------- one lesson ---------- */
   function cpmLesson(root, bookId, lessonId) {
     const found = A.cpmLesson(bookId, lessonId);
@@ -507,7 +366,6 @@
   }
 
   window.CPMVIEWS = {
-    cpmBook,
     cpmLesson,
     cpmPractice,
     cpmChapterPractice,
@@ -516,7 +374,6 @@
     findLessons,
     lessonName,
     bookCard,
-    lessonRow,
     lessonHits,
     classNow,
     current,

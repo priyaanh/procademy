@@ -10,12 +10,13 @@
  * (page-flow.ts missingFor), so a route names its tool's global, e.g. `CALC.page(…)`.
  */
 import { matchRoutes, type RouteObject } from 'react-router';
+import type { Crumb } from './crumbs.tsx';
 
 export type RouteMatch = RegExpMatchArray;
 
 /** the pages drawn by React (src/screens/, listed in router.tsx), by name: the table stays free of components so
     the checks that read it in Node (tests/parity) need no DOM */
-export type ScreenName = 'courses' | 'help' | 'sitemap' | 'tools' | 'updates' | 'cpmHome';
+export type ScreenName = 'courses' | 'help' | 'sitemap' | 'tools' | 'updates' | 'cpmHome' | 'cpmBook';
 
 export interface LegacyRoute {
   /** react-router patterns (several where the expression has a choice of words) */
@@ -26,6 +27,8 @@ export interface LegacyRoute {
   /** a page React draws, given the expression's match */
   screen?: ScreenName;
   title: string | ((m: RouteMatch) => string);
+  /** breadcrumbs a React screen supplies directly to the frame */
+  crumbs?: (m: RouteMatch) => Crumb[] | undefined;
   /** also tried for addresses no pattern can reach: /search's expression needs no slash after the word */
   prefix?: boolean;
 }
@@ -69,12 +72,19 @@ const route = (
   name: LegacyRoute['title'],
   prefix?: boolean,
 ): LegacyRoute => ({ paths: typeof paths === 'string' ? [paths] : paths, re, draw, title: name, prefix });
-const screen = (paths: string, re: RegExp, name: ScreenName, title: LegacyRoute['title']): LegacyRoute => ({
+const screen = (
+  paths: string,
+  re: RegExp,
+  name: ScreenName,
+  title: LegacyRoute['title'],
+  crumbs?: LegacyRoute['crumbs'],
+): LegacyRoute => ({
   paths: [paths],
   re,
   draw: () => {},
   screen: name,
   title,
+  crumbs,
 });
 
 /** the table, in the order it was matched in before react-router */
@@ -127,11 +137,19 @@ export function legacyRoutes(): LegacyRoute[] {
       (m) => 'Mastery challenge: ' + title(ACADEMY.courseById(m[1]!)),
     ),
     screen('/cpm', /^\/cpm\/?$/, 'cpmHome', 'CPM books'),
-    route(
+    screen(
       '/cpm/:book',
       /^\/cpm\/([^/]+)$/,
-      (m, main) => CPMVIEWS.cpmBook(main, m[1]!),
+      'cpmBook',
       (m) => title(ACADEMY.cpmById(m[1]!)),
+      (m) => {
+        const book = ACADEMY.cpmById(m[1]!);
+        if (book)
+          return [
+            { href: '#/cpm', text: 'CPM books' },
+            { href: null, text: book.short },
+          ];
+      },
     ),
     route(
       '/cpm/:book/:lesson',

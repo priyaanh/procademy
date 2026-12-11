@@ -20,3 +20,36 @@ test('the calculator works out an expression in the right order', async ({ page 
   await open(page, '#/calc/' + encodeURIComponent('2 + 3 × 4'));
   await expect(page.locator('main')).toContainText('14');
 });
+
+test.describe('lazy routes', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('a failed calculator download leaves the next page in place', async ({ page }) => {
+    const calculatorChunk = /\/assets\/calculator-[^/]+\.js$/;
+    const release = Promise.withResolvers<void>();
+    await page.route(calculatorChunk, async (route) => {
+      await release.promise;
+      await route.abort('failed');
+    });
+
+    try {
+      await open(page, '#/help');
+      const requested = page.waitForRequest(calculatorChunk);
+      await page.goto('./#/calc');
+      await requested;
+      await expect(page.locator('main .boot-wait')).toBeVisible();
+      await open(page, '#/courses');
+      await expect(page.getByRole('heading', { name: 'Courses', exact: true })).toBeVisible();
+
+      const failed = page.waitForEvent('requestfailed', (request) => calculatorChunk.test(request.url()));
+      release.resolve();
+      await failed;
+      await expect(page.getByRole('heading', { name: 'Courses', exact: true })).toBeVisible();
+
+      await open(page, '#/help');
+      await expect(page.getByRole('heading', { name: 'Help', exact: true })).toBeVisible();
+    } finally {
+      release.resolve();
+    }
+  });
+});

@@ -91,6 +91,10 @@ export interface CpmChapter {
 export interface CpmBook {
   id: string;
   title: string;
+  short: string;
+  homework: string;
+  icon?: string;
+  hue?: number | null;
   chapters: CpmChapter[];
   [extra: string]: unknown;
 }

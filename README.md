@@ -320,10 +320,13 @@ The site is moving to a framework one stage at a time, with no change a learner 
 2. ES modules and a typed core (done).
 3. A safety net before any screen is rewritten (done): Vitest, page snapshots, screenshots and Playwright
    journeys (see Tests).
-4. A React shell, then the screens one at a time, styled with Tailwind (next). A screen is done when its
-   snapshot, pictures and journeys still pass; then its old code goes, and its row in
-   [docs/FEATURES.md](docs/FEATURES.md) is ticked.
+4. The React shell is in place and migration is underway, one screen at a time. Once a screen passes its
+   snapshot, screenshot and browser journey checks, remove its old renderer and regenerate the
+   [route inventory](docs/FEATURES.md).
 5. Later, Capacitor for a phone app.
+
+The [React refactor review and migration checklist](docs/react-refactor-review.md) lists the remaining screens by
+feature and the shared work left in the app shell.
 
 ```
 index.html          the page: boot.js in <head>, then the one module entry, src/main.ts

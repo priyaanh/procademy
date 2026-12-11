@@ -263,6 +263,7 @@ declare global {
     lessonName(l: CpmLesson): string;
     /** the class lesson the learner set, moved on by its pace */
     current(): { book: string; lesson: string } | null;
+    advance(): void;
     /** the class lesson's card (In class now) */
     classNow(): {
       title: string;
@@ -285,9 +286,6 @@ declare global {
     lessonHits(q: string, n: number): { b: CpmBook; ch: CpmChapter; l: CpmLesson }[];
     /** a book's card, as HTML */
     bookCard(b: CpmBook, opts?: { continue?: boolean; drag?: boolean }): string;
-    /** a lesson's row in a list (li), as HTML */
-    lessonRow(b: CpmBook, l: CpmLesson, opts?: { book?: boolean }): string;
-    cpmBook(root: HTMLElement, id: string): void;
     cpmLesson(root: HTMLElement, bookId: string, lessonId: string): void;
     cpmPractice(root: HTMLElement, bookId: string, lessonId: string): void;
     cpmChapterPractice(root: HTMLElement, bookId: string, n: string): void;

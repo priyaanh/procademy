@@ -303,6 +303,7 @@ const SCREEN_WAS: Record<ScreenName, (m: RegExpMatchArray) => Call> = {
   sitemap: () => ['VIEWS.sitemap', ['<main>']],
   tools: () => ['VIEWS.tools', ['<main>']],
   cpmHome: () => ['CPMVIEWS.cpmHome', ['<main>']],
+  cpmBook: (m) => ['CPMVIEWS.cpmBook', ['<main>', m[1]]],
 };
 const OBJECTS = routeObjects(ROUTES);
 /** what it draws now: react-router's pick, its arguments from the route's expression */

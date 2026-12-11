@@ -21,7 +21,7 @@ export interface CardProps {
 }
 
 /** --course-h, --course and --course-deep, as views.js courseVar writes them */
-const courseStyle = (hue: number) =>
+export const courseStyle = (hue: number) =>
   ({
     '--course-h': hue,
     '--course': `hsl(${hue} 70% 45%)`,

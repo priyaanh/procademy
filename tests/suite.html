@@ -554,9 +554,9 @@
   ok(text(m.querySelector('li[data-lesson="1.1.2"]')).includes('Lesson 1.1.2') && m.querySelector('li[data-lesson="1.1.2"] .cpm-levels').children.length === 1, 'cpm: an untitled lesson shows its number; unknown skills are ignored');
   ok(!m.querySelector('li[data-lesson="1.2.1"] a.btn.primary') && m.querySelector('li[data-lesson="1.2.1"] .tutor-ask'), 'cpm: a lesson without practice still offers the tutor');
   ok(m.querySelector('li[data-lesson="1.1.1"] a[href="https://homework.cpm.org/category/CC/textbook/zz/chapter/1/lesson/1.1.1"]'), 'cpm: each lesson links to its CPM homework help');
-  m.querySelector('#only-practice').checked = true; m.querySelector('#only-practice').dispatchEvent(new Event('change'));
+  m.querySelector('#only-practice').click(); await tick();
   ok(m.querySelector('li[data-lesson="1.2.1"]').hidden && !m.querySelector('li[data-lesson="1.1.1"]').hidden, 'cpm: "only lessons with practice" filters live');
-  const lf = m.querySelector('#lesson-find'); lf.value = 'absolute'; lf.dispatchEvent(new Event('input'));
+  const lf = m.querySelector('#lesson-find'); lf.value = 'absolute'; lf.dispatchEvent(new Event('input', { bubbles: true })); await tick();
   ok(!m.querySelector('li[data-lesson="1.1.2"]').hidden && m.querySelector('li[data-lesson="1.1.1"]').hidden, 'cpm: the lesson filter matches topics');
   m = await go('#/cpm/zz/1.1.1');
   ok(text(m).includes('Adding Integers') && m.querySelectorAll('.skills li').length === 2, 'cpm: a lesson page lists its skills');

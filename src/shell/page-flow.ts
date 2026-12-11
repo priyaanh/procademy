@@ -4,6 +4,7 @@
  * the Courses filter. react-router picks the route (router.tsx); this draws it. The rest of the page frame
  * (breadcrumbs, tabs, the sidebar, the menus) is the frame's (shell.ts), which it hands over as hooks.
  */
+import type { Crumb } from './crumbs.tsx';
 import { dec, legacyRoutes, type Picked, pick, routeObjects } from './route-table.ts';
 
 /** the page the learner is on, as the frame shows it (none: not found) */
@@ -11,6 +12,7 @@ export interface Here {
   path: string;
   title: string;
   none?: boolean;
+  crumbs?: Crumb[];
 }
 
 /** the frame's part in each page drawn (shell.ts) */
@@ -154,6 +156,7 @@ function scrollBackTo(y: number) {
 
 let hooks: FrameHooks | null = null;
 let redraw: (() => void) | null = null;
+let drawVersion = 0;
 /** the frame's part in each page drawn (shell.ts) */
 export function connect(frame: FrameHooks) {
   hooks = frame;
@@ -173,6 +176,7 @@ const NO_LOAD =
 
 /** draw the page react-router picked for raw (path: the address it opens on) into main, with everything around it */
 export function showPage(main: HTMLElement, raw: string, path: string, picked: Picked | null) {
+  const version = ++drawVersion;
   const V = VIEWS;
   hooks?.leaving(lastPath, raw);
   if (path !== raw) {
@@ -202,12 +206,14 @@ export function showPage(main: HTMLElement, raw: string, path: string, picked: P
     const missing = missingFor(route.draw);
     if (missing.length) {
       // a tool's code comes first, the first time it opens
+      const stillHere = () => drawVersion === version && currentPath() === path;
       main.innerHTML = LOADING;
       need(missing).then(
         () => {
-          if (currentPath() === path) render();
+          if (stillHere()) render();
         },
         () => {
+          if (!stillHere()) return;
           main.innerHTML = NO_LOAD;
           main.querySelector('#lazy-again')!.addEventListener('click', render);
         },
@@ -228,7 +234,7 @@ export function showPage(main: HTMLElement, raw: string, path: string, picked: P
       const t = typeof route.title === 'function' ? route.title(m) : route.title;
       document.title =
         (t && t !== 'Home' ? t + ' · ' : '') + V.brand() + (window.PROCADEMY_OFFLINE ? ' (offline)' : '');
-      hooks?.shown({ path, title: t || '' });
+      hooks?.shown({ path, title: t || '', crumbs: route.crumbs?.(m) });
       const ct = path.match(/^\/courses\/([^/]+)$/);
       if (ct)
         try {

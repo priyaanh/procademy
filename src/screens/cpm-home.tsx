@@ -1,21 +1,15 @@
 /* CPM books (#/cpm): the class lesson (or a picker to set it), a search across every book, and the books by band.
-   The book cards and lesson rows are still drawn by src/views/cpm-views.js, which the book pages, Courses, Home and
-   the site search share. */
-import { type MouseEvent, useLayoutEffect, useReducer, useRef, useState } from 'react';
+   Courses and Home still share the legacy book cards from src/views/cpm-views.js. */
+import { useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { CpmBook } from '../core/types.ts';
+import { CPM_EBOOK, lessonName } from '../cpm/book-data.ts';
 import { Button, ButtonRow, Card, Field, SearchBox, toast } from '../ui/index.ts';
+import { LessonRow } from './cpm-lesson-row.tsx';
 
-const EBOOK = 'https://ebooks.cpm.org/';
 const PARENT_GUIDES = 'https://pdfs.cpm.org/CoreConnections/ParentGuide/';
 
 type ClassLesson = { book: string; lesson: string };
-
-/** a click on a lesson row's Explain, drawn as HTML, opens the tutor with its question */
-function explainFrom(ev: MouseEvent<HTMLElement>) {
-  const b = (ev.target as Element).closest<HTMLElement>('.tutor-ask');
-  if (b && window.TUTORUI) TUTORUI.open({ ask: b.dataset.ask });
-}
 
 function ClassNow() {
   const now = CPMVIEWS.classNow();
@@ -125,7 +119,7 @@ function ClassPicker({ c, focus, onSaved }: { c: ClassLesson | null; focus: bool
             <optgroup key={`${book.id}:${ch.n}`} label={`Chapter ${ch.n}: ${ch.title}`}>
               {ch.lessons.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {CPMVIEWS.lessonName(l)}
+                  {lessonName(l)}
                 </option>
               ))}
             </optgroup>
@@ -172,7 +166,7 @@ function Band({ band, cards }: { band: string; cards: string }) {
   );
 }
 
-function Results({ q }: { q: string }) {
+function Results({ q, current }: { q: string; current: ClassLesson | null }) {
   if (!q) return null;
   const hits = CPMVIEWS.lessonHits(q, 60);
   if (!hits.length) return <Card variant="empty">{`No lessons match “${q}”. Try a shorter search.`}</Card>;
@@ -182,12 +176,17 @@ function Results({ q }: { q: string }) {
         <h2>{VIEWS._h.plural(hits.length, 'lesson')}</h2>
       </div>
       <Card>
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: the clicks are its Explain buttons' own, which keys press too */}
-        <ul
-          className="cpm-lessons"
-          onClick={explainFrom}
-          dangerouslySetInnerHTML={{ __html: hits.map((h) => CPMVIEWS.lessonRow(h.b, h.l, { book: true })).join('') }}
-        />
+        <ul className="cpm-lessons">
+          {hits.map(({ b, l }) => (
+            <LessonRow
+              key={`${b.id}:${l.id}`}
+              book={b}
+              lesson={l}
+              showBook
+              current={current?.book === b.id && current.lesson === l.id}
+            />
+          ))}
+        </ul>
       </Card>
     </>
   );
@@ -242,14 +241,14 @@ function CpmHome({ onSaved }: { onSaved: () => void }) {
         />
       </Card>
       <div id="cpm-results">
-        <Results q={q} />
+        <Results q={q} current={c} />
       </div>
       <div id="cpm-books" hidden={!!q}>
         <Books />
       </div>
       <p className="small muted" style={{ marginTop: 20 }}>
         {'The books belong to CPM Educational Program; nothing from them is copied here. Lessons open CPM’s '}
-        <a href={EBOOK} target="_blank" rel="noopener">
+        <a href={CPM_EBOOK} target="_blank" rel="noopener">
           eBook
         </a>
         {', its free homework help, and its '}
