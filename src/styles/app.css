@@ -1311,6 +1311,24 @@ footer {
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* a link that can't be followed yet (it still hears a click, to say why) and a chip that can't be pressed look
+   like a disabled button */
+.btn[aria-disabled='true'],
+.chip-btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.chip-btn[disabled]:hover {
+  background: var(--tint);
+}
+/* a toggle that is on (Scratch pad, Show the ruler): the soft fill its neighbours Flag and Example already use */
+.btn.ghost[aria-pressed='true'] {
+  background: var(--tint);
+}
+.btn:not(.primary, .ghost)[aria-pressed='true'] {
+  background: var(--tint-2);
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+}
 .btn-row {
   display: flex;
   gap: 10px;

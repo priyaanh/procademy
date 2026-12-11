@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { cx } from './button.tsx';
 
 export interface SwitchProps {
@@ -54,8 +54,31 @@ export interface SegmentedProps {
   className?: string;
 }
 
+const STEP: Record<string, number | 'first' | 'last'> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+  Home: 'first',
+  End: 'last',
+};
+
 /** One choice from a few, as pills in a track (.seg): a radio group, the chosen one filled (views.js choice). */
 export function Segmented({ id, label, labelledBy, options, value, onChange, className }: SegmentedProps) {
+  // arrow keys move to the next choice and pick it, as in any radio group (every pill stays reachable with Tab,
+  // as on the old pages)
+  const onKeyDown = (ev: KeyboardEvent<HTMLDivElement>) => {
+    const step = STEP[ev.key];
+    if (step === undefined || !onChange) return;
+    const pills = [...ev.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > button')];
+    const at = pills.indexOf(ev.target as HTMLButtonElement);
+    if (at < 0) return;
+    ev.preventDefault();
+    const n = pills.length;
+    const next = step === 'first' ? 0 : step === 'last' ? n - 1 : (at + step + n) % n;
+    pills[next]!.focus();
+    onChange(options[next]!.value);
+  };
   return (
     <div
       className={cx('seg', className)}
@@ -63,6 +86,7 @@ export function Segmented({ id, label, labelledBy, options, value, onChange, cla
       role="radiogroup"
       aria-labelledby={labelledBy}
       aria-label={labelledBy ? undefined : label}
+      onKeyDown={onKeyDown}
     >
       {options.map((o) => (
         // biome-ignore lint/a11y/useSemanticElements: the pill buttons app.css styles (.seg button), as every page has them
