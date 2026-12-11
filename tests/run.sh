@@ -20,15 +20,15 @@ STARTED=$SECONDS
 # a small machine (CI's runners have 4 CPUs) runs the checks one at a time: side by side they starve each other
 CPUS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 SERIAL=${SERIAL:-$([ "$CPUS" -lt 8 ] && echo 1 || echo "")}
-free_port() { local p=$1; while lsof -i :"$p" >/dev/null 2>&1; do p=$((p + 1)); done; echo "$p"; }
-DEV_PORT=$(free_port 8780)
-node_modules/.bin/vite --port "$DEV_PORT" --strictPort --host 127.0.0.1 --bypass-lock >"$TMP/dev.log" 2>&1 & DEV_PID=$!     # other dev servers may be running (Vite 8.4 locks by default)
+# a server on port 0 takes a port nobody holds and prints it (choosing a free port first let a second run take it
+# in between, and the checks then quietly tested that run's code); other dev servers may be running (Vite 8.4 locks by default)
+url_in() { sed 's/\x1b\[[0-9;]*m//g' "$1" | grep -oE 'http://127\.0\.0\.1:[0-9]+' | head -1; }
+node_modules/.bin/vite --port 0 --strictPort --host 127.0.0.1 --bypass-lock >"$TMP/dev.log" 2>&1 & DEV_PID=$!
 # the full logs of every check are kept in .parity/logs (CI uploads them when something fails)
 keep_logs() { rm -rf .parity/logs; mkdir -p .parity/logs; cp "$TMP"/*.out "$TMP"/*.report .parity/logs/ 2>/dev/null; }
 trap 'kill "$DEV_PID" 2>/dev/null; keep_logs; rm -rf "$TMP"' EXIT
-DEV="http://127.0.0.1:$DEV_PORT"
-for _ in $(seq 1 100); do curl -sf "$DEV/" >/dev/null && break; sleep 0.1; done
-curl -sf "$DEV/" >/dev/null || { echo "the dev server did not start:"; cat "$TMP/dev.log"; exit 2; }
+for _ in $(seq 1 100); do DEV=$(url_in "$TMP/dev.log"); [ -n "$DEV" ] && curl -sf "$DEV/" >/dev/null && break; sleep 0.1; done
+[ -n "$DEV" ] && curl -sf "$DEV/" >/dev/null || { echo "the dev server did not start:"; cat "$TMP/dev.log"; exit 2; }
 FLAGS=(--headless=new --disable-gpu --no-first-run --hide-scrollbars --enable-logging=stderr --v=0 --window-size=1300,1500)
 [ -n "${CI:-}" ] && FLAGS+=(--no-sandbox)        # GitHub's Ubuntu runners can't give Chrome its sandbox
 
@@ -109,10 +109,10 @@ builds() {   # the offline file first: the website build copies it into dist/
 
 built_site() {
   echo "▶ the built site over http (vite preview)"
-  local port; port=$(free_port 8790)
-  node_modules/.bin/vite preview --port "$port" --strictPort --host 127.0.0.1 --bypass-lock >/dev/null 2>&1 & local pid=$!
-  for _ in $(seq 1 50); do curl -sf "http://127.0.0.1:$port/" >/dev/null && break; sleep 0.1; done
-  loads_page built_site "http://127.0.0.1:$port" "dist/"
+  node_modules/.bin/vite preview --port 0 --strictPort --host 127.0.0.1 --bypass-lock >"$TMP/preview.log" 2>&1 & local pid=$!
+  local url=''
+  for _ in $(seq 1 50); do url=$(url_in "$TMP/preview.log"); [ -n "$url" ] && curl -sf "$url/" >/dev/null && break; sleep 0.1; done
+  loads_page built_site "$url" "dist/"
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
 }
 

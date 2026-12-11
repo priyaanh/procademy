@@ -7,7 +7,10 @@ import { defineConfig, devices } from '@playwright/test';
  *   bun run test:e2e --project=chromium  one
  *   bun run test:e2e --ui                watch them run
  */
-const PORT = 4173;
+// a port of this run's own, chosen once here (the workers inherit it), and never a server already running: on the
+// shared 4173 a second run's preview was reused, and the journeys quietly tested that run's build
+process.env.E2E_PORT ||= String(20000 + (process.pid % 20000));
+const PORT = Number(process.env.E2E_PORT);
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -37,7 +40,7 @@ export default defineConfig({
     // E2E_PREBUILT: dist/ is already built (CI hands it over from the build job; tests/run.sh builds it first)
     command: `${process.env.E2E_PREBUILT ? '' : 'node_modules/.bin/vite build --logLevel error && '}node_modules/.bin/vite preview --port ${PORT} --strictPort --host 127.0.0.1 --bypass-lock`,
     url: `http://127.0.0.1:${PORT}/`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

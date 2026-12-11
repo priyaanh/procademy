@@ -19,9 +19,9 @@ bun run typecheck        # tsc over vite.config.mts and src/
 bun run lint             # Biome lint (bun run lint:fix applies its safe fixes, then formats)
 bun run format           # Prettier (package.json "prettier": 120 columns, single quotes, as the workflow repo); CI fails on unformatted code
 bun run test             # Vitest unit project: every skill, challenge set and CPM book (~12 s)
-bun run test:parity      # page snapshot + screenshots (headless Chrome, ~7 min)
+bun run test:parity      # page snapshot + screenshots, one page of each kind (headless Chrome, ~1 min)
 bun run test:e2e         # Playwright journeys: Chrome, Android, Safari (WebKit), iPhone, Firefox
-bun run test:all         # tests/run.sh: everything, as CI runs it (~15 min)
+bun run test:all         # tests/run.sh: everything, as CI runs it (~3 min)
 bun run verify           # tools/verify.sh: install, format, lint, types, then tests/run.sh, with a summary (pre-push)
 ```
 

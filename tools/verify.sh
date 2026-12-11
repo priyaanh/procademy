@@ -84,4 +84,10 @@ if [ -n "$FAILED" ]; then
   printf "\n${RED}${BOLD}%s failed: fix it before pushing.${NC}\n" "$(label "$FAILED")"
   exit 1
 fi
+# what was checked, as a git tree of every file here (untracked ones too), so the pre-push hook can skip checking the
+# same files again
+TMPIDX=$(mktemp)
+cp "$(git rev-parse --git-path index)" "$TMPIDX" 2>/dev/null
+GIT_INDEX_FILE=$TMPIDX git add -A . 2>/dev/null && GIT_INDEX_FILE=$TMPIDX git write-tree >"$(git rev-parse --git-path procademy-verified)" 2>/dev/null
+rm -f "$TMPIDX"
 printf "\n${GREEN}${BOLD}Everything passed: ready to push.${NC}\n"

@@ -2,27 +2,16 @@
    commit when a baseline is taken from it). */
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
-import net, { type AddressInfo } from 'node:net';
 import path from 'node:path';
 
 export const ROOT = path.join(import.meta.dirname, '..', '..');
 
-const freePort = () =>
-  new Promise<number>((res, rej) => {
-    const srv = net.createServer();
-    srv.unref();
-    srv.on('error', rej);
-    srv.listen(0, '127.0.0.1', () => {
-      const { port } = srv.address() as AddressInfo;
-      srv.close(() => res(port));
-    });
-  });
-
 export async function start(dir = ROOT) {
-  const port = await freePort();
   const vite = path.join(ROOT, 'node_modules', '.bin', 'vite');
-  // --bypass-lock: the checks run several dev servers side by side on purpose (Vite 8.4 stops a second one by default)
-  const proc = spawn(vite, ['--port', String(port), '--strictPort', '--host', '127.0.0.1', '--bypass-lock'], {
+  // --bypass-lock: the checks run several dev servers side by side on purpose (Vite 8.4 stops a second one by default).
+  // Port 0: the server takes a port nobody holds and says which. Picking a free port first and starting on it later
+  // let another run take it in between, and the checks then quietly tested that run's code.
+  const proc = spawn(vite, ['--port', '0', '--strictPort', '--host', '127.0.0.1', '--bypass-lock'], {
     cwd: dir,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, APP_VERSION: '0.0.0' }, // the same in every picture, whatever the latest release
@@ -34,10 +23,10 @@ export async function start(dir = ROOT) {
   proc.stderr.on('data', (d) => {
     log += d;
   });
-  const url = `http://127.0.0.1:${port}/`;
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 200 && proc.exitCode === null; i++) {
+    const url = /(http:\/\/127\.0\.0\.1:\d+\/)/.exec(log.replace(/\x1b\[[0-9;]*m/g, ''))?.[1];
     try {
-      if ((await fetch(url)).ok) return { url, stop: () => proc.kill() };
+      if (url && (await fetch(url)).ok) return { url, stop: () => proc.kill() };
     } catch {
       /* not yet */
     }

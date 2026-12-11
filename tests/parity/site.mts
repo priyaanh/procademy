@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import path from 'node:path';
+import { legacyRoutes, pick, routeObjects } from '../../src/shell/route-table.ts';
 import { type Browser, launch } from './chrome.mts';
 import { ROOT } from './server.mts';
 
@@ -18,6 +19,30 @@ const ROUTES_JS = stripTypeScriptTypes(fs.readFileSync(path.join(ROOT, 'tests', 
 export async function routesOf(b: Browser) {
   const list = await b.js<string[]>(`${ROUTES_JS}; return PROCADEMY_ROUTES();`);
   return [...new Set(list.concat(Object.values(fixture.links)))];
+}
+
+/** one address of each kind (each route of the router's table, src/shell/route-table.ts), and every link the
+    fixture made: the pages the checks look at on each run (tests/sweep.html visits every address) */
+export function sample(all: string[]): string[] {
+  // the table names the page's views (VIEWS) when it is made, and only calls them when a page is drawn: here, in
+  // Node, nothing is drawn
+  const G = globalThis as { VIEWS?: unknown };
+  G.VIEWS ??= {};
+  const table = legacyRoutes({ lastCourses: () => '' }),
+    objects = routeObjects(table),
+    links = new Set(Object.values(fixture.links)),
+    seen = new Set<unknown>();
+  const out = all.filter((r) => {
+    if (links.has(r)) return true;
+    const kind = pick(table, objects, r.replace(/^#/, '') || '/')?.route ?? null;
+    if (seen.has(kind)) return false;
+    seen.add(kind);
+    return true;
+  });
+  // the routes moved once (app.js to route-table.ts) and a check that read them from the old file quietly looked at
+  // nothing: a sample this small means the table can't be read
+  if (out.length < 100) throw new Error(`only ${out.length} kinds of page found: is src/shell/route-table.ts read?`);
+  return out;
 }
 
 export async function open(
@@ -129,14 +154,11 @@ const RECORD = (scope: string) => `
 const PAGE = 'main, [role="dialog"]:not([hidden]), dialog[open]';
 const FRAME = 'body > header, body > nav, body > footer, .tabbar, #tutor-fab';
 
+const hash = (s: string) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16) + ` (${s.length} chars)`;
+
 export async function record(b: Browser, part = 'page') {
   const r = await b.js<{ title: string; headings: string[]; controls: string[]; text: string }>(
     RECORD(part === 'frame' ? FRAME : PAGE),
   );
-  return {
-    title: r.title,
-    headings: r.headings,
-    controls: r.controls,
-    text: crypto.createHash('sha256').update(r.text).digest('hex').slice(0, 16) + ` (${r.text.length} chars)`,
-  };
+  return { title: r.title, headings: r.headings, controls: r.controls, text: hash(r.text) };
 }

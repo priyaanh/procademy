@@ -20,6 +20,16 @@ export function chromeProfile() {
   live.add(dir);
   return {
     flag: '--user-data-dir=' + dir,
+    /** the debugging port Chrome took, once it has started with --remote-debugging-port=0 (it writes the port in
+        its profile). Choosing a free port first let a second run take it in between, and a check then drove the
+        other run's Chrome. */
+    port: (): number | null => {
+      try {
+        return Number(fs.readFileSync(path.join(dir, 'DevToolsActivePort'), 'utf8').split('\n')[0]) || null;
+      } catch {
+        return null;
+      }
+    },
     /** ends Chrome, waits (up to 5 s) for it to let go of the profile, then deletes it */
     stop: async (chrome: ChildProcess | null) => {
       if (chrome && chrome.exitCode === null && chrome.signalCode === null) {

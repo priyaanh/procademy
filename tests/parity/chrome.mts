@@ -2,7 +2,6 @@
    its own code runs: a clock that stands still (moved only on purpose), seeded randomness, UTC, en-US, reduced
    motion, no network beyond the local server, and saved data put in place on first load. The same addresses then give the same pages every run. */
 import { spawn } from 'node:child_process';
-import net, { type AddressInfo } from 'node:net';
 import { chromeProfile } from '../chrome-profile.mts';
 
 interface CdpResult {
@@ -63,18 +62,6 @@ function freezeScript(now: number, data?: Record<string, string>) {
   })();`;
 }
 
-// a port nothing is listening on, so this Chrome can't be mistaken for one left over from a check before it
-const freePort = () =>
-  new Promise<number>((res, rej) => {
-    const srv = net.createServer();
-    srv.unref();
-    srv.on('error', rej);
-    srv.listen(0, '127.0.0.1', () => {
-      const { port } = srv.address() as AddressInfo;
-      srv.close(() => res(port));
-    });
-  });
-
 export async function launch({
   width = 1280,
   height = 900,
@@ -82,7 +69,6 @@ export async function launch({
   now = NOW,
   dark = false,
 }: { width?: number; height?: number; data?: Record<string, string>; now?: number; dark?: boolean } = {}) {
-  const port = await freePort();
   const profile = chromeProfile();
   const flags = [
     profile.flag,
@@ -92,7 +78,7 @@ export async function launch({
     '--hide-scrollbars',
     '--force-color-profile=srgb',
     '--font-render-hinting=none',
-    '--remote-debugging-port=' + port,
+    '--remote-debugging-port=0',
     `--window-size=${width},${height}`,
     // nothing outside this computer: no CDN libraries, AI services or sign-in, so a page never depends on the network
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
@@ -108,6 +94,8 @@ export async function launch({
   let version: { webSocketDebuggerUrl: string } | undefined;
   for (let i = 0; i < 150 && !version; i++) {
     try {
+      const port = profile.port();
+      if (!port) throw new Error('not yet');
       version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
     } catch {
       await wait(100);

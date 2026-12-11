@@ -1,7 +1,19 @@
 #!/bin/sh
-# Everything CI runs, before anything leaves this computer (about 6 minutes). git push --no-verify skips it.
+# Everything CI runs, before anything leaves this computer (about 3 minutes). git push --no-verify skips it.
+# Skipped when every commit going out is exactly the files bun run verify last passed on (it notes their tree).
 
 trap 'echo "Push stopped."; exit 1' INT
+
+verified=$(cat "$(git rev-parse --git-path procademy-verified)" 2>/dev/null)
+same=${verified:+yes}
+while read -r _ local_sha _ _; do
+  case "$local_sha" in 0000000000000000000000000000000000000000) continue ;; esac
+  [ "$(git rev-parse "$local_sha^{tree}" 2>/dev/null)" = "$verified" ] || same=''
+done
+if [ -n "$same" ]; then
+  printf '\033[0;32mbun run verify already passed on exactly these files: not checking them again.\033[0m\n'
+  exit 0
+fi
 
 bun run verify || {
   printf '\n\033[0;31mbun run verify failed: nothing was pushed.\033[0m\n'

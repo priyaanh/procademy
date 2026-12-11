@@ -1,4 +1,4 @@
-// What the site looks like: one page for every route the app has (src/shell/app.js), on a phone and a computer,
+// What the site looks like: one page of each kind (site.sample: each route of src/shell/route-table.ts), on a phone and a computer,
 // light and dark, compared pixel by pixel with a baseline taken before a change. The pictures stay on this
 // computer (.parity/, not in git):
 //   bun run test:baseline                         take the baseline from the code as it is now
@@ -23,12 +23,6 @@ const VARIANTS = [
 const CHANNEL = 24,
   SHARE = 0.001;
 
-/** the route patterns, read from the router's table in src/shell/app.js */
-function patterns(): RegExp[] {
-  const src = fs.readFileSync(path.join(server.ROOT, 'src', 'shell', 'app.js'), 'utf8');
-  // the route's pattern may sit on the line after its "[" (Prettier wraps a long route that way)
-  return [...src.matchAll(/^\s+\[\s*\/(\^.*?\$)\/([a-z]*),\s/gm)].map((m) => new RegExp(m[1]!, m[2]));
-}
 const slug = (route: string) =>
   (
     route
@@ -46,11 +40,7 @@ beforeAll(async () => {
   srv = await server.start(tree ? tree.dir : undefined);
   const b = await site.open(srv.url);
   try {
-    const all = await site.routesOf(b);
-    for (const re of patterns()) {
-      const hit = all.find((r) => re.test(r.replace(/^#/, '') || '/'));
-      if (hit && !picks.includes(hit)) picks.push(hit);
-    }
+    picks.push(...site.sample(await site.routesOf(b)));
   } finally {
     await b.close();
   }

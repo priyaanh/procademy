@@ -43,7 +43,6 @@ const ok = (c: unknown, m: string) => {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function browser(extraFlags?: string[]) {
-  const port = 9800 + Math.floor(Math.random() * 150);
   const profile = chromeProfile();
   const chrome = spawn(
     CHROME,
@@ -53,7 +52,7 @@ async function browser(extraFlags?: string[]) {
       '--disable-gpu',
       '--no-first-run',
       '--allow-file-access-from-files',
-      '--remote-debugging-port=' + port,
+      '--remote-debugging-port=0',
       '--window-size=1280,1000',
     ]
       .concat(process.env.CI ? ['--no-sandbox'] : [])
@@ -63,6 +62,8 @@ async function browser(extraFlags?: string[]) {
   let version: { webSocketDebuggerUrl: string } | undefined;
   for (let i = 0; i < 120 && !version; i++) {
     try {
+      const port = profile.port();
+      if (!port) throw new Error('not yet');
       version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
     } catch {
       await wait(100);
@@ -205,21 +206,29 @@ async function browser(extraFlags?: string[]) {
   await b.close();
 
   /* 2. the website, kept by the offline helper, then opened with the server gone */
-  const port = 8900 + Math.floor(Math.random() * 90);
   // Python's plain server queues only 5 connections, so on a busy computer a page with 75 scripts sometimes lost one;
   // a longer queue and kept-alive connections make the test about the site, not the test server
-  const serve = `import http.server as h; h.ThreadingHTTPServer.request_queue_size = 256; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, protocol='HTTP/1.1', port=${port}, bind='127.0.0.1')`;
+  const serve = `import http.server as h; h.ThreadingHTTPServer.request_queue_size = 256; h.test(HandlerClass=h.SimpleHTTPRequestHandler, ServerClass=h.ThreadingHTTPServer, protocol='HTTP/1.1', port=0, bind='127.0.0.1')`;
   const DIST = path.join(ROOT, 'dist');
   if (!fs.existsSync(path.join(DIST, 'index.html'))) throw new Error('dist/ is missing: run bun run build first');
-  const server = spawn('python3', ['-c', serve], { cwd: DIST, stdio: 'ignore' });
+  // port 0: the server takes a port nobody holds and prints it (a random one could be another run's)
+  const server = spawn('python3', ['-u', '-c', serve], { cwd: DIST, stdio: ['ignore', 'pipe', 'ignore'] });
+  let said = '',
+    port = 0;
+  server.stdout.on('data', (d) => {
+    said += d;
+  });
   for (let i = 0; i < 50; i++) {
     try {
+      port = Number(/port (\d+)/.exec(said)?.[1]) || 0;
+      if (!port) throw new Error('not yet');
       await fetch(`http://127.0.0.1:${port}/index.html`);
       break;
     } catch {
       await wait(100);
     }
   }
+  if (!port) throw new Error('the file server did not start');
   const w = await browser();
   // every file the build told the service worker to keep (sw.js SHELL)
   const shell: string[] = JSON.parse(

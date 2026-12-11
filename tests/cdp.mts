@@ -4,7 +4,6 @@
    Usage: node tests/cdp.mts <url> [maxMs] [stopWhenLineContains] [--dark]
    WINDOW=390,844 emulates a phone of that size. */
 import { type ChildProcess, spawn } from 'node:child_process';
-import net, { type AddressInfo } from 'node:net';
 import { chromeProfile } from './chrome-profile.mts';
 
 interface CdpResult {
@@ -42,38 +41,25 @@ const NO_THROTTLE = [
 const profile = chromeProfile();
 let chrome: ChildProcess | null = null,
   sawError = false;
-/** a port nothing is using: two test browsers that picked the same one made a run wait forever on the other's */
-const freePort = () =>
-  new Promise<number>((res, rej) => {
-    const srv = net.createServer();
-    srv.on('error', rej);
-    srv.listen(0, '127.0.0.1', () => {
-      const p = (srv.address() as AddressInfo).port;
-      srv.close(() => res(p));
-    });
-  });
-
 (async () => {
-  const port = await freePort();
   chrome = spawn(
     CHROME,
     ['--headless=new']
       .concat(gpu ? [] : ['--disable-gpu'], ['--no-first-run'], NO_THROTTLE)
       .concat(
-        [
-          profile.flag,
-          '--allow-file-access-from-files',
-          '--remote-debugging-port=' + port,
-          '--window-size=1280,1000',
-        ].concat(process.env.CI ? ['--no-sandbox'] : [], (process.env.EXTRA_FLAGS || '').split(' ').filter(Boolean), [
-          'about:blank',
-        ]),
+        [profile.flag, '--allow-file-access-from-files', '--remote-debugging-port=0', '--window-size=1280,1000'].concat(
+          process.env.CI ? ['--no-sandbox'] : [],
+          (process.env.EXTRA_FLAGS || '').split(' ').filter(Boolean),
+          ['about:blank'],
+        ),
       ),
     { stdio: 'ignore' },
   );
   let version: { webSocketDebuggerUrl: string } | undefined;
   for (let i = 0; i < 120 && !version; i++) {
     try {
+      const port = profile.port();
+      if (!port) throw new Error('not yet');
       version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
     } catch {
       await new Promise((r) => setTimeout(r, 100));
