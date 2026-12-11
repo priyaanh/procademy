@@ -63,7 +63,7 @@ const lastCourses = () => 'remembered';
 const dec = (s: string) => {
   try {
     return decodeURIComponent(s);
-  } catch (e) {
+  } catch {
     return s;
   }
 };
@@ -105,7 +105,7 @@ const OLD: OldRoute[] = [
   [
     /^\/cpm-practice\/([^/]+)\/ch\/(\d+)$/,
     (m) => CPMVIEWS.cpmChapterPractice(main, m[1], m[2]),
-    (m) => 'Chapter practice',
+    () => 'Chapter practice',
   ],
   [
     /^\/cpm-practice\/([^/]+)\/([^/]+)$/,

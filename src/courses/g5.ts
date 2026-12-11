@@ -2192,7 +2192,7 @@ type ParentQuad = Exclude<Quad, 'trapezoid'>;
         };
       }
       if (kind === 'at') {
-        const opts = counts.map((c, i) => i).filter((i) => counts[i]! >= 2),
+        const opts = counts.map((_c, i) => i).filter((i) => counts[i]! >= 2),
           i = opts.length ? rng.pick(opts) : 0,
           c = counts[i]!;
         return {
@@ -2615,7 +2615,7 @@ type ParentQuad = Exclude<Quad, 'trapezoid'>;
     let s = `<svg class="figure" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="line graph: ${g.title}"><text x="${W / 2}" y="16" text-anchor="middle" font-size="13" font-weight="700">${g.title}</text>`;
     for (let k = 0; k <= rows; k++)
       s += `<line class="light" x1="${x0}" y1="${py(yv(k))}" x2="${W - 10}" y2="${py(yv(k))}" style="stroke-width:1"/><text x="${x0 - 6}" y="${py(yv(k)) + 4}" text-anchor="end" font-size="11">${yv(k)}</text>`;
-    vals.forEach((v, i) => {
+    vals.forEach((_v, i) => {
       s += `<text x="${px(i)}" y="${y0 + 18}" text-anchor="middle" font-size="10.5">${g.xs[i]}</text>`;
     });
     s += `<polyline class="line" points="${vals.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(' ')}"/>`;

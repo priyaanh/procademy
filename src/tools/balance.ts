@@ -42,7 +42,7 @@ function load(): BalanceSave {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null') as Partial<BalanceSave> | null;
     if (s && typeof s === 'object')
       return { level: Math.max(1, Number(s.level) || 1), stars: s.stars || {}, daily: s.daily || {} };
-  } catch (e) {
+  } catch {
     /* private window */
   }
   return { level: 1, stars: {}, daily: {} };
@@ -50,7 +50,7 @@ function load(): BalanceSave {
 function save(st: BalanceSave): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(st));
-  } catch (e) {
+  } catch {
     /* private window */
   }
 }

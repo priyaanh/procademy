@@ -47,7 +47,7 @@ function page(root: HTMLElement, cid: string) {
     H.exercise(root, E.start('placement', { courseId: c.id }), {
       back: H.courseHref(c),
       backLabel: c.title,
-      result: (s, f) => result(root, c, f),
+      result: (_s, f) => result(root, c, f),
     });
   });
 }

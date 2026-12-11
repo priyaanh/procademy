@@ -2582,8 +2582,8 @@ declare global {
   function spellOut(f: string) {
     let s = f;
     while (/\(/.test(s))
-      s = s.replace(/\(([^()]*)\)(\d*)/, (m, inside: string, n: string) => inside.repeat(Number(n || 1)));
-    s = s.replace(/([A-Z][a-z]?)(\d+)/g, (m, sym: string, n: string) => sym.repeat(Number(n)));
+      s = s.replace(/\(([^()]*)\)(\d*)/, (_m, inside: string, n: string) => inside.repeat(Number(n || 1)));
+    s = s.replace(/([A-Z][a-z]?)(\d+)/g, (_m, sym: string, n: string) => sym.repeat(Number(n)));
     const out: Counts = {};
     (s.match(/[A-Z][a-z]?/g) || []).forEach((x) => {
       out[x] = (out[x] || 0) + 1;

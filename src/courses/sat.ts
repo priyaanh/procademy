@@ -2712,7 +2712,7 @@ type SystemsParams = {
           t = Math.atan2(P.b, P.a) + Math.atan2(P.d, P.c),
           re = Math.round(r * Math.cos(t)),
           im = Math.round(r * Math.sin(t));
-        const hit = P.shown.filter((s, k) => P.specs[k]![0] === re && P.specs[k]![1] === im);
+        const hit = P.shown.filter((_s, k) => P.specs[k]![0] === re && P.specs[k]![1] === im);
         return (
           hit.length >= 1 && hit.every((s) => s === q.answer) && q.choices!.filter((c) => c === q.answer).length === 1
         );

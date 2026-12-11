@@ -148,7 +148,7 @@ async function fromCache(url: string): Promise<string | null> {
     const c = await caches.open(CACHE);
     const r = await c.match(url);
     return r ? URL.createObjectURL(await r.blob()) : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -157,7 +157,7 @@ async function toCache(url: string, blob: Blob): Promise<void> {
     if (typeof caches === 'undefined') return;
     const c = await caches.open(CACHE);
     await c.put(url, new Response(blob, { headers: { 'Content-Type': blob.type || 'image/jpeg' } }));
-  } catch (e) {
+  } catch {
     /* the picture still shows */
   }
 }
@@ -204,7 +204,7 @@ async function fetchOne(pic: Pic, url: string): Promise<void> {
     const timer = setTimeout(() => ctrl && ctrl.abort(), 90000);
     try {
       res = await P.fetch(url, { signal: ctrl ? ctrl.signal : undefined, headers: { Accept: 'image/*' } });
-    } catch (e) {
+    } catch {
       clearTimeout(timer);
       nextFree = Date.now() + 8000;
       continue;

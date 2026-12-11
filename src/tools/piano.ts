@@ -174,7 +174,7 @@ function audio(): AudioContext | null {
   if (!ctx) {
     try {
       ctx = new AC!();
-    } catch (e) {
+    } catch {
       ctx = null;
     }
   } // made on a tap, so a phone lets it play

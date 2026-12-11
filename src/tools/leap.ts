@@ -409,7 +409,7 @@ function load(): LeapState {
         daily: s.daily || {},
         packs: s.packs && typeof s.packs === 'object' ? s.packs : {},
       };
-  } catch (e) {
+  } catch {
     /* private window */
   }
   return { level: 1, stars: {}, daily: {}, packs: {} };
@@ -417,7 +417,7 @@ function load(): LeapState {
 function save(st: LeapState) {
   try {
     localStorage.setItem(KEY, JSON.stringify(st));
-  } catch (e) {
+  } catch {
     /* private window */
   }
 }

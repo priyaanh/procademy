@@ -48,7 +48,7 @@ const stashKey = (id: string) => 'procademy.learner.' + id;
 const get = (k: string) => {
   try {
     return localStorage.getItem(k);
-  } catch (e) {
+  } catch {
     return null;
   }
 };
@@ -56,7 +56,7 @@ const set = (k: string, v: string | null | undefined) => {
   try {
     if (v == null) localStorage.removeItem(k);
     else localStorage.setItem(k, v);
-  } catch (e) {
+  } catch {
     /* storage full or blocked */
   }
 };
@@ -66,7 +66,7 @@ function reg() {
   let r: Registry | null = null;
   try {
     r = JSON.parse(get(REG) || 'null');
-  } catch (e) {
+  } catch {
     r = null;
   }
   if (!r || !Array.isArray(r.list) || !r.list.length) {
@@ -140,7 +140,7 @@ function bring(id: string, entry: LearnerEntry) {
   let b: Stash | null = null;
   try {
     b = JSON.parse(get(stashKey(id)) || 'null');
-  } catch (e) {
+  } catch {
     b = null;
   }
   const st =
@@ -170,7 +170,7 @@ const L = {
     try {
       const b: Stash | null = JSON.parse(get(stashKey(id)) || 'null');
       return b && b.state ? b.state : null;
-    } catch (e) {
+    } catch {
       return null;
     }
   },
@@ -183,7 +183,7 @@ const L = {
     try {
       const b: Stash | null = JSON.parse(get(stashKey(id)) || 'null');
       return b && b.own && typeof b.own[key] === 'string' ? b.own[key] : null;
-    } catch (e) {
+    } catch {
       return null;
     }
   },
@@ -198,7 +198,7 @@ const L = {
     let b: Stash | null = null;
     try {
       b = JSON.parse(get(stashKey(id)) || 'null');
-    } catch (e) {
+    } catch {
       b = null;
     }
     if (!b || !b.state) return false;

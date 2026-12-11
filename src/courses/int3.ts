@@ -5698,7 +5698,7 @@ type ZerosParams = { kind: 'zero'; coefs: number[]; given: number; askMax: boole
       // no other option may also be true: a point on an axis also lies in the two planes through that axis
       const truths = q.choices!.filter((ch) => {
         const i = WHERE.indexOf(ch);
-        return i < 3 ? zeros.filter((z, j) => j !== i).every(Boolean) : zeros[5 - i];
+        return i < 3 ? zeros.filter((_z, j) => j !== i).every(Boolean) : zeros[5 - i];
       });
       return q.answer === want && truths.length === 1;
     },

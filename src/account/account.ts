@@ -320,7 +320,7 @@ function firebaseBackend(cfg: FirebaseConfig) {
       const u = auth.currentUser!;
       try {
         await U.updateProfile(u, { displayName: username });
-      } catch (e) {
+      } catch {
         /* the email's first part is used instead */
       }
       return { uid: u.uid, email, verified: u.emailVerified, name: username };
@@ -565,12 +565,12 @@ function mergeSprints(a: string | null, b: string | null | undefined): string {
     y: Record<string, Sprint> = {};
   try {
     x = JSON.parse(a || '{}') || {};
-  } catch (e) {
+  } catch {
     /* none */
   }
   try {
     y = JSON.parse(b || '{}') || {};
-  } catch (e) {
+  } catch {
     /* none */
   }
   const out = Object.assign({}, y, x);
@@ -608,7 +608,7 @@ const emit = () => {
   watchers.forEach((fn) => {
     try {
       fn();
-    } catch (e) {
+    } catch {
       /* fine */
     }
   });
@@ -677,7 +677,7 @@ function deviceId() {
       localStorage.setItem(DEVICE_ID, id);
     }
     return id;
-  } catch (e) {
+  } catch {
     return 'here';
   }
 }
@@ -779,7 +779,7 @@ async function pull(force?: boolean) {
       S.replace(merged, { quiet: true });
       try {
         localStorage.setItem(SPRINTS, mergeSprints(localStorage.getItem(SPRINTS), doc.sprints));
-      } catch (e) {
+      } catch {
         /* fine */
       }
       me.created = doc.created || me.created;
@@ -848,7 +848,7 @@ async function arrive(
     S.replace(JSON.parse(doc.state), { quiet: true });
     try {
       localStorage.setItem(SPRINTS, doc.sprints || '{}');
-    } catch (e) {
+    } catch {
       /* fine */
     }
   }
@@ -886,7 +886,7 @@ ACCOUNT.start = async function () {
   const saved = ((): SavedSession | null => {
     try {
       return JSON.parse(localStorage.getItem('procademy.account.v1') || 'null');
-    } catch (e) {
+    } catch {
       return null;
     }
   })();
@@ -914,7 +914,7 @@ ACCOUNT.start = async function () {
   if (!b) return;
   try {
     await b.ready;
-  } catch (e) {
+  } catch {
     setSync('error', 'The account service couldn’t be reached.');
     return;
   }
@@ -949,7 +949,7 @@ const remember = () => {
           : null,
       ),
     );
-  } catch (e) {
+  } catch {
     /* fine */
   }
 };
@@ -970,7 +970,7 @@ async function sendLink(email: string) {
   await getBackend()!.sendLink(email);
   try {
     localStorage.setItem(LINKMAIL, email);
-  } catch (e) {
+  } catch {
     /* they type it again when the link opens */
   }
 }
@@ -984,7 +984,7 @@ async function finishLink(
     here = href === location.href;
   try {
     email = email || localStorage.getItem(LINKMAIL);
-  } catch (e) {
+  } catch {
     /* asked below */
   }
   if (!email) {
@@ -997,13 +997,13 @@ async function finishLink(
   linkPending = null;
   try {
     localStorage.removeItem(LINKMAIL);
-  } catch (e) {
+  } catch {
     /* fine */
   }
   if (here)
     try {
       history.replaceState(null, '', location.pathname + '#/profile');
-    } catch (e) {
+    } catch {
       /* the address keeps the link */
     }
   const r = await arrive(u, { username: nameFrom(u.name || email.split('@')[0]!) });
@@ -1045,7 +1045,7 @@ async function rename(name: string, pw: string | null): Promise<'same' | 'rename
     me.username = name;
     try {
       if (b.setName) await b.setName(name);
-    } catch (e) {
+    } catch {
       /* the saved copy carries the name */
     }
     await push();
@@ -1087,7 +1087,7 @@ async function rename(name: string, pw: string | null): Promise<'same' | 'rename
     } catch (e) {
       try {
         await b.remove(pw);
-      } catch (er) {
+      } catch {
         /* the new sign-in stays empty */
       }
       await b.signIn(oldEmail, pw);
@@ -1097,7 +1097,7 @@ async function rename(name: string, pw: string | null): Promise<'same' | 'rename
     try {
       await b.signIn(oldEmail, pw);
       await b.remove(pw);
-    } catch (e) {
+    } catch {
       /* the old name stays taken, with nothing in it */
     }
     await b.signIn(newEmail, pw);
@@ -1288,7 +1288,7 @@ const LASTUSER = 'procademy.lastuser.v1';
 const lastUser = () => {
   try {
     return localStorage.getItem(LASTUSER) || '';
-  } catch (e) {
+  } catch {
     return '';
   }
 };
@@ -1296,7 +1296,7 @@ const keepUser = (id: string | null) => {
   try {
     if (id) localStorage.setItem(LASTUSER, String(id).slice(0, 80));
     else localStorage.removeItem(LASTUSER);
-  } catch (e) {
+  } catch {
     /* a private window */
   }
 };
@@ -1390,7 +1390,7 @@ function page(root: HTMLElement) {
     try {
       go = sessionStorage.getItem('procademy.goLearners');
       sessionStorage.removeItem('procademy.goLearners');
-    } catch (e) {
+    } catch {
       go = null;
     }
     if (go)
@@ -2033,7 +2033,7 @@ function page(root: HTMLElement) {
         linkPending = null;
         try {
           history.replaceState(null, '', location.pathname + '#/profile');
-        } catch (e) {
+        } catch {
           /* fine */
         }
         draw();
@@ -2057,7 +2057,7 @@ function page(root: HTMLElement) {
     let theirs: Learner | null = null;
     try {
       theirs = askDoc && askDoc.state ? S.migrate(JSON.parse(askDoc.state)) : null;
-    } catch (e) {
+    } catch {
       theirs = null;
     }
     const facts = (st: Learner | null, label: string) => {
@@ -2149,7 +2149,7 @@ async function logOut(wipe: boolean) {
   if (pending) await push();
   try {
     await getBackend()!.signOut();
-  } catch (e) {
+  } catch {
     /* signed out locally anyway */
   }
   me = null;
@@ -2166,7 +2166,7 @@ async function logOut(wipe: boolean) {
       localStorage.removeItem('procademy.balance.v1');
       localStorage.removeItem('procademy.leap.v1');
       localStorage.removeItem('procademy.puzzles.v1');
-    } catch (e) {
+    } catch {
       /* fine */
     }
     if (window.APP) {

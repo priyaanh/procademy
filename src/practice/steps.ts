@@ -133,7 +133,7 @@ function parse(raw: unknown, vars?: string[] | null): Parsed {
       vars: v,
       text: t,
     };
-  } catch (e) {
+  } catch {
     return { error: 'Procademy can’t read this line. Check the parentheses and signs.' };
   }
 }
@@ -268,7 +268,7 @@ function check(lines: string[]): CheckResult[] {
     prev: Line | null = null,
     vars: string[] | null = null,
     above: Parsed | null = null; // prev: the last right line; above: the line just above
-  lines.forEach((raw, i) => {
+  lines.forEach((raw) => {
     let p = parse(raw, null);
     if (p.empty) {
       out.push({ status: 'empty', msg: '' });
@@ -539,7 +539,7 @@ function box(el: HTMLElement, opts?: BoxOpts): StepBox {
         const at = focus.at == null ? inp.value.length : focus.at;
         try {
           inp.setSelectionRange(at, at);
-        } catch (e) {
+        } catch {
           /* fine */
         }
       }
@@ -875,7 +875,7 @@ const fracTxt = (a: Rat, html?: boolean) => {
   const n = (a[0] < 0n ? '−' : '') + bab(a[0]);
   return a[1] === 1n ? n : html ? `${n}/${a[1]}` : `${n}/${a[1]}`;
 };
-function polyHtml(p: Poly, x: string, opts?: unknown) {
+function polyHtml(p: Poly, x: string) {
   p = ptrim(p);
   const parts: { neg: boolean; s: string }[] = [];
   for (let k = p.length - 1; k >= 0; k--) {
@@ -895,7 +895,7 @@ function polyHtml(p: Poly, x: string, opts?: unknown) {
 const SUPS: Record<string, string> = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
 const txt = (h: string) =>
   M.untag(
-    String(h).replace(/<sup>(\d+)<\/sup>/g, (m, d: string) =>
+    String(h).replace(/<sup>(\d+)<\/sup>/g, (_m, d: string) =>
       d
         .split('')
         .map((c) => SUPS[c])
@@ -1084,7 +1084,7 @@ function solve(raw: unknown): Worked {
           rv = pval(Rr.poly, ans),
           v = fracTxt(ans),
           bare = ans[1] === 1n && ans[0] >= 0n,
-          sub = typed(t).replace(new RegExp(`(\\d|\\))?${x}`, 'g'), (m, d: string | undefined) =>
+          sub = typed(t).replace(new RegExp(`(\\d|\\))?${x}`, 'g'), (_m, d: string | undefined) =>
             d ? `${d}(${v})` : bare ? v : `(${v})`,
           );
         steps.push({

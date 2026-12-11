@@ -1191,7 +1191,7 @@ type PercentChangeParams =
         answer,
         params: { prop, k, xs, ys },
         hints: [
-          `Divide ${V('y')} by ${V('x')} in each row: ${ratios.map((r, i) => `${N(ys[i])} ÷ ${N(xs[i])} = ${M.fracText(ys[i]!, xs[i]!)}`).join(', ')}.`,
+          `Divide ${V('y')} by ${V('x')} in each row: ${ratios.map((_r, i) => `${N(ys[i])} ÷ ${N(xs[i])} = ${M.fracText(ys[i]!, xs[i]!)}`).join(', ')}.`,
           prop
             ? `Every ratio is ${k}, so ${V('y')} is always ${k} times ${V('x')}.`
             : `The ratios are not all the same, so there is no single constant.`,
@@ -2856,12 +2856,12 @@ type PercentChangeParams =
       const count = (f: (a: boolean, b: boolean) => boolean) => people.filter(([a, b]) => f(a!, b!)).length;
       if (
         P.kind === 'build' &&
-        (count((a) => a) !== P.inA || count((a, b) => b) !== P.inB || people.length !== P.total)
+        (count((a) => a) !== P.inA || count((_a, b) => b) !== P.inB || people.length !== P.total)
       )
         return false;
       const fn = {
         a: (a: boolean) => a,
-        b: (a: boolean, b: boolean) => b,
+        b: (_a: boolean, b: boolean) => b,
         one: (a: boolean, b: boolean) => a !== b,
         any: (a: boolean, b: boolean) => a || b,
         total: () => true,

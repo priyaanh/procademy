@@ -921,7 +921,9 @@ function fn2(name: string, a: CalcValue, b: CalcValue, deg?: boolean): CalcValue
   if (name === 'randint') {
     const lo = whole(a, 'randInt'),
       hi = whole(b, 'randInt'),
+      // biome-ignore lint/complexity/useMathMinMax: BigInts, which Math.min and Math.max refuse
       l = lo < hi ? lo : hi,
+      // biome-ignore lint/complexity/useMathMinMax: BigInts, as above
       h = lo < hi ? hi : lo;
     return Q(l + BigInt(Math.floor(Math.random() * (Number(h - l) + 1))));
   }
@@ -1410,7 +1412,7 @@ function compile(nd: CNode, ctx: CalcCtx): (x: number) => number {
     let v: number;
     try {
       v = num(leaf(nd, ctx));
-    } catch (e) {
+    } catch {
       v = NaN;
     }
     return () => v;
@@ -1469,7 +1471,7 @@ function compile(nd: CNode, ctx: CalcCtx): (x: number) => number {
     try {
       const e = evaluate(nd.b, ctx);
       if (e.q && e.d !== 1n && e.d % 2n === 1n) q = e;
-    } catch (e) {
+    } catch {
       q = null;
     }
   }
@@ -1563,14 +1565,14 @@ function load(): CalcState {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || '{}');
     return (o && typeof o === 'object' ? o : {}) as CalcState;
-  } catch (e) {
+  } catch {
     return {} as CalcState;
   }
 }
 function save(o: CalcState) {
   try {
     localStorage.setItem(KEY, JSON.stringify(o));
-  } catch (e) {
+  } catch {
     /* a private window: nothing is kept */
   }
 }
@@ -2350,7 +2352,7 @@ function page(root: CalcRoot, start?: string | null) {
   };
   /** typed text with each whole fraction (2/3, 15/4) stacked, as the classroom calculator shows it */
   const stack = (t: string) =>
-    esc(t).replace(/(^|[^\d.])(\d+)\/(\d+)(?![\d.])/g, (m, pre, a, b) => pre + fracHtml(a, b));
+    esc(t).replace(/(^|[^\d.])(\d+)\/(\d+)(?![\d.])/g, (_m, pre, a, b) => pre + fracHtml(a, b));
   function edHtml(E: Ed) {
     const n = tokAt(E.s, E.p),
       under = E.s.slice(E.p, E.p + n),
@@ -2410,7 +2412,7 @@ function page(root: CalcRoot, start?: string | null) {
       const m = /^(.*?)(→\s*[A-Zθ])?(►Frac|►Dec|►DMS)?$/.exec(e.trim())!,
         tree = parse(m[1]!, { vars: true });
       if (tree) html = out(tree, true, { deg: false }).s + esc((m[2] || '').replace(/\s/g, '') + (m[3] || ''));
-    } catch (x) {
+    } catch {
       html = esc(e);
     }
     echoCache.set(e, html);
@@ -2553,7 +2555,7 @@ function page(root: CalcRoot, start?: string | null) {
     try {
       parse(s, { vars: true });
       return true;
-    } catch (e) {
+    } catch {
       return false;
     }
   };
@@ -2970,7 +2972,7 @@ function page(root: CalcRoot, start?: string | null) {
   function sortL1(dir: number) {
     const xs = st.lists.L1,
       idx = xs
-        .map((t, i) => i)
+        .map((_t, i) => i)
         .sort((i, j) => dir * (num(calc(xs[i]!, ctx()).value || Q(0n)) - num(calc(xs[j]!, ctx()).value || Q(0n))));
     const carry = st.lists.L2.length === xs.length;
     st.lists.L1 = idx.map((i) => xs[i]!);
@@ -4406,7 +4408,7 @@ function page(root: CalcRoot, start?: string | null) {
       };
     try {
       navigator.clipboard.writeText(t).then(done, () => window.VIEWS.toast('Couldn’t copy'));
-    } catch (e) {
+    } catch {
       window.VIEWS.toast('Couldn’t copy');
     }
   });

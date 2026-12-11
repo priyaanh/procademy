@@ -51,7 +51,7 @@ function read(code: unknown): Challenge | null {
   let o: LinkClaim | null;
   try {
     o = JSON.parse(D.decode(code) || 'null');
-  } catch (e) {
+  } catch {
     return null;
   }
   if (!o || typeof o !== 'object' || !SEED.test(String(o.seed || ''))) return null;
@@ -97,7 +97,7 @@ function history(): VsEntry[] {
   try {
     const v = JSON.parse(localStorage.getItem(LOG) || '[]');
     return Array.isArray(v) ? v.filter((x) => x && typeof x.what === 'string').slice(0, 20) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }
@@ -107,7 +107,7 @@ function remember(e: Omit<VsEntry, 't'>): void {
   );
   try {
     localStorage.setItem(LOG, JSON.stringify(list.slice(0, 20)));
-  } catch (err) {
+  } catch {
     /* fine */
   }
 }
@@ -148,7 +148,7 @@ function wire(root: ParentNode): void {
             () => V.toast('Challenge link copied.'),
             () => V.toast('The link couldn’t be copied: ' + url),
           );
-        } catch (e) {
+        } catch {
           V.toast('The link couldn’t be copied.');
         }
         if (window.BADGES) BADGES.flag('challenge');
@@ -224,7 +224,7 @@ function page(root: HTMLElement, code: string): void {
         again: start,
         againLabel: 'Try the same questions again',
         challengeLabel: `Challenge ${who === 'A friend' ? 'them' : who} back`,
-        summaryExtra(sess, f) {
+        summaryExtra(_sess, f) {
           const win = f.right > c.score,
             tie = f.right === c.score;
           remember({

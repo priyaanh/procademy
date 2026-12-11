@@ -1590,7 +1590,7 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
       fit: (a, b, c) => c >= 10 && c <= 30 && b >= 1.3 * a,
       hyp: 'The ladder',
       legs: 'The ground and the wall',
-      text: (n, a, b, c, u) =>
+      text: (n, a, _b, c, u) =>
         `${n} leans a ${N(c)} ${u} ladder against a wall. The foot of the ladder is ${N(a)} ${u} from the wall. How high up the wall does the ladder reach?`,
     },
     {
@@ -1601,7 +1601,7 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
       fit: (a, b, c) => c >= 20 && c <= 90 && b >= 1.3 * a,
       hyp: 'The string',
       legs: 'The ground and the line straight up to the kite',
-      text: (n, a, b, c, u) =>
+      text: (n, a, _b, c, u) =>
         `${n} is flying a kite at the park. The string is ${N(c)} ${u} long and pulled straight, and the kite is right above a tree ${N(a)} ${u} away from ${n}. Leaving out ${n}'s own height, how high is the kite?`,
     },
     {
@@ -1609,10 +1609,10 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
       find: 'leg',
       units: ['ft'],
       ks: [1, 2, 3],
-      fit: (a, b, c) => c <= 26,
+      fit: (_a, _b, c) => c <= 26,
       hyp: 'The diagonal',
       legs: 'The two sides of the bed',
-      text: (n, a, b, c, u) =>
+      text: (_n, a, _b, c, u) =>
         `A rectangular bed in the school garden has a diagonal of ${N(c)} ${u}. One side is ${N(a)} ${u} long. How long is the other side?`,
     },
     {
@@ -1620,11 +1620,11 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
       find: 'hyp',
       units: ['m', 'yd'],
       ks: [10, 20, 25, 30, 50],
-      fit: (a, b, c) => c >= 100 && c <= 600,
+      fit: (_a, _b, c) => c >= 100 && c <= 600,
       hyp: 'The path across',
       legs: 'The length and the width of the park',
       wide: true,
-      text: (n, a, b, c, u) =>
+      text: (n, a, b, _c, u) =>
         `A rectangular park is ${N(a)} ${u} long and ${N(b)} ${u} wide. ${n} walks straight across it, from one corner to the opposite corner. How long is that walk?`,
     },
     {
@@ -1632,11 +1632,11 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
       find: 'hyp',
       units: ['in'],
       ks: [1, 2, 3, 4],
-      fit: (a, b, c) => b <= 30 && a >= 2 * b,
+      fit: (a, b) => b <= 30 && a >= 2 * b,
       hyp: 'The sloping surface of the ramp',
       legs: 'The rise and the flat distance',
       wide: true,
-      text: (n, a, b, c, u) =>
+      text: (_n, a, b, _c, u) =>
         `A ramp at the community center rises ${N(b)} ${u} over a flat distance of ${N(a)} ${u}. How long is the sloping surface of the ramp?`,
     },
     {
@@ -1644,10 +1644,10 @@ type ConvParams = { kind: 'which' } | { kind: 'corner'; s: Triple } | { kind: 'c
       find: 'hyp',
       units: ['ft'],
       ks: [1, 2, 3],
-      fit: (a, b, c) => b >= 3 && b <= 12 && c <= 17,
+      fit: (_a, b, c) => b >= 3 && b <= 12 && c <= 17,
       hyp: 'The rope',
       legs: 'The pole and the ground',
-      text: (n, a, b, c, u) =>
+      text: (_n, a, b, _c, u) =>
         `At a campground, a rope runs from the top of a tent pole ${N(b)} ${u} tall to a stake in the ground ${N(a)} ${u} from the bottom of the pole. How long is the rope, pulled tight?`,
     },
   ];

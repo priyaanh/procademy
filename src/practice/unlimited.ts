@@ -329,7 +329,7 @@ const lenPref = () => {
   try {
     const v = localStorage.getItem(LEN) || '';
     return LENS.some((x) => x[0] === v) ? v : '';
-  } catch (e) {
+  } catch {
     return '';
   }
 };
@@ -424,16 +424,16 @@ function bell() {
     setTimeout(() => {
       try {
         ctx.close();
-      } catch (e) {
+      } catch {
         /* fine */
       }
     }, 1600);
-  } catch (e) {
+  } catch {
     /* no sound on this device */
   }
   try {
     if (navigator.vibrate) navigator.vibrate([60, 80, 60]);
-  } catch (e) {
+  } catch {
     /* fine */
   }
 }
@@ -741,7 +741,7 @@ function readVs(code: string): VsLink | null {
   let o: { ids?: unknown; seed?: unknown; n?: unknown; score?: unknown; title?: unknown; name?: unknown } | null;
   try {
     o = JSON.parse((window.DRAW && DRAW.decode(code)) || 'null');
-  } catch (e) {
+  } catch {
     return null;
   }
   if (!o || typeof o !== 'object' || !Array.isArray(o.ids) || !/^[a-z0-9-]{1,40}$/i.test(String(o.seed || '')))
@@ -817,7 +817,7 @@ function shareBox(root: UlRoot, info: VsInfo, label?: string) {
             () => V.toast('Challenge link copied.'),
             () => V.toast('The link couldn’t be copied: ' + url),
           );
-        } catch (e) {
+        } catch {
           V.toast('The link couldn’t be copied.');
         }
       });
@@ -943,14 +943,14 @@ const UI = 'procademy.ui.unlimited';
 const uiGet = (): UiPrefs => {
   try {
     return JSON.parse(localStorage.getItem(UI) || '{}') || {};
-  } catch (e) {
+  } catch {
     return {};
   }
 };
 const uiSet = (patch: UiPrefs) => {
   try {
     localStorage.setItem(UI, JSON.stringify(Object.assign(uiGet(), patch)));
-  } catch (e) {
+  } catch {
     /* fine */
   }
 };
@@ -1348,7 +1348,7 @@ function chapterHtml() {
       <div class="ul-lesson-pick" id="cc-lessons" role="group" aria-label="Lessons to include">${ch ? lessonChecks(bk, ch) : ''}</div>
       <div class="btn-row"><a class="btn sm primary" id="cc-go" href="#/unlimited/chapter/${bk.id}/${ch ? ch.n : 1}">Practice the whole chapter</a><button type="button" class="btn-link small" id="cc-all">Clear all</button></div></section>`;
 }
-const lessonChecks = (bk: CpmBook, ch: CpmChapter) =>
+const lessonChecks = (_bk: CpmBook, ch: CpmChapter) =>
   ch.lessons
     .filter((l) => lessonSkills(l).length)
     .map(
@@ -1488,7 +1488,7 @@ function page(root: UlRoot, tab?: string): void {
     root.querySelectorAll('#ul-len [data-v]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
     try {
       localStorage.setItem(LEN, b.dataset.v!);
-    } catch (e) {
+    } catch {
       /* fine */
     }
     root.querySelector('#ul-sug')!.innerHTML = suggestHtml(b.dataset.v!);
@@ -1539,7 +1539,7 @@ function wireTabs(root: UlRoot) {
     if (location.hash !== href && location.hash !== '#/unlimited/picture') {
       try {
         history.replaceState(history.state, '', href);
-      } catch (e) {
+      } catch {
         /* the address stays */
       }
     }
@@ -1674,7 +1674,7 @@ const recentShots = (): { text: string; ids: string[]; t: number }[] => {
   try {
     const v = JSON.parse(localStorage.getItem(SHOTS) || '[]');
     return Array.isArray(v) ? v.filter((x) => x && typeof x.text === 'string' && Array.isArray(x.ids)).slice(0, 6) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 };
@@ -1683,7 +1683,7 @@ function rememberShot(text: string, ids: string[]) {
     list = [{ text: t, ids: ids.slice(0, 3), t: Date.now() }].concat(recentShots().filter((x) => x.text !== t));
   try {
     localStorage.setItem(SHOTS, JSON.stringify(list.slice(0, 6)));
-  } catch (e) {
+  } catch {
     /* fine */
   }
 }
@@ -1786,7 +1786,7 @@ function wireShot(root: UlRoot) {
     }
     const ids = likeThis(text);
     return ids.length
-      ? { ids, html: `<div class="shot-matches">${ids.map((id, k) => card(ids, k)).join('')}</div>` }
+      ? { ids, html: `<div class="shot-matches">${ids.map((_id, k) => card(ids, k)).join('')}</div>` }
       : { html: none(text), ids: [] };
   };
   const showMatches = (where: Element, text: string, thumb: string | null | undefined) => {
@@ -1834,7 +1834,7 @@ function wireShot(root: UlRoot) {
           u = sure!.unsure[k]!,
           re = new RegExp('(^|\\s)' + reEsc(u.word) + '(?=\\s|$)');
         ta.value = re.test(ta.value)
-          ? ta.value.replace(re, (m0: string, pre: string) => pre + u.alts[j])
+          ? ta.value.replace(re, (_m0: string, pre: string) => pre + u.alts[j])
           : ta.value.replace(u.word, u.alts[j] as string);
         const g = out.querySelector(`.shot-alt[data-w="${k}"]`);
         if (g) g.remove();
@@ -1890,7 +1890,7 @@ function wireShot(root: UlRoot) {
       url = '';
     try {
       url = URL.createObjectURL(f); // blob:<this site>/<random id>: encodeURI leaves it as it is, and says so to code scanning
-    } catch (e) {
+    } catch {
       return read(f);
     }
     out.innerHTML = `<div class="shot-check"><div class="shot-prev-box"><img class="shot-prev" id="shot-prev" src="${encodeURI(url)}" alt="Your photo"></div><div class="shot-check-side"><p class="small" style="margin:0"><b>Check your photo first.</b> Turn it so the writing is upright, or crop it to one question.</p>

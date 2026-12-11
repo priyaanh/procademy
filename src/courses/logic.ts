@@ -1080,7 +1080,7 @@ type SearchParams = { kind: 'most'; n: number } | { kind: 'binary' | 'linear'; l
     },
     fib: {
       make: (rng) => ({ a: rng.int(1, 5), b: rng.int(1, 8) }),
-      step: (P, t) => t.concat(t[t.length - 1]! + t[t.length - 2]!),
+      step: (_P, t) => t.concat(t[t.length - 1]! + t[t.length - 2]!),
       first: (P) => [P.a!, P.b!],
       rule: () => 'Each term is the sum of the two before it.',
       at: (P, i) => {
@@ -2443,7 +2443,7 @@ type SearchParams = { kind: 'most'; n: number } | { kind: 'binary' | 'linear'; l
       }
       if (kind === 'branch') {
         const [a, b, c, d] = [rng.int(1, 20), rng.int(1, 20), rng.int(1, 20), rng.int(1, 20)],
-          big2 = (x: number, y: number) => (x > y ? x : y),
+          big2 = (x: number, y: number) => Math.max(x, y),
           ans = big2(a, b) - big2(c, d);
         const code = [
           'def bigger(a, b):',

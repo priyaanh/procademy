@@ -55,7 +55,7 @@ function oldTabs(saved: unknown, sec: string | null) {
           `<a href="${href}" data-nav="${k}"${k === sec ? ' class="active" aria-current="page"' : ''}><span class="tab-ic">${ICONS.svg(ic!, 22)}</span>${name}</a>`,
       )
       .join('') +
-    `<button type="button" id="tab-more" aria-expanded="false" aria-controls="more-sheet"${!!sec && sec !== 'home' && !tabs.includes(sec) ? ' class="active"' : ''}><span class="tab-ic">${ICONS.svg('more', 22)}</span>More</button>`;
+    `<button type="button" id="tab-more" aria-expanded="false" aria-controls="more-sheet"${sec && sec !== 'home' && !tabs.includes(sec) ? ' class="active"' : ''}><span class="tab-ic">${ICONS.svg('more', 22)}</span>More</button>`;
   return html;
 }
 /** drawMore, as it drew the sheet for the page at hash */

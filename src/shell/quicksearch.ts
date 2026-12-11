@@ -86,7 +86,7 @@ declare global {
     try {
       const v = JSON.parse(localStorage.getItem(RECENT) || '[]');
       return Array.isArray(v) ? (v.filter((x) => typeof x === 'string' && x).slice(0, 6) as string[]) : [];
-    } catch (e) {
+    } catch {
       return [];
     }
   }
@@ -98,14 +98,14 @@ declare global {
     const list = [q as string].concat(recent().filter((x) => x.toLowerCase() !== (q as string).toLowerCase()));
     try {
       localStorage.setItem(RECENT, JSON.stringify(list.slice(0, 6)));
-    } catch (e) {
+    } catch {
       /* fine */
     }
   }
   function clearRecent() {
     try {
       localStorage.removeItem(RECENT);
-    } catch (e) {
+    } catch {
       /* fine */
     }
   }
@@ -369,7 +369,7 @@ declare global {
       if (rec) {
         try {
           rec.stop();
-        } catch (e) {
+        } catch {
           idle();
         }
         return;
@@ -380,7 +380,7 @@ declare global {
       }
       try {
         rec = new SR();
-      } catch (e) {
+      } catch {
         V.toast('Voice search isn’t available in this browser. Type your search instead.');
         return;
       }
@@ -414,7 +414,7 @@ declare global {
       b.setAttribute('aria-label', 'Stop listening');
       try {
         rec.start();
-      } catch (e) {
+      } catch {
         idle();
       }
     });

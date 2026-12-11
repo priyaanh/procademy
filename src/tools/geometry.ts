@@ -999,7 +999,7 @@ function page(root: GeoRoot, mode: string | null) {
       const met = (k: number) => {
         try {
           return L.steps[k]![1](S, U);
-        } catch (e) {
+        } catch {
           return false;
         }
       };

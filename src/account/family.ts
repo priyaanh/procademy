@@ -158,14 +158,14 @@ function famGet(): FamStore {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) || '{}');
     return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-  } catch (e) {
+  } catch {
     return {};
   }
 }
 function famSet(patch: FamStore) {
   try {
     localStorage.setItem(KEY, JSON.stringify(Object.assign(famGet(), patch)));
-  } catch (e) {
+  } catch {
     /* this visit only */
   }
 }
@@ -286,7 +286,7 @@ function read(code: string): Summary | null {
   let o: RawSummary | null;
   try {
     o = JSON.parse(D.decode(code) || 'null');
-  } catch (e) {
+  } catch {
     return null;
   }
   return check(o);
@@ -441,7 +441,7 @@ function wireShare(root: HTMLElement) {
         () => V.toast('Progress link copied.'),
         () => V.toast('The link couldn’t be copied.'),
       );
-    } catch (e) {
+    } catch {
       V.toast('The link couldn’t be copied.');
     }
   });
@@ -461,7 +461,7 @@ const copy = (url: string, msg: string) => {
       () => V.toast(msg),
       () => V.toast('The link couldn’t be copied.'),
     );
-  } catch (e) {
+  } catch {
     V.toast('The link couldn’t be copied.');
   }
 };
@@ -536,14 +536,14 @@ function wireLinks(root: HTMLElement) {
   );
   root.querySelectorAll<HTMLElement>('[data-cl-del]').forEach((b) =>
     b.addEventListener('click', () => {
-      famSet({ links: list.filter((x, k) => k !== Number(b.dataset.clDel)) });
+      famSet({ links: list.filter((_x, k) => k !== Number(b.dataset.clDel)) });
       page(root);
     }),
   );
   root.querySelectorAll<HTMLElement>('[data-cl-fresh]').forEach((b) =>
     b.addEventListener('click', () => {
       const l = list[Number(b.dataset.clFresh)]!;
-      famSet({ links: list.filter((x, k) => k !== Number(b.dataset.clFresh)) });
+      famSet({ links: list.filter((_x, k) => k !== Number(b.dataset.clFresh)) });
       const body = l.kind === 'st' ? { rows: standRows(shared()) } : l.body || {};
       const url = classLink(
         l.kind,
@@ -660,7 +660,7 @@ function wireAssign(root: HTMLElement) {
     copyB.addEventListener('click', () => {
       const url = classLink('go', ttl.value.trim() || 'Practice set', { to: setHash(ids, ttl.value.trim()) }, life());
       FAMILY._assign = url;
-      copy(url, `Link copied: practice on ${ids.length > 40 ? 40 : ids.length} skills.`);
+      copy(url, `Link copied: practice on ${Math.min(ids.length, 40)} skills.`);
     });
     keyB.addEventListener('click', () => answerKey(root, ids.slice(0, 40), ttl.value.trim()));
   }
@@ -729,7 +729,7 @@ function wirePlan(root: HTMLElement) {
       0,
       us.findIndex((u) => u.id === units[0]),
     );
-    units = Array.from({ length: Number(n.value) }, (x, k) =>
+    units = Array.from({ length: Number(n.value) }, (_x, k) =>
       us.some((u) => u.id === units[k]) ? units[k]! : (us[Math.min(us.length - 1, k0 + k)] || us[0])!.id,
     );
     box.innerHTML = units
@@ -794,7 +794,7 @@ const ranked = (rows: StandRow[], by: RankBy) =>
   rows.slice().sort((a, b) => (b[by] || 0) - (a[by] || 0) || a.n.localeCompare(b.n));
 const standList = (rows: StandRow[], by: RankBy) =>
   `<ol class="fam-st-list">${ranked(rows, by)
-    .map((r, k, all) => {
+    .map((r, _k, all) => {
       const place = all.findIndex((x) => (x[by] || 0) === (r[by] || 0)) + 1;
       return `<li><span class="fam-st-n">${place}</span><b data-raw>${esc(r.n)}</b><span class="fam-st-v">${r[by] || 0}</span></li>`;
     })
@@ -1575,7 +1575,7 @@ function page(root: HTMLElement, tab?: string) {
       : (() => {
           try {
             return localStorage.getItem('procademy.chats.v1');
-          } catch (e) {
+          } catch {
             return null;
           }
         })();
@@ -1621,8 +1621,10 @@ function page(root: HTMLElement, tab?: string) {
     sel.addEventListener('change', () => {
       const id = sel.dataset.famGoal!,
         n = Number(sel.value);
-      if (window.LEARNERS ? LEARNERS.setGoal(id, n) : (S.setProfile({ goal: n }), true))
-        V.toast(`Daily goal: ${n} questions`);
+      let saved = true;
+      if (window.LEARNERS) saved = LEARNERS.setGoal(id, n);
+      else S.setProfile({ goal: n });
+      if (saved) V.toast(`Daily goal: ${n} questions`);
       page(root);
     }),
   );
@@ -1753,7 +1755,7 @@ interface RawLink {
 function decodeAny(c: string): RawLink | null {
   try {
     return JSON.parse(D.decode(c) || 'null');
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -1899,19 +1901,19 @@ function tutorOffPage(root: HTMLElement) {
 // the tutor's panel and page check first (both are loaded before this file)
 if (window.TUTORUI && typeof TUTORUI.open === 'function') {
   const open0 = TUTORUI.open;
-  TUTORUI.open = function (this: unknown, opts?: Parameters<typeof open0>[0]) {
+  TUTORUI.open = function (this: unknown, ...args: Parameters<typeof open0>) {
     if (tutorOff()) {
       V.toast('A parent turned the tutor off for now.');
       return undefined;
     }
-    return open0.apply(this, arguments as unknown as Parameters<typeof open0>);
+    return open0.apply(this, args);
   };
 }
 if (window.TUTORPAGE && typeof TUTORPAGE.tutorPage === 'function') {
   const page0 = TUTORPAGE.tutorPage;
-  TUTORPAGE.tutorPage = function (this: unknown, root: HTMLElement) {
-    if (tutorOff()) return tutorOffPage(root);
-    return page0.apply(this, arguments as unknown as Parameters<typeof page0>);
+  TUTORPAGE.tutorPage = function (this: unknown, ...args: Parameters<typeof page0>) {
+    if (tutorOff()) return tutorOffPage(args[0]);
+    return page0.apply(this, args);
   };
 }
 function breakNote(lim: number) {

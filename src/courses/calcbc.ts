@@ -742,7 +742,7 @@ type KnownRow = ['exp' | 'sin' | 'cos' | 'log', (v: number) => string, (v: numbe
       const P = q.params,
         f =
           P.kind === 'ky'
-            ? (x: number, y: number) => P.k! * y
+            ? (_x: number, y: number) => P.k! * y
             : P.kind === 'xy'
               ? (x: number, y: number) => P.k! * x * y
               : (x: number, y: number) => x / y;
@@ -755,7 +755,7 @@ type KnownRow = ['exp' | 'sin' | 'cos' | 'log', (v: number) => string, (v: numbe
     [`${X} − 2${Y}`, (x, y) => x - 2 * y],
     [`${X}${Y}`, (x, y) => x * y],
     [`${SQ(X)} − ${Y}`, (x, y) => x * x - y],
-    [`${Y}(1 − ${Y})`, (x, y) => y * (1 - y)],
+    [`${Y}(1 − ${Y})`, (_x, y) => y * (1 - y)],
     [`2${X} − ${Y} + 1`, (x, y) => 2 * x - y + 1],
     [`(${Y} − 1)${X}`, (x, y) => (y - 1) * x],
   ];
@@ -908,7 +908,7 @@ type KnownRow = ['exp' | 'sin' | 'cos' | 'log', (v: number) => string, (v: numbe
     },
     verify(q) {
       const { k, Mc, kind, P0 } = q.params,
-        f = (t: number, P: number) => k * P - (k / Mc) * P * P;
+        f = (_t: number, P: number) => k * P - (k / Mc) * P * P;
       if (kind === 'limit') {
         const end = rk4(f, 0, P0, 300, 30000);
         return near(end, q.answer as number, 1e-7) || `the population settles at ${M.round(end, 4)}, not ${q.answer}`;
@@ -1061,7 +1061,7 @@ type KnownRow = ['exp' | 'sin' | 'cos' | 'log', (v: number) => string, (v: numbe
             .replace(/^1\//, '/')
             .replace(
               /^(\d*)\/?(\d*)$/,
-              (m0, a, bb) => `${a === '1' || a === '' ? '' : a}π${bb ? '/' + bb : ''}`,
+              (_m0, a, bb) => `${a === '1' || a === '' ? '' : a}π${bb ? '/' + bb : ''}`,
             )}, to the nearest hundredth.`,
           type: 'number',
           answer: ans,
@@ -1868,8 +1868,8 @@ type KnownRow = ['exp' | 'sin' | 'cos' | 'log', (v: number) => string, (v: numbe
       const cs = Array.from({ length: 9 }, (_, k) => exactCoef(name, a, k));
       const answer = seriesHtml(cs);
       const flip = cs.map(([n, d]): Pair => [Math.abs(n), d]),
-        noFact = cs.map(([n, d], k): Pair => [n === 0 ? 0 : Math.sign(n) * Math.abs(a) ** k, 1]),
-        shifted = cs.map((c, k): Pair => (k ? cs[k - 1]! : [0, 1]));
+        noFact = cs.map(([n], k): Pair => [n === 0 ? 0 : Math.sign(n) * Math.abs(a) ** k, 1]),
+        shifted = cs.map((_c, k): Pair => (k ? cs[k - 1]! : [0, 1]));
       const other =
         name === 'sin'
           ? Array.from({ length: 9 }, (_, k) => exactCoef('cos', a, k))

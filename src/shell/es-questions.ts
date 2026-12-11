@@ -80,7 +80,7 @@ const NOUN: Record<string, [string, string, string]> = {
   hexagon: ['hexágono', 'hexágonos', 'm'],
 };
 const PLURALS = Object.fromEntries(
-  Object.entries(NOUN).flatMap(([k, v]) => [
+  Object.entries(NOUN).flatMap(([k]) => [
     [k, k],
     [k === 'fish' ? 'fish' : k === 'berry' ? 'berries' : k + 's', k],
   ]),
@@ -170,14 +170,14 @@ function labelEs(label: string) {
     if (m) {
       try {
         return fn(m as Groups);
-      } catch (e) {
+      } catch {
         return label;
       }
     }
   }
   try {
     return itemsLabel(label);
-  } catch (e) {
+  } catch {
     return label;
   }
 }
@@ -185,8 +185,8 @@ function labelEs(label: string) {
 const drawing = (svg: string) =>
   /^<svg/.test(svg)
     ? svg
-        .replace(/aria-label="([^"]*)"/, (m, l: string) => `aria-label="${labelEs(l)}"`)
-        .replace(/<desc>([^<]*)<\/desc>/, (m, l: string) => `<desc>${labelEs(l)}</desc>`)
+        .replace(/aria-label="([^"]*)"/, (_m, l: string) => `aria-label="${labelEs(l)}"`)
+        .replace(/<desc>([^<]*)<\/desc>/, (_m, l: string) => `<desc>${labelEs(l)}</desc>`)
     : svg;
 
 /* ---------- the patterns, skill by skill ---------- */
@@ -236,7 +236,7 @@ const place = (w: string) => {
 };
 /** "3 hundreds, 4 tens, and 5 ones" → "3 centenas, 4 decenas y 5 unidades" */
 const placeList = (s: string) =>
-  s.replace(/,? and /, ' y ').replace(/(\d+) ([a-z]+)/g, (m, k: string, w: string) => `${k} ${place(w)}`);
+  s.replace(/,? and /, ' y ').replace(/(\d+) ([a-z]+)/g, (_m, k: string, w: string) => `${k} ${place(w)}`);
 const NEAREST: Record<string, string> = {
   ten: 'a la decena más cercana',
   hundred: 'a la centena más cercana',
@@ -1824,10 +1824,10 @@ function translate(q: QuestionText | null | undefined) {
       if (!m) continue;
       try {
         const es =
-          typeof out === 'function' ? out(m as Groups) : out.replace(/\$(\d+)/g, (x, k: string) => m[Number(k)]!);
+          typeof out === 'function' ? out(m as Groups) : out.replace(/\$(\d+)/g, (_x, k: string) => m[Number(k)]!);
         if (es == null) return null;
         return restore(es + end, kept.map(drawing));
-      } catch (e) {
+      } catch {
         return null;
       }
     }

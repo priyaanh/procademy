@@ -79,7 +79,7 @@ function load(): Saved {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || 'null');
     return o && Array.isArray(o.chats) ? o : { chats: [] };
-  } catch (e) {
+  } catch {
     return { chats: [] };
   }
 }
@@ -87,7 +87,7 @@ function save(o: Saved) {
   try {
     o.chats = o.chats.slice(0, MAX_CHATS);
     localStorage.setItem(KEY, JSON.stringify(o));
-  } catch (e) {
+  } catch {
     /* storage full or blocked: the chat still works */
   }
 }
@@ -1363,7 +1363,7 @@ const QUIZ_N = 5;
 const quizQ = (z: ChatQuiz | undefined): Question | null => {
   try {
     return z && A.skills[z.skill] ? A.question(z.skill, z.seed) : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 };
@@ -1550,7 +1550,7 @@ function startBuddy(skills: string[], title: string) {
   const first = root.querySelector<HTMLElement>('.ai-quiz:last-child input, .ai-quiz:last-child [data-qchoice]');
   if (first) first.focus({ preventScroll: true });
 }
-function summaryActions(m: ChatMsg, i: number) {
+function summaryActions(_m: ChatMsg, i: number) {
   const run = current.buddyRun,
     sid = run && run.skills[0];
   const c = S.get().profile.cpm,
@@ -1619,7 +1619,7 @@ function checkWork(text: string): CheckedLine[] {
       try {
         a = C.calc(lhs, { deg: true });
         b = C.calc(m[2]!.replace(/,/g, '').trim(), { deg: true });
-      } catch (e) {
+      } catch {
         return;
       }
       if (!a || a.error || !a.value || !b || b.error || !b.value) return;
@@ -1696,7 +1696,7 @@ function printChat() {
   window.addEventListener('afterprint', done);
   try {
     window.print();
-  } catch (e) {
+  } catch {
     /* no printer here */
   }
   setTimeout(() => {
@@ -1791,7 +1791,7 @@ async function shareChat() {
           inp.select();
         },
       );
-    } catch (e) {
+    } catch {
       inp.select();
     }
   };
@@ -1825,7 +1825,7 @@ async function sharedPage(el: HTMLElement, code: string): Promise<void> {
   let o: SharedChat | null = null;
   try {
     o = window.MOVE ? ((await MOVE.unpack(code)) as SharedChat | null) : null;
-  } catch (e) {
+  } catch {
     o = null;
   }
   if (!o || o.v !== 1 || !Array.isArray(o.m)) {

@@ -135,7 +135,7 @@ const leapLevel = () => {
   try {
     const v = JSON.parse(localStorage.getItem('procademy.leap.v1') || 'null');
     return v ? Number(v.level) || 1 : 1;
-  } catch (e) {
+  } catch {
     return 1;
   }
 };
@@ -145,7 +145,7 @@ const raceWins = () => {
       localStorage.getItem('procademy.sprints.v1') || '{}',
     );
     return Object.values(o).reduce((a, d) => a + ((d && d.race && d.race.hard) || 0), 0);
-  } catch (e) {
+  } catch {
     return 0;
   }
 };
@@ -221,7 +221,7 @@ function stickers() {
     let got = false;
     try {
       got = !!s.test(st);
-    } catch (e) {
+    } catch {
       got = false;
     }
     return Object.assign({ got }, s);
@@ -380,7 +380,7 @@ function mapSvg(c: Course, info: MapStop[], all: boolean, narrow: boolean): stri
     gapX = W / cols,
     rowH = narrow ? 170 : 190,
     top = 70;
-  const pos = units.map((u, k) => {
+  const pos = units.map((_u, k) => {
     const r = Math.floor(k / cols),
       i = k % cols,
       x = (r % 2 ? cols - 1 - i : i) * gapX + gapX / 2;
@@ -408,7 +408,7 @@ function mapSvg(c: Course, info: MapStop[], all: boolean, narrow: boolean): stri
   const stops = info
     .map((x, k) => {
       const { x: cx, y: cy } = pos[k]!,
-        short = strip(x.u.title).replace(/^(.{0,22})(.*)$/, (m0, a, b) => a + (b ? '…' : ''));
+        short = strip(x.u.title).replace(/^(.{0,22})(.*)$/, (_m0, a, b) => a + (b ? '…' : ''));
       return `<a href="${H.unitHref(c, x.u)}" class="tm-stop${x.done ? ' done' : x.pct ? ' started' : ''}" aria-label="Unit ${k + 1}: ${esc(strip(x.u.title))}, ${x.pct}% mastered${x.done ? ', finished' : ''}">
         <ellipse cx="${cx}" cy="${cy + 6}" rx="${R + 16}" ry="${R - 6}" class="tm-isle"/>
         <circle cx="${cx}" cy="${cy}" r="${R - 6}" class="tm-ring"/>
@@ -472,7 +472,7 @@ function readLink(code: string): LeagueLink | null {
   let o: Raw | null;
   try {
     o = JSON.parse(D.decode(code) || 'null');
-  } catch (e) {
+  } catch {
     return null;
   }
   if (!o || o.v !== 1 || o.k !== 'lg' || !SEED.test(String(o.id || ''))) return null;
@@ -688,7 +688,7 @@ function leaguePage(root: HTMLElement, code: string | null): undefined {
         () => V.toast('League link copied.'),
         () => V.toast('The link couldn’t be copied.'),
       );
-    } catch (e) {
+    } catch {
       V.toast('The link couldn’t be copied.');
     }
   };
@@ -726,7 +726,7 @@ function remindLater() {
     try {
       if (rollWeek() && !S.quietNow() && window.VIEWS)
         V.toast('A new family league week has started. Open Family league to send your new link.');
-    } catch (e) {
+    } catch {
       /* fine */
     }
   }, 2500);

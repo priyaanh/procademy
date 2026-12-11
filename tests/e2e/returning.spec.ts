@@ -34,6 +34,7 @@ test('a missed question put right in Review leaves the list', async ({ page }) =
   await open(page, '#/review');
   // what's new is announced first after an update; Sam reads it and puts it away before practicing
   await page.getByRole('complementary', { name: 'New in Procademy' }).getByRole('button', { name: 'Got it' }).click();
+  // biome-ignore lint/performance/useDomNodeTextContent: Playwright's innerText, the words a person sees
   const before = await page.locator('main').innerText();
   const count = Number((/(\d+)\s+(?:questions?|mistakes?)/i.exec(before) || [])[1] || 0);
   expect(count).toBeGreaterThan(0);

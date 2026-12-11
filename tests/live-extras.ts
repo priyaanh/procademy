@@ -19,7 +19,7 @@
     while (Date.now() - t0 < ms) {
       try {
         if (await fn()) return true;
-      } catch (e) {
+      } catch {
         /* not yet */
       }
       await tick(250);
@@ -49,7 +49,7 @@
   let evalBlocked = false;
   try {
     w.eval('1');
-  } catch (e) {
+  } catch {
     evalBlocked = true;
   }
   const img = doc.createElement('div');
@@ -74,7 +74,7 @@
   g.fillText('Solve 2x + 3 = 11', 40, 150);
   const png = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
   let t0 = performance.now();
-  const photo = await w.FILES.read(new w.File([png!], 'homework.png', { type: 'image/png' }), (p) => {});
+  const photo = await w.FILES.read(new w.File([png!], 'homework.png', { type: 'image/png' }), () => {});
   ok(
     photo.kind === 'image' && /2x/.test(photo.text as string) && /11/.test(photo.text as string),
     `files: a photo's words are read on this device (${((performance.now() - t0) / 1000).toFixed(1)} s): "${(photo.text || photo.error || '').replace(/\s+/g, ' ')}"`,

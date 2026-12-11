@@ -38,7 +38,7 @@ function load(): PuzzleSave {
   let o: Partial<PuzzleSave> | null = null;
   try {
     o = JSON.parse(localStorage.getItem(KEY) || 'null');
-  } catch (e) {
+  } catch {
     o = null;
   }
   if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
@@ -57,7 +57,7 @@ function save(o: PuzzleSave) {
   });
   try {
     localStorage.setItem(KEY, JSON.stringify(o));
-  } catch (e) {
+  } catch {
     /* a private window: this visit only */
   }
 }
@@ -108,7 +108,7 @@ function doneOn(date: string): Record<string, number> {
     try {
       const v = JSON.parse(localStorage.getItem(k) || 'null');
       return v && v.daily && v.daily[date];
-    } catch (e) {
+    } catch {
       return 0;
     }
   };
@@ -127,7 +127,7 @@ function solvedDays(): string[] {
     try {
       const v = JSON.parse(localStorage.getItem(k) || 'null');
       Object.keys((v && v.daily) || {}).forEach((d) => days.add(d));
-    } catch (e) {
+    } catch {
       /* fine */
     }
   });
@@ -164,7 +164,7 @@ const OPS: Record<Op, (a: Frac, b: Frac) => Frac | null> = {
 };
 
 /* ---------- the grade and the difficulty: a step from 1 (gentlest) to 5 ---------- */
-function step(kind?: string): number {
+function step(): number {
   const p = S.get().profile,
     g = p.adult ? 9 : p.grade == null ? 7 : p.grade;
   const base = g <= 2 ? 1 : g <= 4 ? 2 : g <= 6 ? 3 : g <= 8 ? 4 : 5,
@@ -1044,7 +1044,7 @@ type PzRoot = HTMLElement & {
 /* ---------- Target ---------- */
 function targetPage(root: PzRoot, date?: string | null): void {
   date = okDate(date);
-  const st = step('target'),
+  const st = step(),
     pz = makeTarget(date, st),
     T = pz.T,
     goal = pz.target;
@@ -1286,7 +1286,7 @@ function targetPage(root: PzRoot, date?: string | null): void {
 /* ---------- Cages ---------- */
 function cagesPage(root: PzRoot, date?: string | null) {
   date = okDate(date);
-  const st = step('cages'),
+  const st = step(),
     pz = makeCages(date, st);
   if (!pz) return broken(root);
   const n = pz.n,
@@ -1426,7 +1426,7 @@ function cagesPage(root: PzRoot, date?: string | null) {
     return Array.from({ length: n }, (_, k) => k + 1).filter((v) => ok.has(v) && !used.has(v));
   }
   function hintMe() {
-    const open = vals.map((v, i) => i).filter((i) => vals[i] !== pz!.sol[i]);
+    const open = vals.map((_v, i) => i).filter((i) => vals[i] !== pz!.sol[i]);
     if (!open.length) return;
     if (hintStep === 0) {
       hintStep = 1;
@@ -1534,7 +1534,7 @@ function cagesPage(root: PzRoot, date?: string | null) {
 /* ---------- Cross-number ---------- */
 function crossPage(root: PzRoot, date?: string | null) {
   date = okDate(date);
-  const st = step('cross'),
+  const st = step(),
     sea = season(date),
     pz = makeCross(date, st, sea);
   if (!checkCross(pz)) return broken(root);
@@ -1802,7 +1802,7 @@ function crossPage(root: PzRoot, date?: string | null) {
 /* ---------- the daily three ---------- */
 function threePage(root: PzRoot, date?: string | null): void {
   date = okDate(date);
-  const st = step('three'),
+  const st = step(),
     items = makeThree(date, st),
     o = load(),
     had = o.three[date];

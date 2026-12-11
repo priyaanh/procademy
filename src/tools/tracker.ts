@@ -95,9 +95,11 @@ function reparse(old: ScoutReq[], text: string): ScoutReq[] {
   const fresh = parse(text),
     used = new Set<number>();
   return fresh.map((r, i) => {
-    const hit = old.find(
-      (o, k) => !used.has(k) && ((r.label && o.label === r.label) || o.text === r.text) && (used.add(k), true),
-    );
+    const hit = old.find((o, k) => {
+      if (used.has(k) || !((r.label && o.label === r.label) || o.text === r.text)) return false;
+      used.add(k);
+      return true;
+    });
     return Object.assign(r, { id: 'r' + i, done: hit ? hit.done || '' : '', note: hit ? hit.note || '' : '' });
   });
 }

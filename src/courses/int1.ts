@@ -1178,7 +1178,7 @@ type EvalParams =
 
   /* stories for int1.interpret-linear: the slope meanings say "each"/"per", the intercept meanings say "before"/"start" */
   const CONTEXTS: ((rng: Rng, name: string) => LinCtx)[] = [
-    (rng, name) => {
+    (rng) => {
       const r = rng.pick([1.5, 2, 2.5, 3]),
         f = rng.int(4, 6);
       return {
@@ -1206,7 +1206,7 @@ type EvalParams =
         others: ['The height of the plant after w weeks', 'The number of weeks of growing'],
       };
     },
-    (rng, name) => {
+    (rng) => {
       const r = rng.pick([1.5, 2, 3]),
         H = rng.int(15, 30);
       return {
@@ -1234,7 +1234,7 @@ type EvalParams =
         others: ['The total amount saved after w weeks', 'The number of weeks of saving'],
       };
     },
-    (rng, name) => {
+    (rng) => {
       const g = rng.pick([5, 8, 10]),
         c = rng.pick([20, 25, 30, 35]);
       return {
@@ -1248,7 +1248,7 @@ type EvalParams =
         others: ['The total monthly bill', 'The number of gigabytes used'],
       };
     },
-    (rng, name) => {
+    (rng) => {
       const r = rng.pick([45, 55, 60, 70]),
         f = rng.pick([40, 50, 65, 75]);
       return {
@@ -1290,7 +1290,7 @@ type EvalParams =
         others: ['The total donation for the walk', 'The number of kilometers walked'],
       };
     },
-    (rng, name) => {
+    (rng) => {
       const r = rng.pick([12, 15, 18, 20]),
         s = rng.int(30, 60) * 10;
       return {
@@ -1304,7 +1304,7 @@ type EvalParams =
         others: ['The flour left after d days', 'The number of days of baking'],
       };
     },
-    (rng, name) => {
+    (rng) => {
       const r = rng.pick([80, 100, 120, 150]),
         v0 = rng.int(20, 60) * 100;
       return {
@@ -5378,7 +5378,7 @@ type EvalParams =
       who: false,
       wa: 'the old printer',
       wb: 'the new printer',
-      text: (n1, n2, a, b) =>
+      text: (_n1, _n2, a, b) =>
         `An old printer prints the school's yearbook order in ${a} hours. A new printer prints the same order in ${b} hours.`,
       ask: 'How many hours will the order take with both printers running?',
     },
@@ -5386,7 +5386,7 @@ type EvalParams =
       who: false,
       wa: 'the first hose',
       wb: 'the second hose',
-      text: (n1, n2, a, b) => `One hose fills ${n1}'s pool in ${a} hours. A second hose fills it in ${b} hours.`,
+      text: (n1, _n2, a, b) => `One hose fills ${n1}'s pool in ${a} hours. A second hose fills it in ${b} hours.`,
       ask: 'How many hours will it take to fill the pool with both hoses on?',
     },
     {
@@ -5411,7 +5411,8 @@ type EvalParams =
       who: false,
       wa: 'the large mower',
       wb: 'the small mower',
-      text: (n1, n2, a, b) => `A large mower cuts the park's grass in ${a} hours. A small mower cuts it in ${b} hours.`,
+      text: (_n1, _n2, a, b) =>
+        `A large mower cuts the park's grass in ${a} hours. A small mower cuts it in ${b} hours.`,
       ask: 'How many hours will it take with both mowers running?',
     },
   ];
@@ -6258,7 +6259,7 @@ type EvalParams =
       });
     });
     const keys = axes.map((t) => M.round(t, 5) % M.round(Math.PI, 5)),
-      uniqAxes = axes.filter((t, i) => keys.indexOf(keys[i]!) === i); // 0 and π are the same line
+      uniqAxes = axes.filter((_t, i) => keys.indexOf(keys[i]!) === i); // 0 and π are the same line
     const good = uniqAxes.filter((t) =>
       same(
         P.map(([x, y]): Pt => [x * Math.cos(2 * t) + y * Math.sin(2 * t), x * Math.sin(2 * t) - y * Math.cos(2 * t)]),

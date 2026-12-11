@@ -254,7 +254,7 @@ const lvOf = (st: Learner | null | undefined, id: string): number => (((st && st
 const ownNow = (k: string): string | null => {
   try {
     return localStorage.getItem(k);
-  } catch (e) {
+  } catch {
     return null;
   }
 };
@@ -262,7 +262,7 @@ const readJSON = (raw: string | null | undefined): SavedJSON | null => {
   try {
     const o = JSON.parse(raw || 'null');
     return o && typeof o === 'object' ? o : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 };
@@ -744,7 +744,7 @@ document.addEventListener('click', (ev: MouseEvent) => {
   if (a)
     try {
       sessionStorage.setItem('procademy.reportPeriod', a.dataset.reportPeriod!);
-    } catch (e) {
+    } catch {
       /* the report opens on the last 7 days */
     }
 });
@@ -908,7 +908,7 @@ function pictureBox(box: HTMLElement, st?: Learner): void {
   let url = '';
   try {
     url = c.toDataURL('image/png');
-  } catch (e) {
+  } catch {
     url = '';
   }
   box.hidden = false;
@@ -933,7 +933,7 @@ function pictureBox(box: HTMLElement, st?: Learner): void {
           if (navigator.canShare({ files: [file] }))
             navigator.share({ files: [file], title: 'My Procademy progress' }).catch(() => {});
           else V.toast('This browser can’t share pictures. Download it instead.');
-        } catch (e) {
+        } catch {
           V.toast('This browser can’t share pictures. Download it instead.');
         }
       }, 'image/png'),
@@ -1155,7 +1155,7 @@ const clip = (t: string, n: number) => (t.length > n ? t.slice(0, n - 3).replace
 const flaggedText = (f: FlaggedQuestion): string => {
   try {
     return clip(H.plain(A.question(f.skill, f.seed).prompt), 110);
-  } catch (e) {
+  } catch {
     return H.plain(A.skills[f.skill]!.title);
   }
 };
@@ -1205,7 +1205,7 @@ function page(root: HTMLElement & { __report?: Gathered }): void {
     const p = sessionStorage.getItem('procademy.reportPeriod');
     sessionStorage.removeItem('procademy.reportPeriod');
     if (PERIODS.some((x) => x[0] === p)) period = p!;
-  } catch (e) {
+  } catch {
     /* the usual week */
   }
   function render() {
@@ -1381,7 +1381,7 @@ function page(root: HTMLElement & { __report?: Gathered }): void {
           () => V.toast('The report was copied as text.'),
           () => V.toast('The report couldn’t be copied.'),
         );
-      } catch (e) {
+      } catch {
         V.toast('The report couldn’t be copied.');
       }
     });
@@ -1393,7 +1393,7 @@ function page(root: HTMLElement & { __report?: Gathered }): void {
   try {
     auto = sessionStorage.getItem('procademy.printReport');
     sessionStorage.removeItem('procademy.printReport');
-  } catch (e) {
+  } catch {
     auto = null;
   }
   if (auto)

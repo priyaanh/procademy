@@ -24,7 +24,7 @@
     var d = JSON.parse(localStorage.getItem('procademy.device.v1') || 'null') || {};
     if (d.side === 'right') document.documentElement.classList.add('side-right');
     if (d.sideRail || d.sideTop) document.documentElement.classList.add('side-rail');
-  } catch (e) {}
+  } catch {}
 })();
 /* A browser too old for the rest of Procademy (an iPad that can't update past iPadOS 15, say) stops at a script it
    can't read. Instead of "Loading" forever, the page then says what to do. (Old-style code, so old browsers run it.) */

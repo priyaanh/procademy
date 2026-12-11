@@ -544,7 +544,7 @@ function wire(): void {
         held = false;
         synth.resume();
       }
-    } catch (e) {
+    } catch {
       /* a browser without pause: it simply carries on */
     }
   });
@@ -677,7 +677,7 @@ function readAlong(items: { el?: Element | null; before?: string }[], onEnd?: ()
           r.setEnd(sc, x.range.startOffset + i + w.length);
           CSS.highlights.set('pc-word', new Highlight(r));
         }
-      } catch (e) {
+      } catch {
         /* a word across two nodes: the sentence stays marked */
       }
     };

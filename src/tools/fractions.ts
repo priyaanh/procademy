@@ -863,7 +863,7 @@ function compare3(ps: [Num, Num, Num]): Solved {
         lab,
       )
     : numberLine(
-        ps.map((p, i) => ({ q: rs[i]!, label: txt(rs[i]!, true), cls: cls[i]! })),
+        ps.map((_p, i) => ({ q: rs[i]!, label: txt(rs[i]!, true), cls: cls[i]! })),
         lab,
       );
   const sameAll = nums[order[0]!] === nums[order[2]!];
@@ -1033,7 +1033,7 @@ const GROUPS: [string, string[]][] = [
 const ERR: Record<ParseError, (i: number, n: number, s: string) => string> = {
   empty: (i, n) =>
     `Enter ${n === 1 ? 'a fraction' : i ? 'the second number' : 'the first number'}, such as 3/4 or 1 1/2.`,
-  bad: (i, n, s) => `“${s}” isn’t a number Procademy can read. Use a form such as 3/4, 1 1/2, 2 or 0.75.`,
+  bad: (_i, _n, s) => `“${s}” isn’t a number Procademy can read. Use a form such as 3/4, 1 1/2, 2 or 0.75.`,
   zero: () => 'A fraction can’t have 0 on the bottom: a whole can’t be cut into 0 pieces.',
   negative: () =>
     'Use numbers that are 0 or greater here. For negative numbers, find the size first, then apply the sign rules.',

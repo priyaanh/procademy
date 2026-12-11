@@ -224,6 +224,7 @@ function histogram(sets: Stats[], names: string[], hb: Bins) {
   return counts
     .map((cs, k) => {
       const top = Math.max(1, ...cs),
+        // biome-ignore lint/complexity/useMathMinMax: a step that is not a number falls back to 1
         step = niceStep(top, 4) >= 1 ? niceStep(top, 4) : 1,
         ymax = Math.ceil(top / step) * step,
         Hh = 150,
@@ -385,7 +386,7 @@ function page(root: HTMLElement, code: string | null) {
           b: typeof o.b === 'string' ? o.b.slice(0, 8000) : undefined,
           bn: String(o.bn || 'Set B').slice(0, 30),
         };
-    } catch (e) {
+    } catch {
       /* a broken link: start with the example */
     }
   }
@@ -512,7 +513,7 @@ function page(root: HTMLElement, code: string | null) {
     if (!window.DRAW) return;
     try {
       history.replaceState(null, '', '#/data/' + DRAW.encode(JSON.stringify(o)));
-    } catch (e) {
+    } catch {
       /* a very long list: keep the old link */
     }
   }

@@ -171,7 +171,7 @@ const PAD: PadKey[][] = [
 const raw = (): { lines?: unknown; saved?: unknown } | null => {
   try {
     return JSON.parse(localStorage.getItem(KEY) || 'null');
-  } catch (e) {
+  } catch {
     return null;
   }
 };
@@ -192,7 +192,7 @@ const store = (lines: string[], saved?: SavedGraph[]) => {
       KEY,
       JSON.stringify({ lines: lines.slice(0, 60), saved: (saved || savedList()).slice(0, 40) }),
     );
-  } catch (e) {
+  } catch {
     /* fine */
   }
 };
@@ -1202,7 +1202,7 @@ function page(root: CalcRoot, code: string | null): void {
         () => window.VIEWS.toast('Link copied. It opens this graph.'),
         () => window.VIEWS.toast('The link couldn’t be copied.'),
       );
-    } catch (e) {
+    } catch {
       window.VIEWS.toast('The link couldn’t be copied.');
     }
   });

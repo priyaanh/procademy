@@ -315,7 +315,7 @@ function spread<T extends { skillId: string }>(items: T[]): T[] {
     left.forEach((it, j) => {
       if (it.skillId !== last && (k < 0 || count[it.skillId]! > count[left[k]!.skillId]!)) k = j;
     });
-    out.push(left.splice(k < 0 ? 0 : k, 1)[0]!);
+    out.push(left.splice(Math.max(k, 0), 1)[0]!);
   }
   return out;
 }

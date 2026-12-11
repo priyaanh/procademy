@@ -183,7 +183,7 @@ const levelOf = (v: string): string => (LEVELS.some((x) => x[0] === v) ? v : '')
 const levelPref = (): string => {
   try {
     return levelOf(localStorage.getItem(LEVEL) || '');
-  } catch (e) {
+  } catch {
     return '';
   }
 };
@@ -212,7 +212,7 @@ const linkable = (s: string): boolean => {
   try {
     encodeURIComponent(s);
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 };
@@ -357,7 +357,7 @@ function parse(t: string | null | undefined): Record<string, unknown> | null {
   for (const x of [raw, raw.replace(/\\'/g, "'").replace(/,\s*([\]}])/g, '$1')]) {
     try {
       return JSON.parse(x);
-    } catch (e) {
+    } catch {
       /* the next way */
     }
   }
@@ -486,7 +486,7 @@ async function doubts(qs: TopicQuestion[]): Promise<number[] | null> {
     );
     const a = c && Array.isArray(c.answers) ? c.answers.map(Number) : null;
     return a && a.length === qs.length ? qs.map((q, k) => (a[k] === q.answer ? -1 : k)).filter((k) => k >= 0) : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -506,7 +506,7 @@ function savedAll(): Record<string, SavedEntry> {
   try {
     const v = JSON.parse(localStorage.getItem(SAVED) || '{}');
     return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-  } catch (e) {
+  } catch {
     return {};
   }
 }
@@ -515,7 +515,7 @@ function savedPut(all: Record<string, SavedEntry>) {
   keys.slice(KEEP_TOPICS).forEach((k) => delete all[k]); // the topics used longest ago go first
   try {
     localStorage.setItem(SAVED, JSON.stringify(all));
-  } catch (e) {
+  } catch {
     /* storage full: this session only */
   }
 }
@@ -584,7 +584,7 @@ function recent(): RecentTopic[] {
           .filter((x: RecentTopic | null) => x && typeof x.topic === 'string' && x.topic && linkable(x.topic))
           .slice(0, 8)
       : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }
@@ -594,7 +594,7 @@ function remember(topic: string, grade: number | null, forget?: boolean) {
   if (!forget) list.unshift({ topic, grade, t: Date.now() });
   try {
     localStorage.setItem(RECENT, JSON.stringify(list.slice(0, 8)));
-  } catch (e) {
+  } catch {
     /* fine */
   }
 }
@@ -629,7 +629,7 @@ function wireCard(root: HTMLElement): void {
   f.querySelector('#tp-d')!.addEventListener('change', (ev) => {
     try {
       localStorage.setItem(LEVEL, levelOf((ev.target as HTMLSelectElement).value));
-    } catch (e) {
+    } catch {
       /* fine */
     }
   });
@@ -896,7 +896,7 @@ function page(
   if (useAi && window.TUTORUI && TUTORUI.prepareBackup) {
     try {
       TUTORUI.prepareBackup();
-    } catch (e) {
+    } catch {
       /* the cloud alone, then */
     }
   }

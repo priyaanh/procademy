@@ -39,7 +39,7 @@ const sprintBest = () => {
   try {
     const o: Record<string, { best?: number }> = JSON.parse(localStorage.getItem('procademy.sprints.v1') || '{}');
     return Math.max(0, ...Object.values(o).map((d) => d.best || 0));
-  } catch (e) {
+  } catch {
     return 0;
   }
 };
@@ -49,7 +49,7 @@ const leapLevel = () => {
   try {
     const v = JSON.parse(localStorage.getItem('procademy.leap.v1') || 'null');
     return v ? Number(v.level) || 1 : 1;
-  } catch (e) {
+  } catch {
     return 1;
   }
 };
@@ -246,7 +246,7 @@ function progress(id: string, st?: Learner): BadgeProgress | null {
   let v: [number, number];
   try {
     v = f(st || S.get());
-  } catch (e) {
+  } catch {
     return null;
   }
   const now = Math.max(0, Math.min(v[0], v[1]));
@@ -283,7 +283,7 @@ function check(quiet?: boolean): BadgeDef[] {
       let ok = false;
       try {
         ok = b.test(st);
-      } catch (e) {
+      } catch {
         ok = false;
       }
       if (ok) fresh.push(b);

@@ -471,7 +471,7 @@
     try {
       const q = A.question(id, 'hint:' + l.id + ':' + S.today());
       return q && Array.isArray(q.hints) && q.hints.length ? { q } : null;
-    } catch (e) {
+    } catch {
       return null;
     }
   }

@@ -828,7 +828,7 @@ type Grid2 = [[number, number], [number, number]];
           ),
         );
       const best = vals.reduce((b, v, i) => (Math.abs(v - r) < Math.abs(vals[b]! - r) ? i : b), 0);
-      return q.choices![best] === q.answer && vals.filter((v, i) => i !== best).every((v) => Math.abs(v - r) > 0.3);
+      return q.choices![best] === q.answer && vals.filter((_v, i) => i !== best).every((v) => Math.abs(v - r) > 0.3);
     },
   });
 

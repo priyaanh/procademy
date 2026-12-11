@@ -85,7 +85,7 @@ async function reach(
       signal: ctrl ? ctrl.signal : undefined,
     });
     return { ok: res.ok, status: res.status, ms: Date.now() - t0 };
-  } catch (e) {
+  } catch {
     return { ok: false, late, ms: Date.now() - t0 };
   } finally {
     clearTimeout(timer);
@@ -127,7 +127,7 @@ async function gpu(): Promise<Status> {
     try {
       const a = await timed(navigator.gpu.requestAdapter(), 10);
       s = a && !(a as Partial<Late>).late ? 'ok' : 'off';
-    } catch (e) {
+    } catch {
       s = 'off';
     }
   }
@@ -140,7 +140,7 @@ async function library(): Promise<Status> {
   let r: (NonNullable<typeof lib> & Partial<Late>) | Late | null;
   try {
     r = await timed(CHECK.loadLib(), WAIT);
-  } catch (e) {
+  } catch {
     r = null;
   }
   lib = r && !r.late ? r : null;
@@ -339,7 +339,7 @@ function wire() {
     try {
       await navigator.clipboard.writeText(text());
       ok = true;
-    } catch (e) {
+    } catch {
       ok = false;
     }
     V.toast(ok ? 'Copied the results' : 'This browser didn’t allow copying. The results are on this page.');

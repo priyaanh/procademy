@@ -18,7 +18,7 @@ const fixture = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures'
 
 export const links = fixture.links;
 
-export const test = base.extend<{ learner: 'new' | 'sam'; setup: void }>({
+export const test = base.extend<{ learner: 'new' | 'sam'; setup: undefined }>({
   learner: ['new', { option: true }],
   setup: [
     async ({ page, context, learner }, use) => {

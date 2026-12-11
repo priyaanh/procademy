@@ -289,6 +289,7 @@ function pageText(): string {
         .filter((t) => t && t.length < 40),
     ),
   ].slice(0, 14);
+  // biome-ignore lint/performance/useDomNodeTextContent: only the words shown on the page, as a learner reads them
   const words = clean(main.innerText).slice(0, 1000);
   return (
     `On Procademy, the student is looking at the page "${title}".` +
@@ -425,7 +426,7 @@ function glossaryIn(text: unknown, max?: number, hardFirst?: boolean): GlossWord
     seen = new Set<string>();
   String(text)
     .replace(/```[\s\S]*?(```|$)/g, ' ')
-    .replace(gloss.re, (m: string, pre: string, name: string) => {
+    .replace(gloss.re, (m: string, _pre: string, name: string) => {
       const w = gloss!.by.get(name.toLowerCase());
       if (w && !seen.has(w.id)) {
         seen.add(w.id);
@@ -446,7 +447,7 @@ function glossaryLinks(el: HTMLElement | null, max?: number): void {
   if (!el || !window.VOCAB || !VOCAB.linkify) return;
   try {
     VOCAB.linkify(el);
-  } catch (e) {
+  } catch {
     return;
   }
   const terms = [...el.querySelectorAll<HTMLElement>('.term[data-word]')];
@@ -526,7 +527,7 @@ function toolsFor(question: unknown, m: TutorMsg | null | undefined): Tool[] {
       rels = D.relationsIn((q + '\n' + body).replace(/\|/g, ' ')).filter(
         (r) => /\by\b|[a-z]\(x\)/.test(r) && !/^\s*-?\d+(\.\d+)?\s*=/.test(r),
       );
-    } catch (e) {
+    } catch {
       rels = [];
     }
     rels = rels.filter((r, i) => rels.indexOf(r) === i).slice(0, 3);
@@ -551,7 +552,7 @@ function toolsFor(question: unknown, m: TutorMsg | null | undefined): Tool[] {
               '',
             ),
         });
-      } catch (e) {
+      } catch {
         return null;
       }
     })();
@@ -619,7 +620,7 @@ function numValue(expr: unknown): number | null {
   try {
     const v = (D.compile(e) as unknown as (x: number) => number)(0);
     return typeof v === 'number' && isFinite(v) ? v : null;
-  } catch (x) {
+  } catch {
     return null;
   }
 }
@@ -827,7 +828,7 @@ function copyText(m: TutorMsg): Promise<boolean> {
       () => true,
       () => false,
     );
-  } catch (e) {
+  } catch {
     return Promise.resolve(false);
   }
 }
@@ -885,7 +886,7 @@ function svgToImage(svg: SVGSVGElement): Promise<{ img: HTMLImageElement; w: num
       img.onload = () => res({ img, w: vb[2]!, h: vb[3]! });
       img.onerror = () => res(null);
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
-    } catch (e) {
+    } catch {
       res(null);
     }
   });
@@ -1012,7 +1013,10 @@ async function paintAnswer(box: HTMLElement, question: unknown): Promise<Blob> {
             return;
           }
           if (/^\s+$/.test(tok)) {
-            if (x > 0) x += ((meas.font = font(size, r.b)), meas.measureText(' ').width);
+            if (x > 0) {
+              meas.font = font(size, r.b);
+              x += meas.measureText(' ').width;
+            }
             return;
           }
           meas.font = font(size, r.b);
@@ -1145,12 +1149,12 @@ async function copyPicture(m: TutorMsg, question: unknown): Promise<'copied' | '
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': made })]);
     toast('Copied as a picture. Paste it anywhere.');
     return 'copied';
-  } catch (e) {
+  } catch {
     try {
       download(await made, 'procademy-answer.png');
       toast('Saved as a picture');
       return 'saved';
-    } catch (x) {
+    } catch {
       toast('The picture couldn’t be made');
       return 'failed';
     }
@@ -1281,8 +1285,9 @@ const MS_KEY = 'procademy.tutor.ms';
 function typical() {
   try {
     const v = Number(localStorage.getItem(MS_KEY));
+    // biome-ignore lint/complexity/useMathMinMax: a value that is not a number (nothing saved yet) counts as 0
     return v > 0 ? v : 0;
-  } catch (e) {
+  } catch {
     return 0;
   }
 }
@@ -1291,7 +1296,7 @@ function noteTime(ms: number): void {
   try {
     const v = typical();
     localStorage.setItem(MS_KEY, String(Math.round(v ? v * 0.7 + ms * 0.3 : ms)));
-  } catch (e) {
+  } catch {
     /* fine */
   }
 }
@@ -1340,7 +1345,7 @@ function wireMic(
     const before = box.value.replace(/\s+$/, '');
     try {
       rec = new SR();
-    } catch (e) {
+    } catch {
       rec = null;
       return;
     }
@@ -1373,7 +1378,7 @@ function wireMic(
     btn.setAttribute('aria-label', 'Stop listening');
     try {
       rec!.start();
-    } catch (e) {
+    } catch {
       stop();
     }
   });
@@ -1427,7 +1432,7 @@ function memoryItems(): MemoryItem[] {
   let chats: { title?: string; updated?: number }[] = [];
   try {
     chats = (JSON.parse(localStorage.getItem('procademy.chats.v1') || 'null') || {}).chats || [];
-  } catch (e) {
+  } catch {
     chats = [];
   }
   const topics = chats
@@ -1736,7 +1741,7 @@ const SECRET_KEY = 'procademy.secret.v1';
 function secretsIn(store: Storage): Record<string, string> {
   try {
     return JSON.parse(store.getItem(SECRET_KEY) || '{}') || {};
-  } catch (e) {
+  } catch {
     return {};
   }
 }
@@ -1750,7 +1755,7 @@ function setSecret(k: string, v: string, remember?: boolean | null): void {
       if (v && store === (remember ? localStorage : sessionStorage)) o[k] = v;
       if (Object.keys(o).length) store.setItem(SECRET_KEY, JSON.stringify(o));
       else store.removeItem(SECRET_KEY);
-    } catch (e) {
+    } catch {
       /* storage blocked */
     }
   }
@@ -2017,14 +2022,14 @@ const PRESETS: [number, string][] = [
 function sizes(): { w?: number; top?: number } {
   try {
     return JSON.parse(localStorage.getItem(SIZE_KEY) || '{}') || {};
-  } catch (e) {
+  } catch {
     return {};
   }
 }
 function saveSizes(o: { w?: number; top?: number }): void {
   try {
     localStorage.setItem(SIZE_KEY, JSON.stringify(Object.assign(sizes(), o)));
-  } catch (e) {
+  } catch {
     /* fine */
   }
 }
@@ -2080,7 +2085,7 @@ function wireResize() {
       ev.preventDefault();
       try {
         el.setPointerCapture(ev.pointerId);
-      } catch (e) {
+      } catch {
         /* not a live pointer */
       }
       document.body.classList.add('tutor-resizing');
@@ -2183,7 +2188,7 @@ function wireResize() {
     } else {
       const fits = PRESETS.filter((p) => p[0] <= wMax());
       const k = nearestPreset(curW()),
-        next = (fits[(fits.findIndex((p) => p === PRESETS[k]) + 1) % fits.length] || PRESETS[0]!)[0];
+        next = (fits[(fits.indexOf(PRESETS[k]!) + 1) % fits.length] || PRESETS[0]!)[0];
       applySize(next, null);
       saveSizes({ w: curW() });
     }

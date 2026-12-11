@@ -1478,7 +1478,7 @@ type GridOpts = {
         andH(P, SOFT[opA] === '<' ? '<' : '≤', '<', Q),
         orH(FLIP[opA], P, FLIP[opB], Q),
       ];
-      const step = ([a, k, o, r]: Ineq, op: Op, val: number) =>
+      const step = ([a, k]: Ineq, op: Op, val: number) =>
         `${k < 0 ? 'Add' : 'Subtract'} ${N(Math.abs(k))}, then divide by ${N(a)}${a < 0 ? ' and flip the sign' : ''}: ${X} ${OPH[op]} ${N(val)}.`;
       return {
         prompt: `Solve the compound inequality.${big(`${show(ineqs[0])} &nbsp;or&nbsp; ${show(ineqs[1])}`)}`,
@@ -3175,7 +3175,7 @@ type GridOpts = {
       start: () => 2,
     },
     {
-      what: (n, t1, v1, t2, v2) =>
+      what: (_n, t1, v1, t2, v2) =>
         `A food bank had ${N(v1)} cans on its shelves at week ${t1} and ${N(v2)} cans at week ${t2}.`,
       unit: 'cans/week',
       per: 'cans per week',
@@ -3183,7 +3183,7 @@ type GridOpts = {
       start: () => 20,
     },
     {
-      what: (n, t1, v1, t2, v2) =>
+      what: (_n, t1, v1, t2, v2) =>
         `A bakery had ${N(v1)} loaves on the shelf ${t1 ? t1 + ' hours after opening' : 'when it opened'} and ${N(v2)} loaves ${t2} hours after opening.`,
       unit: 'loaves/h',
       per: 'loaves per hour',
@@ -4206,7 +4206,7 @@ type GridOpts = {
       // three roots that all simplify to multiples of the same root, some subtracted
       const m = rng.pick([2, 3, 5, 6, 7]),
         us = rng.sample([1, 2, 3, 4, 5], 3) as Triple;
-      const cs = us.map((u, i) => (i === 0 ? rng.int(1, 3) : rng.sign() * rng.int(1, 4)));
+      const cs = us.map((_u, i) => (i === 0 ? rng.int(1, 3) : rng.sign() * rng.int(1, 4)));
       let total = cs.reduce((acc, c, i) => acc + c * us[i]!, 0);
       if (total === 0 || total === -1) {
         cs[0]! += 1;
@@ -4411,7 +4411,7 @@ type GridOpts = {
       const pickItems = (gens: readonly ItemGen[], k: number) =>
         rng
           .sample(
-            gens.map((g, i) => i),
+            gens.map((_g, i) => i),
             k,
           )
           .map((i) => gens[i]!(rng));

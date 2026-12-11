@@ -1617,7 +1617,7 @@ declare global {
   }
   const nextExtra =
     (step: number): NumExtra =>
-    (rng, n, w, wr, others) => {
+    (_rng, n, w, wr, others) => {
       const after = numWord(n + step);
       if (!after) {
         const a = numWord(n - step)!;
@@ -1701,7 +1701,7 @@ declare global {
         `A thousand is ${hi('हज़ार')} (hazaar). Prices in rupees often use these words: ${hi('पचास रुपये')} (pachaas rupaye) is fifty rupees.`,
       ) +
       example('Example', `${hi('बीस')} + ${hi('तीस')} = ${hi('पचास')}: 20 + 30 = 50.`),
-    (rng, n, w, wr) => {
+    (rng) => {
       const tens = NUMS.filter((x) => x[0] % 10 === 0),
         small = tens.filter((x) => x[0] <= 50),
         a = rng.pick(small),
@@ -1973,7 +1973,7 @@ declare global {
         'Example',
         `${hi('हरे जूते')} (hare joote) means green shoes: ${hi('हरा')} becomes ${hi('हरे')} for a masculine plural.`,
       ),
-    (rng, w) => {
+    (rng) => {
       if (rng.bool()) {
         const c = rng.pick(COLORS),
           others = rng.shuffle(COLORS.filter((x) => x !== c)),
@@ -2020,7 +2020,7 @@ declare global {
     ) +
       M.table(
         ['Hindi', 'Say it', 'Day', 'Named after'],
-        DAYS.map((d) => [hi(d[0]), d[1], d[2], d[3].replace(/^(\S+),/, (m, x) => hi(x) + ',')]),
+        DAYS.map((d) => [hi(d[0]), d[1], d[2], d[3].replace(/^(\S+),/, (_m, x) => hi(x) + ',')]),
       ) +
       p(
         `Thursday is also called ${hi('बृहस्पतिवार')} (brihaspativaar). Useful time words: ${hi('आज')} (aaj) is today, and <b>${hi('कल')} (kal) means both yesterday and tomorrow</b>; the verb shows which one.`,

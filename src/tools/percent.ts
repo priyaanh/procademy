@@ -159,7 +159,7 @@ function growth(P: number, r: number, t: number) {
   let grid = '';
   for (let v = 0; v <= ymax + 1e-9; v += step)
     grid += `<line x1="${ml}" x2="${VW - mr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="pc-grid"/><text x="${ml - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" class="pc-axis">${esc(short(v))}</text>`;
-  const xs = niceStep(t / 6) >= 1 ? niceStep(t / 6) : 1;
+  const xs = Math.max(niceStep(t / 6), 1);
   for (let y = 0; y <= t + 1e-9; y += xs)
     grid += `<text x="${X(y).toFixed(1)}" y="${VH - mb + 16}" text-anchor="middle" class="pc-axis">${y}</text>`;
   grid += `<text x="${((ml + VW - mr) / 2).toFixed(1)}" y="${VH - 2}" text-anchor="middle" class="pc-axis">years</text>`;
@@ -981,7 +981,7 @@ function ratios(root: RatiosRoot, code: string | null): void {
         start = [fRead(o.a)!, fRead(o.b)!];
         names = [String(o.n0 || names[0]).slice(0, 30), String(o.n1 || names[1]).slice(0, 30)];
       }
-    } catch (e) {
+    } catch {
       /* a broken link */
     }
   }
@@ -1037,7 +1037,7 @@ function ratios(root: RatiosRoot, code: string | null): void {
     const pts = cols
       .map(
         (c) =>
-          `(${fShow(c.q[0]!).replace(/ (\d+)\/(\d+)$/, (x: string, a: string, b: string) => `+${a}/${b}`)}, ${fShow(c.q[1]!).replace(/ (\d+)\/(\d+)$/, (x: string, a: string, b: string) => `+${a}/${b}`)})`,
+          `(${fShow(c.q[0]!).replace(/ (\d+)\/(\d+)$/, (_x: string, a: string, b: string) => `+${a}/${b}`)}, ${fShow(c.q[1]!).replace(/ (\d+)\/(\d+)$/, (_x: string, a: string, b: string) => `+${a}/${b}`)})`,
       )
       .join(' ');
     const graph = window.DRAW
@@ -1270,7 +1270,7 @@ function money(root: MoneyRoot): void {
       .filter((x) => x[2])
       .reverse();
     q('#mn-total')!.innerHTML = tray.length
-      ? `<b>${money$(c)}</b><span class="small muted">${counts.map(([k, v, n]) => `${n} × ${money$(v)}`).join(' + ')}${c >= 100 ? ` = ${(c / 100).toFixed(2)} dollars` : ''}</span>`
+      ? `<b>${money$(c)}</b><span class="small muted">${counts.map(([, v, n]) => `${n} × ${money$(v)}`).join(' + ')}${c >= 100 ? ` = ${(c / 100).toFixed(2)} dollars` : ''}</span>`
       : '';
     if (game && game.kind === 'make') {
       const box = q('#mn-game .mn-check');

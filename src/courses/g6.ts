@@ -5106,7 +5106,7 @@ type DoubleBarParams = { kind: string; i: number; j: number; which: boolean; k?:
         params,
         hints: [
           `Compare the two bars in each category: ${g.cats.map((c, k) => `${c} ${as[k]} and ${bs[k]}`).join('; ')}.`,
-          `${g.a}’s bar is taller in ${n === 0 ? 'none of them' : M.list(g.cats.filter((c, k) => as[k]! > bs[k]!))}. Equal bars don’t count.`,
+          `${g.a}’s bar is taller in ${n === 0 ? 'none of them' : M.list(g.cats.filter((_c, k) => as[k]! > bs[k]!))}. Equal bars don’t count.`,
           `The answer is <b>${n}</b>.`,
         ],
       };

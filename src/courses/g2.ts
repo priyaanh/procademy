@@ -809,7 +809,7 @@ type DataQuestion = {
           steps.push(run);
         }
       });
-      const firstKind = set.findIndex((c, i) => counts[i]);
+      const firstKind = set.findIndex((_c, i) => counts[i]);
       return {
         prompt: `${who} has ${M.list(parts)}. How many ${unit} does ${who} have?`,
         type: 'number',

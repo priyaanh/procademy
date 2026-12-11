@@ -215,14 +215,14 @@ function load(): Record<string, DeckRecord> {
   try {
     const o = JSON.parse(localStorage.getItem(KEY) || 'null');
     return o && typeof o === 'object' ? o : {};
-  } catch (e) {
+  } catch {
     return {};
   }
 }
 function save(o: Record<string, DeckRecord>) {
   try {
     localStorage.setItem(KEY, JSON.stringify(o));
-  } catch (e) {
+  } catch {
     /* fine */
   }
 }
@@ -262,7 +262,7 @@ function family(): FamilyRow[] {
       let o: Record<string, { best?: number } | undefined> = {};
       try {
         o = JSON.parse(LEARNERS.own(l.id, KEY) || '{}') || {};
-      } catch (e) {
+      } catch {
         o = {};
       }
       out.push({
@@ -667,7 +667,7 @@ function play(root: HTMLElement, id: string, opts?: SprintOpts | null) {
       if (opts!.rival && opts!.onRival) {
         try {
           opts!.onRival(round.score);
-        } catch (e) {
+        } catch {
           /* the challenge's own record */
         }
       }

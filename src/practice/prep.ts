@@ -389,7 +389,7 @@ const tload = (): Timer | null => {
   try {
     const t = JSON.parse(localStorage.getItem(TKEY) || 'null') as Timer | null;
     return t && typeof t === 'object' && t.focus ? t : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 };
@@ -397,7 +397,7 @@ const tsave = (t: Timer | null): void => {
   try {
     if (t) localStorage.setItem(TKEY, JSON.stringify(t));
     else localStorage.removeItem(TKEY);
-  } catch (e) {
+  } catch {
     /* fine */
   }
 };
@@ -431,7 +431,7 @@ function chime() {
     o.start();
     o.stop(ctx.currentTime + 0.35);
     setTimeout(() => ctx.close(), 700);
-  } catch (e) {
+  } catch {
     /* no sound: the message still shows */
   }
 }

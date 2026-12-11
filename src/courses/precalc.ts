@@ -1056,7 +1056,7 @@ type HoleParams = { kind: 'hole' | 'none' | 'holeY'; num: number[]; den: number[
         type: 'choice',
         answer: ans,
         choices: [ans, ...wrong],
-        params: { kind, a: z.a, b: z.b, opts: opts.filter((o, i) => i === 0 || wrong.includes(html[i]!)) },
+        params: { kind, a: z.a, b: z.b, opts: opts.filter((_o, i) => i === 0 || wrong.includes(html[i]!)) },
         hints: [
           `The modulus: ${V('r')} = ${M.sqrt(`${V('a')}² + ${V('b')}²`)} = ${M.sqrt(z.r2)} = ${z.rh}.`,
           argHint,
@@ -1151,7 +1151,7 @@ type HoleParams = { kind: 'hole' | 'none' | 'holeY'; num: number[]; den: number[
         const html = opts.map((o) => polarTxt(N(o[0]), o[1]));
         const ans = html[0]!,
           wrong = distinct(ans, html.slice(1), 3);
-        params.opts = opts.filter((o, i) => i === 0 || wrong.includes(html[i]!));
+        params.opts = opts.filter((_o, i) => i === 0 || wrong.includes(html[i]!));
         return {
           prompt,
           type: 'choice',
@@ -1642,7 +1642,7 @@ type HoleParams = { kind: 'hole' | 'none' | 'holeY'; num: number[]; den: number[
           type: 'choice',
           answer: html[0]!,
           choices: [html[0]!, ...wrong],
-          params: { kind, P, Q, opts: opts.filter((o, i) => i === 0 || wrong.includes(html[i]!)) },
+          params: { kind, P, Q, opts: opts.filter((_o, i) => i === 0 || wrong.includes(html[i]!)) },
           hints: [
             `End minus start: subtract ${V('P')} from ${V('Q')}.`,
             `⟨${N(Q[0])} − ${wrap(P[0])}, ${N(Q[1])} − ${wrap(P[1])}⟩.`,
@@ -1779,7 +1779,7 @@ type HoleParams = { kind: 'hole' | 'none' | 'holeY'; num: number[]; den: number[
           type: 'choice',
           answer: html[0]!,
           choices: [html[0]!, ...wrong],
-          params: { kind, u, v, k, m, opts: opts.filter((o, i) => i === 0 || wrong.includes(html[i]!)) },
+          params: { kind, u, v, k, m, opts: opts.filter((_o, i) => i === 0 || wrong.includes(html[i]!)) },
           hints: [
             `Scale first: ${N(k)}${bv('u')} = ${vec(k * u[0], k * u[1])} and ${N(m)}${bv('v')} = ${vec(m * v[0], m * v[1])}.`,
             `Add the matching components: ⟨${N(k * u[0])} + ${wrap(m * v[0])}, ${N(k * u[1])} + ${wrap(m * v[1])}⟩.`,
@@ -1893,7 +1893,7 @@ type HoleParams = { kind: 'hole' | 'none' | 'holeY'; num: number[]; den: number[
           type: 'choice',
           answer: html[0]!,
           choices: [html[0]!, ...wrong],
-          params: { kind, P, Q, op, opts: opts.filter((o, i) => i === 0 || wrong.includes(html[i]!)) },
+          params: { kind, P, Q, op, opts: opts.filter((_o, i) => i === 0 || wrong.includes(html[i]!)) },
           hints: [
             `${op === '+' ? 'Add' : 'Subtract'} the entries in matching positions.`,
             `Top left: ${N(P[0][0])} ${op} ${wrap(Q[0][0])} = ${N(add(P[0][0], Q[0][0]))}. Bottom left: ${N(P[1][0])} ${op} ${wrap(Q[1][0])} = ${N(add(P[1][0], Q[1][0]))}. Do the other two the same way.`,
@@ -1992,7 +1992,7 @@ type HoleParams = { kind: 'hole' | 'none' | 'holeY'; num: number[]; den: number[
           type: 'choice',
           answer: html[0]!,
           choices: [html[0]!, ...wrong],
-          params: { kind: 'full', P, Q, opts: opts.filter((o, i) => i === 0 || wrong.includes(html[i]!)) },
+          params: { kind: 'full', P, Q, opts: opts.filter((_o, i) => i === 0 || wrong.includes(html[i]!)) },
           hints: [
             `Each entry is a row of ${V('A')} times a column of ${V('B')}.`,
             `Top left: row 1 · column 1 = ${N(P[0][0])}·${wrap(Q[0][0])} + ${N(P[0][1])}·${wrap(Q[1][0])} = ${N(C[0][0])}. Top right: row 1 · column 2 = ${N(P[0][0])}·${wrap(Q[0][1])} + ${N(P[0][1])}·${wrap(Q[1][1])} = ${N(C[0][1])}.`,
@@ -2178,11 +2178,11 @@ type HoleParams = { kind: 'hole' | 'none' | 'holeY'; num: number[]; den: number[
   const Pn = (n: Num, r: Num) => `<sub>${n}</sub>P<sub>${r}</sub>`,
     Cn = (n: Num, r: Num) => `<sub>${n}</sub>C<sub>${r}</sub>`;
   const WORD_P: readonly WordFn[] = [
-    (nm, n, r) => [
+    (_nm, n, r) => [
       `A club of ${n} members chooses a president${r === 3 ? ', a vice president and a treasurer' : ' and a vice president'}. No one holds two jobs. In how many ways can the jobs be filled?`,
       'The jobs are different, so order matters.',
     ],
-    (nm, n, r) => [
+    (_nm, n, r) => [
       `${n} runners are in a race. In how many ways can ${r === 3 ? 'first, second and third' : r === 2 ? 'first and second' : 'first through fourth'} place be awarded?`,
       'Places are different, so order matters.',
     ],
@@ -2192,11 +2192,11 @@ type HoleParams = { kind: 'hole' | 'none' | 'holeY'; num: number[]; den: number[
     ],
   ];
   const WORD_C: readonly WordFn[] = [
-    (nm, n, r) => [
+    (_nm, n, r) => [
       `A pizza shop offers ${n} toppings. How many different pizzas can be made with exactly ${r} different toppings?`,
       'A pizza with mushrooms and olives is the same as one with olives and mushrooms, so order does not matter.',
     ],
-    (nm, n, r) => [
+    (_nm, n, r) => [
       `A committee of ${r} is chosen from a class of ${n} students. How many different committees are possible?`,
       'The committee members have no different roles, so order does not matter.',
     ],

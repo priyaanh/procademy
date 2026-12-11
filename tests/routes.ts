@@ -2,6 +2,7 @@
    tool and its pages, worksheets. Built from what the app has registered, so call it once the app and every
    tool have loaded. The phone-width sweep visits them all; tests/parity.js snapshots and photographs them. */
 'use strict';
+// biome-ignore lint/correctness/noUnusedVariables: this file is a plain script, so the interface adds to the global Window
 interface Window {
   PROCADEMY_ROUTES(): string[];
 }

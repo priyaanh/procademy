@@ -740,7 +740,7 @@ function blocks(root: HTMLElement & { __blocks?: unknown }, code: string | null)
   function draw() {
     const v = value();
     q('#pv-cols').innerHTML = PLACES.map(
-      ([k, name, w, one], i) => `<section class="pv-col" aria-label="${name}: ${cnt[k]}">
+      ([k, name, , one], i) => `<section class="pv-col" aria-label="${name}: ${cnt[k]}">
           <h2 class="pv-h">${name}<span class="pv-n">${cnt[k]}</span></h2>
           <div class="pv-pile pv-${k}">${Array.from({ length: Math.min(cnt[k], 30) }, () => blockSvg(k)).join('')}${cnt[k] > 30 ? `<span class="small muted">+ ${cnt[k] - 30} more</span>` : ''}</div>
           <div class="pv-btns"><button type="button" class="btn sm" data-add="${k}" aria-label="Add a ${one}">+</button><button type="button" class="btn sm" data-sub="${k}" aria-label="Take away a ${one}"${cnt[k] ? '' : ' disabled'}>−</button></div>
@@ -754,7 +754,7 @@ function blocks(root: HTMLElement & { __blocks?: unknown }, code: string | null)
           <div class="sh-tile"><span class="tiny muted">Expanded form</span><b>${parts.length ? parts.join(' + ') : '0'}</b><span class="tiny muted">${PLACES.filter(
             ([k]) => cnt[k],
           )
-            .map(([k, name, w]) => `${cnt[k]} × ${w.toLocaleString('en-US')}`)
+            .map(([k, , w]) => `${cnt[k]} × ${w.toLocaleString('en-US')}`)
             .join(' + ')}</span></div></div>
         ${standard ? '' : `<p class="small" style="margin:10px 0 0">A place has 10 or more blocks, so the digits aren’t shown one per place yet. Trade 10 of them for 1 of the next place to tidy up: the value stays ${v.toLocaleString('en-US')}.</p>`}
         ${note ? `<p class="small muted" style="margin:8px 0 0">${note}</p>` : ''}`;

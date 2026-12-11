@@ -38,7 +38,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
     if ((S.get().profile.paused || {})[key]) return; // paused on purpose: it waits on Home
     try {
       leftSet = { key, packed: E.pack(s), title: ACADEMY.stripTags(s.title || ''), i: s.i, n: s.items.length };
-    } catch (e) {
+    } catch {
       leftSet = null;
     }
   }
@@ -118,7 +118,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
         const p = document.exitFullscreen();
         if (p && p.catch) p.catch(() => {});
       }
-    } catch (e) {
+    } catch {
       /* the menus still step aside */
     }
     if (on) fullClose.focus({ preventScroll: true });
@@ -359,7 +359,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
         if (e && e.value.trim())
           url = base + '#/tiles/' + (/compare/.test(here.path) ? 'cmp/' : 'eq/') + enc(e.value.trim());
       }
-    } catch (e) {
+    } catch {
       /* the plain address */
     }
     const kept =
@@ -374,7 +374,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
           .writeText(url)
           .then(done, () => V.toast('The link couldn’t be copied. Copy it from the address bar.'));
       else V.toast('Copy the link from the address bar.');
-    } catch (e) {
+    } catch {
       V.toast('Copy the link from the address bar.');
     }
   }
@@ -644,8 +644,8 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
 
   // less motion when the learner asks for it (profile.reduceMotion), as well as when the device does
   const basePrefs = APP.applyPrefs;
-  APP.applyPrefs = function () {
-    basePrefs.apply(this, arguments);
+  APP.applyPrefs = function (...args) {
+    basePrefs.apply(this, args);
     if (S.get().profile.reduceMotion) document.documentElement.setAttribute('data-motion', 'reduce');
     else document.documentElement.removeAttribute('data-motion');
   };
@@ -1014,7 +1014,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
         if (who && who.pin) {
           try {
             sessionStorage.setItem('procademy.goLearners', '1');
-          } catch (er) {
+          } catch {
             /* the Profile page opens at the top */
           }
           closeLearnerMenu();
@@ -1183,15 +1183,15 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
     try {
       const o = JSON.parse(localStorage.getItem(DEVICE_SET) || 'null');
       return o && typeof o === 'object' ? o : {};
-    } catch (e) {
+    } catch {
       return {};
     }
   };
   const coarse = () => !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
   // one-handed mode and data saver, as attributes src/styles/app.css follows
   const prefsBefore = APP.applyPrefs;
-  APP.applyPrefs = function () {
-    prefsBefore.apply(this, arguments);
+  APP.applyPrefs = function (...args) {
+    prefsBefore.apply(this, args);
     const d = devSet(),
       html = document.documentElement;
     if (d.oneHand) html.setAttribute('data-hand', 'one');
@@ -1219,7 +1219,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
           },
         }),
       });
-  } catch (e) {
+  } catch {
     /* the browser's own setting still counts */
   }
   /** a link through the phone's share sheet (true), or false to copy it as on a computer */
@@ -1252,7 +1252,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
     ptrAt(72, 'spin');
     try {
       if (window.ACCOUNT && ACCOUNT.user() && ACCOUNT.pull) await ACCOUNT.pull(true);
-    } catch (e) {
+    } catch {
       /* this device's copy, then */
     }
     if (onHome()) render();
@@ -1381,7 +1381,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
     buzzKey = key;
     try {
       navigator.vibrate(v.classList.contains('good') ? 25 : [40, 60, 40]);
-    } catch (e) {
+    } catch {
       /* fine */
     }
   }
@@ -1436,7 +1436,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
       if (!cv.width && wrap && wrap.__size) wrap.__size();
       try {
         cv.setPointerCapture(ev.pointerId);
-      } catch (e) {
+      } catch {
         /* fine */
       }
       penAt = Date.now();
@@ -1513,7 +1513,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
     try {
       const it = ENGINE.current(s);
       return it && ACADEMY.skills[it.skillId] && ACADEMY.skills[it.skillId].learn ? it.skillId : null;
-    } catch (e) {
+    } catch {
       return null;
     }
   }
@@ -1531,7 +1531,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
         const on = !splitOn();
         try {
           localStorage.setItem(DEVICE_SET, JSON.stringify(Object.assign(devSet(), { lessonBeside: on })));
-        } catch (e) {
+        } catch {
           /* this visit only */
         }
         lessonBeside();
@@ -1595,7 +1595,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      } catch (e) {
+      } catch {
         V.toast('The file couldn’t be saved on this device.');
       }
     }
@@ -1821,8 +1821,8 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
       if (r.height && r.height < innerHeight / 2) placeRuler(r.top + r.height / 2);
     });
     const prefsBefore = APP.applyPrefs;
-    APP.applyPrefs = function () {
-      prefsBefore.apply(this, arguments);
+    APP.applyPrefs = function (...args) {
+      prefsBefore.apply(this, args);
       const p = S.get().profile,
         put = (a, v) => {
           if (v) html.setAttribute(a, v);
@@ -1860,7 +1860,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
           cap.querySelector('#speak-stop').addEventListener('click', () => {
             try {
               synth.cancel();
-            } catch (e) {
+            } catch {
               /* fine */
             }
             if (window.COACH && COACH.stopAlong) COACH.stopAlong();
@@ -1887,12 +1887,12 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
               u.addEventListener('end', hideCap);
               u.addEventListener('error', hideCap);
             }
-          } catch (e) {
+          } catch {
             /* the voice still speaks */
           }
           return speak0.call(synth, u);
         };
-      } catch (e) {
+      } catch {
         /* a browser that won't let speech be watched */
       }
       window.addEventListener('hashchange', () => {
@@ -1907,7 +1907,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
       try {
         const v = JSON.parse(localStorage.getItem(PROBLEMS) || '[]');
         return Array.isArray(v) ? v.filter((x) => x && x.t) : [];
-      } catch (e) {
+      } catch {
         return [];
       }
     };
@@ -1930,7 +1930,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
       } else list.unshift({ t: Date.now(), kind, msg, where: String(where || '').slice(0, 120), page: pageOf() });
       try {
         localStorage.setItem(PROBLEMS, JSON.stringify(list.slice(0, 40)));
-      } catch (e) {
+      } catch {
         /* no room: it isn't kept */
       }
     }
@@ -1967,14 +1967,14 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
       if (r != null) logProblem('error', r.message ? r.message : String(r));
     });
     const ce = console.error;
-    console.error = function () {
+    console.error = function (...args) {
       try {
-        const a = [...arguments];
+        const a = args;
         logProblem('error', a.map((x) => (x && x.message) || (typeof x === 'string' ? x : '')).join(' '));
-      } catch (e) {
+      } catch {
         /* fine */
       }
-      return ce.apply(console, arguments);
+      return ce.apply(console, args);
     };
     function problemText() {
       const list = problems(),
@@ -2008,7 +2008,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
       try {
         const v = JSON.parse(localStorage.getItem(SPEED) || '{}');
         return { starts: Array.isArray(v.starts) ? v.starts : [], pages: Array.isArray(v.pages) ? v.pages : [] };
-      } catch (e) {
+      } catch {
         return { starts: [], pages: [] };
       }
     };
@@ -2017,7 +2017,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
       v[k] = [Math.round(ms)].concat(v[k]).slice(0, k === 'starts' ? 10 : 20);
       try {
         localStorage.setItem(SPEED, JSON.stringify(v));
-      } catch (e) {
+      } catch {
         /* fine */
       }
     };
@@ -2130,7 +2130,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
           const e = await navigator.storage.estimate();
           return (e && e.usage) || 0;
         }
-      } catch (e) {
+      } catch {
         /* not told */
       }
       return 0;
@@ -2144,7 +2144,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
         const old = v.filter((m) => Number(m[1]) < top).map((m) => m[0]);
         await Promise.all(old.map((k) => caches.delete(k)));
         return old.length;
-      } catch (e) {
+      } catch {
         return 0;
       }
     }
@@ -2292,7 +2292,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
         lx.addEventListener('click', () => {
           try {
             localStorage.removeItem(PROBLEMS);
-          } catch (e) {
+          } catch {
             /* fine */
           }
           const b = redraw().querySelector('#dv-free');
@@ -2404,7 +2404,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
       try {
         const c = navigator.serviceWorker && navigator.serviceWorker.controller;
         if (c) c.postMessage({ type: 'online' });
-      } catch (e) {
+      } catch {
         /* fine */
       }
       setTimeout(() => {
@@ -2458,7 +2458,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
       try {
         const v = JSON.parse(localStorage.getItem(TCACHE()) || '{}');
         return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-      } catch (e) {
+      } catch {
         return {};
       }
     };
@@ -2470,7 +2470,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
         .slice(0, 30);
       try {
         localStorage.setItem(TCACHE(), JSON.stringify(Object.fromEntries(keep)));
-      } catch (e) {
+      } catch {
         /* no room: not kept */
       }
     }
@@ -2478,7 +2478,8 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
       '\n\n*You asked this before, so this is the answer saved then. Ask again once you’re online for a fresh one.*';
     if (window.TUTOR && typeof TUTOR.ask === 'function' && !TUTOR.ask.__kept) {
       const ask0 = TUTOR.ask;
-      TUTOR.ask = async function (history, context, onDelta) {
+      TUTOR.ask = async function (...args) {
+        const [history, context, onDelta] = args;
         const k = answerKey(history, context),
           kept = k && tcGet()[k];
         const fromKept = () => {
@@ -2489,7 +2490,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
         };
         if (kept && navigator.onLine === false) return fromKept();
         try {
-          const a = await ask0.apply(this, arguments);
+          const a = await ask0.apply(this, args);
           if (k && a && String(a).trim().length > 20) tcPut(k, a);
           return a;
         } catch (e) {
@@ -2509,7 +2510,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
       setTimeout(() => {
         try {
           V.find('fraction');
-        } catch (e) {
+        } catch {
           /* the first search makes them instead */
         }
       }, 0);

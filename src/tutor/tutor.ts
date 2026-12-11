@@ -250,7 +250,7 @@ const WORKER_URL = (() => {
   if (window.PROCADEMY_WORKER) {
     try {
       return URL.createObjectURL(new Blob([window.PROCADEMY_WORKER], { type: 'text/javascript' }));
-    } catch (e) {
+    } catch {
       /* below */
     }
   }
@@ -428,7 +428,7 @@ const T = {
   async builtinState() {
     try {
       return typeof LanguageModel === 'undefined' ? 'unavailable' : await LanguageModel.availability(LANG_OPTS);
-    } catch (e) {
+    } catch {
       return 'unavailable';
     }
   },
@@ -447,7 +447,7 @@ const T = {
         (await lib.hasModelInCache(modelId, appConfig(lib))) ||
         (await lib.hasModelInCache(modelId, lib.prebuiltAppConfig))
       );
-    } catch (e) {
+    } catch {
       return false;
     }
   },
@@ -458,7 +458,7 @@ const T = {
       await lib.deleteModelAllInfoInCache(modelId, appConfig(lib));
       if (modelId === LIGHT_ID) await lib.deleteModelAllInfoInCache(modelId, lib.prebuiltAppConfig);
       return true;
-    } catch (e) {
+    } catch {
       return false;
     }
   },
@@ -473,7 +473,7 @@ const T = {
     if (typeof navigator === 'undefined' || !navigator.gpu) return null;
     try {
       if (!(await navigator.gpu.requestAdapter())) return null;
-    } catch (e) {
+    } catch {
       return null;
     }
     const memory = typeof navigator !== 'undefined' && (navigator as NavigatorExtras).deviceMemory;
@@ -596,7 +596,7 @@ const T = {
     try {
       if (engine && engine.unload) await engine.unload();
       else if (engine && engine.destroy) engine.destroy();
-    } catch (e) {
+    } catch {
       /* already gone */
     }
     engine = null;
@@ -785,7 +785,7 @@ const T = {
       controller.stopped = true;
       try {
         controller.abort && controller.abort.abort();
-      } catch (e) {
+      } catch {
         /* fine */
       }
     }
@@ -815,7 +815,7 @@ const T = {
       .replace(/\\circ\b/g, '°')
       .replace(/\^\{?\\circ\}?/g, '°')
       .replace(/\\(text|mathrm|mathbf)\{([^{}]*)\}/g, '$2')
-      .replace(/\^\{([^{}]*)\}/g, (m, e) => (/^\d+$/.test(e) ? '^' + e : '^(' + e + ')'))
+      .replace(/\^\{([^{}]*)\}/g, (_m, e) => (/^\d+$/.test(e) ? '^' + e : '^(' + e + ')'))
       .replace(/_\{([^{}]*)\}/g, '_$1')
       .replace(/\\left|\\right/g, '')
       .replace(/\\,/g, ' ')
@@ -882,7 +882,7 @@ function mathText(t: string): string {
   return t
     .replace(
       /(^|[^\w^/.)\]])\(([^()]{1,40})\)\/\(([^()]{1,40})\)(?![\w/])/g,
-      (m, pre, a, b) => pre + FRAC(a.trim(), b.trim()),
+      (_m, pre, a, b) => pre + FRAC(a.trim(), b.trim()),
     )
     .replace(
       /(^|[^\w^/.\\)\]&#])(\d+(?:\.\d+)?[a-zA-Z]?|[a-zA-Z])\/(\d+(?:\.\d+)?|[a-zA-Z])(?![\w/]|\.\d)/g,
@@ -890,13 +890,13 @@ function mathText(t: string): string {
     )
     .replace(
       /(?:sqrt|√)\s*\(([^()]{1,40})\)/g,
-      (m, x) => `<span class="sqrt">√<span class="rad">${x.trim()}</span></span>`,
+      (_m, x) => `<span class="sqrt">√<span class="rad">${x.trim()}</span></span>`,
     )
     .replace(
       /√(\d+(?:\.\d+)?|[a-zA-Z])(?![\w(])/g,
-      (m, x) => `<span class="sqrt">√<span class="rad">${x}</span></span>`,
+      (_m, x) => `<span class="sqrt">√<span class="rad">${x}</span></span>`,
     )
-    .replace(/\^(-?\d+(?:\.\d+)?|[a-zA-Z]\b|\([^()]*\))/g, (m, e) => '<sup>' + e.replace(/^\(|\)$/g, '') + '</sup>');
+    .replace(/\^(-?\d+(?:\.\d+)?|[a-zA-Z]\b|\([^()]*\))/g, (_m, e) => '<sup>' + e.replace(/^\(|\)$/g, '') + '</sup>');
 }
 /** bold, italics and code, with math tidied outside code */
 function inline(t: string): string {
@@ -912,7 +912,7 @@ function inline(t: string): string {
 /** every answer looks the same: "Step 2:" in bold, and a numbered step's first sentence (its key action) in
     bold when the model didn't bold anything itself */
 const stepLabel = (line: string): string =>
-  line.replace(/^(\s*)(step\s*\d+)\s*[:.)\u2013-]\s*/i, (m, sp, l) => `${sp}**${l.replace(/^s/, 'S')}:** `);
+  line.replace(/^(\s*)(step\s*\d+)\s*[:.)\u2013-]\s*/i, (_m, sp, l) => `${sp}**${l.replace(/^s/, 'S')}:** `);
 function keyStep(item: string): string {
   if (/\*\*/.test(item)) return item;
   const labelled = stepLabel(item);
@@ -1005,7 +1005,7 @@ try {
       saved.add(k);
     }
   }
-} catch (e) {
+} catch {
   /* none saved */
 }
 const keepWait = (id: string, until: number) => {
@@ -1014,7 +1014,7 @@ const keepWait = (id: string, until: number) => {
     if (until) w[id] = until;
     else delete w[id];
     localStorage.setItem(WAITS, JSON.stringify(w));
-  } catch (e) {
+  } catch {
     /* this page only */
   }
 };
@@ -1204,7 +1204,7 @@ T.probe = async (id, seconds) => {
       ),
       signal: ctrl ? ctrl.signal : undefined,
     });
-  } catch (e) {
+  } catch {
     return end({ state: timedOut ? 'timeout' : 'blocked', ms: ms() });
   }
   const status = res.status;
@@ -1234,13 +1234,13 @@ T.probe = async (id, seconds) => {
           const j = JSON.parse(l.slice(5).trim());
           const d = j.choices && j.choices[0] && j.choices[0].delta;
           if (d && d.content) return end({ state: 'ok', status, ms: ms() });
-        } catch (e) {
+        } catch {
           /* half a line: wait for the rest */
         }
       }
     }
     return end({ state: 'error', status, empty: true, ms: ms() });
-  } catch (e) {
+  } catch {
     return end({ state: timedOut ? 'timeout' : 'error', status, ms: ms() });
   }
 };
@@ -1287,7 +1287,7 @@ async function createEngine(modelId: string, onProgress: OnProgress): Promise<{ 
     try {
       worker = new Worker(WORKER_URL, { type: 'module', name: libFrom || LIB_CDN }); // which copy of the library to use
       let lastSign = Date.now();
-      const failed = new Promise<never>((res, rej) => {
+      const failed = new Promise<never>((_res, rej) => {
         worker!.addEventListener('error', (e) => rej(new Error('worker error: ' + (e && e.message))));
         const watch = setInterval(() => {
           if (Date.now() - lastSign > 20000) {
@@ -1317,7 +1317,7 @@ async function createEngine(modelId: string, onProgress: OnProgress): Promise<{ 
           clearInterval(worker.__watch);
           worker.terminate();
         }
-      } catch (x) {
+      } catch {
         /* fine */
       }
     }
@@ -1341,7 +1341,7 @@ function loadLib(): Promise<WebLLM> {
           const lib: WebLLM = await import(/* @vite-ignore */ url);
           libFrom = url;
           return lib;
-        } catch (e) {
+        } catch {
           /* the next copy */
         }
       }
@@ -1375,7 +1375,7 @@ async function configFor(lib: WebLLM, modelId: string): Promise<AppConfig> {
   try {
     if (!(await lib.hasModelInCache(modelId, own)) && (await lib.hasModelInCache(modelId, lib.prebuiltAppConfig)))
       return lib.prebuiltAppConfig;
-  } catch (e) {
+  } catch {
     /* Procademy's copy, then */
   }
   return own;
@@ -1532,7 +1532,7 @@ async function deviceAsk(
     if (mine.stopped) {
       try {
         if (eng.interruptGenerate) eng.interruptGenerate();
-      } catch (e) {
+      } catch {
         /* fine */
       }
       break;
@@ -1597,7 +1597,7 @@ async function cloudTry(
       try {
         const j = await res.clone().json();
         wait = Number(j && (j.retry_after || (j.error && j.error.retry_after)));
-      } catch (e) {
+      } catch {
         /* not JSON */
       }
     }
@@ -1608,7 +1608,7 @@ async function cloudTry(
       try {
         const j = await res.clone().json();
         quota = /quota/i.test(String(j && j.error && (j.error.code || j.error.type)));
-      } catch (e) {
+      } catch {
         /* not JSON */
       }
     }
@@ -1626,7 +1626,7 @@ async function cloudTry(
     try {
       const j = await res.json();
       why = (j && j.error && (j.error.message || j.error)) || '';
-    } catch (e) {
+    } catch {
       /* not JSON */
     }
     if (typeof console !== 'undefined') console.warn(`tutor: ${p.name} answered ${res.status}: ${why}`); // a provider that changed its rules shows up here, not as silence
@@ -1665,7 +1665,7 @@ async function cloudTry(
         push(d);
         got = true;
       }
-    } catch (e) {
+    } catch {
       /* a broken line: skip it */
     }
   };
@@ -1673,7 +1673,7 @@ async function cloudTry(
     if (mine.stopped) {
       try {
         reader.cancel();
-      } catch (e) {
+      } catch {
         /* fine */
       }
       return done({ stopped: true });
@@ -1681,7 +1681,7 @@ async function cloudTry(
     let chunk: ReadableStreamReadResult<Uint8Array>;
     try {
       chunk = await reader.read();
-    } catch (e) {
+    } catch {
       if (mine.stopped) return done({ stopped: true });
       if (got) return done({ ok: true }); // it went quiet after answering: keep what came
       return done(timedOut ? { wait: 10, timedOut: true } : { error: 'The connection to the free tutor dropped.' });

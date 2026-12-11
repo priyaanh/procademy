@@ -742,7 +742,7 @@
       if (navigator.vibrate)
         try {
           navigator.vibrate(12);
-        } catch (e) {
+        } catch {
           /* fine */
         }
       follow(ev);
@@ -1062,14 +1062,14 @@
       v.at = Date.now();
       localStorage.setItem('procademy.visits.v1', JSON.stringify(v));
       return v.n;
-    } catch (e) {
+    } catch {
       return 0;
     }
   })();
   const visits = () => {
     try {
       return Number((JSON.parse(localStorage.getItem('procademy.visits.v1') || '{}') || {}).n) || VISITS;
-    } catch (e) {
+    } catch {
       return VISITS;
     }
   };
@@ -1079,7 +1079,7 @@
     let put = false;
     try {
       put = !!(JSON.parse(localStorage.getItem('procademy.install.v1') || '{}') || {}).later;
-    } catch (e) {
+    } catch {
       put = false;
     }
     return visits() >= 3 && !put ? INSTALL.slot('home') : '';
@@ -1661,7 +1661,7 @@
       try {
         const k = localStorage.getItem(SUBJECT_KEY);
         if (areas.some((a) => a[0] === k)) subject = k;
-      } catch (e) {
+      } catch {
         /* All subjects */
       }
     }
@@ -1738,7 +1738,7 @@
       subject = id;
       try {
         localStorage.setItem(SUBJECT_KEY, id);
-      } catch (e) {
+      } catch {
         /* this visit only */
       }
       root.querySelectorAll('.subject-row [data-subject]').forEach((b) => {
@@ -1941,7 +1941,7 @@
         <div class="ct-y" aria-hidden="true"><span>${top}%</span><span>${top / 2}%</span><span>0%</span></div>
         <div class="ct-plot">
           <svg class="ct-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="ct-area" d="M${x(0).toFixed(2)},100L${pts.join('L')}L${x(n - 1).toFixed(2)},100Z"/><polyline class="ct-line" points="${pts.join(' ')}" vector-effect="non-scaling-stroke"/></svg>
-          ${weeks.map((w, k) => `<div class="ct-col" tabindex="0" aria-label="Week of ${label(w.start)}: ${w.pct}% mastered"><span class="ct-dot" style="bottom:${(100 - y(w.pct)).toFixed(2)}%"></span><span class="ct-tip" style="bottom:${(100 - y(w.pct)).toFixed(2)}%">${label(w.start)} · <b>${w.pct}%</b></span></div>`).join('')}
+          ${weeks.map((w) => `<div class="ct-col" tabindex="0" aria-label="Week of ${label(w.start)}: ${w.pct}% mastered"><span class="ct-dot" style="bottom:${(100 - y(w.pct)).toFixed(2)}%"></span><span class="ct-tip" style="bottom:${(100 - y(w.pct)).toFixed(2)}%">${label(w.start)} · <b>${w.pct}%</b></span></div>`).join('')}
         </div>
         <div class="ct-x" aria-hidden="true">${weeks.map((w, k) => `<span>${k % 3 === (n - 1) % 3 ? label(w.start) : ''}</span>`).join('')}</div>
       </figure>
@@ -2900,7 +2900,7 @@
     try {
       const o = JSON.parse(localStorage.getItem(ANS_KEY()) || '{}');
       return o && typeof o === 'object' ? o : {};
-    } catch (e) {
+    } catch {
       return {};
     }
   };
@@ -2930,7 +2930,7 @@
         try {
           localStorage.removeItem(ANS_KEY());
           localStorage.removeItem(DRAW_KEY());
-        } catch (e) {
+        } catch {
           /* fine */
         }
         was = {};
@@ -2955,7 +2955,7 @@
           .slice(0, 300);
         try {
           localStorage.setItem(ANS_KEY(), JSON.stringify(Object.fromEntries(keep)));
-        } catch (e) {
+        } catch {
           /* storage full: these few are lost */
         }
       }
@@ -2977,7 +2977,7 @@
     try {
       const o = JSON.parse(localStorage.getItem(DRAW_KEY()) || '{}');
       return o && typeof o === 'object' ? o : {};
-    } catch (e) {
+    } catch {
       return {};
     }
   };
@@ -2992,7 +2992,7 @@
     try {
       localStorage.setItem(DRAW_KEY(), JSON.stringify(all));
       return true;
-    } catch (e) {
+    } catch {
       return false;
     }
   }
@@ -3115,14 +3115,14 @@
     try {
       const o = JSON.parse(localStorage.getItem(LESSON_KEY) || '{}');
       return o && typeof o === 'object' ? o : {};
-    } catch (e) {
+    } catch {
       return {};
     }
   };
   const setLessonPref = (patch) => {
     try {
       localStorage.setItem(LESSON_KEY, JSON.stringify(Object.assign(lessonPref(), patch)));
-    } catch (e) {
+    } catch {
       /* this visit only */
     }
   };
@@ -3149,7 +3149,7 @@
       let ok = false;
       try {
         ok = document.execCommand('copy');
-      } catch (e) {
+      } catch {
         ok = false;
       }
       ta.remove();
@@ -3419,7 +3419,7 @@
       reading = false;
       try {
         window.speechSynthesis.cancel();
-      } catch (e) {
+      } catch {
         /* fine */
       }
       if (window.COACH) COACH.stopAlong();
@@ -3498,7 +3498,7 @@
     try {
       const o = JSON.parse(localStorage.getItem(READ) || '{}');
       return o && typeof o === 'object' ? o : {};
-    } catch (e) {
+    } catch {
       return {};
     }
   };
@@ -3514,7 +3514,7 @@
         READ,
         JSON.stringify(Object.assign(Object.fromEntries(keep), o._all ? { _all: o._all } : {})),
       );
-    } catch (e) {
+    } catch {
       /* a private window: nothing is kept */
     }
   }
@@ -3524,7 +3524,7 @@
     else delete o._all;
     try {
       localStorage.setItem(READ, JSON.stringify(o));
-    } catch (e) {
+    } catch {
       /* a private window */
     }
   };
@@ -3864,12 +3864,12 @@
         o.start(at);
         o.stop(at + 0.3);
       });
-    } catch (e) {
+    } catch {
       /* no sound on this device */
     }
     try {
       if (navigator.vibrate && playerPref().buzz == null) navigator.vibrate(good ? 25 : [40, 60, 40]);
-    } catch (e) {
+    } catch {
       /* fine */
     } // a Vibrate choice in Settings is handled by app.js's phones group
   }
@@ -4021,7 +4021,7 @@
     try {
       const o = JSON.parse(localStorage.getItem(DEVICE_KEY) || 'null');
       return o && typeof o === 'object' ? o : deviceMem;
-    } catch (e) {
+    } catch {
       return deviceMem;
     }
   };
@@ -4029,7 +4029,7 @@
     deviceMem = Object.assign({}, devicePref(), patch);
     try {
       localStorage.setItem(DEVICE_KEY, JSON.stringify(deviceMem));
-    } catch (e) {
+    } catch {
       /* this visit only */
     }
   };
@@ -4040,14 +4040,14 @@
     let h = esc(String(t || '')).replace(/-/g, '−');
     h = h.replace(
       /(\d+(?:\.\d+)?)?\/(\d+(?:\.\d+)?)?/g,
-      (m, a, b) =>
+      (_m, a, b) =>
         `<span class="frac"><span class="num">${a || slot}</span><span class="den">${b || slot}</span></span>`,
     ); // first: the markup below has slashes of its own
     h = h.replace(
       /√\s*(\d+(?:\.\d+)?|\([^)]*\)?)?/g,
-      (m, x) => `<span class="sqrt">√<span class="rad">${x ? x.replace(/^\(|\)$/g, '') : slot}</span></span>`,
+      (_m, x) => `<span class="sqrt">√<span class="rad">${x ? x.replace(/^\(|\)$/g, '') : slot}</span></span>`,
     );
-    h = h.replace(/\^\s*(−?\d+(?:\.\d+)?|\([^)]*\)?)?/g, (m, x) => `<sup>${x || slot}</sup>`);
+    h = h.replace(/\^\s*(−?\d+(?:\.\d+)?|\([^)]*\)?)?/g, (_m, x) => `<sup>${x || slot}</sup>`);
     return h;
   }
   /* handwriting: one character at a time, matched against a few drawn shapes of each digit (the $P point-cloud
@@ -4550,7 +4550,7 @@
       clearTimeout(timer);
       try {
         cv.setPointerCapture(ev.pointerId);
-      } catch (e) {
+      } catch {
         /* fine */
       }
       cur = [at(ev)];
@@ -4681,7 +4681,7 @@
           if (document.hidden && audio.state === 'running') audio.suspend();
           else if (!document.hidden && audio.state === 'suspended') audio.resume();
         }
-      } catch (e) {
+      } catch {
         /* fine */
       }
     });
@@ -4771,7 +4771,7 @@
             .join(', ')}`
         : ''; // what the colors say, for screen readers
       return `<div class="dots" role="img" aria-label="Question ${s.i + 1} of ${s.items.length}${sofar}">${s.items
-        .map((it, k) => {
+        .map((_it, k) => {
           const r = s.results[k];
           let cls = k === s.i ? 'current' : '';
           if (r && r.done) cls = E.counts(r) ? 'right' : r.correct ? 'hinted' : 'wrong';
@@ -5267,7 +5267,7 @@
             moved = false;
           try {
             li.setPointerCapture(ev.pointerId);
-          } catch (e) {
+          } catch {
             /* fine */
           }
           li.classList.add('dragging');
@@ -5394,7 +5394,7 @@
         dragging = true;
         try {
           svg.setPointerCapture(ev.pointerId);
-        } catch (e) {
+        } catch {
           /* fine */
         }
         set(at(ev));
@@ -5490,7 +5490,7 @@
         ans.value = st.v;
         try {
           ans.setSelectionRange(st.a, st.e);
-        } catch (x) {
+        } catch {
           /* fine */
         }
       } else {
@@ -6278,7 +6278,7 @@
             : s.kind === 'weekly'
               ? `<p class="sum-extra">${f.solved ? 'Nicely done. A new challenge comes every Monday.' : 'Read the steps below, then try again next week; a new challenge comes every Monday.'}</p>`
               : s.timedOut
-                ? `<p class="sum-extra">Time’s up: ${plural(s.items.filter((it, k) => s.results[k] && s.results[k].done).length, 'question')} answered in ${clockText(limitMs)}.${s.kind === 'quiz' ? ' Questions you didn’t reach don’t count as mistakes.' : ''}</p>`
+                ? `<p class="sum-extra">Time’s up: ${plural(s.items.filter((_it, k) => s.results[k] && s.results[k].done).length, 'question')} answered in ${clockText(limitMs)}.${s.kind === 'quiz' ? ' Questions you didn’t reach don’t count as mistakes.' : ''}</p>`
                 : '';
       // a practice test for a chapter: the lessons to look at again before the real one
       const lessonsToReview =
@@ -6417,7 +6417,7 @@
           WORKSHEET.sheet(root, {
             title: plain(s.title),
             sub: `${plural(f.total, 'question')} from your practice`,
-            items: (endless ? s.items.filter((it, k) => s.results[k] && s.results[k].done) : s.items).map((it) => ({
+            items: (endless ? s.items.filter((_it, k) => s.results[k] && s.results[k].done) : s.items).map((it) => ({
               q: it.q,
             })),
             back: opts.back || '#/',
@@ -6886,7 +6886,7 @@
       let s;
       try {
         s = E.start('daily');
-      } catch (e) {
+      } catch {
         return daily(root);
       }
       exercise(root, s, { back: '#/', backLabel: 'Home', again: start, againLabel: 'Practice again' });
@@ -7202,7 +7202,7 @@
     let st = null;
     try {
       st = JSON.parse(localStorage.getItem('procademy.leap.v1') || 'null');
-    } catch (e) {
+    } catch {
       st = null;
     }
     return st && st.level > 1
@@ -7284,7 +7284,7 @@
     let all;
     try {
       all = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
-    } catch (e) {
+    } catch {
       all = {};
     }
     if (!all || typeof all !== 'object' || Array.isArray(all)) all = {};
@@ -7293,7 +7293,7 @@
     all[tool] = Object.assign({}, cur, patch);
     try {
       localStorage.setItem(PREF_KEY, JSON.stringify(all));
-    } catch (e) {
+    } catch {
       /* a private window: nothing is kept */
     }
     return all[tool];
@@ -7420,7 +7420,7 @@
     try {
       const v = JSON.parse(localStorage.getItem(TOOL_KEY) || '[]');
       return Array.isArray(v) ? v.filter((k) => typeof k === 'string') : [];
-    } catch (e) {
+    } catch {
       return [];
     }
   };
@@ -7429,7 +7429,7 @@
     if (!m) return;
     try {
       localStorage.setItem(TOOL_KEY, JSON.stringify([m[1]].concat(usedTools().filter((k) => k !== m[1])).slice(0, 8)));
-    } catch (e) {
+    } catch {
       /* fine */
     }
   });
@@ -7635,7 +7635,7 @@
       let key = '';
       try {
         key = new URL(ev.oldURL).hash;
-      } catch (e) {
+      } catch {
         key = '';
       }
       if (
@@ -7649,7 +7649,7 @@
         return;
       try {
         S.setProfile({ lastSet: { key, packed: E.pack(s) } });
-      } catch (e) {
+      } catch {
         /* the set just isn't kept */
       }
     },
@@ -8298,7 +8298,7 @@
     try {
       const c = JSON.parse(localStorage.getItem('procademy.pod.v1') || '{}') || {};
       if (c.day === t && A.skills[c.skill]) sid = c.skill;
-    } catch (e) {
+    } catch {
       sid = null;
     }
     if (!sid && window.UNLIMITED) {
@@ -8309,7 +8309,7 @@
     let q;
     try {
       q = E.endless({ skills: [sid], seed: 'pod:' + t }).items[0].q;
-    } catch (e) {
+    } catch {
       return '';
     }
     return `<details class="pod-how"><summary>How to solve it</summary><div class="question">${q.prompt}</div>${q.type === 'choice' ? `<ol class="we-choices" type="A">${q.choices.map((c) => `<li>${c}</li>`).join('')}</ol>` : ''}
@@ -8325,7 +8325,7 @@
         const pl = UNLIMITED.pool('day');
         if (pl) localStorage.setItem('procademy.pod.v1', JSON.stringify({ day: t, skill: pl.skills[0] }));
       }
-    } catch (e) {
+    } catch {
       /* fine */
     }
   }
@@ -8342,7 +8342,7 @@
     const daily = (k) => {
       try {
         return Object.keys((JSON.parse(localStorage.getItem(k) || '{}') || {}).daily || {}).length > 0;
-      } catch (e) {
+      } catch {
         return false;
       }
     };
@@ -8381,7 +8381,7 @@
     let leapDone = false;
     try {
       leapDone = !!((JSON.parse(localStorage.getItem('procademy.leap.v1') || '{}') || {}).daily || {})[t];
-    } catch (e) {
+    } catch {
       leapDone = false;
     }
     const balanceDay =
@@ -8928,6 +8928,7 @@
     Object.keys(sk).forEach((id) => {
       const k = sk[id];
       if (!A.skills[id] || !A.whereIs(id) || !k.level || !k.tries || !k.due) return;
+      // biome-ignore lint/complexity/useMathMinMax: dates as text (YYYY-MM-DD), which Math.max would turn into numbers
       const d = k.due < today ? today : k.due;
       (by[d] = by[d] || []).push(id);
     });
@@ -9000,7 +9001,7 @@
       await navigator.clipboard.writeText(text);
       toast('Copied. Paste it into a message to a parent or tutor.');
       return;
-    } catch (e) {
+    } catch {
       /* no clipboard here */
     }
     download(`procademy-mistakes-${S.today()}.txt`, text, 'text/plain');
@@ -9291,14 +9292,14 @@
     try {
       const o = JSON.parse(localStorage.getItem(PR_KEY) || '{}');
       return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
-    } catch (e) {
+    } catch {
       return {};
     }
   };
   const setPrPrefs = (patch) => {
     try {
       localStorage.setItem(PR_KEY, JSON.stringify(Object.assign(prPrefs(), patch)));
-    } catch (e) {
+    } catch {
       /* this visit only */
     }
   };
@@ -9564,7 +9565,7 @@
       try {
         sessionStorage.setItem('procademy.printReport', '1');
         if (['7', '30', '90'].includes(F.dates)) sessionStorage.setItem('procademy.reportPeriod', F.dates);
-      } catch (e) {
+      } catch {
         /* the report opens; print from there */
       }
     });
@@ -9583,7 +9584,7 @@
             () => toast('Progress link copied. Send it to a parent or teacher.'),
             () => toast('The link couldn’t be copied.'),
           );
-        } catch (e) {
+        } catch {
           toast('The link couldn’t be copied.');
         }
       });
@@ -9850,7 +9851,7 @@
           let q = null;
           try {
             q = A.question(f.skill, f.seed);
-          } catch (e) {
+          } catch {
             q = null;
           }
           return `<li><details><summary><span class="pr-flag-q">${esc(R.flaggedText(f))}</span></summary>${q ? `<div class="pr-flag-detail"><div class="question">${q.prompt}</div><p class="small">The answer Procademy expects: <b>${answerOf(q)}</b></p></div>` : ''}</details>
@@ -10373,7 +10374,7 @@
     );
   }
   /** a square for each day of the last 26 weeks, darker for more questions (only a course's, when one is chosen) */
-  function activitySec(F, log) {
+  function activitySec(F) {
     const s = S.get(),
       today = S.today(),
       dow = (new Date(today + 'T12:00').getDay() + 6) % 7,
@@ -10698,7 +10699,7 @@
       sw.addEventListener('click', () => {
         try {
           sessionStorage.setItem('procademy.goLearners', '1');
-        } catch (e) {
+        } catch {
           /* the Profile page opens at the top */
         }
       });
@@ -10734,14 +10735,14 @@
     try {
       const o = JSON.parse(localStorage.getItem(DEVICE_SET) || 'null');
       return o && typeof o === 'object' ? o : {};
-    } catch (e) {
+    } catch {
       return {};
     }
   };
   function setDeviceSet(patch) {
     try {
       localStorage.setItem(DEVICE_SET, JSON.stringify(Object.assign(deviceSet(), patch)));
-    } catch (e) {
+    } catch {
       /* this visit only */
     }
   }
@@ -10790,7 +10791,7 @@
         o.start(at);
         o.stop(at + 0.3);
       });
-    } catch (e) {
+    } catch {
       /* no sound on this device */
     }
   }
@@ -10840,7 +10841,7 @@
         const hit = sels.filter((x) => {
           try {
             return el.matches(x.replace(':root', '.pv-root'));
-          } catch (e) {
+          } catch {
             return false;
           }
         });
@@ -10850,7 +10851,7 @@
     for (const sh of document.styleSheets) {
       try {
         walk(sh.cssRules);
-      } catch (e) {
+      } catch {
         /* a sheet from elsewhere */
       }
     }
@@ -11318,7 +11319,7 @@
       if (on)
         try {
           navigator.vibrate(25);
-        } catch (e) {
+        } catch {
           /* fine */
         }
     });
@@ -11464,7 +11465,7 @@
     let parsed = null;
     try {
       parsed = JSON.parse(text);
-    } catch (e) {
+    } catch {
       parsed = null;
     }
     const src =
@@ -12886,7 +12887,7 @@
       ${window.TOPICS && !window.PROCADEMY_OFFLINE && !r.numbered ? `<div class="card search-topic"><div><a href="${TOPICS.href(TOPICS.clip(q), S.get().profile.grade)}" data-res><b>Practice “${esc(TOPICS.clip(q))}” as a topic</b></a><div class="small muted">Any subject, at your grade, without end</div></div></div>` : ''}
       ${counts.all ? '' : `<div class="card empty">Nothing matched. Try a shorter word, like “fraction” or “slope”, or <a href="#/sitemap">see every page</a>.</div>`}`;
     // the first few of each kind; Show more for the rest
-    groups.forEach(([key, , , list, n]) => {
+    groups.forEach(([key, , , , n]) => {
       const sec = root.querySelector(`[data-group="${key}"]`),
         items = [...sec.querySelectorAll('.grid > *, .skills > li, .card > .search-hit')];
       items.slice(n).forEach((el) => {
@@ -12957,7 +12958,7 @@
       if (keep)
         try {
           localStorage.setItem(FILTER_KEY, f);
-        } catch (e) {
+        } catch {
           /* fine */
         }
     };
@@ -12965,7 +12966,7 @@
     let saved;
     try {
       saved = localStorage.getItem(FILTER_KEY) || 'all';
-    } catch (e) {
+    } catch {
       saved = 'all';
     }
     if (chips.length) apply(saved, false);

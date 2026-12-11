@@ -561,7 +561,7 @@ const isNum = (s: string | undefined) => {
   try {
     num(s);
     return true;
-  } catch (e) {
+  } catch {
     return false;
   }
 };
@@ -630,7 +630,7 @@ function pointsIn(s: string, consts?: Consts): LabeledPoint[] {
   for (const m of plain(s).matchAll(PT_RE)) {
     try {
       out.push({ x: num(m[2], consts), y: num(m[3], consts), label: m[1] || '' });
-    } catch (e) {
+    } catch {
       /* (x, y) in words */
     }
   }
@@ -662,7 +662,7 @@ function domainOf(s: string): Domain | null {
         ? { rest: m[1]!, lo: v, hi: Infinity, loIn: r[2] === '<=' }
         : { rest: m[1]!, lo: -Infinity, hi: v, hiIn: r[2] === '>=' };
     }
-  } catch (e) {
+  } catch {
     return null;
   }
   return null;
@@ -931,7 +931,7 @@ function readGraph(text: unknown, overrides: Record<string, number> | undefined,
       const dom = d.v === 'x' ? domainOf(d.body) : null,
         c = compile(dom ? dom.rest : d.body, [d.v], consts);
       d.f = (u) => (inDom(dom, u) ? c(u, 0) : NaN);
-    } catch (e) {
+    } catch {
       /* the line itself says what is wrong */
     }
   });
@@ -1058,7 +1058,7 @@ function readGraph(text: unknown, overrides: Record<string, number> | undefined,
       ) {
         if (pts.length) {
           const c = col();
-          pts.forEach((q, k) =>
+          pts.forEach((q) =>
             g.items.push({
               type: 'point',
               x: q.x,
@@ -1126,7 +1126,7 @@ function readGraph(text: unknown, overrides: Record<string, number> | undefined,
           try {
             fx = compile(two[0], ['t'], consts);
             fy = compile(two[1], ['t'], consts);
-          } catch (e) {
+          } catch {
             fx = null;
           }
           if (fx && fy && (fx.uses.has(0) || fy.uses.has(0))) {
@@ -1152,7 +1152,7 @@ function readGraph(text: unknown, overrides: Record<string, number> | undefined,
         if (!/=/.test(lhs)) {
           try {
             f = compile(lhs, undefined, consts);
-          } catch (e) {
+          } catch {
             f = null;
           }
         }
@@ -1174,7 +1174,7 @@ function readGraph(text: unknown, overrides: Record<string, number> | undefined,
                 noCoords: true,
                 src,
               });
-            } catch (e) {
+            } catch {
               /* f(a) with a slider's letter: the value is enough */
             }
           }
@@ -1214,7 +1214,7 @@ function readGraph(text: unknown, overrides: Record<string, number> | undefined,
       rel.src = src;
       if (dom && rel.type === 'fn') rel.domain = dom;
       g.items.push(rel);
-    } catch (e) {
+    } catch {
       g.skipped++;
     }
   };
@@ -2050,7 +2050,7 @@ function regionImage(it: ImplicitItem, v: View): string | null {
       }
     ctx.putImageData(img, 0, 0);
     return cv.toDataURL('image/png');
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -2064,7 +2064,7 @@ function cssVar(name: string): string {
     return getComputedStyle(document.documentElement)
       .getPropertyValue('--' + name)
       .trim();
-  } catch (e) {
+  } catch {
     return '';
   }
 }
@@ -2356,8 +2356,8 @@ function parseLine(text: unknown): NumberLine {
           .split(/\s*(?:,|\band\b)\s*/)
           .filter(Boolean);
         const nums = vals.map((v) => num(v));
-        nums.forEach((v, k) => s.items.push({ type: 'point', v, open, closed, label: nums.length === 1 ? label : '' }));
-      } catch (e) {
+        nums.forEach((v) => s.items.push({ type: 'point', v, open, closed, label: nums.length === 1 ? label : '' }));
+      } catch {
         s.skipped++;
       }
     });
@@ -2537,7 +2537,7 @@ function parseChart(text: unknown): Chart {
         const list = (m ? m[1]! : line).split(/[,;\s]+/).filter(Boolean);
         try {
           list.forEach((x) => c.values.push(num(x)));
-        } catch (e) {
+        } catch {
           c.skipped++;
         }
         return;
@@ -2832,7 +2832,7 @@ function parseFraction(text: unknown): Fractions {
         }
         if (!(d > 0) || d > 100 || n < 0 || n / d > 4) throw new Error('too big to draw');
         s.items.push({ n, d, shape: d === 100 && shape !== 'circle' ? 'grid' : shape });
-      } catch (e) {
+      } catch {
         s.skipped++;
       }
     });
@@ -2948,7 +2948,7 @@ function kindOf(lang: string | null | undefined, body: string): Kind | null {
   try {
     const g = parseGraph(body);
     return g.items.length && g.items.length >= g.skipped ? 'graph' : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -2983,7 +2983,7 @@ function figure(kind: Kind, body: string, opts?: { grid?: string | null; calc?: 
   let st: FigureState | null;
   try {
     st = entry(kind, body);
-  } catch (e) {
+  } catch {
     st = null;
   }
   if (!st) return null;
@@ -2991,7 +2991,7 @@ function figure(kind: Kind, body: string, opts?: { grid?: string | null; calc?: 
   let svg: string;
   try {
     svg = svgFor(st);
-  } catch (e) {
+  } catch {
     return null;
   }
   if (!svg) return null;
@@ -3307,7 +3307,7 @@ function pictureBlob(fig: HTMLElement | null | undefined, title?: string): Promi
     // a picture file cannot see the page's colours, so write them in
     svg = svg
       .replace(/font-family:var\(--font\)/g, 'font-family:Arial, Helvetica, sans-serif')
-      .replace(/var\(--([a-z0-9-]+)\)/gi, (m, n) => cssVar(n) || (n === 'surface' ? '#ffffff' : '#222222'));
+      .replace(/var\(--([a-z0-9-]+)\)/gi, (_m, n) => cssVar(n) || (n === 'surface' ? '#ffffff' : '#222222'));
     const vb = /viewBox="0 0 (\d+) (\d+)"/.exec(svg)!,
       w = Number(vb[1]),
       h = Number(vb[2]),
@@ -3397,7 +3397,7 @@ async function shareImage(fig: HTMLElement | null, title?: string): Promise<'sha
   let file: File | null = null;
   try {
     file = new File([blob], name, { type: 'image/png' });
-  } catch (e) {
+  } catch {
     file = null;
   }
   if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
@@ -3632,7 +3632,7 @@ function trimExpr(s: string, vars: string[], fromLeft?: boolean): { text: string
     try {
       const f = compile(t, vars);
       return { text: t, f };
-    } catch (e) {
+    } catch {
       /* drop a word */
     }
     if (fromLeft) w.shift();
@@ -3674,7 +3674,7 @@ function relationsIn(text: unknown): string[] {
     const rel = `${lhs.text} ${o[0]} ${rhs.text}`;
     try {
       if (relation(rel)) out.push(rel);
-    } catch (e) {
+    } catch {
       /* not drawable */
     }
   });
@@ -3687,7 +3687,7 @@ function pointLines(text: unknown): string[] {
         num(m[2]);
         num(m[3]);
         return `${m[1] ? m[1] : ''}(${m[2]!.trim()}, ${m[3]!.trim()})`;
-      } catch (e) {
+      } catch {
         return null;
       }
     })
@@ -3898,7 +3898,7 @@ function lineStatus(lines: string[]): string[] {
   let g0: { skipped: number };
   try {
     g0 = parseGraph(ctx.join('\n'));
-  } catch (e) {
+  } catch {
     g0 = { skipped: 0 };
   }
   return lines.map((l) => {
@@ -3907,7 +3907,7 @@ function lineStatus(lines: string[]): string[] {
     let g: Graph;
     try {
       g = parseGraph(ctx.concat([l]).join('\n'));
-    } catch (e) {
+    } catch {
       return 'error';
     }
     const mine = g.items.filter((it) => it.src === ctx.length);
@@ -3920,10 +3920,10 @@ function values(lines: string[]): (string | null)[] {
   let g: Graph;
   try {
     g = parseGraph(lines.join('\n'));
-  } catch (e) {
+  } catch {
     return lines.map(() => null);
   }
-  return lines.map((l, i) => {
+  return lines.map((_l, i) => {
     const v = g.items.find((it): it is ValueItem => it.type === 'value' && it.src === i);
     return v ? v.show : null;
   });
@@ -3937,7 +3937,7 @@ function encode(t: unknown): string {
       s += String.fromCharCode(x);
     });
     return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  } catch (e) {
+  } catch {
     return '';
   }
 }
@@ -3945,7 +3945,7 @@ function decode(c: unknown): string | null {
   try {
     const s = atob(String(c).replace(/-/g, '+').replace(/_/g, '/'));
     return new TextDecoder().decode(Uint8Array.from(s, (ch) => ch.charCodeAt(0)));
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -4038,7 +4038,7 @@ export const DRAW = {
     let st: GraphState | null = null;
     try {
       st = entry('graph', body) as GraphState | null;
-    } catch (e) {
+    } catch {
       st = null;
     }
     return st ? describeGraph(st) : '';
@@ -4048,7 +4048,7 @@ export const DRAW = {
     let st: FigureState | null = null;
     try {
       st = entry('graph', body);
-    } catch (e) {
+    } catch {
       st = null;
     }
     return overlapOf(st);

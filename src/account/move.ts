@@ -121,7 +121,7 @@ function payload() {
   let sprints: unknown = {};
   try {
     sprints = JSON.parse(localStorage.getItem(SPRINTS) || '{}') || {};
-  } catch (e) {
+  } catch {
     /* none */
   }
   return { app: 'procademy-move', v: 1, made: Date.now(), state: st, sprints };
@@ -367,7 +367,7 @@ function wire(root: HTMLElement): void {
     let code: string;
     try {
       code = await pack(payload());
-    } catch (e) {
+    } catch {
       out.innerHTML = '<p class="small" style="color:var(--bad)">The link couldn’t be created in this browser.</p>';
       return;
     }
@@ -387,7 +387,7 @@ function wire(root: HTMLElement): void {
             V.toast('Select the link and copy it.');
           },
         );
-      } catch (e) {
+      } catch {
         out.querySelector<HTMLInputElement>('.mv-url')!.select();
       }
     });
@@ -405,7 +405,7 @@ async function page(root: HTMLElement, code: string): Promise<void> {
   let got: Moved;
   try {
     got = clean(await unpack(code));
-  } catch (e) {
+  } catch {
     root.innerHTML = `<div class="card empty"><h1>This transfer link doesn’t work</h1><p class="muted">It may have been shortened when it was sent (some chat apps shorten long links). Create a new link on the other computer and send it by email.</p><a class="btn primary" href="#/">Home</a></div>`;
     return;
   }
@@ -452,7 +452,7 @@ async function page(root: HTMLElement, code: string): Promise<void> {
             ? ACCOUNT.mergeSprints(localStorage.getItem(SPRINTS), JSON.stringify(got.sprints))
             : JSON.stringify(got.sprints),
         );
-      } catch (e) {
+      } catch {
         /* fine */
       }
       done('Progress added to this computer.');
@@ -461,7 +461,7 @@ async function page(root: HTMLElement, code: string): Promise<void> {
     S.replace(got.state);
     try {
       localStorage.setItem(SPRINTS, JSON.stringify(got.sprints));
-    } catch (e) {
+    } catch {
       /* fine */
     }
     done('Your progress is now on this computer.');

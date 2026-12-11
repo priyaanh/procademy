@@ -150,7 +150,7 @@ function sniff(bytes: Uint8Array, name: string | null | undefined): FileKind | n
     let s: string | undefined;
     try {
       s = new TextDecoder('utf-8', { fatal: true }).decode(b.subarray(0, Math.min(b.length, 4096)));
-    } catch (e) {
+    } catch {
       if (b.length < 4096) return null;
     }
     if (s !== undefined && /^\s*<(!doctype|html|svg|script|\?xml)/i.test(s)) return null;
@@ -181,7 +181,7 @@ async function read(file: File, onProgress?: OnProgress): Promise<ReadFile> {
     let text = '';
     try {
       text = new TextDecoder('utf-8', { fatal: false }).decode(await file.arrayBuffer());
-    } catch (e) {
+    } catch {
       return { name, error: 'This file couldn’t be read as text.' };
     }
     text = tidy(text);
@@ -220,7 +220,7 @@ async function readImage(file: File, name: string, onProgress: OnProgress): Prom
   let bmp: ImageBitmap;
   try {
     bmp = await createImageBitmap(file);
-  } catch (e) {
+  } catch {
     return { name, error: 'This picture couldn’t be opened. It may be damaged.' };
   }
   const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
@@ -237,7 +237,7 @@ async function readImage(file: File, name: string, onProgress: OnProgress): Prom
   let o: OcrResult;
   try {
     o = asRead(await ocr(cv, onProgress));
-  } catch (e) {
+  } catch {
     return { name, kind: 'image', thumb, text: '', note: 'The words couldn’t be read on this device', error: '' };
   }
   const text = tidy(o.text);
@@ -384,7 +384,7 @@ async function readPdf(file: File, name: string, onProgress: OnProgress): Promis
   let lib: PdfLib;
   try {
     lib = F.pdfLib || (await import(/* @vite-ignore */ PDFJS + 'pdf.min.mjs'));
-  } catch (e) {
+  } catch {
     return { name, error: 'The PDF reader couldn’t be loaded. Check the internet connection.' };
   }
   if (lib.GlobalWorkerOptions && !lib.GlobalWorkerOptions.workerSrc)
@@ -432,7 +432,7 @@ async function readPdf(file: File, name: string, onProgress: OnProgress): Promis
       if (t.length < 20) {
         try {
           t = asRead(await ocr(cv, onProgress)).text;
-        } catch (e) {
+        } catch {
           /* leave the page empty */
         }
       }
@@ -442,7 +442,7 @@ async function readPdf(file: File, name: string, onProgress: OnProgress): Promis
   }
   try {
     doc.destroy();
-  } catch (e) {
+  } catch {
     /* fine */
   }
   const text = tidy(parts.join('\n\n'));
@@ -722,7 +722,7 @@ function crop(file: File): Promise<File | null> {
     let url: string;
     try {
       url = URL.createObjectURL(file);
-    } catch (e) {
+    } catch {
       resolve(file);
       return;
     }
@@ -799,7 +799,7 @@ function crop(file: File): Promise<File | null> {
       sel = null;
       try {
         stage.setPointerCapture(ev.pointerId);
-      } catch (e) {
+      } catch {
         /* a synthetic event */
       }
       show();

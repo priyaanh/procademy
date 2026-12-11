@@ -1221,7 +1221,7 @@ type MulParams = { kind: string; a: number[]; b: number[]; k?: number };
       const [Q, R] = synth(D, r),
         answer = fmt(Q, R);
       const [wq, wr] = synth(
-          D.filter((c, i) => i !== gap),
+          D.filter((_c, i) => i !== gap),
           r,
         ),
         [sq_, sr] = synth(D, -r);
@@ -1356,7 +1356,7 @@ type MulParams = { kind: string; a: number[]; b: number[]; k?: number };
           params: { kind: 'eval', c, a },
           hints: [
             `By the remainder theorem the remainder is ${fx('p', N(a))}, since ${P([1, -a])} = ${X} − ${wrap(a)}.`,
-            `Substitute ${N(a)} term by term: ${sum(terms.filter((t, i) => c[i]))}.`,
+            `Substitute ${N(a)} term by term: ${sum(terms.filter((_t, i) => c[i]))}.`,
             `The remainder is <b>${N(ans)}</b>.`,
           ],
         };
@@ -2107,7 +2107,7 @@ type MulParams = { kind: string; a: number[]; b: number[]; k?: number };
       'mg',
     ],
     [
-      (nm, a, h, t) =>
+      (_nm, a, h, t) =>
         `A radioactive isotope used in a science lab has a half-life of ${h} days. A sample starts at ${N(a)} mg. How much is left after ${t} days?`,
       'mg',
     ],
@@ -2117,7 +2117,7 @@ type MulParams = { kind: string; a: number[]; b: number[]; k?: number };
       'g',
     ],
     [
-      (nm, a, h, t) =>
+      (_nm, a, h, t) =>
         `A hospital scan uses a tracer with a half-life of ${h} hours. A patient receives ${N(a)} mg. How much is left after ${t} hours?`,
       'mg',
     ],

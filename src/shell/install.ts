@@ -22,14 +22,14 @@ let prompt: InstallPrompt | null = null;
 const state = (): InstallState => {
   try {
     return JSON.parse(localStorage.getItem(KEY) || '{}') || {};
-  } catch (e) {
+  } catch {
     return {};
   }
 };
 const put = (patch: InstallState) => {
   try {
     localStorage.setItem(KEY, JSON.stringify(Object.assign(state(), patch)));
-  } catch (e) {
+  } catch {
     /* this visit only */
   }
 };
@@ -89,7 +89,7 @@ async function install() {
     p.prompt();
     const r = await p.userChoice;
     if (r && r.outcome === 'accepted') put({ done: Date.now() });
-  } catch (e) {
+  } catch {
     /* the browser said no */
   }
   refresh();
@@ -127,7 +127,7 @@ function startPage(hash: string): string | null {
   let want: unknown = null;
   try {
     want = S.get().profile.startPage;
-  } catch (e) {
+  } catch {
     return null;
   }
   if (want === 'last') {
@@ -135,7 +135,7 @@ function startPage(hash: string): string | null {
     try {
       const r = JSON.parse(localStorage.getItem(key) || '[]');
       want = Array.isArray(r) && r[0] && typeof r[0].h === 'string' ? r[0].h : null;
-    } catch (e) {
+    } catch {
       want = null;
     }
   }
@@ -146,7 +146,7 @@ if (!/\/tests\//.test(location.pathname)) {
   if (go)
     try {
       history.replaceState(history.state, '', location.pathname + location.search + go);
-    } catch (e) {
+    } catch {
       /* Home, then */
     }
 }
