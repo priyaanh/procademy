@@ -2,6 +2,13 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.4.8](https://github.com/priyaanh/procademy/compare/v1.4.7...v1.4.8) (2026-12-11)
+
+
+### Bug Fixes
+
+* **cpm:** give the CPM books page's lesson search the search box look ([ab21917](https://github.com/priyaanh/procademy/commit/ab2191783a2fffdf2c1f77ed081b996aeae4dff9))
+
 ## [1.4.7](https://github.com/priyaanh/procademy/compare/v1.4.6...v1.4.7) (2026-12-11)
 
 
