@@ -1904,7 +1904,7 @@ function build(): HTMLElement {
 }
 
 /* ---------- the keyboard: T opens or closes the tutor from anywhere (not while typing) ----------
-   The list of shortcuts (the ? key) gets a line for it. */
+   The list of shortcuts (the ? key, src/shell/keys.tsx) has a line for it. */
 const typingIn = (el: HTMLElement | null) =>
   !!(
     el &&
@@ -1913,10 +1913,6 @@ const typingIn = (el: HTMLElement | null) =>
       (el.closest && el.closest('[contenteditable], .cx-calc, [role="application"]')))
   );
 document.addEventListener('keydown', (ev) => {
-  if (ev.key === '?' && !ev.ctrlKey && !ev.metaKey) {
-    setTimeout(addShortcutRow, 0);
-    return;
-  }
   if ((ev.key !== 't' && ev.key !== 'T') || ev.ctrlKey || ev.metaKey || ev.altKey || ev.defaultPrevented || ev.repeat)
     return;
   if (
@@ -1934,18 +1930,6 @@ document.addEventListener('keydown', (ev) => {
   if (panel && !panel.hidden) UI.close();
   else UI.open();
 });
-function addShortcutRow() {
-  const d = document.getElementById('keys-dialog');
-  if (!d || d.querySelector('[data-key-tutor]')) return;
-  const sec =
-    [...d.querySelectorAll('section')].find((x) =>
-      /tutor/i.test((x.querySelector('h3') || ({} as { textContent?: string | null })).textContent || ''),
-    ) || d.querySelector('section');
-  const dl = sec && sec.querySelector('dl');
-  if (!dl) return;
-  dl.insertAdjacentHTML('afterbegin', '<dt data-key-tutor><kbd>T</kbd></dt><dd>Open or close the tutor</dd>');
-}
-
 /* ---------- the floating button keeps out of the way ----------
    Once the page has scrolled (and on a phone) it is just its icon; it slides away while the page scrolls down,
    and stays away while it would cover a button, a link or a box to type in. */

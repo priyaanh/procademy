@@ -5,7 +5,8 @@ import { BACK_IC, crumbsLine } from './crumbs.tsx';
 import { isFav, notePage, toggleFav } from './favorites.ts';
 import { hearAddress, startRouter } from './router.tsx';
 import { sectionOf } from './sections.ts';
-import { focusSearch, HEADER } from './header.tsx';
+import { HEADER } from './header.tsx';
+import { keyboardShortcuts } from './keys.tsx';
 import { brandHome, sidebar } from './sidebar.tsx';
 import { isPhone, tabsAndMore } from './tabbar.tsx';
 
@@ -379,143 +380,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
     }
   }
 
-  // typing: a text box, or a calculator's keys (/ there is divide, ? a letter); both calculators' pages keep every key
-  const typingIn = (el) =>
-    !!(
-      el &&
-      (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ||
-        el.isContentEditable ||
-        (el.closest && el.closest('[contenteditable], .cx-calc, .calc, .calc-kp, [role="application"]')))
-    );
-  const onCalculator = () => /^#\/(calc|graph)(\/|$)/.test(location.hash);
-  document.addEventListener('keydown', (ev) => {
-    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return; // a calculator or a box already used the key
-    if (
-      typingIn(ev.target) ||
-      typingIn(document.activeElement) ||
-      onCalculator() ||
-      document.querySelector('dialog[open]')
-    )
-      return;
-    if (ev.key === '/') {
-      ev.preventDefault();
-      focusSearch();
-    }
-    if (ev.key === '?') {
-      ev.preventDefault();
-      showKeys();
-    }
-  });
-  // G then H, P, C or T: Home, Practice, Courses or the tutor (not while typing). It listens first, so the letter
-  // after G never also takes a hint or opens the tutor.
-  const GO = { h: '#/', p: '#/unlimited', c: '#/courses', t: '#/tutor' };
-  let gAt = 0;
-  window.addEventListener(
-    'keydown',
-    (ev) => {
-      if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat || !ev.key) return;
-      if (
-        typingIn(ev.target) ||
-        typingIn(document.activeElement) ||
-        document.querySelector('dialog[open], .wb-wrap, .crop-wrap')
-      ) {
-        gAt = 0;
-        return;
-      }
-      const k = ev.key.toLowerCase();
-      if (gAt && Date.now() - gAt < 1500 && GO[k]) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        gAt = 0;
-        if (location.hash !== GO[k]) location.hash = GO[k];
-        else window.scrollTo(0, 0);
-        return;
-      }
-      gAt = k === 'g' && !ev.shiftKey ? Date.now() : 0;
-    },
-    true,
-  );
-  /** every keyboard shortcut, in one panel (? opens it) */
-  function showKeys() {
-    let d = document.getElementById('keys-dialog');
-    if (!d) {
-      const rows = [
-        [
-          'Anywhere',
-          [
-            ['/', 'Search'],
-            ['?', 'This list of shortcuts'],
-            ['Esc', 'Close a menu or panel'],
-          ],
-        ],
-        [
-          'Go to',
-          [
-            ['G then H', 'Home'],
-            ['G then P', 'Practice'],
-            ['G then C', 'Courses'],
-            ['G then T', 'Tutor'],
-          ],
-        ],
-        [
-          'Practice',
-          [
-            ['Enter', 'Check, then go to the next question'],
-            ['1 to 4', 'Choose an answer'],
-            ['H', 'Take a hint'],
-            ['S', 'Skip for now'],
-          ],
-        ],
-        [
-          'Tutor',
-          [
-            ['Enter', 'Send'],
-            ['Shift + Enter', 'A new line'],
-          ],
-        ],
-        [
-          'Calculators',
-          [
-            ['Enter', 'Work it out'],
-            ['Esc', 'Clear the line'],
-            ['Ctrl + Z', 'Undo on the graphing calculator'],
-          ],
-        ],
-      ];
-      d = document.createElement('dialog');
-      d.id = 'keys-dialog';
-      d.className = 'keys-dialog';
-      d.setAttribute('aria-labelledby', 'keys-h');
-      d.innerHTML = `<div class="row between"><h2 id="keys-h" style="margin:0">Keyboard shortcuts</h2><button type="button" class="iconbtn sm" id="keys-x" aria-label="Close">${ICONS.svg('close', 18)}</button></div>
-        <div class="keys-groups">${rows
-          .map(
-            ([g, list]) =>
-              `<section><h3>${g}</h3><dl>${list
-                .map(
-                  ([k, w]) =>
-                    `<dt>${k
-                      .split(' then ')
-                      .map((y) =>
-                        y
-                          .split(' + ')
-                          .map((x) => `<kbd>${x}</kbd>`)
-                          .join(' + '),
-                      )
-                      .join(' then ')}</dt><dd>${w}</dd>`,
-                )
-                .join('')}</dl></section>`,
-          )
-          .join('')}</div>
-        <p class="small keys-more"><a href="#/help/keyboard" id="keys-guide">Using the keyboard</a>: practice and every page without a mouse.</p>`;
-      document.body.appendChild(d);
-      d.querySelector('#keys-guide').addEventListener('click', () => d.close());
-      d.querySelector('#keys-x').addEventListener('click', () => d.close());
-      d.addEventListener('click', (ev) => {
-        if (ev.target === d) d.close();
-      }); // a click outside the panel closes it
-    }
-    if (!d.open) d.showModal();
-  }
+  keyboardShortcuts();
   window.addEventListener('hashchange', hearAddress); // the new page draws here, between the listeners before and after
   // a table too wide for a phone scrolls in its own box (src/styles/app.css); keyboard users can scroll it once it can take focus
   let tablesQueued = false;
