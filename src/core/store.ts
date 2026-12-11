@@ -350,7 +350,17 @@ export interface Profile {
   restDay?: number | string | null;
   /** quiet hours: no sounds and no nudges */
   quiet?: { from?: number | null; to?: number | null };
-  timeLimits?: 'more' | 'double' | 'off' | string;
+  /** null: as each practice sets it */
+  timeLimits?: 'more' | 'double' | 'off' | string | null;
+  /** the 30-second tour: taken, or to start on the next visit to Home */
+  toured?: boolean;
+  tourNext?: boolean;
+  /** the newest update the learner has seen (What's new) */
+  seenUpdate?: string;
+  /** each tool's first-visit tip: when it was shown */
+  tipsSeen?: Record<string, number>;
+  /** the tab last chosen on a tabbed page (src/shell/page-frame.ts) */
+  uiTabs?: Record<string, string>;
   /** the class lesson in a CPM book */
   cpm?: { book: string; lesson: string };
   /** course id → where a placement check said to start */

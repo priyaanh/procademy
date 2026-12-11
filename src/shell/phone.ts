@@ -10,14 +10,6 @@ import { render, visitIndex } from './page-flow.ts';
 import { devSet, sessionOnScreen } from './phone-device.ts';
 import { isPhone } from './tabbar.tsx';
 
-/** what this file reads of the browser beyond the standard DOM types */
-interface Connection {
-  saveData?: boolean;
-  effectiveType?: string;
-}
-type DeviceNavigator = Navigator & { connection?: Connection; deviceMemory?: number; standalone?: boolean };
-const nav = () => navigator as DeviceNavigator;
-
 /** how close to the left edge a swipe starts to mean Back rather than Previous */
 const EDGE = 22;
 
@@ -95,7 +87,7 @@ function edgeSwipeBack() {
   const appleBrowser =
     /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone =
-    nav().standalone === true ||
+    navigator.standalone === true ||
     (typeof window.matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
   const edgeCue = document.createElement('div');
   edgeCue.className = 'edge-back';
@@ -173,7 +165,7 @@ function edgeSwipeBack() {
 export function installReaderWarmup(): void {
   let warmed = false;
   const warmReader = () => {
-    const c = nav().connection || {},
+    const c = navigator.connection || {},
       here = () => /^#\/(unlimited|tutor)(\/|$)/.test(location.hash);
     if (
       warmed ||
@@ -184,7 +176,7 @@ export function installReaderWarmup(): void {
       window.PROCADEMY_OFFLINE
     )
       return;
-    const memory = nav().deviceMemory;
+    const memory = navigator.deviceMemory;
     if (c.saveData || (c.effectiveType && c.effectiveType !== '4g') || (memory && memory < 4)) return;
     setTimeout(() => {
       if (here() && !warmed) {
@@ -228,7 +220,7 @@ function deviceChoices() {
   // data saver: every check of the phone's own Save-Data setting (the tutor's quiet download, warming the picture
   // reader) sees this one too
   try {
-    const nc = nav().connection,
+    const nc = navigator.connection,
       own = nc && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(nc), 'saveData');
     if (nc)
       Object.defineProperty(nc, 'saveData', {

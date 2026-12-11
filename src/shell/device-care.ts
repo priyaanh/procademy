@@ -8,9 +8,6 @@ import { esc } from './app-notice.ts';
 import { frame } from './frame.ts';
 
 /** what the test suite reads */
-type FileHook = { _lastFile?: { name: string; text: string } | null };
-type Toggle = (id: string, label: string, help: string, on: boolean, keys?: string) => string;
-type InstalledNavigator = Navigator & { standalone?: boolean };
 type LoadFailure = EventTarget & { tagName?: string; src?: string; href?: string };
 
 const PROBLEMS = 'procademy.problems.v1';
@@ -39,7 +36,7 @@ export const median = (l: number[]): number => {
 
 /** a file to keep (the problem log, a copy of progress) */
 function saveFile(name: string, text: string, type?: string): void {
-  (APP as typeof APP & FileHook)._lastFile = { name, text };
+  APP._lastFile = { name, text };
   try {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));
@@ -95,8 +92,7 @@ function problemText(): string {
   const list = problems(),
     when = (t: number) => new Date(t).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
   const standalone =
-    (navigator as InstalledNavigator).standalone === true ||
-    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   return (
     [
       'Procademy problem log',
@@ -323,7 +319,7 @@ function installSettingsCards(speedText: () => string): () => void {
   const S = window.STORE,
     V = window.VIEWS;
   const seg = V._h.setSeg,
-    toggle = (V._h as typeof V._h & { setToggle: Toggle }).setToggle;
+    toggle = V._h.setToggle;
   function storeText() {
     const u = S.usage ? S.usage() : [],
       total = u.reduce((a, x) => a + x.size, 0);
@@ -406,7 +402,7 @@ function installSettingsCards(speedText: () => string): () => void {
     onSeg('ac-lines', (v) => set({ lineSpace: v === 'normal' ? null : v }));
     onSeg('ac-words', (v) => set({ wordSpace: v === 'normal' ? null : v }));
     onSeg('ac-time', (v) => {
-      set({ timeLimits: v === 'normal' ? null : v } as Partial<Profile>);
+      set({ timeLimits: v === 'normal' ? null : v });
       V.toast(
         v === 'off'
           ? 'Timed quizzes and the warm-up have no time limit now.'
@@ -423,9 +419,7 @@ function installSettingsCards(speedText: () => string): () => void {
     ].forEach(([id, k]) =>
       card
         .querySelector('#' + id)!
-        .addEventListener('change', (ev) =>
-          set({ [k!]: (ev.target as HTMLInputElement).checked || null } as Partial<Profile>),
-        ),
+        .addEventListener('change', (ev) => set({ [k!]: (ev.target as HTMLInputElement).checked || null })),
     );
   }
   function wireDevice(card: Element) {

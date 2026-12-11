@@ -22,5 +22,4 @@ export const devSet = (): DeviceSet => {
 };
 
 /** the practice set the page on screen is running, if any (the exercise player keeps it on <main>) */
-export const sessionOnScreen = (): Session | undefined =>
-  (frame.main as HTMLElement & { __session?: Session }).__session;
+export const sessionOnScreen = (): Session | undefined => frame.main.__session;

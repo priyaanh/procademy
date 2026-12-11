@@ -36,7 +36,7 @@ const put = (patch: InstallState) => {
 const standalone = () =>
   !!(
     ((window as Partial<Window>).matchMedia && matchMedia('(display-mode: standalone)').matches) ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
+    navigator.standalone === true
   );
 const ios = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

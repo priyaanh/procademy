@@ -33,7 +33,7 @@ const TOOL_PATH =
   /^\/(calc|graph|numbers|data|shapes|geometry|measure|ratios|money|typing|percent|leap|balance|fractions|integers|chance|tiles|setup|steps|sprint|words|timer)(\/|$)/;
 
 const pathNow = () => location.hash.replace(/^#/, '') || '/';
-const tipsSeen = () => (window.STORE.get().profile.tipsSeen || {}) as Record<string, number>;
+const tipsSeen = () => window.STORE.get().profile.tipsSeen || {};
 
 /** the tool whose tip a page shows: only a tool's own key, never a name like constructor */
 export function tipFor(path: string): string | null {

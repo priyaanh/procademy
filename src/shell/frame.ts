@@ -3,6 +3,7 @@
  * <main>, the page on screen, the menus and the breadcrumbs. A part reads it when it acts, never when it loads,
  * since each piece is set only once the frame has made it.
  */
+import type { PackedSession, Session } from '../core/engine.ts';
 import type { crumbsLine } from './crumbs.tsx';
 import type { Here } from './page-flow.ts';
 import type { Sidebar } from './sidebar.tsx';
@@ -12,8 +13,7 @@ import type { TabsAndMore } from './tabbar.tsx';
 export interface LeftSet {
   /** the set's address, with its # */
   key: string;
-  /** ENGINE.pack of the session */
-  packed: unknown;
+  packed: PackedSession;
   title: string;
   /** the question it was on, and how many there are */
   i: number;
@@ -21,7 +21,8 @@ export interface LeftSet {
 }
 
 export interface Frame {
-  main: HTMLElement;
+  /** the exercise player keeps the practice set it runs on it */
+  main: HTMLElement & { __session?: Session };
   /** the page on screen */
   here: Here;
   /** draws the page on screen again */

@@ -7,9 +7,7 @@ import { frame } from './frame.ts';
 import { pageRoot, svg } from './app-notice.ts';
 
 /** what the test suite reads */
-type CaptionHook = { _caption?: () => string };
 type Disableable = HTMLElement & { disabled?: boolean };
-type Highlights = { highlights?: { has?(name: string): boolean } };
 
 const LIVE = '[aria-live]:not([aria-live="off"]), [role="status"], [role="alert"], [role="log"]';
 
@@ -273,8 +271,8 @@ function installSpeechCaption(): void {
       try {
         if (u && u.addEventListener) {
           u.addEventListener('start', () => {
-            const css = typeof CSS !== 'undefined' ? (CSS as unknown as Highlights) : null;
-            const marked = css && css.highlights && css.highlights.has && css.highlights.has('pc-read');
+            // CSS.highlights is missing from older browsers (and the Custom Highlight API with it)
+            const marked = typeof CSS !== 'undefined' && !!CSS.highlights?.has('pc-read');
             if (marked) {
               if (cap) cap.hidden = true;
             } else showCap(u.text);
@@ -293,8 +291,7 @@ function installSpeechCaption(): void {
   window.addEventListener('hashchange', () => {
     if (cap) cap.hidden = true;
   });
-  (APP as typeof APP & CaptionHook)._caption = () =>
-    cap && !cap.hidden ? cap.querySelector('.sc-text')!.textContent || '' : '';
+  APP._caption = () => (cap && !cap.hidden ? cap.querySelector('.sc-text')!.textContent || '' : '');
 }
 
 /** returns what places the skip-to-the-answer link after each page draws */

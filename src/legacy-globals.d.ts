@@ -6,6 +6,7 @@
 import type { Finished, Session } from './core/engine.ts';
 import type { Course, CpmBook, CpmChapter, CpmLesson, Unit } from './core/types.ts';
 import type { SiteGroups } from './shell/tabbar.tsx';
+import type { ChatMessage, TutorContext } from './tutor/tutor.ts';
 
 interface LegacyExerciseOpts {
   back?: string;
@@ -28,6 +29,8 @@ interface LegacyExerciseOpts {
 type LegacyTool = [key: string, href: string, name: string, line: string, icon: string, hue: number];
 
 interface LegacyHelpers {
+  /** a Settings switch row, as HTML (keys: the shortcut shown beside it) */
+  setToggle(id: string, label: string, help: string, on: boolean, keys?: string): string;
   esc(s: unknown): string;
   /** every tool (views.js toolList) */
   toolList(): LegacyTool[];
@@ -196,6 +199,13 @@ interface LegacyBadge {
 }
 
 declare global {
+  /* what the site reads of the browser beyond the standard DOM types: an iPhone's home-screen app (standalone),
+     the phone's Save-Data and connection, and its memory */
+  interface Navigator {
+    standalone?: boolean;
+    connection?: { saveData?: boolean; effectiveType?: string };
+    deviceMemory?: number;
+  }
   var VIEWS: LegacyViews;
   var APP: {
     applyPrefs(): void;
@@ -229,6 +239,14 @@ declare global {
     whenFree?(fn: () => void): void;
     /** a page's code fetched ahead */
     fetchAhead?(href: string): void;
+    /* for the test suite: the read-aloud caption, the last file saved, and the tutor's kept answers */
+    _caption?(): string;
+    _lastFile?: { name: string; text: string } | null;
+    _tutorKept?: {
+      key(history: ChatMessage[], ctx: TutorContext | null | undefined): string | null;
+      put(k: string, a: unknown): void;
+      name(): string;
+    };
     /** a message that stays until it's put away */
     notice(
       text: string,

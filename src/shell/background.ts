@@ -43,18 +43,15 @@ export function installUpdateWait(): () => void {
   return flushFree;
 }
 
-type SavingNavigator = Navigator & { connection?: { saveData?: boolean } };
-
 /** the likely next page's code is fetched ahead (a tool's code loads when it first opens): returns what fetches
     ahead for the main buttons on the page drawn */
 export function installFetchAhead(): () => void {
   const S = window.STORE;
   const tried = new Set<string>();
-  const nav = navigator as SavingNavigator;
   const canFetchAhead = () =>
     /^https?:$/.test(location.protocol) &&
     !window.PROCADEMY_OFFLINE &&
-    !(nav.connection && nav.connection.saveData) &&
+    !navigator.connection?.saveData &&
     !S.get().profile.dataSaver;
   // a tool's module is imported ahead (it only defines the tool, so loading it early changes nothing on screen)
   function fetchAhead(href: string | null): void {

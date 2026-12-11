@@ -3,7 +3,6 @@
  * that offers to go back to a practice set left halfway, a live region for toasts, and focus after a menu choice.
  * Each install runs once, as the shell starts, in the order the shell calls them.
  */
-import type { PackedSession } from '../core/engine.ts';
 import { CLOSE_IC, frame } from './frame.ts';
 
 const TYPING_TAGS = /^(INPUT|TEXTAREA|SELECT)$/;
@@ -117,7 +116,7 @@ function leftNote(): void {
     bye();
     // its page then offers it at that question
     STORE.setProfile({
-      paused: Object.assign({}, STORE.get().profile.paused || {}, { [L.key]: L.packed as PackedSession }),
+      paused: Object.assign({}, STORE.get().profile.paused || {}, { [L.key]: L.packed }),
     });
     window.addEventListener(
       'hashchange',

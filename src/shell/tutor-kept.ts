@@ -9,10 +9,6 @@ interface KeptAnswer {
   t: number;
 }
 type KeptAsk = typeof TUTOR.ask & { __kept?: boolean };
-/** what the test suite reads */
-type TutorKeptHook = {
-  _tutorKept?: { key: typeof answerKey; put: (k: string, a: unknown) => void; name: () => string };
-};
 
 const SAVED_NOTE =
   '\n\n*You asked this before, so this is the answer saved then. Ask again once you’re online for a fresh one.*';
@@ -87,6 +83,6 @@ export function installTutorKept(): void {
     };
     TUTOR.ask = ask;
     ask.__kept = true;
-    (APP as typeof APP & TutorKeptHook)._tutorKept = { key: answerKey, put: keepAnswer, name: cacheKey };
+    APP._tutorKept = { key: answerKey, put: keepAnswer, name: cacheKey };
   }
 }

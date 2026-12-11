@@ -17,7 +17,7 @@ const SKIP_TABS = '.ac-tabs, .words-tabs, .me-tabs';
 
 const uiTabs = (): Record<string, string> => {
   const t = STORE.get().profile.uiTabs;
-  return t && typeof t === 'object' && !Array.isArray(t) ? (t as Record<string, string>) : {};
+  return t && typeof t === 'object' && !Array.isArray(t) ? t : {};
 };
 const tabKeyOf = (b: Element): string => {
   for (const a of b.attributes) if (/^data-/.test(a.name)) return a.name + '=' + a.value;
