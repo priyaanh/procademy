@@ -55,16 +55,7 @@ let chrome: ChildProcess | null = null,
       ),
     { stdio: 'ignore' },
   );
-  let version: { webSocketDebuggerUrl: string } | undefined;
-  for (let i = 0; i < 120 && !version; i++) {
-    try {
-      const port = profile.port();
-      if (!port) throw new Error('not yet');
-      version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
-    } catch {
-      await new Promise((r) => setTimeout(r, 100));
-    }
-  }
+  const version = await profile.devTools(chrome);
   if (!version) throw new Error('Chrome did not start a debugging port');
   const ws = new WebSocket(version.webSocketDebuggerUrl);
   await new Promise((res, rej) => {

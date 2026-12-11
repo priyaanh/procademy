@@ -14,21 +14,43 @@ const remove = (dir: string) => {
 // a run that ends early (process.exit, a failed check) still cleans up
 process.once('exit', () => live.forEach(remove));
 
-/** a fresh profile: pass `flag` to Chrome, and `stop(chrome)` instead of chrome.kill() */
+export interface DevTools {
+  webSocketDebuggerUrl: string;
+}
+
+/** a fresh profile: pass `flag` to Chrome, `devTools(chrome)` once it is started, and `stop(chrome)` instead of
+    chrome.kill() */
 export function chromeProfile() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'procademy-chrome-'));
   live.add(dir);
+  /** the debugging port Chrome took, once it has started with --remote-debugging-port=0 (it writes the port in its
+      profile). Choosing a free port first let a second run take it in between, and a check then drove the other
+      run's Chrome. */
+  const port = (): number | null => {
+    try {
+      return Number(fs.readFileSync(path.join(dir, 'DevToolsActivePort'), 'utf8').split('\n')[0]) || null;
+    } catch {
+      return null;
+    }
+  };
   return {
     flag: '--user-data-dir=' + dir,
-    /** the debugging port Chrome took, once it has started with --remote-debugging-port=0 (it writes the port in
-        its profile). Choosing a free port first let a second run take it in between, and a check then drove the
-        other run's Chrome. */
-    port: (): number | null => {
-      try {
-        return Number(fs.readFileSync(path.join(dir, 'DevToolsActivePort'), 'utf8').split('\n')[0]) || null;
-      } catch {
-        return null;
+    port,
+    /** Chrome's DevTools address once it has started, or null when it quit or never did. A busy CI runner has
+        taken more than 12 s to start one, so this waits up to a minute, but stops at once if Chrome has gone. */
+    devTools: async (chrome: ChildProcess, ms = 60_000): Promise<DevTools | null> => {
+      const until = Date.now() + ms;
+      while (Date.now() < until && chrome.exitCode === null && chrome.signalCode === null) {
+        const p = port();
+        if (p)
+          try {
+            return (await (await fetch(`http://127.0.0.1:${p}/json/version`)).json()) as DevTools;
+          } catch {
+            /* listening soon */
+          }
+        await new Promise((r) => setTimeout(r, 100));
       }
+      return null;
     },
     /** ends Chrome, waits (up to 5 s) for it to let go of the profile, then deletes it */
     stop: async (chrome: ChildProcess | null) => {

@@ -91,16 +91,7 @@ export async function launch({
     stdio: 'ignore',
     env: Object.assign({}, process.env, { TZ: 'UTC' }),
   });
-  let version: { webSocketDebuggerUrl: string } | undefined;
-  for (let i = 0; i < 150 && !version; i++) {
-    try {
-      const port = profile.port();
-      if (!port) throw new Error('not yet');
-      version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
-    } catch {
-      await wait(100);
-    }
-  }
+  const version = await profile.devTools(chrome);
   if (!version) {
     await profile.stop(chrome);
     throw new Error('Chrome did not start (set CHROME=/path/to/chrome)');
