@@ -12,6 +12,7 @@ import { HashRouter, useRoutes } from 'react-router';
 import { HelpScreen } from '../screens/help.tsx';
 import { UpdatesScreen } from '../screens/updates.tsx';
 import { SitemapScreen } from '../screens/sitemap.tsx';
+import { ToolsScreen } from '../screens/tools.tsx';
 import { connect, currentPath, type FrameHooks, onRedraw, openingPath, ROUTES, showPage } from './page-flow.ts';
 import { type LegacyRoute, type RouteMatch, routeObjects, routerPath, type ScreenName, settle } from './route-table.ts';
 
@@ -20,6 +21,7 @@ const SCREENS: Record<ScreenName, (m: RouteMatch) => ReactNode> = {
   help: (m) => <HelpScreen id={m[1]} />,
   updates: () => <UpdatesScreen />,
   sitemap: () => <SitemapScreen />,
+  tools: () => <ToolsScreen />,
 };
 
 interface Page {

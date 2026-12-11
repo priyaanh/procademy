@@ -15,7 +15,7 @@ export type RouteMatch = RegExpMatchArray;
 
 /** the pages drawn by React (src/screens/, listed in router.tsx), by name: the table stays free of components so
     the checks that read it in Node (tests/parity) need no DOM */
-export type ScreenName = 'help' | 'updates' | 'sitemap';
+export type ScreenName = 'help' | 'updates' | 'sitemap' | 'tools';
 
 export interface LegacyRoute {
   /** react-router patterns (several where the expression has a choice of words) */
@@ -238,7 +238,7 @@ export function legacyRoutes(nav: RouteNav): LegacyRoute[] {
       (m, main) => PREP.task(main, m[1]!, m[2]!, m[3]!),
       'Test prep',
     ),
-    route('/tools', /^\/tools\/?$/, (_m, main) => V.tools(main), 'Tools'),
+    screen('/tools', /^\/tools\/?$/, 'tools', 'Tools'),
     route('/calc', /^\/calc\/?$/, (_m, main) => CALCULATOR.page(main, null), 'Calculator'),
     route('/calc/*', /^\/calc\/(.+)$/, (m, main) => CALCULATOR.page(main, dec(m[1]!)), 'Calculator'),
     route('/numbers', /^\/numbers\/?$/, (_m, main) => NUMBERS.page(main, null), 'Number explorer'),

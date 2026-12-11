@@ -63,7 +63,7 @@ box ticked.
 | 48 | `^\/steps\/(.+)$` | Step checker | 2 | `#/steps/Myh4IC0gNCkgPSAyeCArIDUKM3ggLSAxMiA9IDJ4ICsgNQp4I…` | yes | [ ] |
 | 49 | `^\/prep\/([^/]+)\/(\d+)$` | Test prep | 1 | `#/prep/cc2/3` | yes | [ ] |
 | 50 | `^\/prep\/([^/]+)\/(\d+)\/(prep\|test\|warmup)$` | Test prep | 1 | `#/prep/cc2/3/prep` | yes | [ ] |
-| 51 | `^\/tools\/?$` | Tools | 1 | `#/tools` | yes | [ ] |
+| 51 | `^\/tools\/?$` | Tools | 1 | `#/tools` | yes | [x] |
 | 52 | `^\/calc\/?$` | Calculator | 1 | `#/calc` | yes | [ ] |
 | 53 | `^\/calc\/(.+)$` | Calculator | 1 | `#/calc/2%20%2B%203%20%C3%97%20(4%20%E2%88%92%201)%C2%B2%2…` | yes | [ ] |
 | 54 | `^\/numbers\/?$` | Number explorer | 1 | `#/numbers` | yes | [ ] |

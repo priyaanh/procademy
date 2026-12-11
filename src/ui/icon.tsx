@@ -22,7 +22,10 @@ const drawing = (name: string): string =>
 
 export interface IconProps {
   /** a name from src/shell/icons.ts, or back, full or link */
-  name: string;
+  name?: string;
+  /** instead of a name: the paths of a picture of its own (the tools with no icon in the shared set, views.js
+      TOOL_PICS), drawn in the same <svg> */
+  drawing?: string;
   /** width and height in pixels (20, as ICONS.svg) */
   size?: number;
   /** filled with the text color (the favorite star when on) */
@@ -30,8 +33,8 @@ export interface IconProps {
 }
 
 /** One of the app's line icons, the same <svg class="ic"> ICONS.svg writes, hidden from screen readers. */
-export function Icon({ name, size = 20, filled = false }: IconProps) {
-  const inner = drawing(name);
+export function Icon({ name = '', drawing: own, size = 20, filled = false }: IconProps) {
+  const inner = own ?? drawing(name);
   if (!inner) return null;
   return (
     <svg
@@ -46,7 +49,7 @@ export function Icon({ name, size = 20, filled = false }: IconProps) {
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
-      // fixed drawings from this file and src/shell/icons.ts, never page or saved text
+      // fixed drawings from this file, src/shell/icons.ts and views.js, never page or saved text
       dangerouslySetInnerHTML={{ __html: inner }}
     />
   );

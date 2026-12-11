@@ -7127,7 +7127,7 @@
         prepHref,
         'Test preparation',
         f
-          ? `A plan for your ${esc(f.book.short)} chapter ${f.chapter.n} test.`
+          ? `A plan for your ${f.book.short} chapter ${f.chapter.n} test.`
           : 'A day-by-day plan for a CPM chapter test.',
         'calendar',
         190,
@@ -7395,16 +7395,15 @@
     GUIDES[key]
       ? `<details class="tool-how"><summary>How to use this tool</summary><ol class="small">${GUIDES[key].map((t) => `<li>${t}</li>`).join('')}</ol></details>`
       : '';
-  tools.pref = toolPref;
-  tools.how = toolHow;
-  tools.GUIDES = GUIDES;
+  /* what each tool page reads (the Tools page itself is src/screens/tools.tsx) */
+  const tools = { pref: toolPref, how: toolHow, GUIDES };
   const toolIcon = (ic) =>
     /^</.test(ic)
       ? `<svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ic}</svg>`
       : icon(ic, 22);
   const toolCard = ([key, href, t, sub, ic]) => {
     const tr = toolTry(key);
-    return `<div class="card tool-card"><span class="tool-ic">${toolIcon(ic)}</span><span class="tool-text"><a class="tool" href="${href}"><b>${t}</b></a><span class="small muted">${sub}</span>${tr ? `<a class="tool-try" href="${tr[1]}">Try ${esc(tr[0])} →</a>` : ''}</span></div>`;
+    return `<div class="card tool-card"><span class="tool-ic">${toolIcon(ic)}</span><span class="tool-text"><a class="tool" href="${href}"><b>${t}</b></a><span class="small muted">${esc(sub)}</span>${tr ? `<a class="tool-try" href="${tr[1]}">Try ${esc(tr[0])} →</a>` : ''}</span></div>`;
   };
   /* ---------- tools used lately, kept on this device ---------- */
   const TOOL_KEY = 'procademy.tools.v1',
@@ -7469,52 +7468,6 @@
       if (/equation|solve|solving/i.test(title) && !out.has('steps')) out.set('steps', why);
     });
     return [...out.entries()].slice(0, 4);
-  }
-  /** the Tools page (#/tools): what fits your studies, what you used lately, then every tool in groups */
-  function tools(root) {
-    const by = Object.fromEntries(toolList().map((t) => [t[0], t]));
-    const study = studyTools(),
-      studyKeys = study.map((x) => x[0]);
-    const used = usedTools()
-      .filter((k) => by[k] && !studyKeys.includes(k))
-      .slice(0, 4);
-    const cardFor = (k, why) =>
-      toolCard(by[k])
-        .replace('<a class="tool"', '<a class="tool again"')
-        .replace(
-          '</span></div>',
-          why ? `<span class="tiny muted tool-why">For ${esc(why)}</span></span></div>` : '</span></div>',
-        ); // "again": the same tool is in its group below
-    const groups = [
-      ['Calculators', ['calc', 'graph']],
-      ['Numbers, fractions and ratios', ['fractions', 'integers', 'ratios', 'percent', 'numbers', 'measure']],
-      ['Shapes, data and chance', ['shapes', 'geometry', 'data', 'chance']],
-      ['Equations', ['tiles', 'steps', 'setup']],
-      ['Time, money and place value', ['clock', 'money', 'blocks', 'times']],
-      ['Practice and play', playKeys()],
-      ['Music', ['piano', 'metronome', 'notecards']],
-      ['Science and family', ['lab', 'scouts', 'calendar']],
-    ];
-    root.innerHTML = `<h1>Tools</h1><p class="muted" style="margin-top:-4px">Hands-on tools for working things out, exploring ideas and practicing.</p>
-      ${
-        study.length
-          ? `<div class="section-title"><h2>For what you’re studying</h2></div><div class="grid tools fit">${study
-              .filter(([k]) => by[k])
-              .map(([k, why]) => cardFor(k, why))
-              .join('')}</div>`
-          : ''
-      }
-      ${used.length ? `<div class="section-title"><h2>Used recently</h2></div><div class="grid tools fit">${used.map((k) => cardFor(k)).join('')}</div>` : ''}
-      ${groups
-        .map(
-          ([g, keys]) =>
-            `<div class="section-title"><h2>${g}</h2></div><div class="grid tools fit">${keys
-              .filter((k) => by[k])
-              .map((k) => toolCard(by[k]))
-              .join('')}</div>`,
-        )
-        .join('')}`;
-    tutorCtx(null);
   }
   /** a small "What is this?" button that shows a sentence or two under it */
   const whatIs = (key, text) =>
@@ -13033,6 +12986,11 @@
     lessonNumber,
     _h: {
       courseArt,
+      toolList,
+      toolTry,
+      studyTools,
+      usedTools,
+      playKeys,
       toolLinks,
       esc,
       plain,

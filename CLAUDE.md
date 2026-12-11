@@ -183,6 +183,8 @@ only then is its old code removed. Help (`src/screens/help.tsx`) set the pattern
   router draws it straight into `#main` through a portal (no wrapper element), and `page-flow.ts` does the rest
   as for every page.
 - `SCREEN_WAS` in `tests/unit/routes.test.ts` names the old view it replaced, with the same arguments.
+- Data the screen shares with pages still in views.js (search, All pages) stays there and is read through
+  `VIEWS._h` (typed in `src/legacy-globals.d.ts`), as Tools (`src/screens/tools.tsx`) reads its tool list.
 - `bun run inventory` then ticks its row in `docs/FEATURES.md` (from the table: a route with a screen is ticked). Tailwind (`src/styles/tailwind.css`) is set up for new screens and not loaded yet:
 utilities use the `tw:` prefix (app.css already has `.grid`, `.card`, `.row`…), there is no preflight, and
 colors come from app.css tokens.

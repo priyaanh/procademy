@@ -24,8 +24,21 @@ interface LegacyExerciseOpts {
   summaryExtra?(s: Session, f: Finished): string;
 }
 
+/** one tool: [key, href, name, line, icon (a name in src/shell/icons.ts, or the paths of its own drawing), hue] */
+type LegacyTool = [key: string, href: string, name: string, line: string, icon: string, hue: number];
+
 interface LegacyHelpers {
   esc(s: unknown): string;
+  /** every tool (views.js toolList) */
+  toolList(): LegacyTool[];
+  /** a one-line example for a tool, opening it ready to go: [what, where] */
+  toolTry(key: string): [what: string, href: string] | null;
+  /** up to four tools that fit what the learner is studying: [key, why] */
+  studyTools(): [key: string, why: string][];
+  /** the tools opened lately on this device, newest first */
+  usedTools(): string[];
+  /** the tools in Practice and play, in the order that suits the learner's grade */
+  playKeys(): string[];
   /** HTML as plain text */
   plain(html: unknown): string;
   plural(k: number, one: string, many?: string): string;
@@ -138,8 +151,8 @@ interface LegacyViews extends LegacyPages {
   setGrade(v: string | null | undefined): void;
   meTabs?(on: 'profile' | 'settings'): string;
   mergeHelp(): string;
-  /** the tools page; how(key) is a tool's folded how-to (views.js toolHow), empty for a tool without one */
-  tools: ((root: HTMLElement) => void) & {
+  /** what the tool pages share; how(key) is a tool's folded how-to (views.js toolHow), empty for a tool without one */
+  tools: {
     how?(id: string): string;
     /** a tool's remembered choices (views.js toolPref): read them, or merge patch in and save */
     pref?(tool: string, patch?: Record<string, unknown>): Record<string, unknown>;
@@ -231,4 +244,4 @@ declare global {
   var PROCADEMY_WORKER: string | undefined;
 }
 
-export type { LegacyBadge };
+export type { LegacyBadge, LegacyTool };

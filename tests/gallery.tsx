@@ -61,6 +61,9 @@ function Line({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
+/** the Ratio table tool's picture (views.js TOOL_PICS) */
+const RATIO_TABLE = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h18M9 5v14M15 5v14"/>';
+
 function Icons() {
   return (
     <Section id="icons" title="Icon" note="Every icon (src/shell/icons.ts and the breadcrumbs' line icons), 20 px.">
@@ -79,6 +82,9 @@ function Icons() {
         <Icon name="star" size={18} />
         <Icon name="star" size={22} />
         <Icon name="star" size={22} filled />
+      </Line>
+      <Line name="A drawing of its own (a tool with no icon in the shared set), 22">
+        <Icon drawing={RATIO_TABLE} size={22} />
       </Line>
     </Section>
   );

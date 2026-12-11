@@ -300,6 +300,7 @@ const SCREEN_WAS: Record<ScreenName, (m: RegExpMatchArray) => Call> = {
   help: (m) => ['HELP.page', ['<main>', m[1] ?? null]],
   updates: () => ['WHATSNEW.page', ['<main>']],
   sitemap: () => ['VIEWS.sitemap', ['<main>']],
+  tools: () => ['VIEWS.tools', ['<main>']],
 };
 const OBJECTS = routeObjects(ROUTES);
 /** what it draws now: react-router's pick, its arguments from the route's expression */
