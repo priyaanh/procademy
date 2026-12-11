@@ -362,7 +362,7 @@ export interface Profile {
   /** the tab last chosen on a tabbed page (src/shell/page-frame.ts) */
   uiTabs?: Record<string, string>;
   /** the class lesson in a CPM book */
-  cpm?: { book: string; lesson: string };
+  cpm?: { book: string; lesson: string; pace?: number; from?: string; since?: string } | null;
   /** course id → where a placement check said to start */
   placed?: Record<string, { start?: string | null; known?: (string | undefined)[]; at?: number }>;
   /** 'course/unit' → when its boss level was beaten */

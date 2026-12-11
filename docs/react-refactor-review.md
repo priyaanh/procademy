@@ -1,8 +1,8 @@
 # React refactor review
 
-Procademy has migrated seven screens across nine route entries to React. The individual CPM book page uses React
-components for its chapters, filters, save button, and lesson rows. CPM search reuses those lesson rows, and the
-book route supplies breadcrumb data to the shell. The next screen in this feature is the individual CPM lesson.
+Procademy has migrated eight screens across ten route entries to React. CPM book and lesson pages supply
+breadcrumb data to the shell. CPM landing-page search reuses the book page’s lesson rows, and the lesson page
+renders its class controls, homework hints, practice links, and print summary in React.
 [Route inventory](FEATURES.md#routes) · [UI kit](../src/ui/index.ts)
 
 Check off each item after implementation and verification. Regenerate the route inventory when a screen moves.
@@ -48,6 +48,8 @@ Check off each item after implementation and verification. Regenerate the route 
 
    - [x] Subscribe to the saved status and current class lesson on the CPM book page. Its Save button updates its
      visible text, accessible label, and pressed state together. [Book page](../src/screens/cpm-book.tsx)
+   - [x] Update class selection and pacing in place on the CPM lesson page, using the shared weekday pacing logic.
+     [Lesson page](../src/screens/cpm-lesson.tsx) · [CPM data](../src/cpm/book-data.ts)
    - [ ] Expose shared learner-state snapshots and notify UI subscribers on quiet account sync and learner
      switches. Replace the Saved tab’s timeout-driven redraw and the CPM picker’s full-screen remount.
      [Courses redraw](../src/screens/courses.tsx#L234) · [Store subscriptions](../src/core/store.ts#L1004)
@@ -56,7 +58,8 @@ Check off each item after implementation and verification. Regenerate the route 
 
    - [x] Migrate the individual CPM book page and reuse its typed lesson rows in CPM landing-page search.
      [Book page](../src/screens/cpm-book.tsx) · [Lesson row](../src/screens/cpm-lesson-row.tsx)
-   - [ ] Migrate the individual CPM lesson page.
+   - [x] Migrate the individual CPM lesson page, including its homework hints, glossary controls, and print summary.
+     [Lesson page](../src/screens/cpm-lesson.tsx) · [Print summary](../src/screens/cpm-lesson-print.tsx)
    - [ ] Extract `CpmBookCard` for the CPM landing page and `CourseCard` for Courses and Home. Move filtering
      fields out of the generated card markup and into typed data. [Course card bridge](../src/screens/courses.tsx#L21)
    - [ ] Migrate the practice player with coverage for saving a session when a learner leaves.
@@ -71,7 +74,9 @@ Check off each item after implementation and verification. Regenerate the route 
 5. **Test the browser behavior that each migration needs to preserve.**
 
    - [x] Cover leaving a slow-loading route and verify book saving, filtering, and navigation in Playwright.
-     [Calculator regression](../tests/e2e/settings-tools.spec.ts#L27) · [CPM journeys](../tests/e2e/cpm.spec.ts#L13)
+     [Calculator regression](../tests/e2e/settings-tools.spec.ts#L27) · [CPM book journey](../tests/e2e/cpm.spec.ts#L70)
+   - [x] Verify lesson pacing and persistence, the Spanish class label, opening the glossary and tutor, and
+     generating the print summary in Playwright. [CPM journeys](../tests/e2e/cpm.spec.ts#L4)
    - [ ] Replace the remaining non-bubbling test events with browser interactions so Courses and the CPM landing
      page can drop their compatibility listeners and `flushSync` calls. [Browser suite](../tests/suite.html#L519)
    - [ ] Add targeted screenshot comparisons to CI for screens changed in migration pull requests.
@@ -84,13 +89,12 @@ Check off each item after implementation and verification. Regenerate the route 
 
 ## What’s left to migrate
 
-The route inventory lists **113 legacy route entries out of 122**. The seven React screens are Courses, the CPM
-books landing page, the individual CPM book page, the Tools directory, Updates, All pages, and Help. The counts
-below follow the inventory. Some entries cover several URLs or modes. [Route inventory](FEATURES.md#routes)
+The route inventory lists **112 legacy route entries out of 122**. The eight React screens are Courses, the CPM
+books landing page, individual CPM book and lesson pages, the Tools directory, Updates, All pages, and Help.
+The counts below follow the inventory. Some entries cover several URLs or modes. [Route inventory](FEATURES.md#routes)
 
 | Feature area | Screens and flows still on legacy rendering | Route entries |
 | --- | --- | ---: |
-| CPM browsing | Individual lesson pages | 1 |
 | Home and course discovery | Home and first-visit setup, course, unit and skill pages, full search results | 5 |
 | Progress and achievements | Progress dashboard and report, My notes, Mastered skills, Trophy room, certificates, Treasure map | 7 |
 | Profile, settings and family | Profile and sign-in, Settings, progress transfer, Family and class including setup and invitations, family calendar, family leagues | 11 |
@@ -129,6 +133,10 @@ below follow the inventory. Some entries cover several URLs or modes. [Route inv
 The CPM book migration passed the production build, type checking, lint, 1,616 unit tests, 1,769 browser suite
 checks, the 2,181-route phone-width sweep, 133 page and shell snapshots, and 30 focused Playwright checks.
 The CPM book screenshots exactly matched the existing phone and desktop baselines in light and dark themes.
+
+The CPM lesson migration passed 20 focused Playwright checks, 1,769 browser suite checks, the 2,181-route
+phone-width sweep, and all 133 page and shell snapshots. The lesson screenshots exactly matched the existing
+phone and desktop baselines in light and dark themes.
 
 The original review reproduced the late calculator load failure and the stale accessible label on course save.
 The technical debt checks used independent store instances with shared test storage, malformed profile fixtures,

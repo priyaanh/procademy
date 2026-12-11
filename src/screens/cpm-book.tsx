@@ -4,6 +4,7 @@ import { ENGINE } from '../core/engine.ts';
 import { STORE } from '../core/store.ts';
 import type { CpmBook, CpmChapter } from '../core/types.ts';
 import {
+  advanceClassLesson,
   allLessons,
   bookStats,
   chapterPracticeHref,
@@ -228,7 +229,7 @@ function Book({ book }: { book: CpmBook }) {
   const find = useRef<HTMLInputElement>(null);
   const currentRow = useRef<HTMLLIElement>(null);
 
-  useLayoutEffect(() => CPMVIEWS.advance(), []);
+  useLayoutEffect(advanceClassLesson, []);
   // The shell clears the previous page's tutor context during its layout effect.
   useEffect(() => VIEWS._h.tutorCtx({ course: book.title }), [book]);
 

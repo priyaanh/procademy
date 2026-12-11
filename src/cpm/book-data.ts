@@ -19,6 +19,52 @@ export const hasPractice = (lesson: CpmLesson) => lesson.skills.some((id) => ACA
 export const practiced = (lesson: CpmLesson) =>
   lesson.skills.some((id) => ACADEMY.skills[id] && (STORE.get().skills[id]?.tries ?? 0) > 0);
 
+export function neighbours(book: CpmBook, lesson: CpmLesson) {
+  const lessons = allLessons(book);
+  const index = lessons.indexOf(lesson);
+  return { prev: lessons[index - 1], next: lessons[index + 1] };
+}
+
+/** Advance from the chosen starting lesson at the learner's pace, counting only weekdays. */
+export function advanceClassLesson() {
+  const current = STORE.get().profile.cpm;
+  if (!current?.pace || !current.since || !current.from) return;
+  const book = ACADEMY.cpmById(current.book);
+  if (!book) return;
+  const lessons = allLessons(book);
+  const start = lessons.findIndex((lesson) => lesson.id === current.from);
+  if (start < 0) return;
+
+  let days = 0;
+  for (
+    let day = STORE.dayShift(current.since, 1), count = 0;
+    day <= STORE.today() && count < 400;
+    day = STORE.dayShift(day, 1), count++
+  ) {
+    const weekday = new Date(day + 'T12:00').getDay();
+    if (weekday > 0 && weekday < 6) days++;
+  }
+  const next = lessons[Math.min(lessons.length - 1, start + Math.floor(days * current.pace))];
+  if (next && next.id !== current.lesson) STORE.setProfile({ cpm: { ...current, lesson: next.id } });
+}
+
+export function leftInChapter(book: CpmBook, chapter: CpmChapter, lesson: CpmLesson) {
+  const left = chapter.lessons.length - 1 - chapter.lessons.indexOf(lesson);
+  const prep = STORE.get().profile.prep;
+  const date =
+    prep && prep.book === book.id && Number(prep.ch) === chapter.n && prep.date && prep.date >= STORE.today()
+      ? new Date(prep.date + 'T12:00').toLocaleDateString(undefined, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+        })
+      : '';
+  const suffix = date ? ` (${date})` : '';
+  return left > 0
+    ? `${left} ${left === 1 ? 'lesson' : 'lessons'} left in chapter ${chapter.n}, then the chapter test${suffix}`
+    : `The last lesson of chapter ${chapter.n}: the chapter test is next${suffix}`;
+}
+
 export function bookStats(book: CpmBook) {
   const lessons = allLessons(book);
   const ids = ACADEMY.cpmSkills(lessons);

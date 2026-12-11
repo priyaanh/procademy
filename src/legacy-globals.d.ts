@@ -36,6 +36,8 @@ interface LegacyHelpers {
   toolList(): LegacyTool[];
   /** a one-line example for a tool, opening it ready to go: [what, where] */
   toolTry(key: string): [what: string, href: string] | null;
+  /** hands-on tools for a skill or a lesson's topic */
+  toolSuggestions(id: string, text: string): [href: string, label: string][];
   /** up to four tools that fit what the learner is studying: [key, why] */
   studyTools(): [key: string, why: string][];
   /** the tools opened lately on this device, newest first */
@@ -48,6 +50,7 @@ interface LegacyHelpers {
   /** a number with thousands separators: 1,250 */
   fmt(k: number): string;
   skillHref(sid: string): string;
+  testSoon(): { ids: Set<string>; when: string; name: string } | null;
   tutorCtx(c: Record<string, unknown> | null): void;
   courseHref(c: { id: string }): string;
   unitHref(c: { id: string }, u: { id: string }): string;
@@ -163,6 +166,7 @@ interface LegacyPages {
 
 interface LegacyViews extends LegacyPages {
   _h: LegacyHelpers;
+  bigIdea(sid: string): string;
   toast(msg: string): void;
   /** up to five skills to practice next, each with why */
   nextUp?(): { id: string; why: string }[];
@@ -263,7 +267,6 @@ declare global {
     lessonName(l: CpmLesson): string;
     /** the class lesson the learner set, moved on by its pace */
     current(): { book: string; lesson: string } | null;
-    advance(): void;
     /** the class lesson's card (In class now) */
     classNow(): {
       title: string;
@@ -286,7 +289,6 @@ declare global {
     lessonHits(q: string, n: number): { b: CpmBook; ch: CpmChapter; l: CpmLesson }[];
     /** a book's card, as HTML */
     bookCard(b: CpmBook, opts?: { continue?: boolean; drag?: boolean }): string;
-    cpmLesson(root: HTMLElement, bookId: string, lessonId: string): void;
     cpmPractice(root: HTMLElement, bookId: string, lessonId: string): void;
     cpmChapterPractice(root: HTMLElement, bookId: string, n: string): void;
   };

@@ -12,6 +12,7 @@ import { HashRouter, useRoutes } from 'react-router';
 import { CoursesScreen } from '../screens/courses.tsx';
 import { CpmBookScreen } from '../screens/cpm-book.tsx';
 import { CpmHomeScreen } from '../screens/cpm-home.tsx';
+import { CpmLessonScreen } from '../screens/cpm-lesson.tsx';
 import { HelpScreen } from '../screens/help.tsx';
 import { SitemapScreen } from '../screens/sitemap.tsx';
 import { ToolsScreen } from '../screens/tools.tsx';
@@ -48,6 +49,7 @@ const SCREENS: Record<ScreenName, (m: RouteMatch) => ReactNode> = {
   tools: () => <ToolsScreen />,
   cpmHome: () => <CpmHomeScreen />,
   cpmBook: (m) => <CpmBookScreen id={m[1]!} />,
+  cpmLesson: (m) => <CpmLessonScreen bookId={m[1]!} lessonId={dec(m[2]!)} />,
 };
 
 interface Page {

@@ -16,7 +16,7 @@ export type RouteMatch = RegExpMatchArray;
 
 /** the pages drawn by React (src/screens/, listed in router.tsx), by name: the table stays free of components so
     the checks that read it in Node (tests/parity) need no DOM */
-export type ScreenName = 'courses' | 'help' | 'sitemap' | 'tools' | 'updates' | 'cpmHome' | 'cpmBook';
+export type ScreenName = 'courses' | 'help' | 'sitemap' | 'tools' | 'updates' | 'cpmHome' | 'cpmBook' | 'cpmLesson';
 
 export interface LegacyRoute {
   /** react-router patterns (several where the expression has a choice of words) */
@@ -151,13 +151,22 @@ export function legacyRoutes(): LegacyRoute[] {
           ];
       },
     ),
-    route(
+    screen(
       '/cpm/:book/:lesson',
       /^\/cpm\/([^/]+)\/([^/]+)$/,
-      (m, main) => CPMVIEWS.cpmLesson(main, m[1]!, dec(m[2]!)),
+      'cpmLesson',
       (m) => {
         const f = ACADEMY.cpmLesson(m[1]!, dec(m[2]!));
         return f ? f.book.short + ' ' + CPMVIEWS.lessonName(f.lesson) : 'Not found';
+      },
+      (m) => {
+        const f = ACADEMY.cpmLesson(m[1]!, dec(m[2]!));
+        if (f)
+          return [
+            { href: '#/cpm', text: 'CPM books' },
+            { href: `#/cpm/${f.book.id}`, text: f.book.short },
+            { href: null, text: `Chapter ${f.chapter.n}: ${f.chapter.title ?? ''}` },
+          ];
       },
     ),
     route(

@@ -70,8 +70,8 @@
   const unitHref = (c, u) => `#/unit/${c.id}/${u.id}`;
   const skillHref = (sid) => `#/skill/${encodeURIComponent(sid)}`;
   const practiceHref = (sid) => `#/practice/${encodeURIComponent(sid)}`;
-  /** links to the hands-on tools for a skill or a CPM lesson: algebra tiles, the probability simulator, the number explorer, data and statistics, shapes, percents and money, and Leap */
-  function toolLinks(id, text) {
+  /** hands-on tools for a skill or a CPM lesson, as [href, label] pairs */
+  function toolSuggestions(id, text) {
     const t = String(id || '') + ' ' + String(text || ''),
       out = [];
     if (
@@ -157,8 +157,12 @@
       )
     )
       out.push(['#/leap', 'Leap puzzle']);
-    return out.map(([h, l]) => `<a class="btn ghost" href="${h}">${l}</a>`).join('');
+    return out;
   }
+  const toolLinks = (id, text) =>
+    toolSuggestions(id, text)
+      .map(([h, l]) => `<a class="btn ghost" href="${h}">${l}</a>`)
+      .join('');
   /** which page of the fraction lab fits a skill or lesson, if any */
   function fractionOp(t) {
     if (
@@ -12836,12 +12840,14 @@
       usedTools,
       playKeys,
       toolLinks,
+      toolSuggestions,
       esc,
       plain,
       lvl,
       mbar,
       legend,
       skillRow,
+      testSoon,
       exercise,
       plural,
       fmt,

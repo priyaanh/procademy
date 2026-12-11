@@ -3908,7 +3908,7 @@
   ok(S.get().profile.cpm.lesson === '3.1.1' && /Today’s homework/.test(text(m.querySelector('.cpm-now'))) && /left in chapter 3/.test(text(m.querySelector('.cpm-now'))), 'cpm: the class lesson is picked from lists; Home shows Today’s homework and what is left in the chapter');
   m = await go('#/cpm/cc2/3.1.1');
   ok(m.querySelectorAll('.key-ideas li').length >= 1, 'cpm: a lesson shows its key ideas');
-  m.querySelector('[data-pace="1"]').click(); await tick(20);
+  m.querySelector('.cpm-pace [data-v="1"]').click(); await tick(20);
   const cp = S.get().profile.cpm;
   ok(cp.pace === 1 && cp.from === '3.1.1' && cp.since === today, 'cpm: the lesson can move ahead by itself, every school day');
   S.setProfile({ cpm: Object.assign({}, cp, { since: S.dayShift(today, -7) }) });

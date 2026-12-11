@@ -25,7 +25,7 @@ box ticked.
 | 10 | `^\/mastery\/([^/]+)$` | named by the page | 1 | `#/mastery/math-k` | yes | [ ] |
 | 11 | `^\/cpm\/?$` | CPM books | 1 | `#/cpm` | yes | [x] |
 | 12 | `^\/cpm\/([^/]+)$` | named by the page | 1 | `#/cpm/cc1` | yes | [x] |
-| 13 | `^\/cpm\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/cpm/cc1/1.1.1` | yes | [ ] |
+| 13 | `^\/cpm\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/cpm/cc1/1.1.1` | yes | [x] |
 | 14 | `^\/cpm-practice\/([^/]+)\/ch\/(\d+)$` | named by the page | 1 | `#/cpm-practice/cc1/ch/1` | yes | [ ] |
 | 15 | `^\/cpm-practice\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/cpm-practice/cc1/1.1.1` | yes | [ ] |
 | 16 | `^\/tutor\/shared\/([A-Za-z0-9_-]+)$` | A shared chat | 2 | `#/tutor/shared/not-a-real-code` | yes | [ ] |
