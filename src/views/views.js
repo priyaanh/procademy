@@ -9186,7 +9186,7 @@
       ${dueWeek(F)}
       ${testsCard(F)}
       ${periodSec(F, log)}
-      <div class="pr-two">${activitySec(F, log)}${masterySec(F)}</div>
+      <div class="pr-two">${activitySec(F)}${masterySec(F)}</div>
       ${masteryMap(F)}
       ${R ? areasSec(F) : ''}
       ${R ? forecastSec(F) : ''}
