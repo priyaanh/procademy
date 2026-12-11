@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, useRoutes } from 'react-router';
 import { CoursesScreen } from '../screens/courses.tsx';
+import { CpmHomeScreen } from '../screens/cpm-home.tsx';
 import { HelpScreen } from '../screens/help.tsx';
 import { SitemapScreen } from '../screens/sitemap.tsx';
 import { ToolsScreen } from '../screens/tools.tsx';
@@ -44,6 +45,7 @@ const SCREENS: Record<ScreenName, (m: RouteMatch) => ReactNode> = {
   updates: () => <UpdatesScreen />,
   sitemap: () => <SitemapScreen />,
   tools: () => <ToolsScreen />,
+  cpmHome: () => <CpmHomeScreen />,
 };
 
 interface Page {

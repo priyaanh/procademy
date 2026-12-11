@@ -152,6 +152,11 @@ function Buttons() {
           </ButtonRow>
         </div>
       </Line>
+      <Line name="A link to another site: opens in a new tab">
+        <Button size="sm" href="https://homework.cpm.org/" external>
+          Homework help ↗
+        </Button>
+      </Line>
       <Line name="ButtonLink, inside a sentence and small">
         <p style={{ margin: 0 }}>
           Busy day: today’s goal is 5. <ButtonLink>Undo</ButtonLink>
@@ -169,7 +174,7 @@ function Cards() {
     <Section
       id="cards"
       title="Card"
-      note="Default, tight and empty (cards inside a card, to compare), and a card that is a link."
+      note="Default, tight and empty (cards inside a card, to compare), a card that is a link, and one in a book's color."
     >
       <div className="grid">
         <Card>
@@ -194,6 +199,15 @@ function Cards() {
           </Button>
         </Card>
       </div>
+      <Card className="cpm-now" courseHue={150}>
+        <div className="small muted">Core Connections, Course 2 · Chapter 3</div>
+        <h3 style={{ margin: '2px 0 4px' }}>A card in a book’s color (CPM’s In class now)</h3>
+        <ButtonRow>
+          <Button variant="primary" size="sm">
+            Today’s homework
+          </Button>
+        </ButtonRow>
+      </Card>
       <div className="help-grid">
         <Card href="#cards" className="help-card">
           <span className="help-ic">
@@ -282,6 +296,26 @@ function Fields() {
       />
       <Field id="g-off" label="Disabled" type="text" disabled defaultValue="Can’t be changed" />
       <SearchBox id="g-find" label="Find a course" placeholder="Find a course: “7th”, “algebra”, “geometry”…" />
+      <Card as="form" className="cpm-pick" onSubmit={(ev) => ev.preventDefault()}>
+        <h3>A small form: labels around their lists, in a row, its button flush below</h3>
+        <div className="cpm-pick-row">
+          <Field wrapped kind="select" id="g-book" label="Book" defaultValue="cc2">
+            <option value="cc1">Core Connections, Course 1</option>
+            <option value="cc2">Core Connections, Course 2</option>
+          </Field>
+          <Field wrapped kind="select" id="g-lesson" label="Lesson">
+            <optgroup label="Chapter 1: Introduction and Probability">
+              <option value="1.1.1">1.1.1 Analyzing Data and Using Variables</option>
+              <option value="1.1.2">1.1.2 Investigating Integers</option>
+            </optgroup>
+          </Field>
+        </div>
+        <ButtonRow flush>
+          <Button variant="primary" size="sm" type="submit">
+            Save my class lesson
+          </Button>
+        </ButtonRow>
+      </Card>
     </Section>
   );
 }

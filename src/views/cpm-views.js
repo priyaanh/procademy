@@ -1,6 +1,7 @@
 /* The CPM pages: every middle and high school CPM book, chapter by chapter and lesson by lesson.
    Each lesson links to Procademy practice for it, the tutor, and CPM's own homework help.
-   The pages are built from the cpm/<book>.ts data, and mastery updates live as skills level up. */
+   The pages are built from the cpm/<book>.ts data, and mastery updates live as skills level up. The list of every
+   book (#/cpm) is src/screens/cpm-home.tsx, drawn from the parts exported here. */
 
 (function () {
   const A = window.ACADEMY,
@@ -10,7 +11,6 @@
   const H = V._h,
     esc = H.esc;
   const EBOOK = 'https://ebooks.cpm.org/';
-  const PARENT_GUIDES = 'https://pdfs.cpm.org/CoreConnections/ParentGuide/';
 
   const bookHref = (b) => `#/cpm/${b.id}`;
   const lessonHref = (b, l) => `#/cpm/${b.id}/${l.id}`;
@@ -59,44 +59,6 @@
       ? `${plural(left, 'lesson')} left in chapter ${ch.n}, then the chapter test${date ? ` (${date})` : ''}`
       : `The last lesson of chapter ${ch.n}: the chapter test is next${date ? ` (${date})` : ''}`;
   }
-  /** choosing the class lesson from lists: the book, then the lesson */
-  function classPicker() {
-    const c = S.get().profile.cpm,
-      b0 = (c && A.cpmById(c.book)) || A.cpm[0];
-    const lessonOpts = (b) =>
-      b.chapters
-        .map(
-          (ch) =>
-            `<optgroup label="Chapter ${ch.n}: ${esc(ch.title)}">${ch.lessons.map((l) => `<option value="${esc(l.id)}" ${c && c.book === b.id && c.lesson === l.id ? 'selected' : ''}>${esc(lessonName(l))}</option>`).join('')}</optgroup>`,
-        )
-        .join('');
-    return `<form class="card cpm-pick" id="cpm-pick"><h2>${c ? 'Change your class lesson' : 'Which lesson is your class on?'}</h2>
-      <p class="small muted">Pick it once. Home then shows it, with practice and help for it.</p>
-      <div class="cpm-pick-row"><label class="field"><span class="label">Book</span><select id="cpm-pick-book">${A.cpm.map((b) => `<option value="${b.id}" ${b === b0 ? 'selected' : ''}>${esc(b.title)}</option>`).join('')}</select></label>
-        <label class="field"><span class="label">Lesson</span><select id="cpm-pick-lesson">${lessonOpts(b0)}</select></label></div>
-      <div class="btn-row" style="margin-top:0"><button class="btn primary sm" type="submit">Save my class lesson</button></div></form>`;
-  }
-  function wirePicker(root, after) {
-    const f = root.querySelector('#cpm-pick');
-    if (!f) return;
-    const bookSel = f.querySelector('#cpm-pick-book'),
-      lessonSel = f.querySelector('#cpm-pick-lesson');
-    bookSel.addEventListener('change', () => {
-      const b = A.cpmById(bookSel.value);
-      lessonSel.innerHTML = b.chapters
-        .map(
-          (ch) =>
-            `<optgroup label="Chapter ${ch.n}: ${esc(ch.title)}">${ch.lessons.map((l) => `<option value="${esc(l.id)}">${esc(lessonName(l))}</option>`).join('')}</optgroup>`,
-        )
-        .join('');
-    });
-    f.addEventListener('submit', (ev) => {
-      ev.preventDefault();
-      S.setProfile({ cpm: { book: bookSel.value, lesson: lessonSel.value } });
-      V.toast(`Lesson ${lessonSel.value} is now your class lesson.`);
-      after();
-    });
-  }
   const plural = H.plural;
 
   function stats(b) {
@@ -143,81 +105,47 @@
   }
 
   /* ---------- in-class card for the home page ---------- */
-  function homeCard() {
+  /** the class lesson, with what its card shows (Home, and the CPM books page in src/screens/cpm-home.tsx), or null */
+  function classNow() {
     const c = current();
-    if (!c) return '';
+    if (!c) return null;
     const found = A.cpmLesson(c.book, c.lesson);
-    if (!found) return '';
-    const { book: b, lesson: l } = found;
-    const hasPractice = l.skills.some((id) => A.skills[id]);
-    return `<div class="section-title"><h2>In class now</h2><a href="${bookHref(b)}">${esc(b.short)} →</a></div>
-      <div class="card cpm-now" ${bookVar(b)}><div class="row between"><div style="min-width:0"><div class="small muted">${esc(b.title)} · Chapter ${l.chapter}</div>
-        <h3 style="margin:2px 0 4px"><a href="${lessonHref(b, l)}">${esc(lessonName(l))}</a></h3><div class="small">${esc(l.topic)}</div><div class="small muted cpm-left">${esc(leftInChapter(b, found.chapter, l))}</div></div><div class="cpm-levels">${levels(l)}</div></div>
-        <div class="btn-row">${hasPractice ? `<a class="btn primary sm" href="${lessonPracticeHref(b, l)}">Today’s homework</a>` : ''}
-          ${H.explainBtn('Explain this lesson', `Explain CPM lesson ${lessonName(l)} to me: ${l.topic}`)}
-          <a class="btn sm" href="${homeworkHref(b, l)}" target="_blank" rel="noopener">Homework help ↗</a>
-          ${A.cpmSkills(found.chapter.lessons).length && !S.get().profile.prep ? `<a class="btn sm ghost" href="#/prep/${b.id}/${found.chapter.n}">Prepare for the chapter ${found.chapter.n} test</a>` : ''}</div></div>`;
+    if (!found) return null;
+    const { book: b, lesson: l, chapter: ch } = found;
+    return {
+      title: b.title,
+      short: b.short,
+      chapter: l.chapter,
+      name: lessonName(l),
+      topic: l.topic,
+      hue: b.hue == null ? 215 : b.hue,
+      left: leftInChapter(b, ch, l),
+      levels: levels(l),
+      ask: `Explain CPM lesson ${lessonName(l)} to me: ${l.topic}`,
+      bookHref: bookHref(b),
+      lessonHref: lessonHref(b, l),
+      practiceHref: l.skills.some((id) => A.skills[id]) ? lessonPracticeHref(b, l) : null,
+      homeworkHref: homeworkHref(b, l),
+      prep:
+        A.cpmSkills(ch.lessons).length && !S.get().profile.prep ? { href: `#/prep/${b.id}/${ch.n}`, n: ch.n } : null,
+    };
+  }
+  function homeCard() {
+    const n = classNow();
+    if (!n) return '';
+    return `<div class="section-title"><h2>In class now</h2><a href="${n.bookHref}">${esc(n.short)} →</a></div>
+      <div class="card cpm-now" ${bookVar(n)}><div class="row between"><div style="min-width:0"><div class="small muted">${esc(n.title)} · Chapter ${n.chapter}</div>
+        <h3 style="margin:2px 0 4px"><a href="${n.lessonHref}">${esc(n.name)}</a></h3><div class="small">${esc(n.topic)}</div><div class="small muted cpm-left">${esc(n.left)}</div></div><div class="cpm-levels">${n.levels}</div></div>
+        <div class="btn-row">${n.practiceHref ? `<a class="btn primary sm" href="${n.practiceHref}">Today’s homework</a>` : ''}
+          ${H.explainBtn('Explain this lesson', n.ask)}
+          <a class="btn sm" href="${n.homeworkHref}" target="_blank" rel="noopener">Homework help ↗</a>
+          ${n.prep ? `<a class="btn sm ghost" href="${n.prep.href}">Prepare for the chapter ${n.prep.n} test</a>` : ''}</div></div>`;
   }
 
-  /* ---------- all CPM books ---------- */
-  function cpmHome(root) {
-    H.wireSaving();
-    const bands = [];
-    A.cpm.forEach((b) => {
-      if (!bands.includes(b.band)) bands.push(b.band);
-    });
-    const c = current();
-    root.innerHTML = `
-      <h1>CPM books</h1>
-      <p class="muted">Follow your class book chapter by chapter. Every lesson links to Procademy practice, to the free tutor that explains it, and to CPM’s own homework help.</p>
-      ${c ? homeCard() + '<div class="cpm-change"><button class="btn sm ghost" type="button" id="cpm-change">Change my class lesson</button></div><div id="cpm-pick-slot"></div>' : classPicker()}
-      <div class="card tight cpm-find"><label class="visually-hidden" for="cpm-find">Find a lesson</label>
-        <input id="cpm-find" type="search" placeholder="Find a lesson or topic in any book: “slope”, “5.2.1”, “similar triangles”…" autocomplete="off"></div>
-      <div id="cpm-results"></div>
-      <div id="cpm-books">${
-        A.cpm.length
-          ? bands
-              .map(
-                (band) => `<div class="section-title"><h2>${esc(band)}</h2></div>
-        <div class="grid balanced">${A.cpm
-          .filter((b) => b.band === band)
-          .map((b) => bookCard(b))
-          .join('')}</div>`,
-              )
-              .join('')
-          : '<div class="card empty">The CPM books aren’t available yet.</div>'
-      }</div>
-      <p class="small muted" style="margin-top:20px">The books belong to CPM Educational Program; nothing from them is copied here. Lessons open CPM’s <a href="${EBOOK}" target="_blank" rel="noopener">eBook</a>, its free homework help, and its <a href="${PARENT_GUIDES}" target="_blank" rel="noopener">parent guides</a> on cpm.org.</p>`;
-    H.bindExplain(root);
-    H.tutorCtx(null);
-    wirePicker(root, () => cpmHome(root));
-    if (V.balance) root.querySelectorAll('.grid.balanced').forEach((g) => V.balance(g, 250));
-    const ch = root.querySelector('#cpm-change');
-    if (ch)
-      ch.addEventListener('click', () => {
-        root.querySelector('#cpm-pick-slot').innerHTML = classPicker();
-        ch.hidden = true;
-        wirePicker(root, () => cpmHome(root));
-        root.querySelector('#cpm-pick-lesson').focus();
-      });
-    const input = root.querySelector('#cpm-find'),
-      out = root.querySelector('#cpm-results'),
-      books = root.querySelector('#cpm-books');
-    input.addEventListener('input', () => {
-      const q = input.value.trim();
-      if (!q) {
-        out.innerHTML = '';
-        books.hidden = false;
-        return;
-      }
-      const hits = A.cpm.flatMap((b) => (matches(b, q) || []).map((h) => Object.assign({ b }, h))).slice(0, 60);
-      books.hidden = true;
-      out.innerHTML = hits.length
-        ? `<div class="section-title"><h2>${plural(hits.length, 'lesson')}</h2></div><div class="card"><ul class="cpm-lessons">${hits.map((h) => lessonRow(h.b, h.l, { book: true })).join('')}</ul></div>`
-        : `<div class="card empty">No lessons match “${esc(q)}”. Try a shorter search.</div>`;
-      H.bindExplain(out);
-    });
-  }
+  /** lessons in every book matching q (see matches), at most n: [{ b, ch, l }] */
+  const lessonHits = (q, n) =>
+    A.cpm.flatMap((b) => (matches(b, q) || []).map((h) => Object.assign({ b }, h))).slice(0, n);
+
   /** the lesson to continue with: the class lesson in this book, else the first with practice not yet Proficient */
   function nextLesson(b) {
     const c = current();
@@ -557,7 +485,7 @@
   /** CPM lessons for the site search */
   function searchHits(q) {
     if (!A.cpm.length) return '';
-    const hits = A.cpm.flatMap((b) => (matches(b, q) || []).map((h) => Object.assign({ b }, h))).slice(0, 15);
+    const hits = lessonHits(q, 15);
     return hits.length
       ? `<div class="section-title"><h2>CPM lessons</h2></div><div class="card"><ul class="cpm-lessons">${hits.map((h) => lessonRow(h.b, h.l, { book: true })).join('')}</ul></div>`
       : '';
@@ -579,7 +507,6 @@
   }
 
   window.CPMVIEWS = {
-    cpmHome,
     cpmBook,
     cpmLesson,
     cpmPractice,
@@ -589,6 +516,10 @@
     findLessons,
     lessonName,
     bookCard,
+    lessonRow,
+    lessonHits,
+    classNow,
+    current,
     advance,
   };
 })();

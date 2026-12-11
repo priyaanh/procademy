@@ -185,6 +185,15 @@ describe('buttons', () => {
       h(UI.Button, { type: 'submit', variant: 'primary' }, 'Sign in'),
       '<button class="btn primary" type="submit">Sign in</button>',
     );
+    // CPM books: a link to CPM's site, and a button put away (Change my class lesson, once pressed)
+    expectSame(
+      h(UI.Button, { size: 'sm', href: 'https://homework.cpm.org/x', external: true }, 'Homework help ↗'),
+      '<a class="btn sm" href="https://homework.cpm.org/x" target="_blank" rel="noopener">Homework help ↗</a>',
+    );
+    expectSame(
+      h(UI.Button, { size: 'sm', variant: 'ghost', id: 'cpm-change', hidden: true }, 'Change'),
+      '<button class="btn sm ghost" type="button" id="cpm-change" hidden>Change</button>',
+    );
   });
   test('Button and explainBtn: the same but for the type, which explainBtn leaves out (a submit inside a form)', () => {
     const old = V._h.explainBtn('Why?', 'Explain <this> "step"');
@@ -206,6 +215,8 @@ describe('buttons', () => {
       '<div class="btn-row" style="justify-content:center"><button type="button" class="btn primary" id="lazy-again">Try again</button><a class="btn" href="#/">Home</a></div>',
     );
     expectSame(h(UI.ButtonRow, null, 'x'), '<div class="btn-row">x</div>');
+    // CPM books, the class lesson picker
+    expectSame(h(UI.ButtonRow, { flush: true }, 'x'), '<div class="btn-row" style="margin-top:0">x</div>');
     // the skill map, a hint
     expectSame(
       h(UI.ButtonLink, { small: true, id: 'sm-show-folded', expanded: false }, 'Show them'),
@@ -242,6 +253,15 @@ describe('cards and chips', () => {
       '<section class="card set-card" id="lock-card"></section>',
     );
     expectSame(h(UI.Card, { labelledBy: 'x-h' }, 'a'), '<div class="card" aria-labelledby="x-h">a</div>');
+    // CPM books: the class lesson, in its book's color, and the form to choose it
+    expectSame(
+      h(UI.Card, { className: 'cpm-now', courseHue: 150 }, 'a'),
+      '<div class="card cpm-now" style="--course-h:150;--course:hsl(150 70% 45%);--course-deep:hsl(150 65% 27%)">a</div>',
+    );
+    expectSame(
+      h(UI.Card, { as: 'form', className: 'cpm-pick', id: 'cpm-pick' }, h('h2', null, 'Pick')),
+      '<form class="card cpm-pick" id="cpm-pick"><h2>Pick</h2></form>',
+    );
     // Help, an article
     expectSame(
       h(UI.Card, { href: '#/help/start', className: 'help-card' }, h('b', null, 'Getting started')),
@@ -364,6 +384,18 @@ describe('Field', () => {
     expectSame(
       h(UI.Field, { id: 'n', label: 'Name', type: 'text' }),
       '<div class="field"><label for="n">Name</label><input type="text" id="n"></div>',
+    );
+  });
+  test('wrapped: the label holds the control', () => {
+    // CPM books, the class lesson picker
+    expectSame(
+      h(
+        UI.Field,
+        { id: 'cpm-pick-book', kind: 'select', label: 'Book', wrapped: true, defaultValue: 'cc2' },
+        h('option', { value: 'cc1' }, 'CC1'),
+        h('option', { value: 'cc2' }, 'CC2'),
+      ),
+      '<label class="field"><span class="label">Book</span><select id="cpm-pick-book"><option value="cc1">CC1</option><option value="cc2" selected>CC2</option></select></label>',
     );
   });
   test('a textarea, and an error tied to the control', () => {

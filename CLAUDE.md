@@ -184,20 +184,25 @@ only then is its old code removed. Help (`src/screens/help.tsx`) set the pattern
   as for every page. Anything else it needs comes from there too (Courses gets `lastCourses` from `page-flow.ts`,
   the filter last chosen), and a screen with state of its own is keyed by its address (`key={m[0]}`) so each
   address draws it afresh, as innerHTML did. State it works out once per drawing goes in a `useState` initializer.
-- Handlers keep the old timing: a filter that the suite checks straight after an event updates with `flushSync`,
-  and a listener the old page put on an element itself (an `input` event a script sends doesn't bubble) is added
-  there in a layout effect. Cards still drawn by a shared string helper (Courses' course and book cards, which
-  Home and the CPM page draw too) are split into their outer element, which React draws and hides, and its inner
-  markup.
+- Handlers keep the old timing: where the suite reads the page straight after an event (typing in a search box,
+  a filter), the screen updates with `flushSync`, so the page has changed before the event returns, and a listener
+  the old page put on an element itself (an `input` event a script sends doesn't bubble) is added there natively in
+  a layout effect (`src/screens/courses.tsx`, `src/screens/cpm-home.tsx`).
+- Markup that pages still drawn the old way share (Courses' course and book cards, CPM's lesson rows, which Home and
+  search draw too) stays a string helper in its view until those pages move: the screen draws the element around
+  it (and hides it) and puts the helper's HTML inside with `dangerouslySetInnerHTML`. That HTML is the app's own,
+  escaped where it holds saved text.
 - `SCREEN_WAS` in `tests/unit/routes.test.ts` names the old view it replaced, with the same arguments.
 - Data the screen shares with pages still in views.js (search, All pages) stays there and is read through
   `VIEWS._h` (typed in `src/legacy-globals.d.ts`), as Tools (`src/screens/tools.tsx`) reads its tool list.
-- `bun run inventory` then ticks its row in `docs/FEATURES.md` (from the table: a route with a screen is ticked). Tailwind (`src/styles/tailwind.css`) is set up for new screens and not loaded yet:
+- `bun run inventory` then ticks its row in `docs/FEATURES.md` (from the table: a route with a screen is ticked).
+
+Tailwind (`src/styles/tailwind.css`) is set up for new screens and not loaded yet:
 utilities use the `tw:` prefix (app.css already has `.grid`, `.card`, `.row`…), there is no preflight, and
 colors come from app.css tokens.
 
 Screens are built from the shared kit in `src/ui/` (`Icon`, `Button`, `ButtonRow`, `ButtonLink`, `Card`, `Chip`,
-`ChipButton`, `Field`, `Switch`, `Segmented`, `SegmentedRow`, `Tabs`, `Sheet`, `Dialog`, `toast`), not hand-written
+`ChipButton`, `Level`, `Field`, `SearchBox`, `Switch`, `Segmented`, `SegmentedRow`, `Tabs`, `Sheet`, `Dialog`, `toast`), not hand-written
 class strings: each component draws exactly the markup and app.css classes the old helpers write, with the
 accessibility built in. `tests/unit/ui.test.ts` checks that markup against the old helpers, and
 `tests/gallery.html` (`bun run dev`, then `/tests/gallery.html`) shows every component and state in light and dark.

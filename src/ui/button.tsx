@@ -39,16 +39,30 @@ export interface ButtonProps extends Control {
   icon?: string;
   /** a link that looks like a button */
   href?: string;
+  /** the link opens another site in a new tab (target _blank, rel noopener) */
+  external?: boolean;
   type?: 'button' | 'submit' | 'reset';
   /** a button can't be pressed; a link says so with aria-disabled */
   disabled?: boolean;
+  /** put away until something brings it back (the old pages' el.hidden) */
+  hidden?: boolean;
   /** a page's own class beside btn (home-now, back…) */
   className?: string;
 }
 
 /** The pill button (.btn), as a <button> or, with href, an <a>. */
 export function Button(props: ButtonProps) {
-  const { variant = 'default', size = 'default', icon, href, type = 'button', disabled, className, children } = props;
+  const {
+    variant = 'default',
+    size = 'default',
+    icon,
+    href,
+    external,
+    type = 'button',
+    disabled,
+    className,
+    children,
+  } = props;
   const cls = cx('btn', size === 'sm' && 'sm', variant !== 'default' && variant, className);
   const inside = icon ? (
     <>
@@ -57,10 +71,24 @@ export function Button(props: ButtonProps) {
   ) : (
     children
   );
-  const common = { id: props.id, className: cls, title: props.title, onClick: props.onClick, ...ariaOf(props) };
+  const common = {
+    id: props.id,
+    className: cls,
+    title: props.title,
+    hidden: props.hidden,
+    onClick: props.onClick,
+    ...ariaOf(props),
+  };
   if (href !== undefined)
     return (
-      <a href={href} {...common} aria-disabled={disabled ? true : undefined} {...dataOf(props)}>
+      <a
+        href={href}
+        target={external ? '_blank' : undefined}
+        rel={external ? 'noopener' : undefined}
+        {...common}
+        aria-disabled={disabled ? true : undefined}
+        {...dataOf(props)}
+      >
         {inside}
       </a>
     );
@@ -71,10 +99,20 @@ export function Button(props: ButtonProps) {
   );
 }
 
-/** A row of buttons (.btn-row), wrapping on a narrow screen; center for an empty page's or a dialog's buttons. */
-export function ButtonRow({ children, center = false }: { children: ReactNode; center?: boolean }) {
+/** A row of buttons (.btn-row), wrapping on a narrow screen; center for an empty page's or a dialog's buttons, flush
+    for a small form's last row, with no space above it. */
+export function ButtonRow({
+  children,
+  center = false,
+  flush = false,
+}: {
+  children: ReactNode;
+  center?: boolean;
+  flush?: boolean;
+}) {
+  const style = { ...(center && { justifyContent: 'center' }), ...(flush && { marginTop: 0 }) };
   return (
-    <div className="btn-row" style={center ? { justifyContent: 'center' } : undefined}>
+    <div className="btn-row" style={center || flush ? style : undefined}>
       {children}
     </div>
   );

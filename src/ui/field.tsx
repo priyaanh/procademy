@@ -12,6 +12,8 @@ interface FieldBase {
   help?: ReactNode;
   /** what is wrong with the answer: said at once (role alert) and tied to the control (aria-invalid) */
   error?: string;
+  /** the label holds the control (label.field > span.label), as the old forms in a row (CPM's class lesson) */
+  wrapped?: boolean;
 }
 
 type Without<T> = Omit<T, 'id' | 'aria-describedby' | 'aria-invalid'>;
@@ -24,7 +26,7 @@ export type FieldProps = FieldBase &
 
 /** A labelled form control (.field): the label, an input, textarea or select, then its help and any error. */
 export function Field(props: FieldProps) {
-  const { id, label, optional, help, error, ...control } = props;
+  const { id, label, optional, help, error, wrapped, ...control } = props;
   const helpId = help ? `${id}-help` : undefined,
     errId = error ? `${id}-error` : undefined;
   const tied = {
@@ -43,18 +45,19 @@ export function Field(props: FieldProps) {
     const { kind: _, ...rest } = control;
     box = <input {...rest} {...tied} />;
   }
-  return (
-    <div className="field">
-      <label htmlFor={id}>
-        {label}
-        {optional ? (
-          <>
-            {' '}
-            <span className="muted">(optional)</span>
-          </>
-        ) : null}
-      </label>
-      {box}
+  const name = (
+    <>
+      {label}
+      {optional ? (
+        <>
+          {' '}
+          <span className="muted">(optional)</span>
+        </>
+      ) : null}
+    </>
+  );
+  const after = (
+    <>
       {help ? (
         <div className="help" id={helpId}>
           {help}
@@ -65,6 +68,22 @@ export function Field(props: FieldProps) {
           {error}
         </p>
       ) : null}
+    </>
+  );
+  if (wrapped)
+    return (
+      // biome-ignore lint/a11y/noLabelWithoutControl: the control (box) is inside the label
+      <label className="field">
+        <span className="label">{name}</span>
+        {box}
+        {after}
+      </label>
+    );
+  return (
+    <div className="field">
+      <label htmlFor={id}>{name}</label>
+      {box}
+      {after}
     </div>
   );
 }

@@ -4,7 +4,7 @@
  * src/core/globals.ts takes its real type (`typeof import(…)`).
  */
 import type { Finished, Session } from './core/engine.ts';
-import type { Course, CpmBook, CpmLesson, Unit } from './core/types.ts';
+import type { Course, CpmBook, CpmChapter, CpmLesson, Unit } from './core/types.ts';
 import type { SiteGroups } from './shell/tabbar.tsx';
 
 interface LegacyExerciseOpts {
@@ -77,6 +77,8 @@ interface LegacyHelpers {
     cur: unknown,
     keys?: string,
   ): string;
+  /** the document's one listener for every Save button ([data-save]) */
+  wireSaving(): void;
   searchBox(o: {
     id: string;
     label: string;
@@ -88,8 +90,6 @@ interface LegacyHelpers {
   }): string;
   /** a course's card, with its Save button (Courses, Home, search) */
   courseCard(c: Course): string;
-  /** the document's one listener for every Save button (each page with one calls it) */
-  wireSaving(): void;
   isSaved(id: string): boolean;
   /** the courses put away: progress kept, off the home page */
   archivedIds(): string[];
@@ -243,9 +243,32 @@ declare global {
   };
   var CPMVIEWS: {
     lessonName(l: CpmLesson): string;
-    /** a book's card, with its Save button (Courses, Home, the CPM page) */
-    bookCard(b: CpmBook): string;
-    cpmHome(root: HTMLElement): void;
+    /** the class lesson the learner set, moved on by its pace */
+    current(): { book: string; lesson: string } | null;
+    /** the class lesson's card (In class now) */
+    classNow(): {
+      title: string;
+      short: string;
+      chapter: number;
+      name: string;
+      topic: string;
+      hue: number;
+      left: string;
+      /** the level dots, as HTML */
+      levels: string;
+      ask: string;
+      bookHref: string;
+      lessonHref: string;
+      practiceHref: string | null;
+      homeworkHref: string;
+      prep: { href: string; n: number } | null;
+    } | null;
+    /** lessons in every book that match a search, at most n */
+    lessonHits(q: string, n: number): { b: CpmBook; ch: CpmChapter; l: CpmLesson }[];
+    /** a book's card, as HTML */
+    bookCard(b: CpmBook, opts?: { continue?: boolean; drag?: boolean }): string;
+    /** a lesson's row in a list (li), as HTML */
+    lessonRow(b: CpmBook, l: CpmLesson, opts?: { book?: boolean }): string;
     cpmBook(root: HTMLElement, id: string): void;
     cpmLesson(root: HTMLElement, bookId: string, lessonId: string): void;
     cpmPractice(root: HTMLElement, bookId: string, lessonId: string): void;

@@ -23,7 +23,7 @@ box ticked.
 | 8 | `^\/test\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/test/math-k/counting` | yes | [ ] |
 | 9 | `^\/challenge\/([^/]+)$` | named by the page | 1 | `#/challenge/math-k` | yes | [ ] |
 | 10 | `^\/mastery\/([^/]+)$` | named by the page | 1 | `#/mastery/math-k` | yes | [ ] |
-| 11 | `^\/cpm\/?$` | CPM books | 1 | `#/cpm` | yes | [ ] |
+| 11 | `^\/cpm\/?$` | CPM books | 1 | `#/cpm` | yes | [x] |
 | 12 | `^\/cpm\/([^/]+)$` | named by the page | 1 | `#/cpm/cc1` | yes | [ ] |
 | 13 | `^\/cpm\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/cpm/cc1/1.1.1` | yes | [ ] |
 | 14 | `^\/cpm-practice\/([^/]+)\/ch\/(\d+)$` | named by the page | 1 | `#/cpm-practice/cc1/ch/1` | yes | [ ] |
