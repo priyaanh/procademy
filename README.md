@@ -291,7 +291,7 @@ username and a password with no email needed — progress is saved online and co
 | `src/core/store.ts` | one localStorage key, `procademy.v1`; export and import |
 | `src/core/engine.ts` | practice sessions and every mastery and points rule |
 | `src/views/views.js` | every screen, including the exercise player |
-| `src/shell/app.js` | hash routing (`#/course/math-7`, `#/cpm/int2/3.1.1`), theme, search |
+| `src/shell/shell.ts` | the page frame: starts the menus, the header, the sidebar and the router (`#/course/math-7`, `#/cpm/int2/3.1.1`), then the parts beside it in `src/shell/` |
 | `src/views/cpm-views.js` | the CPM book, chapter and lesson pages |
 | `src/tutor/tutor.ts`, `src/tutor/tutor-ui.ts`, `src/tutor/tutor-page.ts` | the AI tutor's engine, its resizable panel, and its own page |
 | `src/core/draw.ts`, `src/tutor/pictures.ts`, `src/tutor/files.ts` | the tutor's exact drawings, pictures from the picture AI, and attached files |
@@ -329,7 +329,7 @@ The site is moving to a framework one stage at a time, with no change a learner 
 index.html          the page: boot.js in <head>, then the one module entry, src/main.ts
 public/             served at the site root as it is: sw.js, manifest, icons, privacy.html, the offline file
 src/
-  main.ts           the entry: app.css, the account settings, app-modules.ts, then the router (shell/app.js)
+  main.ts           the entry: app.css, the account settings, app-modules.ts, then the frame and router (shell/shell.ts)
   app-modules.ts    every part of the app, in load order
   core/             questions and rules: rng, math, content (the registry) and types in TypeScript;
                     store, engine, prereq, draw
@@ -375,7 +375,7 @@ bun run inventory    # rewrite docs/FEATURES.md
 - **Modules.** `src/main.ts` loads the app; `src/app-modules.ts` lists every part in the order it must run
   (each still reads the parts before it from `window` until it moves to imports). The core (`rng`, `math`,
   `content`, `types`) is TypeScript; `core/globals.ts` puts it on `window` for the rest. Course and CPM files
-  import it. The tools on the Tools page load when first opened (`LAZY` in `src/shell/app.js`), each as its own
+  import it. The tools on the Tools page load when first opened (`LAZY` in `src/shell/page-flow.ts`), each as its own
   file in the build.
 - **The build.** `vite build` bundles the app into `dist/assets/`, copies `public/` to the root of `dist/` and
   `boot.js` as it is, and writes the list of built files into `dist/sw.js` (under a version named by them) so

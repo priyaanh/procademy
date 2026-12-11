@@ -43,9 +43,9 @@ function Pages() {
 
 /* react-router's hash history hears the address change from popstate, which comes before hashchange. The pages
    draw on hashchange, in the order of its listeners: a page's own capture listener sees it before it goes
-   (Unlimited keeps the questions answered), the listeners of the parts loaded before app.js stop what they run,
-   and app.js's menus follow the new page. So the history gets this window, whose popstate is the hashchange
-   listener app.js adds where it used to draw the page (hearAddress). */
+   (Unlimited keeps the questions answered), the listeners of the parts loaded before the frame stop what they run,
+   and the frame's menus follow the new page. So the history gets this window, whose popstate is the hashchange
+   listener shell.ts adds where app.js used to draw the page (hearAddress). */
 let heard: (() => void) | null = null;
 const historyWindow = new Proxy(window, {
   get(target, key) {

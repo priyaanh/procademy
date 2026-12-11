@@ -70,7 +70,7 @@ existing skill's `make()`, or the order of its `rng` calls, changes questions pe
 
 **Load order and globals.** `index.html` loads one plain script, `src/shell/boot.js` (theme, text size and the
 `booting` class before the first paint), then one module, `src/main.ts`: app.css, the Firebase config,
-`src/app-modules.ts`, then the router `src/shell/app.js`. `app-modules.ts` lists every part in the order it must
+`src/app-modules.ts`, then `startShell()` (`src/shell/shell.ts`: the page frame and the router). `app-modules.ts` lists every part in the order it must
 run. Most parts are still classic IIFEs that put one object on `window` (STORE, ENGINE, VIEWS, DRAW, TUTOR…) and
 read earlier parts from there; `src/core/globals.ts` puts the typed core (RNG, M, ACADEMY) on `window` for them.
 Course (`src/courses/`) and CPM (`src/cpm/`) files import the core directly. Shapes are in `src/core/types.ts`.
@@ -80,7 +80,7 @@ Course (`src/courses/`) and CPM (`src/cpm/`) files import the core directly. Sha
 before) next to its react-router pattern, all case-sensitive; `tests/unit/routes.test.ts` checks the two agree for
 every address. Pages still draw into `#main` through `LegacyScreen`; `src/shell/page-flow.ts` does what happens
 around each page (title, scroll memory, loading a tool first). The router hears an address change from the
-hashchange listener app.js adds (`hearAddress`), so pages draw in the same order as before. Tools load on first use
+hashchange listener `shell.ts` adds (`hearAddress`), so pages draw in the same order as before. Tools load on first use
 through `LAZY` (dynamic imports, each its own chunk). Which tools a route needs is found by searching the route
 function's source for the tool's global name (`missingFor`), so a route must name its tool's global, e.g.
 `CALC.page(…)`.
@@ -169,8 +169,11 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
 ## Migration in progress
 
 The site is moving to a framework in stages. Done: Vite + TypeScript, the `src/` + `public/` layout, ES modules,
-the typed core, and the safety net above. Next is Stage 2: a React shell (hash router, the page frame), with
-today's screens wrapped, then screens rewritten one at a time. A screen is done when its snapshot, screenshots,
+the typed core, and the safety net above, then Stage 2: the React shell. react-router picks the page, React draws
+the breadcrumbs, tab bar, More, sidebar, header and keyboard shortcuts list, and the rest of the frame is typed
+modules in `src/shell/` started in order by `startShell()` (`shell.ts`; they share state through `frame.ts`).
+Today's screens still draw into `#main`, wrapped. Next is Stage 3: the screens rewritten one at a time, each built
+from the kit. A screen is done when its snapshot, screenshots,
 journeys and the suite still pass without changes; only then is its old code removed and its row ticked in
 `docs/FEATURES.md`. Tailwind (`src/styles/tailwind.css`) is set up for new screens and not loaded yet:
 utilities use the `tw:` prefix (app.css already has `.grid`, `.card`, `.row`…), there is no preflight, and

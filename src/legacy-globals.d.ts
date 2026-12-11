@@ -171,6 +171,32 @@ declare global {
     /** folds the computer's menu to a rail of icons, or opens it */
     railSide?(on: boolean): void;
     render(): void;
+    /* set by the parts of the page frame as they start (src/shell/) */
+    LAZY?: Record<string, (() => Promise<unknown>)[]>;
+    sectionOf?(path: string): string;
+    toolFull?(on: boolean): void;
+    sideAt?(): 'left' | 'right';
+    placeSide?(at: string): void;
+    /** the 30-second tour */
+    tour?(): void;
+    /** back a page, or up the breadcrumbs */
+    goBack?(): void;
+    /** a phone's share sheet for a link; false when there is none (it is copied instead) */
+    shareSheet?(url: string, title?: string): boolean;
+    /** Home drawn afresh, with what other devices saved */
+    refreshHome?(): Promise<void>;
+    /** said to screen readers; urgent interrupts */
+    announce?(text: string, urgent?: boolean): void;
+    /** kept in the problem log on this device */
+    logProblem?(kind: string, msg: string, where?: string): void;
+    problemText?(): string;
+    speedText?(): string;
+    /** a practice set is on screen and under way */
+    inSet?(): boolean;
+    /** runs fn now, or once the practice set on screen ends */
+    whenFree?(fn: () => void): void;
+    /** a page's code fetched ahead */
+    fetchAhead?(href: string): void;
     /** a message that stays until it's put away */
     notice(
       text: string,

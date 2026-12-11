@@ -136,7 +136,7 @@ export function HeaderBar({
           <span className="brand-version">{`Version ${version}`}</span>
         </span>
       </a>
-      {/* a phone shows the page's name here once its heading scrolls under the header (app.js) */}
+      {/* a phone shows the page's name here once its heading scrolls under the header */}
       <span className="top-title" aria-hidden="true">
         {state.title}
       </span>

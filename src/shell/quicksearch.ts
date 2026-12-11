@@ -449,7 +449,7 @@ declare global {
     remember(input.value);
     close();
     input.blur();
-  }); // app.js opens the results page
+  }); // the header opens the results page (header.tsx)
   panel.addEventListener('pointerdown', (ev) => {
     if ((ev.target as HTMLElement).closest('.qs-quiet')) ev.preventDefault();
   }); // Clear keeps the box open

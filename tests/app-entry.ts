@@ -20,4 +20,6 @@ import '../src/tools/tiles.ts';
 import '../src/practice/setup.ts';
 import '../src/tools/leap.ts';
 import '../src/tutor/tutor-check.ts';
-import '../src/shell/app.js';
+import { startShell } from '../src/shell/shell.ts';
+
+startShell();

@@ -20,7 +20,7 @@
       document.documentElement.setAttribute('data-words', p.wordSpace);
     if (p.focusRing) document.documentElement.setAttribute('data-focus', 'strong');
     if (p.calm) document.documentElement.setAttribute('data-clutter', 'less');
-    // the menu on a computer: down the right instead of the left, or folded to icons (src/shell/app.js); a menu once put along the top folds to icons
+    // the menu on a computer: down the right instead of the left, or folded to icons (src/shell/sidebar.tsx); a menu once put along the top folds to icons
     var d = JSON.parse(localStorage.getItem('procademy.device.v1') || 'null') || {};
     if (d.side === 'right') document.documentElement.classList.add('side-right');
     if (d.sideRail || d.sideTop) document.documentElement.classList.add('side-rail');

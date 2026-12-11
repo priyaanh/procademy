@@ -5,7 +5,7 @@ export const TOAST_MS = 2600;
 
 /**
  * A short message at the bottom of the screen that goes by itself (the same element VIEWS.toast adds). It has no
- * live region of its own: app.js says every .toast to screen readers through its status region.
+ * live region of its own: src/shell/page-frame-aids.ts says every .toast to screen readers through its status region.
  */
 export function toast(msg: string): void {
   for (const t of document.querySelectorAll('.toast')) t.remove();

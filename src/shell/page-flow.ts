@@ -2,7 +2,7 @@
  * What happens each time a page is drawn into <main>: the history mark and the scroll place to come back to, a
  * tool's code fetched the first time its page opens, the page-in animation, the error card, the window title, and
  * the Courses filter. react-router picks the route (router.tsx); this draws it. The rest of the page frame
- * (breadcrumbs, tabs, the sidebar, the menus) is app.js's, which it hands over as hooks.
+ * (breadcrumbs, tabs, the sidebar, the menus) is the frame's (shell.ts), which it hands over as hooks.
  */
 import { dec, legacyRoutes, type Picked, pick, routeObjects } from './route-table.ts';
 
@@ -13,7 +13,7 @@ export interface Here {
   none?: boolean;
 }
 
-/** app.js's part in each page drawn */
+/** the frame's part in each page drawn (shell.ts) */
 export interface FrameHooks {
   /** the page being left, while it is still on screen */
   leaving(from: string, to: string): void;
@@ -154,7 +154,7 @@ function scrollBackTo(y: number) {
 
 let hooks: FrameHooks | null = null;
 let redraw: (() => void) | null = null;
-/** app.js's part in each page drawn */
+/** the frame's part in each page drawn (shell.ts) */
 export function connect(frame: FrameHooks) {
   hooks = frame;
 }

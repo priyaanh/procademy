@@ -5,7 +5,7 @@
  * and skills), Copy link and Full screen (tools) and the favorite star.
  *
  * The line is one <nav> kept for the whole visit, drawn by its own React root. Pages still draw into <main> with
- * innerHTML, which takes the line off; app.js's observer then calls place() again, which puts the same element
+ * innerHTML, which takes the line off; the frame's observer (page-frame.ts) then calls place() again, which puts the same element
  * back at the top.
  */
 import { flushSync } from 'react-dom';
@@ -77,7 +77,7 @@ export function courseOfPage(path: string) {
   return w ? w.course : null;
 }
 
-/* ---------- the icons (app.js uses the star and the back arrow as markup) ---------- */
+/* ---------- the icons (the frame uses the star and the back arrow as markup) ---------- */
 const STAR_D = 'm12 3.5 2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.8 1-5.9-4.3-4.2 5.9-.8z';
 const BACK_D = 'M19 12H5M11 6l-6 6 6 6';
 

@@ -3865,7 +3865,7 @@
       if (navigator.vibrate && playerPref().buzz == null) navigator.vibrate(good ? 25 : [40, 60, 40]);
     } catch {
       /* fine */
-    } // a Vibrate choice in Settings is handled by app.js's phones group
+    } // a Vibrate choice in Settings is handled by src/shell/phone.ts
   }
   // sets paused to finish later, by the address they were started from (the newest 6, for 3 days; today's practice for the day)
   const pausedAll = () => S.get().profile.paused || {};
@@ -7677,7 +7677,7 @@
     ['Time, money and place value', ['clock', 'money', 'blocks', 'times']],
     ['Practice and play', ['unlimited', 'leap', 'balance', 'sprint', 'words', 'prep']],
   ];
-  /** every page, in groups of [name, [[href, title]]]; tools is a list of such groups, by subject (All pages, and More in src/shell/app.js) */
+  /** every page, in groups of [name, [[href, title]]]; tools is a list of such groups, by subject (All pages, and More in src/shell/tabbar.tsx) */
   function pageGroups() {
     const st = S.get(),
       mine = st.profile.enrolled
@@ -10723,7 +10723,7 @@
     toggle = setToggle;
 
   /* choices kept on this device only, never with the learner or the account: one-handed mode and data saver
-     (src/shell/app.js reads the same key when the site starts) */
+     (src/shell/phone-device.ts reads the same key) */
   const DEVICE_SET = 'procademy.device.v1';
   const deviceSet = () => {
     try {

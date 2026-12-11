@@ -648,7 +648,7 @@ a:not([class]):focus-visible {
     padding: 22px 18px;
   }
 }
-/* phones: the main pages in a bar along the bottom, in reach of a thumb, and More for the rest (src/shell/app.js); the
+/* phones: the main pages in a bar along the bottom, in reach of a thumb, and More for the rest (src/shell/tabbar.tsx); the
    header keeps the logo, the search box and the profile. On a computer, More opens under its button in the header. */
 .tabbar,
 .more-sheet,
@@ -1077,7 +1077,7 @@ footer {
 .tiny {
   font-size: 0.8rem;
 }
-/* breadcrumbs (src/shell/app.js): one line at the very top of every page but Home, starting at Home, with Back to
+/* breadcrumbs (src/shell/crumbs.tsx): one line at the very top of every page but Home, starting at Home, with Back to
    course, Copy link and the favorite star at its end */
 .crumbs {
   font-size: 0.9rem;
@@ -15338,7 +15338,7 @@ body.kb-open .to-top {
   }
 }
 
-/* back to top, on long pages (src/shell/app.js): bottom left, clear of the tutor button and the tab bar */
+/* back to top, on long pages (src/shell/page-frame-aids.ts): bottom left, clear of the tutor button and the tab bar */
 .to-top {
   position: fixed;
   left: max(16px, env(safe-area-inset-left, 0px));
@@ -15378,7 +15378,7 @@ body.on-ai-page .to-top {
   display: none;
 }
 
-/* offline: a short note under the header (src/shell/app.js) */
+/* offline: a short note under the header (src/shell/page-frame-aids.ts) */
 .net-note {
   position: fixed;
   top: calc(70px + env(safe-area-inset-top, 0px));
@@ -20602,7 +20602,7 @@ html.hi-voice .hi-say {
 .help-next {
   margin-top: 22px;
 }
-/* phones: the page's name in the header once its heading has scrolled away (src/shell/app.js) */
+/* phones: the page's name in the header once its heading has scrolled away (src/shell/header.tsx) */
 .top-title {
   display: none;
 }
@@ -20669,7 +20669,7 @@ html.hi-voice .hi-say {
   background: var(--primary);
   color: var(--on-primary);
 }
-/* a tool on the whole screen (src/shell/app.js): the menus step aside, and Close brings them back */
+/* a tool on the whole screen (src/shell/page-frame.ts): the menus step aside, and Close brings them back */
 html.tool-full .top,
 html.tool-full footer,
 html.tool-full .tabbar,
@@ -25073,7 +25073,7 @@ body.tutor-resizing,
 
 /* ---------- the app look: on a computer the menu runs down the left, like a chat app's ----------
    From 1000 px wide (and 560 px tall), unless the learner folded it into the bar along the top (html.side-closed,
-   src/shell/app.js). Flat surfaces in the one blue: a pale blue panel, white cards drawn by a fine line, no glow. */
+   src/shell/sidebar.tsx). Flat surfaces in the one blue: a pale blue panel, white cards drawn by a fine line, no glow. */
 :root[data-contrast='high'] {
   --side: var(--bg);
 }
@@ -25551,7 +25551,7 @@ body.tutor-resizing,
   html.side-rail:not(.side-closed) .top .avatar-btn .av-dot {
     left: 29px;
   }
-  /* folding and opening slide (html.side-anim, src/shell/app.js): the menu's width eases between the two, and
+  /* folding and opening slide (html.side-anim, src/shell/sidebar.tsx): the menu's width eases between the two, and
      the page beside it moves with it. The menu's contents are laid out at the width they end at, so nothing inside
      squeezes on the way; the menu's edge clips them, and they fade in as it settles. Not with reduced motion. */
   html.side-anim:not(.side-closed) {
