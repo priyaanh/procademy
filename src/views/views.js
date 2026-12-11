@@ -7761,22 +7761,6 @@
       ],
     };
   }
-  /** every page in one place: the pages, then the tools by subject */
-  function sitemap(root) {
-    const g = pageGroups();
-    const group = (name, links) =>
-      `<section class="card tight sm-group"><h2>${esc(name)}</h2><ul>${links.map(([h, t]) => `<li><a href="${h}">${esc(t)}</a></li>`).join('')}</ul></section>`;
-    root.innerHTML = `<div class="row between sm-head"><div><h1>All pages</h1><p class="muted" style="margin:0">Everything in Procademy, in one place. The same list is under More.</p></div><button type="button" class="btn" id="tour-again">Take the 30-second tour</button></div>
-      <div class="sitemap">${[g.day, g.practice, g.courses, g.help, g.you].map(([n, l]) => group(n, l)).join('')}</div>
-      <div class="section-title"><h2>Tools by subject</h2><a class="small" href="#/tools">Open Tools →</a></div>
-      <div class="sitemap sm-tools">${g.tools.map(([n, l]) => group(n, l)).join('')}</div>`;
-    root.querySelector('#tour-again').addEventListener('click', () => {
-      S.setProfile({ tourNext: true });
-      location.hash = '#/';
-    });
-    tutorCtx(null);
-  }
-  sitemap.groups = pageGroups;
   /** a one-time note, after the first set: how points, the streak and badges work, and what the four levels mean */
   function howNote() {
     const st = S.get();
@@ -13031,7 +13015,7 @@
     setGrade,
     ordinal,
     mastered,
-    sitemap,
+    pageGroups,
     fixQuery,
     meTabs,
     nextUp,

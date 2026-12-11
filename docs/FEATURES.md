@@ -111,7 +111,7 @@ box ticked.
 | 96 | `^\/unlimited\/([a-z]+)(?:\/([^/]+))?(?:\/([^/]+))?$` | named by the page | 1 | `#/unlimited/all` | yes | [ ] |
 | 97 | `^\/search\/?(.*)$` | Search | 1 | `#/search/fraction` | yes | [ ] |
 | 98 | `^\/mastered\/?$` | Mastered skills | 1 | `#/mastered` | yes | [ ] |
-| 99 | `^\/sitemap\/?$` | All pages | 1 | `#/sitemap` | yes | [ ] |
+| 99 | `^\/sitemap\/?$` | All pages | 1 | `#/sitemap` | yes | [x] |
 | 100 | `^\/help\/?$` | Help | 1 | `#/help` | yes | [x] |
 | 101 | `^\/help\/([a-z-]+)$` | named by the page | 1 | `#/help/keyboard` | yes | [x] |
 | 102 | `^\/timer\/?$` | Study timer | 1 | `#/timer` | yes | [ ] |

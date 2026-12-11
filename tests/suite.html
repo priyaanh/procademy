@@ -3243,7 +3243,7 @@
   ok(crumbs() && crumbs().querySelector('a[href="#/progress"]') && m.querySelectorAll('.crumbs').length === 1, 'breadcrumbs: a page’s own trail becomes the one line, through its section');
   m = await go('#/');
   ok(!crumbs(), 'breadcrumbs: none on Home');
-  m = await go('#/sitemap'); V.sitemap(m); await tick(5);
+  m = await go('#/sitemap'); APP.render(); await tick(5);
   ok(crumbs() && m.firstElementChild === crumbs() && m.querySelector('.sm-tools .sm-group'), 'breadcrumbs: a page drawing itself again gets its line back; All pages lists tools by subject');
   // the section lit for pages inside it
   m = await go('#/report');

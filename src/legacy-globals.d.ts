@@ -123,10 +123,8 @@ interface LegacyPages {
   notes(root: HTMLElement): void;
   search(root: HTMLElement, q: string): void;
   mastered(root: HTMLElement): void;
-  sitemap: ((root: HTMLElement) => void) & {
-    /** the site's pages in groups, as All pages and More list them */
-    groups?(): SiteGroups;
-  };
+  /** the site's pages in groups, as All pages and More list them */
+  pageGroups(): SiteGroups;
   /** the site's name as the learner set it */
   brand(): string;
 }

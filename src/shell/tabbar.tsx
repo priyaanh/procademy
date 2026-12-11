@@ -44,7 +44,7 @@ export const isPhone = (): boolean =>
 
 /* ---------- what More holds ---------- */
 type Links = [string, string][];
-/** the site's pages in groups (VIEWS.sitemap.groups) */
+/** the site's pages in groups (VIEWS.pageGroups) */
 export interface SiteGroups {
   day: [string, Links];
   practice: [string, Links];
@@ -395,7 +395,7 @@ export function tabsAndMore(render: () => void): TabsAndMore {
     drawMore(shut() ? isPhone() : moreFrom !== topMore); // an open More keeps its kind (the tabs were just chosen in it)
   }
   function drawMore(phone: boolean) {
-    const g = VIEWS.sitemap.groups ? VIEWS.sitemap.groups() : null;
+    const g = VIEWS.pageGroups();
     sheet = {
       data: moreData({
         phone,
