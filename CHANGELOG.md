@@ -2,6 +2,13 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.5.0](https://github.com/priyaanh/procademy/compare/v1.4.8...v1.5.0) (2026-12-11)
+
+
+### Features
+
+* **github-action:** add concurrency to build ([b9f5048](https://github.com/priyaanh/procademy/commit/b9f50489f7d63e54daf54296e45ad04daa64c1d3))
+
 ## [1.4.8](https://github.com/priyaanh/procademy/compare/v1.4.7...v1.4.8) (2026-12-11)
 
 
