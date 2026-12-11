@@ -5,6 +5,7 @@ import { BACK_IC, crumbsLine } from './crumbs.tsx';
 import { isFav, notePage, toggleFav } from './favorites.ts';
 import { hearAddress, startRouter } from './router.tsx';
 import { sectionOf } from './sections.ts';
+import { focusSearch, HEADER } from './header.tsx';
 import { brandHome, sidebar } from './sidebar.tsx';
 import { isPhone, tabsAndMore } from './tabbar.tsx';
 
@@ -209,8 +210,7 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
         days = STORE.streak().days;
       if (k && k.used.length) V.toast(`A streak saver kept your ${days}-day streak going.`);
       else if (k && k.earned) V.toast(`You earned a streak saver for your ${days}-day streak.`);
-      const el = document.getElementById('stats');
-      if (el) el.innerHTML = V.stats();
+      HEADER.stats();
       if (window.BADGES) BADGES.check();
       if (window.ACCOUNT) ACCOUNT.avatarButton();
     },
@@ -379,33 +379,6 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
     }
   }
 
-  // the search box's hint: all of it when it fits, else just "Search"
-  const searchIn = document.getElementById('search-input'),
-    hintPen = document.createElement('canvas').getContext('2d');
-  const hint = (t) => (window.LANG && LANG.tr(t)) || t;
-  const fitHint = () => {
-    const cs = getComputedStyle(searchIn),
-      full = hint('Search skills, courses and tools');
-    hintPen.font = cs.font;
-    searchIn.setAttribute(
-      'placeholder',
-      hintPen.measureText(full).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= searchIn.clientWidth
-        ? full
-        : hint('Search'),
-    );
-  };
-  if (window.ResizeObserver) new ResizeObserver(fitHint).observe(searchIn);
-  const so = document.getElementById('search-open');
-  const focusSearch = () => {
-    if (side.rail() && matchMedia('(min-width: 1000px) and (min-height: 560px)').matches) side.railSide(false); // the rail has no room for the box, so the menu opens to its full width
-    document.getElementById('search-input').focus();
-  };
-  if (so) so.addEventListener('click', focusSearch); // phones and the rail: search behind an icon
-  document.getElementById('search-form').addEventListener('submit', (ev) => {
-    ev.preventDefault();
-    const q = document.getElementById('search-input').value.trim();
-    location.hash = '#/search/' + encodeURIComponent(q);
-  });
   // typing: a text box, or a calculator's keys (/ there is divide, ? a letter); both calculators' pages keep every key
   const typingIn = (el) =>
     !!(
@@ -579,17 +552,8 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
       notePage(here, main);
       side.draw(false);
       // the menu item, tab or More for the page's section is lit, on every page inside it too (a skill lights Courses)
-      const sec = sectionOf(path);
-      document.querySelectorAll('[data-nav]').forEach((a) => {
-        if (a.closest('.tabbar, #more-sheet')) return; // their own (tabs.light)
-        const on = a.dataset.nav === sec;
-        a.classList.toggle('active', on);
-        if (on) a.setAttribute('aria-current', 'page');
-        else a.removeAttribute('aria-current');
-      });
-      tabs.light(sec);
-      const si = document.getElementById('search-input');
-      if (si && !path.startsWith('/search')) si.value = '';
+      HEADER.settled(path);
+      tabs.light(sectionOf(path));
     },
   });
   if (window.ACCOUNT) ACCOUNT.start(); // a signed-in learner: merge in what other computers saved
@@ -632,15 +596,6 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
 
   /* ---------- easier on every device ---------- */
   if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1'); // focus can land on the page itself
-  // the header's streak and points follow every save, a moment later (not every page calls refreshStats)
-  let statsTimer = 0;
-  S.onChange(() => {
-    clearTimeout(statsTimer);
-    statsTimer = setTimeout(() => {
-      const el = document.getElementById('stats');
-      if (el) el.innerHTML = V.stats();
-    }, 200);
-  });
 
   // less motion when the learner asks for it (profile.reduceMotion), as well as when the device does
   const basePrefs = APP.applyPrefs;
@@ -873,29 +828,6 @@ import { isPhone, tabsAndMore } from './tabbar.tsx';
     window.addEventListener('hashchange', bye, { once: true });
   }
   window.addEventListener('hashchange', () => setTimeout(leftNote, 0));
-
-  // phones: once the page's heading scrolls under the header, its name shows in the header instead of Procademy
-  const topBar = document.querySelector('header.top'),
-    topTitle = (topBar && topBar.querySelector('.top-title')) || document.createElement('span');
-  let titleQueued = false;
-  const placeTitle = () => {
-    titleQueued = false;
-    if (!topBar) return;
-    const h1 = isPhone() && sectionOf(here.path) !== 'home' ? main.querySelector('h1') : null,
-      r = h1 && h1.getBoundingClientRect();
-    const show = !!(r && r.height && r.bottom < topBar.getBoundingClientRect().bottom + 4);
-    if (show) topTitle.textContent = h1.textContent.replace(/\s+/g, ' ').trim();
-    topBar.classList.toggle('show-title', show && !!topTitle.textContent);
-  };
-  const queueTitle = () => {
-    if (!titleQueued) {
-      titleQueued = true;
-      requestAnimationFrame(placeTitle);
-    }
-  };
-  window.addEventListener('scroll', queueTitle, { passive: true });
-  window.addEventListener('resize', queueTitle);
-  window.addEventListener('hashchange', () => setTimeout(queueTitle, 60));
 
   // screen readers hear every toast (they appear and go without a live region of their own)
   const live = document.createElement('div');

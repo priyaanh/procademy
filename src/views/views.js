@@ -1024,12 +1024,6 @@
       <div class="pbar"><span style="width:${m.pct}%"></span></div>
       ${nx ? `<a class="btn primary sm continue" href="${practiceHref(nx)}">Continue: ${A.skills[nx].title}</a>` : ''}</div>`;
   }
-  function stats() {
-    const st = S.streak(),
-      pts = S.get().points;
-    return `<span class="stat-pill${st.days ? '' : ' cold'}" title="Practice streak in days">Streak ${st.days}</span><span class="stat-pill" title="Points">${fmt(pts)} pts</span>`;
-  }
-
   /* ---------- home ---------- */
   /** Home's sections, in the order the learner chose, and the ones they hid (profile.homeLayout = { order, hidden, compact }) */
   const HOME_SECS = [
@@ -13016,7 +13010,6 @@
     settings,
     search,
     notFound,
-    stats,
     brand,
     toast,
     quiz,

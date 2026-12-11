@@ -8,6 +8,7 @@
    more days away earns a welcome-back boost of bonus points with the first answer (once). */
 
 import type { DayLog, Learner, LogEvent } from '../core/store.ts';
+import { HEADER } from '../shell/header.tsx';
 
 type BadgeDef = { id: string; icon: string; name: string; how: string; test: (st: Learner) => boolean };
 export type Badge = BadgeDef & { at: number | null };
@@ -369,8 +370,7 @@ function moments(free: boolean): void {
       VIEWS.toast(`Welcome back. You earned ${BOOST} bonus points for coming back.`);
       free = false;
     }
-    const el = typeof document !== 'undefined' && document.getElementById('stats');
-    if (el && window.VIEWS && VIEWS.stats) el.innerHTML = VIEWS.stats();
+    if (typeof document !== 'undefined') HEADER.stats();
   }
   const w = week(st);
   if (w.met && st.profile.weekMet !== w.mon) {

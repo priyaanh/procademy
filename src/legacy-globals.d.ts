@@ -156,8 +156,6 @@ interface LegacyViews extends LegacyPages {
   findSkills(q: string, opts?: { whole?: boolean; grade?: number | null }): string[];
   suggest?(q: string, n: number): string[];
   popular?(): { list: string[]; grade: string | null };
-  /** the streak and points pills in the header */
-  stats?(): string;
 }
 interface LegacyBadge {
   id: string;
@@ -170,6 +168,8 @@ declare global {
   var APP: {
     applyPrefs(): void;
     refreshStats(): void;
+    /** folds the computer's menu to a rail of icons, or opens it */
+    railSide?(on: boolean): void;
     render(): void;
     /** a message that stays until it's put away */
     notice(

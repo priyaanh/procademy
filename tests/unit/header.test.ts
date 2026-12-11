@@ -56,6 +56,31 @@ describe('header', () => {
     }
   });
 
+  test('the section of the page on screen is lit, and only it', () => {
+    const lit = renderToStaticMarkup(
+      createElement(HeaderBar, { version: '1', state: { section: 'tools', stats: null, statsDrawn: 0, title: '' } }),
+    );
+    expect(lit.match(/class="active"/g)).toHaveLength(1);
+    expect(lit).toMatch(/<a href="#\/tools" data-nav="tools" title="[^"]+" class="active" aria-current="page">/);
+    expect(html).not.toContain('aria-current');
+  });
+
+  test('streak and points, as the old pills, and the name of the page', () => {
+    const show = (days: number, points: number) =>
+      renderToStaticMarkup(
+        createElement(HeaderBar, {
+          version: '1',
+          state: { section: null, stats: { days, points }, statsDrawn: 1, title: 'Fractions' },
+        }),
+      );
+    expect(show(3, 5890)).toContain(
+      '<div class="stats" id="stats"><span class="stat-pill" title="Practice streak in days">Streak 3</span><span class="stat-pill" title="Points">5,890 pts</span></div>',
+    );
+    expect(show(0, 0)).toContain('<span class="stat-pill cold" title="Practice streak in days">Streak 0</span>');
+    expect(show(0, 0)).toContain('<span class="top-title" aria-hidden="true">Fractions</span>');
+    expect(html).toContain('<div class="stats" id="stats"></div>');
+  });
+
   test('the controls are named', () => {
     for (const label of [
       'Procademy home',

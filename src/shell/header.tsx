@@ -2,15 +2,18 @@
  * The header: the logo, the menu, search, streak and points, More, the profile and Settings. On a computer it is
  * also the sidebar (app.css): the bell, the panel button and the lists under the menu sit in it too.
  *
- * It is drawn once, before the parts that read it load (src/app-modules.ts), and never redrawn: those parts still
- * attach to its elements by id and change them in place (quick search adds its panel, the study timer its chip, the
- * account the avatar, app.js the streak and the lit menu item). React keeps none of that, so a second render
- * would undo it.
+ * It is drawn before the parts that read it load (src/app-modules.ts). Some of them still attach to its elements by
+ * id and change them in place: quick search adds its panel and voice button, the study timer its chip, the account
+ * the avatar, the sidebar the panel button's name. A redraw changes only what React was given differently (the lit
+ * menu item, streak and points, the page's name), so it leaves theirs alone.
  */
+import { type FormEvent, useEffect, useRef, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { Icon } from '../ui/icon.tsx';
+import { sectionOf } from './sections.ts';
 import { NavLabel, navTitle } from './sidebar.tsx';
+import { isPhone } from './tabbar.tsx';
 
 /** the menu: each page's section (data-nav, sections.ts), address and name */
 export const MENU: readonly (readonly [nav: string, href: string, name: string])[] = [
@@ -78,7 +81,49 @@ function Gear() {
   );
 }
 
-export function HeaderBar({ version }: { version: string }) {
+export interface Stats {
+  days: number;
+  points: number;
+}
+
+/** what the header shows that changes as the learner goes */
+export interface HeaderState {
+  /** the section lit in the menu (sections.ts) */
+  section: string | null;
+  /** streak and points, once the app has read them */
+  stats: Stats | null;
+  /** each reading of streak and points is drawn afresh, as innerHTML did, so the language switch translates it */
+  statsDrawn: number;
+  /** the page's name a phone shows once the heading scrolls under the header */
+  title: string;
+}
+
+function StatPills({ days, points }: Stats) {
+  return (
+    <>
+      <span className={days ? 'stat-pill' : 'stat-pill cold'} title="Practice streak in days">
+        {`Streak ${days}`}
+      </span>
+      <span className="stat-pill" title="Points">{`${points.toLocaleString('en-US')} pts`}</span>
+    </>
+  );
+}
+
+const QUIET: HeaderState = { section: null, stats: null, statsDrawn: 0, title: '' };
+
+export function HeaderBar({
+  version,
+  state = QUIET,
+  input,
+  onSearch,
+  onSearchOpen,
+}: {
+  version: string;
+  state?: HeaderState;
+  input?: React.Ref<HTMLInputElement>;
+  onSearch?: (ev: FormEvent<HTMLFormElement>) => void;
+  onSearchOpen?: () => void;
+}) {
   return (
     <div className="bar">
       <a className="brand" href="#/" aria-label="Procademy home">
@@ -92,7 +137,9 @@ export function HeaderBar({ version }: { version: string }) {
         </span>
       </a>
       {/* a phone shows the page's name here once its heading scrolls under the header (app.js) */}
-      <span className="top-title" aria-hidden="true" />
+      <span className="top-title" aria-hidden="true">
+        {state.title}
+      </span>
       <a className="iconbtn side-bell" href="#/new" aria-label="Updates" title="What’s new in Procademy">
         <Icon name="bell" size={19} />
       </a>
@@ -102,19 +149,27 @@ export function HeaderBar({ version }: { version: string }) {
       </button>
       <nav className="nav" aria-label="Main">
         {MENU.map(([nav, href, name]) => (
-          <a key={nav} href={href} data-nav={nav} title={navTitle(nav) ?? undefined}>
+          <a
+            key={nav}
+            href={href}
+            data-nav={nav}
+            title={navTitle(nav) ?? undefined}
+            className={nav === state.section ? 'active' : undefined}
+            aria-current={nav === state.section ? 'page' : undefined}
+          >
             <NavLabel nav={nav} label={name} />
           </a>
         ))}
       </nav>
       <div className="search">
         {/* biome-ignore lint/a11y/useSemanticElements: a form, so Enter searches; app.css and quick search use it */}
-        <form id="search-form" role="search">
+        <form id="search-form" role="search" onSubmit={onSearch}>
           <span className="qs-field">
             <span className="icon" aria-hidden="true">
               <BoxMagnifier />
             </span>
             <input
+              ref={input}
               id="search-input"
               type="search"
               placeholder="Search skills, courses and tools"
@@ -126,10 +181,12 @@ export function HeaderBar({ version }: { version: string }) {
       </div>
       {/* the sidebar's lists (sidebar.tsx draws them in their own root) */}
       <div className="side-extra" id="side-extra" />
-      <button type="button" className="search-open" id="search-open" aria-label="Search">
+      <button type="button" className="search-open" id="search-open" aria-label="Search" onClick={onSearchOpen}>
         <ButtonMagnifier />
       </button>
-      <div className="stats" id="stats" />
+      <div className="stats" id="stats">
+        {state.stats && <StatPills key={state.statsDrawn} {...state.stats} />}
+      </div>
       <button
         type="button"
         className="iconbtn top-more"
@@ -150,9 +207,118 @@ export function HeaderBar({ version }: { version: string }) {
   );
 }
 
-/** draws the header into index.html's <header class="top">, at once */
+/* ---------- what changes ---------- */
+let state = QUIET;
+const listeners = new Set<() => void>();
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+};
+const current = () => state;
+/** sync: drawn before this returns (never from inside a React commit, such as the router drawing a page) */
+function change(patch: Partial<HeaderState>, sync = false) {
+  state = { ...state, ...patch };
+  if (sync) flushSync(() => listeners.forEach((fn) => fn()));
+  else listeners.forEach((fn) => fn());
+}
+
+let herePath = '';
+const searchBox = () => document.getElementById('search-input') as HTMLInputElement | null;
+
+/** the search box, with the menu opened to its full width when it is folded to a rail (no room for the box there) */
+export function focusSearch(): void {
+  if (
+    document.documentElement.classList.contains('side-rail') &&
+    matchMedia('(min-width: 1000px) and (min-height: 560px)').matches
+  )
+    APP.railSide?.(false);
+  searchBox()?.focus();
+}
+
+function search(ev: FormEvent<HTMLFormElement>) {
+  ev.preventDefault();
+  location.hash = '#/search/' + encodeURIComponent((searchBox()?.value || '').trim());
+}
+
+export const HEADER = {
+  /** after every page draw: its section lit in the menu, and the search box emptied off the results page */
+  settled(path: string): void {
+    herePath = path;
+    change({ section: sectionOf(path) });
+    const box = searchBox();
+    if (box && !path.startsWith('/search')) box.value = '';
+  },
+  /** streak and points, read now */
+  stats(): void {
+    change({ stats: { days: STORE.streak().days, points: STORE.get().points }, statsDrawn: state.statsDrawn + 1 });
+  },
+};
+
+/** phones: once the page's heading scrolls under the header, its name shows there instead of Procademy */
+function followTitle(top: Element) {
+  let queued = false;
+  const place = () => {
+    queued = false;
+    const h1 = isPhone() && sectionOf(herePath) !== 'home' ? document.querySelector('main h1') : null,
+      r = h1 && h1.getBoundingClientRect();
+    const show = !!(r && r.height && r.bottom < top.getBoundingClientRect().bottom + 4);
+    if (show) change({ title: (h1?.textContent || '').replace(/\s+/g, ' ').trim() }, true);
+    top.classList.toggle('show-title', show && !!state.title);
+  };
+  const queue = () => {
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(place);
+    }
+  };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  addEventListener('hashchange', () => setTimeout(queue, 60));
+}
+
+// the box's hint: all of it when it fits, else just "Search"
+function useFittedHint(input: React.RefObject<HTMLInputElement | null>) {
+  useEffect(() => {
+    const box = input.current,
+      pen = document.createElement('canvas').getContext('2d');
+    if (!box || !pen || !window.ResizeObserver) return;
+    const hint = (t: string) => window.LANG?.tr(t) || t;
+    const fit = () => {
+      const cs = getComputedStyle(box),
+        full = hint('Search skills, courses and tools');
+      pen.font = cs.font;
+      box.setAttribute(
+        'placeholder',
+        pen.measureText(full).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= box.clientWidth
+          ? full
+          : hint('Search'),
+      );
+    };
+    const watch = new ResizeObserver(fit);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [input]);
+}
+
+function Header({ version }: { version: string }) {
+  const now = useSyncExternalStore(subscribe, current, current);
+  const input = useRef<HTMLInputElement>(null);
+  useFittedHint(input);
+  return <HeaderBar version={version} state={now} input={input} onSearch={search} onSearchOpen={focusSearch} />;
+}
+
+/** draws the header into index.html's <header class="top">, at once, and keeps its streak and points current */
 export function drawHeader(): void {
   const top = document.querySelector('header.top');
   if (!top) return;
-  flushSync(() => createRoot(top).render(<HeaderBar version={__APP_VERSION__} />));
+  flushSync(() => createRoot(top).render(<Header version={__APP_VERSION__} />));
+  followTitle(top);
+  // every save, a moment later (not every page reads streak and points itself)
+  let wait = 0;
+  STORE.onChange(() => {
+    clearTimeout(wait);
+    wait = window.setTimeout(HEADER.stats, 200);
+  });
 }
