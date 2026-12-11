@@ -28,13 +28,13 @@
     "setup-hooks": "sh tools/setup-hooks.sh"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@playwright/test": "1.65.2",
+    "@biomejs/biome": "2.6.10",
+    "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "4.3.5",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "prettier-plugin-tailwindcss": "0.8.1",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
