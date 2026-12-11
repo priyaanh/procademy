@@ -8,6 +8,8 @@
 #   ./tests/run.sh            everything
 #   SEEDS=1500 ./tests/run.sh more seeds per skill in the content check
 #   SKIP_E2E=1 ./tests/run.sh without the Playwright journeys (CI runs them in their own job)
+#   CHECKS="suite" ./tests/run.sh   only the named checks (CI splits them over parallel jobs); the built-site
+#                             checks need builds among them
 #   ./tests/run.sh --live-tutor  also ask the real cloud tutor, then check unlimited mode on this device (downloads ~350 MB once)
 # Set CHROME to point at another browser binary if needed. Exits non-zero if anything fails.
 set -u
@@ -144,10 +146,11 @@ e2e() {
 
 # Each check runs in the background as soon as what it needs is ready, and its report is printed afterwards in a
 # fixed order. Only the checks on the built site wait, for the builds (about 5 s), not for the long browser suite.
+picked() { [ -z "${CHECKS:-}" ] || [[ " $CHECKS " == *" $1 "* ]]; }
 timed() { local t=$SECONDS; "$1" >"$TMP/$1.report" 2>&1; echo "$(( SECONDS - t ))" >"$TMP/$1.secs"; }
-begin() { for c in "$@"; do if [ -n "$SERIAL" ]; then timed "$c"; else timed "$c" & echo $! >"$TMP/$c.pid"; fi; done; }
+begin() { for c in "$@"; do picked "$c" || continue; if [ -n "$SERIAL" ]; then timed "$c"; else timed "$c" & echo $! >"$TMP/$c.pid"; fi; done; }
 finish() { for c in "$@"; do [ -e "$TMP/$c.pid" ] && wait "$(cat "$TMP/$c.pid")"; rm -f "$TMP/$c.pid"; done; }
-show() { for c in "$@"; do cat "$TMP/$c.report"; echo "    ($(cat "$TMP/$c.secs")s)"; done; }
+show() { for c in "$@"; do [ -e "$TMP/$c.report" ] || continue; cat "$TMP/$c.report"; echo "    ($(cat "$TMP/$c.secs")s)"; done; }
 
 # about a dozen browsers at a time at most: more than that and pages start missing their timeouts, so the
 # picture comparison waits for the quick page checks, and the journeys for the page snapshot
@@ -158,7 +161,7 @@ if [ -n "$SERIAL" ]; then
   [ -e "$TMP/builds.failed" ] || begin "${LATE[@]}"
 else
   begin suite smoke policy unit lint formal
-  timed builds
+  begin builds; finish builds
   begin sweep
   if [ ! -e "$TMP/builds.failed" ]; then
     begin pages offline
