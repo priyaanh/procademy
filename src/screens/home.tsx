@@ -1,0 +1,392 @@
+import { Fragment, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { ACADEMY } from '../core/content.ts';
+import { ENGINE } from '../core/engine.ts';
+import { STORE } from '../core/store.ts';
+import type { Course } from '../core/types.ts';
+import { cx } from '../ui/button.tsx';
+import { Icon, Level } from '../ui/index.ts';
+import { ClassNow } from './cpm-home.tsx';
+import { ArrangeHome, type HomeLayout, type HomeSection, readHomeLayout } from './home-arrange.tsx';
+import { HomeCourses } from './home-courses.tsx';
+import { HomeNotes, HomeParentNote, HomeTiles, HomeToday, HomeWelcome } from './home-widgets.tsx';
+
+function HomeHeader({ fresh }: { fresh: boolean }) {
+  const H = VIEWS._h.home;
+  const [choices, setChoices] = useState<ReturnType<typeof H.nowList>>([]);
+  const [index, setIndex] = useState(0);
+  const ask = useRef<HTMLInputElement>(null);
+  const other = useRef<HTMLButtonElement>(null);
+  const name = STORE.get().profile.name.trim();
+  const streak = STORE.streak();
+  const roll = fresh ? 0 : H.goodRun();
+  const next = fresh ? null : H.bestNext();
+  const target = fresh ? null : H.continueTarget();
+  const pick = choices[index % choices.length];
+  const streakLine =
+    roll >= 3
+      ? `You’re on a roll: ${roll === 3 ? 'three' : roll} good days in a row, each with your daily goal met.`
+      : streak.today
+        ? streak.days > 1
+          ? `You’re on a ${streak.days}-day streak. Nice work today.`
+          : 'You practiced today. Nice work.'
+        : streak.days
+          ? `Practice today to keep your ${streak.days}-day streak going.`
+          : 'Pick a skill to get started.';
+  return (
+    <>
+      <div className="home-head">
+        <div className="home-hello">
+          <h1>
+            {`${H.greeting()}${name ? `, ${name}` : ''}`}
+            {window.LEARNERS && LEARNERS.count() > 1 ? (
+              <>
+                {' '}
+                <a className="switch-learner" href="#/profile">
+                  Switch learner
+                </a>
+              </>
+            ) : null}
+          </h1>
+          <p className="muted">
+            {next ? (
+              <>
+                {`${streakLine} Best next: `}
+                <a href={next.href}>{next.label}</a>
+                {next.after}
+              </>
+            ) : (
+              streakLine
+            )}
+          </p>
+        </div>
+        {!fresh && window.TUTORUI ? (
+          <form
+            className="home-ask"
+            id="home-ask"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              const box = ask.current;
+              const question = box?.value.trim();
+              if (!box || !question) {
+                box?.focus();
+                return;
+              }
+              box.value = '';
+              TUTORUI.open({ ask: question });
+            }}
+          >
+            <label className="visually-hidden" htmlFor="home-ask-q">
+              Ask the tutor
+            </label>
+            <input
+              ref={ask}
+              id="home-ask-q"
+              type="text"
+              autoComplete="off"
+              enterKeyHint="send"
+              placeholder="Ask the tutor about any question"
+            />
+            <button type="submit" className="home-ask-send" aria-label="Ask the tutor" title="Ask the tutor">
+              <Icon name="send" size={20} />
+            </button>
+          </form>
+        ) : null}
+        {fresh ? null : (
+          <>
+            <div className="home-acts">
+              <button
+                type="button"
+                className="btn home-now"
+                id="home-now"
+                aria-expanded={!!pick}
+                aria-controls="now-pick"
+                onClick={() => {
+                  flushSync(() => {
+                    setChoices(pick ? [] : H.nowList());
+                    setIndex(0);
+                  });
+                }}
+              >
+                <Icon name="sparkle" size={18} />
+                {' What should I do now?'}
+              </button>
+              {target ? (
+                <a
+                  className="btn primary home-go"
+                  id="home-go"
+                  href={target.href}
+                  data-resume={target.resume}
+                  onClick={target.resume ? () => H.resumeSet(target.resume!) : undefined}
+                >
+                  <span>
+                    <b>{target.label}</b>
+                    {target.sub ? <small>{target.sub}</small> : null}
+                    {target.course ? (
+                      <span className="go-course">
+                        <span
+                          className="go-bar"
+                          role="img"
+                          aria-label={`${target.course.title}: ${target.pct}% mastered`}
+                        >
+                          <span style={{ width: `${target.pct}%` }} />
+                        </span>
+                        <small>{`${target.course.title} · ${target.pct}% mastered`}</small>
+                      </span>
+                    ) : null}
+                  </span>
+                  <Icon name="send" size={18} className="go-arrow" />
+                </a>
+              ) : null}
+            </div>
+            <p className="small home-tip">{H.dayTip()}</p>
+          </>
+        )}
+      </div>
+      <div className="now-pick" id="now-pick" hidden={!pick} aria-live="polite">
+        {pick ? (
+          <>
+            <span className="now-ic">
+              <Icon name={pick.icon} size={20} />
+            </span>
+            <p>
+              <b dangerouslySetInnerHTML={{ __html: pick.what }} />{' '}
+              <span className="muted" dangerouslySetInnerHTML={{ __html: pick.why }} />
+            </p>
+            <div className="btn-row">
+              <a className="btn sm primary" href={pick.href}>
+                {pick.go || 'Go'}
+              </a>
+              {choices.length > 1 ? (
+                <button
+                  ref={other}
+                  type="button"
+                  className="btn sm ghost"
+                  id="now-else"
+                  onClick={() => {
+                    flushSync(() => setIndex(index + 1));
+                    other.current?.focus();
+                  }}
+                >
+                  Something else
+                </button>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function RecentSkills({ ids }: { ids: string[] }) {
+  if (!ids.length) return null;
+  const H = VIEWS._h;
+  return (
+    <>
+      <div className="section-title">
+        <h2>Pick up where you left off</h2>
+      </div>
+      <div className="grid">
+        {ids.map((id) => {
+          const where = ACADEMY.whereIs(id);
+          const level = STORE.skill(id).level;
+          return (
+            <div key={id} className="card tight">
+              <div className="row">
+                <Level level={level} big />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div>
+                    <a href={H.skillHref(id)}>
+                      <b dangerouslySetInnerHTML={{ __html: ACADEMY.skills[id]!.title }} />
+                    </a>
+                  </div>
+                  <div className="small muted">{where ? `${where.course.title} · ${where.unit.title}` : ''}</div>
+                </div>
+              </div>
+              <div className="btn-row">
+                <a className="btn sm primary" href={H.practiceHref(id)}>
+                  Practice
+                </a>
+                <span className={`chip lv-${level}`}>{ACADEMY.LEVELS[level]}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function UpNext({ courses, recent }: { courses: Course[]; recent: string[] }) {
+  const rows = courses
+    .flatMap((course) => {
+      const sid = ENGINE.courseOrder(course).find((id) => STORE.skill(id).level < 3 && !recent.includes(id));
+      return sid ? [VIEWS._h.skillRow(sid, { where: `${course.title} · ${ACADEMY.whereIs(sid)!.unit.title}` })] : [];
+    })
+    .slice(0, 3);
+  return rows.length ? (
+    <>
+      <div className="section-title">
+        <h2>Up next</h2>
+      </div>
+      <div className="card">
+        <ul className="skills" dangerouslySetInnerHTML={{ __html: rows.join('') }} />
+      </div>
+    </>
+  ) : null;
+}
+
+function Dashboard({
+  refresh,
+  arrange,
+  setArrange,
+}: {
+  refresh(): void;
+  arrange: boolean;
+  setArrange(open: boolean): void;
+}) {
+  const [layout, setLayout] = useState(readHomeLayout);
+  const [showAll, setShowAll] = useState(false);
+  const learner = STORE.get();
+  const courses = learner.profile.enrolled.map(ACADEMY.courseById).filter((course) => course !== null);
+  const practised = ACADEMY.courses.filter(
+    (course) => !courses.includes(course) && ACADEMY.courseSkills(course).some((id) => STORE.skill(id).level > 0),
+  );
+  const recent = learner.recent.filter((id) => ACADEMY.skills[id]).slice(0, 3);
+  const shown = layout.order.filter((section) => !layout.hidden.includes(section));
+  const recapAt = shown.includes('today') ? 'today' : null;
+  const notesAt = shown.includes('tiles') ? 'tiles' : recapAt;
+  const openArrange = (open: boolean) => {
+    flushSync(() => {
+      setArrange(open);
+      setShowAll(false);
+    });
+    document.querySelector<HTMLElement>(open ? '#arrange [data-k] button:not(:disabled)' : '#home-arrange')?.focus();
+    if (open) document.getElementById('arrange')?.scrollIntoView({ block: 'nearest' });
+  };
+  const save = (patch: Partial<HomeLayout>, target: string) => {
+    const next = { ...layout, ...patch };
+    STORE.setProfile({ homeLayout: next });
+    flushSync(() => {
+      setLayout(next);
+      setShowAll(false);
+    });
+    const focus = document.querySelector<HTMLInputElement | HTMLButtonElement>(`#arrange ${target}`);
+    if (focus && !focus.disabled) focus.focus();
+    else document.getElementById('arr-done')?.focus();
+  };
+  const sections: Record<Exclude<HomeSection, 'today'>, ReactNode> = {
+    tiles: <HomeTiles courses={courses} refresh={refresh} />,
+    courses: <HomeCourses courses={courses} practised={practised} refresh={refresh} />,
+    cpm: <ClassNow />,
+    recent: <RecentSkills ids={recent} />,
+    next: courses.length ? null : <UpNext courses={practised} recent={recent} />,
+  };
+  return (
+    <>
+      <HomeParentNote />
+      <div className={cx('home-body', layout.compact && 'home-compact', showAll && 'show-all')}>
+        {notesAt ? null : <HomeNotes kind="both" />}
+        {shown.map((section) => (
+          <Fragment key={section}>
+            {section === 'today' ? (
+              <HomeToday refresh={refresh} />
+            ) : (
+              <div className="home-sec" data-sec={section}>
+                {sections[section]}
+              </div>
+            )}
+            {section === recapAt ? <HomeNotes kind="recap" /> : null}
+            {section === notesAt ? <HomeNotes kind={recapAt ? 'more' : 'both'} /> : null}
+          </Fragment>
+        ))}
+      </div>
+      <div className="home-foot">
+        <button
+          type="button"
+          className="btn sm home-all"
+          id="home-all"
+          hidden={showAll}
+          onClick={() => setShowAll(true)}
+        >
+          Show all of Home
+        </button>
+        <button
+          type="button"
+          className="btn sm ghost"
+          id="home-arrange"
+          aria-expanded={arrange}
+          aria-controls="arrange"
+          onClick={() => openArrange(!arrange)}
+        >
+          <Icon name="settings" size={16} />
+          {' Arrange Home'}
+        </button>
+      </div>
+      <ArrangeHome layout={layout} open={arrange} save={save} close={() => openArrange(false)} />
+    </>
+  );
+}
+
+function HomeContent({
+  refresh,
+  arrange,
+  setArrange,
+}: {
+  refresh(): void;
+  arrange: boolean;
+  setArrange(open: boolean): void;
+}) {
+  const fresh = VIEWS._h.home.isNew();
+  useLayoutEffect(() => {
+    const root = document.getElementById('main')!;
+    const stopPaste = window.UNLIMITED?.wirePaste(root);
+    const tour =
+      !fresh && STORE.get().profile.tourNext
+        ? window.setTimeout(() => {
+            if (location.hash.replace(/^#\/?/, '') === '') window.APP?.tour?.();
+          }, 400)
+        : undefined;
+    return () => {
+      stopPaste?.();
+      window.clearTimeout(tour);
+    };
+  }, [fresh]);
+  return (
+    <>
+      <HomeHeader fresh={fresh} />
+      {fresh ? (
+        <HomeWelcome className={cx('home-body', readHomeLayout().compact && 'home-compact')} refresh={refresh} />
+      ) : (
+        <Dashboard refresh={refresh} arrange={arrange} setArrange={setArrange} />
+      )}
+    </>
+  );
+}
+
+let arrangeWasOpen = false;
+
+export function HomeScreen() {
+  const [revision, setRevision] = useState(0);
+  const [arrange, setArrange] = useState(arrangeWasOpen);
+  const refresh = useCallback(() => {
+    VIEWS._h.home.prepare();
+    flushSync(() => setRevision((current) => current + 1));
+  }, []);
+  useLayoutEffect(() => {
+    VIEWS._h.home.prepare();
+    setRevision(1);
+  }, []);
+  return revision ? (
+    <HomeContent
+      key={revision}
+      refresh={refresh}
+      arrange={arrange}
+      setArrange={(open) => {
+        arrangeWasOpen = open;
+        setArrange(open);
+      }}
+    />
+  ) : null;
+}

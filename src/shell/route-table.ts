@@ -16,7 +16,8 @@ export type RouteMatch = RegExpMatchArray;
 
 /** the pages drawn by React (src/screens/, listed in router.tsx), by name: the table stays free of components so
     the checks that read it in Node (tests/parity) need no DOM */
-export type ScreenName = 'courses' | 'help' | 'sitemap' | 'tools' | 'updates' | 'cpmHome' | 'cpmBook' | 'cpmLesson';
+export type ScreenName =
+  'home' | 'courses' | 'help' | 'sitemap' | 'tools' | 'updates' | 'cpmHome' | 'cpmBook' | 'cpmLesson';
 
 export interface LegacyRoute {
   /** react-router patterns (several where the expression has a choice of words) */
@@ -91,7 +92,7 @@ const screen = (
 export function legacyRoutes(): LegacyRoute[] {
   const V = VIEWS;
   return [
-    route('/', /^\/?$/, (_m, main) => V.home(main), 'Home'),
+    screen('/', /^\/?$/, 'home', 'Home'),
     screen('/courses', /^\/courses\/?$/, 'courses', 'Courses'),
     screen('/courses/:filter', /^\/courses\/([^/]+)$/, 'courses', 'Courses'),
     route(

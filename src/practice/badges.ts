@@ -7,7 +7,7 @@
    toward it); meeting the weekly goal brings a summary of the week (once a week); and coming back after three or
    more days away earns a welcome-back boost of bonus points with the first answer (once). */
 
-import type { DayLog, Learner, LogEvent } from '../core/store.ts';
+import type { Learner, LogEvent } from '../core/store.ts';
 import { HEADER } from '../shell/header.tsx';
 
 type BadgeDef = { id: string; icon: string; name: string; how: string; test: (st: Learner) => boolean };
@@ -403,40 +403,6 @@ function flag(k: string): void {
   check();
 }
 
-/** today's goal as a ring: questions answered today out of the goal */
-function ring(): string {
-  const q = (S.get().days[S.today()] || ({} as Partial<DayLog>)).q || 0,
-    g = goal(),
-    pct = Math.min(100, Math.round((q / g) * 100)),
-    back = !q && backToday();
-  return `<button type="button" class="tile goal-tile${pct >= 100 ? ' met' : ''}" id="goal-tile" aria-label="Daily goal: ${q} of ${g} questions.${back ? ` Welcome back: your first answer today earns ${BOOST} bonus points.` : ''} Change it">
-      <span class="goal-ring" style="--p:${pct}"><span>${pct >= 100 ? '✓' : q}</span></span>
-      <span><span class="big">${pct >= 100 ? 'Goal met' : `${q} / ${g}`}</span><span class="label">${pct >= 100 ? `${q} questions today` : 'today’s goal'}</span>${back ? `<span class="goal-back">Welcome back: +${BOOST} points with your first answer</span>` : ''}</span></button>`;
-}
-/** a goal picker, opened from the ring */
-function wireRing(root: ParentNode, rerender: () => void): void {
-  const t = root.querySelector('#goal-tile');
-  if (!t) return;
-  t.addEventListener('click', () => {
-    const pick = root.querySelector('#goal-pick');
-    if (pick) {
-      pick.remove();
-      return;
-    }
-    const box = document.createElement('div');
-    box.className = 'card goal-pick';
-    box.id = 'goal-pick';
-    box.innerHTML = `<b>Daily goal</b><p class="small muted" style="margin:4px 0 8px">How many questions a day? Speed sprints and every kind of practice count.</p><div class="btn-row" style="margin:0">${[10, 20, 30, 50].map((n) => `<button class="btn sm${n === goal() ? ' primary' : ''}" data-goal="${n}">${n}</button>`).join('')}</div>`;
-    t.closest('.tiles')!.after(box);
-    box.querySelectorAll<HTMLElement>('[data-goal]').forEach((b) =>
-      b.addEventListener('click', () => {
-        S.setProfile({ goal: Number(b.dataset.goal) });
-        if (window.VIEWS) VIEWS.toast(`Daily goal: ${b.dataset.goal} questions`);
-        rerender();
-      }),
-    );
-  });
-}
 /** the badge shelf for Progress: the earned ones (oldest first) with the ones still to earn a tap away, or the
     same badges as a timeline, newest first, by month */
 function shelfBody(): string {
@@ -521,8 +487,6 @@ export const BADGES = {
   all,
   check,
   flag,
-  ring,
-  wireRing,
   shelf,
   shelfBody,
   timeline,

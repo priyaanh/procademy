@@ -1971,7 +1971,7 @@ function wireShot(root: UlRoot) {
   });
 }
 /** Home: a screenshot pasted there opens the Practice page and is read like one chosen there */
-function wirePaste(root: HTMLElement): void {
+function wirePaste(root: HTMLElement): (() => void) | undefined {
   if (!window.FILES) return;
   const onPaste = (ev: ClipboardEvent) => {
     if (!root.isConnected || root.querySelector('#ul-shot')) {
@@ -1986,8 +1986,13 @@ function wirePaste(root: HTMLElement): void {
       location.hash = '#/unlimited/picture';
     }
   };
+  const stop = () => document.removeEventListener('paste', onPaste);
   document.addEventListener('paste', onPaste);
-  window.addEventListener('hashchange', () => document.removeEventListener('paste', onPaste), { once: true });
+  window.addEventListener('hashchange', stop, { once: true });
+  return () => {
+    stop();
+    window.removeEventListener('hashchange', stop);
+  };
 }
 const U = {
   page,

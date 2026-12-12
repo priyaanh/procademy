@@ -7,7 +7,6 @@ import {
   courseHref,
   freshCourse,
   minutesLeft,
-  nextInCourse,
   setArchived,
   setMinutes,
   setSavedCourse,
@@ -679,200 +678,6 @@ import {
       if (/^#\/?$/.test(location.hash || '#/') || location.hash === '') window.APP && window.APP.render(); // home lists saved courses: redraw it
     });
   }
-  /** the ⠿ on a saved course: drag it (or the card) to move the course; arrow keys move it too */
-  const dragHandle = (title) =>
-    `<button type="button" class="drag-handle" data-drag aria-label="Move ${esc(title)}: drag, or use the arrow keys" title="Drag to move">⠿</button>`;
-  /** My courses can be put in any order: drag a card (on a phone, press and hold it, or drag ⠿), or
-      focus ⠿ and use the arrow keys. The others slide out of the way; the order is kept in the profile, so it
-      goes with the learner's account to their other devices. */
-  let reorderOff = null;
-  function wireReorder(grid, live) {
-    if (reorderOff) {
-      reorderOff();
-      reorderOff = null;
-    }
-    if (!grid) return;
-    const cards = () => [...grid.children].filter((c) => c.dataset.id);
-    const nameOf = (c) => (c.querySelector('h3') || c).textContent.trim();
-    const say = (c) => {
-      if (live) live.textContent = `${nameOf(c)}: position ${cards().indexOf(c) + 1} of ${cards().length}`;
-    };
-    const persist = () => S.reorderEnrolled(cards().map((c) => c.dataset.id));
-    /** move a card in the page, letting the others glide to their new places (FLIP) */
-    function moveTo(card, ref) {
-      const others = cards().filter((c) => c !== card),
-        before = new Map(others.map((c) => [c, [c.offsetLeft, c.offsetTop]]));
-      if (ref === card) return;
-      grid.insertBefore(card, ref);
-      others.forEach((c) => {
-        const [x, y] = before.get(c),
-          dx = x - c.offsetLeft,
-          dy = y - c.offsetTop;
-        if (!dx && !dy) return;
-        c.style.transition = 'none';
-        c.style.transform = `translate(${dx}px, ${dy}px)`;
-        void c.offsetWidth;
-        c.style.transition = '';
-        c.style.transform = '';
-      });
-    }
-    let drag = null,
-      press = null;
-    const follow = (ev) => {
-      const { card } = drag,
-        g = grid.getBoundingClientRect();
-      card.style.transform = `translate(${ev.clientX - drag.gx - (g.left + card.offsetLeft)}px, ${ev.clientY - drag.gy - (g.top + card.offsetTop)}px) scale(1.03)`;
-    };
-    function start(card, ev) {
-      const g = grid.getBoundingClientRect();
-      drag = {
-        card,
-        gx: ev.clientX - (g.left + card.offsetLeft),
-        gy: ev.clientY - (g.top + card.offsetTop),
-        moved: false,
-      };
-      card.classList.add('lifted');
-      grid.classList.add('sorting');
-      document.body.classList.add('sorting-cards');
-      if (navigator.vibrate)
-        try {
-          navigator.vibrate(12);
-        } catch {
-          /* fine */
-        }
-      follow(ev);
-    }
-    function over(ev) {
-      if (!drag) return;
-      drag.moved = true;
-      follow(ev);
-      // the card under the pointer takes the dragged one's place: before it when moving back, after it when moving on
-      const g = grid.getBoundingClientRect(),
-        px = ev.clientX - g.left,
-        py = ev.clientY - g.top;
-      const list = cards(),
-        from = list.indexOf(drag.card);
-      const target = list.find(
-        (c) =>
-          c !== drag.card &&
-          px >= c.offsetLeft &&
-          px <= c.offsetLeft + c.offsetWidth &&
-          py >= c.offsetTop &&
-          py <= c.offsetTop + c.offsetHeight,
-      );
-      if (!target) return;
-      const to = list.indexOf(target);
-      moveTo(drag.card, to < from ? target : target.nextElementSibling);
-      follow(ev);
-    }
-    function end() {
-      clearTimeout(press && press.timer);
-      press = null;
-      if (!drag) return;
-      const { card, moved } = drag;
-      drag = null;
-      card.classList.remove('lifted');
-      grid.classList.remove('sorting');
-      document.body.classList.remove('sorting-cards');
-      card.style.transform = '';
-      if (moved) {
-        persist();
-        say(card);
-        // the drag ends with a click on the card under it: swallow that one click (only on the cards, and only just after)
-        const stop = (e) => {
-          if (grid.contains(e.target)) {
-            e.preventDefault();
-            e.stopPropagation();
-          }
-          window.removeEventListener('click', stop, true);
-        };
-        window.addEventListener('click', stop, true);
-        setTimeout(() => window.removeEventListener('click', stop, true), 250);
-      }
-    }
-    grid.addEventListener('dragstart', (ev) => ev.preventDefault());
-    grid.addEventListener('pointerdown', (ev) => {
-      const card = ev.target.closest('[data-id]');
-      if (!card || ev.button > 0) return;
-      const onHandle = !!ev.target.closest('[data-drag]');
-      if (!onHandle && ev.target.closest('.save-btn')) return;
-      if (onHandle) {
-        ev.preventDefault();
-        start(card, ev);
-        return;
-      }
-      // anywhere else on the card: a mouse drags once it moves; a finger has to press and hold
-      press = {
-        card,
-        x: ev.clientX,
-        y: ev.clientY,
-        type: ev.pointerType,
-        timer:
-          ev.pointerType === 'mouse'
-            ? 0
-            : setTimeout(() => {
-                if (press) start(card, { clientX: press.x, clientY: press.y });
-              }, 380),
-      };
-    });
-    const onMove = (ev) => {
-      if (!grid.isConnected) return;
-      if (drag) {
-        over(ev);
-        return;
-      }
-      if (press && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 7) {
-        if (press.type === 'mouse') {
-          const p = press;
-          press = null;
-          start(p.card, { clientX: p.x, clientY: p.y });
-          over(ev);
-        } else {
-          clearTimeout(press.timer);
-          press = null;
-        } // a finger that moves is scrolling
-      }
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
-    reorderOff = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
-    };
-    // while a card is held, a finger moves it instead of scrolling the page
-    grid.addEventListener(
-      'touchmove',
-      (ev) => {
-        if (drag) ev.preventDefault();
-      },
-      { passive: false },
-    );
-    grid.addEventListener('contextmenu', (ev) => {
-      if (drag || press) ev.preventDefault();
-    });
-    grid.addEventListener('keydown', (ev) => {
-      const h = ev.target.closest('[data-drag]');
-      if (!h) return;
-      const card = h.closest('[data-id]'),
-        list = cards(),
-        i = list.indexOf(card);
-      let j = null;
-      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') j = i - 1;
-      if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') j = i + 1;
-      if (ev.key === 'Home') j = 0;
-      if (ev.key === 'End') j = list.length - 1;
-      if (j === null) return;
-      ev.preventDefault();
-      j = Math.max(0, Math.min(list.length - 1, j));
-      if (j === i) return;
-      moveTo(card, j > i ? list[j].nextElementSibling : list[j]);
-      h.focus();
-      persist();
-      say(card);
-    });
-  }
   /** the drawing for a course or book id, or '' */
   const courseArt = (id) => {
     const paths = courseArtPaths(id);
@@ -890,49 +695,19 @@ import {
         ? `about ${days} days at your daily goal`
         : `about ${Math.round(days / 7)} weeks at your daily goal`;
   }
-  function courseCard(c, opts) {
-    opts = opts || {};
+  function courseCard(c) {
     const { area, band, search } = courseCatalogFields(c),
       { counts, pct } = courseCardProgress(c),
-      details = opts.continue ? null : courseCardDetails(c),
-      nx = opts.continue ? nextInCourse(c) : null;
-    return `<div class="card course-card" ${courseVar(c)} data-filter="${esc(search)}" data-band="${esc(band)}" data-area="${area}"${opts.drag ? ` data-id="${esc(c.id)}"` : ''}>
-      <div class="row between" style="align-items:flex-start"><span class="course-head">${mono(c.icon, 'icon mono')}${courseArt(c.id)}</span><span class="card-tools">${opts.drag ? dragHandle(c.title) : ''}${saveBtn(c.id, c.title)}</span></div>
+      details = courseCardDetails(c);
+    return `<div class="card course-card" ${courseVar(c)} data-filter="${esc(search)}" data-band="${esc(band)}" data-area="${area}">
+      <div class="row between" style="align-items:flex-start"><span class="course-head">${mono(c.icon, 'icon mono')}${courseArt(c.id)}</span><span class="card-tools">${saveBtn(c.id, c.title)}</span></div>
       <h3><a class="card-link" href="${courseHref(c)}">${esc(c.title)}</a></h3>
-      ${
-        details
-          ? `<div class="course-meta">${details.fresh ? '<span class="chip new-chip">New</span>' : ''}<span class="chip">${details.grade}</span>${details.fit ? `<span class="chip fit-${details.fit.kind}">${details.fit.label}</span>` : ''}${archivedIds().includes(c.id) ? '<span class="chip">Archived</span>' : ''}</div>`
-          : ''
-      }
-      ${details ? `<p>${esc(c.blurb || '')}</p>` : ''}
-      <div class="row between small muted"><span>${counts}${details ? ` · <span class="nowrap">${details.time}</span>` : ''}</span><span>${pct}% mastered</span></div>
-      <div class="pbar"><span style="width:${pct}%"></span></div>
-      ${nx ? `<a class="btn primary sm continue" href="${practiceHref(nx)}">Continue: ${A.skills[nx].title}</a>` : ''}</div>`;
+      <div class="course-meta">${details.fresh ? '<span class="chip new-chip">New</span>' : ''}<span class="chip">${details.grade}</span>${details.fit ? `<span class="chip fit-${details.fit.kind}">${details.fit.label}</span>` : ''}${archivedIds().includes(c.id) ? '<span class="chip">Archived</span>' : ''}</div>
+      <p>${esc(c.blurb || '')}</p>
+      <div class="row between small muted"><span>${counts} · <span class="nowrap">${details.time}</span></span><span>${pct}% mastered</span></div>
+      <div class="pbar"><span style="width:${pct}%"></span></div></div>`;
   }
   /* ---------- home ---------- */
-  /** Home's sections, in the order the learner chose, and the ones they hid (profile.homeLayout = { order, hidden, compact }) */
-  const HOME_SECS = [
-    ['today', 'Today'],
-    ['tiles', 'Daily goal, skills and badges'],
-    ['courses', 'My courses'],
-    ['cpm', 'In class now'],
-    ['recent', 'Pick up where you left off'],
-    ['next', 'Up next'],
-  ];
-  function homeLayout() {
-    const l = S.get().profile.homeLayout || {},
-      keys = HOME_SECS.map((x) => x[0]);
-    const order = (Array.isArray(l.order) ? l.order : []).filter((k, i, a) => keys.includes(k) && a.indexOf(k) === i);
-    keys.forEach((k, i) => {
-      if (!order.includes(k)) order.splice(Math.min(i, order.length), 0, k);
-    });
-    return {
-      order,
-      hidden: Array.isArray(l.hidden) ? l.hidden.filter((k) => keys.includes(k)) : [],
-      compact: !!l.compact,
-    };
-  }
-  let arrangeOpen = false;
   /** visits on this device, a new one after half an hour away (Home offers the app after the third) */
   const VISITS = (() => {
     try {
@@ -963,425 +738,34 @@ import {
     }
     return visits() >= 3 && !put ? INSTALL.slot('home') : '';
   }
-  function home(root) {
+  function prepareHome() {
     busyEnds();
-    if (window.BADGES && !isNew()) BADGES.check(); // a badge earned since the last visit counts on the tile below
-    const s = S.get(),
-      p = s.profile;
-    const name = p.name.trim();
-    const st = S.streak();
-    const recent = s.recent.filter((id) => A.skills[id]).slice(0, 3);
-    wireSaving();
-    const courses = p.enrolled.map((id) => A.courseById(id)).filter(Boolean);
-    // skills mastered in the learner's saved courses (every course when none is saved)
-    const scope = courses.length ? [].concat(...courses.map((c) => A.courseSkills(c))) : Object.keys(A.skills);
-    const mastered = scope.filter((id) => S.skill(id).level === 4).length;
-    // saved courses and books together, in the order the learner put them (a handle to move them once there are two)
-    const saved = p.enrolled.filter((id) =>
-        id.startsWith('cpm:') ? !!(window.CPMVIEWS && A.cpmById(id.slice(4))) : !!A.courseById(id),
-      ),
-      drag = saved.length > 1;
-    const mine = saved.map((id) =>
-      id.startsWith('cpm:')
-        ? CPMVIEWS.bookCard(A.cpmById(id.slice(4)), { continue: true, drag })
-        : courseCard(A.courseById(id), { continue: true, drag }),
-    );
-    const practised = A.courses.filter(
-      (c) => !courses.includes(c) && A.courseSkills(c).some((id) => S.skill(id).level > 0),
-    );
-    // up next: the first unfinished skill in each course practiced but not saved (a saved course's card has Continue)
-    const upNext = [];
-    (courses.length ? [] : practised).forEach((c) => {
-      const sid = E.courseOrder(c).find((id) => S.skill(id).level < 3 && !recent.includes(id));
-      if (sid && upNext.length < 3) upNext.push({ sid, c });
-    });
-    const fresh = isNew(),
-      go = fresh ? null : continueTarget(),
-      next = fresh ? '' : bestNext(),
-      roll = fresh ? 0 : goodRun();
-    const earned = window.BADGES
-        ? BADGES.all()
-            .filter((b) => b.at)
-            .sort((a, b) => b.at - a.at)
-        : [],
-      nextBadge = window.BADGES ? BADGES.all().find((b) => !b.at) : null;
-    const L = homeLayout();
-    const sec = {
-      today: () => todayCard(),
-      tiles: () => `<div class="tiles">
-        ${window.BADGES ? BADGES.ring() : ''}
-        <a class="tile has-ic" href="#/mastered"><span class="tile-ic ic-star">${icon('star')}</span><div class="big">${mastered}</div><div class="label">of ${scope.length} skills mastered</div></a>
-        ${
-          window.BADGES
-            ? `<a class="tile badge-tile has-ic" href="#/progress" data-to-badges${nextBadge ? ` title="Next badge: ${esc(nextBadge.name)}. ${esc(nextBadge.how)}"` : ''}><span class="tile-ic ic-medal">${icon('medal')}</span><div class="big">${earned.length}</div><div class="label">badges earned${
-                earned.length
-                  ? `<span class="badge-row" aria-label="Latest: ${esc(
-                      earned
-                        .slice(0, 4)
-                        .map((b) => b.name)
-                        .join(', '),
-                    )}">${earned
-                      .slice(0, 4)
-                      .map((b) => `<span class="mini-medal" title="${esc(b.name)}">${icon('medal', 14)}</span>`)
-                      .join('')}<span class="tile-latest">${esc(earned[0].name)}</span></span>`
-                  : ''
-              }${nextBadge ? `<span class="tile-next">Next: ${esc(nextBadge.name)}</span>` : ''}</div></a>`
-            : ''
-        }
-      </div>`,
-      courses:
-        () => `<div class="section-title"><h2>My courses</h2>${mine.length > 1 ? '<span class="small muted reorder-hint">Drag a course to move it</span>' : ''}<a href="#/courses">Browse courses →</a></div>
-        ${newInCourses(courses)}
-        ${mine.length ? `<div class="grid fit my-courses${mine.length > 2 ? ' compact' : ''}${mine.length === 1 ? ' one' : ''}" id="my-courses">${mine.join('')}</div><p class="visually-hidden" aria-live="polite" id="my-courses-live"></p>` : emptySaved(practised)}`,
-      cpm: () => (window.CPMVIEWS ? CPMVIEWS.homeCard() : ''),
-      recent: () =>
-        recent.length
-          ? `<div class="section-title"><h2>Pick up where you left off</h2></div>
-        <div class="grid">${recent
-          .map((id) => {
-            const d = A.skills[id],
-              w = A.whereIs(id),
-              st2 = S.skill(id);
-            return `<div class="card tight"><div class="row">${lvl(st2.level, true)}<div style="flex:1;min-width:0"><div><a href="${skillHref(id)}"><b>${d.title}</b></a></div><div class="small muted">${w ? esc(w.course.title + ' · ' + w.unit.title) : ''}</div></div></div><div class="btn-row"><a class="btn sm primary" href="${practiceHref(id)}">Practice</a><span class="chip lv-${st2.level}">${A.LEVELS[st2.level]}</span></div></div>`;
-          })
-          .join('')}</div>`
-          : '',
-      next: () =>
-        upNext.length
-          ? `<div class="section-title"><h2>Up next</h2></div>
-        <div class="card"><ul class="skills">${upNext.map((x) => skillRow(x.sid, { where: x.c.title + ' · ' + A.whereIs(x.sid).unit.title })).join('')}</ul></div>`
-          : '',
-    };
-    let body = '';
-    if (fresh) body = welcomeCard();
-    else {
-      // the notes that come and go: the week's review follows Today; the rest follow the tiles (or Today, or come first)
-      const shown = L.order.filter((k) => !L.hidden.includes(k));
-      const recap = weekRecap(),
-        more = howNote() + (window.PREP ? PREP.homeCard() : '') + newsCard() + installOffer();
-      const atA = shown.includes('today') ? 'today' : null,
-        atB = shown.includes('tiles') ? 'tiles' : atA;
-      const notes = (h) => (h.trim() ? `<div class="home-sec" data-sec="notes">${h}</div>` : '');
-      body =
-        (atA || atB ? '' : notes(recap)) +
-        (atB ? '' : notes(more)) +
-        shown
-          .map(
-            (k) =>
-              `<div class="home-sec" data-sec="${k}">${sec[k]()}</div>` +
-              (k === atA ? notes(recap) : '') +
-              (k === atB ? notes((atA ? '' : recap) + more) : ''),
-          )
-          .join('');
-    }
-    root.innerHTML = `
-      <div class="home-head"><div class="home-hello"><h1>${greeting()}${name ? ', ' + esc(name) : ''}${window.LEARNERS && LEARNERS.count() > 1 ? ' <a class="switch-learner" href="#/profile">Switch learner</a>' : ''}</h1>
-        <p class="muted">${roll >= 3 ? `You’re on a roll: ${roll === 3 ? 'three' : roll} good days in a row, each with your daily goal met.` : st.today ? (st.days > 1 ? `You’re on a ${st.days}-day streak. Nice work today.` : 'You practiced today. Nice work.') : st.days ? `Practice today to keep your ${st.days}-day streak going.` : 'Pick a skill to get started.'}${next ? ' ' + next : ''}</p>
-        </div>
-        ${fresh || !window.TUTORUI ? '' : `<form class="home-ask" id="home-ask"><label class="visually-hidden" for="home-ask-q">Ask the tutor</label><input id="home-ask-q" type="text" autocomplete="off" enterkeyhint="send" placeholder="Ask the tutor about any question"><button type="submit" class="home-ask-send" aria-label="Ask the tutor" title="Ask the tutor">${icon('send', 20)}</button></form>`}
-        ${
-          fresh
-            ? ''
-            : `<div class="home-acts"><button type="button" class="btn home-now" id="home-now" aria-expanded="false" aria-controls="now-pick">${icon('sparkle', 18)} What should I do now?</button>
-          ${go ? `<a class="btn primary home-go" id="home-go" href="${go.href}"${go.resume ? ` data-resume="${esc(go.resume)}"` : ''}><span><b>${go.label}</b>${go.sub ? `<small>${esc(go.sub)}</small>` : ''}${go.course ? `<span class="go-course"><span class="go-bar" role="img" aria-label="${esc(go.course.title)}: ${go.pct}% mastered"><span style="width:${go.pct}%"></span></span><small>${esc(go.course.title)} · ${go.pct}% mastered</small></span>` : ''}</span>${icon('send', 18).replace('class="ic"', 'class="ic go-arrow"')}</a>` : ''}</div>`
-        }${fresh ? '' : `<p class="small home-tip">${dayTip()}</p>`}
-      </div>
-      <div class="now-pick" id="now-pick" hidden aria-live="polite"></div>
-      ${fresh ? '' : parentStrip()}
-      <div class="home-body${L.compact ? ' home-compact' : ''}">${body}</div>
-      ${
-        fresh
-          ? ''
-          : `<div class="home-foot"><button type="button" class="btn sm home-all" id="home-all">Show all of Home</button><button type="button" class="btn sm ghost" id="home-arrange" aria-expanded="${arrangeOpen}" aria-controls="arrange">${icon('settings', 16)} Arrange Home</button></div>
-        <section class="card arrange" id="arrange" aria-labelledby="arrange-h"${arrangeOpen ? '' : ' hidden'}>${arrangeOpen ? arrangeHtml() : ''}</section>`
-      }
-`;
-    wireParentStrip(root);
-    wireWelcome(root);
-    // Home's box asks the tutor, in its panel beside the page
-    const askForm = root.querySelector('#home-ask');
-    if (askForm)
-      askForm.addEventListener('submit', (ev) => {
-        ev.preventDefault();
-        const box = askForm.querySelector('input'),
-          q = box.value.trim();
-        if (!q) {
-          box.focus();
-          return;
-        }
-        box.value = '';
-        if (window.TUTORUI) TUTORUI.open({ ask: q });
-      });
-    wireWhatIs(root);
-    wireToday(root);
-    // the goal ring says how long was spent today, and about how long is left
-    const gl = root.querySelector('#goal-tile .label'),
-      dd0 = s.days[S.today()] || {},
-      dq = dd0.q || 0,
-      gg = window.BADGES ? BADGES.goal() : 20,
-      mins = S.minutes(dd0);
-    if (gl && dq < gg)
-      gl.textContent = `today’s goal · ${mins ? `${mins} min practiced, ` : ''}about ${Math.max(1, Math.round((gg - dq) / 2))} min left`;
-    else if (gl && mins) gl.textContent += ` · ${mins} min`;
-    // a day of the week, tapped: what was done that day
-    const dd = root.querySelector('#day-detail');
-    root.querySelectorAll('.wk-day').forEach((b) =>
-      b.addEventListener('click', () => {
-        const open = b.getAttribute('aria-expanded') === 'true';
-        root.querySelectorAll('.wk-day').forEach((x) => x.setAttribute('aria-expanded', 'false'));
-        if (open) {
-          dd.hidden = true;
-          return;
-        }
-        b.setAttribute('aria-expanded', 'true');
-        dd.innerHTML = dayDetail(b.dataset.day);
-        dd.hidden = false;
-      }),
-    );
-    const lx = root.querySelector('#levels-x');
-    if (lx)
-      lx.addEventListener('click', () => {
-        S.setProfile({ levelsSeen: true });
-        const n = root.querySelector('#levels-note');
-        if (n) n.remove();
-      });
-    // a screenshot pasted on Home: questions like it, as on the Practice page
-    if (window.UNLIMITED && UNLIMITED.wirePaste) UNLIMITED.wirePaste(root);
-    // the first time someone has made their choices: a short tour of the site
-    if (!fresh && window.APP && APP.tour && p.tourNext)
-      setTimeout(() => {
-        if (root.isConnected && location.hash.replace(/^#\/?/, '') === '') APP.tour();
-      }, 400);
-    const rx = root.querySelector('#recap-x');
-    if (rx)
-      rx.addEventListener('click', () => {
-        S.setProfile({ recapSeen: rx.dataset.week });
-        const c = root.querySelector('#recap');
-        if (c) c.remove();
-      });
-    wireReorder(root.querySelector('#my-courses'), root.querySelector('#my-courses-live'));
-    if (window.BADGES) BADGES.wireRing(root, () => home(root));
-    const nx = root.querySelector('#news-x');
-    if (nx)
-      nx.addEventListener('click', () => {
-        S.setProfile({ seenNews: NEWS });
-        const n = root.querySelector('#news');
-        if (n) n.remove();
-      });
-    // Continue: a set left halfway opens at the question it was left on
-    const hg = root.querySelector('#home-go[data-resume]');
-    if (hg)
-      hg.addEventListener('click', () => {
-        const lastSet = S.get().profile.lastSet;
-        if (lastSet && lastSet.key === hg.dataset.resume && !pausedAll()[lastSet.key])
-          setPaused(lastSet.key, lastSet.packed);
-        window.addEventListener(
-          'hashchange',
-          () =>
-            setTimeout(() => {
-              const b = document.querySelector('#main #resume');
-              if (b) b.click();
-            }, 0),
-          { once: true },
-        );
-      });
-    // the badges tile opens Progress at the badges
-    const bt = root.querySelector('[data-to-badges]');
-    if (bt)
-      bt.addEventListener('click', () =>
-        window.addEventListener(
-          'hashchange',
-          () =>
-            setTimeout(() => {
-              const b = document.getElementById('badges');
-              if (b) b.scrollIntoView({ block: 'start' });
-            }, 30),
-          { once: true },
-        ),
-      );
-    // What should I do now?: the best next thing, with why; Something else steps down the list
-    const nb = root.querySelector('#home-now');
-    if (nb) {
-      let k = 0;
-      const pick = root.querySelector('#now-pick');
-      const draw = () => {
-        const list = nowList(),
-          x = list[k % list.length];
-        pick.innerHTML = `<span class="now-ic">${icon(x.icon, 20)}</span><p><b>${x.what}</b> <span class="muted">${x.why}</span></p><div class="btn-row"><a class="btn sm primary" href="${x.href}">${x.go || 'Go'}</a>${list.length > 1 ? '<button type="button" class="btn sm ghost" id="now-else">Something else</button>' : ''}</div>`;
-        const el = pick.querySelector('#now-else');
-        if (el)
-          el.addEventListener('click', () => {
-            k++;
-            draw();
-            pick.querySelector('#now-else').focus();
-          });
-      };
-      nb.addEventListener('click', () => {
-        const open = pick.hidden;
-        pick.hidden = !open;
-        nb.setAttribute('aria-expanded', String(open));
-        if (open) {
-          k = 0;
-          draw();
-        }
+    if (window.BADGES && !isNew()) BADGES.check();
+    if (window.CPMVIEWS) CPMVIEWS.advance();
+  }
+  function homeNotes() {
+    return howNote() + (window.PREP ? PREP.homeCard() : '') + newsCard() + installOffer();
+  }
+  function wireHomeNotes(root) {
+    for (const [button, card, patch] of [
+      ['#levels-x', '#levels-note', () => ({ levelsSeen: true })],
+      ['#recap-x', '#recap', (button) => ({ recapSeen: button.dataset.week })],
+      ['#news-x', '#news', () => ({ seenNews: NEWS })],
+    ]) {
+      const el = root.querySelector(button);
+      el?.addEventListener('click', () => {
+        S.setProfile(patch(el));
+        root.querySelector(card)?.remove();
       });
     }
-    // Arrange Home: move sections, hide them, and a phone Home of Today alone
-    const ab = root.querySelector('#home-arrange');
-    if (ab)
-      ab.addEventListener('click', () => {
-        arrangeOpen = !arrangeOpen;
-        home(root);
-        const b = root.querySelector(arrangeOpen ? '#arrange [data-k] button:not(:disabled)' : '#home-arrange');
-        if (b) b.focus();
-        if (arrangeOpen) root.querySelector('#arrange').scrollIntoView({ block: 'nearest' });
-      });
-    wireArrange(root);
-    const all = root.querySelector('#home-all');
-    if (all)
-      all.addEventListener('click', () => {
-        root.querySelector('.home-body').classList.add('show-all');
-        all.hidden = true;
-      });
-    const em = root.querySelector('#save-mine');
-    if (em)
-      em.addEventListener('click', () => {
-        S.enroll(em.dataset.course, true);
-        toast('Saved. Today’s practice now comes from it.');
-        home(root);
-      });
-    const eg = root.querySelector('#save-grade');
-    if (eg)
-      eg.addEventListener('click', () => {
-        const v = root.querySelector('#pick-grade').value;
-        if (!v) {
-          root.querySelector('#pick-grade').focus();
-          return;
-        }
-        setGrade(v);
-        toast('Saved. Today’s practice now comes from it.');
-        home(root);
-      });
-    const nc = root.querySelector('#new-in-x');
-    if (nc)
-      nc.addEventListener('click', () => {
-        seeCourses(courses);
-        const n = root.querySelector('#new-in');
-        if (n) n.remove();
-      });
-    bindExplain(root);
   }
-  /** the Arrange Home panel: each section with up, down and show; and the phone Home of Today alone */
-  function arrangeHtml() {
-    const L = homeLayout(),
-      name = (k) => HOME_SECS.find((x) => x[0] === k)[1];
-    return `<div class="row between" style="flex-wrap:wrap;gap:8px"><h2 id="arrange-h" style="margin:0">Arrange Home</h2><button type="button" class="btn sm primary" id="arr-done">Done</button></div>
-      <p class="small muted" style="margin:4px 0 12px">Move sections up or down, and hide the ones you don’t use. Hidden sections stay here, ready to show again.</p>
-      <ol class="arr-list">${L.order
-        .map(
-          (
-            k,
-            i,
-          ) => `<li data-k="${k}" class="${L.hidden.includes(k) ? 'off' : ''}"><span class="arr-name">${name(k)}</span>
-        <button type="button" class="btn sm ghost" data-move="-1" aria-label="Move ${name(k)} up"${i === 0 ? ' disabled' : ''}>Up</button><button type="button" class="btn sm ghost" data-move="1" aria-label="Move ${name(k)} down"${i === L.order.length - 1 ? ' disabled' : ''}>Down</button>
-        <label class="arr-show"><input type="checkbox" class="switch" data-show ${L.hidden.includes(k) ? '' : 'checked'}${k === 'today' ? ' disabled' : ''}><span>Show</span></label></li>`,
-        )
-        .join('')}</ol>
-      <label class="arr-compact"><input type="checkbox" class="switch" id="arr-compact" ${L.compact ? 'checked' : ''}><span><b>A short Home on a phone</b><span class="small muted">Only Continue and Today, with the rest of Home one tap away</span></span></label>
-      <div class="btn-row"><button type="button" class="btn sm ghost" id="arr-reset">Back to the usual order</button></div>`;
-  }
-  function wireArrange(root) {
-    const box = root.querySelector('#arrange');
-    if (!box || box.hidden) return;
-    const save = (patch, focus) => {
-      S.setProfile({ homeLayout: Object.assign(homeLayout(), patch) });
-      home(root);
-      const el = focus && root.querySelector(focus);
-      if (el && !el.disabled) el.focus();
-      else {
-        const d = root.querySelector('#arr-done');
-        if (d) d.focus();
-      }
-    };
-    box.querySelectorAll('[data-move]').forEach((b) =>
-      b.addEventListener('click', () => {
-        const L = homeLayout(),
-          k = b.closest('[data-k]').dataset.k,
-          i = L.order.indexOf(k),
-          j = i + Number(b.dataset.move);
-        if (j < 0 || j >= L.order.length) return;
-        L.order.splice(i, 1);
-        L.order.splice(j, 0, k);
-        save({ order: L.order }, `#arrange [data-k="${k}"] [data-move="${b.dataset.move}"]`);
-      }),
-    );
-    box.querySelectorAll('[data-show]').forEach((c) =>
-      c.addEventListener('change', () => {
-        const L = homeLayout(),
-          k = c.closest('[data-k]').dataset.k;
-        save(
-          { hidden: c.checked ? L.hidden.filter((x) => x !== k) : L.hidden.concat(k) },
-          `#arrange [data-k="${k}"] [data-show]`,
-        );
-      }),
-    );
-    box
-      .querySelector('#arr-compact')
-      .addEventListener('change', (ev) => save({ compact: ev.target.checked }, '#arr-compact'));
-    box
-      .querySelector('#arr-reset')
-      .addEventListener('click', () => save({ order: HOME_SECS.map((x) => x[0]), hidden: [] }, '#arr-reset'));
-    box.querySelector('#arr-done').addEventListener('click', () => {
-      arrangeOpen = false;
-      home(root);
-      const b = root.querySelector('#home-arrange');
-      if (b) b.focus();
+  function resumeHomeSet(key) {
+    const lastSet = S.get().profile.lastSet;
+    if (lastSet && lastSet.key === key && !pausedAll()[key]) setPaused(key, lastSet.packed);
+    window.addEventListener('hashchange', () => setTimeout(() => document.querySelector('#main #resume')?.click(), 0), {
+      once: true,
     });
   }
-  /** no course saved yet: the clearest next step is the course for the learner's grade, saved in one tap */
-  function emptySaved(practised) {
-    const p = S.get().profile,
-      gc = A.courseById(p.adult ? 'math-6' : p.grade != null ? COURSE_FOR[p.grade] : '');
-    return `<div class="card empty-saved"><p><b>No saved courses yet.</b> ${gc ? `Start with <b>${esc(gc.title)}</b>: save it here in one tap, and today’s practice comes from it.` : 'Choose your grade and its course is saved here, so today’s practice comes from it. Or find your class’s CPM book.'}</p>
-      <div class="btn-row">${
-        gc
-          ? `<button type="button" class="btn primary" id="save-mine" data-course="${gc.id}">Save ${esc(gc.title)}</button>`
-          : `<label class="visually-hidden" for="pick-grade">Your grade</label><select id="pick-grade" class="set-input pick-grade"><option value="">Your grade</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => `<option value="${g}">${ordinal(g)}</option>`).join('')}<option value="adult">Adult learner</option></select><button type="button" class="btn primary" id="save-grade">Save my grade’s course</button>`
-      }
-        <a class="btn" href="#/courses">Browse courses</a><a class="btn" href="#/courses/cpm">CPM books</a></div>
-      ${practised.length ? `<p class="small muted" style="margin:14px 0 6px">You have practiced in:</p><div class="chips">${practised.map((c) => `<span class="grade-chip" ${courseVar(c)}>${mono(c.icon, 'mono-sm')}<a href="${courseHref(c)}">${esc(c.title)}</a>${saveBtn(c.id, c.title)}</span>`).join('')}</div>` : ''}</div>`;
-  }
-  /** skills added to a saved course since the learner last looked (profile.courseSeen: course id → skill ids seen) */
-  function newInCourses(courses) {
-    const seen = S.get().profile.courseSeen || {},
-      first = {};
-    let note = '';
-    courses.forEach((c) => {
-      const ids = A.courseSkills(c);
-      if (!Array.isArray(seen[c.id])) {
-        first[c.id] = ids;
-        return;
-      } // the first look is just remembered
-      const add = ids.filter((id) => !seen[c.id].includes(id) && A.skills[id]);
-      if (add.length && !note)
-        note = `<div class="new-in small" id="new-in"><span><b>New in ${esc(c.title)}:</b> ${add
-          .slice(0, 3)
-          .map((id) => `<a href="${skillHref(id)}">${A.skills[id].title}</a>`)
-          .join(
-            ', ',
-          )}${add.length > 3 ? `, and ${add.length - 3} more` : ''}</span><button type="button" class="btn sm ghost" id="new-in-x">Got it</button></div>`;
-    });
-    if (Object.keys(first).length) S.setProfile({ courseSeen: Object.assign({}, seen, first) });
-    return note;
-  }
-  const seeCourses = (courses) =>
-    S.setProfile({
-      courseSeen: Object.assign(
-        {},
-        S.get().profile.courseSeen,
-        Object.fromEntries(courses.map((c) => [c.id, A.courseSkills(c)])),
-      ),
-    });
   /** good days in a row (the daily goal met), ending today, or yesterday while today is still open */
   function goodRun() {
     const st = S.get(),
@@ -7265,9 +6649,10 @@ import {
       d = st.days[S.today()] || {},
       missed = st.missed.length,
       due = E.dueSkills().length;
-    if (missed) return `Best next: <a href="#/review">fix ${plural(missed, 'mistake')}</a>.`;
-    if (due && !d.daily) return `Best next: <a href="#/daily">review ${plural(due, 'skill')}</a> in today’s practice.`;
-    return '';
+    if (missed) return { href: '#/review', label: `fix ${plural(missed, 'mistake')}`, after: '.' };
+    if (due && !d.daily)
+      return { href: '#/daily', label: `review ${plural(due, 'skill')}`, after: ' in today’s practice.' };
+    return null;
   }
   /** the one button at the top of Home: back to a set left halfway (at its question), else carry on with the last
       skill, else today's practice; with the course's progress */
@@ -7630,7 +7015,7 @@ import {
       <div class="wl-foot"><p class="tiny muted">Your progress is saved on this device. To keep it safe and use it on other devices too, sign in on the Profile page.</p><button class="btn ghost sm" id="wl-skip" type="button">Look around first</button></div>
     </section>`;
   }
-  function wireWelcome(root) {
+  function wireWelcome(root, refresh) {
     const w = root.querySelector('#welcome');
     if (!w) return;
     const d0 = S.get().profile.wlDraft || {};
@@ -7852,7 +7237,7 @@ import {
           finish({ cpm: { book: b.dataset.book, lesson: b.dataset.lesson } });
           if (!S.get().profile.enrolled.includes('cpm:' + b.dataset.book)) S.enroll('cpm:' + b.dataset.book, true);
           toast(`Lesson ${b.dataset.lesson} is now your class lesson.`);
-          home(root);
+          refresh();
         }),
       );
     };
@@ -7869,7 +7254,7 @@ import {
     );
     w.querySelector('#wl-skip').addEventListener('click', () => {
       S.setProfile({ welcomed: true, seenNews: NEWS, tourNext: true, wlDraft: null });
-      home(root);
+      refresh();
     });
     if (level != null) ready();
   }
@@ -8206,10 +7591,9 @@ import {
     </section>`;
   }
   /** the Today card's controls: a busy day, the rest day, the first week, homework and a test date */
-  function wireToday(root) {
+  function wireToday(root, again) {
     const card = root.querySelector('.today-card');
     if (!card) return;
-    const again = () => home(root);
     const busy = card.querySelector('#busy');
     if (busy)
       busy.addEventListener('click', () => {
@@ -8238,7 +7622,7 @@ import {
             : `${WEEKDAYS[v]} is your rest day. Your streak keeps going without practice that day.`,
         );
         again();
-        const w = root.querySelector('[data-whatis="streak"]');
+        const w = document.querySelector('#main [data-whatis="streak"]');
         if (w) w.click();
       });
     const fx = card.querySelector('#fw-x');
@@ -9342,64 +8726,6 @@ import {
         progressAgain(root);
       });
     if (window.BADGES && BADGES.wireShelf) BADGES.wireShelf(root);
-  }
-
-  /* ---------- Home: a note from a parent, and practice they assigned (set on the Family and class page) ---------- */
-  function parentStrip() {
-    const p = S.get().profile,
-      note = p.parentNote && p.parentNote.text && !p.parentNote.seen ? p.parentNote : null;
-    const work = window.FAMILY ? FAMILY.assignedOf(S.get()).filter((a) => !a.done && !a.hidden) : [];
-    if (!note && !work.length) return '';
-    const a = work[0];
-    return `<section class="card parent-strip" aria-label="From a parent">
-      ${
-        note
-          ? `<div class="ps-row ps-note"><span class="ps-ic">${icon('person', 18)}</span><p><b>${note.by ? 'From ' + esc(note.by) : 'A note for you'}:</b> <span data-raw>${esc(note.text)}</span></p>
-        <div class="ps-replies" role="group" aria-label="Reply"><button class="btn sm" type="button" id="ps-seen" data-reply="Got it, thanks.">Got it, thanks</button><button class="btn sm ghost" type="button" data-reply="Will do.">Will do</button><button class="btn sm ghost" type="button" id="ps-write" aria-expanded="false" aria-controls="ps-form">Reply</button></div></div>
-        <form class="ps-form" id="ps-form" hidden><label class="visually-hidden" for="ps-text">Your reply</label><input id="ps-text" type="text" maxlength="120" autocomplete="off" placeholder="Write a short reply"><button class="btn sm primary" type="submit">Send</button></form>`
-          : ''
-      }
-      ${a ? `<div class="ps-row"><span class="ps-ic">${icon('target', 18)}</span><p><b data-raw>${esc(a.title)}</b> <span class="small muted">${a.got} of ${a.ids.length} ${a.ids.length === 1 ? 'skill' : 'skills'} practiced${work.length > 1 ? ` · ${work.length - 1} more assigned` : ''}</span></p><a class="btn sm primary" href="${FAMILY.setHash(a.ids, a.title)}">Start</a></div>` : ''}
-    </section>`;
-  }
-  /** a parent's note: put away with a quick reply (Got it, thanks · Will do) or a short one written here, kept with
-      the note (parentNote.reply) for the parent to see */
-  function wireParentStrip(root) {
-    const strip = root.querySelector('.parent-strip');
-    if (!strip) return;
-    const reply = (text) => {
-      const n = S.get().profile.parentNote;
-      S.setProfile({
-        parentNote: Object.assign(
-          {},
-          n,
-          { seen: true },
-          text ? { reply: { text: String(text).slice(0, 120), t: Date.now() } } : {},
-        ),
-      });
-      strip.querySelectorAll('.ps-note, .ps-form').forEach((x) => x.remove());
-      if (!strip.querySelector('.ps-row')) strip.remove();
-      if (text) toast(`Reply saved with the note${n && n.by ? ` for ${n.by}` : ''}.`);
-    };
-    strip.querySelectorAll('[data-reply]').forEach((b) => b.addEventListener('click', () => reply(b.dataset.reply)));
-    const w = strip.querySelector('#ps-write'),
-      f = strip.querySelector('#ps-form');
-    if (w)
-      w.addEventListener('click', () => {
-        f.hidden = !f.hidden;
-        w.setAttribute('aria-expanded', String(!f.hidden));
-        if (!f.hidden) f.querySelector('input').focus();
-      });
-    if (f)
-      f.addEventListener('submit', (ev) => {
-        ev.preventDefault();
-        const t = f.querySelector('input').value.trim();
-        if (!t) {
-          f.querySelector('input').focus();
-          return;
-        }
-        reply(t);
-      });
   }
 
   /* ---------- progress: this week, what to practice next and why, and how it is going over the weeks ---------- */
@@ -12661,7 +11987,6 @@ import {
   }
 
   window.VIEWS = {
-    home,
     tools,
     course,
     unit,
@@ -12748,8 +12073,26 @@ import {
       isSaved,
       courseFor: COURSE_FOR,
       laterIds,
-      dragHandle,
-      wireReorder,
+      home: {
+        prepare: prepareHome,
+        isNew,
+        greeting,
+        goodRun,
+        dayTip,
+        bestNext,
+        continueTarget,
+        resumeSet: resumeHomeSet,
+        nowList,
+        welcomeCard,
+        wireWelcome,
+        todayCard,
+        wireToday,
+        wireWhatIs,
+        dayDetail,
+        weekRecap,
+        notes: homeNotes,
+        wireNotes: wireHomeNotes,
+      },
       unitHref,
       courseHref,
     },

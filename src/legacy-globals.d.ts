@@ -50,6 +50,7 @@ interface LegacyHelpers {
   /** a number with thousands separators: 1,250 */
   fmt(k: number): string;
   skillHref(sid: string): string;
+  skillRow(sid: string, opts?: { where?: string }): string;
   testSoon(): { ids: Set<string>; when: string; name: string } | null;
   tutorCtx(c: Record<string, unknown> | null): void;
   courseHref(c: { id: string }): string;
@@ -99,6 +100,33 @@ interface LegacyHelpers {
   courseFor: string[];
   /** the skills saved to study later, newest first */
   laterIds(): string[];
+  home: {
+    prepare(): void;
+    isNew(): boolean;
+    greeting(): string;
+    goodRun(): number;
+    dayTip(): string;
+    bestNext(): { href: string; label: string; after: string } | null;
+    continueTarget(): {
+      href: string;
+      label: string;
+      sub: string;
+      resume?: string;
+      course?: Course;
+      pct?: number;
+    } | null;
+    resumeSet(key: string): void;
+    nowList(): { icon: string; what: string; why: string; href: string; go?: string }[];
+    welcomeCard(): string;
+    wireWelcome(root: HTMLElement, refresh: () => void): void;
+    todayCard(): string;
+    wireToday(root: HTMLElement, refresh: () => void): void;
+    wireWhatIs(root: HTMLElement): void;
+    dayDetail(iso: string): string;
+    weekRecap(): string;
+    notes(): string;
+    wireNotes(root: HTMLElement): void;
+  };
 }
 
 /** what the main search finds for a query (VIEWS.find) */
@@ -124,7 +152,6 @@ interface LegacySearch {
 
 /** the pages views.js draws into a root (the router's routes) */
 interface LegacyPages {
-  home(root: HTMLElement): void;
   course(root: HTMLElement, cid: string): void;
   unit(root: HTMLElement, cid: string, uid: string): void;
   skill(root: HTMLElement, sid: string): void;

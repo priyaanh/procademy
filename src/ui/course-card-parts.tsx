@@ -5,6 +5,25 @@ import { STORE } from '../core/store.ts';
 import { cx } from './button.tsx';
 import { toast } from './toast.tsx';
 
+export interface SavedCardOptions {
+  reorder: boolean;
+  onSaved(): void;
+}
+
+export function CourseDragHandle({ title }: { title: string }) {
+  return (
+    <button
+      type="button"
+      className="drag-handle"
+      data-drag=""
+      aria-label={`Move ${title}: drag, or use the arrow keys`}
+      title="Drag to move"
+    >
+      ⠿
+    </button>
+  );
+}
+
 export function CourseBadge({ icon = '', large = false }: { icon?: string; large?: boolean }) {
   const stack = /^([A-Z]{2,})(\d)$/.exec(icon);
   return (
@@ -38,7 +57,17 @@ export function CourseArt({ id }: { id: string }) {
   ) : null;
 }
 
-export function SaveCourseButton({ id, title, large = false }: { id: string; title: string; large?: boolean }) {
+export function SaveCourseButton({
+  id,
+  title,
+  large = false,
+  onSaved,
+}: {
+  id: string;
+  title: string;
+  large?: boolean;
+  onSaved?: () => void;
+}) {
   const saved = useSyncExternalStore(STORE.onChange, () => STORE.get().profile.enrolled.includes(id));
   const label = saved ? 'Saved' : 'Save';
   const translated = window.LANG?.tr(label);
@@ -52,6 +81,7 @@ export function SaveCourseButton({ id, title, large = false }: { id: string; tit
       onClick={() => {
         setSavedCourse(id, !saved);
         toast(saved ? 'Removed from your home page' : 'Saved to your home page');
+        onSaved?.();
       }}
     >
       {translated ?? label}

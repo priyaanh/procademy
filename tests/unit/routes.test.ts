@@ -297,6 +297,7 @@ function before(path: string) {
 const ROUTES = legacyRoutes();
 /** each page React draws now (router.tsx's SCREENS), as the old view it replaced, called with the same arguments */
 const SCREEN_WAS: Record<ScreenName, (m: RegExpMatchArray) => Call> = {
+  home: () => ['VIEWS.home', ['<main>']],
   courses: (m) => ['VIEWS.courses', ['<main>', m[1] === undefined ? lastCourses() : dec(m[1])]],
   help: (m) => ['HELP.page', ['<main>', m[1] ?? null]],
   updates: () => ['WHATSNEW.page', ['<main>']],

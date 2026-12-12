@@ -520,7 +520,7 @@
   const bookCard = main.querySelector('.course-card:has(.card-link[href="#/cpm/cc2"])');
   bookCard.querySelector('.save-btn').click(); await tick();
   ok(S.get().profile.enrolled.includes('cpm:cc2'), 'courses: a CPM book can be saved too');
-  const find2 = main.querySelector('#course-find'); find2.value = 'algebra'; find2.dispatchEvent(new Event('input'));
+  const find2 = main.querySelector('#course-find'); find2.value = 'algebra'; find2.dispatchEvent(new Event('input', { bubbles: true })); await tick();
   const vis = [...main.querySelectorAll('.course-card')].filter(cd => !cd.hidden).map(cd => text(cd.querySelector('h3')));
   ok(vis.length >= 2 && vis.every(t => /algebra/i.test(t)), 'courses: the search box filters as you type (' + vis.join(', ') + ')');
   await go('#/courses/Elementary');
@@ -2109,7 +2109,7 @@
   ok(got.first && got.perfect && got.proficient && /badge/i.test(text(document.querySelector('.toast'))), 'badges: a perfect first set earns First steps, Perfect set and Proficient, announced once');
   m = await go2('#/');
   ok(/7 \/ 20/.test(text(m.querySelector('#goal-tile'))) && /3 badges earned/i.test(text(m.querySelector('.badge-tile'))), 'goals: Home shows today against the daily goal, and the badges');
-  m.querySelector('#goal-tile').click(); m.querySelector('[data-goal="10"]').click(); await tick(10);
+  m.querySelector('#goal-tile').click(); await tick(); m.querySelector('#goal-pick [data-goal="10"]')?.click(); await tick(10);
   m = document.getElementById('main');
   ok(S.get().profile.goal === 10 && /7 \/ 10/.test(text(m.querySelector('#goal-tile'))), 'goals: the goal can be changed from the ring');
   for (let k = 0; k < 3; k++) S.countAnswer(true);
@@ -3191,9 +3191,9 @@
   ok(m.querySelectorAll('#arrange [data-k]').length === 6 && document.activeElement && document.activeElement.closest('#arrange'), 'arrange: every Home section listed, with the focus in the panel');
   m.querySelector('#arrange [data-k="today"] [data-move="1"]').click(); m = document.getElementById('main');
   ok(S.get().profile.homeLayout.order.slice(0, 2).join() === 'tiles,today' && m.querySelector('.home-sec').dataset.sec === 'tiles', 'arrange: a section moves down');
-  const hide = m.querySelector('#arrange [data-k="courses"] [data-show]'); hide.checked = false; hide.dispatchEvent(new Event('change')); m = document.getElementById('main');
+  m.querySelector('#arrange [data-k="courses"] [data-show]').click(); m = document.getElementById('main');
   ok(!m.querySelector('#my-courses') && S.get().profile.homeLayout.hidden.includes('courses'), 'arrange: a section can be hidden');
-  const cp = m.querySelector('#arr-compact'); cp.checked = true; cp.dispatchEvent(new Event('change')); m = document.getElementById('main');
+  m.querySelector('#arr-compact').click(); m = document.getElementById('main');
   ok(m.querySelector('.home-body.home-compact') && m.querySelector('#home-all'), 'arrange: a short Home for phones, with the rest one tap away');
   m.querySelector('#arr-reset').click(); m = document.getElementById('main');
   ok(S.get().profile.homeLayout.order[0] === 'today' && !S.get().profile.homeLayout.hidden.length && m.querySelector('#my-courses'), 'arrange: back to the usual order');

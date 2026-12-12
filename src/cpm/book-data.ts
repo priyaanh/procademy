@@ -21,6 +21,16 @@ export const hasPractice = (lesson: CpmLesson) => lesson.skills.some((id) => ACA
 export const practiced = (lesson: CpmLesson) =>
   lesson.skills.some((id) => ACADEMY.skills[id] && (STORE.get().skills[id]?.tries ?? 0) > 0);
 
+export function nextBookLesson(book: CpmBook, classLesson: string | undefined) {
+  const lessons = allLessons(book);
+  const current = lessons.find((lesson) => lesson.id === classLesson);
+  return (
+    current ??
+    lessons.find((lesson) => lesson.skills.some((id) => ACADEMY.skills[id] && STORE.skill(id).level < 3)) ??
+    lessons[0]
+  );
+}
+
 export function neighbours(book: CpmBook, lesson: CpmLesson) {
   const lessons = allLessons(book);
   const index = lessons.indexOf(lesson);

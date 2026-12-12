@@ -1,6 +1,8 @@
 # React refactor review
 
-Procademy has migrated eight screens across ten route entries to React. CPM book and lesson pages supply
+Procademy has migrated nine screens across eleven route entries to React. Home’s dashboard uses React for its
+layout, greeting, saved cards, goal and badge tiles, and parent replies. Its first-visit form, Today planner,
+and dashboard notices render inside dedicated mounts. CPM book and lesson pages supply
 breadcrumb data to the shell. CPM landing-page search reuses the book page’s lesson rows, and the lesson page
 renders its class controls, homework hints, practice links, and print summary in React. Courses renders its
 course and CPM book cards in React and shares the book card with the CPM landing page.
@@ -45,7 +47,7 @@ Check off each item after implementation and verification. Regenerate the route 
 
 2. **Make saved courses and the current class lesson reactive.** The legacy Save button changes its text and
    pressed state. On screens that use the legacy handler, its accessible label retains the initial action.
-   [Save handler](../src/views/views.js#L662)
+   [Save handler](../src/views/views.js#L661)
 
    - [x] Subscribe to the saved status and current class lesson on the CPM book page. Its Save button updates its
      visible text, accessible label, and pressed state together. [Book page](../src/screens/cpm-book.tsx)
@@ -70,10 +72,13 @@ Check off each item after implementation and verification. Regenerate the route 
    - [x] Render `CourseCard` in Courses and filter courses from typed catalog fields. Use the same course data
      for the cards on Home and in Search.
      [Course card](../src/screens/course-card.tsx) · [Course data](../src/core/course-data.ts)
-   - [ ] Render the React course and CPM book cards on Home when its saved courses section migrates. Preserve
-     Continue links, keyboard reordering, and drag-to-reorder. [Home’s saved courses](../src/views/views.js#L980)
+   - [x] Migrate the Home route and share the React course and CPM book cards there. Preserve Continue links,
+     keyboard and drag reordering, and the saved dashboard layout.
+     [Home screen](../src/screens/home.tsx) · [Saved courses](../src/screens/home-courses.tsx)
+   - [ ] Convert the first-visit form, Today’s planner controls, and dashboard notices to React.
+     [Home widgets](../src/screens/home-widgets.tsx)
    - [ ] Migrate the practice player with coverage for saving a session when a learner leaves.
-     [Practice player](../src/views/views.js#L4413)
+     [Practice player](../src/views/views.js#L3797)
 
 4. [ ] **Declare lazy dependencies in the route table.** The loader scans the source of each `draw` function for global
    names such as `CALCULATOR`. Give routes explicit loader metadata so extracting a helper or renaming a global
@@ -99,13 +104,13 @@ Check off each item after implementation and verification. Regenerate the route 
 
 ## What’s left to migrate
 
-The route inventory lists **112 legacy route entries out of 122**. The eight React screens are Courses, the CPM
-books landing page, individual CPM book and lesson pages, the Tools directory, Updates, All pages, and Help.
+The route inventory lists **111 legacy route entries out of 122**. The nine React screens are Home, Courses,
+the CPM books landing page, individual CPM book and lesson pages, the Tools directory, Updates, All pages, and Help.
 The counts below follow the inventory. Some entries cover several URLs or modes. [Route inventory](FEATURES.md#routes)
 
 | Feature area | Screens and flows still on legacy rendering | Route entries |
 | --- | --- | ---: |
-| Home and course discovery | Home and first-visit setup, course, unit and skill pages, full search results | 5 |
+| Course discovery | Course, unit and skill pages, full search results | 4 |
 | Progress and achievements | Progress dashboard and report, My notes, Mastered skills, Trophy room, certificates, Treasure map | 7 |
 | Profile, settings and family | Profile and sign-in, Settings, progress transfer, Family and class including setup and invitations, family calendar, family leagues | 11 |
 | Practice and assessments | Skill practice, unit tests, course and mastery challenges, CPM lesson and chapter practice, Today’s practice, friend challenges, sprints and races, Review and quick five, placement, Unlimited practice, timed quizzes, Boss level, Beat your best, weekly challenge, mental math warm-up, summer review, high-school readiness | 23 |
@@ -157,6 +162,11 @@ The standard course card passed 45 focused Playwright checks, all 1,769 browser 
 phone-width sweep, and all 133 page and shell snapshots. Home, Courses, and the CPM landing page matched their
 phone and desktop screenshots in light and dark themes. All 13 offline browser checks passed. The production
 entry grew by 0.26 kB gzip, from 1,588.36 kB to 1,588.62 kB.
+
+The Home migration passed 88 focused Playwright checks, all 1,769 browser suite checks, the 2,181-route
+phone-width sweep, all 133 page and shell snapshots, and all 13 offline checks. Home matched the existing phone
+and desktop screenshots in both themes. The tests cover first-visit setup, resuming a practice set, arranging
+Home, and persisting the order of saved courses and CPM books after keyboard and drag reordering.
 
 The original review reproduced the late calculator load failure and the stale accessible label on course save.
 The technical debt checks used independent store instances with shared test storage, malformed profile fixtures,

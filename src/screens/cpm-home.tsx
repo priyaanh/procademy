@@ -11,7 +11,7 @@ const PARENT_GUIDES = 'https://pdfs.cpm.org/CoreConnections/ParentGuide/';
 
 type ClassLesson = { book: string; lesson: string };
 
-function ClassNow() {
+export function ClassNow() {
   const now = CPMVIEWS.classNow();
   if (!now) return null;
   return (

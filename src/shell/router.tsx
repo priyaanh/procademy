@@ -14,6 +14,7 @@ import { CpmBookScreen } from '../screens/cpm-book.tsx';
 import { CpmHomeScreen } from '../screens/cpm-home.tsx';
 import { CpmLessonScreen } from '../screens/cpm-lesson.tsx';
 import { HelpScreen } from '../screens/help.tsx';
+import { HomeScreen } from '../screens/home.tsx';
 import { SitemapScreen } from '../screens/sitemap.tsx';
 import { ToolsScreen } from '../screens/tools.tsx';
 import { UpdatesScreen } from '../screens/updates.tsx';
@@ -40,6 +41,7 @@ import {
 /** each React page, given its route's match (a page that keeps state across addresses is keyed by its address,
     so each one draws it afresh) */
 const SCREENS: Record<ScreenName, (m: RouteMatch) => ReactNode> = {
+  home: () => <HomeScreen />,
   courses: (m) => (
     <CoursesScreen key={m[0]} filter={m[1] === undefined ? undefined : dec(m[1])} remembered={lastCourses} />
   ),

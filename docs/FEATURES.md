@@ -13,7 +13,7 @@ box ticked.
 
 | # | Route | Page | Pages checked | Example | Picture | React |
 | ---: | --- | --- | ---: | --- | :---: | :---: |
-| 1 | `^\/?$` | Home | 1 | `#/` | yes | [ ] |
+| 1 | `^\/?$` | Home | 1 | `#/` | yes | [x] |
 | 2 | `^\/courses\/?$` | Courses | 1 | `#/courses` | yes | [x] |
 | 3 | `^\/courses\/([^/]+)$` | Courses | 1 | `#/courses/Elementary` | yes | [x] |
 | 4 | `^\/course\/([^/]+)$` | named by the page | 1 | `#/course/math-k` | yes | [ ] |

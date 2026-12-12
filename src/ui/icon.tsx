@@ -30,15 +30,16 @@ export interface IconProps {
   size?: number;
   /** filled with the text color (the favorite star when on) */
   filled?: boolean;
+  className?: string;
 }
 
 /** One of the app's line icons, the same <svg class="ic"> ICONS.svg writes, hidden from screen readers. */
-export function Icon({ name = '', drawing: own, size = 20, filled = false }: IconProps) {
+export function Icon({ name = '', drawing: own, size = 20, filled = false, className }: IconProps) {
   const inner = own ?? drawing(name);
   if (!inner) return null;
   return (
     <svg
-      className="ic"
+      className={className ? `ic ${className}` : 'ic'}
       viewBox="0 0 24 24"
       width={size}
       height={size}
