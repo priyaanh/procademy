@@ -4148,7 +4148,7 @@
   ok(!S.get().profile.enrolled.includes('math-7') && S.get().profile.archived.includes('math-7') && S.skill(ids7[0]).level === 3, 'archive: off the home page, its progress kept');
   m = await go('#/courses/saved');
   ok(m.querySelector('.band-section[data-band="archived"]:not([hidden]) .course-card'), 'archive: the Saved tab lists archived courses');
-  m.querySelector('.band-section[data-band="archived"] [data-save="math-7"]').click(); await tick(10);
+  m.querySelector('.band-section[data-band="archived"] .course-card:has(.card-link[href="#/course/math-7"]) .save-btn').click(); await tick(10);
   ok(S.get().profile.enrolled.includes('math-7') && !S.get().profile.archived.includes('math-7'), 'archive: Save brings it back');
   // start at the beginning, or where I'm ready
   m = await go('#/course/math-8');

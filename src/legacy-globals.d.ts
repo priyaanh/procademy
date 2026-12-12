@@ -85,7 +85,6 @@ interface LegacyHelpers {
   ): string;
   /** the document's one listener for every Save button ([data-save]) */
   wireSaving(): void;
-  setSavedCourse(id: string, on: boolean): void;
   searchBox(o: {
     id: string;
     label: string;
@@ -95,17 +94,7 @@ interface LegacyHelpers {
     landmark?: boolean;
     cls?: string;
   }): string;
-  /** a course's card, with its Save button (Courses, Home, search) */
-  courseCard(c: Course): string;
   isSaved(id: string): boolean;
-  /** the courses put away: progress kept, off the home page */
-  archivedIds(): string[];
-  /** the subjects courses fall into, [id, name]: math first */
-  areas: [id: string, name: string][];
-  /** a course's subject (its area, else math) */
-  areaOf(c: Course): string;
-  /** the skill to practice next in a course */
-  nextInCourse(c: Course): string;
   /** the course for each grade, Kindergarten (0) to 12 */
   courseFor: string[];
   /** the skills saved to study later, newest first */

@@ -2,8 +2,8 @@
 
 Procademy has migrated eight screens across ten route entries to React. CPM book and lesson pages supply
 breadcrumb data to the shell. CPM landing-page search reuses the book page’s lesson rows, and the lesson page
-renders its class controls, homework hints, practice links, and print summary in React. The CPM landing page
-and Courses share a React book card.
+renders its class controls, homework hints, practice links, and print summary in React. Courses renders its
+course and CPM book cards in React and shares the book card with the CPM landing page.
 [Route inventory](FEATURES.md#routes) · [UI kit](../src/ui/index.ts)
 
 Check off each item after implementation and verification. Regenerate the route inventory when a screen moves.
@@ -43,16 +43,19 @@ Check off each item after implementation and verification. Regenerate the route 
    - [ ] Give legacy pages a dedicated mount element inside `#main` and let React render loading and error
      states. [Router](../src/shell/router.tsx#L65)
 
-2. **Make saved courses and the current class lesson reactive.** Saving Kindergarten math changed the button text
-   to “Saved” and set `aria-pressed` to `true`. Its accessible label still said “Save Kindergarten math to your home
-   page.” [Save handler](../src/views/views.js#L659)
+2. **Make saved courses and the current class lesson reactive.** The legacy Save button changes its text and
+   pressed state. On screens that use the legacy handler, its accessible label retains the initial action.
+   [Save handler](../src/views/views.js#L662)
 
    - [x] Subscribe to the saved status and current class lesson on the CPM book page. Its Save button updates its
      visible text, accessible label, and pressed state together. [Book page](../src/screens/cpm-book.tsx)
    - [x] Update class selection and pacing in place on the CPM lesson page, using the shared weekday pacing logic.
      [Lesson page](../src/screens/cpm-lesson.tsx) · [CPM data](../src/cpm/book-data.ts)
    - [x] Update the Courses Saved tab from the learner store so it reflects book and course saves immediately.
-     [Courses screen](../src/screens/courses.tsx#L237)
+     [Courses screen](../src/screens/courses.tsx#L208)
+   - [x] Share the Save button across React course and CPM cards so its text, accessible label, and pressed
+     state change together. Reflect archive restores in the Saved list immediately.
+     [Save button](../src/ui/course-card-parts.tsx#L41)
    - [ ] Expose shared learner-state snapshots and notify UI subscribers on quiet account sync and learner
      switches. Replace the CPM picker’s full-screen remount. [Store subscriptions](../src/core/store.ts#L1004)
 
@@ -63,12 +66,14 @@ Check off each item after implementation and verification. Regenerate the route 
    - [x] Migrate the individual CPM lesson page, including its homework hints, glossary controls, and print summary.
      [Lesson page](../src/screens/cpm-lesson.tsx) · [Print summary](../src/screens/cpm-lesson-print.tsx)
    - [x] Share `CpmBookCard` between the CPM landing page and Courses. Filter books from typed catalog data.
-     [Book card](../src/screens/cpm-book-card.tsx) · [Catalog filtering](../src/screens/courses.tsx#L269)
-   - [ ] Extract `CourseCard` for Courses and Home. Adopt the shared CPM card when Home migrates, with its
-     Continue link and drag-to-reorder controls. Move course filtering fields into typed data.
-     [Course card bridge](../src/screens/courses.tsx#L21)
+     [Book card](../src/screens/cpm-book-card.tsx) · [Catalog filtering](../src/screens/courses.tsx#L246)
+   - [x] Render `CourseCard` in Courses and filter courses from typed catalog fields. Use the same course data
+     for the cards on Home and in Search.
+     [Course card](../src/screens/course-card.tsx) · [Course data](../src/core/course-data.ts)
+   - [ ] Render the React course and CPM book cards on Home when its saved courses section migrates. Preserve
+     Continue links, keyboard reordering, and drag-to-reorder. [Home’s saved courses](../src/views/views.js#L980)
    - [ ] Migrate the practice player with coverage for saving a session when a learner leaves.
-     [Practice persistence](../src/views/views.js#L4497)
+     [Practice player](../src/views/views.js#L4413)
 
 4. [ ] **Declare lazy dependencies in the route table.** The loader scans the source of each `draw` function for global
    names such as `CALCULATOR`. Give routes explicit loader metadata so extracting a helper or renaming a global
@@ -121,11 +126,11 @@ The counts below follow the inventory. Some entries cover several URLs or modes.
   limiting the DOM translation observer to legacy markup.
   [Quick search](../src/shell/quicksearch.ts) · [Learner menu](../src/shell/learner-menu.ts) ·
   [Tutor panel](../src/tutor/tutor-ui.ts) · [Toasts](../src/ui/toast.tsx) · [Translation](../src/shell/lang.ts#L1441)
-- [ ] **Finish the partially migrated screens.** Replace the generated course cards in Courses and reuse React
-  lesson rows when full site search migrates. Move the tool catalog out of `VIEWS._h` so Tools and Search can
-  import the same data. Remove legacy renderers and global declarations when their last callers move. Keep
-  question generation, grading, storage, sync, and offline caching in ordinary modules that the UI calls.
-  [Course card bridge](../src/screens/courses.tsx#L21) · [CPM lesson results](../src/screens/cpm-home.tsx#L175) ·
+- [ ] **Finish migrating the shared catalog components.** Reuse React course cards and lesson rows when full
+  site search migrates. Move the tool catalog out of `VIEWS._h` so Tools and Search can import the same data.
+  Remove legacy renderers and global declarations when their last callers move. Keep question generation,
+  grading, storage, sync, and offline caching in ordinary modules that the UI calls.
+  [Course card](../src/screens/course-card.tsx) · [CPM lesson results](../src/screens/cpm-home.tsx#L175) ·
   [Tools directory](../src/screens/tools.tsx#L1) · [Legacy startup imports](../src/app-modules.ts#L1)
 - [ ] **Close the parity gap before removing the old screens.** Add `#/review/five` to the route fixtures. For each
   migration, check the existing page and visual baselines and the relevant browser journeys. Include saved learner
@@ -147,6 +152,11 @@ the 2,181-route phone-width sweep, and all 133 page and shell snapshots. Screens
 desktop baselines in light and dark themes. The browser journeys cover saving from the CPM landing page,
 filtering the Courses catalog, continuing a class lesson from Home, and removing the book from Saved.
 The production and single-file offline builds also succeeded.
+
+The standard course card passed 45 focused Playwright checks, all 1,769 browser suite checks, the 2,181-route
+phone-width sweep, and all 133 page and shell snapshots. Home, Courses, and the CPM landing page matched their
+phone and desktop screenshots in light and dark themes. All 13 offline browser checks passed. The production
+entry grew by 0.26 kB gzip, from 1,588.36 kB to 1,588.62 kB.
 
 The original review reproduced the late calculator load failure and the stale accessible label on course save.
 The technical debt checks used independent store instances with shared test storage, malformed profile fixtures,

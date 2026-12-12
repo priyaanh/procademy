@@ -1,11 +1,20 @@
 /* Courses (#/courses, #/courses/<filter>): math by school level, then each other subject, then the CPM books,
    narrowed by level (the tabs), by subject (the chips; #/courses/coding opens on one) and by the words typed. Saved
-   lists archived courses last. Course cards still share markup with legacy Home. */
-import { type CSSProperties, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+   lists archived courses last. */
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
+import {
+  archivedIds,
+  areaOf,
+  COURSE_AREAS,
+  courseCatalogFields,
+  courseHref,
+  nextInCourse,
+} from '../core/course-data.ts';
 import type { Course, CpmBook } from '../core/types.ts';
 import { advanceClassLesson, bookSaveId, bookSearchText } from '../cpm/book-data.ts';
 import { Button, ButtonLink, ButtonRow, Card, ChipButton, Level, SearchBox, Tabs } from '../ui/index.ts';
+import { CourseCard } from './course-card.tsx';
 import { CpmBookCard } from './cpm-book-card.tsx';
 
 const TABS = [
@@ -26,35 +35,8 @@ interface CardFilter {
   saveId: string;
 }
 
-/** course cards still share generated markup with Home */
-interface LegacyCard extends CardFilter {
-  className: string;
-  style: CSSProperties;
-  data: Record<`data-${string}`, string>;
-  content: { __html: string };
-}
-type CatalogCard = LegacyCard | (CardFilter & { book: CpmBook });
-
-function sharedCard(html: string): LegacyCard {
-  const t = document.createElement('template');
-  t.innerHTML = html;
-  const el = t.content.firstElementChild as HTMLElement;
-  const style: Record<string, string> = {};
-  for (const name of Array.from(el.style)) style[name] = el.style.getPropertyValue(name);
-  const data = Object.fromEntries(
-    [...el.attributes].filter((a) => a.name.startsWith('data-')).map((a) => [a.name, a.value]),
-  ) as LegacyCard['data'];
-  return {
-    className: el.className,
-    style,
-    data,
-    band: data['data-band'] ?? '',
-    area: data['data-area'] || 'math',
-    search: data['data-filter'] ?? '',
-    content: { __html: el.innerHTML },
-    saveId: el.querySelector<HTMLElement>('[data-save]')?.dataset.save ?? '',
-  };
-}
+type CatalogCard = CardFilter & ({ course: Course } | { book: CpmBook });
+const catalogCourse = (course: Course): CatalogCard => ({ course, ...courseCatalogFields(course) });
 
 interface Section {
   id: string;
@@ -81,7 +63,7 @@ function recommended(): Rec | null {
     saved ??
     (p.grade != null && !p.adult ? A.courseById(H.courseFor[p.grade] ?? '') : p.adult ? A.courseById('math-6') : null);
   if (!c) return null;
-  const next = H.nextInCourse(c) || null;
+  const next = nextInCourse(c) || null;
   return {
     c,
     why: saved ? 'your saved course' : p.adult ? 'a good place to start' : `for ${VIEWS.ordinal(p.grade ?? 0)}`,
@@ -94,7 +76,7 @@ function recommended(): Rec | null {
 function contents(asked: string) {
   const H = VIEWS._h,
     A = ACADEMY;
-  const areas = H.areas.filter(([id]) => A.courses.some((c) => H.areaOf(c) === id));
+  const areas = COURSE_AREAS.filter(([id]) => A.courses.some((c) => areaOf(c) === id));
   let tab = asked,
     subject = 'all';
   if (areas.some((a) => a[0] === tab)) {
@@ -109,20 +91,17 @@ function contents(asked: string) {
     }
   }
   if (!TABS.some((t) => t[0] === tab)) tab = 'all';
-  const books = A.cpm,
-    gone = H.archivedIds()
-      .map((id) => A.courseById(id))
-      .filter((c) => c !== null);
+  const books = A.cpm;
   const bands = A.subjects()
     .map((band) => ({
       id: band,
       label: band,
-      list: A.courses.filter((c) => c.subject === band && H.areaOf(c) === 'math'),
+      list: A.courses.filter((c) => c.subject === band && areaOf(c) === 'math'),
     }))
     .concat(
       areas
         .filter(([id]) => id !== 'math')
-        .map(([id, label]) => ({ id: 'area-' + id, label, list: A.courses.filter((c) => H.areaOf(c) === id) })),
+        .map(([id, label]) => ({ id: 'area-' + id, label, list: A.courses.filter((c) => areaOf(c) === id) })),
     )
     .filter((x) => x.list.length);
   const rec = (tab === 'all' || tab === 'saved') && subject === 'all' ? { course: recommended() } : null;
@@ -130,7 +109,7 @@ function contents(asked: string) {
   const sections: Section[] = bands.map(({ id, label, list }) => ({
     id,
     label,
-    cards: list.map((c) => sharedCard(H.courseCard(c))),
+    cards: list.map(catalogCourse),
   }));
   if (books.length)
     sections.push({
@@ -144,13 +123,6 @@ function contents(asked: string) {
         search: bookSearchText(book),
         saveId: bookSaveId(book),
       })),
-    });
-  if (gone.length)
-    sections.push({
-      id: 'archived',
-      label: 'Archived',
-      aside: 'archived',
-      cards: gone.map((c) => sharedCard(H.courseCard(c))),
     });
   return { tab, subject, areas, rec, later, sections };
 }
@@ -175,7 +147,7 @@ function RecCard({ rec, hidden }: { rec: Rec | null; hidden: boolean }) {
       <div className="rec-text">
         <span className="small muted rec-why">{`Recommended for you · ${why}`}</span>
         <h2>
-          <a href={H.courseHref(c)}>{c.title}</a>
+          <a href={courseHref(c)}>{c.title}</a>
         </h2>
         <p className="small muted">{`${pct}% mastered${next ? ` · next: ${H.plain(ACADEMY.skills[next]!.title)}` : ''}`}</p>
       </div>
@@ -185,7 +157,7 @@ function RecCard({ rec, hidden }: { rec: Rec | null; hidden: boolean }) {
             Continue
           </Button>
         ) : null}
-        <Button href={H.courseHref(c)}>Open course</Button>
+        <Button href={courseHref(c)}>Open course</Button>
       </ButtonRow>
     </Card>
   );
@@ -228,13 +200,18 @@ export interface CoursesProps {
 
 /** the Courses page */
 export function CoursesScreen({ filter, remembered }: CoursesProps) {
-  const H = VIEWS._h;
   const [page] = useState(() => contents(filter ?? remembered()));
-  const { tab, areas, rec, later, sections } = page;
+  const { tab, areas, rec, later } = page;
   const [subject, setSubject] = useState(page.subject);
   const [query, setQuery] = useState('');
   const [filtered, setFiltered] = useState(false);
   const enrolled = useSyncExternalStore(STORE.onChange, () => STORE.get().profile.enrolled);
+  const archive = useSyncExternalStore(STORE.onChange, () => STORE.get().profile.archived);
+  const archived = new Set(archivedIds(archive));
+  const gone = [...archived].map((id) => ACADEMY.courseById(id)).filter((course) => course !== null);
+  const sections: Section[] = gone.length
+    ? [...page.sections, { id: 'archived', label: 'Archived', aside: 'archived', cards: gone.map(catalogCourse) }]
+    : page.sections;
   const find = useRef<HTMLInputElement>(null),
     list = useRef<HTMLDivElement>(null),
     fits = useRef<(() => void)[]>([]);
@@ -249,7 +226,6 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
     flushSync(() => setSubject(id));
   };
   useLayoutEffect(() => {
-    VIEWS._h.wireSaving();
     advanceClassLesson();
     // on the box itself, as before: a script's input event (which doesn't bubble) filters too
     const box = find.current!,
@@ -327,13 +303,11 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
                 'book' in card ? (
                   <CpmBookCard key={card.saveId} book={card.book} hidden={!shown[i]![k]} />
                 ) : (
-                  <div
-                    key={card.saveId || k}
-                    className={card.className}
-                    style={card.style}
-                    {...card.data}
+                  <CourseCard
+                    key={card.saveId}
+                    course={card.course}
+                    archived={archived.has(card.saveId)}
                     hidden={!shown[i]![k]}
-                    dangerouslySetInnerHTML={card.content}
                   />
                 ),
               )}
@@ -350,7 +324,7 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
           </>
         ) : subject !== 'all' ? (
           <>
-            {`No courses match in ${H.areas.find((a) => a[0] === subject)?.[1]}. `}
+            {`No courses match in ${areas.find(([id]) => id === subject)?.[1]}. `}
             <ButtonLink data-subject="all" onClick={() => pickSubject('all')}>
               Show all subjects
             </ButtonLink>

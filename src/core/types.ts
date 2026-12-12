@@ -61,6 +61,8 @@ export interface Course {
   id: string;
   title: string;
   subject?: string;
+  area?: string;
+  added?: string;
   grade?: number;
   icon?: string;
   hue?: number;

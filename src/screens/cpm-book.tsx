@@ -6,6 +6,7 @@ import type { CpmBook, CpmChapter } from '../core/types.ts';
 import {
   advanceClassLesson,
   allLessons,
+  bookSaveId,
   bookStats,
   chapterPracticeHref,
   chapterWords,
@@ -15,8 +16,8 @@ import {
   practiced,
 } from '../cpm/book-data.ts';
 import { courseStyle } from '../ui/card.tsx';
+import { CourseBadge, SaveCourseButton } from '../ui/course-card-parts.tsx';
 import { Button, ButtonRow, ChipButton, SearchBox } from '../ui/index.ts';
-import { BookBadge, SaveBookButton } from './cpm-book-card.tsx';
 import { LessonRow } from './cpm-lesson-row.tsx';
 import { NotFound } from './not-found.tsx';
 
@@ -52,7 +53,7 @@ function BookHero({ book, lesson, onJump }: { book: CpmBook; lesson: string | nu
     <div className="hero" style={courseStyle(book.hue ?? 215)}>
       <div className="row between" style={{ alignItems: 'flex-start' }}>
         <div className="row">
-          <BookBadge icon={book.icon} large />
+          <CourseBadge icon={book.icon} large />
           <div>
             <h1 style={{ margin: 0 }}>{book.title}</h1>
             <div className="muted">
@@ -60,7 +61,7 @@ function BookHero({ book, lesson, onJump }: { book: CpmBook; lesson: string | nu
             </div>
           </div>
         </div>
-        <SaveBookButton book={book} large />
+        <SaveCourseButton id={bookSaveId(book)} title={book.title} large />
       </div>
       <div className="row between" style={{ marginTop: 12 }}>
         <b>{`Book mastery: ${stats.m.pct}%`}</b>

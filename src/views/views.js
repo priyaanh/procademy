@@ -1,4 +1,18 @@
 import { courseArtPaths } from '../core/course-art.ts';
+import {
+  archivedIds,
+  courseCardDetails,
+  courseCardProgress,
+  courseCatalogFields,
+  courseHref,
+  freshCourse,
+  minutesLeft,
+  nextInCourse,
+  setArchived,
+  setMinutes,
+  setSavedCourse,
+  timeText,
+} from '../core/course-data.ts';
 
 /* Every screen on the site. Each view is a function (root, ...params) that fills `root`. */
 
@@ -68,7 +82,6 @@ import { courseArtPaths } from '../core/course-art.ts';
   /** a Settings row that is on or off, as a switch */
   const setToggle = (id, label, help, on, keys) =>
     `<label class="set-row" for="${id}"${keys ? ` data-k="${keys}"` : ''}><span class="set-text"><span class="set-label">${label}</span>${help ? `<span class="set-help">${help}</span>` : ''}</span><input type="checkbox" class="switch" id="${id}" ${on ? 'checked' : ''}></label>`;
-  const courseHref = (c) => `#/course/${c.id}`;
   const unitHref = (c, u) => `#/unit/${c.id}/${u.id}`;
   const skillHref = (sid) => `#/skill/${encodeURIComponent(sid)}`;
   const practiceHref = (sid) => `#/practice/${encodeURIComponent(sid)}`;
@@ -553,29 +566,6 @@ import { courseArtPaths } from '../core/course-art.ts';
       <div class="actions"><a class="btn sm ghost" href="${skillHref(sid)}">Learn</a><a class="btn sm primary" href="${practiceHref(sid)}">Practice</a></div></li>`;
   }
   /* ---------- courses and skills: grades, time, a coming test, what to know first, the big idea ---------- */
-  const gradeLabel = (g) => (g === 0 ? 'Kindergarten' : `Grade ${g}`);
-  /** how a course's grade sits next to the learner's: [label, kind], or null when the grade isn't known */
-  function fitFor(c) {
-    const p = S.get().profile,
-      g = p.adult ? null : p.grade;
-    if (g == null || c.grade == null) return null;
-    const d = c.grade - g;
-    return d === 0
-      ? ['Your grade', 'mine']
-      : d === 1
-        ? ['A step ahead', 'ahead']
-        : d >= 2
-          ? ['Challenge', 'ahead']
-          : d === -1
-            ? ['Review', 'review']
-            : ['Easy review', 'review'];
-  }
-  /** about how many minutes a practice set takes: younger learners' questions are quicker */
-  const setMinutes = (sid) => {
-    const w = A.whereIs(sid),
-      g = w ? w.course.grade : 6;
-    return Math.max(3, Math.round((E.PRACTICE_N * (g <= 2 ? 30 : g <= 5 ? 45 : g <= 8 ? 60 : 80)) / 60));
-  };
   /** the skills on a coming class test (from Test prep): { ids, label }, or null */
   function testSoon() {
     const pp = S.get().profile.prep;
@@ -668,10 +658,6 @@ import { courseArtPaths } from '../core/course-art.ts';
     const on = isSaved(id);
     return `<button type="button" class="save-btn${on ? ' on' : ''}" data-save="${esc(id)}" aria-pressed="${on}" aria-label="${on ? 'Remove ' + esc(title) + ' from' : 'Save ' + esc(title) + ' to'} your home page">${on ? 'Saved' : 'Save'}</button>`;
   };
-  function setSavedCourse(id, on) {
-    S.enroll(id, on);
-    if (on && archivedIds().includes(id)) setArchived(id, false);
-  }
   let saveWired = false;
   function wireSaving() {
     if (saveWired) return;
@@ -887,44 +873,12 @@ import { courseArtPaths } from '../core/course-art.ts';
       say(card);
     });
   }
-  /** the next skill to work on in a course: the first not yet Proficient */
-  const nextInCourse = (c) => E.courseOrder(c).find((id) => S.skill(id).level < 3) || A.courseSkills(c)[0];
   /** the drawing for a course or book id, or '' */
   const courseArt = (id) => {
     const paths = courseArtPaths(id);
     return paths
       ? `<svg class="course-art" viewBox="0 0 64 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
       : '';
-  };
-  /* ---------- what a course is about, how new it is, and how long it takes ---------- */
-  /** the subjects courses fall into (a course's `area`, else math); the Courses page offers the ones that have a course */
-  const AREAS = [
-    ['math', 'Math'],
-    ['prep', 'Test prep and contests'],
-    ['money', 'Money'],
-    ['coding', 'Coding and logic'],
-    ['science', 'Science'],
-    ['music', 'Music'],
-    ['languages', 'Languages'],
-  ];
-  const areaOf = (c) => (AREAS.some((a) => a[0] === c.area) ? c.area : 'math');
-  /** a course added in the last week (its `added` date): it wears a New chip */
-  const freshCourse = (c) => {
-    if (!c.added) return false;
-    const t = new Date(c.added + 'T00:00').getTime();
-    return Date.now() >= t && Date.now() - t < 7 * 864e5;
-  };
-  /** minutes of practice a course still needs: about two sets for a skill not yet Familiar, one for a Familiar one */
-  const minutesLeft = (c) =>
-    A.courseSkills(c).reduce((t, id) => {
-      const l = S.skill(id).level;
-      return t + (l >= 3 ? 0 : (l === 2 ? 1 : 2) * setMinutes(id));
-    }, 0);
-  const timeText = (min) => {
-    const h = Math.round(min / 60);
-    return min < 55
-      ? `about ${Math.max(5, Math.round(min / 5) * 5)} minutes`
-      : `about ${h} ${h === 1 ? 'hour' : 'hours'}`;
   };
   /** how long that is at the daily goal (a question takes about half a minute) */
   function paceText(min) {
@@ -936,37 +890,23 @@ import { courseArtPaths } from '../core/course-art.ts';
         ? `about ${days} days at your daily goal`
         : `about ${Math.round(days / 7)} weeks at your daily goal`;
   }
-  /** courses put away: their progress is kept, but they're off the home page (profile.archived) */
-  const archivedIds = () =>
-    Array.isArray(S.get().profile.archived) ? S.get().profile.archived.filter((id) => typeof id === 'string') : [];
-  function setArchived(id, on) {
-    S.setProfile({
-      archived: archivedIds()
-        .filter((x) => x !== id)
-        .concat(on ? [id] : []),
-    });
-    if (on) S.enroll(id, false);
-  }
   function courseCard(c, opts) {
     opts = opts || {};
-    const ids = A.courseSkills(c),
-      m = E.mastery(ids),
-      nx = opts.continue ? nextInCourse(c) : null,
-      left = opts.continue ? 0 : minutesLeft(c);
-    return `<div class="card course-card" ${courseVar(c)} data-filter="${esc(A.normText(c.title + ' ' + (c.blurb || '') + ' ' + c.subject + ' ' + AREAS.find((a) => a[0] === areaOf(c))[1]))}" data-band="${esc(c.subject)}" data-area="${areaOf(c)}"${opts.drag ? ` data-id="${esc(c.id)}"` : ''}>
+    const { area, band, search } = courseCatalogFields(c),
+      { counts, pct } = courseCardProgress(c),
+      details = opts.continue ? null : courseCardDetails(c),
+      nx = opts.continue ? nextInCourse(c) : null;
+    return `<div class="card course-card" ${courseVar(c)} data-filter="${esc(search)}" data-band="${esc(band)}" data-area="${area}"${opts.drag ? ` data-id="${esc(c.id)}"` : ''}>
       <div class="row between" style="align-items:flex-start"><span class="course-head">${mono(c.icon, 'icon mono')}${courseArt(c.id)}</span><span class="card-tools">${opts.drag ? dragHandle(c.title) : ''}${saveBtn(c.id, c.title)}</span></div>
       <h3><a class="card-link" href="${courseHref(c)}">${esc(c.title)}</a></h3>
       ${
-        opts.continue
-          ? ''
-          : (() => {
-              const fit = fitFor(c);
-              return `<div class="course-meta">${freshCourse(c) ? '<span class="chip new-chip">New</span>' : ''}<span class="chip">${gradeLabel(c.grade)}</span>${fit ? `<span class="chip fit-${fit[1]}">${fit[0]}</span>` : ''}${archivedIds().includes(c.id) ? '<span class="chip">Archived</span>' : ''}</div>`;
-            })()
+        details
+          ? `<div class="course-meta">${details.fresh ? '<span class="chip new-chip">New</span>' : ''}<span class="chip">${details.grade}</span>${details.fit ? `<span class="chip fit-${details.fit.kind}">${details.fit.label}</span>` : ''}${archivedIds().includes(c.id) ? '<span class="chip">Archived</span>' : ''}</div>`
+          : ''
       }
-      ${opts.continue ? '' : `<p>${esc(c.blurb || '')}</p>`}
-      <div class="row between small muted"><span>${plural(c.units.length, 'unit')} · ${plural(ids.length, 'skill')}${opts.continue ? '' : ` · <span class="nowrap">${left ? timeText(left) : 'all done'}</span>`}</span><span>${m.pct}% mastered</span></div>
-      <div class="pbar"><span style="width:${m.pct}%"></span></div>
+      ${details ? `<p>${esc(c.blurb || '')}</p>` : ''}
+      <div class="row between small muted"><span>${counts}${details ? ` · <span class="nowrap">${details.time}</span>` : ''}</span><span>${pct}% mastered</span></div>
+      <div class="pbar"><span style="width:${pct}%"></span></div>
       ${nx ? `<a class="btn primary sm continue" href="${practiceHref(nx)}">Continue: ${A.skills[nx].title}</a>` : ''}</div>`;
   }
   /* ---------- home ---------- */
@@ -12804,14 +12744,8 @@ import { courseArtPaths } from '../core/course-art.ts';
       bindExplain,
       tutorCtx,
       saveBtn,
-      setSavedCourse,
       wireSaving,
       isSaved,
-      courseCard,
-      archivedIds,
-      areas: AREAS,
-      areaOf,
-      nextInCourse,
       courseFor: COURSE_FOR,
       laterIds,
       dragHandle,
