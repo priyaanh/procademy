@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { ACADEMY } from '../core/content.ts';
 import { ENGINE } from '../core/engine.ts';
@@ -9,8 +9,9 @@ import { Icon, Level } from '../ui/index.ts';
 import { ClassNow } from './cpm-home.tsx';
 import { ArrangeHome, type HomeLayout, type HomeSection, readHomeLayout } from './home-arrange.tsx';
 import { HomeCourses } from './home-courses.tsx';
+import { HomeToday } from './home-today.tsx';
 import { HomeWelcome } from './home-welcome.tsx';
-import { HomeNotes, HomeParentNote, HomeTiles, HomeToday } from './home-widgets.tsx';
+import { HomeNotes, HomeParentNote, HomeTiles } from './home-widgets.tsx';
 
 function HomeHeader({ fresh }: { fresh: boolean }) {
   const H = VIEWS._h.home;
@@ -240,10 +241,12 @@ function UpNext({ courses, recent }: { courses: Course[]; recent: string[] }) {
 
 function Dashboard({
   refresh,
+  onTodayChange,
   arrange,
   setArrange,
 }: {
   refresh(): void;
+  onTodayChange(): void;
   arrange: boolean;
   setArrange(open: boolean): void;
 }) {
@@ -258,6 +261,8 @@ function Dashboard({
   const shown = layout.order.filter((section) => !layout.hidden.includes(section));
   const recapAt = shown.includes('today') ? 'today' : null;
   const notesAt = shown.includes('tiles') ? 'tiles' : recapAt;
+  const prep = learner.profile.prep;
+  const prepKey = prep ? `${prep.book}/${prep.ch}/${prep.date}` : 'no-test';
   const openArrange = (open: boolean) => {
     flushSync(() => {
       setArrange(open);
@@ -288,18 +293,20 @@ function Dashboard({
     <>
       <HomeParentNote />
       <div className={cx('home-body', layout.compact && 'home-compact', showAll && 'show-all')}>
-        {notesAt ? null : <HomeNotes kind="both" />}
+        {notesAt ? null : <HomeNotes key={prepKey} kind="both" />}
         {shown.map((section) => (
           <Fragment key={section}>
             {section === 'today' ? (
-              <HomeToday refresh={refresh} />
+              <HomeToday onChange={onTodayChange} />
             ) : (
               <div className="home-sec" data-sec={section}>
                 {sections[section]}
               </div>
             )}
             {section === recapAt ? <HomeNotes kind="recap" /> : null}
-            {section === notesAt ? <HomeNotes kind={recapAt ? 'more' : 'both'} /> : null}
+            {section === notesAt ? (
+              <HomeNotes key={`${recapAt ?? 'both'}-${prepKey}`} kind={recapAt ? 'more' : 'both'} />
+            ) : null}
           </Fragment>
         ))}
       </div>
@@ -339,6 +346,8 @@ function HomeContent({
   arrange: boolean;
   setArrange(open: boolean): void;
 }) {
+  // Today updates settings shared with the goal tile and the greeting without remounting the dashboard.
+  const [, updateToday] = useReducer((version: number) => version + 1, 0);
   const fresh = VIEWS._h.home.isNew();
   useLayoutEffect(() => {
     const root = document.getElementById('main')!;
@@ -362,7 +371,7 @@ function HomeContent({
           <HomeWelcome onFinished={refresh} />
         </div>
       ) : (
-        <Dashboard refresh={refresh} arrange={arrange} setArrange={setArrange} />
+        <Dashboard refresh={refresh} onTodayChange={updateToday} arrange={arrange} setArrange={setArrange} />
       )}
     </>
   );

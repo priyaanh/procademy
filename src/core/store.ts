@@ -352,8 +352,14 @@ export interface WelcomeDraft {
   t?: number;
 }
 
-/** Home adds: busy { day, goal }, homework { what, due, book, lesson }, homeLayout { order, hidden, compact },
-    courseSeen, firstWeekDone */
+export interface HomeworkPlan {
+  due: string;
+  what?: string;
+  book?: string;
+  lesson?: string;
+}
+
+/** Home also stores its layout and the skills seen in each course. */
 export interface Profile {
   name: string;
   theme: string;
@@ -401,6 +407,8 @@ export interface Profile {
   resets?: Record<string, number>;
   /** the daily goal, in questions */
   goal?: number;
+  /** the original daily goal to restore after a busy day */
+  busy?: { day: string; goal: number } | null;
   /** the weekly goal, in days */
   weekGoal?: number;
   goalLog?: GoalChange[];
@@ -424,6 +432,8 @@ export interface Profile {
   limitSaid?: string;
   /** when a parent set the site up in the welcome */
   parentSetup?: number;
+  homework?: HomeworkPlan | null;
+  firstWeekDone?: boolean;
   /** the Monday of the weekly recap last put away */
   recapSeen?: string;
   prep?: PrepPlan | null;

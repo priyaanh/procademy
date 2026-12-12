@@ -6,29 +6,6 @@ import type { Course } from '../core/types.ts';
 import { cx } from '../ui/button.tsx';
 import { Icon, toast } from '../ui/index.ts';
 
-export function HomeToday({ refresh }: { refresh(): void }) {
-  const mount = useRef<HTMLDivElement>(null);
-  const [content] = useState(() => ({ __html: VIEWS._h.home.todayCard() }));
-  useLayoutEffect(() => {
-    const root = mount.current!;
-    const home = VIEWS._h.home;
-    home.wireWhatIs(root);
-    home.wireToday(root, refresh);
-    const detail = root.querySelector<HTMLElement>('#day-detail');
-    const days = root.querySelectorAll<HTMLButtonElement>('.wk-day');
-    days.forEach((button) =>
-      button.addEventListener('click', () => {
-        if (!detail || !button.dataset.day) return;
-        const open = button.getAttribute('aria-expanded') !== 'true';
-        days.forEach((day) => day.setAttribute('aria-expanded', String(open && day === button)));
-        detail.hidden = !open;
-        if (open) detail.innerHTML = home.dayDetail(button.dataset.day);
-      }),
-    );
-  }, [refresh]);
-  return <div className="home-sec" data-sec="today" ref={mount} dangerouslySetInnerHTML={content} />;
-}
-
 export function HomeNotes({ kind }: { kind: 'recap' | 'more' | 'both' }) {
   const mount = useRef<HTMLDivElement>(null);
   const [content] = useState(() => {

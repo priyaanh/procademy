@@ -1,8 +1,8 @@
 # React refactor review
 
 Procademy has migrated nine screens across eleven route entries to React. Home’s dashboard uses React for its
-layout, greeting, saved cards, goal and badge tiles, and parent replies. Its first-visit form also runs in React.
-The Today planner and dashboard notices render inside dedicated mounts. CPM book and lesson pages supply
+layout, greeting, saved cards, goal and badge tiles, and parent replies. Its first-visit form and Today planner
+also run in React. Dashboard notices still render inside dedicated mounts. CPM book and lesson pages supply
 breadcrumb data to the shell. CPM landing-page search reuses the book page’s lesson rows, and the lesson page
 renders its class controls, homework hints, practice links, and print summary in React. Courses renders its
 course and CPM book cards in React and shares the book card with the CPM landing page.
@@ -17,14 +17,14 @@ Check off each item after implementation and verification. Regenerate the route 
    The second saved a different skill and discarded the first skill. Serialize writes per learner and apply
    each update to the latest persisted state. Verify that progress from both tabs survives a reload and that
    switching learners cannot redirect an older tab’s writes.
-   [Store load](../src/core/store.ts#L635) · [Store save](../src/core/store.ts#L687) ·
+   [Store load](../src/core/store.ts#L660) · [Store save](../src/core/store.ts#L712) ·
    [Learner switch](../src/account/learners.ts#L212)
 
 2. [ ] **Normalize saved learner profiles before using them.** A saved `profile: null` throws on load. A partial
    profile with only a name loses the default theme and text size because the profile is overwritten before the
    defaults are merged. Build the profile from a fresh set of defaults and validate fields before replacing live
    state. Add fixtures that preserve valid progress alongside missing, partial, or malformed preferences.
-   [Save migration](../src/core/store.ts#L664) · [Backup import](../src/core/store.ts#L981)
+   [Save migration](../src/core/store.ts#L689) · [Backup import](../src/core/store.ts#L1006)
 
 3. [ ] **Keep lazy-loaded tools working across deployments.** The service worker immediately removes old build caches,
    while a tab can keep running code that references those builds. A local worker simulation returned a 404 for
@@ -47,7 +47,7 @@ Check off each item after implementation and verification. Regenerate the route 
 
 2. **Make saved courses and the current class lesson reactive.** The legacy Save button changes its text and
    pressed state. On screens that use the legacy handler, its accessible label retains the initial action.
-   [Save handler](../src/views/views.js#L663)
+   [Save handler](../src/views/views.js#L664)
 
    - [x] Subscribe to the saved status and current class lesson on the CPM book page. Its Save button updates its
      visible text, accessible label, and pressed state together. [Book page](../src/screens/cpm-book.tsx)
@@ -59,7 +59,7 @@ Check off each item after implementation and verification. Regenerate the route 
      state change together. Reflect archive restores in the Saved list immediately.
      [Save button](../src/ui/course-card-parts.tsx#L41)
    - [ ] Expose shared learner-state snapshots and notify UI subscribers on quiet account sync and learner
-     switches. Replace the CPM picker’s full-screen remount. [Store subscriptions](../src/core/store.ts#L1004)
+     switches. Replace the CPM picker’s full-screen remount. [Store subscriptions](../src/core/store.ts#L1030)
 
 3. **Migrate one feature across its related routes.**
 
@@ -78,10 +78,14 @@ Check off each item after implementation and verification. Regenerate the route 
    - [x] Migrate Home’s first-visit form. Restore saved drafts and preserve the paths into practice, placement,
      CPM, the tutor, and Family and class.
      [First-visit form](../src/screens/home-welcome.tsx) · [Browser journeys](../tests/e2e/first-visit.spec.ts)
-   - [ ] Convert Today’s planner controls and dashboard notices to React.
+   - [x] Render Today’s planner in React, including the daily activities, weekly streak details, goal controls,
+     homework deadlines, and test dates. Keep saved plans and the Home goal tile in sync.
+     [Today card](../src/screens/home-today.tsx) · [Planner forms](../src/screens/today-plans.tsx) ·
+     [Browser journeys](../tests/e2e/today.spec.ts)
+   - [ ] Convert the dashboard notices to React, including the recap and test-prep reminder.
      [Home widgets](../src/screens/home-widgets.tsx)
    - [ ] Migrate the practice player with coverage for saving a session when a learner leaves.
-     [Practice player](../src/views/views.js#L3799)
+     [Practice player](../src/views/views.js#L3795)
 
 4. [ ] **Declare lazy dependencies in the route table.** The loader scans the source of each `draw` function for global
    names such as `CALCULATOR`. Give routes explicit loader metadata so extracting a helper or renaming a global
@@ -176,6 +180,12 @@ phone-width sweep, all 133 page and shell snapshots, and all 13 offline checks. 
 resuming an unfinished setup, placement, choosing a CPM lesson, and updating a goal after switching to Spanish.
 Screenshots of the initial form, practice preview, and CPM results exactly matched the previous form on phone
 and desktop in both themes.
+
+The Today planner passed the full Playwright run with 165 checks across five browser projects, all 1,769 browser
+suite checks, the 2,181-route phone-width sweep, all 133 page and shell snapshots, and all 13 offline checks.
+The focused journeys cover reopening saved plans, handing in homework, canceling with focus restored, saving
+a rest day, and updating the goal tile. Today, its expanded streak details, and both planner forms matched the
+previous version pixel for pixel on phone and desktop in light and dark themes.
 
 The original review reproduced the late calculator load failure and the stale accessible label on course save.
 The technical debt checks used independent store instances with shared test storage, malformed profile fixtures,

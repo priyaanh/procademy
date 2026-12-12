@@ -117,10 +117,6 @@ interface LegacyHelpers {
     } | null;
     resumeSet(key: string): void;
     nowList(): { icon: string; what: string; why: string; href: string; go?: string }[];
-    todayCard(): string;
-    wireToday(root: HTMLElement, refresh: () => void): void;
-    wireWhatIs(root: HTMLElement): void;
-    dayDetail(iso: string): string;
     weekRecap(): string;
     notes(): string;
     wireNotes(root: HTMLElement): void;
@@ -185,6 +181,7 @@ interface LegacyViews extends LegacyPages {
   toast(msg: string): void;
   /** up to five skills to practice next, each with why */
   nextUp?(): { id: string; why: string }[];
+  reviewReminder(): { text: string; href: string; seen(): void } | null;
   /** '0' to '12', 'adult', or '' for not set */
   setGrade(v: string | null | undefined): void;
   meTabs?(on: 'profile' | 'settings'): string;

@@ -3140,7 +3140,7 @@
   const tip = text(m.querySelector('.home-tip')), wd = new Date(today + 'T12:00').getDay();
   ok(tip.length > 20 && /weekend/i.test(tip) === (wd === 0 || wd === 6), 'home: a tip for the day, one kind on school days and another at the weekend');
   ok(m.querySelector('#first-week') && m.querySelectorAll('#first-week li').length === 4 && m.querySelectorAll('#first-week li.done').length >= 2 && m.querySelector('#first-week a[href="#/tutor"]'), 'home: a first-week list: practice, the tutor, a puzzle and a goal');
-  m.querySelector('#fw-x').click(); ok(!m.querySelector('#first-week') && S.get().profile.firstWeekDone, 'home: the first-week list can be put away');
+  m.querySelector('#fw-x').click(); await tick(); ok(!m.querySelector('#first-week') && S.get().profile.firstWeekDone, 'home: the first-week list can be put away');
   ok(/This week’s challenge: not solved yet/.test(text(m.querySelector('.today-wk'))), 'home: the weekly challenge’s status');
   S.setProfile({ weekly: { [E.weekOf()]: { t: Date.now(), first: true } } }); m = await goHome();
   ok(/This week’s challenge: solved/.test(text(m.querySelector('.today-wk'))), 'home: … solved once it is');
@@ -3154,19 +3154,20 @@
   S.setProfile({ busy: { day: S.dayShift(today, -1), goal: 20 } }); m = await goHome();
   ok(S.get().profile.goal === 20 && !S.get().profile.busy, 'home: the next day the goal is back');
   // a weekly rest day keeps the streak
-  const rs = m.querySelector('#rest-day'); rs.value = String(new Date(S.dayShift(today, -2) + 'T12:00').getDay()); rs.dispatchEvent(new Event('change')); await tick(10);
+  m.querySelector('[data-whatis="streak"]').click(); await tick();
+  await input(m.querySelector('#rest-day'), String(new Date(S.dayShift(today, -2) + 'T12:00').getDay()), 'change');
   S.get().days[S.dayShift(today, -1)] = { q: 5, right: 5, pts: 0 }; S.get().days[S.dayShift(today, -3)] = { q: 5, right: 5, pts: 0 }; delete S.get().days[S.dayShift(today, -2)];
   ok(S.get().profile.restDay === new Date(S.dayShift(today, -2) + 'T12:00').getDay() && S.streak().days === 3, 'home: a weekly rest day keeps the streak going');
   S.setProfile({ restDay: null }); ok(S.streak().days === 2, 'home: without it, a missed day ends the streak');
   // homework due, and a test date, from Home
   m = await goHome();
-  m.querySelector('[data-plan="hw"]').click();
-  m.querySelector('#hw-what').value = 'Problems 1 to 10'; m.querySelector('#hw-due').value = S.dayShift(today, 1); m.querySelector('#hw-form').dispatchEvent(new Event('submit', { cancelable: true })); await tick(10);
+  m.querySelector('[data-plan="hw"]').click(); await tick();
+  m.querySelector('#hw-what').value = 'Problems 1 to 10'; m.querySelector('#hw-due').value = S.dayShift(today, 1); m.querySelector('#hw-form').requestSubmit(); await tick(10);
   m = document.getElementById('main');
   ok(S.get().profile.homework.due === S.dayShift(today, 1) && /Homework due tomorrow: Problems 1 to 10/.test(text(m.querySelector('.today-plan'))), 'home: a homework due date, shown until it’s due');
-  m.querySelector('[data-plan="test"]').click();
-  m.querySelector('#ts-book').value = 'cc2'; m.querySelector('#ts-book').dispatchEvent(new Event('change')); m.querySelector('#ts-ch').value = '3'; m.querySelector('#ts-date').value = S.dayShift(today, 6);
-  m.querySelector('#test-form').dispatchEvent(new Event('submit', { cancelable: true })); await tick(10); m = document.getElementById('main');
+  m.querySelector('[data-plan="test"]').click(); await tick();
+  await input(m.querySelector('#ts-book'), 'cc2', 'change'); m.querySelector('#ts-ch').value = '3'; m.querySelector('#ts-date').value = S.dayShift(today, 6);
+  m.querySelector('#test-form').requestSubmit(); await tick(10); m = document.getElementById('main');
   ok(S.get().profile.prep && S.get().profile.prep.book === 'cc2' && S.get().profile.prep.ch === 3 && m.querySelector('.prep-home') && /chapter 3 test/i.test(text(m.querySelector('.today-plan'))), 'home: a test date added from Home makes a test prep plan');
   m.querySelector('#hw-clear').click(); ok(!S.get().profile.homework, 'home: homework can be marked handed in');
   // new skills in a saved course

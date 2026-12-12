@@ -19,9 +19,11 @@ interface FieldBase {
 type Without<T> = Omit<T, 'id' | 'aria-describedby' | 'aria-invalid'>;
 export type FieldProps = FieldBase &
   (
-    | ({ kind?: 'input' } & Without<InputHTMLAttributes<HTMLInputElement>>)
-    | ({ kind: 'textarea' } & Without<TextareaHTMLAttributes<HTMLTextAreaElement>>)
-    | ({ kind: 'select'; children: ReactNode } & Without<SelectHTMLAttributes<HTMLSelectElement>>)
+    | ({ kind?: 'input'; ref?: Ref<HTMLInputElement> } & Without<InputHTMLAttributes<HTMLInputElement>>)
+    | ({ kind: 'textarea'; ref?: Ref<HTMLTextAreaElement> } & Without<TextareaHTMLAttributes<HTMLTextAreaElement>>)
+    | ({ kind: 'select'; children: ReactNode; ref?: Ref<HTMLSelectElement> } & Without<
+        SelectHTMLAttributes<HTMLSelectElement>
+      >)
   );
 
 /** A labelled form control (.field): the label, an input, textarea or select, then its help and any error. */
