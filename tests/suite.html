@@ -3061,10 +3061,16 @@
   { // the first visit and Home: what to do today, the welcome's choices kept, and Home's sections, Continue and the Today card's extras
   const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < (ms || 3000)) { if (fn()) return true; await tick(20); } return false; };
   const goHome = async () => { location.hash = '#/settings'; await tick(15); return go('#/'); };
-  const input = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+  const input = (el, v, type = 'input') => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, v);
+    el.dispatchEvent(new Event(type, { bubbles: true }));
+    return tick();
+  };
+  const previousLanguages = Object.getOwnPropertyDescriptor(navigator, 'languages');
+  const language = (code) => Object.defineProperty(navigator, 'languages', { value: [code], configurable: true });
   const today = S.today();
   // the welcome: one screen, four choices, practice first
-  S.reset(); VIEWS._browserLang = 'en';
+  S.reset(); language('en');
   m = await goHome();
   ok(m.querySelectorAll('#welcome [data-mode]').length === 4 && m.querySelector('[data-mode="practice"]').getAttribute('aria-checked') === 'true' && !m.querySelector('.tiles') && !m.querySelector('.empty-saved') && !m.querySelector('#home-arrange'), 'welcome: one screen asks what to do today (practice, homework help, the class lesson, a parent), practice first');
   ok(!m.querySelector('#wl-try').disabled && m.querySelector('#wl-start').disabled && /saved on this device/.test(text(m.querySelector('.wl-foot'))), 'welcome: one question can be tried at once, and it says where progress is saved');
@@ -3077,13 +3083,13 @@
   document.querySelectorAll('.first-badge').forEach(x => x.remove());
   m = await goHome();
   ok(m.querySelector('#welcome') && /Welcome back/.test(text(m.querySelector('#wl-h'))) && /tried a question/.test(text(m.querySelector('.wl-intro'))), 'welcome: an unfinished welcome comes back, after the question tried');
-  const age = m.querySelector('#wl-age'); age.value = '12'; age.dispatchEvent(new Event('change'));
+  await input(m.querySelector('#wl-age'), '12', 'change');
   ok(m.querySelector('[data-level="7"]').getAttribute('aria-checked') === 'true' && /12-year-olds are in 7th grade/.test(text(m.querySelector('#wl-age-note'))) && !m.querySelector('#wl-start').disabled, 'welcome: a grade by age (12 is 7th grade)');
   const units7 = A.courseById('math-7').units.filter(u => u.skills.some(id => A.skills[id])).length;
   ok(m.querySelector('#wl-plan .wl-map') && m.querySelectorAll('#wl-plan .wl-units li').length === units7 && m.querySelectorAll('#wl-plan .wl-cells i').length === A.courseSkills(A.courseById('math-7')).length, 'welcome: a look at the course’s skill map before starting');
-  const rng = m.querySelector('#wl-goal'); rng.value = '3'; rng.dispatchEvent(new Event('input'));
+  const rng = m.querySelector('#wl-goal'); await input(rng, '3');
   ok(/50 questions a day, about 25 minutes/.test(text(m.querySelector('#wl-goal-out'))) && m.querySelector('.wl-tick.on[data-goal="50"]') && /25 minutes/.test(rng.getAttribute('aria-valuetext')), 'welcome: the daily goal on a slider that shows the minutes');
-  input(m.querySelector('#wl-name'), 'Ana'); m.querySelector('[data-hue="140"]').click();
+  await input(m.querySelector('#wl-name'), 'Ana'); m.querySelector('[data-hue="140"]').click(); await tick();
   ok(/A/.test(text(m.querySelector('#wl-av'))) && m.querySelector('#wl-av .avatar').style.getPropertyValue('--av').trim() === '140', 'welcome: a name and an avatar color, shown as they’re chosen');
   m = await goHome();
   ok(m.querySelector('[data-level="7"].on') && m.querySelector('#wl-name').value === 'Ana' && m.querySelector('[data-hue="140"].on') && m.querySelector('#wl-goal').value === '3' && !m.querySelector('#wl-plan').hidden, 'welcome: the choices come back just as they were left');
@@ -3094,7 +3100,7 @@
   S.reset(); m = await goHome();
   m.querySelector('[data-mode="cpm"]').click();
   ok(!m.querySelector('[data-pane="cpm"]').hidden && m.querySelector('[data-pane="practice parent"]').hidden, 'welcome: Find my class lesson shows its own box');
-  input(m.querySelector('#wl-lesson'), 'Lesson 3-1-2');
+  await input(m.querySelector('#wl-lesson'), 'Lesson 3-1-2');
   ok(m.querySelectorAll('.wl-lesson').length === A.cpm.filter(b => A.cpmLesson(b.id, '3.1.2')).length && m.querySelector('.wl-lesson[data-book="cc2"]'), 'welcome: a typed lesson number finds that lesson in every CPM book');
   m.querySelector('.wl-lesson[data-book="cc2"]').click(); await tick(30);
   m = document.getElementById('main');
@@ -3106,19 +3112,20 @@
   ok(/^#\/tutor/.test(location.hash) && document.getElementById('ai-text').value === 'How do I add -3 + 5?' && S.get().profile.welcomed, 'welcome: homework help opens the tutor with the question typed in, ready to send');
   // a parent setting it up
   S.reset(); m = await goHome();
-  m.querySelector('[data-mode="parent"]').click();
+  m.querySelector('[data-mode="parent"]').click(); await tick();
   ok(/setting it up for/.test(text(m.querySelector('#wl-who'))) && m.querySelector('.wl-go-practice').hidden && !m.querySelector('.wl-go-parent').hidden && m.querySelector('#wl-parent').disabled, 'welcome: a parent’s path asks who it’s for');
-  m.querySelector('[data-level="4"]').click(); input(m.querySelector('#wl-name'), 'Sam'); m.querySelector('#wl-parent').click(); await tick(40);
+  m.querySelector('[data-level="4"]').click(); await tick(); await input(m.querySelector('#wl-name'), 'Sam'); m.querySelector('#wl-parent').click(); await tick(40);
   ok(location.hash === '#/family' && S.get().profile.name === 'Sam' && S.get().profile.grade === 4 && S.get().profile.enrolled.includes('math-4') && S.get().profile.parentSetup && S.get().profile.welcomed, 'welcome: the child’s grade, goal and name are saved, then Family and class opens');
   // the menus in the browser's language, asked once
-  S.reset(); VIEWS._browserLang = 'es-MX'; m = await goHome();
+  S.reset(); language('es-MX'); m = await goHome();
   ok(m.querySelector('#wl-lang[lang="es"]') && /español/.test(text(m.querySelector('#wl-lang'))), 'welcome: a Spanish browser is offered the menus in Spanish');
-  m.querySelector('[data-wl-lang="no"]').click();
+  m.querySelector('[data-wl-lang="no"]').click(); await tick();
   ok(!m.querySelector('#wl-lang') && S.get().profile.langAsked && !S.get().profile.lang, 'welcome: No, thanks keeps English');
   m = await goHome(); ok(!m.querySelector('#wl-lang'), 'welcome: and it isn’t asked again');
-  S.reset(); VIEWS._browserLang = 'hi-IN'; m = await goHome();
+  S.reset(); language('hi-IN'); m = await goHome();
   ok(m.querySelector('#wl-lang[lang="hi"]') && m.querySelector('[data-wl-lang="hi"]'), 'welcome: a Hindi browser is offered Hindi');
-  VIEWS._browserLang = 'en';
+  if (previousLanguages) Object.defineProperty(navigator, 'languages', previousLanguages);
+  else delete navigator.languages;
   // Home for a learner
   S.reset(); S.setProfile({ grade: 7, welcomed: true, seenNews: 'n12', enrolled: ['math-7'], goal: 20 });
   S.setSkill('math7.add-negatives', { level: 2, tries: 7, right: 5, sets: 1, last: Date.now(), due: S.dayShift(today, 1) }); S.touchRecent('math7.add-negatives');
@@ -5009,7 +5016,7 @@
   S.reset();
   m = await goPl('#/');
   ok(m.querySelector('#wl-place').disabled, 'welcome: finding the starting point waits for “who is learning”');
-  m.querySelector('[data-level="7"]').click(); m.querySelector('#wl-place').click(); await tick(60);
+  m.querySelector('[data-level="7"]').click(); await tick(); m.querySelector('#wl-place').click(); await tick(60);
   ok(location.hash === '#/placement/math-7' && S.get().profile.grade === 7 && S.get().profile.enrolled.includes('math-7'), 'welcome: Find my starting point saves the choices and opens the check for that course');
   S.reset();
   }
@@ -5055,14 +5062,14 @@
   S.reset();
   m = await goHome();
   ok(m.querySelector('#welcome') && !m.querySelector('.today-card') && m.querySelector('#wl-start').disabled && m.querySelectorAll('#welcome [data-level]').length === 15, 'every day: someone new is welcomed: Kindergarten to 12th grade, or an adult');
-  m.querySelector('[data-level="7"]').click(); m.querySelector('[data-goal="30"]').click();
+  m.querySelector('[data-level="7"]').click(); await tick(); m.querySelector('[data-goal="30"]').click(); await tick();
   m.querySelector('#wl-start').click(); await tick(60);
   ok(location.hash === '#/daily' && S.get().profile.grade === 7 && S.get().profile.goal === 30 && S.get().profile.enrolled.join() === 'math-7' && S.get().profile.welcomed && document.getElementById('main').__session, 'every day: two choices, and the first practice starts with the right course saved');
   m = await goHome();
   ok(!m.querySelector('#welcome') && m.querySelector('.today-card') && m.querySelectorAll('.today-list li').length === 3 && /Puzzle of the day/.test(text(m.querySelector('.today-card'))) && /Problem of the day/.test(text(m.querySelector('.today-card'))) && m.querySelector('#goal-tile') && m.querySelectorAll('.week li').length === 7, 'every day: Home then shows today’s plan: practice and the puzzle of the day, the goal ring below, with the last 7 days');
   S.reset();
   m = await goHome();
-  m.querySelector('[data-level="adult-algebra"]').click(); m.querySelector('#wl-start').click(); await tick(40);
+  m.querySelector('[data-level="adult-algebra"]').click(); await tick(); m.querySelector('#wl-start').click(); await tick(40);
   ok(S.get().profile.adult === true && S.get().profile.grade == null && S.get().profile.enrolled.join() === 'algebra-1' && /^An adult learner\b/.test(TUTORPAGE.contextFor({ about: 'general', level: 'auto', style: 'steps', messages: [] }).level), 'every day: an adult learner gets an adult course, and the tutor explains for an adult');
   S.reset();
   m = await goHome();

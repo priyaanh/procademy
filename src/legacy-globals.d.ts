@@ -97,7 +97,7 @@ interface LegacyHelpers {
   }): string;
   isSaved(id: string): boolean;
   /** the course for each grade, Kindergarten (0) to 12 */
-  courseFor: string[];
+  courseFor: readonly string[];
   /** the skills saved to study later, newest first */
   laterIds(): string[];
   home: {
@@ -117,8 +117,6 @@ interface LegacyHelpers {
     } | null;
     resumeSet(key: string): void;
     nowList(): { icon: string; what: string; why: string; href: string; go?: string }[];
-    welcomeCard(): string;
-    wireWelcome(root: HTMLElement, refresh: () => void): void;
     todayCard(): string;
     wireToday(root: HTMLElement, refresh: () => void): void;
     wireWhatIs(root: HTMLElement): void;

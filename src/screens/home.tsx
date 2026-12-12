@@ -9,7 +9,8 @@ import { Icon, Level } from '../ui/index.ts';
 import { ClassNow } from './cpm-home.tsx';
 import { ArrangeHome, type HomeLayout, type HomeSection, readHomeLayout } from './home-arrange.tsx';
 import { HomeCourses } from './home-courses.tsx';
-import { HomeNotes, HomeParentNote, HomeTiles, HomeToday, HomeWelcome } from './home-widgets.tsx';
+import { HomeWelcome } from './home-welcome.tsx';
+import { HomeNotes, HomeParentNote, HomeTiles, HomeToday } from './home-widgets.tsx';
 
 function HomeHeader({ fresh }: { fresh: boolean }) {
   const H = VIEWS._h.home;
@@ -357,7 +358,9 @@ function HomeContent({
     <>
       <HomeHeader fresh={fresh} />
       {fresh ? (
-        <HomeWelcome className={cx('home-body', readHomeLayout().compact && 'home-compact')} refresh={refresh} />
+        <div className={cx('home-body', readHomeLayout().compact && 'home-compact')}>
+          <HomeWelcome onFinished={refresh} />
+        </div>
       ) : (
         <Dashboard refresh={refresh} arrange={arrange} setArrange={setArrange} />
       )}

@@ -339,8 +339,21 @@ export interface PracticeStop {
   t: number;
 }
 
+export type WelcomeMode = 'practice' | 'tutor' | 'cpm' | 'parent';
+
+/** Drafts from older builds may be partial or store a grade as a number. */
+export interface WelcomeDraft {
+  mode?: WelcomeMode;
+  level?: string | number | null;
+  goal?: number;
+  name?: string;
+  hue?: number;
+  tried?: boolean;
+  t?: number;
+}
+
 /** Home adds: busy { day, goal }, homework { what, due, book, lesson }, homeLayout { order, hidden, compact },
-    courseSeen, wlDraft, langAsked, firstWeekDone */
+    courseSeen, firstWeekDone */
 export interface Profile {
   name: string;
   theme: string;
@@ -417,6 +430,7 @@ export interface Profile {
   tutor?: TutorPref;
   player?: PlayerPref;
   lang?: string;
+  langAsked?: boolean;
   /** the page Procademy opens on, or null for Home */
   startPage?: string | null;
   starredWords?: string[];
@@ -434,6 +448,7 @@ export interface Profile {
   /** a set left halfway, for Home's Continue */
   lastSet?: { key: string; packed: PackedSession };
   welcomed?: boolean;
+  wlDraft?: WelcomeDraft | null;
   [extra: string]: unknown;
 }
 

@@ -401,7 +401,17 @@ let current: Chat = null!,
   tray: FileTray | null = null,
   pasteWired = false;
 
+let questionForNewChat = '';
+
+/** Open a blank chat with a question ready to edit or send. */
+function openNew(question: string) {
+  questionForNewChat = question.trim();
+  location.hash = '#/tutor/new';
+}
+
 function tutorPage(el: HTMLElement, id: string | null): void {
+  const question = id === 'new' ? questionForNewChat : '';
+  questionForNewChat = '';
   root = el;
   document.body.classList.add('on-ai-page');
   UI.close();
@@ -438,6 +448,11 @@ function tutorPage(el: HTMLElement, id: string | null): void {
   current = chat;
   if (id !== chat.id && chat.messages.length) history.replaceState(null, '', '#/tutor/' + chat.id);
   draw();
+  const input = root.querySelector<HTMLTextAreaElement>('#ai-text');
+  if (input && question) {
+    input.value = question;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
   UI.warm();
   UI.ensureReady().then(() => drawStatus());
   if (!statusWired) {
@@ -1893,6 +1908,7 @@ function ago(t: number) {
 
 export const TUTORPAGE = {
   tutorPage,
+  openNew,
   shared: sharedPage,
   related,
   load,

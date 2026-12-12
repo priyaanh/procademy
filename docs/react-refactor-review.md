@@ -1,8 +1,8 @@
 # React refactor review
 
 Procademy has migrated nine screens across eleven route entries to React. Home’s dashboard uses React for its
-layout, greeting, saved cards, goal and badge tiles, and parent replies. Its first-visit form, Today planner,
-and dashboard notices render inside dedicated mounts. CPM book and lesson pages supply
+layout, greeting, saved cards, goal and badge tiles, and parent replies. Its first-visit form also runs in React.
+The Today planner and dashboard notices render inside dedicated mounts. CPM book and lesson pages supply
 breadcrumb data to the shell. CPM landing-page search reuses the book page’s lesson rows, and the lesson page
 renders its class controls, homework hints, practice links, and print summary in React. Courses renders its
 course and CPM book cards in React and shares the book card with the CPM landing page.
@@ -47,7 +47,7 @@ Check off each item after implementation and verification. Regenerate the route 
 
 2. **Make saved courses and the current class lesson reactive.** The legacy Save button changes its text and
    pressed state. On screens that use the legacy handler, its accessible label retains the initial action.
-   [Save handler](../src/views/views.js#L661)
+   [Save handler](../src/views/views.js#L663)
 
    - [x] Subscribe to the saved status and current class lesson on the CPM book page. Its Save button updates its
      visible text, accessible label, and pressed state together. [Book page](../src/screens/cpm-book.tsx)
@@ -75,10 +75,13 @@ Check off each item after implementation and verification. Regenerate the route 
    - [x] Migrate the Home route and share the React course and CPM book cards there. Preserve Continue links,
      keyboard and drag reordering, and the saved dashboard layout.
      [Home screen](../src/screens/home.tsx) · [Saved courses](../src/screens/home-courses.tsx)
-   - [ ] Convert the first-visit form, Today’s planner controls, and dashboard notices to React.
+   - [x] Migrate Home’s first-visit form. Restore saved drafts and preserve the paths into practice, placement,
+     CPM, the tutor, and Family and class.
+     [First-visit form](../src/screens/home-welcome.tsx) · [Browser journeys](../tests/e2e/first-visit.spec.ts)
+   - [ ] Convert Today’s planner controls and dashboard notices to React.
      [Home widgets](../src/screens/home-widgets.tsx)
    - [ ] Migrate the practice player with coverage for saving a session when a learner leaves.
-     [Practice player](../src/views/views.js#L3797)
+     [Practice player](../src/views/views.js#L3799)
 
 4. [ ] **Declare lazy dependencies in the route table.** The loader scans the source of each `draw` function for global
    names such as `CALCULATOR`. Give routes explicit loader metadata so extracting a helper or renaming a global
@@ -167,6 +170,12 @@ The Home migration passed 88 focused Playwright checks, all 1,769 browser suite 
 phone-width sweep, all 133 page and shell snapshots, and all 13 offline checks. Home matched the existing phone
 and desktop screenshots in both themes. The tests cover first-visit setup, resuming a practice set, arranging
 Home, and persisting the order of saved courses and CPM books after keyboard and drag reordering.
+
+The first-visit form passed 53 focused Playwright checks, all 1,769 browser suite checks, the 2,181-route
+phone-width sweep, all 133 page and shell snapshots, and all 13 offline checks. The focused journeys cover
+resuming an unfinished setup, placement, choosing a CPM lesson, and updating a goal after switching to Spanish.
+Screenshots of the initial form, practice preview, and CPM results exactly matched the previous form on phone
+and desktop in both themes.
 
 The original review reproduced the late calculator load failure and the stale accessible label on course save.
 The technical debt checks used independent store instances with shared test storage, malformed profile fixtures,

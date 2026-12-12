@@ -6,14 +6,6 @@ import type { Course } from '../core/types.ts';
 import { cx } from '../ui/button.tsx';
 import { Icon, toast } from '../ui/index.ts';
 
-/** The first-visit form and the Today planner keep their current controls within their own mounts. */
-export function HomeWelcome({ className, refresh }: { className: string; refresh(): void }) {
-  const mount = useRef<HTMLDivElement>(null);
-  const [content] = useState(() => ({ __html: VIEWS._h.home.welcomeCard() }));
-  useLayoutEffect(() => VIEWS._h.home.wireWelcome(mount.current!, refresh), [refresh]);
-  return <div className={className} ref={mount} dangerouslySetInnerHTML={content} />;
-}
-
 export function HomeToday({ refresh }: { refresh(): void }) {
   const mount = useRef<HTMLDivElement>(null);
   const [content] = useState(() => ({ __html: VIEWS._h.home.todayCard() }));

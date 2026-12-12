@@ -3,6 +3,23 @@ import { ENGINE } from './engine.ts';
 import { STORE } from './store.ts';
 import type { Course } from './types.ts';
 
+/** The course offered for each grade, from Kindergarten through 12th grade. */
+export const COURSE_FOR: readonly string[] = [
+  'math-k',
+  'math-1',
+  'math-2',
+  'math-3',
+  'math-4',
+  'math-5',
+  'math-6',
+  'math-7',
+  'math-8',
+  'algebra-1',
+  'geometry',
+  'algebra-2',
+  'precalculus',
+];
+
 export const COURSE_AREAS = [
   ['math', 'Math'],
   ['prep', 'Test prep and contests'],

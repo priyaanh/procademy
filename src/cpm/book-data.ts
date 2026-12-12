@@ -21,6 +21,26 @@ export const hasPractice = (lesson: CpmLesson) => lesson.skills.some((id) => ACA
 export const practiced = (lesson: CpmLesson) =>
   lesson.skills.some((id) => ACADEMY.skills[id] && (STORE.get().skills[id]?.tries ?? 0) > 0);
 
+/** Match a section or lesson number across books, with the learner's grade first. */
+export function numberedLessons(query: string, grade: number | null) {
+  const number = query
+    .toLowerCase()
+    .replace(/lesson|les\.?/g, '')
+    .trim()
+    .replace(/[\s,-]+/g, '.')
+    .replace(/^\.+|\.+$/g, '');
+  if (!/^\d+(\.\d+){1,2}$/.test(number)) return [];
+  const section = number.split('.').length === 2;
+  return ACADEMY.cpm
+    .flatMap((book) =>
+      allLessons(book)
+        .filter((lesson) => lesson.id === number || (section && lesson.id.startsWith(`${number}.`)))
+        .map((lesson) => ({ book, lesson })),
+    )
+    .sort((a, b) => Number(b.book.grade === grade) - Number(a.book.grade === grade))
+    .slice(0, 8);
+}
+
 export function nextBookLesson(book: CpmBook, classLesson: string | undefined) {
   const lessons = allLessons(book);
   const current = lessons.find((lesson) => lesson.id === classLesson);
