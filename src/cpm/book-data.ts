@@ -7,6 +7,8 @@ import { WORDS } from '../practice/words.ts';
 
 export const CPM_EBOOK = 'https://ebooks.cpm.org/';
 export const bookHref = (book: CpmBook) => `#/cpm/${book.id}`;
+export const bookSaveId = (book: CpmBook) => `cpm:${book.id}`;
+export const bookSearchText = (book: CpmBook) => ACADEMY.normText(`${book.title} ${book.short} cpm ${book.band}`);
 export const lessonHref = (book: CpmBook, lesson: CpmLesson) => `${bookHref(book)}/${lesson.id}`;
 export const lessonPracticeHref = (book: CpmBook, lesson: CpmLesson) => `#/cpm-practice/${book.id}/${lesson.id}`;
 export const chapterPracticeHref = (book: CpmBook, chapter: CpmChapter) => `#/cpm-practice/${book.id}/ch/${chapter.n}`;

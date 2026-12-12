@@ -517,7 +517,7 @@
   const card7 = [...main.querySelectorAll('.course-card')].find(cd => text(cd).includes('7th grade math'));
   card7.querySelector('.save-btn').click(); await tick();
   ok(S.get().profile.enrolled.includes('math-7') && card7.querySelector('.save-btn').classList.contains('on') && location.hash === '#/courses', 'courses: ☆ Save on a card saves it without opening the course');
-  const bookCard = [...main.querySelectorAll('.course-card')].find(cd => cd.querySelector('[data-save="cpm:cc2"]'));
+  const bookCard = main.querySelector('.course-card:has(.card-link[href="#/cpm/cc2"])');
   bookCard.querySelector('.save-btn').click(); await tick();
   ok(S.get().profile.enrolled.includes('cpm:cc2'), 'courses: a CPM book can be saved too');
   const find2 = main.querySelector('#course-find'); find2.value = 'algebra'; find2.dispatchEvent(new Event('input'));

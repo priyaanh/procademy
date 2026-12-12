@@ -4,6 +4,8 @@ import {
   advanceClassLesson,
   allLessons,
   bookHref,
+  bookSaveId,
+  bookSearchText,
   bookStats,
   homeworkHref,
   leftInChapter,
@@ -92,9 +94,10 @@ import {
     const st = bookStats(b),
       c = current(),
       mine = c && c.book === b.id,
-      nx = opts.continue ? nextLesson(b) : null;
-    return `<div class="card course-card" ${bookVar(b)} data-filter="${esc(A.normText(b.title + ' ' + b.short + ' cpm ' + b.band))}" data-band="cpm"${opts.drag ? ` data-id="cpm:${esc(b.id)}"` : ''}>
-      <div class="row between" style="align-items:flex-start"><span class="course-head">${H.mono(b.icon, 'icon mono')}${H.courseArt ? H.courseArt(b.id) : ''}</span><span class="card-tools">${opts.drag ? H.dragHandle(b.title) : ''}${H.saveBtn('cpm:' + b.id, b.title)}</span></div>
+      nx = opts.continue ? nextLesson(b) : null,
+      id = bookSaveId(b);
+    return `<div class="card course-card" ${bookVar(b)} data-filter="${esc(bookSearchText(b))}" data-band="cpm"${opts.drag ? ` data-id="${esc(id)}"` : ''}>
+      <div class="row between" style="align-items:flex-start"><span class="course-head">${H.mono(b.icon, 'icon mono')}${H.courseArt ? H.courseArt(b.id) : ''}</span><span class="card-tools">${opts.drag ? H.dragHandle(b.title) : ''}${H.saveBtn(id, b.title)}</span></div>
       <h3><a class="card-link" href="${bookHref(b)}">${esc(b.title)}</a>${mine ? ' <span class="chip up">In class</span>' : ''}</h3>
       ${opts.continue ? '' : `<p>${plural(b.chapters.length, 'chapter')} · ${plural(st.lessons, 'lesson')} · practice for ${st.linked} of them</p>`}
       <div class="row between small muted"><span>${opts.continue ? plural(st.lessons, 'lesson') : st.ids.length + ' skills'}</span><span>${st.m.pct}% mastered</span></div>

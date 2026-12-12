@@ -92,6 +92,7 @@ export interface CpmBook {
   id: string;
   title: string;
   short: string;
+  band: string;
   homework: string;
   icon?: string;
   hue?: number | null;

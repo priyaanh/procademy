@@ -94,3 +94,36 @@ test('a CPM book can be saved and filtered', async ({ page }) => {
   await page.goBack();
   await expect(main.getByRole('heading', { name: book, exact: true })).toBeVisible();
 });
+
+test('CPM book cards share saved status across the catalog and Home', async ({ page }) => {
+  const main = page.getByRole('main');
+  const book = 'Core Connections, Course 1';
+  const bookLink = page.getByRole('link', { name: book, exact: true });
+  const card = main.locator('.course-card').filter({ has: bookLink });
+  const save = card.getByRole('button', { name: `Save ${book} to your home page` });
+  const remove = card.getByRole('button', { name: `Remove ${book} from your home page` });
+
+  await open(page, '#/cpm/cc1/1.1.1');
+  await main.getByRole('button', { name: 'Mark as my class lesson' }).click();
+  await open(page, '#/cpm');
+  await expect(card.getByText('In class', { exact: true })).toBeVisible();
+  await expect(card.getByText(/% mastered/)).toBeVisible();
+  await save.click();
+  await expect(remove).toHaveAttribute('aria-pressed', 'true');
+
+  await open(page, '#/courses/cpm');
+  const highSchoolBook = main.getByRole('link', { name: 'Core Connections Integrated I', exact: true });
+  await expect(highSchoolBook).toBeVisible();
+  await main.getByRole('searchbox', { name: 'Find a course' }).fill('middle school');
+  await expect(card.getByRole('link', { name: book, exact: true })).toBeVisible();
+  await expect(highSchoolBook).toHaveCount(0);
+
+  await open(page, '#/');
+  await expect(card.getByRole('link', { name: /^Continue: 1\.1\.1/ })).toHaveAttribute('href', '#/cpm/cc1/1.1.1');
+
+  await open(page, '#/courses/saved');
+  await remove.click();
+  await expect(main.getByRole('link', { name: book, exact: true })).toHaveCount(0);
+  await open(page, '#/cpm');
+  await expect(save).toHaveAttribute('aria-pressed', 'false');
+});

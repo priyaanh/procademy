@@ -85,6 +85,7 @@ interface LegacyHelpers {
   ): string;
   /** the document's one listener for every Save button ([data-save]) */
   wireSaving(): void;
+  setSavedCourse(id: string, on: boolean): void;
   searchBox(o: {
     id: string;
     label: string;
@@ -287,8 +288,6 @@ declare global {
     } | null;
     /** lessons in every book that match a search, at most n */
     lessonHits(q: string, n: number): { b: CpmBook; ch: CpmChapter; l: CpmLesson }[];
-    /** a book's card, as HTML */
-    bookCard(b: CpmBook, opts?: { continue?: boolean; drag?: boolean }): string;
     cpmPractice(root: HTMLElement, bookId: string, lessonId: string): void;
     cpmChapterPractice(root: HTMLElement, bookId: string, n: string): void;
   };

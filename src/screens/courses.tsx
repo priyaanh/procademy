@@ -1,11 +1,12 @@
 /* Courses (#/courses, #/courses/<filter>): math by school level, then each other subject, then the CPM books,
    narrowed by level (the tabs), by subject (the chips; #/courses/coding opens on one) and by the words typed. Saved
-   lists archived courses last. The course and book cards are the ones Home, the CPM page and search draw
-   (views.js courseCard, CPMVIEWS.bookCard); this page only hides the ones that don't fit. */
-import { type CSSProperties, useLayoutEffect, useReducer, useRef, useState } from 'react';
+   lists archived courses last. Course cards still share markup with legacy Home. */
+import { type CSSProperties, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import type { Course } from '../core/types.ts';
+import type { Course, CpmBook } from '../core/types.ts';
+import { advanceClassLesson, bookSaveId, bookSearchText } from '../cpm/book-data.ts';
 import { Button, ButtonLink, ButtonRow, Card, ChipButton, Level, SearchBox, Tabs } from '../ui/index.ts';
+import { CpmBookCard } from './cpm-book-card.tsx';
 
 const TABS = [
   ['all', 'All'],
@@ -18,15 +19,23 @@ const TABS = [
 const SUBJECT_KEY = 'procademy.ui.subject';
 const tabHref = (id: string) => `#/courses${id === 'all' ? '' : '/' + encodeURIComponent(id)}`;
 
-/** a card drawn by a shared helper, split so React can draw its outer element (and hide it) around the rest */
-interface SharedCard {
+interface CardFilter {
+  band: string;
+  area: string;
+  search: string;
+  saveId: string;
+}
+
+/** course cards still share generated markup with Home */
+interface LegacyCard extends CardFilter {
   className: string;
   style: CSSProperties;
   data: Record<`data-${string}`, string>;
-  inner: string;
-  saveId: string;
+  content: { __html: string };
 }
-function sharedCard(html: string): SharedCard {
+type CatalogCard = LegacyCard | (CardFilter & { book: CpmBook });
+
+function sharedCard(html: string): LegacyCard {
   const t = document.createElement('template');
   t.innerHTML = html;
   const el = t.content.firstElementChild as HTMLElement;
@@ -34,12 +43,15 @@ function sharedCard(html: string): SharedCard {
   for (const name of Array.from(el.style)) style[name] = el.style.getPropertyValue(name);
   const data = Object.fromEntries(
     [...el.attributes].filter((a) => a.name.startsWith('data-')).map((a) => [a.name, a.value]),
-  ) as SharedCard['data'];
+  ) as LegacyCard['data'];
   return {
     className: el.className,
     style,
     data,
-    inner: el.innerHTML,
+    band: data['data-band'] ?? '',
+    area: data['data-area'] || 'math',
+    search: data['data-filter'] ?? '',
+    content: { __html: el.innerHTML },
     saveId: el.querySelector<HTMLElement>('[data-save]')?.dataset.save ?? '',
   };
 }
@@ -49,7 +61,7 @@ interface Section {
   label: string;
   /** beside the heading: a link, or a line */
   aside?: 'cpm' | 'archived';
-  cards: SharedCard[];
+  cards: CatalogCard[];
 }
 
 interface Rec {
@@ -82,7 +94,6 @@ function recommended(): Rec | null {
 function contents(asked: string) {
   const H = VIEWS._h,
     A = ACADEMY;
-  H.wireSaving();
   const areas = H.areas.filter(([id]) => A.courses.some((c) => H.areaOf(c) === id));
   let tab = asked,
     subject = 'all';
@@ -121,12 +132,18 @@ function contents(asked: string) {
     label,
     cards: list.map((c) => sharedCard(H.courseCard(c))),
   }));
-  if (books.length && window.CPMVIEWS)
+  if (books.length)
     sections.push({
       id: 'cpm',
       label: 'CPM books',
       aside: 'cpm',
-      cards: books.map((b) => sharedCard(CPMVIEWS.bookCard(b))),
+      cards: books.map((book) => ({
+        book,
+        band: 'cpm',
+        area: 'math',
+        search: bookSearchText(book),
+        saveId: bookSaveId(book),
+      })),
     });
   if (gone.length)
     sections.push({
@@ -217,7 +234,7 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
   const [subject, setSubject] = useState(page.subject);
   const [query, setQuery] = useState('');
   const [filtered, setFiltered] = useState(false);
-  const [, again] = useReducer((n: number) => n + 1, 0);
+  const enrolled = useSyncExternalStore(STORE.onChange, () => STORE.get().profile.enrolled);
   const find = useRef<HTMLInputElement>(null),
     list = useRef<HTMLDivElement>(null),
     fits = useRef<(() => void)[]>([]);
@@ -232,36 +249,28 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
     flushSync(() => setSubject(id));
   };
   useLayoutEffect(() => {
+    VIEWS._h.wireSaving();
+    advanceClassLesson();
     // on the box itself, as before: a script's input event (which doesn't bubble) filters too
     const box = find.current!,
       cards = list.current!,
       typed = () => flushSync(() => setQuery(box.value));
-    // Saved shows only saved courses: once the document's Save listener (wireSaving) has saved or unsaved one
-    const saved = (ev: Event) => {
-      if (tab === 'saved' && ev.target instanceof Element && ev.target.closest('[data-save]'))
-        setTimeout(() => flushSync(again), 0);
-    };
     box.addEventListener('input', typed);
-    cards.addEventListener('click', saved);
     // each grid's columns are first fitted to all its cards, as the old page did, then the filter hides some (in
     // the same commit, before the page is painted)
     fits.current = [...cards.querySelectorAll<HTMLElement>('.grid.balanced')].map((g) => VIEWS.balance(g, 250));
     setFiltered(true);
     return () => {
       box.removeEventListener('input', typed);
-      cards.removeEventListener('click', saved);
     };
-  }, [tab]);
+  }, []);
   useLayoutEffect(() => fits.current.forEach((f) => f()));
 
   const words = ACADEMY.normText(query).split(' ').filter(Boolean);
-  const fitsFilter = (card: SharedCard, archived: boolean) => {
-    const band = card.data['data-band'];
-    const bandOk = archived
-      ? tab === 'saved' && !H.isSaved(card.saveId)
-      : tab === 'all' || (tab === 'saved' ? H.isSaved(card.saveId) : tab === 'cpm' ? band === 'cpm' : band === tab);
-    const subjectOk = subject === 'all' || (card.data['data-area'] || 'math') === subject;
-    return bandOk && subjectOk && words.every((w) => (card.data['data-filter'] || '').includes(w));
+  const fitsFilter = ({ band, area, search, saveId }: CardFilter, archived: boolean) => {
+    const saved = enrolled.includes(saveId);
+    const bandOk = archived ? tab === 'saved' && !saved : tab === 'all' || (tab === 'saved' ? saved : band === tab);
+    return bandOk && (subject === 'all' || area === subject) && words.every((word) => search.includes(word));
   };
   const shown = sections.map((s) => s.cards.map((card) => !filtered || fitsFilter(card, s.id === 'archived')));
   const count = shown.flat().filter(Boolean).length;
@@ -314,17 +323,20 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
               ) : null}
             </div>
             <div className="grid balanced">
-              {s.cards.map((card, k) => (
-                <div
-                  key={card.saveId || k}
-                  className={card.className}
-                  style={card.style}
-                  {...card.data}
-                  hidden={!shown[i]![k]}
-                  // the shared helpers' own markup, of the app's courses and books
-                  dangerouslySetInnerHTML={{ __html: card.inner }}
-                />
-              ))}
+              {s.cards.map((card, k) =>
+                'book' in card ? (
+                  <CpmBookCard key={card.saveId} book={card.book} hidden={!shown[i]![k]} />
+                ) : (
+                  <div
+                    key={card.saveId || k}
+                    className={card.className}
+                    style={card.style}
+                    {...card.data}
+                    hidden={!shown[i]![k]}
+                    dangerouslySetInnerHTML={card.content}
+                  />
+                ),
+              )}
             </div>
           </section>
         ))}

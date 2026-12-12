@@ -14,9 +14,9 @@ import {
   matches,
   practiced,
 } from '../cpm/book-data.ts';
-import { cx } from '../ui/button.tsx';
 import { courseStyle } from '../ui/card.tsx';
-import { Button, ButtonRow, ChipButton, SearchBox, toast } from '../ui/index.ts';
+import { Button, ButtonRow, ChipButton, SearchBox } from '../ui/index.ts';
+import { BookBadge, SaveBookButton } from './cpm-book-card.tsx';
 import { LessonRow } from './cpm-lesson-row.tsx';
 import { NotFound } from './not-found.tsx';
 
@@ -45,41 +45,6 @@ function MasteryBar({
   );
 }
 
-function BookBadge({ icon = '' }: { icon?: string }) {
-  const stack = /^([A-Z]{2,})(\d)$/.exec(icon);
-  return (
-    <span className={cx('icon-big', 'mono', stack && 'stack')} aria-hidden="true">
-      {stack ? (
-        <>
-          <span className="mono-top">{stack[1]}</span>
-          <span className="mono-num">{stack[2]}</span>
-        </>
-      ) : (
-        icon
-      )}
-    </span>
-  );
-}
-
-function SaveBook({ book }: { book: CpmBook }) {
-  const id = `cpm:${book.id}`;
-  const saved = useSyncExternalStore(STORE.onChange, () => STORE.get().profile.enrolled.includes(id));
-  return (
-    <button
-      type="button"
-      className={saved ? 'save-btn big on' : 'save-btn big'}
-      aria-pressed={saved}
-      aria-label={saved ? `Remove ${book.title} from your home page` : `Save ${book.title} to your home page`}
-      onClick={() => {
-        STORE.enroll(id, !saved);
-        toast(saved ? 'Removed from your home page' : 'Saved to your home page');
-      }}
-    >
-      {saved ? 'Saved' : 'Save'}
-    </button>
-  );
-}
-
 function BookHero({ book, lesson, onJump }: { book: CpmBook; lesson: string | null; onJump: () => void }) {
   const { fmt, plural } = VIEWS._h;
   const [stats] = useState(() => bookStats(book));
@@ -87,7 +52,7 @@ function BookHero({ book, lesson, onJump }: { book: CpmBook; lesson: string | nu
     <div className="hero" style={courseStyle(book.hue ?? 215)}>
       <div className="row between" style={{ alignItems: 'flex-start' }}>
         <div className="row">
-          <BookBadge icon={book.icon} />
+          <BookBadge icon={book.icon} large />
           <div>
             <h1 style={{ margin: 0 }}>{book.title}</h1>
             <div className="muted">
@@ -95,7 +60,7 @@ function BookHero({ book, lesson, onJump }: { book: CpmBook; lesson: string | nu
             </div>
           </div>
         </div>
-        <SaveBook book={book} />
+        <SaveBookButton book={book} large />
       </div>
       <div className="row between" style={{ marginTop: 12 }}>
         <b>{`Book mastery: ${stats.m.pct}%`}</b>

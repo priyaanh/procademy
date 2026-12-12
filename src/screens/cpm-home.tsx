@@ -1,10 +1,10 @@
-/* CPM books (#/cpm): the class lesson (or a picker to set it), a search across every book, and the books by band.
-   Courses and Home still share the legacy book cards from src/views/cpm-views.js. */
+/* CPM books (#/cpm): the class lesson (or a picker to set it), a search across every book, and the books by band. */
 import { useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { CpmBook } from '../core/types.ts';
 import { CPM_EBOOK, lessonName } from '../cpm/book-data.ts';
 import { Button, ButtonRow, Card, Field, SearchBox, toast } from '../ui/index.ts';
+import { CpmBookCard } from './cpm-book-card.tsx';
 import { LessonRow } from './cpm-lesson-row.tsx';
 
 const PARENT_GUIDES = 'https://pdfs.cpm.org/CoreConnections/ParentGuide/';
@@ -138,19 +138,16 @@ function ClassPicker({ c, focus, onSaved }: { c: ClassLesson | null; focus: bool
 /** the books in their bands (Middle school, High school), drawn once, as the page first drew them */
 function Books() {
   const [bands] = useState(() =>
-    [...new Set(ACADEMY.cpm.map((b) => String(b.band)))].map((band) => ({
+    [...new Set(ACADEMY.cpm.map((b) => b.band))].map((band) => ({
       band,
-      cards: ACADEMY.cpm
-        .filter((b) => String(b.band) === band)
-        .map((b) => CPMVIEWS.bookCard(b))
-        .join(''),
+      books: ACADEMY.cpm.filter((b) => b.band === band),
     })),
   );
   if (!bands.length) return <Card variant="empty">The CPM books aren’t available yet.</Card>;
-  return bands.map(({ band, cards }) => <Band key={band} band={band} cards={cards} />);
+  return bands.map(({ band, books }) => <Band key={band} band={band} books={books} />);
 }
 
-function Band({ band, cards }: { band: string; cards: string }) {
+function Band({ band, books }: { band: string; books: CpmBook[] }) {
   const grid = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (grid.current) VIEWS.balance(grid.current, 250);
@@ -160,8 +157,11 @@ function Band({ band, cards }: { band: string; cards: string }) {
       <div className="section-title">
         <h2>{band}</h2>
       </div>
-      {/* the cards views.js draws (their Save buttons answer to its one listener) */}
-      <div className="grid balanced" ref={grid} dangerouslySetInnerHTML={{ __html: cards }} />
+      <div className="grid balanced" ref={grid}>
+        {books.map((book) => (
+          <CpmBookCard key={book.id} book={book} />
+        ))}
+      </div>
     </>
   );
 }
@@ -197,7 +197,6 @@ function CpmHome({ onSaved }: { onSaved: () => void }) {
   const [changing, setChanging] = useState(false);
   const [q, setQ] = useState('');
   const find = useRef<HTMLInputElement>(null);
-  useLayoutEffect(() => VIEWS._h.wireSaving(), []);
   // a native listener, so the results are on the page as soon as the input event has been handled
   useLayoutEffect(() => {
     const input = find.current!;
