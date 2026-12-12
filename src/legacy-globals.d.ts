@@ -117,9 +117,6 @@ interface LegacyHelpers {
     } | null;
     resumeSet(key: string): void;
     nowList(): { icon: string; what: string; why: string; href: string; go?: string }[];
-    weekRecap(): string;
-    notes(): string;
-    wireNotes(root: HTMLElement): void;
   };
 }
 

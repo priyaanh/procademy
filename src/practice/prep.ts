@@ -368,19 +368,24 @@ function calendar(c: Chapter, prep: PrepPlan): void {
   PREP._lastIcs = ics; // for the test suite
 }
 
-/** the Home card while a plan is on */
-function homeCard(): string {
-  const prep = S.get().profile.prep;
-  if (!prep) return '';
+/** The current task and readiness for Home's test reminder. */
+function homeReminder(prep: PrepPlan | null | undefined) {
+  if (!prep?.date) return null;
   const c = chapterOf(prep.book, prep.ch);
-  if (!c || daysBetween(S.today(), prep.date) < 0) return '';
-  const pl = plan(prep),
-    pct = Math.round(readiness(c, prep).overall * 100),
-    t = TASK[pl.today.task];
+  if (!c || daysBetween(S.today(), prep.date) < 0) return null;
+  const pl = plan(prep);
   const when = pl.left === 0 ? 'today' : pl.left === 1 ? 'tomorrow' : `in ${pl.left} days`;
-  return `<div class="card prep-home${pl.today.done ? ' done' : ''}"><div class="daily-main"><div><h2>Chapter ${c.ch.n} test ${when}</h2>
-      <p class="muted small">${esc(c.b.short)} · ${esc(c.ch.title)} · ${pct}% ready · Today: ${t.name.toLowerCase()}${pl.today.done ? ' (complete)' : ''}</p></div>
-      <div class="btn-row" style="margin:0"><a class="btn ${pl.today.done ? '' : 'primary'}" href="${taskHref(c, pl.today.task)}">${pl.today.done ? 'Repeat' : 'Start'}</a><a class="btn ghost" href="#/prep/${c.b.id}/${c.ch.n}">View plan</a></div></div></div>`;
+  return {
+    chapter: c.ch.n,
+    title: c.ch.title,
+    book: c.b.short,
+    when,
+    percent: Math.round(readiness(c, prep).overall * 100),
+    done: pl.today.done,
+    task: TASK[pl.today.task].name.toLowerCase(),
+    taskHref: taskHref(c, pl.today.task),
+    planHref: `#/prep/${c.b.id}/${c.ch.n}`,
+  };
 }
 
 /* ---------- a study timer: focus for a while, then rest (kept on this device, and it keeps going on every page) ---------- */
@@ -563,7 +568,7 @@ function timer(root: HTMLElement): void {
 export const PREP = {
   page,
   task,
-  homeCard,
+  homeReminder,
   readiness,
   plan,
   chapterOf,

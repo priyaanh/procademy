@@ -1,11 +1,11 @@
 # React refactor review
 
 Procademy has migrated nine screens across eleven route entries to React. Home’s dashboard uses React for its
-layout, greeting, saved cards, goal and badge tiles, and parent replies. Its first-visit form and Today planner
-also run in React. Dashboard notices still render inside dedicated mounts. CPM book and lesson pages supply
-breadcrumb data to the shell. CPM landing-page search reuses the book page’s lesson rows, and the lesson page
-renders its class controls, homework hints, practice links, and print summary in React. Courses renders its
-course and CPM book cards in React and shares the book card with the CPM landing page.
+layout, greeting, saved cards, goal and badge tiles, parent replies, and notices. Its first-visit form and Today
+planner also run in React. CPM book and lesson pages supply breadcrumb data to the shell. CPM landing-page
+search reuses the book page’s lesson rows. The lesson page renders its class controls, homework hints, practice
+links, and print summary in React. Courses renders its course and CPM book cards in React and shares the book
+card with the CPM landing page.
 [Route inventory](FEATURES.md#routes) · [UI kit](../src/ui/index.ts)
 
 Check off each item after implementation and verification. Regenerate the route inventory when a screen moves.
@@ -17,14 +17,14 @@ Check off each item after implementation and verification. Regenerate the route 
    The second saved a different skill and discarded the first skill. Serialize writes per learner and apply
    each update to the latest persisted state. Verify that progress from both tabs survives a reload and that
    switching learners cannot redirect an older tab’s writes.
-   [Store load](../src/core/store.ts#L660) · [Store save](../src/core/store.ts#L712) ·
+   [Store load](../src/core/store.ts#L662) · [Store save](../src/core/store.ts#L714) ·
    [Learner switch](../src/account/learners.ts#L212)
 
 2. [ ] **Normalize saved learner profiles before using them.** A saved `profile: null` throws on load. A partial
    profile with only a name loses the default theme and text size because the profile is overwritten before the
    defaults are merged. Build the profile from a fresh set of defaults and validate fields before replacing live
    state. Add fixtures that preserve valid progress alongside missing, partial, or malformed preferences.
-   [Save migration](../src/core/store.ts#L689) · [Backup import](../src/core/store.ts#L1006)
+   [Save migration](../src/core/store.ts#L691) · [Backup import](../src/core/store.ts#L1008)
 
 3. [ ] **Keep lazy-loaded tools working across deployments.** The service worker immediately removes old build caches,
    while a tab can keep running code that references those builds. A local worker simulation returned a 404 for
@@ -47,7 +47,7 @@ Check off each item after implementation and verification. Regenerate the route 
 
 2. **Make saved courses and the current class lesson reactive.** The legacy Save button changes its text and
    pressed state. On screens that use the legacy handler, its accessible label retains the initial action.
-   [Save handler](../src/views/views.js#L664)
+   [Save handler](../src/views/views.js#L663)
 
    - [x] Subscribe to the saved status and current class lesson on the CPM book page. Its Save button updates its
      visible text, accessible label, and pressed state together. [Book page](../src/screens/cpm-book.tsx)
@@ -59,7 +59,7 @@ Check off each item after implementation and verification. Regenerate the route 
      state change together. Reflect archive restores in the Saved list immediately.
      [Save button](../src/ui/course-card-parts.tsx#L41)
    - [ ] Expose shared learner-state snapshots and notify UI subscribers on quiet account sync and learner
-     switches. Replace the CPM picker’s full-screen remount. [Store subscriptions](../src/core/store.ts#L1030)
+     switches. Replace the CPM picker’s full-screen remount. [Store subscriptions](../src/core/store.ts#L1032)
 
 3. **Migrate one feature across its related routes.**
 
@@ -82,10 +82,12 @@ Check off each item after implementation and verification. Regenerate the route 
      homework deadlines, and test dates. Keep saved plans and the Home goal tile in sync.
      [Today card](../src/screens/home-today.tsx) · [Planner forms](../src/screens/today-plans.tsx) ·
      [Browser journeys](../tests/e2e/today.spec.ts)
-   - [ ] Convert the dashboard notices to React, including the recap and test-prep reminder.
-     [Home widgets](../src/screens/home-widgets.tsx)
+   - [x] Render the weekly recap, test-prep reminder, progress introduction, updates, and install offer in React.
+     Keep notice dismissals and open the full report on last week from the recap.
+     [Home notices](../src/screens/home-notices.tsx) · [Weekly recap journey](../tests/e2e/returning.spec.ts#L47) ·
+     [Test-prep journey](../tests/e2e/today.spec.ts#L10)
    - [ ] Migrate the practice player with coverage for saving a session when a learner leaves.
-     [Practice player](../src/views/views.js#L3795)
+     [Practice player](../src/views/views.js#L3748)
 
 4. [ ] **Declare lazy dependencies in the route table.** The loader scans the source of each `draw` function for global
    names such as `CALCULATOR`. Give routes explicit loader metadata so extracting a helper or renaming a global
@@ -186,6 +188,12 @@ suite checks, the 2,181-route phone-width sweep, all 133 page and shell snapshot
 The focused journeys cover reopening saved plans, handing in homework, canceling with focus restored, saving
 a rest day, and updating the goal tile. Today, its expanded streak details, and both planner forms matched the
 previous version pixel for pixel on phone and desktop in light and dark themes.
+
+The dashboard notices passed `bun run verify`, including 170 Playwright checks, 1,770 browser suite checks,
+the 2,181-route phone-width sweep, 133 page and shell snapshots, and 13 offline checks. The browser journeys
+verify that the recap opens last week’s report, stays dismissed until the following week, and that the test-prep
+reminder switches to the warm-up on test day. The notices matched the previous version pixel for pixel on phone
+and desktop in light and dark themes.
 
 The original review reproduced the late calculator load failure and the stale accessible label on course save.
 The technical debt checks used independent store instances with shared test storage, malformed profile fixtures,

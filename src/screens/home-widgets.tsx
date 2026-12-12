@@ -1,24 +1,10 @@
-import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ACADEMY } from '../core/content.ts';
 import { STORE } from '../core/store.ts';
 import type { Course } from '../core/types.ts';
 import { cx } from '../ui/button.tsx';
 import { Icon, toast } from '../ui/index.ts';
-
-export function HomeNotes({ kind }: { kind: 'recap' | 'more' | 'both' }) {
-  const mount = useRef<HTMLDivElement>(null);
-  const [content] = useState(() => {
-    const home = VIEWS._h.home;
-    return { __html: (kind !== 'more' ? home.weekRecap() : '') + (kind !== 'recap' ? home.notes() : '') };
-  });
-  useLayoutEffect(() => {
-    if (mount.current) VIEWS._h.home.wireNotes(mount.current);
-  }, []);
-  return content.__html.trim() ? (
-    <div className="home-sec" data-sec="notes" ref={mount} dangerouslySetInnerHTML={content} />
-  ) : null;
-}
 
 export function HomeTiles({ courses, refresh }: { courses: Course[]; refresh(): void }) {
   const [pickingGoal, setPickingGoal] = useState(false);

@@ -9,9 +9,10 @@ import { Icon, Level } from '../ui/index.ts';
 import { ClassNow } from './cpm-home.tsx';
 import { ArrangeHome, type HomeLayout, type HomeSection, readHomeLayout } from './home-arrange.tsx';
 import { HomeCourses } from './home-courses.tsx';
+import { HomeNotices } from './home-notices.tsx';
 import { HomeToday } from './home-today.tsx';
 import { HomeWelcome } from './home-welcome.tsx';
-import { HomeNotes, HomeParentNote, HomeTiles } from './home-widgets.tsx';
+import { HomeParentNote, HomeTiles } from './home-widgets.tsx';
 
 function HomeHeader({ fresh }: { fresh: boolean }) {
   const H = VIEWS._h.home;
@@ -241,12 +242,12 @@ function UpNext({ courses, recent }: { courses: Course[]; recent: string[] }) {
 
 function Dashboard({
   refresh,
-  onTodayChange,
+  onProfileChange,
   arrange,
   setArrange,
 }: {
   refresh(): void;
-  onTodayChange(): void;
+  onProfileChange(): void;
   arrange: boolean;
   setArrange(open: boolean): void;
 }) {
@@ -261,8 +262,6 @@ function Dashboard({
   const shown = layout.order.filter((section) => !layout.hidden.includes(section));
   const recapAt = shown.includes('today') ? 'today' : null;
   const notesAt = shown.includes('tiles') ? 'tiles' : recapAt;
-  const prep = learner.profile.prep;
-  const prepKey = prep ? `${prep.book}/${prep.ch}/${prep.date}` : 'no-test';
   const openArrange = (open: boolean) => {
     flushSync(() => {
       setArrange(open);
@@ -293,19 +292,19 @@ function Dashboard({
     <>
       <HomeParentNote />
       <div className={cx('home-body', layout.compact && 'home-compact', showAll && 'show-all')}>
-        {notesAt ? null : <HomeNotes key={prepKey} kind="both" />}
+        {notesAt ? null : <HomeNotices kind="both" learner={learner} onChange={onProfileChange} />}
         {shown.map((section) => (
           <Fragment key={section}>
             {section === 'today' ? (
-              <HomeToday onChange={onTodayChange} />
+              <HomeToday onChange={onProfileChange} />
             ) : (
               <div className="home-sec" data-sec={section}>
                 {sections[section]}
               </div>
             )}
-            {section === recapAt ? <HomeNotes kind="recap" /> : null}
+            {section === recapAt ? <HomeNotices kind="recap" learner={learner} onChange={onProfileChange} /> : null}
             {section === notesAt ? (
-              <HomeNotes key={`${recapAt ?? 'both'}-${prepKey}`} kind={recapAt ? 'more' : 'both'} />
+              <HomeNotices kind={recapAt ? 'more' : 'both'} learner={learner} onChange={onProfileChange} />
             ) : null}
           </Fragment>
         ))}
@@ -346,8 +345,8 @@ function HomeContent({
   arrange: boolean;
   setArrange(open: boolean): void;
 }) {
-  // Today updates settings shared with the goal tile and the greeting without remounting the dashboard.
-  const [, updateToday] = useReducer((version: number) => version + 1, 0);
+  // Re-read shared profile settings after a dashboard action and preserve open controls.
+  const [, updateProfile] = useReducer((version: number) => version + 1, 0);
   const fresh = VIEWS._h.home.isNew();
   useLayoutEffect(() => {
     const root = document.getElementById('main')!;
@@ -371,7 +370,7 @@ function HomeContent({
           <HomeWelcome onFinished={refresh} />
         </div>
       ) : (
-        <Dashboard refresh={refresh} onTodayChange={updateToday} arrange={arrange} setArrange={setArrange} />
+        <Dashboard refresh={refresh} onProfileChange={updateProfile} arrange={arrange} setArrange={setArrange} />
       )}
     </>
   );

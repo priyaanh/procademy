@@ -700,54 +700,41 @@ function weekVs(w: Week): string {
     : `${-diff} fewer ${-diff === 1 ? 'question' : 'questions'} than the week before.`;
 }
 
-/** the Monday recap of last week as Home's card (the same id and Got it button as Home's own, so it can stand in
-    for it): the week against the one before, the best day, tests and badges, what leveled up, and one thing to do
-    next; See the full report opens the report on last week */
-function weekRecap(): string {
-  const st = S.get(),
-    mon = mondayOf(S.today()),
-    last = S.dayShift(mon, -7);
-  if (st.profile.recapSeen === mon) return '';
-  const w = week(st, last);
-  if (!w.q) return '';
-  const next = V.nextUp ? V.nextUp()[0] : null;
+/** Last week's progress and a suggested practice set for Home's weekly recap. */
+function homeRecap(st: Learner) {
+  const currentWeek = mondayOf(S.today());
+  if (st.profile.recapSeen === currentWeek) return null;
+  const lastWeek = week(st, S.dayShift(currentWeek, -7));
+  if (!lastWeek.q) return null;
+  const { best, tests, badges } = lastWeek;
   const lines = [
-    weekVs(w),
-    w.best
-      ? `Best day: ${new Date(w.best.iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long' })}, ${H.plural(w.best.q, 'question')}.`
+    weekVs(lastWeek),
+    best
+      ? `Best day: ${new Date(best.iso + 'T12:00').toLocaleDateString(undefined, { weekday: 'long' })}, ${H.plural(best.q, 'question')}.`
       : '',
-    w.tests.length ? `Tests: ${w.tests.map((e) => `${pct(e.right!, e.total!)}%`).join(', ')}.` : '',
-    w.badges.length ? `New ${w.badges.length === 1 ? 'badge' : 'badges'}: ${esc(w.badges.join(', '))}.` : '',
+    tests.length ? `Tests: ${tests.map((event) => `${pct(event.right!, event.total!)}%`).join(', ')}.` : '',
+    badges.length ? `New ${badges.length === 1 ? 'badge' : 'badges'}: ${badges.join(', ')}.` : '',
   ].filter(Boolean);
-  return `<div class="card recap" id="recap"><div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Your week in review</h2><button class="btn sm ghost" id="recap-x" type="button" data-week="${mon}">Got it</button></div>
-      <p class="small muted" style="margin:2px 0 10px">${shortDate(last)} to ${shortDate(S.dayShift(mon, -1))}</p>
-      <div class="recap-stats"><div><b>${w.active}</b><span>of 7 days</span></div><div><b>${w.q}</b><span>${w.q === 1 ? 'question' : 'questions'}</span></div><div><b>${pct(w.right, w.q)}%</b><span>right first time</span></div><div><b>${w.ups.length}</b><span>skills leveled up</span></div></div>
-      <p style="margin:10px 0 0">${w.active >= w.goal ? `You reached your goal of ${w.goal} days. Great work!` : `Your goal is ${w.goal} days a week, and this week is a fresh start.`}</p>
-      ${lines.length ? `<ul class="recap-lines">${lines.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}
-      ${
-        w.ups.length
-          ? `<p class="small" style="margin:6px 0 0">Leveled up: ${w.ups
-              .slice(0, 3)
-              .map((u) => `<a href="${H.skillHref(u.id)}">${A.skills[u.id]!.title}</a>`)
-              .join(', ')}${w.ups.length > 3 ? `, and ${w.ups.length - 3} more` : ''}.</p>`
-          : ''
-      }
-      ${next ? `<p class="small recap-next"><b>For this week:</b> <a href="${H.practiceHref(next.id)}">${A.skills[next.id]!.title}</a> <span class="muted">· ${esc(next.why)}</span></p>` : ''}
-      <div class="btn-row"><a class="btn sm" href="#/report" data-report-period="lastweek">See the full report</a></div></div>`;
+  return {
+    currentWeek,
+    dates: `${shortDate(lastWeek.mon)} to ${shortDate(lastWeek.to)}`,
+    days: lastWeek.active,
+    questions: lastWeek.q,
+    accuracy: pct(lastWeek.right, lastWeek.q),
+    goal: lastWeek.goal,
+    leveledUp: lastWeek.ups.map(({ id }) => id),
+    lines,
+    next: V.nextUp?.()[0],
+  };
 }
-// a link that names a period opens the report on it
-document.addEventListener('click', (ev: MouseEvent) => {
-  const a =
-    ev.target &&
-    (ev.target as HTMLElement).closest &&
-    (ev.target as HTMLElement).closest<HTMLElement>('[data-report-period]');
-  if (a)
-    try {
-      sessionStorage.setItem('procademy.reportPeriod', a.dataset.reportPeriod!);
-    } catch {
-      /* the report opens on the last 7 days */
-    }
-});
+
+function setNextPeriod(period: string) {
+  try {
+    sessionStorage.setItem('procademy.reportPeriod', period);
+  } catch {
+    /* The report opens on the last 7 days. */
+  }
+}
 
 /* ---------- a note on each progress page that the data stays private ---------- */
 const LOCK =
@@ -1429,7 +1416,8 @@ export const REPORT = {
   tutorSentence,
   week,
   weekVs,
-  weekRecap,
+  homeRecap,
+  setNextPeriod,
   privateNote,
   picture,
   pictureBox,

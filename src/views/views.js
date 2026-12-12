@@ -13,7 +13,6 @@ import {
   setSavedCourse,
   timeText,
 } from '../core/course-data.ts';
-import { HOME_NEWS } from '../core/welcome.ts';
 import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '../practice/today-data.ts';
 
 /* Every screen on the site. Each view is a function (root, ...params) that fills `root`. */
@@ -711,56 +710,10 @@ import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '.
       <div class="pbar"><span style="width:${pct}%"></span></div></div>`;
   }
   /* ---------- home ---------- */
-  /** visits on this device, a new one after half an hour away (Home offers the app after the third) */
-  const VISITS = (() => {
-    try {
-      const v = JSON.parse(localStorage.getItem('procademy.visits.v1') || '{}') || {};
-      if (!v.at || Date.now() - v.at > 30 * 60000) v.n = (Number(v.n) || 0) + 1;
-      v.at = Date.now();
-      localStorage.setItem('procademy.visits.v1', JSON.stringify(v));
-      return v.n;
-    } catch {
-      return 0;
-    }
-  })();
-  const visits = () => {
-    try {
-      return Number((JSON.parse(localStorage.getItem('procademy.visits.v1') || '{}') || {}).n) || VISITS;
-    } catch {
-      return VISITS;
-    }
-  };
-  /** the app offer on Home: once, from the third visit, and never again after Not now (Settings always has it) */
-  function installOffer() {
-    if (!window.INSTALL) return '';
-    let put = false;
-    try {
-      put = !!(JSON.parse(localStorage.getItem('procademy.install.v1') || '{}') || {}).later;
-    } catch {
-      put = false;
-    }
-    return visits() >= 3 && !put ? INSTALL.slot('home') : '';
-  }
   function prepareHome() {
     restoreDailyGoal();
     if (window.BADGES && !isNew()) BADGES.check();
     if (window.CPMVIEWS) CPMVIEWS.advance();
-  }
-  function homeNotes() {
-    return howNote() + (window.PREP ? PREP.homeCard() : '') + newsCard() + installOffer();
-  }
-  function wireHomeNotes(root) {
-    for (const [button, card, patch] of [
-      ['#levels-x', '#levels-note', () => ({ levelsSeen: true })],
-      ['#recap-x', '#recap', (button) => ({ recapSeen: button.dataset.week })],
-      ['#news-x', '#news', () => ({ seenNews: HOME_NEWS })],
-    ]) {
-      const el = root.querySelector(button);
-      el?.addEventListener('click', () => {
-        S.setProfile(patch(el));
-        root.querySelector(card)?.remove();
-      });
-    }
   }
   function resumeHomeSet(key) {
     const lastSet = S.get().profile.lastSet;
@@ -5972,36 +5925,6 @@ import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '.
     };
     start();
   }
-  /** what is new since this learner last looked (dismissed for good with Dismiss) */
-  function newsCard() {
-    if (isNew() || S.get().profile.seenNews === HOME_NEWS) return '';
-    const items = [
-      ['#/course/calculus', 'A Calculus course'],
-      ['#/balance', 'Balance, a new daily puzzle'],
-      ['#/notes', 'Notes on every lesson'],
-      ['#/family', 'Family and class'],
-      ['#/settings', 'Menus in Spanish or Hindi'],
-      ['#/courses', 'Find your starting point in any course'],
-      ['#/unlimited', 'Twenty more ready-made topics'],
-      ['#/settings', 'Get the app'],
-      ['#/new', 'A daily plan, with streak savers'],
-      ['#/sprint/add', 'Addition and subtraction facts'],
-      ['#/unlimited', 'Practice any topic, in any subject'],
-      ['#/unlimited', 'Unlimited practice for every skill'],
-      ['#/tutor', 'The tutor now helps with every subject'],
-      ['#/fractions', 'Fraction lab'],
-      ['#/integers', 'Integer tiles'],
-      ['#/search/fraction', 'Search now finds tools'],
-      ['#/leap', 'Leap, a number-line puzzle'],
-      ['#/shapes', 'Shapes and space'],
-      ['#/percent', 'Percents and money'],
-      ['#/calc', 'An exact-fraction calculator'],
-      ['#/numbers', 'Number explorer'],
-      ['#/data', 'Data and statistics'],
-    ];
-    return `<div class="card news" id="news"><div class="row between"><h2 style="margin:0">New in Procademy</h2><button class="btn sm ghost" id="news-x" type="button">Dismiss</button></div>
-      <div class="news-items">${items.map(([href, t]) => `<a class="chip-btn" href="${href}">${t}</a>`).join('')}</div><p class="small" style="margin:10px 0 0"><a href="#/new">View all updates →</a></p></div>`;
-  }
   /** every tool: [key, href, name, line, icon, hue] */
   function toolList() {
     const sp = window.SPRINT
@@ -6739,36 +6662,6 @@ import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '.
       ],
     };
   }
-  /** a one-time note, after the first set: how points, the streak and badges work, and what the four levels mean */
-  function howNote() {
-    const st = S.get();
-    if (st.profile.levelsSeen || (!st.log.length && !Object.values(st.skills).some((x) => x.level > 0))) return '';
-    return `<section class="card levels-note" id="levels-note"><div class="row between" style="gap:8px;flex-wrap:wrap"><h2 style="margin:0">How Procademy keeps track</h2><button type="button" class="btn sm ghost" id="levels-x">Got it</button></div>
-      <ul class="how-list">${[
-        [
-          'star',
-          'Points',
-          'Every right answer earns points (fewer after a hint), and a finished set or a level up earns extra.',
-        ],
-        ['flame', 'Streak', 'Practice on days in a row to grow it. A streak saver covers a missed day.'],
-        ['medal', 'Badges', 'Real milestones, like your first mastered skill. See them all on the Progress page.'],
-      ]
-        .map(
-          ([ic, n, w]) =>
-            `<li><span class="how-ic">${icon(ic, 18)}</span><span><b>${n}</b> <span class="muted small">${w}</span></span></li>`,
-        )
-        .join('')}</ul>
-      <h3 class="how-h">Skill levels</h3>
-      <ul class="levels-list">${[
-        [1, 'Attempted', 'You have tried it.'],
-        [2, 'Familiar', '70% right the first time in a practice set.'],
-        [3, 'Proficient', 'Every answer right the first time in a practice set.'],
-        [4, 'Mastered', 'Right again later, in a unit test or a challenge.'],
-      ]
-        .map(([l, n, w]) => `<li>${lvl(l)}<span><b>${n}</b> <span class="muted small">${w}</span></span></li>`)
-        .join('')}</ul></section>`;
-  }
-  /** the Home card for today's practice */
   /* ---------- every day: a short plan, and a welcome for someone new ---------- */
   const ordinal = (g) =>
     g === 0
@@ -6802,47 +6695,6 @@ import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '.
   };
   /** the Monday of the week holding iso (weeks run Monday to Sunday) */
   const mondayOf = (iso) => S.dayShift(iso, -((new Date(iso + 'T12:00').getDay() + 6) % 7));
-  /** a new week: the last one in a few lines, until Got it (then not again until next week) */
-  function weekRecap() {
-    if (window.REPORT && REPORT.weekRecap) return REPORT.weekRecap(); // the fuller recap: compared with the week before, the best day, one next step
-    const st = S.get(),
-      mon = mondayOf(S.today()),
-      last = S.dayShift(mon, -7);
-    if (st.profile.recapSeen === mon) return '';
-    const days = [];
-    for (let k = 0; k < 7; k++) {
-      const d = st.days[S.dayShift(last, k)];
-      if (d && d.q) days.push(d);
-    }
-    if (!days.length) return '';
-    const q = days.reduce((a, d) => a + d.q, 0),
-      right = days.reduce((a, d) => a + (d.right || 0), 0),
-      goal = st.profile.weekGoal || 5;
-    const from = new Date(last + 'T00:00').getTime(),
-      to = new Date(mon + 'T00:00').getTime(),
-      ups = [];
-    st.log
-      .filter((e) => e.t >= from && e.t < to)
-      .forEach((e) =>
-        (e.changes || []).forEach((ch) => {
-          if (ch.to > ch.from && A.skills[ch.skillId] && !ups.includes(ch.skillId)) ups.push(ch.skillId);
-        }),
-      );
-    const span = (d) => new Date(d + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    return `<div class="card recap" id="recap"><div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Your week in review</h2><button class="btn sm ghost" id="recap-x" type="button" data-week="${mon}">Got it</button></div>
-      <p class="small muted" style="margin:2px 0 10px">${span(last)} to ${span(S.dayShift(mon, -1))}</p>
-      <div class="recap-stats"><div><b>${days.length}</b><span>of 7 days</span></div><div><b>${q}</b><span>${q === 1 ? 'question' : 'questions'}</span></div><div><b>${q ? Math.round((right / q) * 100) : 0}%</b><span>right first time</span></div><div><b>${ups.length}</b><span>skills leveled up</span></div></div>
-      <p style="margin:10px 0 0">${days.length >= goal ? `You reached your goal of ${goal} days. Great work!` : `Your goal is ${goal} days a week, and this week is a fresh start.`}</p>
-      ${
-        ups.length
-          ? `<p class="small" style="margin:6px 0 0">Leveled up: ${ups
-              .slice(0, 3)
-              .map((id) => `<a href="${skillHref(id)}">${A.skills[id].title}</a>`)
-              .join(', ')}${ups.length > 3 ? `, and ${ups.length - 3} more` : ''}.</p>`
-          : ''
-      }
-      <div class="btn-row"><a class="btn sm" href="#/report">See the full report</a></div></div>`;
-  }
   /** the kinds of slip the coach recognizes (src/practice/coach.ts), as Review and Progress name them */
   const SLIPS = {
     sign: 'Sign slips',
@@ -9215,7 +9067,7 @@ import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '.
         <section class="card set-card" id="set-device"><h2>This device</h2>
           ${toggle('one-hand', 'One-handed mode', 'On a phone, Check, Next and the other practice buttons stay at the bottom, within reach of your thumb', !!dev.oneHand, 'thumb reach bottom phone hand')}
           ${toggle('data-saver', 'Data saver', 'Large downloads wait until you ask: the tutor’s on-device helper and the picture reader don’t download by themselves', !!dev.dataSaver, 'mobile data cellular slow internet save download')}
-          ${window.INSTALL ? `<div data-find data-k="install app home screen icon pwa">${INSTALL.slot('settings')}</div>` : ''}
+          ${window.INSTALL ? `<div data-find data-k="install app home screen icon pwa">${INSTALL.settingsSlot()}</div>` : ''}
           <div class="set-sub" id="offline-card" data-find data-k="offline no internet download file wifi"><h3>Use it without the internet</h3>
           ${
             window.PROCADEMY_OFFLINE
@@ -11123,9 +10975,6 @@ import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '.
         continueTarget,
         resumeSet: resumeHomeSet,
         nowList,
-        weekRecap,
-        notes: homeNotes,
-        wireNotes: wireHomeNotes,
       },
       unitHref,
       courseHref,

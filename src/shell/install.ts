@@ -1,8 +1,8 @@
 /* Get the app: Procademy installs like an app, with its own icon, full screen, and working offline (sw.js).
    Chrome, Edge and Android offer an install prompt (beforeinstallprompt), opened from our own Install button.
    Safari on an iPhone or iPad has no prompt, so it shows the taps instead (Share, then Add to Home Screen). Home
-   offers it once a learner has practiced on two different days, until it is installed or put away for two weeks;
-   Settings always has it. Pages hold a slot (INSTALL.slot) that fills in when the browser says it can install.
+   offers it from the third visit after practice on two different days, until it is installed or put away.
+   Settings always has it and uses a slot that fills in when the browser says it can install.
    It also opens the site on the page chosen in Settings (startPage). */
 
 /** the browser's install prompt (beforeinstallprompt; Chrome, Edge and Android only, so not in the DOM types) */
@@ -17,8 +17,31 @@ interface InstallState {
 
 const S = window.STORE,
   KEY = 'procademy.install.v1',
-  LATER = 14 * 864e5;
+  VISIT_KEY = 'procademy.visits.v1';
 let prompt: InstallPrompt | null = null;
+const listeners = new Set<() => void>();
+
+/** Count a new visit after half an hour away. */
+const initialVisits = (() => {
+  try {
+    const visits = JSON.parse(localStorage.getItem(VISIT_KEY) || '{}') || {};
+    if (!visits.at || Date.now() - visits.at > 30 * 60000) visits.n = (Number(visits.n) || 0) + 1;
+    visits.at = Date.now();
+    localStorage.setItem(VISIT_KEY, JSON.stringify(visits));
+    return Number(visits.n) || 0;
+  } catch {
+    return 0;
+  }
+})();
+
+function visits() {
+  try {
+    return Number(JSON.parse(localStorage.getItem(VISIT_KEY) || '{}')?.n) || initialVisits;
+  } catch {
+    return initialVisits;
+  }
+}
+
 const state = (): InstallState => {
   try {
     return JSON.parse(localStorage.getItem(KEY) || '{}') || {};
@@ -43,42 +66,45 @@ const ios = () =>
 const installed = () => standalone() || !!state().done;
 /** can this device install Procademy right now? */
 const can = () => !window.PROCADEMY_OFFLINE && !installed() && (!!prompt || ios());
-const homeWanted = () => {
-  const st = S.get(),
-    later = state().later;
-  return (
-    can() && Object.keys(st.days).filter((d) => st.days[d]!.q).length >= 2 && !(later && Date.now() - later < LATER)
-  );
-};
-
-const steps = `<ol class="install-steps"><li>Tap the <b>Share</b> button (the square with an arrow) in Safari’s toolbar.</li><li>Scroll down and choose <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Procademy then opens from its own icon.</li></ol>`;
-function inner(where: string) {
-  if (where === 'home' && !homeWanted()) return '';
-  // in Settings it is one part of the This device card
-  if (where === 'settings') {
-    if (window.PROCADEMY_OFFLINE) return '';
-    if (installed())
-      return `<div class="set-sub"><h3>Get the app</h3><p class="muted small">Procademy is installed on this device. Open it from your home screen or app list. Press and hold its icon for shortcuts to today’s practice, the tutor and the calculator.</p></div>`;
-    if (!can())
-      return `<div class="set-sub"><h3>Get the app</h3><p class="muted small">Procademy can be installed like an app, with its own icon, and it works without the internet. In Chrome or Edge, choose <b>Install</b> in the address bar or menu. On an iPhone or iPad, open this site in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p></div>`;
-    return `<div class="set-sub install-sub" id="install-settings"><h3>Get the app</h3><p class="muted small">Open practice straight from your home screen, full screen, and keep going without the internet. It’s free and takes a few seconds.</p>
-        <div class="btn-row" style="margin-top:0">${prompt ? `<button class="btn primary sm" type="button" data-install-act="go">Install</button>` : `<button class="btn primary sm" type="button" data-install-act="how" aria-expanded="false">Show me how</button>`}</div>
-        <div class="install-how" hidden>${steps}</div></div>`;
-  }
-  const act = prompt
-    ? `<button class="btn primary sm" type="button" data-install-act="go">Install</button>`
-    : `<button class="btn primary sm" type="button" data-install-act="how" aria-expanded="false">Show me how</button>`;
-  return `<div class="card install-card" id="install-${where}"><img src="icon-192.png" alt="" width="52" height="52" class="install-icon">
-      <div class="install-text"><h2>Get the Procademy app</h2><p class="small muted">Open practice straight from your home screen, full screen, and keep going without the internet. It’s free and takes a few seconds.</p>
-        <div class="btn-row">${act}${where === 'home' ? '<button class="btn ghost sm" type="button" data-install-act="later">Not now</button>' : ''}</div>
-        <div class="install-how" hidden>${steps}</div></div></div>`;
+function homeOffer() {
+  if (visits() < 3 || state().later) return null;
+  if (!can() || Object.values(S.get().days).filter((day) => day.q).length < 2) return 'waiting';
+  return prompt ? 'prompt' : 'instructions';
 }
-/** a place on a page for the offer; it fills in (or empties) as the browser's answer arrives */
-const slot = (where: string) => `<div class="install-slot" data-install="${where}">${inner(where)}</div>`;
+
+const description =
+  'Open practice straight from your home screen, full screen, and keep going without the internet. It’s free and takes a few seconds.';
+const steps = [
+  ['Tap the ', 'Share', ' button (the square with an arrow) in Safari’s toolbar.'],
+  ['Scroll down and choose ', 'Add to Home Screen', '.'],
+  ['Tap ', 'Add', '. Procademy then opens from its own icon.'],
+] as const;
+function settingsOffer() {
+  if (window.PROCADEMY_OFFLINE) return '';
+  if (installed())
+    return `<div class="set-sub"><h3>Get the app</h3><p class="muted small">Procademy is installed on this device. Open it from your home screen or app list. Press and hold its icon for shortcuts to today’s practice, the tutor and the calculator.</p></div>`;
+  if (!can())
+    return `<div class="set-sub"><h3>Get the app</h3><p class="muted small">Procademy can be installed like an app, with its own icon, and it works without the internet. In Chrome or Edge, choose <b>Install</b> in the address bar or menu. On an iPhone or iPad, open this site in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p></div>`;
+  return `<div class="set-sub install-sub" id="install-settings"><h3>Get the app</h3><p class="muted small">${description}</p>
+        <div class="btn-row" style="margin-top:0">${prompt ? `<button class="btn primary sm" type="button" data-install-act="go">Install</button>` : `<button class="btn primary sm" type="button" data-install-act="how" aria-expanded="false">Show me how</button>`}</div>
+        <div class="install-how" hidden><ol class="install-steps">${steps.map(([start, label, end]) => `<li>${start}<b>${label}</b>${end}</li>`).join('')}</ol></div></div>`;
+}
+const settingsSlot = () => `<div class="install-slot" data-install="settings">${settingsOffer()}</div>`;
 function refresh() {
-  document.querySelectorAll<HTMLElement>('[data-install]').forEach((el) => {
-    el.innerHTML = inner(el.dataset.install!);
+  document.querySelectorAll<HTMLElement>('[data-install="settings"]').forEach((el) => {
+    el.innerHTML = settingsOffer();
   });
+  listeners.forEach((listener) => listener());
+}
+
+function onChange(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function dismissHome() {
+  put({ later: Date.now() });
+  refresh();
 }
 
 async function install() {
@@ -95,15 +121,12 @@ async function install() {
   refresh();
 }
 document.addEventListener('click', (ev) => {
-  const b = (ev.target as HTMLElement).closest && (ev.target as HTMLElement).closest<HTMLElement>('[data-install-act]');
+  const b = (ev.target as HTMLElement).closest?.<HTMLElement>('[data-install="settings"] [data-install-act]');
   if (!b) return;
   const what = b.dataset.installAct;
   if (what === 'go') install();
-  else if (what === 'later') {
-    put({ later: Date.now() });
-    refresh();
-  } else if (what === 'how') {
-    const how = b.closest('.install-card, .install-sub')!.querySelector<HTMLElement>('.install-how')!;
+  else if (what === 'how') {
+    const how = b.closest('.install-sub')!.querySelector<HTMLElement>('.install-how')!;
     how.hidden = !how.hidden;
     b.setAttribute('aria-expanded', String(!how.hidden));
   }
@@ -152,7 +175,13 @@ if (!/\/tests\//.test(location.pathname)) {
 }
 
 export const INSTALL = {
-  slot,
+  settingsSlot,
+  homeOffer,
+  description,
+  steps,
+  onChange,
+  install,
+  dismissHome,
   refresh,
   can,
   installed,

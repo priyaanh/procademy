@@ -44,6 +44,25 @@ test('after an update, Sam is told what is new, and “Got it” puts it away fo
   await expect(page.getByRole('complementary', { name: 'New in Procademy' })).toBeHidden();
 });
 
+test('the weekly recap opens the report for last week and stays dismissed until the next week', async ({ page }) => {
+  await open(page, '#/');
+  await page.getByRole('complementary', { name: 'New in Procademy' }).getByRole('button', { name: 'Got it' }).click();
+  const recap = page.getByRole('region', { name: 'Your week in review' });
+  await expect(recap).toContainText('Oct 5 to Oct 11');
+  await recap.getByRole('link', { name: 'See the full report' }).click();
+  await expect(page.getByRole('combobox', { name: 'Period' })).toHaveValue('lastweek');
+  await page.goBack();
+  await recap.getByRole('button', { name: 'Got it' }).click();
+  await expect(recap).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Sam');
+  await expect(recap).toHaveCount(0);
+
+  await page.clock.setFixedTime(new Date('2026-10-21T15:30:00Z'));
+  await page.reload();
+  await expect(recap).toContainText('Oct 12 to Oct 18');
+});
+
 test('a missed question put right in Review leaves the list', async ({ page }) => {
   await open(page, '#/review');
   // what's new is announced first after an update; Sam reads it and puts it away before practicing

@@ -25,6 +25,9 @@ test('Today keeps the homework and chapter test after reload', async ({ page }) 
   await today.getByRole('button', { name: 'Make a plan' }).click();
   const testPlan = today.getByRole('link', { name: 'Course 3 chapter 2 test', exact: true });
   await expect(testPlan).toHaveAttribute('href', '#/prep/cc3/2');
+  const reminder = page.getByRole('region', { name: 'Chapter 2 test in 6 days' });
+  await expect(reminder.getByRole('link', { name: 'Start', exact: true })).toHaveAttribute('href', '#/prep/cc3/2/prep');
+  await expect(reminder.getByRole('link', { name: 'View plan' })).toHaveAttribute('href', '#/prep/cc3/2');
 
   await page.reload();
   await expect(homework).toBeVisible();
@@ -34,6 +37,13 @@ test('Today keeps the homework and chapter test after reload', async ({ page }) 
   await page.reload();
   await expect(today.getByRole('button', { name: 'Homework due date' })).toBeVisible();
   await expect(testPlan).toBeVisible();
+  await expect(reminder).toBeVisible();
+
+  await page.clock.setFixedTime(new Date('2026-10-20T15:30:00Z'));
+  await page.reload();
+  await expect(
+    page.getByRole('region', { name: 'Chapter 2 test today' }).getByRole('link', { name: 'Start' }),
+  ).toHaveAttribute('href', '#/prep/cc3/2/warmup');
 });
 
 test('Today preserves focus and updates the shared goal without closing streak details', async ({ page }) => {

@@ -434,6 +434,8 @@ export interface Profile {
   parentSetup?: number;
   homework?: HomeworkPlan | null;
   firstWeekDone?: boolean;
+  levelsSeen?: boolean;
+  seenNews?: string | null;
   /** the Monday of the weekly recap last put away */
   recapSeen?: string;
   prep?: PrepPlan | null;
