@@ -28,7 +28,8 @@ bun run build:offline    # public/procademy-offline.html, the one-file offline b
 bun run typecheck        # tsc over vite.config.mts and src/
 bun run lint             # Biome lint (bun run lint:fix applies its safe fixes, then formats)
 bun run format           # Prettier (package.json "prettier": 120 columns, single quotes, as the workflow repo); CI fails on unformatted code
-bun run test             # Vitest unit project: every skill, challenge set and CPM book (~12 s)
+bun run test             # Vitest: every skill, challenge set and CPM book, and every component (~14 s)
+bun run test:components  # Vitest + Testing Library: each component on its own, in jsdom (~2 s)
 bun run test:parity      # page snapshot, one page of each kind (headless Chrome, ~1 min)
 bun run test:e2e         # Playwright journeys in Chrome only: computer and Android phone (installs only Chromium)
 bun run test:all         # tests/run.sh: everything, as CI runs it (~3 min)
@@ -117,9 +118,15 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
 ## Tests
 
 **Small, reusable components, each tested on its own.** Build features from small components (the kit in `src/ui/`,
-small typed modules) and give each one its own focused unit test (Vitest, as `tests/unit/ui.test.ts` does for the
+small typed modules) and give each one its own focused unit test (Vitest, as `src/ui/*.test.tsx` do for the
 kit): its markup, states and behavior, checked in isolation. E2E journeys are only for how those components work
 together: don't use a journey to cover a component's own cases, and don't add one where a unit test would do.
+
+**Component tests** (Vitest project `component`): `src/**/x.test.tsx`, beside the component, with Testing Library
+(`@testing-library/react`, `user-event`, `jest-dom`, set up in `tests/setup/components.ts`) in jsdom. Find things by
+role, label and words (`getByRole('button', { name })`), act with `userEvent` (click, type, keyboard), and check what
+a person gets: names, states (`pressed`, `checked`, `expanded`), focus, what a handler was called with. Fake timers
+(`vi.useFakeTimers()`) for anything that waits. A new kit component comes with its test file.
 
 **Leave nothing running after a test run.** When `verify`, `tests/run.sh`, Vitest, Playwright or a one-off check
 finishes (passed, failed or stopped), close every process it opened: headless Chromes (and their helper processes),

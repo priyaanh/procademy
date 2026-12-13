@@ -604,7 +604,7 @@ bun run preview      # serve dist/ as GitHub Pages will
 bun run typecheck    # TypeScript (vite.config.mts and src/)
 bun run lint         # Biome lint; bun run lint:fix applies its safe fixes, then formats
 bun run format       # Prettier (the "prettier" block in package.json); CI fails on unformatted code
-bun run test         # Vitest: every skill and CPM book (see Tests)
+bun run test         # Vitest: every skill and CPM book, and every component (see Tests)
 bun run check        # Vitest and the no-emoji rule: the checks that need no browser
 bun run test:parity  # the page snapshot
 bun run test:e2e     # Playwright journeys in Chrome (computer and Android phone)
@@ -664,7 +664,8 @@ bun run inventory    # rewrite docs/FEATURES.md
 ### Tests
 
 ```
-bun run test          # Vitest: every skill (make, challenge, verify over 300 seeds) and every CPM book, about 12 s
+bun run test          # Vitest: every skill (make, challenge, verify over 300 seeds), every CPM book and component
+bun run test:components  # Vitest + Testing Library: each shared component on its own, about 2 s
 bun run test:parity   # Vitest + headless Chrome: the page snapshot (below)
 bun run test:e2e      # Playwright: a learner's journeys in Chrome, computer and Android phone
 bun run test:all      # everything (tests/run.sh), as CI runs it
@@ -681,6 +682,10 @@ build from disk with the network cut off, and the website after its server stops
 journeys.
 `SEEDS=1500 bun run test` checks more seeds; `./tests/run.sh --live-tutor` also asks the real free cloud tutor,
 starts unlimited mode, and runs `tests/live-extras.html`.
+
+**Component tests** (`src/ui/*.test.tsx`, Vitest with Testing Library in jsdom) check each shared component on its
+own, beside it: what a person can find by role and name, what a click, typing or the keyboard does, focus, and the
+states it reports (pressed, checked, expanded). They take about 2 seconds.
 
 **End-to-end journeys** (`tests/e2e/`, Playwright) run against the built site (`vite build` + `vite preview`) in Chrome
 only, in two setups: desktop Chrome and Android Chrome (Pixel 7). Only Chromium is installed

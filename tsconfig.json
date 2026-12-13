@@ -20,6 +20,7 @@
     "src/**/*",
     "tools/**/*.mts",
     "tests/lib/**/*.mts",
+    "tests/setup/**/*.ts",
     "tests/*.mts",
     "tests/routes.ts",
     "tests/live-extras.ts",

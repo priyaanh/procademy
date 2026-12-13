@@ -10,6 +10,16 @@ export default defineConfig({
         test: { name: 'unit', include: ['tests/unit/**/*.test.ts'], environment: 'node', testTimeout: 30_000 },
       },
       {
+        // one small test per component, beside it (src/**/x.test.tsx): Testing Library in jsdom, by role, label and
+        // words on screen, as a person finds things
+        test: {
+          name: 'component',
+          include: ['src/**/*.test.tsx'],
+          environment: 'jsdom',
+          setupFiles: ['tests/setup/components.ts'],
+        },
+      },
+      {
         // the real site in headless Chrome: snapshots of every page (tests/parity/)
         test: {
           name: 'parity',
