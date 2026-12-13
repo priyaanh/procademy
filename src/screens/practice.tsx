@@ -1,0 +1,437 @@
+import { useLayoutEffect, useState } from 'react';
+import { useLocation } from 'react-router';
+import { ACADEMY } from '../core/content.ts';
+import { ENGINE, type Finished, type PackedSession, type Session } from '../core/engine.ts';
+import { STORE } from '../core/store.ts';
+import type { Question } from '../core/types.ts';
+
+type AnswerState = 'fresh' | 'wrong' | 'right' | 'revealed';
+type SavedPractice = PackedSession & { kind: 'practice'; title: string; i: number };
+
+function practiceLength(): number {
+  const value = Number(STORE.get().profile.player?.len);
+  return [5, 7, 10].includes(value) ? value : ENGINE.PRACTICE_N;
+}
+
+function makeSession(skillId: string, length = practiceLength()): Session {
+  return ENGINE.start('practice', { skillId, n: length });
+}
+
+function pausedSessions(): Record<string, SavedPractice> {
+  return (STORE.get().profile.paused || {}) as Record<string, SavedPractice>;
+}
+
+function savePaused(key: string, packed: SavedPractice | null): void {
+  const all = new Map(Object.entries(pausedSessions()));
+  if (packed) all.set(key, packed);
+  else all.delete(key);
+  STORE.setProfile({
+    paused: Object.fromEntries([...all].sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, 6)),
+  });
+}
+
+function validPaused(value: SavedPractice | undefined): value is SavedPractice {
+  return !!value && value.kind === 'practice' && Date.now() - (value.t || 0) < 3 * 864e5;
+}
+
+function QuestionPrompt({ question }: { question: Question }) {
+  return <div className="question" dangerouslySetInnerHTML={{ __html: question.prompt }} />;
+}
+
+function QuestionDots({ session }: { session: Session }) {
+  const done = session.results.filter((result) => result?.done);
+  const first = done.filter((result) => ENGINE.counts(result)).length;
+  const hinted = done.filter((result) => !ENGINE.counts(result) && result?.correct).length;
+  const missed = done.length - first - hinted;
+  const extra = done.length
+    ? `: ${[
+        [first, 'right the first time'],
+        [hinted, 'right after a hint or another try'],
+        [missed, 'missed'],
+      ]
+        .filter(([count]) => count)
+        .map(([count, label]) => `${count} ${label}`)
+        .join(', ')}`
+    : '';
+  return (
+    <div className="dots" role="img" aria-label={`Question ${session.i + 1} of ${session.items.length}${extra}`}>
+      {session.items.map((_item, index) => {
+        const result = session.results[index];
+        let status = index === session.i ? 'current' : '';
+        if (result?.done) status = ENGINE.counts(result) ? 'right' : result.correct ? 'hinted' : 'wrong';
+        return <span className={status} key={index} />;
+      })}
+    </div>
+  );
+}
+
+function ResumeCard({
+  session,
+  held,
+  onResume,
+  onRestart,
+}: {
+  session: Session;
+  held: SavedPractice;
+  onResume(): void;
+  onRestart(): void;
+}) {
+  return (
+    <div className="ex">
+      <div className="ex-head">
+        <a className="btn sm ghost back" href="#/">
+          ← <span className="back-long">Back</span>
+          <span className="back-short">Back</span>
+        </a>
+        <h1>{held.title || session.title}</h1>
+      </div>
+      <div className="card resume-card">
+        <h2>Pick up where you left off?</h2>
+        <p className="muted">
+          You paused this set at question {Math.min(held.i + 1, held.items.length)} of {held.items.length}.
+        </p>
+        <div className="btn-row">
+          <button className="btn primary" type="button" id="resume" onClick={onResume}>
+            Continue the set
+          </button>
+          <button className="btn" type="button" id="restart" onClick={onRestart}>
+            Start over
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PracticeQuestion({
+  session,
+  state,
+  onState,
+  onNext,
+  onSkip,
+  onLengthChange,
+}: {
+  session: Session;
+  state: AnswerState;
+  onState(state: AnswerState): void;
+  onNext(): void;
+  onSkip(): void;
+  onLengthChange(length: number): void;
+}) {
+  const item = ENGINE.current(session);
+  const [input, setInput] = useState('');
+  const [choice, setChoice] = useState<number | null>(null);
+  const [hintCount, setHintCount] = useState(0);
+  const [notice, setNotice] = useState('');
+  if (!item) return null;
+  const question = item.q;
+  const result = session.results[session.i];
+  const hinted = !!result?.hinted;
+
+  const check = () => {
+    const value = question.type === 'choice' ? choice : input.trim();
+    if (value == null || value === '') {
+      setNotice(question.type === 'choice' ? 'Choose an answer first.' : 'Type an answer first.');
+      return;
+    }
+    const checked = ENGINE.answer(session, value);
+    if (checked.unreadable) {
+      setNotice(question.type === 'number' ? 'That doesn’t look like a number. Try again.' : 'Try another answer.');
+      return;
+    }
+    setNotice('');
+    if (checked.correct) {
+      session.results[session.i]!.done = true;
+      onState('right');
+    } else if (session.hints) onState('wrong');
+    else {
+      ENGINE.reveal(session);
+      onState('revealed');
+    }
+  };
+
+  const useHint = () => {
+    if (hintCount === 0) {
+      ENGINE.useHint(session);
+      setHintCount(1);
+      setNotice('Think about the rule that connects the numbers.');
+      return;
+    }
+    setHintCount((count) => Math.min(question.hints.length, count + 1));
+    ENGINE.useHint(session);
+  };
+
+  return (
+    <>
+      <div className="q-tools">
+        {item.why ? (
+          <span className={`chip why-${item.why}`}>{item.why === 'review' ? 'Review' : 'Practice'}</span>
+        ) : null}
+        {session.i === 0 && session.results.every((entry) => !entry) ? (
+          <div className="len-pick">
+            <span className="small muted" id="len-l">
+              Questions
+            </span>
+            <div className="seg" role="radiogroup" aria-labelledby="len-l">
+              {[5, 7, 10].map((length) => (
+                // biome-ignore lint/a11y/useSemanticElements: practice lengths use the existing segmented radio-button pattern
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={length === session.items.length}
+                  key={length}
+                  onClick={() => {
+                    onLengthChange(length);
+                  }}
+                >
+                  {length}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+      {item.skillId !== session.skillId ? <div className="lead">{ACADEMY.skills[item.skillId]?.title}</div> : null}
+      <QuestionPrompt question={question} />
+      {question.type === 'choice' ? (
+        <ul className="choices" id="choices">
+          {(question.choices || []).map((text, index) => (
+            <li key={index}>
+              <button
+                type="button"
+                data-k={index}
+                aria-pressed={choice === index}
+                onClick={() => setChoice(index)}
+                dangerouslySetInnerHTML={{
+                  __html: `<span class="key" aria-hidden="true">${index + 1}</span><span>${text}</span>`,
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="row ans-row">
+          <input
+            id="ans"
+            className="ans-input"
+            type="text"
+            inputMode={question.type === 'number' ? 'decimal' : 'text'}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-label="Your answer"
+            placeholder={question.type === 'number' ? 'Your answer' : 'Type your answer'}
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && state !== 'right' && state !== 'revealed') check();
+            }}
+            disabled={state === 'right' || state === 'revealed'}
+          />
+          {question.unit ? <span className="unit">{question.unit}</span> : null}
+        </div>
+      )}
+      {question.type === 'number' ? (
+        <div className="help">
+          Fractions like <b>3/4</b>, mixed numbers like <b>1 1/2</b>, decimals and percents are all fine.
+        </div>
+      ) : typeof question.help === 'string' && question.help ? (
+        <div className="help" dangerouslySetInnerHTML={{ __html: question.help }} />
+      ) : null}
+      {notice ? (
+        <p className="muted" role="status">
+          {notice}
+        </p>
+      ) : null}
+      {state === 'wrong' ? (
+        <div className="feedback bad">
+          <b>Not quite.</b>
+          <p>Try once more, or ask for a hint.</p>
+        </div>
+      ) : null}
+      {state === 'right' ? (
+        <div className="feedback good">
+          <b>Correct</b>
+          <p>{hinted ? 'You got there with a hint.' : 'Nice work.'}</p>
+        </div>
+      ) : null}
+      {state === 'revealed' ? (
+        <div className="feedback bad">
+          <b>The answer is {ACADEMY.answerText(question)}.</b>
+          <p>This question will come back in Review.</p>
+        </div>
+      ) : null}
+      {hintCount > 0 ? (
+        <div className="hints" id="hints">
+          {question.hints.slice(0, Math.max(0, hintCount - 1)).map((hint, index) => (
+            <div className="hint" key={index} dangerouslySetInnerHTML={{ __html: hint }} />
+          ))}
+        </div>
+      ) : null}
+      <div className="btn-row">
+        {state === 'right' || state === 'revealed' ? null : (
+          <button type="button" className="btn primary" onClick={check}>
+            Check
+          </button>
+        )}
+        {state !== 'right' && state !== 'revealed' && question.hints.length ? (
+          <button type="button" className="btn ghost" id="hint" onClick={useHint}>
+            {hintCount ? 'Show next step' : 'Nudge'}
+          </button>
+        ) : null}
+        {state !== 'right' && state !== 'revealed' ? (
+          <>
+            <button
+              type="button"
+              className="btn-link"
+              onClick={() => {
+                ENGINE.reveal(session);
+                onState('revealed');
+              }}
+            >
+              I don’t know
+            </button>
+            {session.i < session.items.length - 1 ? (
+              <button type="button" className="btn-link" onClick={onSkip}>
+                Skip for now
+              </button>
+            ) : null}
+          </>
+        ) : null}
+        {state === 'right' || state === 'revealed' ? (
+          <button type="button" className="btn primary" onClick={onNext}>
+            {session.i === session.items.length - 1 ? 'See results' : 'Next'}
+          </button>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+function PracticeSummary({ session, result, onAgain }: { session: Session; result: Finished; onAgain(): void }) {
+  const level = STORE.skill(session.skillId!).level;
+  const levelName = ['Not started', 'Started', 'Familiar', 'Proficient', 'Mastered'][level] || 'Started';
+  return (
+    <div className="ex">
+      <div className="card summary">
+        <h1>Set complete</h1>
+        <p className="score">
+          {result.right} / {result.total}
+        </p>
+        <p>{levelName}</p>
+        <div className="btn-row">
+          <button type="button" className="btn primary" onClick={onAgain}>
+            Practice again
+          </button>
+          <a className="btn" href="#/">
+            Home
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PracticeScreen({ skillId }: { skillId: string }) {
+  const location = useLocation();
+  const key = `#${location.pathname}`;
+  const skill = ACADEMY.skills[skillId];
+  const where = ACADEMY.whereIs(skillId);
+  const [session, setSession] = useState<Session | null>(() => (skill && where ? makeSession(skillId) : null));
+  const [answerState, setAnswerState] = useState<AnswerState>('fresh');
+  const [summary, setSummary] = useState<Finished | null>(null);
+  const held = pausedSessions()[key];
+  const canResume = validPaused(held);
+  const back = where ? `#/unit/${where.course.id}/${where.unit.id}` : '#/courses';
+
+  useLayoutEffect(() => {
+    const main = document.getElementById('main') as (HTMLElement & { __session?: Session }) | null;
+    if (main && session) main.__session = session;
+  }, [session]);
+
+  if (!skill || !where || !session)
+    return (
+      <div className="card empty">
+        <h1>Skill not found</h1>
+      </div>
+    );
+
+  const startOver = () => {
+    savePaused(key, null);
+    setSession(makeSession(skillId));
+    setSummary(null);
+    setAnswerState('fresh');
+  };
+  const changeLength = (length: number) => {
+    STORE.setProfile({ player: { ...STORE.get().profile.player, len: length } });
+    setSession(makeSession(skillId, length));
+    setAnswerState('fresh');
+  };
+  const skip = () => {
+    if (ENGINE.skip(session)) setSession({ ...session });
+  };
+  const resume = () => {
+    if (!held) return;
+    savePaused(key, null);
+    setSession(ENGINE.unpack(held));
+    setSummary(null);
+    setAnswerState('fresh');
+  };
+  const next = () => {
+    ENGINE.next(session);
+    setAnswerState('fresh');
+    if (ENGINE.isDone(session)) {
+      const finished = ENGINE.finish(session);
+      savePaused(key, null);
+      setSummary(finished);
+      if (window.APP) APP.refreshStats();
+    } else setSession({ ...session });
+  };
+  const pause = () => {
+    savePaused(key, ENGINE.pack(session) as SavedPractice);
+    window.location.hash = back;
+  };
+
+  if (canResume) return <ResumeCard session={session} held={held} onResume={resume} onRestart={startOver} />;
+  if (summary) return <PracticeSummary session={session} result={summary} onAgain={startOver} />;
+
+  const item = ENGINE.current(session);
+  const questionState = answerState === 'fresh' ? 'fresh' : answerState;
+  return (
+    <div className="ex">
+      <div className="ex-head">
+        <a className="btn sm ghost back" href={back}>
+          ← <span className="back-long">{where.unit.title}</span>
+          <span className="back-short">Back</span>
+        </a>
+        <h1>{session.title}</h1>
+        <QuestionDots session={session} />
+        <span className="tiny muted ex-left">
+          {session.items.length - session.i - 1 || 'The last one'} {session.items.length - session.i - 1 ? 'left' : ''}
+        </span>
+        <span className="ex-acts">
+          <button
+            className="btn sm ghost"
+            type="button"
+            id="pause"
+            title="Save this set and finish it later"
+            onClick={pause}
+          >
+            Pause
+          </button>
+        </span>
+      </div>
+      <div className="card">
+        <PracticeQuestion
+          key={`${session.i}:${item?.seed}`}
+          session={session}
+          state={questionState}
+          onState={setAnswerState}
+          onNext={next}
+          onSkip={skip}
+          onLengthChange={changeLength}
+        />
+      </div>
+    </div>
+  );
+}

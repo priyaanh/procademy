@@ -87,7 +87,12 @@ Check off each item after implementation and verification. Regenerate the route 
      [Home notices](../src/screens/home-notices.tsx) · [Weekly recap journey](../tests/e2e/returning.spec.ts#L47) ·
      [Test-prep journey](../tests/e2e/today.spec.ts#L10)
    - [ ] Migrate the practice player to React.
-     [Practice player](../src/views/views.js#L3748)
+     [React screen](../src/screens/practice.tsx) · [Shared legacy player](../src/views/views.js#L3748)
+     - [x] Move the single-skill practice route to React, keeping engine scoring, question retries, hints, skip, pause,
+       save and resume, and the result summary.
+       [React screen](../src/screens/practice.tsx) · [Browser journeys](../tests/e2e/practice.spec.ts)
+     - [ ] Port the remaining player controls and supporting exercise routes, including keypad and hands-on answers,
+       worked examples, scratch work, flags, player options, coach help, and timed or relaxed sets.
      - [x] Cover leaving a partly answered set and resuming at the saved question.
        [Browser journey](../tests/e2e/practice.spec.ts)
 

@@ -5626,26 +5626,6 @@ import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '.
     render();
   }
 
-  function practice(root, sid) {
-    const def = A.skills[sid],
-      where = A.whereIs(sid);
-    if (!def || !where) return notFound(root);
-    // a set is 7 questions, or 5 or 10 when the learner chose that (from the first question of a set)
-    const start = () =>
-      exercise(
-        root,
-        E.start('practice', {
-          skillId: sid,
-          n: [5, 7, 10].includes(playerPref().len) ? playerPref().len : E.PRACTICE_N,
-        }),
-        {
-          back: unitHref(where.course, where.unit),
-          backLabel: where.unit.title,
-          again: start,
-        },
-      );
-    start();
-  }
   function unitTest(root, cid, uid) {
     const c = A.courseById(cid),
       u = A.unitById(cid, uid);
@@ -10883,7 +10863,6 @@ import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '.
     course,
     unit,
     skill,
-    practice,
     unitTest,
     challenge,
     masteryChallenge,

@@ -36,6 +36,19 @@ test('a wrong answer can be tried again, and hints lead to the answer', async ({
   await expect(page.locator('.hints .hint').first()).toBeVisible();
 });
 
+test('the learner can change set length, skip, and reveal an answer', async ({ page }) => {
+  await open(page, `#/practice/${SKILL}`);
+  await page.getByRole('radio', { name: '5' }).click();
+  await expect(page.locator('.dots')).toHaveAttribute('aria-label', /Question 1 of 5/);
+
+  const before = (await page.locator('.question').textContent()).trim();
+  await page.getByRole('button', { name: 'Skip for now' }).click();
+  await expect(page.locator('.question')).not.toHaveText(before);
+
+  await page.getByRole('button', { name: 'I don’t know' }).click();
+  await expect(page.locator('.feedback.bad')).toContainText('The answer is');
+});
+
 test('leaving a practice set lets the learner resume at the saved question', async ({ page }) => {
   await open(page, `#/practice/${SKILL}`);
   await answer(page, true);

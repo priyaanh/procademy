@@ -49,7 +49,6 @@ function noteLeaving(from: string, to: string): void {
     !from ||
     from === to ||
     !LEFT_FROM.test(from) ||
-    !frame.main.querySelector('.ex') ||
     ['endless', 'placement', 'testout'].includes(s.kind) ||
     E.isDone(s) ||
     !(s.results || []).some((r) => r?.done)

@@ -15,6 +15,7 @@ import { CpmHomeScreen } from '../screens/cpm-home.tsx';
 import { CpmLessonScreen } from '../screens/cpm-lesson.tsx';
 import { HelpScreen } from '../screens/help.tsx';
 import { HomeScreen } from '../screens/home.tsx';
+import { PracticeScreen } from '../screens/practice.tsx';
 import { SitemapScreen } from '../screens/sitemap.tsx';
 import { ToolsScreen } from '../screens/tools.tsx';
 import { UpdatesScreen } from '../screens/updates.tsx';
@@ -52,6 +53,7 @@ const SCREENS: Record<ScreenName, (m: RouteMatch) => ReactNode> = {
   cpmHome: () => <CpmHomeScreen />,
   cpmBook: (m) => <CpmBookScreen id={m[1]!} />,
   cpmLesson: (m) => <CpmLessonScreen bookId={m[1]!} lessonId={dec(m[2]!)} />,
+  practice: (m) => <PracticeScreen skillId={dec(m[1]!)} />,
 };
 
 interface Page {

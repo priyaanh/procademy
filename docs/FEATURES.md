@@ -19,7 +19,7 @@ box ticked.
 | 4 | `^\/course\/([^/]+)$` | named by the page | 1 | `#/course/math-k` | yes | [ ] |
 | 5 | `^\/unit\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/unit/math-k/counting` | yes | [ ] |
 | 6 | `^\/skill\/([^/]+)$` | named by the page | 1 | `#/skill/k.count-objects` | yes | [ ] |
-| 7 | `^\/practice\/([^/]+)$` | named by the page | 1 | `#/practice/k.count-objects` | yes | [ ] |
+| 7 | `^\/practice\/([^/]+)$` | named by the page | 1 | `#/practice/k.count-objects` | yes | [x] |
 | 8 | `^\/test\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/test/math-k/counting` | yes | [ ] |
 | 9 | `^\/challenge\/([^/]+)$` | named by the page | 1 | `#/challenge/math-k` | yes | [ ] |
 | 10 | `^\/mastery\/([^/]+)$` | named by the page | 1 | `#/mastery/math-k` | yes | [ ] |
