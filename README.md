@@ -1,16 +1,212 @@
 # Procademy
 
-Math for every grade, Kindergarten to Calculus, plus companions to the CPM textbooks and a free AI tutor: a
-Khan Academy-style practice site that runs entirely in the browser.
+[![CI status](https://img.shields.io/github/actions/workflow/status/priyaanh/procademy/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/priyaanh/procademy/actions/workflows/ci.yml)
+[![CodeQL status](https://img.shields.io/github/actions/workflow/status/priyaanh/procademy/codeql.yml?branch=main&label=CodeQL&logo=github&logoColor=white)](https://github.com/priyaanh/procademy/actions/workflows/codeql.yml)
+[![Latest release](https://img.shields.io/github/v/release/priyaanh/procademy?label=release&color=1865f2)](https://github.com/priyaanh/procademy/releases)
+[![Site status](https://img.shields.io/website?url=https%3A%2F%2Fpriyaanh.github.io%2Fprocademy%2F&label=site&up_message=online&up_color=1865f2&down_message=offline)](https://priyaanh.github.io/procademy/)
+[![Node 26](https://img.shields.io/badge/node-26-1865f2?logo=nodedotjs&logoColor=white)](.node-version)
+[![Bun 1.4](https://img.shields.io/badge/bun-1.4-1865f2?logo=bun&logoColor=white)](https://bun.sh)
+[![Conventional Commits](https://img.shields.io/badge/commits-conventional-1865f2?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
+**Free math practice for every grade, from Kindergarten to Calculus.** Learn a skill in a few minutes, practice it
+with questions that never run out, and get help the moment you're stuck. There's nothing to install, no sign-up and
+no ads, and it works without the internet too.
 
-- **Use it:** the GitHub Pages site (https://priyaanh.github.io/procademy/), or the one-file offline copy
-  (Settings, then *Download the offline file*) that opens with a double-click and needs no internet.
-- **Run it locally:** `bun install`, then `bun run dev` and open http://localhost:5173 (Node 26, Bun).
-- **Privacy:** progress is saved in the browser, or in an optional account; only what a learner asks the
-  tutor goes online. [privacy.html](public/privacy.html) explains it for learners and parents.
-- **More:** [CONTENT.md](CONTENT.md) (writing courses and skills), [CPM.md](CPM.md) (the CPM books),
-  [SETUP-ACCOUNTS.md](SETUP-ACCOUNTS.md) (turning on accounts), [docs/FEATURES.md](docs/FEATURES.md) (every
-  page and how it is checked), [CLAUDE.md](CLAUDE.md) (a short guide to the code for AI assistants).
+**[Start practicing](https://priyaanh.github.io/procademy/)** · [Why Procademy](#why-procademy) ·
+[What's inside](#whats-inside) · [How it works](#how-learning-works-here) · [Where to start](#where-to-start) ·
+[For parents and teachers](#for-parents-and-teachers) · [For developers](#for-developers)
+
+## Why Procademy?
+
+Getting good at math takes practice, and practice works best when it's never boring, never stuck and never wasted.
+Procademy is built around that.
+
+| What you get                                   | Why it helps                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Questions that never run out**               | Every practice set is new, so you learn the idea instead of remembering answers.                                   |
+| **Hints, one step at a time**                  | When you're stuck, a hint shows the next step, not the whole answer.                                               |
+| **A coach for your mistakes**                  | A wrong answer names the likely slip, such as a lost minus sign or a flipped fraction, so you know what to fix.    |
+| **Your steps, checked line by line**           | Write out your working and Procademy finds the exact line where it went wrong.                                     |
+| **A free AI tutor**                            | Ask about anything, any time. It explains at your grade and helps you think it through instead of doing it for you. |
+| **Practice that comes back at the right time** | Skills return just before you'd forget them, so what you learn stays learned.                                      |
+| **Goals, streaks and badges**                  | A daily goal, a streak of days in a row, and 41 badges for real milestones.                                        |
+| **Challenge a friend**                         | Send a link with the same questions you just answered and see who scores higher.                                   |
+| **Works anywhere**                             | On a phone, a tablet or a laptop, online or offline, even from a USB stick.                                        |
+| **Private by design**                          | Your progress stays on your device unless you choose to make an account.                                           |
+
+## What's inside
+
+Procademy covers all of school math, and a few things beyond it.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#e8f0fe", "primaryTextColor": "#0b1f44", "primaryBorderColor": "#1865f2", "lineColor": "#1865f2", "cScale0": "#1865f2", "cScale1": "#3b7cf4", "cScale2": "#5e93f6", "cScale3": "#82abf8", "cScale4": "#a5c2fa", "cScaleLabel0": "#ffffff", "cScaleLabel1": "#ffffff", "cScaleLabel2": "#ffffff", "cScaleLabel3": "#0b1f44", "cScaleLabel4": "#0b1f44", "cScale5": "#1458d6", "cScale6": "#3b7cf4", "cScale7": "#5e93f6", "cScale8": "#82abf8", "cScale9": "#a5c2fa", "cScale10": "#1865f2", "cScale11": "#3b7cf4", "cScaleLabel5": "#ffffff", "cScaleLabel6": "#ffffff", "cScaleLabel7": "#ffffff", "cScaleLabel8": "#0b1f44", "cScaleLabel9": "#0b1f44", "cScaleLabel10": "#ffffff", "cScaleLabel11": "#ffffff"}}}%%
+mindmap
+  root((Procademy))
+    Courses
+      Kindergarten to 8th grade
+      Algebra to Calculus
+      SAT, ACT and competition math
+      Science, coding, music and Hindi
+    CPM book companions
+      All six Core Connections books
+      571 lessons
+      Chapter test prep
+    Ways to practice
+      Today's practice
+      Speed sprints
+      Practice any topic
+      Printable worksheets
+    Tools
+      Graphing calculator
+      Check my steps
+      Algebra tiles
+      Probability simulator
+    Help when you're stuck
+      Hints and worked examples
+      The mistake coach
+      A free AI tutor
+      Math words
+```
+
+Every course is split into units, and every unit into skills. Here's where the 703 skills are:
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"pie1": "#1458d6", "pie2": "#3b7cf4", "pie3": "#6ea0ff", "pie4": "#9fc0ff", "pie5": "#cfe0ff", "pieStrokeColor": "#ffffff", "pieOuterStrokeColor": "#1865f2", "pieSectionTextColor": "#0b1f44", "pieTitleTextColor": "#6b88b8", "pieLegendTextColor": "#6b88b8"}}}%%
+pie showData
+  title 703 skills in 27 courses
+  "High school math" : 315
+  "Kindergarten to 5th grade" : 111
+  "Beyond math: science, coding, music, Hindi" : 101
+  "6th to 8th grade" : 97
+  "Test prep, competition and finance" : 79
+```
+
+## How learning works here
+
+Every skill follows the same simple loop: learn it, try it, fix what went wrong, and come back to it later.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#e8f0fe", "primaryTextColor": "#0b1f44", "primaryBorderColor": "#1865f2", "lineColor": "#1865f2", "edgeLabelBackground": "#e8f0fe"}}}%%
+flowchart TD
+  L["Learn<br/>a short lesson and a worked example"] --> P["Practice<br/>7 new questions, with hints"]
+  P --> R{"How did it go?"}
+  R -- "All right" --> U["Level up"]
+  R -- "Missed one" --> C["The mistake coach<br/>names the slip"]
+  C --> V["Review list<br/>try that question again later"]
+  V --> P
+  U --> T["Today's practice<br/>brings the skill back before you forget it"]
+  T --> P
+```
+
+### Five levels for every skill
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#e8f0fe", "primaryTextColor": "#0b1f44", "primaryBorderColor": "#1865f2", "lineColor": "#1865f2", "transitionLabelColor": "#0b1f44", "edgeLabelBackground": "#e8f0fe"}}}%%
+stateDiagram-v2
+  direction LR
+  s0: Not started
+  s1: Attempted
+  s2: Familiar
+  s3: Proficient
+  s4: Mastered
+  [*] --> s0
+  s0 --> s1: try it
+  s1 --> s2: 5 of 7 right
+  s2 --> s3: 7 of 7, no hints
+  s3 --> s4: right in a test
+```
+
+A perfect practice set can jump straight to Proficient. A unit test or a challenge moves each skill up one level when
+it's right, or down one when it's missed, and only a test or a challenge reaches Mastered. The exact rules are in
+[the details](#everything-it-does-in-detail).
+
+### Practice that comes back at the right time
+
+Forgetting is normal. Procademy plans around it: each time you get a skill right, it waits a little longer before
+asking again. Miss something and it comes back tomorrow.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#e8f0fe", "primaryTextColor": "#0b1f44", "primaryBorderColor": "#1865f2", "lineColor": "#1865f2", "edgeLabelBackground": "#e8f0fe"}}}%%
+flowchart LR
+  T["Practice today"] -- "all right" --> D3["3 days later"]
+  D3 -- "all right" --> D7["7 days later"]
+  D7 -- "all right" --> D16["16 days later"]
+  D16 -- "all right" --> D37["37 days later"]
+  T -. "missed one" .-> M["Back tomorrow"]
+```
+
+**Today's practice** on Home mixes the skills that are due with a few missed questions and something new, so a short
+session each day keeps everything fresh.
+
+## Where to start
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#e8f0fe", "primaryTextColor": "#0b1f44", "primaryBorderColor": "#1865f2", "lineColor": "#1865f2"}}}%%
+flowchart LR
+  Q{"What do you<br/>want to do?"}
+  Q --> A["Learn my grade's math"] --> A1["Pick your grade on Home,<br/>then start the first skill"]
+  Q --> B["Get ready for a CPM test"] --> B1["Open the chapter in your book,<br/>then Chapter test prep"]
+  Q --> C["Get faster at facts"] --> C1["Speed sprints:<br/>one-minute rounds"]
+  Q --> D["Get unstuck on homework"] --> D1["Ask the tutor,<br/>or Check my steps"]
+  Q --> E["Keep skills fresh"] --> E1["Today's practice on Home"]
+```
+
+## A tutor that helps you think
+
+Procademy has no videos. Instead, a free AI tutor explains whatever you ask: press **Ask** on any page,
+**Explain it** on any skill, or **Why is that wrong?** after a mistake. It helps with every subject, not only math,
+and it explains at your grade.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#e8f0fe", "primaryTextColor": "#0b1f44", "primaryBorderColor": "#1865f2", "lineColor": "#1865f2", "signalColor": "#1865f2", "signalTextColor": "#6b88b8", "noteBkgColor": "#e8f0fe", "noteTextColor": "#0b1f44", "noteBorderColor": "#1865f2", "actorBkg": "#e8f0fe", "actorBorder": "#1865f2", "actorTextColor": "#0b1f44"}}}%%
+sequenceDiagram
+  actor You
+  participant P as Procademy
+  participant AI as Free AI
+  You->>P: Why is 3/4 bigger than 2/3?
+  Note over P: Adds the lesson or question on screen,<br/>with its checked answer
+  P->>AI: The question and the problem,<br/>never your name or progress
+  AI-->>P: An explanation
+  Note over P: Removes any line that gives away<br/>an answer you haven't tried yet
+  P-->>You: The explanation, with exact drawings
+```
+
+- **It draws exactly.** Graphs, number lines and charts are drawn by Procademy itself, so a graph never depends on the
+  AI getting it right.
+- **It reads your homework.** Add a photo or a PDF and the words are read on your device first. You can fix anything
+  it misread before asking.
+- **It never makes you wait.** When the free cloud services are busy, an AI on your own device answers instead.
+
+## For parents and teachers
+
+- **Free, with no ads and no sign-up.** An account is optional, and only for saving progress across devices.
+- **Private.** Here's what leaves the device, and what doesn't. [privacy.html](public/privacy.html) explains it in full.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#e8f0fe", "primaryTextColor": "#0b1f44", "primaryBorderColor": "#1865f2", "lineColor": "#1865f2", "clusterBkg": "#f4f8ff", "clusterBorder": "#1865f2", "titleColor": "#0b1f44", "edgeLabelBackground": "#e8f0fe"}}}%%
+flowchart LR
+  subgraph Device ["Stays on your device"]
+    S["Progress, badges<br/>and settings"]
+    C["Tutor chats and<br/>attached files"]
+  end
+  S -. "only with an account" .-> A[("Your account<br/>only you can read it")]
+  Q["A question for the tutor"] --> AI["Free AI<br/>sees the question and the problem,<br/>never a name or progress"]
+```
+
+- **See how it's going.** A one-page progress report for the last 7 or 30 days: days practiced, accuracy, skills
+  leveled up, usual slips and what's due next, ready to print or save as a PDF.
+- **Ready for class.** Printable worksheets for any skill, unit or CPM lesson, with an answer key and optional worked
+  steps. CPM chapter test prep makes a day-by-day plan up to the test.
+- **One computer, several learners.** Brothers, sisters and parents each get their own progress, with an optional PIN.
+- **Works on school networks and offline.** One file runs the whole site from a laptop or a USB stick.
+- **Easy for everyone to use.** Questions read aloud, an easier-to-read typeface, text sizes, dark mode, the keyboard
+  and screen readers all work.
+- **Kept right for school.** The tutor answers at a school-age level and helps write an essay rather than writing it.
+  Picture requests that aren't right for school are refused, and safe mode is always on. One of the free AI
+  services, LLM7, says it isn't meant for children under 13, and it can be switched off in the settings.
+
+## Everything it does, in detail
+
+### Courses, units and skills
 
 **Courses → units → skills.** Every skill has a short *Learn* article and endless *Practice*: a set of
 seven questions with step-by-step hints, checked on the page. Answers can be typed (numbers, fractions,
@@ -33,6 +229,8 @@ days in a row with practice.
 
 **Review.** Every question missed anywhere is rebuilt from its seed and collected under Progress → Review.
 Get it right and it comes off the list. Nothing is stored but (skill, seed).
+
+### Learning that sticks
 
 **Learning that sticks** (what a video-and-practice site usually doesn't do):
 
@@ -91,7 +289,7 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed).
   practice for the misses), a warm-up on the day — with a readiness meter, a countdown on Home, and
   the plan as calendar reminders (.ics).
 - **Goals and badges** (`src/practice/badges.ts`): a daily goal (10–50 questions, every kind of practice and
-  sprints count) shown as a ring on Home, and 27 badges for real milestones — streaks, goals met, a
+  sprints count) shown as a ring on Home, and 41 badges for real milestones — streaks, goals met, a
   perfect set, Proficient and Mastered skills, a unit test ace, a mistake put right, sprint scores, an
   equation solved in the step checker, a CPM practice test passed, equations written from word problems. They are worked out from what is
   already saved, kept with the day earned, and shown on Progress.
@@ -118,24 +316,28 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed).
 - **Easier to read.** A Settings switch for a clearer typeface with more space between letters, words and
   lines (with the text sizes and dark mode). Right/wrong feedback is announced to screen readers.
 
+### Courses
+
 **Courses** (`src/courses/`, one file each, in grade order):
 
 | Elementary | Middle school | High school |
 | --- | --- | --- |
-| Kindergarten (`k.js`) | 6th grade (`g6.js`) | Algebra 1 (`alg1.js`) |
-| 1st grade (`g1.js`) | 7th grade (`math7.js`) | Geometry (`geo.js`) |
-| 2nd grade (`g2.js`) | 8th grade (`math8.js`) | Algebra 2 (`alg2.js`) |
-| 3rd grade (`g3.js`) | Competition math (`comp.js`) | Precalculus (`precalc.js`) |
-| 4th grade (`g4.js`) | Coding and logic (`logic.js`) | Calculus (`calc.js`), Calculus BC (`calcbc.js`) |
-| 5th grade (`g5.js`) | Middle school science (`science.js`) | Trigonometry (`trig.js`) |
-| | Music theory for piano (`music.js`) | Statistics and probability (`stats.js`) |
-| | Hindi for beginners (`hindi.js`) | Integrated Math 1, 2, 3 (`int1.js`, `int2.js`, `int3.js`) |
-| | | SAT and ACT style math (`sat.js`), Personal finance math (`finance.js`) |
+| Kindergarten (`k.ts`) | 6th grade (`g6.ts`) | Algebra 1 (`alg1.ts`) |
+| 1st grade (`g1.ts`) | 7th grade (`math7.ts`) | Geometry (`geo.ts`) |
+| 2nd grade (`g2.ts`) | 8th grade (`math8.ts`) | Algebra 2 (`alg2.ts`) |
+| 3rd grade (`g3.ts`) | Competition math (`comp.ts`) | Precalculus (`precalc.ts`) |
+| 4th grade (`g4.ts`) | Coding and logic (`logic.ts`) | Calculus (`calc.ts`), Calculus BC (`calcbc.ts`) |
+| 5th grade (`g5.ts`) | Middle school science (`science.ts`) | Trigonometry (`trig.ts`) |
+| | Music theory for piano (`music.ts`) | Statistics and probability (`stats.ts`) |
+| | Hindi for beginners (`hindi.ts`) | Integrated Math 1, 2, 3 (`int1.ts`, `int2.ts`, `int3.ts`) |
+| | | SAT and ACT style math (`sat.ts`), Personal finance math (`finance.ts`) |
 
 27 courses and 703 skills in all.
 
 A new learner picks a grade on the home page; a course they add or start then stays on it. Adding a
 course means adding a file and a line in `src/app-modules.ts` (the build adds it to the offline copy); see [CONTENT.md](CONTENT.md).
+
+### CPM books
 
 **CPM books** (`src/cpm/`, one file per book): Core Connections Courses 1, 2 and 3, and Integrated I, II
 and III, chapter by chapter and lesson by lesson. The lesson numbers are checked against CPM's own
@@ -144,12 +346,16 @@ practice it, to a mixed practice set for the lesson or the whole chapter, to the
 homework help for that lesson. Press *I'm on this lesson in class* and the lesson stays on the home page.
 Nothing from the books is copied; see [CPM.md](CPM.md).
 
+### Home and Courses
+
 **Home and Courses.** *Home* is the learner's own page: their saved courses and CPM books, each with a
 Continue button, then the lesson they are on in class, what they practiced last, what is up next and
 this week's activity. *Courses* is where everything is browsed: every grade and every CPM book, with tabs
 (All, Elementary, Middle school, High school, CPM books, Saved) and a search box. **☆ Save** on any card,
 course page or book page puts it on Home; pressing it again takes it off. My courses can be put in any
 order: drag a card (on a phone, press and hold it, or drag its ⠿), or focus ⠿ and use the arrow keys.
+
+### The tutor
 
 **The tutor** (`src/tutor/tutor.ts`, `src/tutor/tutor-ui.ts`, `src/tutor/tutor-worker.js`). Procademy has no videos, so a free
 AI explains instead: the ✦ Ask button on every page, "Explain it" on every skill and lesson, and "Why is
@@ -229,7 +435,7 @@ runs on this device is asked before a topic is sent to the cloud.
 - LLM7's privacy policy says it is not meant for children under 13; the settings' Advanced section can
   switch it off (and holds an optional free LLM7 key, kept on the device only).
 
-## Profiles and accounts
+### Profiles and accounts
 
 **Profile** (the avatar at the top right, `#/profile`, `src/account/account.ts`): a name, a grade (the tutor
 explains at that level) and an avatar. With an account — Continue with Google (or GitHub or Facebook), or a
@@ -268,10 +474,10 @@ username and a password with no email needed — progress is saved online and co
   open on the website. A short link (and every challenge link) can be shown as a QR code for a phone
   (qrcode-generator 2.0.4, loaded only when asked).
 
-## Without the internet
+### Without the internet
 
 - **One file** (`public/procademy-offline.html`, Settings → *Download the offline file*): the whole site in a single
-  5.3 MB page that opens with a double-click, from a laptop or a USB stick, with no internet and no
+  5.7 MB page that opens with a double-click, from a laptop or a USB stick, with no internet and no
   server. Courses, practice, tests, CPM books, progress and drawings all work; the AI tutor, pictures and
   reading attached photos and PDFs work whenever there is a connection. Its progress is kept apart from
   the website's; *Save a copy* and *Load a copy* move it across. `tools/build-offline.mts` runs the app's
@@ -281,7 +487,45 @@ username and a password with no email needed — progress is saved online and co
   (`public/sw.js`, given the list of every built file by the build) keeps a copy, so it then opens and works
   offline.
 
-## How it is built
+## For developers
+
+```
+bun install
+bun run dev          # http://localhost:5173
+```
+
+Node 26 and Bun 1.4. [CLAUDE.md](CLAUDE.md) is a short guide to the code, [CONTENT.md](CONTENT.md) explains how to
+write courses and skills, [CPM.md](CPM.md) the CPM books, [SETUP-ACCOUNTS.md](SETUP-ACCOUNTS.md) how to turn on
+accounts, and [docs/FEATURES.md](docs/FEATURES.md) lists every page and how it is checked.
+
+**A question is a pure function of its skill and a seed.** Saved progress keeps only seeds, and everything that shows
+a question again rebuilds it from one:
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#e8f0fe", "primaryTextColor": "#0b1f44", "primaryBorderColor": "#1865f2", "lineColor": "#1865f2"}}}%%
+flowchart LR
+  S["skill id + seed"] --> R["seeded random numbers<br/>src/core/rng.ts"] --> Q["the same question,<br/>every time"]
+  Q --> V["Review list"]
+  Q --> C["Challenge links"]
+  Q --> W["Worksheet set codes"]
+```
+
+**Every push to `main` goes through one pipeline** (`.github/workflows/ci.yml`), and nothing is published or released
+unless every check passes:
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#e8f0fe", "primaryTextColor": "#0b1f44", "primaryBorderColor": "#1865f2", "lineColor": "#1865f2", "edgeLabelBackground": "#e8f0fe"}}}%%
+flowchart LR
+  B["build<br/>audit, format, lint,<br/>types, unit tests, site"] --> BR["browser<br/>tests/run.sh"]
+  B --> E["e2e<br/>Playwright, every engine"]
+  BR --> D["deploy<br/>GitHub Pages"]
+  E --> D
+  D --> L{"verify-live"}
+  L -- "passes" --> RE["release<br/>semantic-release"]
+  L -- "fails" --> RB["rollback<br/>the last good build"]
+```
+
+### How it is built
 
 | File | What it does |
 | --- | --- |
@@ -315,7 +559,7 @@ username and a password with no email needed — progress is saved online and co
 The name you give in Settings is used in the greeting and stays on the device. No name is written into
 any page.
 
-## Developing
+### Developing
 
 The site is moving to a framework one stage at a time, with no change a learner can see:
 
@@ -417,7 +661,7 @@ bun run inventory    # rewrite docs/FEATURES.md
   `.card`, `.row`…; there is no Tailwind reset; colors, radii, shadows and fonts are `app.css`'s tokens, so
   dark mode and text sizes apply; new folders under `src/` are scanned for class names, the classic ones are not.
 
-## Tests
+### Tests
 
 ```
 bun run test          # Vitest: every skill (make, challenge, verify over 300 seeds) and every CPM book, about 12 s
