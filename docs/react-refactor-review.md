@@ -86,8 +86,10 @@ Check off each item after implementation and verification. Regenerate the route 
      Keep notice dismissals and open the full report on last week from the recap.
      [Home notices](../src/screens/home-notices.tsx) · [Weekly recap journey](../tests/e2e/returning.spec.ts#L47) ·
      [Test-prep journey](../tests/e2e/today.spec.ts#L10)
-   - [ ] Migrate the practice player with coverage for saving a session when a learner leaves.
+   - [ ] Migrate the practice player to React.
      [Practice player](../src/views/views.js#L3748)
+     - [x] Cover leaving a partly answered set and resuming at the saved question.
+       [Browser journey](../tests/e2e/practice.spec.ts)
 
 4. [ ] **Declare lazy dependencies in the route table.** The loader scans the source of each `draw` function for global
    names such as `CALCULATOR`. Give routes explicit loader metadata so extracting a helper or renaming a global

@@ -36,6 +36,21 @@ test('a wrong answer can be tried again, and hints lead to the answer', async ({
   await expect(page.locator('.hints .hint').first()).toBeVisible();
 });
 
+test('leaving a practice set lets the learner resume at the saved question', async ({ page }) => {
+  await open(page, `#/practice/${SKILL}`);
+  await answer(page, true);
+  await page.getByRole('button', { name: /^Next/ }).click();
+  await expect(page.locator('.dots')).toHaveAttribute('aria-label', /Question 2 of 7/);
+
+  await page.getByRole('link', { name: 'Procademy home' }).click();
+  const notice = page.locator('#left-note');
+  await expect(notice).toContainText('question 2 of 7');
+  await notice.getByRole('button', { name: 'Back to it' }).click();
+
+  await expect(page.locator('.dots')).toHaveAttribute('aria-label', /Question 2 of 7/);
+  await expect(page.locator('.feedback.good')).toHaveCount(0);
+});
+
 test('a unit test has no hints and shows the answer after a miss', async ({ page }) => {
   await open(page, '#/test/math-7/negatives-add');
   await expect(page.getByRole('button', { name: /Nudge|hint/i })).toHaveCount(0);
