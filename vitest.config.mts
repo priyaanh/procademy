@@ -20,6 +20,17 @@ export default defineConfig({
         },
       },
       {
+        // the app's screens and rules, area by area (tests/app/<area>/<feature>.test.ts): the whole app in jsdom,
+        // started fresh for each file (tests/setup/app.ts), driven with Testing Library
+        test: {
+          name: 'app',
+          include: ['tests/app/**/*.test.ts'],
+          environment: 'jsdom',
+          setupFiles: ['tests/setup/app.ts'],
+          testTimeout: 30_000,
+        },
+      },
+      {
         // the real site in headless Chrome: snapshots of every page (tests/parity/)
         test: {
           name: 'parity',

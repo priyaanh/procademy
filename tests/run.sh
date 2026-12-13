@@ -89,8 +89,8 @@ sweep() {
 }
 
 unit() {
-  echo "▶ content, CPM books and components (Vitest: tests/unit, src/**/*.test.tsx)"
-  if node_modules/.bin/vitest run --project unit --project component >"$TMP/unit.out" 2>&1; then echo "  ✓ $(grep -E 'Tests +[0-9]+ passed' "$TMP/unit.out" | sed -E 's/ +/ /g; s/^ //') : every skill, challenge set, CPM book and component"
+  echo "▶ content, CPM books, components and the app (Vitest: tests/unit, src/**/*.test.tsx, tests/app)"
+  if node_modules/.bin/vitest run --project unit --project component --project app >"$TMP/unit.out" 2>&1; then echo "  ✓ $(grep -E 'Tests +[0-9]+ passed' "$TMP/unit.out" | sed -E 's/ +/ /g; s/^ //') : every skill, challenge set, CPM book, component and app check"
   else failed unit; grep -E "FAIL|×|AssertionError|Expected|Received" "$TMP/unit.out" | head -25 | sed 's/^/    /'; fi
 }
 

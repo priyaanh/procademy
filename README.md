@@ -666,6 +666,7 @@ bun run inventory    # rewrite docs/FEATURES.md
 ```
 bun run test          # Vitest: every skill (make, challenge, verify over 300 seeds), every CPM book and component
 bun run test:components  # Vitest + Testing Library: each shared component on its own, about 2 s
+bun run test:app      # Vitest + Testing Library: the app's screens and rules, area by area
 bun run test:parity   # Vitest + headless Chrome: the page snapshot (below)
 bun run test:e2e      # Playwright: a learner's journeys in Chrome, computer and Android phone
 bun run test:all      # everything (tests/run.sh), as CI runs it
@@ -686,6 +687,10 @@ starts unlimited mode, and runs `tests/live-extras.html`.
 **Component tests** (`src/ui/*.test.tsx`, Vitest with Testing Library in jsdom) check each shared component on its
 own, beside it: what a person can find by role and name, what a click, typing or the keyboard does, focus, and the
 states it reports (pressed, checked, expanded). They take about 2 seconds.
+
+**App tests** (`tests/app/<area>/`, Vitest with Testing Library in jsdom) start the whole app fresh for each file and
+drive its screens and rules the same way: the mastery rules, settings, saving courses, and more as the checks of
+`tests/suite.html` move over, one area at a time. Files run side by side.
 
 **End-to-end journeys** (`tests/e2e/`, Playwright) run against the built site (`vite build` + `vite preview`) in Chrome
 only, in two setups: desktop Chrome and Android Chrome (Pixel 7). Only Chromium is installed

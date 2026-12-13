@@ -23,118 +23,12 @@
   const root = document.getElementById('root');
   const text = el => (el ? el.innerText || el.textContent : '').replace(/\s+/g, ' ').trim();
   const skillIds = Object.keys(A.skills).filter(id => A.whereIs(id));
-  ok(A.courses.length >= 1 && skillIds.length >= 10, `content loaded: ${A.courses.length} courses, ${skillIds.length} skills`);
 
-  /* ---- parsing and checking ---- */
-  const P = A.parseNumber;
-  ok(P('12') === 12 && P('-3') === -3 && P('−3') === -3 && P(' 4.50 ') === 4.5, 'parseNumber: integers, minus signs, decimals');
-  ok(P('3/4') === 0.75 && P('-1/2') === -0.5 && P('1 1/2') === 1.5 && P('-2 1/4') === -2.25, 'parseNumber: fractions and mixed numbers');
-  ok(P('75%') === 75 && P('$1,250.50') === 1250.5 && P('45°') === 45, 'parseNumber: %, $, commas and degrees are stripped');
-  ok(isNaN(P('abc')) && isNaN(P('')) && isNaN(P('1/0')) && isNaN(P('3 4')), 'parseNumber: nonsense is NaN');
-  ok(A.normText('¿Cómo estás?') === 'como estas' && A.normText('  Él   HABLA. ') === 'el habla', 'normText: case, accents, punctuation, spacing');
-  const qn = { type: 'number', answer: 0.75 };
-  ok(A.check(qn, '3/4').correct && A.check(qn, '0.75').correct && !A.check(qn, '0.7').correct && A.check(qn, 'x').unreadable, 'check: number answers accept equivalent forms');
-  ok(A.check({ type: 'number', answer: 31.4, tolerance: 0.05 }, '31.42').correct && !A.check({ type: 'number', answer: 31.4, tolerance: 0.05 }, '31.5').correct, 'check: tolerance');
-  const qt = { type: 'text', answer: 'hablamos', accept: ['nosotros hablamos'] };
-  ok(A.check(qt, 'Hablamos').correct && A.check(qt, 'nosotros hablamos').correct && !A.check(qt, 'hablan').correct && !A.check(qt, '').correct, 'check: text answers, alternates, empty');
-  const qc = A.question('math7.proportional-table', 'x');
-  ok(A.check(qc, qc.answerIndex).correct && A.check(qc, qc.answer).correct && !A.check(qc, (qc.answerIndex + 1) % qc.choices.length).correct, 'check: choice by index or by text');
-  ok(A.fixAngles('<i>x</i> < 4 and y > 2') === '<i>x</i> &lt; 4 and y &gt; 2', 'fixAngles: loose inequality signs become entities, tags survive');
-
-  /* ---- determinism and seeds ---- */
-  const q1 = A.question('math7.add-negatives', 'seed-1'), q2 = A.question('math7.add-negatives', 'seed-1'), q3 = A.question('math7.add-negatives', 'seed-2');
-  ok(JSON.stringify(q1) === JSON.stringify(q2) && q1.prompt !== q3.prompt, 'questions are deterministic from (skill, seed)');
-
-  /* ---- mastery rules ---- */
+  /* ---- parsing, checking, mastery rules, review, streak, saving: moved to tests/app/engine ---- */
   S.reset();
   const sid = 'math7.add-negatives';
   const wrongFor = q => q.type === 'number' ? q.answer + 1 : q.type === 'choice' ? (q.answerIndex + 1) % q.choices.length : 'zzz';
   const drive = (s, plan) => { s.items.forEach((it, k) => { const r = plan(it, k); if (r === 'hint') { E.useHint(s); E.answer(s, it.q.answer); } else if (r === 'wrong') { const w = E.answer(s, wrongFor(it.q)); if (w.correct || w.unreadable) console.log('FAIL drive: wrong answer was ' + JSON.stringify(w)); E.answer(s, it.q.type === 'choice' ? it.q.answerIndex : it.q.answer); } else if (r === 'skip') { E.reveal(s); } else E.answer(s, it.q.type === 'choice' ? it.q.answerIndex : it.q.answer); E.next(s); }); return E.finish(s); };
-  let s = E.start('practice', { skillId: sid, seed: 't1' });
-  ok(s.items.length === E.PRACTICE_N && new Set(s.items.map(i => i.q.prompt)).size === s.items.length, 'practice set has 7 distinct questions');
-  let f = drive(s, () => 'right');
-  ok(f.right === 7 && S.skill(sid).level === 3 && f.changes.length === 1 && f.changes[0].to === 3, 'practice: 7/7 first try → Proficient');
-  ok(S.get().points === f.pts && f.pts === 7 * E.POINTS.correct + E.POINTS.set + E.POINTS.levelUp[3], 'practice: points = answers + set bonus + level-up bonus');
-  S.reset();
-  f = drive(E.start('practice', { skillId: sid, seed: 't2' }), (it, k) => k < 5 ? 'right' : 'wrong');
-  ok(f.right === 5 && S.skill(sid).level === 2, 'practice: 5/7 (retries do not count) → Familiar');
-  S.reset();
-  f = drive(E.start('practice', { skillId: sid, seed: 't3' }), (it, k) => k < 2 ? 'right' : 'hint');
-  ok(f.right === 2 && S.skill(sid).level === 1 && S.get().missed.length === 5, 'practice: hinted answers do not count; misses are saved for review');
-  f = drive(E.start('practice', { skillId: sid, seed: 't4' }), () => 'right');
-  ok(S.skill(sid).level === 3, 'practice: a perfect set later lifts Attempted to Proficient');
-  f = drive(E.start('practice', { skillId: sid, seed: 't5' }), () => 'skip');
-  ok(S.skill(sid).level === 3, 'practice never lowers a level');
-  // unit test
-  S.reset();
-  S.setSkill('math7.abs-distance', { level: 4 });
-  S.setSkill('math7.sub-negatives', { level: 3 });
-  s = E.start('unit-test', { courseId: 'math-7', unitId: 'negatives-add', seed: 'u1' });
-  ok(s.items.length === 3 && !s.hints && new Set(s.items.map(i => i.skillId)).size === 3, 'unit test: one question per skill, no hints');
-  f = drive(s, it => it.skillId === 'math7.abs-distance' ? 'wrong' : 'right');
-  ok(S.skill('math7.abs-distance').level === 3 && S.skill('math7.sub-negatives').level === 4 && S.skill('math7.add-negatives').level === 2, 'unit test: wrong → down one, right → up one, first right → Familiar');
-  f = drive(E.start('unit-test', { courseId: 'math-7', unitId: 'negatives-add', seed: 'u2' }), () => 'wrong');
-  ok(S.skill('math7.add-negatives').level === 1 && S.skill('math7.abs-distance').level === 2, 'unit test: misses step down, never below Attempted');
-  f = drive(E.start('unit-test', { courseId: 'math-7', unitId: 'negatives-add', seed: 'u3' }), () => 'wrong');
-  ok(S.skill('math7.add-negatives').level === 1, 'unit test: Attempted stays Attempted');
-  // mastered skills get a spot check (two at most); a miss is asked again at the end, and only two misses lower it
-  S.reset();
-  const u8 = A.unitById('math-8', A.courseById('math-8').units.find(u => u.skills.filter(id => A.skills[id]).length >= 4).id), u8ids = u8.skills.filter(id => A.skills[id]);
-  u8ids.slice(1).forEach(id => S.setSkill(id, { level: 4 }));
-  s = E.start('unit-test', { courseId: 'math-8', unitId: u8.id, seed: 'u4' });
-  ok(s.items.length === 3 && s.items.some(it => it.skillId === u8ids[0]), 'unit test: skills already Mastered get a spot check of two, so the test is about what’s still being learned');
-  S.reset(); S.setSkill('math7.add-negatives', { level: 3 }); S.setSkill('math7.sub-negatives', { level: 3 });
-  s = E.start('unit-test', { courseId: 'math-7', unitId: 'negatives-add', seed: 'u5' });
-  s.items.forEach((it, k) => { const r = it.skillId === 'math7.add-negatives' ? E.answer(s, wrongFor(it.q)) : E.answer(s, it.q.type === 'choice' ? it.q.answerIndex : it.q.answer); if (k < s.items.length - 1) E.next(s); });
-  const added = E.followUps(s), secondQ = s.items[s.items.length - 1];
-  ok(added === 1 && secondQ.skillId === 'math7.add-negatives' && secondQ.why === 'again' && E.followUps(s) === 0, 'unit test: a missed skill gets one more question at the end, once');
-  E.next(s); E.answer(s, secondQ.q.type === 'choice' ? secondQ.q.answerIndex : secondQ.q.answer); E.next(s); E.finish(s);
-  ok(S.skill('math7.add-negatives').level === 3 && S.skill('math7.sub-negatives').level === 4, 'unit test: right on the second chance keeps the level; right the first time goes up');
-  // course and mastery challenge
-  S.reset();
-  s = E.start('course-challenge', { courseId: 'math-7', seed: 'c1' });
-  const c7 = A.courseById('math-7'), n7 = A.courseSkills(c7).length;
-  ok(s.items.length === Math.min(E.CHALLENGE_N, n7) && new Set(s.items.map(i => i.skillId)).size === s.items.length, 'course challenge: distinct skills from across the course');
-  const unitsHit = new Set(s.items.map(i => A.whereIs(i.skillId).unit.id));
-  ok(unitsHit.size === c7.units.length, 'course challenge: every unit is represented');
-  let threw = false; try { E.start('mastery-challenge', { courseId: 'math-7', seed: 'm0' }); } catch (e) { threw = true; }
-  ok(threw && E.masteryPool(c7).length === 0, 'mastery challenge: unavailable until something is Familiar or Proficient');
-  ['math7.add-negatives', 'math7.sub-negatives'].forEach(id => S.setSkill(id, { level: 3 }));
-  S.setSkill('math7.abs-distance', { level: 2 });
-  S.setSkill('math7.circles', { level: 4 });
-  s = E.start('mastery-challenge', { courseId: 'math-7', seed: 'm1' });
-  ok(s.items.length === 3 && s.items.every(i => [2, 3].includes(S.skill(i.skillId).level)), 'mastery challenge: draws only Familiar and Proficient skills');
-  f = drive(s, () => 'right');
-  ok(S.skill('math7.add-negatives').level === 4 && S.skill('math7.abs-distance').level === 3, 'mastery challenge: right answers level up, Proficient → Mastered');
-  // review
-  S.reset();
-  drive(E.start('practice', { skillId: sid, seed: 'r1' }), (it, k) => k < 4 ? 'right' : 'skip');
-  ok(S.get().missed.length === 3, 'missed questions are collected');
-  const missedBefore = S.get().missed.slice();
-  s = E.start('review', { seed: 'r2' });
-  ok(s.items.length === 3 && s.items.every((it, k) => it.seed === missedBefore[k].seed) && s.hints, 'review rebuilds the exact missed questions, with hints');
-  f = drive(s, (it, k) => k === 0 ? 'right' : 'skip');
-  ok(S.get().missed.length === 3 && S.get().missed.find(m => m.seed === missedBefore[0].seed).wins === 1 && S.skill(sid).level === 1, 'review: a right answer counts toward clearing the question; levels do not change');
-  f = drive(E.start('review', { items: [missedBefore[0]] }), () => 'right');
-  ok(S.get().missed.length === 2, 'review: right a second time clears it');
-  // streak
-  S.reset();
-  const t = S.today();
-  S.get().days[S.dayShift(t, -2)] = { q: 3, right: 2, pts: 10 }; S.get().days[S.dayShift(t, -1)] = { q: 1, right: 1, pts: 5 };
-  ok(S.streak().days === 2 && !S.streak().today, 'streak: yesterday and the day before count, today still open');
-  S.countAnswer(true);
-  ok(S.streak().days === 3 && S.streak().today, 'streak: practising today extends it');
-  S.get().days[S.dayShift(t, -1)] = { q: 0, right: 0, pts: 0 };
-  ok(S.streak().days === 1, 'streak: a gap resets it');
-  // export / import
-  S.reset(); S.addPoints(123); S.setSkill(sid, { level: 2 }); S.setProfile({ name: 'Test' });
-  const json = S.exportJSON();
-  S.reset();
-  ok(S.get().points === 0, 'reset clears points');
-  S.importJSON(json);
-  ok(S.get().points === 123 && S.skill(sid).level === 2 && S.get().profile.name === 'Test', 'export → import round-trips points, levels and profile');
-  threw = false; try { S.importJSON('{"nope":1}'); } catch (e) { threw = true; }
-  ok(threw && S.get().points === 123, 'import rejects a foreign file and keeps the data');
 
   /* ---- views render for every route ---- */
   S.reset();
@@ -488,53 +382,8 @@
     await goF('#/');
   }
 
-  /* ---- settings ---- */
-  await go('#/settings');
+  /* ---- settings, saved courses: moved to tests/app/settings and tests/app/courses ---- */
   const main = document.getElementById('main');
-  const nameEl = main.querySelector('#name'); nameEl.value = 'Sam'; nameEl.dispatchEvent(new Event('input', { bubbles: true }));
-  ok(S.get().profile.name === 'Sam' && document.querySelector('[data-brand]').textContent === 'Procademy', 'settings: the name is saved; the brand stays Procademy');
-  main.querySelector('#theme [data-v="dark"]').click();
-  ok(document.documentElement.getAttribute('data-theme') === 'dark', 'settings: theme applies to <html>');
-  main.querySelector('#theme [data-v="system"]').click();
-  ok(!document.documentElement.hasAttribute('data-theme'), 'settings: system theme removes the attribute');
-  await go('#/');
-  ok(text(main).includes('Sam'), 'home greets by name');
-  await go('#/search/negative');
-  ok(text(main).includes('Adding negative numbers'), 'search finds skills by title');
-  // course enrol button
-  await go('#/course/math-7');
-  main.querySelector('#enroll').click(); await tick();
-  ok(S.get().profile.enrolled.includes('math-7') && text(main.querySelector('#enroll')).includes('Saved'), 'course: ☆ Save puts the course on the home page');
-  main.querySelector('#enroll').click(); await tick();
-  ok(!S.get().profile.enrolled.includes('math-7') && text(main.querySelector('#enroll')).includes('Save'), 'course: pressing it again takes it off');
-
-  /* ---- home and courses are separate pages; saved courses go home ---- */
-  S.get().profile.enrolled = []; S.save();
-  await go('#/');
-  ok(main.querySelector('.empty-saved') && /No saved courses yet/.test(text(main)) && !main.querySelector('.course-card'), 'home: with nothing saved, it says how to save courses');
-  ok(document.querySelector('[data-nav="home"]').classList.contains('active') && !document.querySelector('[data-nav="courses"]').classList.contains('active'), 'nav: Home is its own page');
-  await go('#/courses');
-  ok(document.querySelector('[data-nav="courses"]').classList.contains('active') && main.querySelectorAll('.course-card').length === A.courses.length + A.cpm.length, 'courses: the Courses page lists every course and CPM book');
-  const card7 = [...main.querySelectorAll('.course-card')].find(cd => text(cd).includes('7th grade math'));
-  card7.querySelector('.save-btn').click(); await tick();
-  ok(S.get().profile.enrolled.includes('math-7') && card7.querySelector('.save-btn').classList.contains('on') && location.hash === '#/courses', 'courses: ☆ Save on a card saves it without opening the course');
-  const bookCard = main.querySelector('.course-card:has(.card-link[href="#/cpm/cc2"])');
-  bookCard.querySelector('.save-btn').click(); await tick();
-  ok(S.get().profile.enrolled.includes('cpm:cc2'), 'courses: a CPM book can be saved too');
-  const find2 = main.querySelector('#course-find'); find2.value = 'algebra'; find2.dispatchEvent(new Event('input', { bubbles: true })); await tick();
-  const vis = [...main.querySelectorAll('.course-card')].filter(cd => !cd.hidden).map(cd => text(cd.querySelector('h3')));
-  ok(vis.length >= 2 && vis.every(t => /algebra/i.test(t)), 'courses: the search box filters as you type (' + vis.join(', ') + ')');
-  await go('#/courses/Elementary');
-  ok([...main.querySelectorAll('.course-card')].filter(cd => !cd.hidden).every(cd => cd.dataset.band === 'Elementary') && main.querySelector('.tab.on').textContent === 'Elementary', 'courses: the Elementary tab shows only elementary courses');
-  await go('#/courses/saved');
-  const savedVis = [...main.querySelectorAll('.course-card')].filter(cd => !cd.hidden);
-  ok(savedVis.length === 2, 'courses: the Saved tab shows the saved course and book');
-  await go('#/');
-  const homeCards = [...main.querySelectorAll('.course-card')];
-  ok(homeCards.length === 2 && homeCards.some(cd => text(cd).includes('7th grade math')) && homeCards.some(cd => text(cd).includes('Core Connections, Course 2')) && homeCards.every(cd => cd.querySelector('.continue')), 'home: saved courses and books show under My courses, each with Continue');
-  homeCards.find(cd => text(cd).includes('Core Connections, Course 2')).querySelector('.save-btn').click(); await tick(40);
-  ok(main.querySelectorAll('.course-card').length === 1 && !S.get().profile.enrolled.includes('cpm:cc2'), 'home: un-saving takes it off the home page');
-  S.get().profile.enrolled = []; S.save();
 
   /* ---- CPM pages (a small fixture book, so the suite does not depend on the real data) ---- */
   S.reset();

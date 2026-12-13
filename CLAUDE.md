@@ -30,6 +30,7 @@ bun run lint             # Biome lint (bun run lint:fix applies its safe fixes, 
 bun run format           # Prettier (package.json "prettier": 120 columns, single quotes, as the workflow repo); CI fails on unformatted code
 bun run test             # Vitest: every skill, challenge set and CPM book, and every component (~14 s)
 bun run test:components  # Vitest + Testing Library: each component on its own, in jsdom (~2 s)
+bun run test:app         # Vitest + Testing Library: the app's screens and rules, area by area, in jsdom
 bun run test:parity      # page snapshot, one page of each kind (headless Chrome, ~1 min)
 bun run test:e2e         # Playwright journeys in Chrome only: computer and Android phone (installs only Chromium)
 bun run test:all         # tests/run.sh: everything, as CI runs it (~3 min)
@@ -127,6 +128,15 @@ together: don't use a journey to cover a component's own cases, and don't add on
 role, label and words (`getByRole('button', { name })`), act with `userEvent` (click, type, keyboard), and check what
 a person gets: names, states (`pressed`, `checked`, `expanded`), focus, what a handler was called with. Fake timers
 (`vi.useFakeTimers()`) for anything that waits. A new kit component comes with its test file.
+
+**App tests** (Vitest project `app`): `tests/app/<area>/<feature>.test.ts`, the whole app in jsdom
+(`tests/setup/app.ts` starts it fresh for each file, as `tests/suite.html` loaded it: every tool, the store in memory,
+no Firebase), driven with the same Testing Library style, with `go('#/route')`, `page()`, `user` and friends from
+`tests/app/helpers.ts`. Tests in a file share that one app in order; files share nothing and run in parallel, so each
+file sets up what it needs (`STORE.reset()`, `returningLearner()`). jsdom has no CSS or layout: a check of sizes,
+positions or computed styles belongs in a Playwright scenario, and something CSS would hide on a phone (the tab bar's
+menu) is still in the page, so scope queries (`within(header)`). The checks of `tests/suite.html` are moving here,
+one test per old `ok()`, titled with its message; the moved ones are gone from the suite.
 
 **Leave nothing running after a test run.** When `verify`, `tests/run.sh`, Vitest, Playwright or a one-off check
 finishes (passed, failed or stopped), close every process it opened: headless Chromes (and their helper processes),
