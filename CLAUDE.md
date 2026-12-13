@@ -6,6 +6,16 @@ Procademy is a math practice site (Kindergarten to Calculus, plus CPM book compa
 entirely in the browser and is published on GitHub Pages. README.md describes every feature; CONTENT.md and CPM.md
 are the authoring guides for course and book files.
 
+**Keep README.md up to date.** It is the front page for learners, parents, teachers and developers. In the same
+commit as any change a learner can see, or a change to the commands, build, tests or CI, update it:
+- the feature details, and the numbers it quotes (courses, skills, CPM books and lessons, badges, the offline file's
+  size), worked out from the code, not guessed;
+- the Mermaid diagrams, when the flow one shows changes (the learning loop, mastery levels, spaced review, where to
+  start, the tutor, what leaves the device, the seed, the CI pipeline);
+- the front half stays plain, warm and short for kids and parents (CONTENT.md's wording, no emoji), and every
+  diagram stays in the app's blue: its `%%{init}%%` theme variables use app.css's `--primary` tokens. Render a
+  changed diagram in light and dark before committing.
+
 ## Commands
 
 Bun for packages and scripts, Node 26 (`.node-version`).
