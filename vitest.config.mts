@@ -10,7 +10,7 @@ export default defineConfig({
         test: { name: 'unit', include: ['tests/unit/**/*.test.ts'], environment: 'node', testTimeout: 30_000 },
       },
       {
-        // the real site in headless Chrome: snapshots of every page and screenshots (tests/parity/)
+        // the real site in headless Chrome: snapshots of every page (tests/parity/)
         test: {
           name: 'parity',
           include: ['tests/parity/**/*.test.ts'],

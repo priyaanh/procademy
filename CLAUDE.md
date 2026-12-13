@@ -29,8 +29,8 @@ bun run typecheck        # tsc over vite.config.mts and src/
 bun run lint             # Biome lint (bun run lint:fix applies its safe fixes, then formats)
 bun run format           # Prettier (package.json "prettier": 120 columns, single quotes, as the workflow repo); CI fails on unformatted code
 bun run test             # Vitest unit project: every skill, challenge set and CPM book (~12 s)
-bun run test:parity      # page snapshot + screenshots, one page of each kind (headless Chrome, ~1 min)
-bun run test:e2e         # Playwright journeys: Chrome, Android, Safari (WebKit), iPhone, Firefox
+bun run test:parity      # page snapshot, one page of each kind (headless Chrome, ~1 min)
+bun run test:e2e         # Playwright journeys in Chrome only: computer and Android phone (installs only Chromium)
 bun run test:all         # tests/run.sh: everything, as CI runs it (~3 min)
 bun run verify           # tools/verify.sh: install, format, lint, types, then tests/run.sh, with a summary (pre-push)
 ```
@@ -46,22 +46,21 @@ bunx playwright test tests/e2e/practice.spec.ts --project=chromium
 bunx vitest run --project parity tests/parity/pages.test.ts
 ```
 
-Accepting an intended change: `bunx vitest run --project parity -u` (page snapshot) and `bun run test:baseline`
-(screenshots; `PARITY_REF=<commit> bun run test:baseline` takes them from an older commit). After route changes,
+Accepting an intended change: `bunx vitest run --project parity -u` (page snapshot). There is no screenshot
+test: look at visual changes yourself (below). After route changes,
 regenerate `docs/FEATURES.md` with `bun run inventory`.
 
 ## UI and UX come first
 
 The owner is very particular about UI and UX; it is the highest priority, above speed of delivery. For any change a
 learner can see:
-- **Look at it before calling it done**: screenshot it in the real app (dev server or `bun run test:parity`
-  pictures) on a phone and a computer, in light and dark, and check spacing, alignment, sizes and states (hover,
+- **Look at it before calling it done**: screenshot it in the real app (dev server) on a phone and a computer, in light and dark, and check spacing, alignment, sizes and states (hover,
   focus, pressed, disabled, empty, loading, error). Tests passing is not enough.
 - **Check fixes in a real browser when needed**: when a fix depends on real interaction (clicking, hover, focus,
   saved settings, window size) or a report came from a real browser, open `bun run dev` in Claude in Chrome and
-  go through it as a learner would, in addition to the scripted screenshots.
-- **Never accept a visual difference unseen**: open `.parity/report.html` and review each changed picture before
-  `-u` or `test:baseline`; say what changed and why in the hand-back.
+  go through it as a learner would.
+- **Never accept a snapshot difference unseen**: review each changed page before `-u`, and look at it in the
+  browser; say what changed and why in the hand-back.
 - **Match what is there**: colors, radii, shadows and fonts from app.css tokens (Tailwind's `tw:` utilities map to
   them), the icon set in `ICONS.svg`, the wording rules in CONTENT.md (plain, warm, buttons that say what they do).
 - **Nothing jumps or flashes**: no layout shift while loading, no unstyled moment (see the loading screen in
@@ -117,6 +116,11 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
 
 ## Tests
 
+**Small, reusable components, each tested on its own.** Build features from small components (the kit in `src/ui/`,
+small typed modules) and give each one its own focused unit test (Vitest, as `tests/unit/ui.test.ts` does for the
+kit): its markup, states and behavior, checked in isolation. E2E journeys are only for how those components work
+together: don't use a journey to cover a component's own cases, and don't add one where a unit test would do.
+
 - **Content rules**: `tests/lib/checks.mts`, run by Vitest (`tests/unit/`) and the CLIs `tests/content.mts` and
   `tests/cpm.mts`. Course files are found through `src/app-modules.ts`; a check that finds nothing fails.
   `tests/unit/verify-strength.test.ts` hands every `verify()` wrong answers and fails one that accepts any
@@ -128,16 +132,15 @@ second way. Plain, warm wording, American spelling, buttons that say what they d
 - **Parity** (`tests/parity/`), the safety net for the framework migration. It drives the real `index.html` with a
   frozen clock, seeded randomness, UTC, reduced motion, no network beyond localhost, and the fixture learner.
   - `pages.test.ts` snapshots every page's headings, controls and text fingerprint.
-  - `screens.test.ts` compares one page per route, phone and computer, light and dark, against a baseline kept
-    in `.parity/` (not in git); differences go to `.parity/report.html`.
   - New routes need an address in `tests/routes.ts`.
-- **E2E** (`tests/e2e/`): Playwright against `vite build` + `vite preview`. Locate by role, label and visible
+- **E2E** (`tests/e2e/`): Playwright against `vite build` + `vite preview`, in Chrome only (desktop and Pixel 7;
+  only Chromium is installed, locally and in CI). Locate by role, label and visible
   text (`.filter({ visible: true })` where the sidebar duplicates text), so tests survive a screen being rebuilt.
   The only internal hook is `currentQuestion()` in `fixtures.ts`. `test.use({ learner: 'sam' })` loads the
   fixture learner.
 - **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit`, Prettier format check, Biome lint, typecheck, Vitest, the
   no-emoji rule, the site build, handed on as an artifact), then `browser` (`tests/run.sh` split over two jobs with
-  `CHECKS`: the suite, and the rest) and `e2e` (Playwright, one job per browser engine, browsers cached, against
+  `CHECKS`: the suite, and the rest) and `e2e` (Playwright, Chrome only, Chromium cached, against
   that artifact), all side by side, then `deploy` to Pages, `verify-live` (`tests/live`
   against the real site), and `release`, on `main` only and only when everything passed; if the live check fails,
   `rollback` republishes the last run's build that passed it and nothing is released. Pull requests also get dependency review. `codeql.yml` runs CodeQL (security-and-quality)
@@ -183,7 +186,7 @@ the typed core, and the safety net above, then Stage 2: the React shell. react-r
 the breadcrumbs, tab bar, More, sidebar, header and keyboard shortcuts list, and the rest of the frame is typed
 modules in `src/shell/` started in order by `startShell()` (`shell.ts`; they share state through `frame.ts`).
 Today's screens still draw into `#main`, wrapped. Now Stage 3: the screens rewritten one at a time, each built
-from the kit. A screen is done when its snapshot, screenshots, journeys and the suite still pass without changes;
+from the kit. A screen is done when its snapshot, journeys and the suite still pass without changes;
 only then is its old code removed. Help (`src/screens/help.tsx`) set the pattern:
 
 - The screen is a component in `src/screens/`, drawing exactly the old markup (one text node where the old HTML had

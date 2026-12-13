@@ -1,7 +1,7 @@
 #!/bin/sh
 # Everything CI checks, on this computer, before a push (the pre-push hook runs it, once `bun run setup-hooks` is on): the lockfile installs,
 # formatting (Prettier), lint (Biome), types, then tests/run.sh (the content rules, the browser suite, every page at phone width, both
-# builds, the offline file, the page snapshot, the screenshots and the Playwright journeys). It stops at the first
+# builds, the offline file, the page snapshot and the Playwright journeys in Chrome). It stops at the first
 # step that fails and ends with a table of what passed and how long each step took.
 # Usage: bun run verify
 

@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /* Writes docs/FEATURES.md: every route the app has (the router's table in src/shell/route-table.ts), how many of its pages
-   the parity snapshot checks (tests/parity/__snapshots__/pages.test.ts.snap), whether it is photographed
-   (.parity/screens/baseline-routes.json, when a baseline exists), a column to tick as each screen moves to React,
+   the parity snapshot checks (tests/parity/__snapshots__/pages.test.ts.snap), a column to tick as each screen moves to React,
    and the routes nothing checks yet. Then the checks only a person can do.
      node tests/parity/inventory.mts            (run after bun run test:parity, and commit the result) */
 import fs from 'node:fs';
@@ -31,8 +30,6 @@ const snapped = fs.existsSync(snap)
         ),
     ].map((m) => m[1]!)
   : [];
-const picsFile = path.join(ROOT, '.parity', 'screens', 'baseline-routes.json');
-const pictured: string[] = fs.existsSync(picsFile) ? JSON.parse(fs.readFileSync(picsFile, 'utf8')).routes : [];
 
 const pathOf = (r: string) => r.replace(/^#/, '') || '/';
 const claimed = new Set<string>();
@@ -40,8 +37,7 @@ const rows = routes.map((r, i) => {
   // a page belongs to the first route that matches it, as in the router
   const pages = snapped.filter((p) => !claimed.has(p) && r.re.test(pathOf(p)));
   pages.forEach((p) => claimed.add(p));
-  const pic = pictured.find((p) => r.re.test(pathOf(p)));
-  return { n: i + 1, ...r, pages, pic };
+  return { n: i + 1, ...r, pages };
 });
 const covered = rows.filter((r) => r.pages.length),
   gaps = rows.filter((r) => !r.pages.length);
@@ -55,15 +51,14 @@ edit by hand (the **React** column is ticked for each route the table gives a Re
 (${snapped.length} pages in all), ${gaps.length} have none yet.
 
 How a screen moves to React without losing anything: its pages keep the same snapshot (\`bun run test:parity\`;
-any difference is reviewed and accepted on purpose with \`-u\`), its pictures match the baseline (differences in
-\`.parity/report.html\`), the browser suite and sweep still pass, and only then is its old code removed and the
-box ticked.
+any difference is reviewed and accepted on purpose with \`-u\`), the browser suite, sweep and journeys still pass,
+and it is looked at on a phone and a computer, light and dark; only then is its old code removed and the box ticked.
 
 ## Routes
 
-| # | Route | Page | Pages checked | Example | Picture | React |
-| ---: | --- | --- | ---: | --- | :---: | :---: |
-${rows.map((r) => `| ${r.n} | ${code(r.source)} | ${r.name} | ${r.pages.length} | ${r.pages.length ? code(shortRoute(r.pages[0]!)) : '—'} | ${r.pic ? 'yes' : '—'} | ${r.react ? '[x]' : '[ ]'} |`).join('\n')}
+| # | Route | Page | Pages checked | Example | React |
+| ---: | --- | --- | ---: | --- | :---: |
+${rows.map((r) => `| ${r.n} | ${code(r.source)} | ${r.name} | ${r.pages.length} | ${r.pages.length ? code(shortRoute(r.pages[0]!)) : '—'} | ${r.react ? '[x]' : '[ ]'} |`).join('\n')}
 
 ## Routes nothing checks yet
 
@@ -87,5 +82,5 @@ Before each push that changes a screen, on the dev server (\`bun run dev\`) and 
 fs.mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'docs', 'FEATURES.md'), out);
 console.log(
-  `docs/FEATURES.md: ${routes.length} routes, ${covered.length} with pages (${snapped.length} pages), ${gaps.length} not checked yet${pictured.length ? `, ${rows.filter((r) => r.pic).length} photographed` : ''}`,
+  `docs/FEATURES.md: ${routes.length} routes, ${covered.length} with pages (${snapped.length} pages), ${gaps.length} not checked yet`,
 );

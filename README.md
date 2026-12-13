@@ -517,7 +517,7 @@ unless every check passes:
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#e8f0fe", "primaryTextColor": "#0b1f44", "primaryBorderColor": "#1865f2", "lineColor": "#1865f2", "edgeLabelBackground": "#e8f0fe"}}}%%
 flowchart LR
   B["build<br/>audit, format, lint,<br/>types, unit tests, site"] --> BR["browser<br/>tests/run.sh"]
-  B --> E["e2e<br/>Playwright, every engine"]
+  B --> E["e2e<br/>Playwright in Chrome"]
   BR --> D["deploy<br/>GitHub Pages"]
   E --> D
   D --> L{"verify-live"}
@@ -565,10 +565,10 @@ The site is moving to a framework one stage at a time, with no change a learner 
 
 1. Vite, TypeScript and the `src/` + `public/` layout (done).
 2. ES modules and a typed core (done).
-3. A safety net before any screen is rewritten (done): Vitest, page snapshots, screenshots and Playwright
+3. A safety net before any screen is rewritten (done): Vitest, page snapshots and Playwright
    journeys (see Tests).
 4. The React shell is in place and migration is underway, one screen at a time. Once a screen passes its
-   snapshot, screenshot and browser journey checks, remove its old renderer and regenerate the
+   snapshot and browser journey checks, remove its old renderer and regenerate the
    [route inventory](docs/FEATURES.md).
 5. Later, Capacitor for a phone app.
 
@@ -606,8 +606,8 @@ bun run lint         # Biome lint; bun run lint:fix applies its safe fixes, then
 bun run format       # Prettier (the "prettier" block in package.json); CI fails on unformatted code
 bun run test         # Vitest: every skill and CPM book (see Tests)
 bun run check        # Vitest and the no-emoji rule: the checks that need no browser
-bun run test:parity  # the page snapshot and the screenshots
-bun run test:e2e     # Playwright journeys in Chrome, Safari and Firefox
+bun run test:parity  # the page snapshot
+bun run test:e2e     # Playwright journeys in Chrome (computer and Android phone)
 bun run test:all     # everything, as CI runs it (tests/run.sh)
 bun run verify       # install, format, lint, types, then everything, with a summary table (runs before each push)
 bun run inventory    # rewrite docs/FEATURES.md
@@ -665,8 +665,8 @@ bun run inventory    # rewrite docs/FEATURES.md
 
 ```
 bun run test          # Vitest: every skill (make, challenge, verify over 300 seeds) and every CPM book, about 12 s
-bun run test:parity   # Vitest + headless Chrome: the page snapshot and the screenshots (below)
-bun run test:e2e      # Playwright: a learner's journeys in Chrome, Safari and Firefox, computer and phone
+bun run test:parity   # Vitest + headless Chrome: the page snapshot (below)
+bun run test:e2e      # Playwright: a learner's journeys in Chrome, computer and Android phone
 bun run test:all      # everything (tests/run.sh), as CI runs it
 ```
 
@@ -677,17 +677,19 @@ search, the tutor with a stand-in network, drawings, pictures, attached files in
 page, resizing and reordering); `tests/sweep.html` visits every page in `tests/routes.ts` (2,180 of them) at phone
 width for script errors, leaked text and anything wider than the screen; the content rules
 (`tests/lib/checks.mts`, through Vitest); the one-file build and the website build; `tests/offline.mts` (the one-file
-build from disk with the network cut off, and the website after its server stops); and the parity checks.
+build from disk with the network cut off, and the website after its server stops); the page snapshot; and the
+journeys.
 `SEEDS=1500 bun run test` checks more seeds; `./tests/run.sh --live-tutor` also asks the real free cloud tutor,
 starts unlimited mode, and runs `tests/live-extras.html`.
 
-**End-to-end journeys** (`tests/e2e/`, Playwright) run against the built site (`vite build` + `vite preview`) in five
-setups: desktop Chrome, Android Chrome, desktop Safari (WebKit), iPhone Safari and desktop Firefox. They act as a
+**End-to-end journeys** (`tests/e2e/`, Playwright) run against the built site (`vite build` + `vite preview`) in Chrome
+only, in two setups: desktop Chrome and Android Chrome (Pixel 7). Only Chromium is installed
+(`bunx playwright install chromium`), on a computer and in CI. They act as a
 learner does, finding things by their role, label and words on screen (so they survive a screen being rebuilt):
 the welcome for a new learner, a practice set to Proficient (kept after a reload), retries, nudges and hints, a unit
 test, Sam's Home, Progress and Review (the fixture learner), search, course filters, saving a course, the class
 lesson, dark mode after a reload, both calculators, the fixture's challenge, move and shared-chat links, the site
-working offline once opened (Chromium), the phone tab bar and the computer header, and the keyboard skip link. Every
+working offline once opened, the phone tab bar and the computer header, and the keyboard skip link. Every
 journey runs on a stopped clock with the network beyond this computer cut off. A failure keeps a trace, a
 screenshot and the page's accessibility tree in `.playwright/` (`bunx playwright show-report .playwright/report`).
 
@@ -699,9 +701,6 @@ Attempted to Mastered, missed questions, saved courses, a class lesson, and the 
 - `pages.test.ts` records every page's title, headings, every control a person can reach (with where each link
   goes) and a fingerprint of its text, plus the shared frame, in a committed Vitest snapshot. Any difference fails;
   review it, and accept it on purpose with `bun run test:parity -u`.
-- `screens.test.ts` photographs one page for every route, on a phone and a computer, light and dark, and compares
-  pixel by pixel with a baseline kept in `.parity/` (not in git): `bun run test:baseline` takes it from the code
-  as it is, `PARITY_REF=<commit> bun run test:baseline` from any commit. Differences go to `.parity/report.html`.
 - `docs/FEATURES.md` (`bun run inventory`) lists every route, how many of its pages are checked, and the checks
   only a person can do.
 

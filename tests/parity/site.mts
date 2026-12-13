@@ -1,6 +1,5 @@
 /* The real site (index.html on a dev server) in the repeatable Chrome of chrome.js, holding the made-up learner of
-   tests/fixtures/learner.json, with every tool loaded so every route can be visited. Shared by the page snapshots
-   and the screenshots. */
+   tests/fixtures/learner.json, with every tool loaded so every route can be visited. Used by the page snapshots. */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
@@ -100,20 +99,6 @@ export async function quiet(b: Browser, ms = 400) {
     return true;`,
     15000,
   );
-}
-
-/** a page at rest for a picture: every animation run to its end, and two frames drawn after that. Overlays that
-    come and go on a real timer or float over the page wherever it is scrolled (a toast, the tutor button, back to
-    top, network and update notes) are left out of pictures; the snapshots still check the tutor button. */
-const PICTURE_CSS = '.toast, .tutor-fab, .to-top, .net-note, .update-bar { visibility: hidden !important; }';
-export async function still(b: Browser) {
-  await b.js(`
-    if (!document.getElementById('parity-still')) { const st = document.createElement('style'); st.id = 'parity-still'; st.textContent = ${JSON.stringify(PICTURE_CSS)}; document.head.appendChild(st); }
-    for (let i = 0; i < 3; i++) {
-      for (const a of document.getAnimations()) { try { a.finish(); } catch (e) { a.cancel(); } }
-      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    }
-    return true;`);
 }
 
 /** what a page offers: its title, headings, every control a person can reach (with its name and where a link

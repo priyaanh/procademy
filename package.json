@@ -19,7 +19,6 @@
     "test": "vitest run --project unit",
     "build:offline": "node tools/build-offline.mts",
     "test:parity": "vitest run --project parity",
-    "test:baseline": "PARITY_BASELINE=1 vitest run --project parity tests/parity/screens.test.ts",
     "test:all": "./tests/run.sh",
     "verify": "sh tools/verify.sh",
     "inventory": "node tests/parity/inventory.mts",

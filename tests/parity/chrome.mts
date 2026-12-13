@@ -162,20 +162,9 @@ export async function launch({
       'await new Promise(r => document.readyState === "complete" ? r() : addEventListener("load", r, { once: true })); return true;',
     );
   };
-  const shot = async () => {
-    const { contentSize } = await page('Page.getLayoutMetrics', {});
-    const h = Math.min(Math.ceil(contentSize!.height), 12000);
-    const r = await page('Page.captureScreenshot', {
-      format: 'png',
-      captureBeyondViewport: true,
-      clip: { x: 0, y: 0, width, height: h, scale: 1 },
-    });
-    return Buffer.from(r.data!, 'base64');
-  };
   return {
     js,
     go,
-    shot,
     errors,
     close: () => {
       try {

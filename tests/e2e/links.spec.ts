@@ -26,8 +26,7 @@ test('a shared tutor chat opens and reads as it was sent', async ({ page }) => {
   await expect(page.locator('main')).toContainText('12 ÷ 4 = 3');
 });
 
-test('once opened, the site works with the network off', async ({ page, context, browserName }) => {
-  test.skip(browserName !== 'chromium', 'service workers are checked in Chromium');
+test('once opened, the site works with the network off', async ({ page, context }) => {
   await open(page, '#/');
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

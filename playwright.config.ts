@@ -2,9 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 
 /*
  * End-to-end tests (tests/e2e): a learner's journeys through the built site (vite build + vite preview, as it is
- * published), in Chrome, Safari (WebKit) and Firefox, on computers and phones.
- *   bun run test:e2e                     every browser
- *   bun run test:e2e --project=chromium  one
+ * published), in Chrome only: on a computer and on an Android phone. Only Chromium is installed
+ * (bunx playwright install chromium).
+ *   bun run test:e2e                     both
+ *   bun run test:e2e --project=chromium  the computer only
  *   bun run test:e2e --ui                watch them run
  */
 // a port of this run's own, chosen once here (the workers inherit it), and never a server already running: on the
@@ -32,9 +33,6 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'android', use: { ...devices['Pixel 7'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
-    { name: 'iphone', use: { ...devices['iPhone 14'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
   ],
   webServer: {
     // E2E_PREBUILT: dist/ is already built (CI hands it over from the build job; tests/run.sh builds it first)

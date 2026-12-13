@@ -5,136 +5,135 @@ edit by hand (the **React** column is ticked for each route the table gives a Re
 (125 pages in all), 1 have none yet.
 
 How a screen moves to React without losing anything: its pages keep the same snapshot (`bun run test:parity`;
-any difference is reviewed and accepted on purpose with `-u`), its pictures match the baseline (differences in
-`.parity/report.html`), the browser suite and sweep still pass, and only then is its old code removed and the
-box ticked.
+any difference is reviewed and accepted on purpose with `-u`), the browser suite, sweep and journeys still pass,
+and it is looked at on a phone and a computer, light and dark; only then is its old code removed and the box ticked.
 
 ## Routes
 
-| # | Route | Page | Pages checked | Example | Picture | React |
-| ---: | --- | --- | ---: | --- | :---: | :---: |
-| 1 | `^\/?$` | Home | 1 | `#/` | yes | [x] |
-| 2 | `^\/courses\/?$` | Courses | 1 | `#/courses` | yes | [x] |
-| 3 | `^\/courses\/([^/]+)$` | Courses | 1 | `#/courses/Elementary` | yes | [x] |
-| 4 | `^\/course\/([^/]+)$` | named by the page | 1 | `#/course/math-k` | yes | [ ] |
-| 5 | `^\/unit\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/unit/math-k/counting` | yes | [ ] |
-| 6 | `^\/skill\/([^/]+)$` | named by the page | 1 | `#/skill/k.count-objects` | yes | [ ] |
-| 7 | `^\/practice\/([^/]+)$` | named by the page | 1 | `#/practice/k.count-objects` | yes | [x] |
-| 8 | `^\/test\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/test/math-k/counting` | yes | [ ] |
-| 9 | `^\/challenge\/([^/]+)$` | named by the page | 1 | `#/challenge/math-k` | yes | [ ] |
-| 10 | `^\/mastery\/([^/]+)$` | named by the page | 1 | `#/mastery/math-k` | yes | [ ] |
-| 11 | `^\/cpm\/?$` | CPM books | 1 | `#/cpm` | yes | [x] |
-| 12 | `^\/cpm\/([^/]+)$` | named by the page | 1 | `#/cpm/cc1` | yes | [x] |
-| 13 | `^\/cpm\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/cpm/cc1/1.1.1` | yes | [x] |
-| 14 | `^\/cpm-practice\/([^/]+)\/ch\/(\d+)$` | named by the page | 1 | `#/cpm-practice/cc1/ch/1` | yes | [ ] |
-| 15 | `^\/cpm-practice\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/cpm-practice/cc1/1.1.1` | yes | [ ] |
-| 16 | `^\/tutor\/shared\/([A-Za-z0-9_-]+)$` | A shared chat | 2 | `#/tutor/shared/not-a-real-code` | yes | [ ] |
-| 17 | `^\/tutor\/?$` | Tutor | 1 | `#/tutor` | yes | [ ] |
-| 18 | `^\/tutor\/check$` | Check the tutor | 1 | `#/tutor/check` | yes | [ ] |
-| 19 | `^\/tutor\/([^/]+)$` | Tutor | 1 | `#/tutor/new` | yes | [ ] |
-| 20 | `^\/daily$` | Today’s practice | 1 | `#/daily` | yes | [ ] |
-| 21 | `^\/vs\/(.+)$` | A challenge | 2 | `#/vs/eyJrIjoicCIsImlkIjoibWF0aDcuYWRkLW5lZ2F0aXZlcyIsInNl…` | yes | [ ] |
-| 22 | `^\/report$` | Progress report | 1 | `#/report` | yes | [ ] |
-| 23 | `^\/profile$` | Your profile | 1 | `#/profile` | yes | [ ] |
-| 24 | `^\/setup\/?$` | Word problems → equations | 1 | `#/setup` | yes | [ ] |
-| 25 | `^\/tiles\/?$` | Algebra tiles | 1 | `#/tiles` | yes | [ ] |
-| 26 | `^\/tiles\/compare$` | Algebra tiles: comparison mat | 1 | `#/tiles/compare` | yes | [ ] |
-| 27 | `^\/tiles\/(eq\|cmp)\/(.+)$` | Algebra tiles | 1 | `#/tiles/eq/M3ggLSAyID0geCArIDY` | yes | [ ] |
-| 28 | `^\/chance\/?$` | Probability simulator | 1 | `#/chance` | yes | [ ] |
-| 29 | `^\/chance\/([a-z0-9]+)$` | Probability simulator | 1 | `#/chance/draw2` | yes | [ ] |
-| 30 | `^\/words\/?$` | Math words | 1 | `#/words` | yes | [ ] |
-| 31 | `^\/words\/cards$` | Flashcards | 1 | `#/words/cards` | yes | [ ] |
-| 32 | `^\/words\/([a-z0-9-]+)$` | named by the page | 1 | `#/words/absolute-value` | yes | [ ] |
-| 33 | `^\/words\/cards\/hindi$` | Hindi flashcards | 1 | `#/words/cards/hindi` | yes | [ ] |
-| 34 | `^\/typing\/?$` | Typing practice | 1 | `#/typing` | yes | [ ] |
-| 35 | `^\/lab\/?$` | Science lab | 1 | `#/lab` | yes | [ ] |
-| 36 | `^\/lab\/([a-z]+)$` | named by the page | 1 | `#/lab/density` | yes | [ ] |
-| 37 | `^\/piano\/?$` | Piano practice log | 1 | `#/piano` | yes | [ ] |
-| 38 | `^\/piano\/cards$` | Note flashcards | 1 | `#/piano/cards` | yes | [ ] |
-| 39 | `^\/metronome\/?$` | Metronome | 1 | `#/metronome` | yes | [ ] |
-| 40 | `^\/scouts\/?$` | Merit badge tracker | 1 | `#/scouts` | yes | [ ] |
-| 41 | `^\/scouts\/([a-z0-9]+)$` | Merit badge tracker | 1 | `#/scouts/r0` | yes | [ ] |
-| 42 | `^\/calendar\/?$` | Family calendar | 1 | `#/calendar` | yes | [ ] |
-| 43 | `^\/calendar\/(\d{4}-\d{2})$` | Family calendar | 1 | `#/calendar/2026-10` | yes | [ ] |
-| 44 | `^\/move\/(.+)$` | Move progress | 1 | `#/move/z1VvLbuM6Ev0Vg2sxEKmHbe1mMYsL3NXtO6tGFrRFO0L0aolyO…` | yes | [ ] |
-| 45 | `^\/sprint\/?$` | Speed sprints | 1 | `#/sprint` | yes | [ ] |
-| 46 | `^\/sprint\/([^/]+)$` | Speed sprint | 1 | `#/sprint/add` | yes | [ ] |
-| 47 | `^\/steps\/?$` | Step checker | 1 | `#/steps` | yes | [ ] |
-| 48 | `^\/steps\/(.+)$` | Step checker | 2 | `#/steps/Myh4IC0gNCkgPSAyeCArIDUKM3ggLSAxMiA9IDJ4ICsgNQp4I…` | yes | [ ] |
-| 49 | `^\/prep\/([^/]+)\/(\d+)$` | Test prep | 1 | `#/prep/cc2/3` | yes | [ ] |
-| 50 | `^\/prep\/([^/]+)\/(\d+)\/(prep\|test\|warmup)$` | Test prep | 1 | `#/prep/cc2/3/prep` | yes | [ ] |
-| 51 | `^\/tools\/?$` | Tools | 1 | `#/tools` | yes | [x] |
-| 52 | `^\/calc\/?$` | Calculator | 1 | `#/calc` | yes | [ ] |
-| 53 | `^\/calc\/(.+)$` | Calculator | 1 | `#/calc/2%20%2B%203%20%C3%97%20(4%20%E2%88%92%201)%C2%B2%2…` | yes | [ ] |
-| 54 | `^\/numbers\/?$` | Number explorer | 1 | `#/numbers` | yes | [ ] |
-| 55 | `^\/numbers\/([\d-]+)$` | named by the page | 1 | `#/numbers/84` | yes | [ ] |
-| 56 | `^\/data\/?$` | Data and statistics | 1 | `#/data` | yes | [ ] |
-| 57 | `^\/data\/(.+)$` | Data and statistics | 1 | `#/data/eyJhIjoiNzIgODUgOTAgNjYgODggNzkgOTUgODEgNzAgODQgNz…` | yes | [ ] |
-| 58 | `^\/shapes\/?$` | Shapes and space | 1 | `#/shapes` | yes | [ ] |
-| 59 | `^\/shapes\/([a-z]+)(?:\/([\w.-]+))?\/?$` | named by the page | 1 | `#/shapes/rect` | yes | [ ] |
-| 60 | `^\/percent\/?$` | Percents and money | 1 | `#/percent` | yes | [ ] |
-| 61 | `^\/percent\/([a-z]+)(?:\/([\w.-]+))?\/?$` | Percents and money | 1 | `#/percent/of` | yes | [ ] |
-| 62 | `^\/leap\/?$` | Leap | 1 | `#/leap` | yes | [ ] |
-| 63 | `^\/leap\/(daily\|\d+)$` | Leap | 1 | `#/leap/daily` | yes | [ ] |
-| 64 | `^\/balance\/?$` | Balance | 1 | `#/balance` | yes | [ ] |
-| 65 | `^\/balance\/(daily\|\d+)$` | Balance | 1 | `#/balance/daily` | yes | [ ] |
-| 66 | `^\/fractions\/?$` | Fraction lab | 1 | `#/fractions` | yes | [ ] |
-| 67 | `^\/integers\/?$` | Integer tiles | 1 | `#/integers` | yes | [ ] |
-| 68 | `^\/integers\/([a-z]+)(?:\/([\w.-]+))?\/?$` | Integer tiles | 1 | `#/integers/add` | yes | [ ] |
-| 69 | `^\/fractions\/([a-z]+)(?:\/([\w.-]+))?\/?$` | Fraction lab | 1 | `#/fractions/add` | yes | [ ] |
-| 70 | `^\/graph\/?$` | Graphing calculator | 1 | `#/graph` | yes | [ ] |
-| 71 | `^\/graph\/(.+)$` | Graphing calculator | 2 | `#/graph/eSA9IGEoeCAtIGgpXjIgKyBrCmEgPSAxCmggPSAyCmsgPSAtM…` | yes | [ ] |
-| 72 | `^\/tiles\/factor(?:\/(.+))?$` | Algebra tiles: factoring | 1 | `#/tiles/factor` | yes | [ ] |
-| 73 | `^\/ratios(?:\/(.+))?\/?$` | Ratio table | 1 | `#/ratios` | yes | [ ] |
-| 74 | `^\/money\/?$` | Counting money | 1 | `#/money` | yes | [ ] |
-| 75 | `^\/numbers\/blocks(?:\/(\d{1,4}))?$` | Place value blocks | 1 | `#/numbers/blocks` | yes | [ ] |
-| 76 | `^\/numbers\/table$` | Multiplication table | 1 | `#/numbers/table` | yes | [ ] |
-| 77 | `^\/geometry\/?$` | Geometry lab | 1 | `#/geometry` | yes | [ ] |
-| 78 | `^\/geometry\/([a-z]+)$` | Geometry lab | 1 | `#/geometry/sketch` | yes | [ ] |
-| 79 | `^\/measure\/?$` | Units and scale | 1 | `#/measure` | yes | [ ] |
-| 80 | `^\/measure\/([a-z]+)$` | Units and scale | 1 | `#/measure/units` | yes | [ ] |
-| 81 | `^\/worksheet\/skill\/([^/]+)$` | Worksheet | 1 | `#/worksheet/skill/math7.add-negatives?set=parity` | yes | [ ] |
-| 82 | `^\/worksheet\/unit\/([^/]+)\/([^/]+)$` | Worksheet | 1 | `#/worksheet/unit/math-k/counting?set=parity` | yes | [ ] |
-| 83 | `^\/worksheet\/lesson\/([^/]+)\/([^/]+)$` | Worksheet | 1 | `#/worksheet/lesson/cc1/1.1.1?set=parity` | yes | [ ] |
-| 84 | `^\/review$` | Review | 1 | `#/review` | yes | [ ] |
-| 85 | `^\/review\/five$` | Review | 0 | — | — | [ ] |
-| 86 | `^\/progress$` | Progress | 1 | `#/progress` | yes | [ ] |
-| 87 | `^\/settings$` | Settings | 1 | `#/settings` | yes | [ ] |
-| 88 | `^\/new\/?$` | Updates | 1 | `#/new` | yes | [x] |
-| 89 | `^\/notes\/?$` | My notes | 1 | `#/notes` | yes | [ ] |
-| 90 | `^\/family\/?$` | Family and class | 1 | `#/family` | yes | [ ] |
-| 91 | `^\/family\/start$` | Family and class | 1 | `#/family/start` | yes | [ ] |
-| 92 | `^\/family\/privacy$` | Family and class | 1 | `#/family/privacy` | yes | [ ] |
-| 93 | `^\/family\/add\/(.+)$` | Family and class | 1 | `#/family/add/broken` | yes | [ ] |
-| 94 | `^\/placement\/([^/]+)$` | Find your starting point | 1 | `#/placement/math-k` | yes | [ ] |
-| 95 | `^\/unlimited\/?$` | Unlimited practice | 1 | `#/unlimited` | yes | [ ] |
-| 96 | `^\/unlimited\/([a-z]+)(?:\/([^/]+))?(?:\/([^/]+))?$` | named by the page | 1 | `#/unlimited/all` | yes | [ ] |
-| 97 | `^\/search\/?(.*)$` | Search | 1 | `#/search/fraction` | yes | [ ] |
-| 98 | `^\/mastered\/?$` | Mastered skills | 1 | `#/mastered` | yes | [ ] |
-| 99 | `^\/sitemap\/?$` | All pages | 1 | `#/sitemap` | yes | [x] |
-| 100 | `^\/help\/?$` | Help | 1 | `#/help` | yes | [x] |
-| 101 | `^\/help\/([a-z-]+)$` | named by the page | 1 | `#/help/keyboard` | yes | [x] |
-| 102 | `^\/timer\/?$` | Study timer | 1 | `#/timer` | yes | [ ] |
-| 103 | `^\/quiz\/([^/]+)\/([^/]+)$` | Timed quiz | 1 | `#/quiz/math-7/negatives-add` | yes | [ ] |
-| 104 | `^\/boss\/([^/]+)\/([^/]+)$` | Boss level | 1 | `#/boss/math-7/negatives-add` | yes | [ ] |
-| 105 | `^\/speed\/([^/]+)$` | Beat your best | 1 | `#/speed/math7.add-negatives` | yes | [ ] |
-| 106 | `^\/weekly\/?$` | This week’s challenge | 1 | `#/weekly` | yes | [ ] |
-| 107 | `^\/warmup\/?$` | Mental math warm-up | 1 | `#/warmup` | yes | [ ] |
-| 108 | `^\/summer\/?$` | Summer review | 1 | `#/summer` | yes | [ ] |
-| 109 | `^\/ready\/?$` | Ready for high school | 1 | `#/ready` | yes | [ ] |
-| 110 | `^\/puzzles\/?$` | Puzzles | 1 | `#/puzzles` | yes | [ ] |
-| 111 | `^\/puzzles\/archive$` | Past puzzles | 1 | `#/puzzles/archive` | yes | [ ] |
-| 112 | `^\/puzzles\/(target\|cages\|cross\|three)(?:\/(\d{4}-\d\d-\d\d))?$` | named by the page | 1 | `#/puzzles/target` | yes | [ ] |
-| 113 | `^\/puzzles\/duel$` | Factor grab | 1 | `#/puzzles/duel` | yes | [ ] |
-| 114 | `^\/leap\/(negatives\|fractions\|decimals)(?:\/(\d+))?$` | Leap | 1 | `#/leap/negatives` | yes | [ ] |
-| 115 | `^\/leap\/day\/(\d{4}-\d\d-\d\d)$` | Leap | 1 | `#/leap/day/2026-10-14` | yes | [ ] |
-| 116 | `^\/balance\/day\/(\d{4}-\d\d-\d\d)$` | Balance | 1 | `#/balance/day/2026-10-14` | yes | [ ] |
-| 117 | `^\/sprint\/([^/]+)\/race$` | Race the computer | 1 | `#/sprint/add/race` | yes | [ ] |
-| 118 | `^\/trophies\/?$` | Trophy room | 1 | `#/trophies` | yes | [ ] |
-| 119 | `^\/certificate\/(unit\|course)\/([^/]+)(?:\/([^/]+))?$` | Certificate | 1 | `#/certificate/unit/math-7/negatives-add` | yes | [ ] |
-| 120 | `^\/map(?:\/([^/]+))?\/?$` | Treasure map | 1 | `#/map` | yes | [ ] |
-| 121 | `^\/league\/?$` | Family league | 1 | `#/league` | yes | [ ] |
-| 122 | `^\/league\/(.+)$` | Family league | 1 | `#/league/not-a-real-code` | yes | [ ] |
+| # | Route | Page | Pages checked | Example | React |
+| ---: | --- | --- | ---: | --- | :---: |
+| 1 | `^\/?$` | Home | 1 | `#/` | [x] |
+| 2 | `^\/courses\/?$` | Courses | 1 | `#/courses` | [x] |
+| 3 | `^\/courses\/([^/]+)$` | Courses | 1 | `#/courses/Elementary` | [x] |
+| 4 | `^\/course\/([^/]+)$` | named by the page | 1 | `#/course/math-k` | [ ] |
+| 5 | `^\/unit\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/unit/math-k/counting` | [ ] |
+| 6 | `^\/skill\/([^/]+)$` | named by the page | 1 | `#/skill/k.count-objects` | [ ] |
+| 7 | `^\/practice\/([^/]+)$` | named by the page | 1 | `#/practice/k.count-objects` | [x] |
+| 8 | `^\/test\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/test/math-k/counting` | [ ] |
+| 9 | `^\/challenge\/([^/]+)$` | named by the page | 1 | `#/challenge/math-k` | [ ] |
+| 10 | `^\/mastery\/([^/]+)$` | named by the page | 1 | `#/mastery/math-k` | [ ] |
+| 11 | `^\/cpm\/?$` | CPM books | 1 | `#/cpm` | [x] |
+| 12 | `^\/cpm\/([^/]+)$` | named by the page | 1 | `#/cpm/cc1` | [x] |
+| 13 | `^\/cpm\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/cpm/cc1/1.1.1` | [x] |
+| 14 | `^\/cpm-practice\/([^/]+)\/ch\/(\d+)$` | named by the page | 1 | `#/cpm-practice/cc1/ch/1` | [ ] |
+| 15 | `^\/cpm-practice\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/cpm-practice/cc1/1.1.1` | [ ] |
+| 16 | `^\/tutor\/shared\/([A-Za-z0-9_-]+)$` | A shared chat | 2 | `#/tutor/shared/not-a-real-code` | [ ] |
+| 17 | `^\/tutor\/?$` | Tutor | 1 | `#/tutor` | [ ] |
+| 18 | `^\/tutor\/check$` | Check the tutor | 1 | `#/tutor/check` | [ ] |
+| 19 | `^\/tutor\/([^/]+)$` | Tutor | 1 | `#/tutor/new` | [ ] |
+| 20 | `^\/daily$` | Today’s practice | 1 | `#/daily` | [ ] |
+| 21 | `^\/vs\/(.+)$` | A challenge | 2 | `#/vs/eyJrIjoicCIsImlkIjoibWF0aDcuYWRkLW5lZ2F0aXZlcyIsInNl…` | [ ] |
+| 22 | `^\/report$` | Progress report | 1 | `#/report` | [ ] |
+| 23 | `^\/profile$` | Your profile | 1 | `#/profile` | [ ] |
+| 24 | `^\/setup\/?$` | Word problems → equations | 1 | `#/setup` | [ ] |
+| 25 | `^\/tiles\/?$` | Algebra tiles | 1 | `#/tiles` | [ ] |
+| 26 | `^\/tiles\/compare$` | Algebra tiles: comparison mat | 1 | `#/tiles/compare` | [ ] |
+| 27 | `^\/tiles\/(eq\|cmp)\/(.+)$` | Algebra tiles | 1 | `#/tiles/eq/M3ggLSAyID0geCArIDY` | [ ] |
+| 28 | `^\/chance\/?$` | Probability simulator | 1 | `#/chance` | [ ] |
+| 29 | `^\/chance\/([a-z0-9]+)$` | Probability simulator | 1 | `#/chance/draw2` | [ ] |
+| 30 | `^\/words\/?$` | Math words | 1 | `#/words` | [ ] |
+| 31 | `^\/words\/cards$` | Flashcards | 1 | `#/words/cards` | [ ] |
+| 32 | `^\/words\/([a-z0-9-]+)$` | named by the page | 1 | `#/words/absolute-value` | [ ] |
+| 33 | `^\/words\/cards\/hindi$` | Hindi flashcards | 1 | `#/words/cards/hindi` | [ ] |
+| 34 | `^\/typing\/?$` | Typing practice | 1 | `#/typing` | [ ] |
+| 35 | `^\/lab\/?$` | Science lab | 1 | `#/lab` | [ ] |
+| 36 | `^\/lab\/([a-z]+)$` | named by the page | 1 | `#/lab/density` | [ ] |
+| 37 | `^\/piano\/?$` | Piano practice log | 1 | `#/piano` | [ ] |
+| 38 | `^\/piano\/cards$` | Note flashcards | 1 | `#/piano/cards` | [ ] |
+| 39 | `^\/metronome\/?$` | Metronome | 1 | `#/metronome` | [ ] |
+| 40 | `^\/scouts\/?$` | Merit badge tracker | 1 | `#/scouts` | [ ] |
+| 41 | `^\/scouts\/([a-z0-9]+)$` | Merit badge tracker | 1 | `#/scouts/r0` | [ ] |
+| 42 | `^\/calendar\/?$` | Family calendar | 1 | `#/calendar` | [ ] |
+| 43 | `^\/calendar\/(\d{4}-\d{2})$` | Family calendar | 1 | `#/calendar/2026-10` | [ ] |
+| 44 | `^\/move\/(.+)$` | Move progress | 1 | `#/move/z1VvLbuM6Ev0Vg2sxEKmHbe1mMYsL3NXtO6tGFrRFO0L0aolyO…` | [ ] |
+| 45 | `^\/sprint\/?$` | Speed sprints | 1 | `#/sprint` | [ ] |
+| 46 | `^\/sprint\/([^/]+)$` | Speed sprint | 1 | `#/sprint/add` | [ ] |
+| 47 | `^\/steps\/?$` | Step checker | 1 | `#/steps` | [ ] |
+| 48 | `^\/steps\/(.+)$` | Step checker | 2 | `#/steps/Myh4IC0gNCkgPSAyeCArIDUKM3ggLSAxMiA9IDJ4ICsgNQp4I…` | [ ] |
+| 49 | `^\/prep\/([^/]+)\/(\d+)$` | Test prep | 1 | `#/prep/cc2/3` | [ ] |
+| 50 | `^\/prep\/([^/]+)\/(\d+)\/(prep\|test\|warmup)$` | Test prep | 1 | `#/prep/cc2/3/prep` | [ ] |
+| 51 | `^\/tools\/?$` | Tools | 1 | `#/tools` | [x] |
+| 52 | `^\/calc\/?$` | Calculator | 1 | `#/calc` | [ ] |
+| 53 | `^\/calc\/(.+)$` | Calculator | 1 | `#/calc/2%20%2B%203%20%C3%97%20(4%20%E2%88%92%201)%C2%B2%2…` | [ ] |
+| 54 | `^\/numbers\/?$` | Number explorer | 1 | `#/numbers` | [ ] |
+| 55 | `^\/numbers\/([\d-]+)$` | named by the page | 1 | `#/numbers/84` | [ ] |
+| 56 | `^\/data\/?$` | Data and statistics | 1 | `#/data` | [ ] |
+| 57 | `^\/data\/(.+)$` | Data and statistics | 1 | `#/data/eyJhIjoiNzIgODUgOTAgNjYgODggNzkgOTUgODEgNzAgODQgNz…` | [ ] |
+| 58 | `^\/shapes\/?$` | Shapes and space | 1 | `#/shapes` | [ ] |
+| 59 | `^\/shapes\/([a-z]+)(?:\/([\w.-]+))?\/?$` | named by the page | 1 | `#/shapes/rect` | [ ] |
+| 60 | `^\/percent\/?$` | Percents and money | 1 | `#/percent` | [ ] |
+| 61 | `^\/percent\/([a-z]+)(?:\/([\w.-]+))?\/?$` | Percents and money | 1 | `#/percent/of` | [ ] |
+| 62 | `^\/leap\/?$` | Leap | 1 | `#/leap` | [ ] |
+| 63 | `^\/leap\/(daily\|\d+)$` | Leap | 1 | `#/leap/daily` | [ ] |
+| 64 | `^\/balance\/?$` | Balance | 1 | `#/balance` | [ ] |
+| 65 | `^\/balance\/(daily\|\d+)$` | Balance | 1 | `#/balance/daily` | [ ] |
+| 66 | `^\/fractions\/?$` | Fraction lab | 1 | `#/fractions` | [ ] |
+| 67 | `^\/integers\/?$` | Integer tiles | 1 | `#/integers` | [ ] |
+| 68 | `^\/integers\/([a-z]+)(?:\/([\w.-]+))?\/?$` | Integer tiles | 1 | `#/integers/add` | [ ] |
+| 69 | `^\/fractions\/([a-z]+)(?:\/([\w.-]+))?\/?$` | Fraction lab | 1 | `#/fractions/add` | [ ] |
+| 70 | `^\/graph\/?$` | Graphing calculator | 1 | `#/graph` | [ ] |
+| 71 | `^\/graph\/(.+)$` | Graphing calculator | 2 | `#/graph/eSA9IGEoeCAtIGgpXjIgKyBrCmEgPSAxCmggPSAyCmsgPSAtM…` | [ ] |
+| 72 | `^\/tiles\/factor(?:\/(.+))?$` | Algebra tiles: factoring | 1 | `#/tiles/factor` | [ ] |
+| 73 | `^\/ratios(?:\/(.+))?\/?$` | Ratio table | 1 | `#/ratios` | [ ] |
+| 74 | `^\/money\/?$` | Counting money | 1 | `#/money` | [ ] |
+| 75 | `^\/numbers\/blocks(?:\/(\d{1,4}))?$` | Place value blocks | 1 | `#/numbers/blocks` | [ ] |
+| 76 | `^\/numbers\/table$` | Multiplication table | 1 | `#/numbers/table` | [ ] |
+| 77 | `^\/geometry\/?$` | Geometry lab | 1 | `#/geometry` | [ ] |
+| 78 | `^\/geometry\/([a-z]+)$` | Geometry lab | 1 | `#/geometry/sketch` | [ ] |
+| 79 | `^\/measure\/?$` | Units and scale | 1 | `#/measure` | [ ] |
+| 80 | `^\/measure\/([a-z]+)$` | Units and scale | 1 | `#/measure/units` | [ ] |
+| 81 | `^\/worksheet\/skill\/([^/]+)$` | Worksheet | 1 | `#/worksheet/skill/math7.add-negatives?set=parity` | [ ] |
+| 82 | `^\/worksheet\/unit\/([^/]+)\/([^/]+)$` | Worksheet | 1 | `#/worksheet/unit/math-k/counting?set=parity` | [ ] |
+| 83 | `^\/worksheet\/lesson\/([^/]+)\/([^/]+)$` | Worksheet | 1 | `#/worksheet/lesson/cc1/1.1.1?set=parity` | [ ] |
+| 84 | `^\/review$` | Review | 1 | `#/review` | [ ] |
+| 85 | `^\/review\/five$` | Review | 0 | — | [ ] |
+| 86 | `^\/progress$` | Progress | 1 | `#/progress` | [ ] |
+| 87 | `^\/settings$` | Settings | 1 | `#/settings` | [ ] |
+| 88 | `^\/new\/?$` | Updates | 1 | `#/new` | [x] |
+| 89 | `^\/notes\/?$` | My notes | 1 | `#/notes` | [ ] |
+| 90 | `^\/family\/?$` | Family and class | 1 | `#/family` | [ ] |
+| 91 | `^\/family\/start$` | Family and class | 1 | `#/family/start` | [ ] |
+| 92 | `^\/family\/privacy$` | Family and class | 1 | `#/family/privacy` | [ ] |
+| 93 | `^\/family\/add\/(.+)$` | Family and class | 1 | `#/family/add/broken` | [ ] |
+| 94 | `^\/placement\/([^/]+)$` | Find your starting point | 1 | `#/placement/math-k` | [ ] |
+| 95 | `^\/unlimited\/?$` | Unlimited practice | 1 | `#/unlimited` | [ ] |
+| 96 | `^\/unlimited\/([a-z]+)(?:\/([^/]+))?(?:\/([^/]+))?$` | named by the page | 1 | `#/unlimited/all` | [ ] |
+| 97 | `^\/search\/?(.*)$` | Search | 1 | `#/search/fraction` | [ ] |
+| 98 | `^\/mastered\/?$` | Mastered skills | 1 | `#/mastered` | [ ] |
+| 99 | `^\/sitemap\/?$` | All pages | 1 | `#/sitemap` | [x] |
+| 100 | `^\/help\/?$` | Help | 1 | `#/help` | [x] |
+| 101 | `^\/help\/([a-z-]+)$` | named by the page | 1 | `#/help/keyboard` | [x] |
+| 102 | `^\/timer\/?$` | Study timer | 1 | `#/timer` | [ ] |
+| 103 | `^\/quiz\/([^/]+)\/([^/]+)$` | Timed quiz | 1 | `#/quiz/math-7/negatives-add` | [ ] |
+| 104 | `^\/boss\/([^/]+)\/([^/]+)$` | Boss level | 1 | `#/boss/math-7/negatives-add` | [ ] |
+| 105 | `^\/speed\/([^/]+)$` | Beat your best | 1 | `#/speed/math7.add-negatives` | [ ] |
+| 106 | `^\/weekly\/?$` | This week’s challenge | 1 | `#/weekly` | [ ] |
+| 107 | `^\/warmup\/?$` | Mental math warm-up | 1 | `#/warmup` | [ ] |
+| 108 | `^\/summer\/?$` | Summer review | 1 | `#/summer` | [ ] |
+| 109 | `^\/ready\/?$` | Ready for high school | 1 | `#/ready` | [ ] |
+| 110 | `^\/puzzles\/?$` | Puzzles | 1 | `#/puzzles` | [ ] |
+| 111 | `^\/puzzles\/archive$` | Past puzzles | 1 | `#/puzzles/archive` | [ ] |
+| 112 | `^\/puzzles\/(target\|cages\|cross\|three)(?:\/(\d{4}-\d\d-\d\d))?$` | named by the page | 1 | `#/puzzles/target` | [ ] |
+| 113 | `^\/puzzles\/duel$` | Factor grab | 1 | `#/puzzles/duel` | [ ] |
+| 114 | `^\/leap\/(negatives\|fractions\|decimals)(?:\/(\d+))?$` | Leap | 1 | `#/leap/negatives` | [ ] |
+| 115 | `^\/leap\/day\/(\d{4}-\d\d-\d\d)$` | Leap | 1 | `#/leap/day/2026-10-14` | [ ] |
+| 116 | `^\/balance\/day\/(\d{4}-\d\d-\d\d)$` | Balance | 1 | `#/balance/day/2026-10-14` | [ ] |
+| 117 | `^\/sprint\/([^/]+)\/race$` | Race the computer | 1 | `#/sprint/add/race` | [ ] |
+| 118 | `^\/trophies\/?$` | Trophy room | 1 | `#/trophies` | [ ] |
+| 119 | `^\/certificate\/(unit\|course)\/([^/]+)(?:\/([^/]+))?$` | Certificate | 1 | `#/certificate/unit/math-7/negatives-add` | [ ] |
+| 120 | `^\/map(?:\/([^/]+))?\/?$` | Treasure map | 1 | `#/map` | [ ] |
+| 121 | `^\/league\/?$` | Family league | 1 | `#/league` | [ ] |
+| 122 | `^\/league\/(.+)$` | Family league | 1 | `#/league/not-a-real-code` | [ ] |
 
 ## Routes nothing checks yet
 

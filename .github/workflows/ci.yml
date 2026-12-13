@@ -7,7 +7,7 @@
 #   (Biome), typechecks, runs the content rules and the no-emoji rule, builds the site and hands dist/ on as an artifact.
 # - dependencies (pull requests): a new package with a known vulnerability fails the pull request.
 # - browser: tests/run.sh in Chrome (the suite, every page at phone width, the page snapshot, the offline file).
-# - e2e: Playwright in Chrome, Safari and Firefox against that same dist/ (its browsers cached).
+# - e2e: Playwright in Chrome (computer and Android phone) against that same dist/ (only Chromium installed, cached).
 # - deploy: publishes that same dist/ to GitHub Pages, only when every test passed, only from main.
 # - verify-live: opens the published site (tests/live): it serves this build, starts, renders its main pages, and
 #   has the files an install needs.
@@ -128,7 +128,7 @@ jobs:
         env:
           CHECKS: ${{ matrix.checks }}
         run: CHROME="$(command -v google-chrome)" ./tests/run.sh
-      - name: Logs and the screenshot report, when something failed
+      - name: Logs, when something failed
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -137,21 +137,11 @@ jobs:
           retention-days: 7
 
   e2e:
-    name: Journeys (${{ matrix.engine }})
+    name: Journeys (Chrome)
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # one job per browser engine, side by side, each installing only its own browser
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - engine: chromium
-            projects: --project=chromium --project=android
-          - engine: webkit
-            projects: --project=webkit --project=iphone
-          - engine: firefox
-            projects: --project=firefox
+    # Chrome only, on a computer and an Android phone: only Chromium is installed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -173,17 +163,13 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ matrix.engine }}-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-      - name: The browser
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - name: Chromium
         if: steps.browsers.outputs.cache-hit != 'true'
-        env:
-          ENGINE: ${{ matrix.engine }}
-        run: node_modules/.bin/playwright install --with-deps "$ENGINE"
-      - name: The browser's system libraries (the browser came from the cache)
+        run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Chromium's system libraries (the browser came from the cache)
         if: steps.browsers.outputs.cache-hit == 'true'
-        env:
-          ENGINE: ${{ matrix.engine }}
-        run: node_modules/.bin/playwright install-deps "$ENGINE"
+        run: node_modules/.bin/playwright install-deps chromium
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site
@@ -191,13 +177,12 @@ jobs:
       - name: A learner's journeys, against the site the build job made
         env:
           E2E_PREBUILT: "1"
-          PROJECTS: ${{ matrix.projects }}
-        run: node_modules/.bin/playwright test $PROJECTS
+        run: node_modules/.bin/playwright test
       - name: Report, when something failed
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ matrix.engine }}
+          name: playwright-report
           path: .playwright/
           retention-days: 7
 

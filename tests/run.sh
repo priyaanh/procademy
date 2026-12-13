@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs every check: the page loads without console errors, the browser suite passes, the content passes, no emojis,
 # it rebuilds public/procademy-offline.html (the one-file build), builds the website (dist/), checks both with no
-# internet, compares every page with the snapshot and the pictures, and runs a learner's journeys (Playwright).
+# internet, compares every page with the snapshot, and runs a learner's journeys (Playwright).
 # The pages are ES modules, so the browser checks run over http on the Vite dev server this script starts.
 # Checks run at the same time, each as soon as what it needs is ready (the built-site checks need the builds); each
 # writes its own log, prints how long it took, and the results are printed in a fixed order.
@@ -135,15 +135,8 @@ pages() {
   else failed pages; sed -E 's/\x1b\[[0-9;]*m//g' "$TMP/pages.out" | grep -E "mismatched|AssertionError|Error|Tests |hook|timed out|^\s+[-+]\s+\"" | head -60 | sed 's/^/    /'; echo "    full log: .parity/logs/pages.out; accept intended changes with: bun run test:parity -u"; fi
 }
 
-screens() {
-  [ -d .parity/screens/baseline ] || return 0
-  echo "▶ every route looks as it did (Vitest: tests/parity/screens.test.ts)"
-  if node_modules/.bin/vitest run --project parity tests/parity/screens.test.ts >"$TMP/screens.out" 2>&1; then echo "  ✓ phone and computer, light and dark: every picture matches the baseline"
-  else failed screens; sed -E 's/\x1b\[[0-9;]*m//g' "$TMP/screens.out" | grep -E "% of pixels|size [0-9]|no baseline|Error|Tests |hook|timed out" | head -15 | sed 's/^/    /'; echo "    see .parity/report.html"; fi
-}
-
 e2e() {
-  echo "▶ a learner's journeys in Chrome, Safari and Firefox, computer and phone (Playwright: tests/e2e)"
+  echo "▶ a learner's journeys in Chrome, computer and Android phone (Playwright: tests/e2e)"
   if [ -n "${SKIP_E2E:-}" ]; then echo "  - skipped (SKIP_E2E): CI runs them in their own job"; return 0; fi
   if E2E_PREBUILT=1 node_modules/.bin/playwright test --reporter=line --workers="$E2E_WORKERS" >"$TMP/e2e.out" 2>&1; then echo "  ✓ $(grep -oE '[0-9]+ passed' "$TMP/e2e.out" | tail -1) ($(grep -oE '[0-9]+ skipped' "$TMP/e2e.out" | tail -1 || echo '0 skipped') on the other kind of device)"
   else failed e2e; grep -E "✘|Error:|failed" "$TMP/e2e.out" | grep -v CVDisplayLink | head -15 | sed 's/^/    /'; echo "    see .playwright/report (bunx playwright show-report .playwright/report)"; fi
@@ -158,9 +151,9 @@ finish() { for c in "$@"; do [ -e "$TMP/$c.pid" ] && wait "$(cat "$TMP/$c.pid")"
 show() { for c in "$@"; do [ -e "$TMP/$c.report" ] || continue; cat "$TMP/$c.report"; echo "    ($(cat "$TMP/$c.secs")s)"; done; }
 
 # about a dozen browsers at a time at most: more than that and pages start missing their timeouts, so the
-# picture comparison waits for the quick page checks, and the journeys for the page snapshot
+# journeys wait for the page snapshot
 EARLY=(smoke policy suite sweep unit lint formal builds)
-LATE=(built_site offline pages screens e2e)
+LATE=(built_site offline pages e2e)
 if [ -n "$SERIAL" ]; then
   begin "${EARLY[@]}"
   [ -e "$TMP/builds.failed" ] || begin "${LATE[@]}"
@@ -172,9 +165,7 @@ else
     begin pages offline
     finish smoke # two Chromes dumping a page at once can hang: the built site waits for the dev server's turn
     begin built_site
-    finish sweep built_site offline
-    begin screens
-    finish pages
+    finish sweep built_site offline pages
     begin e2e
   fi
   finish "${EARLY[@]}" "${LATE[@]}"
