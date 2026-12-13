@@ -1032,7 +1032,7 @@ const broken = (root: HTMLElement) => {
 };
 const OPNAME: Record<string, string> = { '+': 'plus', '−': 'minus', '×': 'times', '÷': 'divided by' };
 
-/** a puzzle page's root, with what it shows kept on it for the browser suite */
+/** a puzzle page's root, with what it shows kept on it for the tests */
 type PzRoot = HTMLElement & {
   __target?: Record<string, unknown>;
   __cages?: Record<string, unknown>;

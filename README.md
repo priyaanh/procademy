@@ -634,8 +634,8 @@ bun run inventory    # rewrite docs/FEATURES.md
 - **The offline file.** `tools/build-offline.mts` runs `vite build --mode offline` (one bundle, every asset
   inlined) and puts it inside one page, each inline script allowed by its SHA-256 hash.
 - **Tests.** The pages are modules, so the browser checks run over http: `tests/run.sh` starts a dev server
-  and opens `tests/suite.html` and `tests/sweep.html` there, which load `tests/app-entry.ts` (the app with
-  every tool, and the store in memory). The content and CPM checks run in Node 26, which reads the TypeScript
+  and opens `tests/sweep.html` there, which loads `tests/app-entry.ts` (the app with every tool, and the store
+  in memory); the app tests load the same entry in jsdom. The content and CPM checks run in Node 26, which reads the TypeScript
   core directly.
 - **Releases.** Commit messages are Conventional Commits (`fix(shell): …`, `feat(tools): …`). After a push to
   `main` passes every CI job and is published, the `release` job in `.github/workflows/ci.yml` runs semantic-release (`.releaserc.json`; the tooling is in `tools/release/`, kept apart from the site's dependencies): `fix` makes a
@@ -674,9 +674,7 @@ bun run test:all      # everything (tests/run.sh), as CI runs it
 
 `tests/run.sh` starts a dev server and runs, in headless Chrome and Node: the page loads without console errors on
 several routes; `index.html`'s security policy (no inline scripts, no `unsafe-inline` or `unsafe-eval`);
-`tests/suite.html` drives the real app in about 1,700 checks (mastery rules, the exercise player as a learner would use it, settings,
-search, the tutor with a stand-in network, drawings, pictures, attached files including ones built to attack the
-page, resizing and reordering); `tests/sweep.html` visits every page in `tests/routes.ts` (2,180 of them) at phone
+the Vitest tests (content, components and the app); `tests/sweep.html` visits every page in `tests/routes.ts` (2,180 of them) at phone
 width for script errors, leaked text and anything wider than the screen; the content rules
 (`tests/lib/checks.mts`, through Vitest); the one-file build and the website build; `tests/offline.mts` (the one-file
 build from disk with the network cut off, and the website after its server stops); the page snapshot; and the
@@ -689,8 +687,11 @@ own, beside it: what a person can find by role and name, what a click, typing or
 states it reports (pressed, checked, expanded). They take about 2 seconds.
 
 **App tests** (`tests/app/<area>/`, Vitest with Testing Library in jsdom) start the whole app fresh for each file and
-drive its screens and rules the same way: the mastery rules, settings, saving courses, and more as the checks of
-`tests/suite.html` move over, one area at a time. Files run side by side.
+drive its screens and rules the same way, about 1,700 tests in 134 files: the mastery rules, the practice player as a
+learner uses it, settings, search, the tutor with a stand-in network, drawings, attached files including ones built
+to attack the page, accounts with a stand-in sign-in service, every tool and puzzle. Files run side by side (about a
+minute). What needs a real browser's layout (sizes, positions, canvas, resizing, dragging) is in the Playwright
+scenarios instead.
 
 **End-to-end journeys** (`tests/e2e/`, Playwright) run against the built site (`vite build` + `vite preview`) in Chrome
 only, in two setups: desktop Chrome and Android Chrome (Pixel 7). Only Chromium is installed

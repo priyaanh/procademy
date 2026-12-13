@@ -6,7 +6,7 @@ window.scrollTo = noop as typeof window.scrollTo;
 Element.prototype.scrollTo = noop as Element['scrollTo'];
 Element.prototype.scrollIntoView = noop;
 
-// light mode, full motion, a mouse: the computer the browser suite pinned (tests/cdp.mts)
+// light mode, full motion, a mouse: the computer the browser checks pin (tests/cdp.mts)
 window.matchMedia ??= ((query: string) => ({
   matches: false,
   media: query,

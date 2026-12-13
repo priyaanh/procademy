@@ -114,7 +114,7 @@ Check off each item after implementation and verification. Regenerate the route 
    - [x] Verify lesson pacing and persistence, the Spanish class label, opening the glossary and tutor, and
      generating the print summary in Playwright. [CPM journeys](../tests/e2e/scenarios/cpm/class-lesson.e2e.ts)
    - [ ] Replace the remaining non-bubbling test events with browser interactions so Courses and the CPM landing
-     page can drop their compatibility listeners and `flushSync` calls. [Browser suite](../tests/suite.html#L519)
+     page can drop their compatibility listeners and `flushSync` calls. [Courses tests](../tests/app/courses/saved-courses.test.ts)
    - [ ] Add targeted screenshot comparisons to CI for screens changed in migration pull requests.
      [CI browser checks](../.github/workflows/ci.yml#L104)
 

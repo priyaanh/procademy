@@ -33,7 +33,7 @@ bun run test:components  # Vitest + Testing Library: each component on its own, 
 bun run test:app         # Vitest + Testing Library: the app's screens and rules, area by area, in jsdom
 bun run test:parity      # page snapshot, one page of each kind (headless Chrome, ~1 min)
 bun run test:e2e         # Playwright journeys in Chrome only: computer and Android phone (installs only Chromium)
-bun run test:all         # tests/run.sh: everything, as CI runs it (~3 min)
+bun run test:all         # tests/run.sh: everything, as CI runs it (~2 min)
 bun run verify           # tools/verify.sh: install, format, lint, types, then tests/run.sh, with a summary (pre-push)
 ```
 
@@ -130,13 +130,13 @@ a person gets: names, states (`pressed`, `checked`, `expanded`), focus, what a h
 (`vi.useFakeTimers()`) for anything that waits. A new kit component comes with its test file.
 
 **App tests** (Vitest project `app`): `tests/app/<area>/<feature>.test.ts`, the whole app in jsdom
-(`tests/setup/app.ts` starts it fresh for each file, as `tests/suite.html` loaded it: every tool, the store in memory,
+(`tests/setup/app.ts` starts it fresh for each file through `tests/app-entry.ts`: every tool, the store in memory,
 no Firebase), driven with the same Testing Library style, with `go('#/route')`, `page()`, `user` and friends from
 `tests/app/helpers.ts`. Tests in a file share that one app in order; files share nothing and run in parallel, so each
 file sets up what it needs (`STORE.reset()`, `returningLearner()`). jsdom has no CSS or layout: a check of sizes,
 positions or computed styles belongs in a Playwright scenario, and something CSS would hide on a phone (the tab bar's
-menu) is still in the page, so scope queries (`within(header)`). The checks of `tests/suite.html` are moving here,
-one test per old `ok()`, titled with its message; the moved ones are gone from the suite.
+menu) is still in the page, so scope queries (`within(header)`). These took over every check of the old in-browser
+`tests/suite.html` (removed), one test per old check, titled with its message.
 
 **Leave nothing running after a test run.** When `verify`, `tests/run.sh`, Vitest, Playwright or a one-off check
 finishes (passed, failed or stopped), close every process it opened: headless Chromes (and their helper processes),
@@ -149,10 +149,9 @@ any leftover that the run started (not the owner's own browser or editor).
   `tests/cpm.mts`. Course files are found through `src/app-modules.ts`; a check that finds nothing fails.
   `tests/unit/verify-strength.test.ts` hands every `verify()` wrong answers and fails one that accepts any
   (`WRONG_SEEDS=200 bun run test` for more seeds).
-- **Browser suite and sweep**: `tests/suite.html` (~1,700 checks driving the real app) and `tests/sweep.html`
-  (every address in `tests/routes.ts` at phone width). They load `tests/app-entry.ts`: every tool up front, the
-  store in memory, no Firebase. `tests/run.sh` serves them on a dev server, and `tests/cdp.mts` pins the page to
-  light mode, so results don't depend on the computer's appearance.
+- **Sweep**: `tests/sweep.html` visits every address in `tests/routes.ts` at phone width. It loads
+  `tests/app-entry.ts` (every tool up front, the store in memory); `tests/run.sh` serves it on a dev server, and
+  `tests/cdp.mts` pins the page to light mode, so results don't depend on the computer's appearance.
 - **Parity** (`tests/parity/`), the safety net for the framework migration. It drives the real `index.html` with a
   frozen clock, seeded randomness, UTC, reduced motion, no network beyond localhost, and the fixture learner.
   - `pages.test.ts` snapshots every page's headings, controls and text fingerprint.
@@ -177,8 +176,8 @@ any leftover that the run started (not the owner's own browser or editor).
   - Locate by role, label and visible text (`.filter({ visible: true })` where the sidebar duplicates text), so
     tests survive a screen being rebuilt.
 - **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit`, Prettier format check, Biome lint, typecheck, Vitest, the
-  no-emoji rule, the site build, handed on as an artifact), then `browser` (`tests/run.sh` split over two jobs with
-  `CHECKS`: the suite, and the rest) and `e2e` (Playwright, Chrome only, Chromium cached, against
+  no-emoji rule, the site build, handed on as an artifact), then `browser` (`tests/run.sh` with
+  `CHECKS`: the sweep, the page snapshot, both builds and the offline checks) and `e2e` (Playwright, Chrome only, Chromium cached, against
   that artifact), all side by side, then `deploy` to Pages, `verify-live` (`tests/live`
   against the real site), and `release`, on `main` only and only when everything passed; if the live check fails,
   `rollback` republishes the last run's build that passed it and nothing is released. Pull requests also get dependency review. `codeql.yml` runs CodeQL (security-and-quality)
@@ -224,7 +223,7 @@ the typed core, and the safety net above, then Stage 2: the React shell. react-r
 the breadcrumbs, tab bar, More, sidebar, header and keyboard shortcuts list, and the rest of the frame is typed
 modules in `src/shell/` started in order by `startShell()` (`shell.ts`; they share state through `frame.ts`).
 Today's screens still draw into `#main`, wrapped. Now Stage 3: the screens rewritten one at a time, each built
-from the kit. A screen is done when its snapshot, journeys and the suite still pass without changes;
+from the kit. A screen is done when its snapshot, journeys and app tests still pass without changes;
 only then is its old code removed. Help (`src/screens/help.tsx`) set the pattern:
 
 - The screen is a component in `src/screens/`, drawing exactly the old markup (one text node where the old HTML had
@@ -235,7 +234,7 @@ only then is its old code removed. Help (`src/screens/help.tsx`) set the pattern
   as for every page. Anything else it needs comes from there too (Courses gets `lastCourses` from `page-flow.ts`,
   the filter last chosen), and a screen with state of its own is keyed by its address (`key={m[0]}`) so each
   address draws it afresh, as innerHTML did. State it works out once per drawing goes in a `useState` initializer.
-- Handlers keep the old timing: where the suite reads the page straight after an event (typing in a search box,
+- Handlers keep the old timing: where a test reads the page straight after an event (typing in a search box,
   a filter), the screen updates with `flushSync`, so the page has changed before the event returns, and a listener
   the old page put on an element itself (an `input` event a script sends doesn't bubble) is added there natively in
   a layout effect (`src/screens/courses.tsx`, `src/screens/cpm-home.tsx`).

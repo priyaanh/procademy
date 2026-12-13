@@ -28,8 +28,8 @@ const stopOn = process.argv[4] || null;
 const dark = process.argv.includes('--dark'); // emulate prefers-color-scheme: dark
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const gpu = /webgpu/i.test(process.env.EXTRA_FLAGS || ''); // the live tutor test needs the real GPU
-// a suite that runs past 5 minutes (a busy computer) would otherwise have its timers slowed to once a minute,
-// because headless Chrome treats the page as a background tab; and the suite changes the address hundreds of times
+// a page that runs past 5 minutes (a busy computer) would otherwise have its timers slowed to once a minute,
+// because headless Chrome treats the page as a background tab; and the sweep changes the address hundreds of times
 // in seconds, which Chrome would start quietly ignoring (flooding protection)
 const NO_THROTTLE = [
   '--disable-background-timer-throttling',

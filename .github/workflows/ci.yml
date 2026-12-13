@@ -6,7 +6,7 @@
 # - build: installs once (Bun's cache), checks the packages for known vulnerabilities (bun audit), checks formatting and lint
 #   (Biome), typechecks, runs the content rules and the no-emoji rule, builds the site and hands dist/ on as an artifact.
 # - dependencies (pull requests): a new package with a known vulnerability fails the pull request.
-# - browser: tests/run.sh in Chrome (the suite, every page at phone width, the page snapshot, the offline file).
+# - browser: tests/run.sh in Chrome (every page at phone width, the page snapshot, both builds, the offline file).
 # - e2e: Playwright in Chrome (computer and Android phone) against that same dist/ (only Chromium installed, cached).
 # - deploy: publishes that same dist/ to GitHub Pages, only when every test passed, only from main.
 # - verify-live: opens the published site (tests/live): it serves this build, starts, renders its main pages, and
@@ -93,20 +93,12 @@ jobs:
           fail-on-severity: moderate
 
   browser:
-    name: Browser checks (${{ matrix.part }})
+    name: Browser checks
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # side by side: the suite alone takes about two minutes, and a 4-CPU runner runs run.sh's checks one at a time.
-    # Unit tests, format, lint and the no-emoji rule already ran in the build job.
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - part: suite
-            checks: suite
-          - part: pages and builds
-            checks: smoke policy sweep builds built_site offline pages
+    # the checks that need Chrome: unit, component and app tests, format, lint and the no-emoji rule already ran in
+    # the build job, and the journeys run in the e2e job
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,15 +116,15 @@ jobs:
           restore-keys: bun-${{ runner.os }}-
       - name: Install (exactly the lockfile)
         run: bun install --frozen-lockfile
-      - name: The browser checks of this part (the journeys run in the e2e job)
+      - name: The browser checks (the journeys run in the e2e job)
         env:
-          CHECKS: ${{ matrix.checks }}
+          CHECKS: smoke policy sweep builds built_site offline pages
         run: CHROME="$(command -v google-chrome)" ./tests/run.sh
       - name: Logs, when something failed
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-logs-${{ strategy.job-index }}
+          name: browser-logs
           path: .parity/logs/
           retention-days: 7
 

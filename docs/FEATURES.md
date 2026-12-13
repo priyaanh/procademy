@@ -5,7 +5,7 @@ edit by hand (the **React** column is ticked for each route the table gives a Re
 (125 pages in all), 1 have none yet.
 
 How a screen moves to React without losing anything: its pages keep the same snapshot (`bun run test:parity`;
-any difference is reviewed and accepted on purpose with `-u`), the browser suite, sweep and journeys still pass,
+any difference is reviewed and accepted on purpose with `-u`), the app tests, sweep and journeys still pass,
 and it is looked at on a phone and a computer, light and dark; only then is its old code removed and the box ticked.
 
 ## Routes

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs every check: the page loads without console errors, the browser suite passes, the content passes, no emojis,
+# Runs every check: the page loads without console errors, the Vitest tests pass (content, components, the app), no emojis,
 # it rebuilds public/procademy-offline.html (the one-file build), builds the website (dist/), checks both with no
 # internet, compares every page with the snapshot, and runs a learner's journeys (Playwright).
 # The pages are ES modules, so the browser checks run over http on the Vite dev server this script starts.
@@ -9,7 +9,7 @@
 #   SEEDS=1500 ./tests/run.sh more seeds per skill in the content check
 #   SKIP_E2E=1 ./tests/run.sh without the Playwright journeys (CI runs them in their own job)
 #   E2E_WORKERS=4 ./tests/run.sh  Playwright browsers at a time (default 4, or 2 under 16 GB of memory)
-#   CHECKS="suite" ./tests/run.sh   only the named checks (CI splits them over parallel jobs); the built-site
+#   CHECKS="sweep" ./tests/run.sh   only the named checks (CI splits them over parallel jobs); the built-site
 #                             checks need builds among them
 #   ./tests/run.sh --live-tutor  also ask the real cloud tutor, then check unlimited mode on this device (downloads ~350 MB once)
 # Set CHROME to point at another browser binary if needed. Exits non-zero if anything fails.
@@ -67,16 +67,6 @@ policy() {
   elif grep -qE " on[a-z]+=\"" index.html; then failed policy; echo "  ✗ index.html has an inline event handler"
   elif ! echo "$csp" | grep -qE "frame-src ('none'|https://[a-z0-9-]+\.firebaseapp\.com)(;|\"|$)"; then failed policy; echo "  ✗ frames are allowed from more than the sign-in helper"
   else echo "  ✓ scripts only from this site and pinned libraries; no inline scripts, eval or plug-ins; frames only for sign-in"; fi
-}
-
-suite() {
-  echo "▶ browser suite (tests/suite.html)"
-  CHROME="$CHROME" node tests/cdp.mts "$DEV/tests/suite.html" 900000 "RESULTS" >"$TMP/suite.out" 2>&1
-  summary=$(grep -oE "RESULTS [0-9]+ failed of [0-9]+" "$TMP/suite.out" | tail -1)
-  bad=$(grep -E "^(FAIL|EXCEPTION)" "$TMP/suite.out")
-  if [ -n "$bad" ]; then failed suite; echo "  ${summary:-no summary}"; echo "$bad" | sed 's/^/    /' | head -40
-  elif [ -z "$summary" ]; then failed suite; echo "  ✗ the suite did not finish"; tail -5 "$TMP/suite.out" | sed 's/^/    /'
-  else echo "  ✓ ${summary#RESULTS 0 failed of } checks passed"; fi
 }
 
 sweep() {
@@ -143,24 +133,26 @@ e2e() {
 }
 
 # Each check runs in the background as soon as what it needs is ready, and its report is printed afterwards in a
-# fixed order. Only the checks on the built site wait, for the builds (about 5 s), not for the long browser suite.
+# fixed order. Only the checks on the built site wait, for the builds (about 5 s).
 picked() { [ -z "${CHECKS:-}" ] || [[ " $CHECKS " == *" $1 "* ]]; }
 timed() { local t=$SECONDS; "$1" >"$TMP/$1.report" 2>&1; echo "$(( SECONDS - t ))" >"$TMP/$1.secs"; }
 begin() { for c in "$@"; do picked "$c" || continue; if [ -n "$SERIAL" ]; then timed "$c"; else timed "$c" & echo $! >"$TMP/$c.pid"; fi; done; }
 finish() { for c in "$@"; do [ -e "$TMP/$c.pid" ] && wait "$(cat "$TMP/$c.pid")"; rm -f "$TMP/$c.pid"; done; }
 show() { for c in "$@"; do [ -e "$TMP/$c.report" ] || continue; cat "$TMP/$c.report"; echo "    ($(cat "$TMP/$c.secs")s)"; done; }
 
-# about a dozen browsers at a time at most: more than that and pages start missing their timeouts, so the
-# journeys wait for the page snapshot
-EARLY=(smoke policy suite sweep unit lint formal builds)
+# three rounds, so nothing heavy runs beside anything else heavy (pages miss their timeouts when they do): the Vitest
+# tests first on every core, beside the light checks and the builds; then the browser checks on the dev server and
+# the built site; then the journeys, once the page snapshot is done (about a dozen browsers at a time at most)
+EARLY=(smoke policy sweep unit lint formal builds)
 LATE=(built_site offline pages e2e)
 if [ -n "$SERIAL" ]; then
   begin "${EARLY[@]}"
   [ -e "$TMP/builds.failed" ] || begin "${LATE[@]}"
 else
-  begin suite smoke policy unit lint formal
+  begin policy unit lint formal
   begin builds; finish builds
-  begin sweep
+  finish unit
+  begin smoke sweep
   if [ ! -e "$TMP/builds.failed" ]; then
     begin pages offline
     finish smoke # two Chromes dumping a page at once can hang: the built site waits for the dev server's turn

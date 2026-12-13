@@ -13,7 +13,7 @@ const S = window.STORE,
       /[&<>"]/g,
       (c) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }) as Record<string, string>)[c]!,
     );
-/** a page with the last set's result and the running set kept on it for the browser suite */
+/** a page with the last set's result and the running set kept on it for the tests */
 type TypingRoot = HTMLElement & {
   __typing?: Score;
   __run?: { words: string[]; commit: (word: string) => void; input: HTMLInputElement };
