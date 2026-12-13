@@ -14,7 +14,10 @@ process.env.E2E_PORT ||= String(20000 + (process.pid % 20000));
 const PORT = Number(process.env.E2E_PORT);
 
 export default defineConfig({
-  testDir: 'tests/e2e',
+  // one file per feature, grouped by area (tests/e2e/scenarios/<area>/<feature>.e2e.ts); the helpers and fixtures
+  // they share are in tests/e2e/helpers and tests/e2e/utils
+  testDir: 'tests/e2e/scenarios',
+  testMatch: '**/*.e2e.ts',
   outputDir: '.playwright/results',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -31,8 +34,9 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'android', use: { ...devices['Pixel 7'] } },
+    // a test tagged @phone runs only on the phone, one tagged @computer only on the computer
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, grepInvert: /@phone/ },
+    { name: 'android', use: { ...devices['Pixel 7'] }, grepInvert: /@computer/ },
   ],
   webServer: {
     // E2E_PREBUILT: dist/ is already built (CI hands it over from the build job; tests/run.sh builds it first)

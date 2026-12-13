@@ -43,7 +43,7 @@ node tests/content.mts src/courses/int2.ts                 # one course file whi
 node tests/cpm.mts src/cpm/int2.ts                         # one CPM book
 bunx vitest run --project unit -t "math7.add-negatives"    # one skill
 SEEDS=2000 bun run test                                    # more seeds per skill
-bunx playwright test tests/e2e/practice.spec.ts --project=chromium
+bunx playwright test practice/practice-set --project=chromium   # one scenario file
 bunx vitest run --project parity tests/parity/pages.test.ts
 ```
 
@@ -148,10 +148,24 @@ any leftover that the run started (not the owner's own browser or editor).
   - `pages.test.ts` snapshots every page's headings, controls and text fingerprint.
   - New routes need an address in `tests/routes.ts`.
 - **E2E** (`tests/e2e/`): Playwright against `vite build` + `vite preview`, in Chrome only (desktop and Pixel 7;
-  only Chromium is installed, locally and in CI). Locate by role, label and visible
-  text (`.filter({ visible: true })` where the sidebar duplicates text), so tests survive a screen being rebuilt.
-  The only internal hook is `currentQuestion()` in `fixtures.ts`. `test.use({ learner: 'sam' })` loads the
-  fixture learner.
+  only Chromium is installed, locally and in CI). Journeys only check that components work together (see above).
+  - `scenarios/<area>/<feature>.e2e.ts`: one small file per feature (onboarding, practice, home, courses, cpm,
+    settings, tools, links, layout), tests grouped with `test.describe` and their shared start in `beforeEach`.
+    Import from `../../utils/index.ts`.
+  - `helpers/`: one class per file. `PageHelper` (fixture `pageHelper`) opens a page and waits until it is drawn
+    (`goto`, `reload`), finds the parts every page shares (`getMain`, `getHeading`, `getRegion`, `getDialog`,
+    `getWhatsNew`), fills and picks (`fillTextBox`, `selectComboOption`, `clickButton`) and moves the clock
+    (`setTime`); `PracticeHelper` (`practiceHelper`) reads and answers the question on screen (`currentQuestion()`,
+    the only peek inside the app). Anything else goes through `pageHelper.page`. A step two scenarios share becomes
+    a helper method, not a copy.
+  - `utils/`: the `test` with its fixtures (`fixtures.ts`: a context per test, the stopped clock, no network beyond
+    this computer, and the `learner`, `'new'` or `'sam'` from `tests/fixtures/learner.json` via
+    `test.use({ learner: 'sam' })`), and `LINKS`.
+  - Every test stands alone (its own context and saved progress, no order between tests), so Playwright runs them
+    all in parallel: keep tests short and independent rather than one long journey. A test for one kind of device
+    is tagged `{ tag: PHONE }` or `{ tag: COMPUTER }` (each project leaves the other's out) instead of skipped.
+  - Locate by role, label and visible text (`.filter({ visible: true })` where the sidebar duplicates text), so
+    tests survive a screen being rebuilt.
 - **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit`, Prettier format check, Biome lint, typecheck, Vitest, the
   no-emoji rule, the site build, handed on as an artifact), then `browser` (`tests/run.sh` split over two jobs with
   `CHECKS`: the suite, and the rest) and `e2e` (Playwright, Chrome only, Chromium cached, against

@@ -39,7 +39,7 @@ Check off each item after implementation and verification. Regenerate the route 
 1. **Give each route control of its own DOM.**
 
    - [x] Guard both outcomes of a lazy import so a delayed calculator error can’t replace the next page.
-     [Page flow](../src/shell/page-flow.ts#L203) · [Regression test](../tests/e2e/settings-tools.spec.ts#L27)
+     [Page flow](../src/shell/page-flow.ts#L203) · [Regression test](../tests/e2e/scenarios/tools/lazy-loading.e2e.ts)
    - [x] Pass CPM book breadcrumbs to the shell as data so the shell leaves React-owned elements in place.
      [Route definition](../src/shell/route-table.ts#L140)
    - [ ] Give legacy pages a dedicated mount element inside `#main` and let React render loading and error
@@ -77,29 +77,29 @@ Check off each item after implementation and verification. Regenerate the route 
      [Home screen](../src/screens/home.tsx) · [Saved courses](../src/screens/home-courses.tsx)
    - [x] Migrate Home’s first-visit form. Restore saved drafts and preserve the paths into practice, placement,
      CPM, the tutor, and Family and class.
-     [First-visit form](../src/screens/home-welcome.tsx) · [Browser journeys](../tests/e2e/first-visit.spec.ts)
+     [First-visit form](../src/screens/home-welcome.tsx) · [Browser journeys](../tests/e2e/scenarios/onboarding/welcome.e2e.ts)
    - [x] Render Today’s planner in React, including the daily activities, weekly streak details, goal controls,
      homework deadlines, and test dates. Keep saved plans and the Home goal tile in sync.
      [Today card](../src/screens/home-today.tsx) · [Planner forms](../src/screens/today-plans.tsx) ·
-     [Browser journeys](../tests/e2e/today.spec.ts)
+     [Browser journeys](../tests/e2e/scenarios/home/today.e2e.ts)
    - [x] Render the weekly recap, test-prep reminder, progress introduction, updates, and install offer in React.
      Keep notice dismissals and open the full report on last week from the recap.
-     [Home notices](../src/screens/home-notices.tsx) · [Weekly recap journey](../tests/e2e/returning.spec.ts#L47) ·
-     [Test-prep journey](../tests/e2e/today.spec.ts#L10)
+     [Home notices](../src/screens/home-notices.tsx) · [Weekly recap journey](../tests/e2e/scenarios/home/whats-new.e2e.ts) ·
+     [Test-prep journey](../tests/e2e/scenarios/home/today.e2e.ts)
    - [ ] Migrate the practice player to React.
      [React screen](../src/screens/practice.tsx) · [Shared legacy player](../src/views/views.js#L3748)
      - [x] Move the single-skill practice route to React, keeping engine scoring, question retries, hints, skip, pause,
        save and resume, and the result summary.
-       [React screen](../src/screens/practice.tsx) · [Browser journeys](../tests/e2e/practice.spec.ts)
+       [React screen](../src/screens/practice.tsx) · [Browser journeys](../tests/e2e/scenarios/practice/practice-set.e2e.ts)
      - [x] Add the numeric keypad and number-line answer control, retaining the per-device keypad choice.
-       [React controls](../src/screens/practice.tsx) · [Browser journey](../tests/e2e/practice.spec.ts)
+       [React controls](../src/screens/practice.tsx) · [Browser journey](../tests/e2e/scenarios/practice/practice-set.e2e.ts)
      - [x] Add question flags with reason and optional note, preserving the existing progress format used by review and
        family reports.
        [React screen](../src/screens/practice.tsx)
      - [ ] Port remaining controls and exercise routes, including ordered/grid answers, worked examples, scratch work,
        player options, coach help, and timed or relaxed sets.
      - [x] Cover leaving a partly answered set and resuming at the saved question.
-       [Browser journey](../tests/e2e/practice.spec.ts)
+       [Browser journey](../tests/e2e/scenarios/practice/practice-set.e2e.ts)
 
 4. [ ] **Declare lazy dependencies in the route table.** The loader scans the source of each `draw` function for global
    names such as `CALCULATOR`. Give routes explicit loader metadata so extracting a helper or renaming a global
@@ -110,9 +110,9 @@ Check off each item after implementation and verification. Regenerate the route 
 5. **Test the browser behavior that each migration needs to preserve.**
 
    - [x] Cover leaving a slow-loading route and verify book saving, filtering, and navigation in Playwright.
-     [Calculator regression](../tests/e2e/settings-tools.spec.ts#L27) · [CPM book journey](../tests/e2e/cpm.spec.ts#L70)
+     [Calculator regression](../tests/e2e/scenarios/tools/lazy-loading.e2e.ts) · [CPM book journey](../tests/e2e/scenarios/cpm/books.e2e.ts)
    - [x] Verify lesson pacing and persistence, the Spanish class label, opening the glossary and tutor, and
-     generating the print summary in Playwright. [CPM journeys](../tests/e2e/cpm.spec.ts#L4)
+     generating the print summary in Playwright. [CPM journeys](../tests/e2e/scenarios/cpm/class-lesson.e2e.ts)
    - [ ] Replace the remaining non-bubbling test events with browser interactions so Courses and the CPM landing
      page can drop their compatibility listeners and `flushSync` calls. [Browser suite](../tests/suite.html#L519)
    - [ ] Add targeted screenshot comparisons to CI for screens changed in migration pull requests.

@@ -689,7 +689,9 @@ states it reports (pressed, checked, expanded). They take about 2 seconds.
 
 **End-to-end journeys** (`tests/e2e/`, Playwright) run against the built site (`vite build` + `vite preview`) in Chrome
 only, in two setups: desktop Chrome and Android Chrome (Pixel 7). Only Chromium is installed
-(`bunx playwright install chromium`), on a computer and in CI. They act as a
+(`bunx playwright install chromium`), on a computer and in CI. Each feature has its own small file in
+`tests/e2e/scenarios/<area>/`, sharing a `PageHelper` and a `PracticeHelper` (`tests/e2e/helpers/`) and the fixtures
+in `tests/e2e/utils/`; every test has a browser of its own, so all of them run in parallel (about 40 seconds). They act as a
 learner does, finding things by their role, label and words on screen (so they survive a screen being rebuilt):
 the welcome for a new learner, a practice set to Proficient (kept after a reload), retries, nudges and hints, a unit
 test, Sam's Home, Progress and Review (the fixture learner), search, course filters, saving a course, the class

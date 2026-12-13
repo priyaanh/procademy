@@ -138,7 +138,7 @@ pages() {
 e2e() {
   echo "▶ a learner's journeys in Chrome, computer and Android phone (Playwright: tests/e2e)"
   if [ -n "${SKIP_E2E:-}" ]; then echo "  - skipped (SKIP_E2E): CI runs them in their own job"; return 0; fi
-  if E2E_PREBUILT=1 node_modules/.bin/playwright test --reporter=line --workers="$E2E_WORKERS" >"$TMP/e2e.out" 2>&1; then echo "  ✓ $(grep -oE '[0-9]+ passed' "$TMP/e2e.out" | tail -1) ($(grep -oE '[0-9]+ skipped' "$TMP/e2e.out" | tail -1 || echo '0 skipped') on the other kind of device)"
+  if E2E_PREBUILT=1 node_modules/.bin/playwright test --reporter=line --workers="$E2E_WORKERS" >"$TMP/e2e.out" 2>&1; then echo "  ✓ $(grep -oE '[0-9]+ passed' "$TMP/e2e.out" | tail -1) (tests/e2e/scenarios, computer and phone)"
   else failed e2e; grep -E "✘|Error:|failed" "$TMP/e2e.out" | grep -v CVDisplayLink | head -15 | sed 's/^/    /'; echo "    see .playwright/report (bunx playwright show-report .playwright/report)"; fi
 }
 
