@@ -11,8 +11,26 @@ const remove = (dir: string) => {
   live.delete(dir);
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
 };
+/* every Chrome still running. A run that ended without stop() (a thrown check, a Vitest timeout, Ctrl-C, run.sh
+   killed) used to delete the profile but leave Chrome itself running with no parent: four of them, 70 processes and
+   over a gigabyte, were found still going half an hour after their run, on a laptop with 8 GB. */
+const running = new Set<ChildProcess>();
+const killAll = () => {
+  for (const chrome of running) if (chrome.exitCode === null && chrome.signalCode === null) chrome.kill();
+  running.clear();
+};
 // a run that ends early (process.exit, a failed check) still cleans up
-process.once('exit', () => live.forEach(remove));
+process.once('exit', () => {
+  killAll();
+  live.forEach(remove);
+});
+// a signal skips 'exit', so end Chrome here too, then exit as the signal would have
+for (const [signal, code] of [
+  ['SIGINT', 130],
+  ['SIGTERM', 143],
+  ['SIGHUP', 129],
+] as const)
+  process.once(signal, () => process.exit(code));
 
 export interface DevTools {
   webSocketDebuggerUrl: string;
@@ -39,6 +57,8 @@ export function chromeProfile() {
     /** Chrome's DevTools address once it has started, or null when it quit or never did. A busy CI runner has
         taken more than 12 s to start one, so this waits up to a minute, but stops at once if Chrome has gone. */
     devTools: async (chrome: ChildProcess, ms = 60_000): Promise<DevTools | null> => {
+      running.add(chrome); // from here on, ended with this run whatever happens
+      chrome.once('exit', () => running.delete(chrome));
       const until = Date.now() + ms;
       while (Date.now() < until && chrome.exitCode === null && chrome.signalCode === null) {
         const p = port();

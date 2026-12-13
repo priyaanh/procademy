@@ -8,6 +8,7 @@
 #   ./tests/run.sh            everything
 #   SEEDS=1500 ./tests/run.sh more seeds per skill in the content check
 #   SKIP_E2E=1 ./tests/run.sh without the Playwright journeys (CI runs them in their own job)
+#   E2E_WORKERS=4 ./tests/run.sh  Playwright browsers at a time (default 4, or 2 under 16 GB of memory)
 #   CHECKS="suite" ./tests/run.sh   only the named checks (CI splits them over parallel jobs); the built-site
 #                             checks need builds among them
 #   ./tests/run.sh --live-tutor  also ask the real cloud tutor, then check unlimited mode on this device (downloads ~350 MB once)
@@ -22,6 +23,10 @@ STARTED=$SECONDS
 # a small machine (CI's runners have 4 CPUs) runs the checks one at a time: side by side they starve each other
 CPUS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 SERIAL=${SERIAL:-$([ "$CPUS" -lt 8 ] && echo 1 || echo "")}
+# under 16 GB, Playwright runs two browsers at a time, not four: with the other checks' Chromes alongside, four pushed
+# an 8 GB laptop deep into swap. E2E_WORKERS=4 ./tests/run.sh overrides it.
+MEM_GB=$(( $(sysctl -n hw.memsize 2>/dev/null || awk '/^MemTotal:/ { print $2 * 1024 }' /proc/meminfo 2>/dev/null || echo 0) / 1073741824 ))
+E2E_WORKERS=${E2E_WORKERS:-$([ "$MEM_GB" -lt 16 ] && echo 2 || echo 4)}
 # a server on port 0 takes a port nobody holds and prints it (choosing a free port first let a second run take it
 # in between, and the checks then quietly tested that run's code); other dev servers may be running (Vite 8.4 locks by default)
 url_in() { sed 's/\x1b\[[0-9;]*m//g' "$1" | grep -oE 'http://127\.0\.0\.1:[0-9]+' | head -1; }
@@ -140,7 +145,7 @@ screens() {
 e2e() {
   echo "▶ a learner's journeys in Chrome, Safari and Firefox, computer and phone (Playwright: tests/e2e)"
   if [ -n "${SKIP_E2E:-}" ]; then echo "  - skipped (SKIP_E2E): CI runs them in their own job"; return 0; fi
-  if E2E_PREBUILT=1 node_modules/.bin/playwright test --reporter=line --workers=4 >"$TMP/e2e.out" 2>&1; then echo "  ✓ $(grep -oE '[0-9]+ passed' "$TMP/e2e.out" | tail -1) ($(grep -oE '[0-9]+ skipped' "$TMP/e2e.out" | tail -1 || echo '0 skipped') on the other kind of device)"
+  if E2E_PREBUILT=1 node_modules/.bin/playwright test --reporter=line --workers="$E2E_WORKERS" >"$TMP/e2e.out" 2>&1; then echo "  ✓ $(grep -oE '[0-9]+ passed' "$TMP/e2e.out" | tail -1) ($(grep -oE '[0-9]+ skipped' "$TMP/e2e.out" | tail -1 || echo '0 skipped') on the other kind of device)"
   else failed e2e; grep -E "✘|Error:|failed" "$TMP/e2e.out" | grep -v CVDisplayLink | head -15 | sed 's/^/    /'; echo "    see .playwright/report (bunx playwright show-report .playwright/report)"; fi
 }
 
