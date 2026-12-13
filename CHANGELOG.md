@@ -2,6 +2,20 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.6.0](https://github.com/priyaanh/procademy/compare/v1.5.0...v1.6.0) (2026-12-13)
+
+
+### Bug Fixes
+
+* **offline:** keep the offline copy to the site's own files, not the tutor's model ([7f52e1f](https://github.com/priyaanh/procademy/commit/7f52e1f835bb3283107deed051cec85849392f75))
+* **ui:** keep a 30-question challenge on screen on a tablet or small laptop ([7bd395d](https://github.com/priyaanh/procademy/commit/7bd395d868715ac3f96e514cd1b6b7bfc208bd86))
+
+
+### Features
+
+* **shell:** remove pages from Recent, one at a time or all at once ([4827874](https://github.com/priyaanh/procademy/commit/482787431504d8d39234568216a3e356c9481838))
+* **topics:** show each topic by a short, tidy name the AI sums up ([3609725](https://github.com/priyaanh/procademy/commit/3609725a9afc68e46132e9affe2f810995e3f003))
+
 # [1.5.0](https://github.com/priyaanh/procademy/compare/v1.4.8...v1.5.0) (2026-12-11)
 
 
