@@ -121,6 +121,13 @@ small typed modules) and give each one its own focused unit test (Vitest, as `te
 kit): its markup, states and behavior, checked in isolation. E2E journeys are only for how those components work
 together: don't use a journey to cover a component's own cases, and don't add one where a unit test would do.
 
+**Leave nothing running after a test run.** When `verify`, `tests/run.sh`, Vitest, Playwright or a one-off check
+finishes (passed, failed or stopped), close every process it opened: headless Chromes (and their helper processes),
+Vite dev and preview servers, Vitest and Playwright workers. `tests/run.sh` stops its dev server on exit and
+`tests/chrome-profile.mts` ends the Chromes it started, so a new check must clean up the same way. Afterwards, check
+with `ps -Ao pid,etime,command | grep -iE 'headless|remote-debugging|vite|vitest|playwright' | grep -v grep` and end
+any leftover that the run started (not the owner's own browser or editor).
+
 - **Content rules**: `tests/lib/checks.mts`, run by Vitest (`tests/unit/`) and the CLIs `tests/content.mts` and
   `tests/cpm.mts`. Course files are found through `src/app-modules.ts`; a check that finds nothing fails.
   `tests/unit/verify-strength.test.ts` hands every `verify()` wrong answers and fails one that accepts any
