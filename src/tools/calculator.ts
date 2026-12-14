@@ -3536,7 +3536,7 @@ function page(root: CalcRoot, start?: string | null) {
       Hh = Math.max(2, Math.round(box.height * dpr));
     if (cv.width !== W) cv.width = W;
     if (cv.height !== Hh) cv.height = Hh;
-    const g = cv.getContext('2d')!,
+    const g = cv.getContext('2d'),
       w = st.win,
       fs = funcs();
     // in words, for a screen reader: what is graphed, and the window
@@ -3545,6 +3545,8 @@ function page(root: CalcRoot, start?: string | null) {
       `The graph${Array.isArray(fs) && fs.length ? ' of ' + fs.map((o) => `Y${o.i + 1} = ${st.ys[o.i]}`).join(', ') : ''}, with X from ${fmtNum(w.xmin, 4)} to ${fmtNum(w.xmax, 4)} and Y from ${fmtNum(w.ymin, 4)} to ${fmtNum(w.ymax, 4)}.${G.tr && G.fi >= 0 && fnOf(G.fi) ? ` The trace cursor is on Y${G.fi + 1} at X = ${fmtNum(G.x, 6)}, Y = ${fmtNum(clean(fnOf(G.fi)!(G.x)), 6)}.` : ''}`,
     );
     cv.setAttribute('role', 'img');
+    // no 2D drawing to be had (a browser out of canvas memory): the words above still say what is graphed
+    if (!g) return;
     const X = (x: number) => ((x - w.xmin) / (w.xmax - w.xmin)) * W,
       Y = (y: number) => Hh - ((y - w.ymin) / (w.ymax - w.ymin)) * Hh;
     g.fillStyle = '#fff';

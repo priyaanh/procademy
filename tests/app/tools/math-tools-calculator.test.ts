@@ -135,3 +135,17 @@ describe('the calculator page', () => {
     expect(graphLabel()).toMatch(/^The graph of Y1 = 2X ?\+ ?1, Y2 = [−-]X ?\+ ?4,/);
   });
 });
+
+describe('with no canvas to draw on', () => {
+  // jsdom gives no 2D drawing, as a browser out of canvas memory would: the graph screen still opens, and still
+  // says what it would show
+  test('tools: the graph screen says what it shows even when it can’t draw it', async () => {
+    localStorage.setItem('procademy.calc.v1', JSON.stringify({ seenHow: true }));
+    C.receive(['3X−2']);
+    await go('#/settings');
+    await go('#/calc');
+    expect(state().screen).toBe('graph');
+    expect(graphLabel()).toMatch(/^The graph of Y1 = 3X−2,/);
+    localStorage.removeItem('procademy.calc.v1');
+  });
+});
