@@ -5,8 +5,8 @@
 // site-tour.e2e.ts.)
 import { waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, user } from '../helpers.ts';
-import { answerCurrent, hasSession, next, session } from '../practice/player-helpers.ts';
+import { go, main, page, user } from '../helpers/index.ts';
+import { answerCurrent, hasSession, next, session } from '../helpers/player.ts';
 
 const S = STORE;
 const ULLEN = 'procademy.ullen.v1';

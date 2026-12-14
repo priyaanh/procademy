@@ -133,8 +133,11 @@ a person gets: names, states (`pressed`, `checked`, `expanded`), focus, what a h
 
 **App tests** (Vitest project `app`): `tests/app/<area>/<feature>.test.ts`, the whole app in jsdom
 (`tests/setup/app.ts` starts it fresh for each file through `tests/setup/app-entry.ts`: every tool, the store in memory,
-no Firebase), driven with the same Testing Library style, with `go('#/route')`, `page()`, `user` and friends from
-`tests/app/helpers.ts`. Tests in a file share that one app in order; files share nothing and run in parallel, so each
+no Firebase), driven with the same Testing Library style, with `go('#/route')`, `page()`, `user`, `hook()` and friends
+from `tests/app/helpers/index.ts`. Area folders hold only tests; what they share is in `tests/app/helpers/`, one file
+per topic (`player.ts`, `learners.ts`, `courses.ts`, `tools.ts`, `navigation.ts`, `engine.ts`…) and the stand-ins for
+outside services in `helpers/stand-ins/` (accounts, Firebase, the tutor's AI, the topic AI): a helper two files need
+goes there, never a copy. Tests in a file share that one app in order; files share nothing and run in parallel, so each
 file sets up what it needs (`STORE.reset()`, `returningLearner()`). jsdom has no CSS or layout: a check of sizes,
 positions or computed styles belongs in a Playwright scenario, and something CSS would hide on a phone (the tab bar's
 menu) is still in the page, so scope queries (`within(header)`). What jsdom lacks that every browser has (scrolling,

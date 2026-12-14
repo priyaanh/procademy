@@ -3,13 +3,13 @@
 // a copy can be kept), and a practice question made and checked by Procademy.
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, tick, typeInto, user } from '../helpers.ts';
-import { free, standIn } from './answers-stand-in.ts';
+import { go, main, page, text, tick, typeInto, user } from '../helpers/index.ts';
+import { free, answerWith } from '../helpers/stand-ins/tutor.ts';
 
 const PG = TUTORPAGE,
   UI = TUTORUI,
   S = STORE;
-const net = standIn(['A clear answer about ', 'slope and lines.']);
+const net = answerWith(['A clear answer about ', 'slope and lines.']);
 
 /** the six starters at the top of a new chat (the questions to try by subject are below them) */
 const starters = () => within(main().querySelector<HTMLElement>('.ai-starters')!).getAllByRole('button');

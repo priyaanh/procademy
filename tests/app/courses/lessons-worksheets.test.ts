@@ -2,8 +2,8 @@
 // set code to check a printed sheet; and the order of the saved courses going to other devices with the account.
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Question } from '../../../src/core/types.ts';
-import { go, main, page, typeInto, user } from '../helpers.ts';
-import { courseLearner } from './course-pages-helpers.ts';
+import { courseLearner } from '../helpers/courses.ts';
+import { go, main, page, typeInto, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

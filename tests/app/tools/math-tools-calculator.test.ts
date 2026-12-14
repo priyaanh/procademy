@@ -4,7 +4,7 @@
 // the graph says it shows (its label), so a canvas that draws nothing stands in for the real one.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { blankCanvases, go, main, page, text, typeInto, user } from '../helpers.ts';
+import { blankCanvases, go, main, page, text, typeInto, user } from '../helpers/index.ts';
 
 const C = CALCULATOR;
 /** what the calculator page holds (its test hook, main.__calc): its screen, entry line, lists and Y= lines */

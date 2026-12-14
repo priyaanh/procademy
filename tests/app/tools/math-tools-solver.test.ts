@@ -2,7 +2,7 @@
 // the step checker page showing the steps.
 import { within } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { go, text, user } from '../helpers.ts';
+import { go, text, user } from '../helpers/index.ts';
 
 const St = STEPS;
 /** an answer as plain text: powers as ^2, tags gone */

@@ -3,8 +3,8 @@
 // triangle's sliding corner, sides that can't meet); and the skills and CPM lessons that offer it.
 import { fireEvent, waitFor } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { hook, offers, offersAny } from './hands-on-hooks.ts';
+import { go, main, page, text, typeInto, user, hook } from '../helpers/index.ts';
+import { offers, offersAny } from '../helpers/tools.ts';
 
 const S = STORE;
 const sv = (k: string, v: number[], u?: string) => SHAPES.solve(k, v, u as string);

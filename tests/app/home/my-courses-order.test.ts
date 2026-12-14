@@ -2,7 +2,7 @@
 // arrow keys move one. (Dragging a card needs real layout: tests/e2e/scenarios/home/my-courses-order.e2e.ts.)
 import { within } from '@testing-library/react';
 import { beforeAll, expect, test } from 'vitest';
-import { go, main, page, returningLearner, user } from '../helpers.ts';
+import { go, main, page, returningLearner, user } from '../helpers/index.ts';
 
 const S = STORE;
 const grid = () => main().querySelector<HTMLElement>('#my-courses')!;

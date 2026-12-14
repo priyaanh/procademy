@@ -1,13 +1,6 @@
-/* What the hands-on tool tests share (word problems, tiles, the probability simulator, the calculator page, the number
-   explorer, data, shapes, percents, Leap, the fraction lab, integer tiles): the state each page leaves on main for
-   tests (main.__tiles, main.__chance…), read only where nothing on screen shows it, and the links to a tool that a
-   skill or CPM lesson's top card offers. */
-import { main } from '../helpers.ts';
-
-/** a tool page's test hook on main (main.__tiles…), typed as the test reads it */
-export function hook<T = Record<string, unknown>>(name: string): T {
-  return (main() as unknown as Record<string, T>)[`__${name}`]!;
-}
+/* The hands-on tools as the pages offer them: the links to a tool in a skill or CPM lesson's top card, and the cards
+   on the Tools page. (The state a tool page keeps for tests, main.__tiles and the like, is hook() in index.ts.) */
+import { main } from './index.ts';
 
 /** the links in the top card of a skill or CPM lesson page (where it offers its hands-on tools) */
 export const heroLinks = (): HTMLAnchorElement[] => [

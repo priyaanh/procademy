@@ -2,8 +2,8 @@
 // questions, everything else further down, a report printed in one tap, and the progress link for a parent.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, expect, type MockInstance, test, vi } from 'vitest';
-import { samWithAWeek } from '../courses/useful-helpers.ts';
-import { go, main, page, text, user } from '../helpers.ts';
+import { go, main, page, text, user } from '../helpers/index.ts';
+import { samWithAWeek } from '../helpers/learners.ts';
 
 let print: MockInstance<() => void>;
 

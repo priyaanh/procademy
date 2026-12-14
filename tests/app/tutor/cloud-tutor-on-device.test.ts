@@ -3,7 +3,7 @@
 // backup), which services to use; and starting the tutor again after it was switched off.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, text, tick, typeInto, user } from '../helpers.ts';
+import { go, text, tick, typeInto, user } from '../helpers/index.ts';
 import {
   askAndWait,
   type Call,
@@ -16,7 +16,7 @@ import {
   restoreNetwork,
   until,
   useStandIn,
-} from './cloud-tutor-network.ts';
+} from '../helpers/stand-ins/tutor.ts';
 
 const S = STORE,
   TU = TUTOR,

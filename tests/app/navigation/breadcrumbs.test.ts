@@ -2,8 +2,8 @@
 // a skill and Copy link and Full screen on a tool; and the menu lighting the section a page belongs to.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main } from '../helpers.ts';
-import { crumbs, seventhGrader } from './navigation-helpers.ts';
+import { go, main } from '../helpers/index.ts';
+import { crumbs, seventhGrader } from '../helpers/navigation.ts';
 
 beforeAll(seventhGrader);
 

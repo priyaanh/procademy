@@ -2,8 +2,8 @@
 // screen, and a practice set left halfway gets a gentle note with one tap back to the same question.
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { answerRight, crumbs, type Session, seventhGrader } from './navigation-helpers.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
+import { answerRight, crumbs, type Session, seventhGrader } from '../helpers/navigation.ts';
 
 const session = () => (main() as HTMLElement & { __session?: Session }).__session;
 

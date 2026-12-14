@@ -2,7 +2,7 @@
 // brand new sees the welcome instead, and after Dismiss it is still in Settings.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
+import { go, main, page, text, user } from '../helpers/index.ts';
 
 const S = STORE;
 

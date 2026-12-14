@@ -2,7 +2,7 @@
 // service is free, and this device answers at once whenever the cloud is busy; settings show it and switch it off.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, text, tick, user } from '../helpers.ts';
+import { go, text, tick, user } from '../helpers/index.ts';
 import {
   askAndWait,
   type DeviceAsk,
@@ -15,7 +15,7 @@ import {
   restoreNetwork,
   until,
   useStandIn,
-} from './cloud-tutor-network.ts';
+} from '../helpers/stand-ins/tutor.ts';
 
 const S = STORE,
   TU = TUTOR,

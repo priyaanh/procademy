@@ -5,8 +5,8 @@
 // first tip. (Settings' Take the tour again needs a real layout: tests/e2e/scenarios/home/site-tour.e2e.ts.)
 import { waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, tick, typeInto, user } from '../helpers.ts';
-import { answerCurrent, fresh, hasSession, next, session } from '../practice/player-helpers.ts';
+import { go, main, page, text, tick, typeInto, user } from '../helpers/index.ts';
+import { answerCurrent, fresh, hasSession, next, session } from '../helpers/player.ts';
 
 const A = ACADEMY,
   E = ENGINE,

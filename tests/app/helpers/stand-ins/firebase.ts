@@ -5,7 +5,7 @@
    for Firebase still loading or unreachable, a pop-up closed, an email that can't be sent. */
 import { waitFor, within } from '@testing-library/react';
 import { expect } from 'vitest';
-import { go, main, page, typeInto, user } from '../helpers.ts';
+import { go, main, page, typeInto, user } from '../index.ts';
 
 type Backend = NonNullable<Parameters<typeof ACCOUNT.useBackend>[0]>;
 interface ServerUser {

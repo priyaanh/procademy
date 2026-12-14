@@ -2,8 +2,7 @@
 // and coins, the ratio table, money, place value, the multiplication table, the plotting and protractor games, time,
 // and conversions kept at the top.
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
-import { hook } from './labs-hooks.ts';
+import { go, main, page, text, user, hook } from '../helpers/index.ts';
 
 const V = VIEWS;
 
@@ -41,7 +40,7 @@ describe('fractions, integers, tiles, data, shapes', () => {
   test('algebra tiles: the factoring mode checks a rectangle of tiles', async () => {
     await go('#/tiles/factor');
     await user.click(page().getByRole('button', { name: '2 and 3' }));
-    expect(hook<{ right: boolean }>('__factor').right).toBeTruthy();
+    expect(hook<{ right: boolean }>('factor').right).toBeTruthy();
     expect(text(main())).toMatch(/\(x \+ 2\)\(x \+ 3\)/);
   });
 
@@ -81,7 +80,7 @@ describe('percents and money, ratios, numbers, geometry games, time', () => {
     await go('#/ratios');
     await user.type(page().getByRole('textbox', { name: 'A number of Cups of flour, to find its partner' }), '5');
     await user.tab();
-    const ratios = hook<{ found: string; unit: string }>('__ratios');
+    const ratios = hook<{ found: string; unit: string }>('ratios');
     expect(ratios.found).toBe('7.5');
     expect(ratios.unit).toBe('1.5');
     expect(PERCENT.fShow(PERCENT.fRead('7/3')!)).toBe('2 1/3');
@@ -91,7 +90,7 @@ describe('percents and money, ratios, numbers, geometry games, time', () => {
     await go('#/money');
     for (const coin of ['Add a quarter, 25¢', 'Add a dime, 10¢', 'Add a dime, 10¢', 'Add a penny, 1¢'])
       await user.click(page().getByRole('button', { name: coin }));
-    expect(hook<{ total: number }>('__money').total).toBe(46);
+    expect(hook<{ total: number }>('money').total).toBe(46);
     expect(text(document.getElementById('mn-total'))).toMatch(/46¢/);
   });
 
@@ -109,37 +108,37 @@ describe('percents and money, ratios, numbers, geometry games, time', () => {
     }
     await go('#/numbers/blocks/1234');
     await user.click(page().getByRole('button', { name: 'Break 1 hundred into 10 tens' }));
-    const traded = hook<Blocks>('__blocks').t === 13 && hook<Blocks>('__blocks').value === 1234;
+    const traded = hook<Blocks>('blocks').t === 13 && hook<Blocks>('blocks').value === 1234;
     await user.click(page().getByRole('button', { name: /^Trade 10 tens for 1 hundred/ }));
     expect(traded).toBe(true);
-    expect(hook<Blocks>('__blocks').t).toBe(3);
-    expect(hook<Blocks>('__blocks').h).toBe(2);
-    expect(hook<Blocks>('__blocks').standard).toBeTruthy();
+    expect(hook<Blocks>('blocks').t).toBe(3);
+    expect(hook<Blocks>('blocks').h).toBe(2);
+    expect(hook<Blocks>('blocks').standard).toBeTruthy();
   });
 
   test('multiplication table: a fact, its family, and every place the same answer appears', async () => {
     await go('#/numbers/table');
     await user.click(page().getByRole('button', { name: '6 times 4 is 24' }));
     await user.click(page().getByRole('radio', { name: 'The same answer' }));
-    expect(hook<{ lit: number }>('__times').lit).toBe(6);
+    expect(hook<{ lit: number }>('times').lit).toBe(6);
     expect(text(document.getElementById('tt-side'))).toMatch(/4 × 6 = 24/);
   });
 
   test('geometry: the plotting game checks a point', async () => {
     await go('#/geometry/plot');
-    const q = hook<{ q: { x: number; y: number } }>('__geo').q;
-    hook<(a: { x: number; y: number }) => void>('__geoAnswer')({ x: q.x, y: q.y });
-    expect(hook<{ right: number }>('__geo').right).toBe(1);
+    const q = hook<{ q: { x: number; y: number } }>('geo').q;
+    hook<(a: { x: number; y: number }) => void>('geoAnswer')({ x: q.x, y: q.y });
+    expect(hook<{ right: number }>('geo').right).toBe(1);
     expect(main().querySelector('.feedback.good')).toBeInTheDocument();
   });
 
   test('geometry: the protractor game spots reading the other scale', async () => {
     await go('#/geometry/angles');
-    const ag = hook<{ deg: number }>('__geo').deg;
-    hook<(v: number) => void>('__geoAnswer')(180 - ag);
+    const ag = hook<{ deg: number }>('geo').deg;
+    hook<(v: number) => void>('geoAnswer')(180 - ag);
     // a right angle reads the same on both scales; any other is caught
     if (ag !== 90) {
-      expect(hook<{ right: number }>('__geo').right).toBe(0);
+      expect(hook<{ right: number }>('geo').right).toBe(0);
       expect(text(main().querySelector('.feedback'))).toMatch(/other scale/);
     }
   });

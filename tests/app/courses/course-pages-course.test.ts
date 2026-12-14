@@ -3,8 +3,8 @@
 // where to start a new one. (What builds on what, drawn over the map, needs real layout: course-pages-skill-map.e2e.ts.)
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, page, text, typeInto, user } from '../helpers.ts';
-import { courseLearner, ids7, stubPrint } from './course-pages-helpers.ts';
+import { courseLearner, ids7, stubPrint } from '../helpers/courses.ts';
+import { go, page, text, typeInto, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

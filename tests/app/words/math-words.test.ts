@@ -2,7 +2,7 @@
 // what they mean when tapped, and flashcards with spaced review.
 import { screen, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

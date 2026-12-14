@@ -4,7 +4,7 @@
 // taken username, and deleting the account.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
 import {
   account,
   confirmDelete,
@@ -15,7 +15,7 @@ import {
   msgOf,
   openProfile,
   savedState,
-} from './firebase-two-computers.ts';
+} from '../helpers/stand-ins/firebase.ts';
 
 const S = STORE;
 const server = makeServer();

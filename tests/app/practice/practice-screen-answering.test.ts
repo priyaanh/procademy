@@ -7,7 +7,7 @@ import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Hands, Session } from '../../../src/core/engine.ts';
 import type { Question } from '../../../src/core/types.ts';
-import { main, page, text, user } from '../helpers.ts';
+import { main, page, text, user } from '../helpers/index.ts';
 import {
   answerBox,
   answerCurrent,
@@ -20,7 +20,7 @@ import {
   playerPrefs,
   session,
   typeAndCheck,
-} from './player-helpers.ts';
+} from '../helpers/player.ts';
 
 const A = ACADEMY,
   E = ENGINE,

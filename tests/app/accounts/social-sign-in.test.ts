@@ -4,7 +4,7 @@
 // one account per email; an account with no email still works.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { main, page, text, user } from '../helpers.ts';
+import { main, page, text, user } from '../helpers/index.ts';
 import {
   account,
   confirmDelete,
@@ -13,7 +13,7 @@ import {
   msgOf,
   openProfile,
   savedState,
-} from './firebase-two-computers.ts';
+} from '../helpers/stand-ins/firebase.ts';
 
 const S = STORE;
 const server = makeServer();

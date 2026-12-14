@@ -5,8 +5,8 @@
 // pages, and choosing an avatar color for a new learner.
 import { fireEvent, waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { type SamHistory, samUsedProgress, seedSamHistory } from '../progress/seed-sam-history.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
+import { type SamHistory, samUsedProgress, seedSamHistory } from '../helpers/learners.ts';
 
 const S = STORE;
 

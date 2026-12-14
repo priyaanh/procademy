@@ -3,8 +3,8 @@
 // answered, and Enter on Stop never moves on.
 import { fireEvent, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { answerCurrent, endless, hasSession, next, session } from './player-helpers.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
+import { answerCurrent, endless, hasSession, next, session } from '../helpers/player.ts';
 
 const A = ACADEMY,
   S = STORE;

@@ -1,7 +1,7 @@
 // The grade sets the level of things: the puzzle of the day, and the first course saved when Settings is given a
 // grade.
 import { describe, expect, test } from 'vitest';
-import { go, main, page, user } from '../helpers.ts';
+import { go, main, page, user } from '../helpers/index.ts';
 
 const S = STORE;
 /** Settings' grade list (its section starts closed, so found as the old suite changed it) */

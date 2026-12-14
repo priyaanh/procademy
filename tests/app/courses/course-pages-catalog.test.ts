@@ -2,8 +2,8 @@
 // chip for a week, a drawing on the newest courses, and about how long each course takes.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, page, text, user } from '../helpers.ts';
-import { courseLearner, forget } from './course-pages-helpers.ts';
+import { courseLearner, forget } from '../helpers/courses.ts';
+import { go, page, text, user } from '../helpers/index.ts';
 
 const A = ACADEMY;
 const sat = A.courseById('sat-act')!,

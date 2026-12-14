@@ -2,7 +2,7 @@
 // reading one needs a real canvas) is matched to its skill, and practice of that skill starts at once.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, tick, typeInto, user } from '../helpers.ts';
+import { go, main, page, tick, typeInto, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

@@ -2,8 +2,8 @@
 // who sent it, gets exactly the same questions, and then who scored higher. A strange link is refused.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, typeInto, user } from '../helpers.ts';
-import { finishSet, seventhGrader, session } from './practice-page-helpers.ts';
+import { go, main, page, typeInto, user } from '../helpers/index.ts';
+import { finishSet, seventhGrader, session } from '../helpers/practice-page.ts';
 
 const U = UNLIMITED;
 

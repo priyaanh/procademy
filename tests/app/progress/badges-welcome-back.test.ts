@@ -1,6 +1,6 @@
 // Badges' bars toward each one, a welcome back after a break, and the week's summary once the weekly goal is met.
 import { beforeAll, expect, test } from 'vitest';
-import { go, main, page } from '../helpers.ts';
+import { go, main, page } from '../helpers/index.ts';
 
 const S = STORE;
 let t0 = '';

@@ -2,8 +2,8 @@
 // lesson moving ahead by itself, one lesson every school day.
 import { waitFor, within } from '@testing-library/react';
 import { beforeAll, expect, test } from 'vitest';
-import { samWithAWeek } from '../courses/useful-helpers.ts';
-import { go, main, page, user } from '../helpers.ts';
+import { go, main, page, user } from '../helpers/index.ts';
+import { samWithAWeek } from '../helpers/learners.ts';
 
 const A = ACADEMY,
   S = STORE;

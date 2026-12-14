@@ -2,7 +2,7 @@
 // mistakes by kind of slip, so one kind can be practiced on its own.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, returningLearner, typeInto, user } from '../helpers.ts';
+import { go, main, page, returningLearner, typeInto, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

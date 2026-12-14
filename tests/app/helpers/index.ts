@@ -6,7 +6,7 @@
 import { waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll } from 'vitest';
-import { skipWelcome } from '../../src/core/welcome.ts';
+import { skipWelcome } from '../../../src/core/welcome.ts';
 
 /** userEvent with no delay between keys, so typing doesn't wait on timers */
 export const user = userEvent.setup({ delay: null });
@@ -75,4 +75,10 @@ export function blankCanvases(): void {
   afterAll(() => {
     HTMLCanvasElement.prototype.getContext = getContext;
   });
+}
+
+/** a page's test hook on main (hook('calc') reads main.__calc): the state a tool or page keeps for tests, read only
+    where nothing on screen shows it (as the old suite read it) */
+export function hook<T = Record<string, unknown>>(name: string): T {
+  return (main() as unknown as Record<string, T>)[`__${name}`]!;
 }

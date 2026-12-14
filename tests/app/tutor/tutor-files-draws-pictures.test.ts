@@ -4,12 +4,12 @@
 // runs, and a CSV table becomes a chart. (Photos need a real canvas: tests/e2e/scenarios/tutor/tutor-photos.e2e.ts.)
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, text, tick, typeInto, user } from '../helpers.ts';
-import { free, settled, standIn } from './answers-stand-in.ts';
+import { go, text, tick, typeInto, user } from '../helpers/index.ts';
+import { free, settled, answerWith } from '../helpers/stand-ins/tutor.ts';
 
 const UI = TUTORUI,
   F = FILES;
-const net = standIn(['A line ', 'that rises.']);
+const net = answerWith(['A line ', 'that rises.']);
 const panel = () => document.getElementById('tutor')!;
 const inPanel = () => within(panel());
 const lastBot = () => panel().querySelector<HTMLElement>('.tmsg.assistant:last-child')!;

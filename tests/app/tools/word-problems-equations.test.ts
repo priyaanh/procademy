@@ -2,8 +2,8 @@
 // one gets advice of its own; and the page: write the equation, solve it in the step checker, answer, a summary.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { hook, toolCard } from './hands-on-hooks.ts';
+import { go, main, page, text, typeInto, user, hook } from '../helpers/index.ts';
+import { toolCard } from '../helpers/tools.ts';
 
 const S = STORE;
 const J = SETUP.judge;

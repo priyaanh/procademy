@@ -2,8 +2,7 @@
 // with the learner's name; and the treasure map. Making the room's picture draws on a canvas, which jsdom has not
 // got: that check is in tests/e2e/scenarios/progress/trophy-room-picture.e2e.ts.
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto } from '../helpers.ts';
-import { hook } from '../tools/labs-hooks.ts';
+import { go, main, page, text, typeInto, hook } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;
@@ -30,7 +29,7 @@ test('streak calendar: a day a streak saver kept is marked, and doesn’t break 
 
 test('trophy room: stickers, the week, the streak calendar and a certificate ready to print', async () => {
   await go('#/trophies');
-  const room = hook<{ stickers: string[]; certificates: string[] }>('__trophies');
+  const room = hook<{ stickers: string[]; certificates: string[] }>('trophies');
   expect(room.stickers).toContain('q50');
   expect(main().querySelectorAll('.tr-stickers li')).toHaveLength(TROPHIES.STICKERS.length);
   expect(room.certificates).toContain(`#/certificate/unit/math-7/${unit}`);
@@ -60,7 +59,7 @@ describe('certificates', () => {
 
 test('treasure map: an island for each unit, with an X on a finished one', async () => {
   await go('#/map');
-  const map = hook<{ course: string; units: { done: boolean }[]; all: boolean }>('__map');
+  const map = hook<{ course: string; units: { done: boolean }[]; all: boolean }>('map');
   expect(map.course).toBe('math-7');
   expect(map.units[0]!.done).toBe(true);
   expect(map.all).toBeFalsy();

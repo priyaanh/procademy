@@ -2,9 +2,9 @@
 // gives it away is cut back), a wrong answer offers "Why is that wrong?", and the next question starts a new chat.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
-import { answerCurrent, sessionOf } from '../practice/answer-question.ts';
-import { net, panel, restoreNetwork, until, useStandIn } from './cloud-tutor-network.ts';
+import { go, main, page, text, user } from '../helpers/index.ts';
+import { answerCurrent, session } from '../helpers/player.ts';
+import { net, panel, restoreNetwork, until, useStandIn } from '../helpers/stand-ins/tutor.ts';
 
 const S = STORE,
   TU = TUTOR,
@@ -28,7 +28,7 @@ afterAll(async () => {
 describe('before answering', () => {
   test('tutor: before answering, only the first step is shared', async () => {
     await go('#/practice/math7.percent-of');
-    q0 = sessionOf(main()).items[0]!.q;
+    q0 = session().items[0]!.q;
     const c = UI.getContext()!;
     expect(c.question).toBeTruthy();
     expect(c.answerShown).toBe(false);
@@ -66,7 +66,7 @@ describe('a wrong answer', () => {
     within(main().querySelector<HTMLElement>('#feedback')!).queryByRole('button', { name: /Why is that wrong/ });
 
   test('tutor: a wrong answer offers "Why is that wrong?" with the learner’s answer in context', async () => {
-    await answerCurrent(main(), false);
+    await answerCurrent(false);
     expect(why()).toBeInTheDocument();
     expect(text(why())).toMatch(/Why is that wrong/);
     expect(UI.getContext()!.studentAnswer).toBeTruthy();
@@ -87,7 +87,7 @@ describe('a wrong answer', () => {
 describe('after answering', () => {
   test('tutor: after answering, the checked answer and all steps are shared', async () => {
     await user.click(within(panel()).getByRole('button', { name: 'Close the tutor' }));
-    await answerCurrent(main(), true);
+    await answerCurrent(true);
     const c = UI.getContext()!;
     expect(c.answerShown).toBe(true);
     expect(c.steps).toHaveLength(q0.hints.length);

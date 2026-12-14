@@ -1,8 +1,8 @@
 // The Tools page lists every tool once (besides the ones it suggests again), and skills and CPM lessons offer the
 // number explorer and the data tool where they fit, and not where they don't.
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { go, main } from '../helpers.ts';
-import { offers, offersAny, toolCard } from './hands-on-hooks.ts';
+import { go, main } from '../helpers/index.ts';
+import { offers, offersAny, toolCard } from '../helpers/tools.ts';
 
 const S = STORE;
 

@@ -3,8 +3,8 @@
 // groups along a bar, both bars for simplify, a zero denominator); where it is offered; and search finding tools.
 import { waitFor } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { hook, offers, offersAny, toolCard } from './hands-on-hooks.ts';
+import { go, main, page, text, typeInto, user, hook } from '../helpers/index.ts';
+import { offers, offersAny, toolCard } from '../helpers/tools.ts';
 
 const S = STORE;
 type Hook = Record<string, string | number | undefined>;

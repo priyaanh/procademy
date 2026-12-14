@@ -2,7 +2,7 @@
 // challenging a friend, which lives on Progress rather than Home.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, returningLearner, user } from '../helpers.ts';
+import { go, main, page, returningLearner, user } from '../helpers/index.ts';
 
 const S = STORE;
 const t0 = S.today(),

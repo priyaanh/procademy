@@ -2,7 +2,7 @@
 // tools by what they do, math words, formulas, help, lesson text and tutor chats; suggestions while typing and
 // popular topics for the grade, every one of which finds something.
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { seventhGrader } from './navigation-helpers.ts';
+import { seventhGrader } from '../helpers/navigation.ts';
 
 const A = ACADEMY,
   S = STORE;

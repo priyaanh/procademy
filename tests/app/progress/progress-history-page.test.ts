@@ -4,8 +4,8 @@
 // privacy note. (The progress picture needs a real canvas: tests/e2e/scenarios/progress/progress-picture.e2e.ts.)
 import { fireEvent, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { type SamHistory, seedSamHistory } from './seed-sam-history.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
+import { type SamHistory, seedSamHistory } from '../helpers/learners.ts';
 
 const A = ACADEMY,
   S = STORE;

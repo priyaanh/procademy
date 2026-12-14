@@ -3,8 +3,8 @@
 // keyboard where it was.
 import { waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, user } from '../helpers.ts';
-import { crumbs, header, seventhGrader } from './navigation-helpers.ts';
+import { go, user } from '../helpers/index.ts';
+import { crumbs, header, seventhGrader } from '../helpers/navigation.ts';
 
 const S = STORE;
 const sheet = () => document.getElementById('more-sheet')!;

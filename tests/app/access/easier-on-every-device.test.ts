@@ -3,7 +3,7 @@
 // rows and how a saved course or a skill map looks need a real browser: tests/e2e/scenarios/access/every-device.e2e.ts.)
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, text, user } from '../helpers.ts';
+import { go, main, text, user } from '../helpers/index.ts';
 
 const S = STORE;
 /** the header across the top (jsdom has no CSS to hide the phone's tab bar, which repeats the menu) */

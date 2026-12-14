@@ -3,8 +3,7 @@
 // numbers.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, tick, typeInto, user } from '../helpers.ts';
-import { hook } from './hands-on-hooks.ts';
+import { go, main, page, text, tick, typeInto, user, hook } from '../helpers/index.ts';
 
 const S = STORE;
 type Summary = ReturnType<typeof DATA.stats> & { n: number; name: string; outliers: number[] };

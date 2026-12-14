@@ -1,9 +1,11 @@
-/* The cloud tutor's stand-in network (the old suite's TU.fetch), for the cloud-tutor-* files: every request is kept
-   with its service, body, key and time; each service can be set to answer busy (or ask for a key) for its next
-   calls; otherwise it streams a short reply as the services do. Nothing reaches the network. Also: asking in the
-   panel as a learner does, and waiting until the answer is in. */
+/* The free AI services the tutor asks, stood in for (the old suite's TU.fetch); nothing reaches the network.
+   - answerWith(words): every service answers with these words, streamed as the services do, or fails with a status;
+     each request is kept in its asked list.
+   - useStandIn(): for the cloud-tutor files: every request kept with its service, body, key and time (net.calls),
+     and each service can be set to answer busy (or ask for a key) for its next calls; otherwise a short reply.
+   Also: asking in the panel as a learner does and waiting for the answer, and a stand-in on-device model. */
 import { within } from '@testing-library/react';
-import { tick, typeInto, user } from '../helpers.ts';
+import { tick, typeInto, user } from '../index.ts';
 
 export type Service = 'llm7' | 'pollinations';
 
@@ -168,4 +170,45 @@ export function deviceModel(answer: string, asked: DeviceAsk[], wait: number, re
 /** unlimited mode's on-device helper back to not started */
 export function localOff(): void {
   TUTOR.local = { state: 'off', progress: { text: '', fraction: 0 }, modelId: null, error: '' };
+}
+
+/** one request the tutor sent: which service, what it sent, and when */
+export interface Asked {
+  svc: Service;
+  body: { model?: string; messages: { role: string; content: string }[]; reasoning_effort?: string };
+  t: number;
+}
+
+/** the simple stand-in: every service answers with these words (or fails with a status); restore() puts the
+    real network back */
+export function answerWith(words: string[] = ['Here it is.']) {
+  const real = TUTOR.fetch;
+  const net = {
+    asked: [] as Asked[],
+    /** the words of every answer from now on */
+    words,
+    /** a service that fails, with the status it answers */
+    fail: null as Partial<Record<Asked['svc'], number>> | null,
+    restore() {
+      TUTOR.fetch = real;
+    },
+  };
+  TUTOR.fetch = async (url, init) => {
+    const svc = who(String(url));
+    net.asked.push({ svc, body: JSON.parse(String(init?.body)), t: performance.now() });
+    const status = net.fail?.[svc];
+    if (status)
+      return new Response(JSON.stringify({ error: { message: 'down' } }), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    return new Response(sse(net.words), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  };
+  return net;
+}
+
+/** wait until the tutor has finished answering */
+export async function settled(rounds = 200): Promise<void> {
+  for (let k = 0; k < rounds && TUTOR.busy(); k++) await tick(20);
+  await tick(20);
 }

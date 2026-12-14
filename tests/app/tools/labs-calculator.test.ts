@@ -2,8 +2,7 @@
 // calculator, the % of key, its history and stored numbers, large keys, and its answer offered to the answer box.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, page, text, typeInto, user } from '../helpers.ts';
-import { hook } from './labs-hooks.ts';
+import { go, page, text, typeInto, user, hook } from '../helpers/index.ts';
 
 const Cc = CALCULATOR;
 /** what the calculator holds (main.__calc): the answer shown, the entry line, the model and the answer form */
@@ -14,7 +13,7 @@ interface CalcState {
   model: string;
   am: string;
 }
-const state = () => hook<CalcState>('__calc');
+const state = () => hook<CalcState>('calc');
 const calc = () => page().getByRole('group', { name: /^Calculator,/ });
 /** press the calculator's keys by their names, as a learner taps them */
 async function press(...keys: string[]) {

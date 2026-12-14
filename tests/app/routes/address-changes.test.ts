@@ -2,7 +2,7 @@
 // away and straight back before the page could draw (both changes are heard after the second one, so the router
 // reads the same address twice), the page is drawn again, with whatever changed in between.
 import { expect, test } from 'vitest';
-import { go, main, returningLearner, text, tick } from '../helpers.ts';
+import { go, main, returningLearner, text, tick } from '../helpers/index.ts';
 
 /** wait until the browser has told the page about n address changes */
 const heard = (n: number) =>

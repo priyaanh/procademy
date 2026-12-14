@@ -2,9 +2,8 @@
 // steps, the keyboard, and why a level beam balances.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
-import { hook } from '../tools/labs-hooks.ts';
-import { puzzler, puzzlesPutAway } from './puzzler.ts';
+import { go, main, page, text, user, hook } from '../helpers/index.ts';
+import { puzzler, puzzlesPutAway } from '../helpers/puzzles.ts';
 
 beforeAll(puzzler);
 afterAll(puzzlesPutAway);
@@ -18,7 +17,7 @@ describe('Leap', () => {
     solution: number[];
     cards: unknown[];
   }
-  const leap = () => hook<Leap>('__leap');
+  const leap = () => hook<Leap>('leap');
   const card = (i: number) =>
     within(page().getByRole('group', { name: 'Cards' })).getByRole('button', {
       name: new RegExp(`^card ${i + 1}:`, 'i'),
@@ -82,7 +81,7 @@ describe('Balance', () => {
     won: boolean;
     solution: { p: number }[];
   }
-  const balance = () => hook<Balance>('__balance');
+  const balance = () => hook<Balance>('balance');
 
   test('balance: the beam is described in words for screen readers', async () => {
     await go('#/balance/1');

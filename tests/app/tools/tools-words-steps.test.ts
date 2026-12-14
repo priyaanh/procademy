@@ -2,7 +2,7 @@
 // what they used lately; formulas to search and words with pictures; Check my answer, which never gives it away.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, typeInto } from '../helpers.ts';
+import { go, main, page, typeInto } from '../helpers/index.ts';
 
 const S = STORE;
 

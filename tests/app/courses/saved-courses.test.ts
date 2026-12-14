@@ -2,7 +2,7 @@
 // saved ones show on Home, where un-saving takes them off.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, returningLearner, text, typeInto, user } from '../helpers.ts';
+import { go, main, page, returningLearner, text, typeInto, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

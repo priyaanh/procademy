@@ -2,7 +2,7 @@
 // whose progress it is and replaces or adds; a link is untrusted, so it is rebuilt field by field.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, user } from '../helpers.ts';
+import { go, main, page, user } from '../helpers/index.ts';
 
 const S = STORE;
 const SPRINTS = 'procademy.sprints.v1';

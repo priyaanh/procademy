@@ -1,8 +1,7 @@
 // A family league, by link: started, joined by a member's link, never set back by an older link, checked field by
 // field, in the sprints' family standings, and rolled over to a new week; then racing the computer.
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { hook } from '../tools/labs-hooks.ts';
+import { go, main, page, text, typeInto, user, hook } from '../helpers/index.ts';
 
 const S = STORE;
 
@@ -17,7 +16,7 @@ describe('a family league, by link', () => {
   interface League {
     rows: { n: string; p: number }[];
   }
-  const league = () => hook<League>('__league');
+  const league = () => hook<League>('league');
   /** a link a member sends: their row for this week */
   let other: { v: number; k: string; id: string; name: string; from: string; rows: Record<string, unknown>[] };
   let mon = '';
@@ -111,14 +110,14 @@ describe('race the computer', () => {
     await go('#/sprint/times/race');
     await user.click(page().getByRole('radio', { name: /^Quick/ }));
     await user.click(page().getByRole('button', { name: 'Start the race' }));
-    const rc = hook<Race>('__race');
+    const rc = hook<Race>('race');
     await typeInto(page().getByRole('textbox', { name: 'Your answer' }), String(rc.cur.a));
     expect(rc.me).toBe(1);
     expect(text(document.getElementById('rc-score'))).toMatch(/You 1/);
   });
 
   test('race: beating the computer is kept, with points and a badge', () => {
-    const rc = hook<Race>('__race'),
+    const rc = hook<Race>('race'),
       sp0 = S.get().points;
     rc.me = SPRINT.GOAL;
     rc.finish();

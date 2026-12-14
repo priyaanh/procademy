@@ -3,8 +3,7 @@
 // learner would.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { hook } from './hands-on-hooks.ts';
+import { go, main, page, text, typeInto, user, hook } from '../helpers/index.ts';
 
 const S = STORE,
   T = TILES;

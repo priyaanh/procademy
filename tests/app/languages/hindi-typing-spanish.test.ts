@@ -2,7 +2,7 @@
 // Spanish (387). (Listen showing only with a Hindi voice is CSS: tests/e2e/scenarios/languages/hindi-listen.e2e.ts.)
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, tick, user } from '../helpers.ts';
+import { go, main, page, text, tick, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

@@ -4,13 +4,13 @@
 // menu, with the floating button hidden, is CSS: tests/e2e/scenarios/tutor/tutor-panel-look.e2e.ts.)
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, tick, typeInto, user } from '../helpers.ts';
-import { free, settled, standIn } from './answers-stand-in.ts';
+import { go, main, page, text, tick, typeInto, user } from '../helpers/index.ts';
+import { free, settled, answerWith } from '../helpers/stand-ins/tutor.ts';
 
 const UI = TUTORUI,
   S = STORE,
   PG = TUTORPAGE;
-const net = standIn(['A clear answer about ', 'slope and lines.']);
+const net = answerWith(['A clear answer about ', 'slope and lines.']);
 const sent = () => net.asked[net.asked.length - 1]!.body.messages;
 
 beforeAll(() => {

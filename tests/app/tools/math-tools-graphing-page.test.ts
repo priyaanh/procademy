@@ -3,7 +3,7 @@
 // as readable text.
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, tick, typeInto, user } from '../helpers.ts';
+import { go, main, page, text, tick, typeInto, user } from '../helpers/index.ts';
 
 const Dw = DRAW,
   S = STORE,

@@ -1,10 +1,10 @@
 // Practice on any topic: how hard the questions are; the reason after every answer; Your topics, with questions kept
 // on this device for offline and printing; and the topics practiced, for Progress. The free AI service that writes
-// the questions is a stand-in here (practice-page-helpers.ts), answering at once.
+// the questions is a stand-in here (tests/app/helpers/practice-page.ts), answering at once.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
-import { seventhGrader, standInWriter } from './practice-page-helpers.ts';
+import { go, main, page, text, user } from '../helpers/index.ts';
+import { seventhGrader, standInWriter } from '../helpers/practice-page.ts';
 
 const LEVEL = 'procademy.topiclevel.v1';
 let writer: ReturnType<typeof standInWriter>;

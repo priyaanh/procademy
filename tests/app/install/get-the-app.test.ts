@@ -2,7 +2,7 @@
 // on two different days, and only once; Settings always has it, or says how (the taps for Safari).
 import { fireEvent, waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, user } from '../helpers.ts';
+import { go, main, page, user } from '../helpers/index.ts';
 
 const S = STORE;
 const INSTALL_KEY = 'procademy.install.v1',

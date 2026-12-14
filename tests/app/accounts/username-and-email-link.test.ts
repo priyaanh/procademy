@@ -2,8 +2,8 @@
 // new username (which needs the password), two copies side by side, and signing in with a link sent by email.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, typeInto, user } from '../helpers.ts';
-import { standInService } from './account-stand-in.ts';
+import { go, main, page, typeInto, user } from '../helpers/index.ts';
+import { standInService } from '../helpers/stand-ins/accounts.ts';
 
 const S = STORE;
 const { srv, device } = standInService();

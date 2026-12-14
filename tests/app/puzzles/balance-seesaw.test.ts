@@ -2,7 +2,7 @@
 // a finish that isn't level says which side is heavier, and a level beam wins stars and opens the next level.
 import { within } from '@testing-library/react';
 import { beforeAll, expect, test } from 'vitest';
-import { go, main, page, user } from '../helpers.ts';
+import { go, main, page, user } from '../helpers/index.ts';
 
 type Board = { cards: number[]; solution: { p: number; w: number }[]; won: boolean };
 /** what the puzzle on screen holds (the page keeps it on its element) */

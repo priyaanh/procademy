@@ -1,7 +1,11 @@
-/* Sam, a 7th grader with two weeks of history, for the Progress, report and Family pages: three afternoon sets all
-   right, an evening set and a late one mostly wrong, two skills Proficient, and two questions flagged. Then what Sam
-   does on Progress before a parent looks (a note asking for help, a topic set, puzzles, badges, a tutor chat), for
-   the files that start after it. */
+/* The learners the app tests start from, all Sam, a 7th grader:
+   - samWithAWeek: 7th grade math saved, a CPM chapter 3 test in six days, two skills practiced, a week of work this
+     week and one two weeks ago (the "easier to use and more useful" files);
+   - samAnsweredToday, then samWithAWeekOfWork: a daily goal of 10, practiced today, three skills coming due this
+     week, the first unit's test taken twice (the "progress for a parent" files);
+   - seedSamHistory, then samUsedProgress: two weeks of history for the Progress, report and Family pages, and what
+     Sam then does on Progress before a parent looks.
+   The course pages' own learner is courseLearner, in courses.ts. */
 const A = ACADEMY,
   S = STORE;
 
@@ -111,4 +115,69 @@ export function samUsedProgress(h: SamHistory): void {
       ],
     }),
   );
+}
+
+/** the Monday of this week, as a day key ('2026-12-07') */
+export const mondayThisWeek = (): string => {
+  const today = STORE.today();
+  return STORE.dayShift(today, -((new Date(today + 'T12:00').getDay() + 6) % 7));
+};
+
+/** Sam with a week of practice: Adding negative numbers leveled up to Proficient on Monday, Subtracting started */
+export function samWithAWeek(): void {
+  const S = STORE,
+    today = S.today(),
+    mon = mondayThisWeek();
+  S.reset();
+  S.setProfile({
+    welcomed: true,
+    grade: 7,
+    enrolled: ['math-7'],
+    name: 'Sam',
+    prep: { book: 'cc2', ch: 3, date: S.dayShift(today, 6), tests: [], done: {} },
+  });
+  S.setSkill('math7.add-negatives', { level: 3, tries: 7, right: 6, sets: 1, last: Date.now() });
+  S.setSkill('math7.sub-negatives', { level: 1, tries: 5, right: 2, sets: 1, last: Date.now() });
+  S.get().days[mon] = { q: 12, right: 9, pts: 90 };
+  S.get().days[S.dayShift(mon, -14)] = { q: 20, right: 12, pts: 120 };
+  S.get().log.unshift({
+    t: new Date(mon + 'T10:00').getTime(),
+    kind: 'practice',
+    skill: 'math7.add-negatives',
+    right: 6,
+    total: 7,
+    pts: 60,
+    changes: [{ skillId: 'math7.add-negatives', from: 1, to: 3 }],
+  });
+  S.save();
+}
+
+/** Sam, with one answer counted today; gives back today's record */
+export function samAnsweredToday() {
+  const S = STORE;
+  S.reset();
+  S.setProfile({ welcomed: true, name: 'Sam', grade: 7, enrolled: ['math-7'], goal: 10 });
+  S.countAnswer(true);
+  return S.get().days[S.today()]!;
+}
+
+/** then today becomes 12 questions, 9 right, in 10 minutes; the first three skills of 7th grade math are Mastered,
+    Attempted and Proficient, due in 2 days, today and in 4 days; and the first unit's test scored 7 then 9 of 10.
+    Gives back the course's skills, in order. */
+export function samWithAWeekOfWork(): string[] {
+  const S = STORE,
+    A = ACADEMY;
+  const d0 = S.get().days[S.today()]!;
+  d0.sec = 600;
+  d0.q = 12;
+  d0.right = 9;
+  S.save();
+  const ids = A.courseSkills(A.courseById('math-7')!);
+  S.setSkill(ids[0]!, { level: 4, tries: 10, right: 10, sets: 2, last: Date.now(), due: S.dayShift(S.today(), 2) });
+  S.setSkill(ids[1]!, { level: 1, tries: 6, right: 2, sets: 1, last: Date.now(), due: S.today() });
+  S.setSkill(ids[2]!, { level: 3, tries: 8, right: 7, sets: 1, last: Date.now(), due: S.dayShift(S.today(), 4) });
+  const u0 = A.whereIs(ids[0]!)!.unit.id;
+  S.logEvent({ kind: 'unit-test', course: 'math-7', unit: u0, right: 7, total: 10, pts: 50, changes: [] });
+  S.logEvent({ kind: 'unit-test', course: 'math-7', unit: u0, right: 9, total: 10, pts: 50, changes: [] });
+  return ids;
 }

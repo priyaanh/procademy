@@ -3,8 +3,8 @@
 // (a sale on a percent ruler, typing a tax, the interest chart read from the keyboard); and where it is offered.
 import { waitFor } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { hook, offers } from './hands-on-hooks.ts';
+import { go, main, page, text, typeInto, user, hook } from '../helpers/index.ts';
+import { offers } from '../helpers/tools.ts';
 
 const S = STORE;
 type Hook = Record<string, number | undefined>;

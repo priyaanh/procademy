@@ -4,8 +4,8 @@
 // tests/e2e/scenarios/layout/search-and-going-back.e2e.ts.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { header, seventhGrader } from './navigation-helpers.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
+import { header, seventhGrader } from '../helpers/navigation.ts';
 
 const QS = () => QUICKSEARCH!;
 

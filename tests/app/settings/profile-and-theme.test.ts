@@ -2,7 +2,7 @@
 // Save button puts the course on Home and takes it off.
 import { screen, within } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
-import { go, page, typeInto, user } from '../helpers.ts';
+import { go, page, typeInto, user } from '../helpers/index.ts';
 
 const S = STORE;
 /** a theme pill: Settings keeps its look section closed, so the pills are found as the old suite pressed them */

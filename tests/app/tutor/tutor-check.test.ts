@@ -2,7 +2,7 @@
 // the rest. The network is a stand-in: each address answers as the test says (it works, it's blocked, busy, wants a
 // key, a filter's own page, or never answers).
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
+import { go, main, page, text, user } from '../helpers/index.ts';
 
 const TT = TUTOR,
   CK = TUTORCHECK;

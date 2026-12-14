@@ -3,8 +3,7 @@
 // on a slider, the grid and angles, the graph in words and traced with the arrow keys, and a graph sent to a note.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, page, text, tick, typeInto, user } from '../helpers.ts';
-import { hook } from './labs-hooks.ts';
+import { go, page, text, tick, typeInto, user, hook } from '../helpers/index.ts';
 
 const Dw = DRAW,
   V = VIEWS;
@@ -88,7 +87,7 @@ describe('the graphing page', () => {
     playing(): number | null;
     lines(): string[];
   }
-  const graph = () => hook<GraphState>('__calc');
+  const graph = () => hook<GraphState>('calc');
   const line = (n: number) => page().getByRole('textbox', { name: `Line ${n}` });
   const figure = () => document.querySelector<HTMLElement>('#calc-graph .viz')!;
 

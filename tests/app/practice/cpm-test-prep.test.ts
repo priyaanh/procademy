@@ -1,8 +1,8 @@
 // CPM chapter test prep: a test date makes a plan, a readiness meter and a calendar file; the practice test asks a
 // question from each lesson; the result goes lesson by lesson; Home counts down.
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { playAll, session } from './play-through-set.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
+import { playAll, session } from '../helpers/player.ts';
 
 const A = ACADEMY,
   S = STORE;

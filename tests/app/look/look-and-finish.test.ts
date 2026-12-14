@@ -4,7 +4,7 @@
 // tests/e2e/scenarios/settings/look-and-finish.e2e.ts.
 import { screen, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, user } from '../helpers.ts';
+import { go, main, page, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

@@ -2,8 +2,8 @@
 // read or print, and Done for now.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { go, page, user } from '../helpers.ts';
-import { courseLearner, stubPrint } from './course-pages-helpers.ts';
+import { courseLearner, stubPrint } from '../helpers/courses.ts';
+import { go, page, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

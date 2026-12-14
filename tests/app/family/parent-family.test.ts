@@ -3,8 +3,8 @@
 // that learner, the note and the practice on Home, and the practice link that practices just those skills.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, typeInto, user } from '../helpers.ts';
-import { samAnsweredToday, samWithAWeekOfWork } from '../progress/parent-progress-helpers.ts';
+import { go, main, page, typeInto, user } from '../helpers/index.ts';
+import { samAnsweredToday, samWithAWeekOfWork } from '../helpers/learners.ts';
 
 const S = STORE;
 let samId: string, riaId: string;

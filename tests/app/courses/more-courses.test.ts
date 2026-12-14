@@ -2,7 +2,7 @@
 // 20 to 30 skills, code shown as escaped text in a code block, money answers in whole cents, and their places on
 // the Courses page.
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, text } from '../helpers.ts';
+import { go, main, text } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

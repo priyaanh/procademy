@@ -2,7 +2,7 @@
 // a move link as a QR code, and Home's list of what is new.
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
 
 const S = STORE;
 const CHATS = 'procademy.chats.v1';

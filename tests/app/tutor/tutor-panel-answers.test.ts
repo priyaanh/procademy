@@ -5,13 +5,13 @@
 // need a real browser: tests/e2e/scenarios/tutor/tutor-panel-look.e2e.ts.)
 import { within } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
-import { go, text, tick, typeInto, user } from '../helpers.ts';
-import { free, settled, standIn } from './answers-stand-in.ts';
+import { go, text, tick, typeInto, user } from '../helpers/index.ts';
+import { free, settled, answerWith } from '../helpers/stand-ins/tutor.ts';
 
 const TU = TUTOR,
   UI = TUTORUI,
   S = STORE;
-const net = standIn();
+const net = answerWith();
 
 const panel = () => document.getElementById('tutor')!;
 const inPanel = () => within(panel());

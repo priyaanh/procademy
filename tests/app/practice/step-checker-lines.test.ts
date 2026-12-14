@@ -3,8 +3,8 @@
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { Question } from '../../../src/core/types.ts';
-import { go, main, page, typeInto, user } from '../helpers.ts';
-import { session } from './play-through-set.ts';
+import { go, main, page, typeInto, user } from '../helpers/index.ts';
+import { session } from '../helpers/player.ts';
 
 const A = ACADEMY,
   S = STORE,

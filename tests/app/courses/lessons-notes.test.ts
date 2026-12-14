@@ -2,8 +2,8 @@
 // notes, and taking a skill off Study later.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { go, page, typeInto, user } from '../helpers.ts';
-import { courseLearner, forgetDrawings } from './course-pages-helpers.ts';
+import { courseLearner, forgetDrawings } from '../helpers/courses.ts';
+import { go, page, typeInto, user } from '../helpers/index.ts';
 
 const S = STORE;
 const sid = 'math7.add-negatives';

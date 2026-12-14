@@ -3,8 +3,8 @@
 // printable report with all of that in one sentence.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, user } from '../helpers.ts';
-import { samAnsweredToday, samWithAWeekOfWork } from './parent-progress-helpers.ts';
+import { go, main, page, user } from '../helpers/index.ts';
+import { samAnsweredToday, samWithAWeekOfWork } from '../helpers/learners.ts';
 
 const A = ACADEMY,
   S = STORE;

@@ -1,7 +1,7 @@
 // The mastery rules: what a practice set, a unit test, the course and mastery challenges and review do to a
 // skill's level and points; the streak; and saving everything to a file and back.
 import { beforeEach, describe, expect, test } from 'vitest';
-import { drive, rightFor, wrongFor } from './drive.ts';
+import { drive, rightFor, wrongFor } from '../helpers/engine.ts';
 
 const A = ACADEMY,
   E = ENGINE,

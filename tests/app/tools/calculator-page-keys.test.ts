@@ -6,8 +6,7 @@
 // (worked out from the window, not from pixels), so a canvas that draws nothing stands in for the real one.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { blankCanvases, go, main, page, text, user } from '../helpers.ts';
-import { hook } from './hands-on-hooks.ts';
+import { blankCanvases, go, main, page, text, user, hook } from '../helpers/index.ts';
 
 const S = STORE;
 const KEPT = 'procademy.calc.v1';

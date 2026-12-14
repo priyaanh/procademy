@@ -2,8 +2,8 @@
 // that folds; and the glossary links a lesson's own topic word.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, text, user } from '../helpers.ts';
-import { courseLearner, forget, longLessonSkill } from './course-pages-helpers.ts';
+import { courseLearner, forget, longLessonSkill } from '../helpers/courses.ts';
+import { go, text, user } from '../helpers/index.ts';
 
 /** In short, its buttons (one per part), and the lesson's own step bar */
 const inShort = () => within(document.getElementById('learn-sum')!);

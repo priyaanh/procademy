@@ -3,7 +3,7 @@
    the body). */
 import { fireEvent, within } from '@testing-library/react';
 import type { Session } from '../../../src/core/engine.ts';
-import { main, typeInto, user } from '../helpers.ts';
+import { main, typeInto, user } from './index.ts';
 
 export type { Session };
 

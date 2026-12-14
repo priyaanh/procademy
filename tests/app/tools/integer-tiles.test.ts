@@ -3,8 +3,7 @@
 // number, flipping a sign, switching operations, dividing by 0); and the free mat with its challenges.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { hook } from './hands-on-hooks.ts';
+import { go, main, page, text, typeInto, user, hook } from '../helpers/index.ts';
 
 const S = STORE;
 type Solved = Exclude<ReturnType<typeof INTEGERS.solve>, { error: string }>;

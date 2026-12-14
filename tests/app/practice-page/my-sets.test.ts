@@ -1,8 +1,8 @@
 // My sets on the Practice page: made, named, edited, kept from a link, and deleted.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { go, page, text, typeInto, user } from '../helpers.ts';
-import { seventhGrader } from './practice-page-helpers.ts';
+import { go, page, text, typeInto, user } from '../helpers/index.ts';
+import { seventhGrader } from '../helpers/practice-page.ts';
 
 const U = UNLIMITED,
   S = STORE;

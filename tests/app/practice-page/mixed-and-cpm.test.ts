@@ -2,8 +2,8 @@
 // the test.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, page, user } from '../helpers.ts';
-import { seventhGrader, session } from './practice-page-helpers.ts';
+import { go, page, user } from '../helpers/index.ts';
+import { seventhGrader, session } from '../helpers/practice-page.ts';
 
 const A = ACADEMY,
   S = STORE;

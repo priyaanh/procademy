@@ -3,8 +3,8 @@
 // recap of last week, whose full report opens on last week.
 import { waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
-import { type SamHistory, samUsedProgress, seedSamHistory } from './seed-sam-history.ts';
+import { go, main, page, text, user } from '../helpers/index.ts';
+import { type SamHistory, samUsedProgress, seedSamHistory } from '../helpers/learners.ts';
 
 const S = STORE;
 type Gathered = Parameters<typeof REPORT.asText>[0];

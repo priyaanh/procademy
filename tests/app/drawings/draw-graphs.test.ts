@@ -3,7 +3,7 @@
 // and fraction models. (Pointing at the graph needs real layout: tests/e2e/scenarios/drawings/graph-pointing.e2e.ts.)
 import { within } from '@testing-library/react';
 import { afterAll, describe, expect, test } from 'vitest';
-import { text, user } from '../helpers.ts';
+import { text, user } from '../helpers/index.ts';
 
 const D = DRAW;
 /** an expression read as a function of x, worked out at x */

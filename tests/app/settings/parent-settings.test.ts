@@ -2,8 +2,8 @@
 // hours), the progress as spreadsheets, and the copies kept on this device.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, page, user } from '../helpers.ts';
-import { samAnsweredToday, samWithAWeekOfWork } from '../progress/parent-progress-helpers.ts';
+import { go, page, user } from '../helpers/index.ts';
+import { samAnsweredToday, samWithAWeekOfWork } from '../helpers/learners.ts';
 
 const S = STORE;
 /** the last file Settings handed the browser to save (views.js keeps it for tests) */

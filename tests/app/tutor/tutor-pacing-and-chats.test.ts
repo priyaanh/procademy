@@ -3,7 +3,7 @@
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { TutorMsg } from '../../../src/tutor/tutor-ui.ts';
-import { go, page, returningLearner, text, typeInto, user } from '../helpers.ts';
+import { go, page, returningLearner, text, typeInto, user } from '../helpers/index.ts';
 
 const S = STORE,
   TU = TUTOR,

@@ -2,7 +2,7 @@
 // from an older version is dropped when a copy is loaded.
 import { fireEvent, waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, page, user } from '../helpers.ts';
+import { go, page, user } from '../helpers/index.ts';
 
 const S = STORE;
 /** Settings' Start over card */

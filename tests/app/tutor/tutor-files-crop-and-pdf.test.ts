@@ -2,7 +2,7 @@
 // like yours. Keeping the part chosen needs a real canvas: tests/e2e/scenarios/tutor/tutor-crop-and-voice.e2e.ts.
 import { screen, within } from '@testing-library/react';
 import { beforeAll, expect, test } from 'vitest';
-import { go, page, user } from '../helpers.ts';
+import { go, page, user } from '../helpers/index.ts';
 
 /** a picture file: a PNG's first bytes are enough for the crop window to open it */
 const png = () =>

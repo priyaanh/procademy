@@ -1,8 +1,7 @@
 // The geometry lab: bisecting a segment with compass and straightedge, the ruler, erasing points (a lesson's own,
 // and one the compass was set from), and transformations with their rules.
 import { describe, expect, test } from 'vitest';
-import { go } from '../helpers.ts';
-import { hook } from './labs-hooks.ts';
+import { go, hook } from '../helpers/index.ts';
 
 interface Lab {
   step: number;
@@ -15,9 +14,9 @@ interface Moves {
   rule: string;
   after: number[][];
 }
-const lab = () => hook<Lab>('__geo');
-const tool = (t: string) => hook<(t: string) => void>('__geoTool')(t);
-const tap = (x: number, y: number) => hook<(x: number, y: number) => void>('__geoTap')(x, y);
+const lab = () => hook<Lab>('geo');
+const tool = (t: string) => hook<(t: string) => void>('geoTool')(t);
+const tap = (x: number, y: number) => hook<(x: number, y: number) => void>('geoTap')(x, y);
 
 describe('construct', () => {
   test('geometry: bisecting a segment with compass and straightedge, each step checked, crossings snapped exactly', async () => {
@@ -87,8 +86,8 @@ test('geometry: erasing a point the compass was set from closes the compass', as
 });
 
 describe('transformations', () => {
-  const set = (o: Record<string, unknown>) => hook<(o: Record<string, unknown>) => void>('__geoSet')(o);
-  const moves = () => hook<Moves>('__geo');
+  const set = (o: Record<string, unknown>) => hook<(o: Record<string, unknown>) => void>('geoSet')(o);
+  const moves = () => hook<Moves>('geo');
 
   test('geometry: a reflection across the y-axis, with its rule', async () => {
     await go('#/geometry/transform');

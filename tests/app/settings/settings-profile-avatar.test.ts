@@ -1,7 +1,7 @@
 // The Profile page: a favorite subject shown under the name, and an avatar builder whose choice shows in the header.
 import { within } from '@testing-library/react';
 import { beforeAll, expect, test } from 'vitest';
-import { go, page, user } from '../helpers.ts';
+import { go, page, user } from '../helpers/index.ts';
 
 const S = STORE;
 const avatarChoice = (group: string, name: string) =>

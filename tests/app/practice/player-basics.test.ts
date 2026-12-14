@@ -3,9 +3,9 @@
 import { waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { Question } from '../../../src/core/types.ts';
-import { drive } from '../engine/drive.ts';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { answerBox, answerCurrent, byId, checkButton, next, playerPrefs, session } from './player-helpers.ts';
+import { drive } from '../helpers/engine.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
+import { answerBox, answerCurrent, byId, checkButton, next, playerPrefs, session } from '../helpers/player.ts';
 
 const A = ACADEMY,
   E = ENGINE,

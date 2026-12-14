@@ -2,8 +2,8 @@
 // on the course page, the check's own page and from the welcome.
 import { waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { drive } from '../engine/drive.ts';
-import { go, main, page, text, user } from '../helpers.ts';
+import { drive } from '../helpers/engine.ts';
+import { go, main, page, text, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   E = ENGINE,

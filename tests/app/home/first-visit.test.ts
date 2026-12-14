@@ -3,8 +3,8 @@
 // class lesson, the tutor or a parent's setup; a browser in another language is offered the menus in it, once.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { main, page, text, typeInto, user } from '../helpers.ts';
-import { answerCurrent, fresh, next } from '../practice/player-helpers.ts';
+import { main, page, text, typeInto, user } from '../helpers/index.ts';
+import { answerCurrent, fresh, next } from '../helpers/player.ts';
 
 const A = ACADEMY,
   S = STORE;

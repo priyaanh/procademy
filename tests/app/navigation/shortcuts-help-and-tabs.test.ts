@@ -2,8 +2,8 @@
 // Flashcards share one tab bar, and a tabbed page opens on the tab last chosen.
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
-import { crumbs, seventhGrader } from './navigation-helpers.ts';
+import { go, main, page, text, user } from '../helpers/index.ts';
+import { crumbs, seventhGrader } from '../helpers/navigation.ts';
 
 const S = STORE;
 

@@ -3,7 +3,7 @@
 // to questions the AI writes (a stand-in here).
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { go, main, page, typeInto, user } from '../helpers.ts';
+import { go, main, page, typeInto, user } from '../helpers/index.ts';
 
 const S = STORE;
 const topBar = () => document.querySelector<HTMLElement>('header.top')!;

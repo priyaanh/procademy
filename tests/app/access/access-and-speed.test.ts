@@ -6,7 +6,7 @@
 // drawing and the read-aloud caption need a real browser: tests/e2e/scenarios/access/access-and-speed.e2e.ts.)
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

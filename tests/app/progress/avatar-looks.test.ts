@@ -1,7 +1,7 @@
 // Avatar looks earned with points and practice, and a banner earned by mastery.
 import { within } from '@testing-library/react';
 import { beforeAll, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
+import { go, main, page, text, user } from '../helpers/index.ts';
 
 const S = STORE;
 /** a look in one of the profile's rows (the section starts folded, so the options are found as a click reaches them) */

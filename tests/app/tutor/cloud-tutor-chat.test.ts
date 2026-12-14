@@ -3,7 +3,7 @@
 // key, never answers or goes quiet, the other one answers or the panel counts down.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, page, text, tick, user } from '../helpers.ts';
+import { go, page, text, tick, user } from '../helpers/index.ts';
 import {
   askAndWait,
   type Call,
@@ -17,7 +17,7 @@ import {
   until,
   useStandIn,
   who,
-} from './cloud-tutor-network.ts';
+} from '../helpers/stand-ins/tutor.ts';
 
 const S = STORE,
   TU = TUTOR,

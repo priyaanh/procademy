@@ -2,8 +2,8 @@
 // its search, a book's chapters, lessons and filters, a lesson page and the class lesson, lesson and chapter
 // practice, search, and a book that isn't there.
 import { beforeAll, describe, expect, test } from 'vitest';
-import { answerCurrent, sessionOf } from '../practice/answer-question.ts';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
+import { answerCurrent, session } from '../helpers/player.ts';
 
 const A = ACADEMY,
   S = STORE;
@@ -144,7 +144,7 @@ describe('a lesson page and the class lesson', () => {
 describe('lesson and chapter practice', () => {
   test('cpm: lesson practice mixes only that lesson’s skills', async () => {
     const m = await go('#/cpm-practice/zz/1.1.1');
-    const s = sessionOf(m);
+    const s = session(m);
     expect(s.kind).toBe('mix');
     for (const it of s.items) expect(['math7.add-negatives', 'math7.sub-negatives']).toContain(it.skillId);
     expect(s.items).toHaveLength(7);
@@ -152,7 +152,7 @@ describe('lesson and chapter practice', () => {
 
   test('cpm: a perfect lesson set lifts its skills to Familiar', async () => {
     for (let i = 0; i < 7; i++) {
-      await answerCurrent(main(), true);
+      await answerCurrent(true);
       await user.click(page().getByRole('button', { name: /^(Next question|Finish)$/ }));
     }
     expect(text(main().querySelector('.summary .score'))).toBe('7 / 7');
@@ -166,7 +166,7 @@ describe('lesson and chapter practice', () => {
 
   test('cpm: chapter practice uses the chapter’s skills', async () => {
     const m = await go('#/cpm-practice/zz/ch/2');
-    for (const it of sessionOf(m).items) expect(it.skillId).toBe('math7.circles');
+    for (const it of session(m).items) expect(it.skillId).toBe('math7.circles');
   });
 
   test('cpm: practising a lesson with no skills goes to the lesson page', async () => {

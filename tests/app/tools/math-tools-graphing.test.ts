@@ -3,7 +3,7 @@
 // is in tests/e2e/scenarios/tools/math-tools-graphing.e2e.ts.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, page, user } from '../helpers.ts';
+import { go, page, user } from '../helpers/index.ts';
 
 const S = STORE;
 

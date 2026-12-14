@@ -3,8 +3,8 @@
 // with the password rules shown.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { samWithAWeek } from '../courses/useful-helpers.ts';
-import { go, main, page, typeInto, user } from '../helpers.ts';
+import { go, main, page, typeInto, user } from '../helpers/index.ts';
+import { samWithAWeek } from '../helpers/learners.ts';
 
 const S = STORE;
 /** the strip of tabs Profile and Settings share */

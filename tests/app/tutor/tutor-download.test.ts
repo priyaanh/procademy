@@ -3,7 +3,7 @@
 // and the browser's storage are stand-ins: each file streams in two halves, and a plan says what its next tries do
 // (blocked, cut off part way, or not found).
 import { afterAll, describe, expect, test } from 'vitest';
-import { tick } from '../helpers.ts';
+import { tick } from '../helpers/index.ts';
 
 const TT = TUTOR;
 const LIGHT = 'Qwen3-0.6B-q4f16_1-MLC',

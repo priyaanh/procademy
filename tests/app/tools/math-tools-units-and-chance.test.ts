@@ -1,8 +1,7 @@
 // Units and scale, scientific notation, and two-step probability: exact conversions, a map's scale, numbers both ways
 // in scientific notation, and dice and draws laid out as every outcome.
 import { expect, test } from 'vitest';
-import { go, page, text } from '../helpers.ts';
-import { hook } from './labs-hooks.ts';
+import { go, page, text, hook } from '../helpers/index.ts';
 
 test('units: conversions with the exact fact, stated the exact way round', () => {
   const cv = MEASURE.convert('length', 'mi', 'km', 3)!,
@@ -15,7 +14,7 @@ test('units: conversions with the exact fact, stated the exact way round', () =>
 
 test('scale: 1 cm : 50 m makes 6.5 cm on the map 325 m, a scale of 1 : 5,000', async () => {
   await go('#/measure/scale');
-  const scale = hook<{ per: number; k: number; real: number }>('__measure');
+  const scale = hook<{ per: number; k: number; real: number }>('measure');
   expect(scale.per).toBe(50);
   expect(scale.k).toBe(5000);
   expect(scale.real).toBe(325);

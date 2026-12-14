@@ -3,8 +3,8 @@
 // looks (the menus hidden) needs real CSS: it is in tests/e2e/scenarios/practice/practice-screen-by-hand.e2e.ts.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { go, main, page, typeInto, user } from '../helpers.ts';
-import { answerCurrent, byId, clearDevicePrefs, fresh, next, session } from './player-helpers.ts';
+import { go, main, page, typeInto, user } from '../helpers/index.ts';
+import { answerCurrent, byId, clearDevicePrefs, fresh, next, session } from '../helpers/player.ts';
 
 const S = STORE;
 const sid = 'math7.add-negatives';

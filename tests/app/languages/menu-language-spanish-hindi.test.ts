@@ -1,7 +1,7 @@
 // Menus and buttons in Spanish or Hindi, while lessons, questions and a learner's own notes stay as written.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, returningLearner } from '../helpers.ts';
+import { go, main, page, returningLearner } from '../helpers/index.ts';
 
 const S = STORE;
 /** the phone's tab bar (jsdom has no CSS, so it is in the page beside the header's menu) */

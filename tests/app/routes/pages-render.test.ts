@@ -1,7 +1,7 @@
 // Every page draws: the main routes (and a friendly page for an address that isn't one), each course's skill map
 // and its first unit, and every skill's lesson and a practice question, with no stray markup in the words shown.
 import { describe, expect, test } from 'vitest';
-import { go, main, text } from '../helpers.ts';
+import { go, main, text } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE,

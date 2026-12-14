@@ -1,6 +1,6 @@
 // The Tools page, the how-to on each tool page, and a tool opening as it was left.
 import { expect, test } from 'vitest';
-import { go, main, page, text } from '../helpers.ts';
+import { go, main, page, text } from '../helpers/index.ts';
 
 const V = VIEWS;
 /** a tool card's link, by the tool's name */

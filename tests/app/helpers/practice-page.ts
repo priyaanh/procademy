@@ -4,7 +4,7 @@
 import { within } from '@testing-library/react';
 import type { Session } from '../../../src/core/engine.ts';
 import type { Question } from '../../../src/core/types.ts';
-import { main, page, tick, typeInto, user } from '../helpers.ts';
+import { main, page, tick, typeInto, user } from './index.ts';
 
 /** what the Practice page keeps on this device: the tab and sections, the time, topics, sets with a friend */
 export const UI_KEYS = [

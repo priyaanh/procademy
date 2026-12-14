@@ -1,7 +1,7 @@
 // Every day: a welcome for someone new (any age), today's plan on Home, and streak savers that keep a streak going.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, user } from '../helpers.ts';
+import { go, main, page, user } from '../helpers/index.ts';
 
 const S = STORE;
 type Session = ReturnType<typeof ENGINE.start>;

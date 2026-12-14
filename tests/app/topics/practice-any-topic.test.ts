@@ -3,8 +3,8 @@
 // daily allowance is waited out, and said.
 import { fireEvent, waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { go, main, page, text, tick, user } from '../helpers.ts';
-import { type AiRequest, quotaReply, standInAi } from './stand-in-ai.ts';
+import { go, main, page, text, tick, user } from '../helpers/index.ts';
+import { type AiRequest, quotaReply, standInAi } from '../helpers/stand-ins/topic-ai.ts';
 
 const S = STORE,
   TU = TUTOR;

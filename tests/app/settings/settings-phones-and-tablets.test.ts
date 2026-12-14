@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
-import { go, main } from '../helpers.ts';
+import { go, main } from '../helpers/index.ts';
 
 const S = STORE;
 

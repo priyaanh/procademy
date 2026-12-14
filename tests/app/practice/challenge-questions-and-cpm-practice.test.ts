@@ -4,8 +4,8 @@ import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { Session } from '../../../src/core/engine.ts';
 import type { Question } from '../../../src/core/types.ts';
-import { drive } from '../engine/drive.ts';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
+import { drive } from '../helpers/engine.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   E = ENGINE,

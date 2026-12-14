@@ -2,9 +2,8 @@
 // puzzles, on Home and in Tools.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
-import { hook } from '../tools/labs-hooks.ts';
-import { puzzler, puzzlesPutAway } from './puzzler.ts';
+import { go, main, page, text, user, hook } from '../helpers/index.ts';
+import { puzzler, puzzlesPutAway } from '../helpers/puzzles.ts';
 
 const P = PUZZLES,
   S = STORE;
@@ -43,7 +42,7 @@ describe('past puzzles, and a past day’s puzzle', () => {
 
   test('past puzzles: an old Leap puzzle of the day opens by its date', async () => {
     await go('#/leap/day/' + S.dayShift(t0, -2));
-    expect(hook<{ date: string }>('__leap').date).toBe(S.dayShift(t0, -2));
+    expect(hook<{ date: string }>('leap').date).toBe(S.dayShift(t0, -2));
     expect(text(document.getElementById('lp-title'))).toMatch(/Puzzle for/);
   });
 });
@@ -51,11 +50,11 @@ describe('past puzzles, and a past day’s puzzle', () => {
 describe('the difficulty: one choice for every daily puzzle', () => {
   test('difficulty: Harder makes a bigger grid, and is remembered', async () => {
     await go('#/puzzles/cages');
-    const n0 = hook<{ n: number }>('__cages').n;
+    const n0 = hook<{ n: number }>('cages').n;
     const difficulty = () => within(page().getByRole('group', { name: 'Difficulty' }));
     await user.click(difficulty().getByRole('button', { name: 'Harder' }));
     expect(P.diff()).toBe('harder');
-    expect(hook<{ n: number }>('__cages').n).toBe(n0 + 1);
+    expect(hook<{ n: number }>('cages').n).toBe(n0 + 1);
     expect(difficulty().getByRole('button', { name: 'Harder' })).toHaveAttribute('aria-pressed', 'true');
   });
 

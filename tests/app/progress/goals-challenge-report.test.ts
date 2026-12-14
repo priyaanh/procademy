@@ -2,8 +2,8 @@
 // report.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { playAll, session } from '../practice/play-through-set.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
+import { playAll, session } from '../helpers/player.ts';
 
 const S = STORE;
 /** the first message that pops up at the bottom */

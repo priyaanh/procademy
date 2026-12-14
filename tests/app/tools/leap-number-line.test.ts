@@ -3,8 +3,7 @@
 // the day.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
-import { hook } from './hands-on-hooks.ts';
+import { go, main, page, text, user, hook } from '../helpers/index.ts';
 
 const S = STORE;
 type Leap = {

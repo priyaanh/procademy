@@ -2,7 +2,7 @@
 // skip, and the summary with the facts to work on.
 import { waitFor } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
+import { go, main, page, text, typeInto, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

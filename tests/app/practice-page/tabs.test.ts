@@ -2,8 +2,8 @@
 // the tab; and Back from a unit goes to the tab it was chosen on.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
-import { seventhGrader } from './practice-page-helpers.ts';
+import { go, main, page, text, user } from '../helpers/index.ts';
+import { seventhGrader } from '../helpers/practice-page.ts';
 
 /** the tab strip, a tab, and the panel a tab controls (jsdom names no hidden panel, so it is found from its tab) */
 const tabs = () => within(page().getByRole('tablist', { name: 'Ways to practice' }));

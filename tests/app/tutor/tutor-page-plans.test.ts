@@ -2,13 +2,13 @@
 // worked on a problem at a time), printing or saving a chat, and deleting one with Undo.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { go, main, page, text, tick, user } from '../helpers.ts';
-import { free, settled, standIn } from './answers-stand-in.ts';
+import { go, main, page, text, tick, user } from '../helpers/index.ts';
+import { free, settled, answerWith } from '../helpers/stand-ins/tutor.ts';
 
 const UI = TUTORUI,
   S = STORE,
   PG = TUTORPAGE;
-const net = standIn();
+const net = answerWith();
 
 const subjects = () => within(page().getByRole('group', { name: 'Questions to try, by subject' }));
 const examples = () => [...main().querySelectorAll<HTMLElement>('#ai-examples .ai-ex')];

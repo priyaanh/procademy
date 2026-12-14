@@ -2,8 +2,8 @@
 // the settling line; predicting before a run; and the skills and CPM lessons that offer it and the algebra tiles.
 // Runs use a seeded random source, so the counts are the same every time.
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { hook, offers, offersAny } from './hands-on-hooks.ts';
+import { go, main, page, text, typeInto, user, hook } from '../helpers/index.ts';
+import { offers, offersAny } from '../helpers/tools.ts';
 
 const S = STORE;
 type Chance = {

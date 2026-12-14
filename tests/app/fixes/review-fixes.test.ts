@@ -2,7 +2,7 @@
 // taken for a skill, the More sheet closes on the page already open, and a won Balance puzzle keeps its win.
 import { within } from '@testing-library/react';
 import { beforeAll, expect, test } from 'vitest';
-import { go, main, page, user } from '../helpers.ts';
+import { go, main, page, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

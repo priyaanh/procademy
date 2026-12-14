@@ -3,7 +3,7 @@
 // easier-reading.e2e.ts.)
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, user } from '../helpers.ts';
+import { go, main, page, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

@@ -3,8 +3,8 @@
 // the coming test, and a long lesson shown a step at a time.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, type MockInstance, test, vi } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
-import { samWithAWeek } from './useful-helpers.ts';
+import { go, main, page, text, user } from '../helpers/index.ts';
+import { samWithAWeek } from '../helpers/learners.ts';
 
 const A = ACADEMY;
 let print: MockInstance<() => void>;

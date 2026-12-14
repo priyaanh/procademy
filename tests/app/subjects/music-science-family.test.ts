@@ -3,7 +3,7 @@
 // entry by entry.
 import { fireEvent, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, tick, typeInto, user } from '../helpers.ts';
+import { go, main, page, text, tick, typeInto, user } from '../helpers/index.ts';
 
 const A = ACADEMY,
   S = STORE;

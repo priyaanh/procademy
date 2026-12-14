@@ -2,7 +2,7 @@
 // the graphing calculator; the graphing page's starters, key points, table of values, undo and redo, and saving.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, typeInto, user } from '../helpers.ts';
+import { go, main, page, typeInto, user } from '../helpers/index.ts';
 
 type Calculator = HTMLElement & { __calc: { shown: string | null } };
 type Grapher = HTMLElement & { __calc: { lines(): string[] } };

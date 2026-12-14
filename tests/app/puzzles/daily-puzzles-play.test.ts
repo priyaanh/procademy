@@ -3,9 +3,8 @@
 // for two.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
-import { hook } from '../tools/labs-hooks.ts';
-import { puzzler, puzzlesPutAway } from './puzzler.ts';
+import { go, main, page, text, typeInto, user, hook } from '../helpers/index.ts';
+import { puzzler, puzzlesPutAway } from '../helpers/puzzles.ts';
 
 const P = PUZZLES,
   S = STORE;
@@ -50,7 +49,7 @@ describe('Target: hints in steps, then solved by combining two numbers at a time
     won: boolean;
     stars: number;
   }
-  const target = () => hook<Target>('__target');
+  const target = () => hook<Target>('target');
   const status = () => text(document.getElementById('pz-status'));
 
   test('target: the first hint is a nudge about the last step, and free', async () => {
@@ -105,7 +104,7 @@ describe('Cages: a free nudge, then the grid filled from the keyboard and the ke
     won: boolean;
     stars: number;
   }
-  const cages = () => hook<Cages>('__cages');
+  const cages = () => hook<Cages>('cages');
   /** a cell of the grid by its row and column, as a screen reader names it */
   const cell = (i: number) => {
     const n = cages().n,
@@ -154,7 +153,7 @@ describe('the cross-number', () => {
     digits: (number | null)[];
     won: boolean;
   }
-  const cross = () => hook<Cross>('__cross');
+  const cross = () => hook<Cross>('cross');
 
   test('cross-number: every entry reads off the grid’s digits, with a clue for each', async () => {
     await go('#/puzzles/cross');
@@ -179,7 +178,7 @@ describe('the cross-number', () => {
 
 test('daily three: three quick questions, each explained, with the score kept for the day', async () => {
   await go('#/puzzles/three');
-  const three = hook<{ items: { kind: string; a: number | string }[]; score: number | null }>('__three');
+  const three = hook<{ items: { kind: string; a: number | string }[]; score: number | null }>('three');
   for (const [k, it] of three.items.entries()) {
     const box = within(main().querySelector<HTMLElement>(`.th-item[data-k="${k}"]`)!);
     if (it.kind === 'compare') await user.click(box.getAllByRole('button')[Number(it.a)]!);
@@ -188,14 +187,14 @@ test('daily three: three quick questions, each explained, with the score kept fo
       await user.click(box.getByRole('button', { name: 'Check' }));
     }
   }
-  expect(hook<{ score: number }>('__three').score).toBe(3);
+  expect(hook<{ score: number }>('three').score).toBe(3);
   expect(P.load().three[t0]).toBe(3);
   expect(text(document.getElementById('th-sum'))).toMatch(/All three right/);
   expect(main().querySelectorAll('.th-res b')).toHaveLength(3);
 });
 
 describe('Factor grab, for two', () => {
-  const duel = () => hook<{ score: number[]; turn: number; over: boolean }>('__duel');
+  const duel = () => hook<{ score: number[]; turn: number; over: boolean }>('duel');
   const number = (n: number) => main().querySelector<HTMLButtonElement>(`.fg-n[data-n="${n}"]`)!;
 
   test('factor grab: a number needs a factor on the board to be taken', async () => {

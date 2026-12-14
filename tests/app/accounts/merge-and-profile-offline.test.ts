@@ -3,8 +3,8 @@
 // right for school-age children.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { page, text, typeInto, user } from '../helpers.ts';
-import { account, openProfile } from './firebase-two-computers.ts';
+import { page, text, typeInto, user } from '../helpers/index.ts';
+import { account, openProfile } from '../helpers/stand-ins/firebase.ts';
 
 const S = STORE;
 
