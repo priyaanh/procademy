@@ -1,5 +1,5 @@
 // The floating Ask the tutor button keeps clear of the page's own buttons: while it would cover one it slides away,
-// and once there is nothing under it, it is back where it was.
+// and once there is nothing under it, it is back where it was. Plain page content under it doesn't send it away.
 import { expect, test } from '../../utils/index.ts';
 
 test('tutor button: it steps aside while it would cover a button, and comes back', async ({ pageHelper }) => {
@@ -14,7 +14,6 @@ test('tutor button: it steps aside while it would cover a button, and comes back
   await placeNow();
   await pageHelper.page.waitForFunction(() => !document.getElementById('tutor-fab')!.getAnimations().length);
   const away = /\baway\b/;
-  const base = away.test((await fab.getAttribute('class')) || '');
   const r = await fab.evaluate((el) => {
     el.style.transition = 'none'; // its resting place, not part way through a slide
     const was = el.classList.contains('away');
@@ -24,21 +23,34 @@ test('tutor button: it steps aside while it would cover a button, and comes back
     el.style.transition = '';
     return box;
   });
+  /** put something of the page's own right under it (the page changing makes the floating button look again) */
+  const putUnder = (tag: 'div' | 'button', id: string) =>
+    pageHelper.page.evaluate(
+      ({ r, tag, id }) => {
+        const under = document.createElement(tag);
+        under.id = id;
+        under.textContent = 'Under';
+        under.style.cssText = `position:fixed;left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px;z-index:5`;
+        document.getElementById('main')!.appendChild(under);
+      },
+      { r, tag, id },
+    );
 
-  // a button of the page's own, right under it (the page changing makes the floating button look again)
-  await pageHelper.page.evaluate((r) => {
-    const under = document.createElement('button');
-    under.id = 'under-the-tutor-button';
-    under.textContent = 'Under';
-    under.style.cssText = `position:fixed;left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px;z-index:5`;
-    document.getElementById('main')!.appendChild(under);
-  }, r);
+  // words of the page (inside <main>, which only a script focuses) are not something to tap: it stays
+  await putUnder('div', 'words-under-the-tutor-button');
+  await placeNow();
+  await expect(fab).not.toHaveClass(away);
+  await expect(fab).toBeVisible();
+
+  // a button is: it slides away
+  await putUnder('button', 'button-under-the-tutor-button');
   await placeNow();
   await expect(fab).toHaveClass(away);
   await expect(fab).toBeHidden();
 
-  await pageHelper.page.evaluate(() => document.getElementById('under-the-tutor-button')!.remove());
+  // and with the button gone, it is back
+  await pageHelper.page.evaluate(() => document.getElementById('button-under-the-tutor-button')!.remove());
   await placeNow();
-  if (base) await expect(fab).toHaveClass(away);
-  else await expect(fab).not.toHaveClass(away);
+  await expect(fab).not.toHaveClass(away);
+  await expect(fab).toBeVisible();
 });

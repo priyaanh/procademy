@@ -1951,7 +1951,8 @@ function keepClear(btn: HTMLElement): void {
       const el = document.elementFromPoint(x, y);
       return (
         el &&
-        el.closest('button, a, input, select, textarea, label, [role="button"], [tabindex]') &&
+        // tabindex -1 only lets a script move focus there (the page itself, <main>, has it): not something to tap
+        el.closest('button, a, input, select, textarea, label, [role="button"], [tabindex]:not([tabindex="-1"])') &&
         !el.closest('.tutor, .tabbar, .top')
       );
     });
