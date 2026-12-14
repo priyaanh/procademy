@@ -268,5 +268,5 @@ Screens are built from the shared kit in `src/ui/` (`Icon`, `Button`, `ButtonRow
 `ChipButton`, `Level`, `Field`, `SearchBox`, `Switch`, `Segmented`, `SegmentedRow`, `Tabs`, `Sheet`, `Dialog`, `toast`), not hand-written
 class strings: each component draws exactly the markup and app.css classes the old helpers write, with the
 accessibility built in. `tests/unit/ui.test.ts` checks that markup against the old helpers, and
-`tests/gallery.html` (`bun run dev`, then `/tests/gallery.html`) shows every component and state in light and dark.
+`src/ui/gallery.html` (`bun run dev`, then `/src/ui/gallery.html`) shows every component and state in light and dark.
 A new look or variant goes into the kit (and the gallery) first, never into one screen.

@@ -31,7 +31,6 @@
     "tests/live/**/*.ts",
     "playwright.live.config.ts",
     "playwright.tutor.config.ts",
-    "tests/gallery.tsx",
     "tests/parity/**/*.mts",
     "tests/parity/**/*.ts"
   ]

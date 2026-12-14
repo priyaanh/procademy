@@ -1,5 +1,5 @@
 /* The shared components the React screens are built from: each draws the markup and classes of src/styles/app.css
-   that the old screens write by hand, so a screen looks the same after it moves to them. tests/gallery.html shows
+   that the old screens write by hand, so a screen looks the same after it moves to them. src/ui/gallery.html shows
    every one; tests/unit/ui.test.ts checks their markup against the old helpers. */
 export { Button, ButtonLink, type ButtonLinkProps, type ButtonProps, ButtonRow } from './button.tsx';
 export { Card, type CardProps } from './card.tsx';
