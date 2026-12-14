@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { ACADEMY } from '../core/content.ts';
-import { ENGINE, type Finished, type PackedSession, type Session } from '../core/engine.ts';
+import { ENGINE, type Finished, type Hands, type PackedSession, type Session } from '../core/engine.ts';
 import { STORE } from '../core/store.ts';
 import type { Question } from '../core/types.ts';
 
@@ -34,6 +34,23 @@ function validPaused(value: SavedPractice | undefined): value is SavedPractice {
   return !!value && value.kind === 'practice' && Date.now() - (value.t || 0) < 3 * 864e5;
 }
 
+function devicePlayerPrefs(): Record<string, unknown> {
+  try {
+    const value = JSON.parse(localStorage.getItem('procademy.player.v1') || 'null');
+    return value && typeof value === 'object' ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveDevicePlayerPrefs(patch: Record<string, unknown>): void {
+  try {
+    localStorage.setItem('procademy.player.v1', JSON.stringify({ ...devicePlayerPrefs(), ...patch }));
+  } catch {
+    // Keep the choice for this screen if storage is unavailable.
+  }
+}
+
 function QuestionPrompt({ question }: { question: Question }) {
   return <div className="question" dangerouslySetInnerHTML={{ __html: question.prompt }} />;
 }
@@ -64,6 +81,127 @@ function QuestionDots({ session }: { session: Session }) {
     </div>
   );
 }
+
+function NumberLineInput({
+  spec,
+  value,
+  disabled,
+  onChange,
+}: {
+  spec: Extract<Hands, { kind: 'line' }>;
+  value: number | null;
+  disabled: boolean;
+  onChange(value: number): void;
+}) {
+  const count = Math.round((spec.max - spec.min) / spec.step);
+  const width = 640;
+  const padding = 18;
+  const unit = (width - padding * 2) / count;
+  const x = (number: number) => padding + ((number - spec.min) / spec.step) * unit;
+  const pick = (clientX: number, rect: DOMRect) => {
+    const edge = padding / width;
+    const ratio = Math.max(0, Math.min(1, ((clientX - rect.left) / rect.width - edge) / (1 - edge * 2)));
+    const raw = spec.min + ratio * (spec.max - spec.min);
+    onChange(Number((spec.min + Math.round((raw - spec.min) / spec.step) * spec.step).toFixed(6)));
+  };
+  const labelEvery = count > 40 ? Math.max(spec.label, 10) : spec.label;
+  return (
+    <div
+      className="nline-wrap"
+      role="slider"
+      tabIndex={disabled ? -1 : 0}
+      aria-label="Number line: drag the marker to your answer"
+      aria-valuemin={spec.min}
+      aria-valuemax={spec.max}
+      aria-valuenow={value ?? spec.min}
+      aria-valuetext={value == null ? 'no answer yet' : String(value)}
+      aria-disabled={disabled}
+      onPointerUp={(event) => !disabled && pick(event.clientX, event.currentTarget.getBoundingClientRect())}
+      onKeyDown={(event) => {
+        if (disabled) return;
+        const step =
+          event.key === 'ArrowRight' || event.key === 'ArrowUp'
+            ? 1
+            : event.key === 'ArrowLeft' || event.key === 'ArrowDown'
+              ? -1
+              : 0;
+        if (step) {
+          event.preventDefault();
+          onChange(Number(Math.max(spec.min, Math.min(spec.max, (value ?? spec.start) + step * spec.step)).toFixed(6)));
+        }
+      }}
+    >
+      <svg className="nline" viewBox={`0 0 ${width} 100`} aria-hidden="true">
+        <line className="nl-axis" x1={padding - 10} y1="44" x2={width - padding + 10} y2="44" />
+        {Array.from({ length: count + 1 }, (_, index) => {
+          const number = Number((spec.min + index * spec.step).toFixed(6));
+          const major = Math.abs(number / labelEvery - Math.round(number / labelEvery)) < 1e-9;
+          return (
+            <g key={number}>
+              <line
+                className={`nl-tick${major ? 'big' : ''}`}
+                x1={x(number)}
+                y1={major ? 34 : 38}
+                x2={x(number)}
+                y2={major ? 54 : 50}
+              />
+              {major ? (
+                <text className="nl-num" x={x(number)} y="74" textAnchor="middle">
+                  {number < 0 ? `−${Math.abs(number)}` : number}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+        {spec.start !== spec.min ? (
+          <>
+            <circle className="nl-start" cx={x(spec.start)} cy="44" r="6" />
+            <text className="nl-tag" x={x(spec.start)} y="94" textAnchor="middle">
+              start
+            </text>
+          </>
+        ) : null}
+        <path
+          className="nl-jump"
+          d={value != null ? `M${x(spec.start)} 30 Q${(x(spec.start) + x(value)) / 2} 8 ${x(value)} 30` : ''}
+        />
+        {value != null ? (
+          <g className="nl-mark" transform={`translate(${x(value)} 44)`}>
+            <circle r="9" />
+            <text y="-16" textAnchor="middle">
+              {value < 0 ? `−${Math.abs(value)}` : value}
+            </text>
+          </g>
+        ) : null}
+      </svg>
+    </div>
+  );
+}
+
+const PAD_KEYS = [
+  ['7', '7', 'Seven'],
+  ['8', '8', 'Eight'],
+  ['9', '9', 'Nine'],
+  ['⌫', 'del', 'Delete'],
+  ['4', '4', 'Four'],
+  ['5', '5', 'Five'],
+  ['6', '6', 'Six'],
+  ['a/b', 'frac', 'Fraction: the top, then the bottom'],
+  ['1', '1', 'One'],
+  ['2', '2', 'Two'],
+  ['3', '3', 'Three'],
+  ['−', '-', 'Minus'],
+  ['0', '0', 'Zero'],
+  ['.', '.', 'Decimal point'],
+  ['space', ' ', 'Space, for a mixed number'],
+  ['%', '%', 'Percent'],
+] as const;
+const MATH_KEYS = [
+  ['xʸ', '^', 'To the power of'],
+  ['√', '√', 'Square root'],
+  ['(', '(', 'Open parenthesis'],
+  [')', ')', 'Close parenthesis'],
+] as const;
 
 function ResumeCard({
   session,
@@ -123,16 +261,40 @@ function PracticeQuestion({
   const [choice, setChoice] = useState<number | null>(null);
   const [hintCount, setHintCount] = useState(0);
   const [notice, setNotice] = useState('');
+  const [undoStack, setUndoStack] = useState<string[]>([]);
+  const [lineValue, setLineValue] = useState<number | null>(null);
+  const [padOpen, setPadOpen] = useState(() => {
+    const saved = devicePlayerPrefs().pad;
+    return typeof saved === 'boolean' ? saved : !window.matchMedia('(pointer: fine)').matches;
+  });
   if (!item) return null;
   const question = item.q;
+  const hands = question.type === 'number' ? ENGINE.hands(question) : null;
+  const numberLine = hands?.kind === 'line' ? hands : null;
   const result = session.results[session.i];
   const hinted = !!result?.hinted;
 
   const check = () => {
-    const value = question.type === 'choice' ? choice : input.trim();
+    let value: unknown =
+      question.type === 'choice' ? choice : numberLine && lineValue != null ? lineValue : input.trim();
     if (value == null || value === '') {
       setNotice(question.type === 'choice' ? 'Choose an answer first.' : 'Type an answer first.');
       return;
+    }
+    if (question.type === 'number' && typeof value === 'string') {
+      const parsed = ENGINE.readAnswer(question, value);
+      if (parsed.stop) {
+        setNotice(parsed.stop.replace(/<[^>]*>/g, ''));
+        return;
+      }
+      value = parsed.input ?? value;
+      if (question.unit !== '%' && /%\s*$/.test(String(value))) {
+        const percent = ACADEMY.parseNumber(String(value).replace(/%\s*$/, ''));
+        if (Number.isFinite(percent)) value = String(+(percent / 100).toPrecision(12));
+      } else if (Number.isNaN(ACADEMY.parseNumber(String(value))) && ENGINE.mathKeys(question)) {
+        const evaluated = ENGINE.typedValue(String(value));
+        if (Number.isFinite(evaluated)) value = String(evaluated);
+      }
     }
     const checked = ENGINE.answer(session, value);
     if (checked.unreadable) {
@@ -159,6 +321,21 @@ function PracticeQuestion({
     }
     setHintCount((count) => Math.min(question.hints.length, count + 1));
     ENGINE.useHint(session);
+  };
+
+  const pressPadKey = (key: string) => {
+    if (key === 'undo') {
+      const previous = undoStack.at(-1);
+      if (previous !== undefined) {
+        setInput(previous);
+        setUndoStack((stack) => stack.slice(0, -1));
+      }
+      return;
+    }
+    const next = key === 'del' ? input.slice(0, -1) : key === 'clear' ? '' : input + (key === 'frac' ? '/' : key);
+    setUndoStack((stack) => [...stack, input]);
+    setInput(next);
+    setLineValue(null);
   };
 
   return (
@@ -215,22 +392,81 @@ function PracticeQuestion({
             id="ans"
             className="ans-input"
             type="text"
-            inputMode={question.type === 'number' ? 'decimal' : 'text'}
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
             aria-label="Your answer"
             placeholder={question.type === 'number' ? 'Your answer' : 'Type your answer'}
             value={input}
-            onChange={(event) => setInput(event.target.value)}
+            inputMode={question.type === 'number' && padOpen ? 'none' : question.type === 'number' ? 'decimal' : 'text'}
+            onChange={(event) => {
+              setInput(event.target.value);
+              setLineValue(null);
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && state !== 'right' && state !== 'revealed') check();
             }}
             disabled={state === 'right' || state === 'revealed'}
           />
           {question.unit ? <span className="unit">{question.unit}</span> : null}
+          {question.type === 'number' ? (
+            <button
+              type="button"
+              className="btn sm ghost pad-toggle"
+              id="pad-toggle"
+              aria-controls="ans-pad"
+              aria-expanded={padOpen}
+              onClick={() => {
+                setPadOpen((open) => !open);
+                saveDevicePlayerPrefs({ pad: !padOpen });
+              }}
+            >
+              {padOpen ? 'Hide keypad' : 'Keypad'}
+            </button>
+          ) : null}
         </div>
       )}
+      {question.type === 'number' && padOpen && state !== 'right' && state !== 'revealed' ? (
+        // biome-ignore lint/a11y/useSemanticElements: the keypad is a group of answer actions, not form fields
+        <div
+          className={`ans-pad${ENGINE.mathKeys(question) ? 'has-math' : ''}`}
+          id="ans-pad"
+          role="group"
+          aria-label="Number keypad"
+        >
+          {[
+            ...PAD_KEYS,
+            ...(ENGINE.mathKeys(question) ? MATH_KEYS : []),
+            ['Undo', 'undo', 'Undo'] as const,
+            ['Clear', 'clear', 'Clear the answer'] as const,
+          ].map(([label, key, aria]) => (
+            <button
+              type="button"
+              className={`ans-key${key === 'del' ? 'del' : ''}${key === 'undo' || key === 'clear' ? 'wide' : ''}`}
+              data-key={key}
+              aria-label={aria}
+              disabled={key === 'undo' && undoStack.length === 0}
+              key={key}
+              onClick={() => pressPadKey(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {numberLine ? (
+        <div className="hands hands-line" id="hands">
+          <NumberLineInput
+            spec={numberLine}
+            value={lineValue}
+            disabled={state === 'right' || state === 'revealed'}
+            onChange={(value) => {
+              setLineValue(value);
+              setInput(String(value));
+            }}
+          />
+        </div>
+      ) : null}
       {question.type === 'number' ? (
         <div className="help">
           Fractions like <b>3/4</b>, mixed numbers like <b>1 1/2</b>, decimals and percents are all fine.

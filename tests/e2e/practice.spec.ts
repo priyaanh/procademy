@@ -1,6 +1,6 @@
 // The practice player, as a learner uses it: a set of seven, right and wrong answers, hints, the summary and the
 // level it earns, and that the level is still there after the page is reloaded.
-import { answer, expect, open, test } from './fixtures';
+import { answer, currentQuestion, expect, open, test } from './fixtures';
 
 const SKILL = 'math7.add-negatives';
 
@@ -47,6 +47,31 @@ test('the learner can change set length, skip, and reveal an answer', async ({ p
 
   await page.getByRole('button', { name: 'I don’t know' }).click();
   await expect(page.locator('.feedback.bad')).toContainText('The answer is');
+});
+
+test('number input supports the keypad and number-line answer', async ({ page }) => {
+  await open(page, `#/practice/${SKILL}`);
+  const question = await currentQuestion(page);
+  expect(question.type).toBe('number');
+
+  const padToggle = page.locator('#pad-toggle');
+  if ((await padToggle.getAttribute('aria-expanded')) !== 'true') await padToggle.click();
+  await page.getByRole('button', { name: 'Seven', exact: true }).click();
+  await page.getByRole('button', { name: 'Minus', exact: true }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.locator('#ans')).toHaveValue('7');
+  await page.getByRole('button', { name: 'Clear the answer' }).click();
+
+  const line = page.getByRole('slider', { name: 'Number line: drag the marker to your answer' });
+  const bounds = await line.boundingBox();
+  const min = Number(await line.getAttribute('aria-valuemin'));
+  const max = Number(await line.getAttribute('aria-valuemax'));
+  const padding = 18 / 640;
+  const ratio = padding + (((question.answer as number) - min) / (max - min)) * (1 - padding * 2);
+  await page.mouse.click(bounds!.x + ratio * bounds!.width, bounds!.y + bounds!.height / 2);
+  await expect(page.locator('#ans')).toHaveValue(String(question.answer));
+  await page.getByRole('button', { name: /^Check$/ }).click();
+  await expect(page.locator('.feedback.good')).toBeVisible();
 });
 
 test('leaving a practice set lets the learner resume at the saved question', async ({ page }) => {

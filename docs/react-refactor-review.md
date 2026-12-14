@@ -91,8 +91,10 @@ Check off each item after implementation and verification. Regenerate the route 
      - [x] Move the single-skill practice route to React, keeping engine scoring, question retries, hints, skip, pause,
        save and resume, and the result summary.
        [React screen](../src/screens/practice.tsx) · [Browser journeys](../tests/e2e/practice.spec.ts)
-     - [ ] Port the remaining player controls and supporting exercise routes, including keypad and hands-on answers,
-       worked examples, scratch work, flags, player options, coach help, and timed or relaxed sets.
+     - [x] Add the numeric keypad and number-line answer control, retaining the per-device keypad choice.
+       [React controls](../src/screens/practice.tsx) · [Browser journey](../tests/e2e/practice.spec.ts)
+     - [ ] Port remaining controls and exercise routes, including ordered/grid answers, worked examples, scratch work,
+       flags, player options, coach help, and timed or relaxed sets.
      - [x] Cover leaving a partly answered set and resuming at the saved question.
        [Browser journey](../tests/e2e/practice.spec.ts)
 
