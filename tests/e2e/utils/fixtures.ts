@@ -40,6 +40,13 @@ export const test = base.extend<Fixtures>({
           sessionStorage.setItem('e2e-seeded', '1');
         }, SAM_STORAGE);
       }
+      // PREVIEW=practice: the screens named are switched on (after any seeding, which starts from an empty storage)
+      const preview = process.env.PREVIEW;
+      if (preview)
+        await page.addInitScript(
+          (names) => localStorage.setItem('procademy.preview.v1', names),
+          JSON.stringify(preview.split(',')),
+        );
       await use(undefined);
     },
     { auto: true },

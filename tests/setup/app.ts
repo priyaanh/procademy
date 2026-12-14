@@ -47,4 +47,8 @@ afterAll(() => {
 document.body.innerHTML =
   '<header class="top"></header><main id="main"></main><div id="root" style="padding:16px"></div>';
 
+// PREVIEW=practice bun run test:app: the screens named (comma-separated) are switched on before the app starts, so
+// the tests run against a React screen still being finished (router.tsx reads procademy.preview.v1 once, at start)
+if (process.env.PREVIEW) localStorage.setItem('procademy.preview.v1', JSON.stringify(process.env.PREVIEW.split(',')));
+
 await import('./app-entry.ts');

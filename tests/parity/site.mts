@@ -48,7 +48,11 @@ export async function open(
   url: string,
   { width = 1280, height = 900, dark = false }: { width?: number; height?: number; dark?: boolean } = {},
 ) {
-  const b = await launch({ width, height, dark, data: fixture.storage });
+  // PREVIEW=practice: the screens named are switched on (router.tsx), to check a React screen still being finished
+  const preview: Record<string, string> = process.env.PREVIEW
+    ? { 'procademy.preview.v1': JSON.stringify(process.env.PREVIEW.split(',')) }
+    : {};
+  const b = await launch({ width, height, dark, data: { ...fixture.storage, ...preview } });
   await b.go(url);
   await b.js(
     `
