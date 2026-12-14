@@ -3,7 +3,7 @@
 // numbers.
 import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
+import { go, main, page, text, tick, typeInto, user } from '../helpers.ts';
 import { hook } from './hands-on-hooks.ts';
 
 const S = STORE;
@@ -100,4 +100,14 @@ describe('two sets', () => {
     await waitFor(() => expect(text(main())).toMatch(/“x” isn’t a number/));
     expect(data().sets[0]!.n).toBe(3);
   });
+});
+
+test('data: leaving the page straight after typing leaves nothing running that breaks', async () => {
+  await go('#/data');
+  await user.type(page().getByRole('textbox', { name: 'The first set of numbers' }), ' 7');
+  // gone before the page's 200 ms wait after the last key is up: an error thrown when that wait ends fails the run
+  // (Vitest reports it as an unhandled error)
+  await go('#/settings');
+  await tick(400);
+  expect(location.hash).toBe('#/settings');
 });

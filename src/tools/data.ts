@@ -527,6 +527,8 @@ function page(root: HTMLElement, code: string | null) {
       return;
     clearTimeout(t as ReturnType<typeof setTimeout>);
     t = setTimeout(() => {
+      // the learner may have left (or the page been drawn again) since the last key: then there is nothing to update
+      if (!wrap.isConnected) return;
       draw();
       link();
     }, 200);
