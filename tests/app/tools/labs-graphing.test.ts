@@ -3,7 +3,7 @@
 // on a slider, the grid and angles, the graph in words and traced with the arrow keys, and a graph sent to a note.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, page, text, typeInto, user } from '../helpers.ts';
+import { go, page, text, tick, typeInto, user } from '../helpers.ts';
 import { hook } from './labs-hooks.ts';
 
 const Dw = DRAW,
@@ -138,6 +138,9 @@ describe('the graphing page', () => {
   });
 
   test('graphing page: the arrow keys trace a curve and read out the point', async () => {
+    // the graph is drawn again 120 ms after the last key typed (Play above can finish sooner): trace the graph the page
+    // settles on, not one about to be replaced
+    await tick(150);
     const fig = figure();
     within(fig)
       .getByRole('application', { name: /^Graph\./ })
