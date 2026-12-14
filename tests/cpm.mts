@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Checks the CPM book files in src/cpm/: every chapter and lesson number matches CPM's own homework-help
-   site (tests/cpm-lessons.json), every lesson has a topic, and every linked skill exists.
+   site (tests/fixtures/cpm-lessons.json), every lesson has a topic, and every linked skill exists.
    The rules are in tests/lib/checks.mts (Vitest runs them too: tests/unit/cpm.test.ts).
      node tests/cpm.mts                     every book the app loads (src/app-modules.ts)
      node tests/cpm.mts src/cpm/int2.ts     just that book */

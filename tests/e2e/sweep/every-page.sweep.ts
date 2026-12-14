@@ -1,4 +1,4 @@
-// Every page at phone width: each address of tests/routes.ts (every course, unit, skill, CPM book and lesson, tool and
+// Every page at phone width: each address of tests/lib/routes.ts (every course, unit, skill, CPM book and lesson, tool and
 // worksheet) is visited in the built site, and none may throw a script error, show leaked "undefined", "NaN" or
 // "[object Object]" text, or be wider than the screen. Not a journey: one generic check on every page, so it is a
 // Playwright project of its own (sweep). The addresses are dealt into parts, one test each, so the workers share them,
@@ -9,8 +9,8 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { PageHelper } from '../helpers/PageHelper.ts';
 
-/** tests/routes.ts, a plain script once its types are stripped: it lists the addresses from what the app registered */
-const ROUTES_JS = stripTypeScriptTypes(fs.readFileSync(path.join(__dirname, '..', '..', 'routes.ts'), 'utf8'));
+/** tests/lib/routes.ts, a plain script once its types are stripped: it lists the addresses from what the app registered */
+const ROUTES_JS = stripTypeScriptTypes(fs.readFileSync(path.join(__dirname, '..', '..', 'lib', 'routes.ts'), 'utf8'));
 /** how many parts the addresses are dealt into (one test each) */
 const PARTS = 8;
 
@@ -85,7 +85,7 @@ for (let part = 0; part < PARTS; part++) {
       for (const list of Object.values(APP.LAZY ?? {})) for (const get of list) await get();
     });
     const all = await page.evaluate<string[]>(`(() => { ${ROUTES_JS}; return PROCADEMY_ROUTES(); })()`);
-    // a list this short means tests/routes.ts couldn't read what the app registered
+    // a list this short means tests/lib/routes.ts couldn't read what the app registered
     expect(all.length).toBeGreaterThan(1000);
     const mine = all.filter((_, i) => i % PARTS === part);
     expect(await page.evaluate(visit, mine)).toEqual([]);

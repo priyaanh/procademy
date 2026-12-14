@@ -2,7 +2,7 @@
    its own code runs: a clock that stands still (moved only on purpose), seeded randomness, UTC, en-US, reduced
    motion, no network beyond the local server, and saved data put in place on first load. The same addresses then give the same pages every run. */
 import { spawn } from 'node:child_process';
-import { chromeProfile } from '../chrome-profile.mts';
+import { chromeProfile } from '../lib/chrome-profile.mts';
 
 interface CdpResult {
   targetId?: string;

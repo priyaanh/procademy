@@ -199,9 +199,11 @@ function verifyStrength(A: Academy, id: string, hard: boolean, seeds: number) {
   return { problems: out, tried };
 }
 
-/** a CPM book against CPM's own lesson list (tests/cpm-lessons.json); returns { problems, lessons, titled, linked } */
+/** a CPM book against CPM's own lesson list (tests/fixtures/cpm-lessons.json); returns { problems, lessons, titled, linked } */
 function bookProblems(A: Academy, book: CpmBook) {
-  const official: Official = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'cpm-lessons.json'), 'utf8'));
+  const official: Official = JSON.parse(
+    fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'cpm-lessons.json'), 'utf8'),
+  );
   const out: string[] = [];
   const want = official[book.id];
   if (!want)

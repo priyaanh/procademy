@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { chromeProfile } from './chrome-profile.mts';
+import { chromeProfile } from './lib/chrome-profile.mts';
 
 interface CdpResult {
   targetId?: string;

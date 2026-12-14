@@ -62,7 +62,7 @@ ${rows.map((r) => `| ${r.n} | ${code(r.source)} | ${r.name} | ${r.pages.length} 
 
 ## Routes nothing checks yet
 
-These routes have no address in \`tests/routes.ts\`, so neither the snapshot nor the sweep visits them. Add an
+These routes have no address in \`tests/lib/routes.ts\`, so neither the snapshot nor the sweep visits them. Add an
 address for each before its screen moves.
 
 ${gaps.map((r) => `- ${code(r.source)} (${r.name})`).join('\n')}

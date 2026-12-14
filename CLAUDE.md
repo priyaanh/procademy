@@ -132,7 +132,7 @@ a person gets: names, states (`pressed`, `checked`, `expanded`), focus, what a h
 (`vi.useFakeTimers()`) for anything that waits. A new kit component comes with its test file.
 
 **App tests** (Vitest project `app`): `tests/app/<area>/<feature>.test.ts`, the whole app in jsdom
-(`tests/setup/app.ts` starts it fresh for each file through `tests/app-entry.ts`: every tool, the store in memory,
+(`tests/setup/app.ts` starts it fresh for each file through `tests/setup/app-entry.ts`: every tool, the store in memory,
 no Firebase), driven with the same Testing Library style, with `go('#/route')`, `page()`, `user` and friends from
 `tests/app/helpers.ts`. Tests in a file share that one app in order; files share nothing and run in parallel, so each
 file sets up what it needs (`STORE.reset()`, `returningLearner()`). jsdom has no CSS or layout: a check of sizes,
@@ -147,7 +147,7 @@ checked in Playwright. These took over every check of the old in-browser
 **Leave nothing running after a test run.** When `verify`, `tests/run.sh`, Vitest, Playwright or a one-off check
 finishes (passed, failed or stopped), close every process it opened: headless Chromes (and their helper processes),
 Vite dev and preview servers, Vitest and Playwright workers. `tests/run.sh` stops its dev server on exit and
-`tests/chrome-profile.mts` ends the Chromes it started, so a new check must clean up the same way. Afterwards, check
+`tests/lib/chrome-profile.mts` ends the Chromes it started, so a new check must clean up the same way. Afterwards, check
 with `ps -Ao pid,etime,command | grep -iE 'headless|remote-debugging|vite|vitest|playwright' | grep -v grep` and end
 any leftover that the run started (not the owner's own browser or editor).
 
@@ -155,7 +155,7 @@ any leftover that the run started (not the owner's own browser or editor).
   `tests/cpm.mts`. Course files are found through `src/app-modules.ts`; a check that finds nothing fails.
   `tests/unit/verify-strength.test.ts` hands every `verify()` wrong answers and fails one that accepts any
   (`WRONG_SEEDS=200 bun run test` for more seeds).
-- **Sweep** (`tests/e2e/sweep/every-page.sweep.ts`, Playwright project `sweep`): every address in `tests/routes.ts`
+- **Sweep** (`tests/e2e/sweep/every-page.sweep.ts`, Playwright project `sweep`): every address in `tests/lib/routes.ts`
   at phone width in the built site (every tool loaded first), for script errors, leaked "undefined"/"NaN" text and
   anything wider than the screen. The addresses are dealt into parts, one test each, so workers share them. It runs
   on the real clock: under the journeys' stopped clock an error thrown in a timer reaches neither the page nor
@@ -163,7 +163,7 @@ any leftover that the run started (not the owner's own browser or editor).
 - **Parity** (`tests/parity/`), the safety net for the framework migration. It drives the real `index.html` with a
   frozen clock, seeded randomness, UTC, reduced motion, no network beyond localhost, and the fixture learner.
   - `pages.test.ts` snapshots every page's headings, controls and text fingerprint.
-  - New routes need an address in `tests/routes.ts`.
+  - New routes need an address in `tests/lib/routes.ts`.
 - **E2E** (`tests/e2e/`): Playwright against `vite build` + `vite preview`, in Chrome only (desktop and Pixel 7;
   only Chromium is installed, locally and in CI). Journeys only check that components work together (see above).
   - `scenarios/<area>/<feature>.e2e.ts`: one small file per feature (onboarding, practice, home, courses, cpm,

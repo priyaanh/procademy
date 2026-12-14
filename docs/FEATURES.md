@@ -137,7 +137,7 @@ and it is looked at on a phone and a computer, light and dark; only then is its 
 
 ## Routes nothing checks yet
 
-These routes have no address in `tests/routes.ts`, so neither the snapshot nor the sweep visits them. Add an
+These routes have no address in `tests/lib/routes.ts`, so neither the snapshot nor the sweep visits them. Add an
 address for each before its screen moves.
 
 - `^\/review\/five$` (Review)

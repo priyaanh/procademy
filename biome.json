@@ -15,7 +15,6 @@
       "!public/procademy-offline.html",
       "!tests/parity/__snapshots__",
       "!tests/fixtures",
-      "!tests/cpm-lessons.json",
       "!tools/release",
       "!**/bun.lock"
     ]

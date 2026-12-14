@@ -2,7 +2,7 @@
 
 `src/cpm/<book>.ts` lays out one CPM Core Connections book, chapter by chapter and lesson by lesson, and
 points each lesson at the Procademy skills that practice it. The chapter and lesson numbers come from
-CPM's public homework-help site and are checked against `tests/cpm-lessons.json`. Nothing from the
+CPM's public homework-help site and are checked against `tests/fixtures/cpm-lessons.json`. Nothing from the
 books themselves is copied: titles are a table of contents, topics are our own one-line summaries, and
 every lesson links to CPM's homework help for the real problems.
 

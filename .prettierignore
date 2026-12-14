@@ -9,7 +9,6 @@ bun.lock
 # recorded test data
 tests/parity/__snapshots__/
 tests/fixtures/
-tests/cpm-lessons.json
 # semantic-release's own install, with its own lockfile
 tools/release/
 # prose: wrapped by hand

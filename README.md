@@ -636,7 +636,7 @@ bun run inventory    # rewrite docs/FEATURES.md
   inlined) and puts it inside one page, each inline script allowed by its SHA-256 hash.
 - **Tests.** The pages are modules, so the browser checks run over http: `tests/run.sh` starts a dev server for
   the page loads and the page snapshot, and Playwright serves the built site for the sweep and the journeys. The app
-  tests load `tests/app-entry.ts` (the app with every tool, and the store in memory) in jsdom. The content and CPM checks run in Node 26, which reads the TypeScript
+  tests load `tests/setup/app-entry.ts` (the app with every tool, and the store in memory) in jsdom. The content and CPM checks run in Node 26, which reads the TypeScript
   core directly.
 - **Releases.** Commit messages are Conventional Commits (`fix(shell): …`, `feat(tools): …`). After a push to
   `main` passes every CI job and is published, the `release` job in `.github/workflows/ci.yml` runs semantic-release (`.releaserc.json`; the tooling is in `tools/release/`, kept apart from the site's dependencies): `fix` makes a
@@ -678,7 +678,7 @@ bun run test:all      # everything (tests/run.sh), as CI runs it
 `tests/run.sh` starts a dev server and runs, in headless Chrome and Node: the page loads without console errors on
 several routes; `index.html`'s security policy (no inline scripts, no `unsafe-inline` or `unsafe-eval`);
 the Vitest tests (content, components and the app); the sweep (`tests/e2e/sweep`, Playwright) visits every page in
-`tests/routes.ts` (2,181 of them) at phone width in the built site, in parts side by side, for script errors, leaked
+`tests/lib/routes.ts` (2,181 of them) at phone width in the built site, in parts side by side, for script errors, leaked
 text and anything wider than the screen; the content rules
 (`tests/lib/checks.mts`, through Vitest); the one-file build and the website build; `tests/offline.mts` (the one-file
 build from disk with the network cut off, and the website after its server stops); the page snapshot; and the

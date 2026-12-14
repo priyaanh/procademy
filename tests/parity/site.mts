@@ -12,9 +12,9 @@ export const fixture: { storage: Record<string, string>; links: Record<string, s
   fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'learner.json'), 'utf8'),
 );
 // a plain script once its types are stripped: it is run inside the page as it is
-const ROUTES_JS = stripTypeScriptTypes(fs.readFileSync(path.join(ROOT, 'tests', 'routes.ts'), 'utf8'));
+const ROUTES_JS = stripTypeScriptTypes(fs.readFileSync(path.join(ROOT, 'tests', 'lib', 'routes.ts'), 'utf8'));
 
-/** every concrete address (tests/routes.ts) and the links the fixture made, in a fixed order */
+/** every concrete address (tests/lib/routes.ts) and the links the fixture made, in a fixed order */
 export async function routesOf(b: Browser) {
   const list = await b.js<string[]>(`${ROUTES_JS}; return PROCADEMY_ROUTES();`);
   return [...new Set(list.concat(Object.values(fixture.links)))];

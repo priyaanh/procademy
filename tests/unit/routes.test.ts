@@ -1,6 +1,6 @@
 /*
  * react-router picks the same page as the regular expressions it replaced (src/shell/route-table.ts): for every
- * address of tests/routes.ts, every course, unit, skill and CPM page in the registry, one address per route, and
+ * address of tests/lib/routes.ts, every course, unit, skill and CPM page in the registry, one address per route, and
  * edge cases of each (a trailing slash, another case, a query or # after it, encoded characters, an extra part),
  * the same view is called with the same arguments and the window gets the same title.
  * The old side is the table app.js had before react-router, copied as it was.
@@ -322,7 +322,7 @@ function now(path: string) {
 /* ---------- the addresses ---------- */
 const listed = [
   ...fs
-    .readFileSync(path.join(checks.ROOT, 'tests', 'routes.ts'), 'utf8')
+    .readFileSync(path.join(checks.ROOT, 'tests', 'lib', 'routes.ts'), 'utf8')
     .matchAll(/'(#\/[^']*)'/g)
     .map((x) => x[1]!),
 ];

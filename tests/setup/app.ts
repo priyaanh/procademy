@@ -1,5 +1,5 @@
 /* The whole app in jsdom, started fresh for each test file (Vitest project "app": tests/app/**\/*.test.ts), as the
-   browser checks load it (tests/app-entry.ts): every tool up front, the store in memory, no Firebase.
+   browser checks load it (tests/setup/app-entry.ts): every tool up front, the store in memory, no Firebase.
    Tests in one file share that app in order, as a learner's session would; files never share anything, so they run
    side by side. */
 import '@testing-library/jest-dom/vitest';
@@ -47,4 +47,4 @@ afterAll(() => {
 document.body.innerHTML =
   '<header class="top"></header><main id="main"></main><div id="root" style="padding:16px"></div>';
 
-await import('../app-entry.ts');
+await import('./app-entry.ts');
