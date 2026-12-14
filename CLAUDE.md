@@ -274,8 +274,8 @@ utilities use the `tw:` prefix (app.css already has `.grid`, `.card`, `.row`…)
 colors come from app.css tokens.
 
 Screens are built from the shared kit in `src/ui/` (`Icon`, `Button`, `ButtonRow`, `ButtonLink`, `Card`, `Chip`,
-`ChipButton`, `Level`, `Field`, `SearchBox`, `Switch`, `Segmented`, `SegmentedRow`, `Tabs`, `Sheet`, `Dialog`, `toast`), not hand-written
-class strings: each component draws exactly the markup and app.css classes the old helpers write, with the
-accessibility built in. `tests/unit/ui.test.ts` checks that markup against the old helpers, and
+`ChipButton`, `Level`, `Field`, `SearchBox`, `Switch`, `Segmented`, `SegmentedRow`, `Tabs`, `Sheet`, `Dialog`, `toast`,
+and the practice player's `QuestionDots`, `Keypad`, `NumberLine`), not hand-written class strings: each component
+draws exactly the markup and app.css classes the old helpers write, with the accessibility built in. `tests/unit/ui.test.ts` checks that markup against the old helpers, and
 `src/ui/gallery.html` (`bun run dev`, then `/src/ui/gallery.html`) shows every component and state in light and dark.
 A new look or variant goes into the kit (and the gallery) first, never into one screen.

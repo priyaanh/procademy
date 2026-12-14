@@ -6,6 +6,9 @@ export { Card, type CardProps } from './card.tsx';
 export { Chip, ChipButton, type ChipButtonProps, type ChipProps, Level } from './chip.tsx';
 export { Field, type FieldProps, SearchBox, type SearchBoxProps } from './field.tsx';
 export { ICON_NAMES, Icon, type IconProps } from './icon.tsx';
+export { type DotMark, QuestionDots, type QuestionDotsProps } from './dots.tsx';
+export { Keypad, type KeypadProps } from './keypad.tsx';
+export { type LineSpec, NumberLine, type NumberLineProps } from './number-line.tsx';
 export { Dialog, type DialogProps, Sheet, type SheetProps } from './overlay.tsx';
 export {
   type SegmentedProps,

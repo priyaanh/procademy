@@ -14,6 +14,7 @@ import {
   timeText,
 } from '../core/course-data.ts';
 import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '../practice/today-data.ts';
+import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
 
 /* Every screen on the site. Each view is a function (root, ...params) that fills `root`. */
 
@@ -3043,35 +3044,28 @@ import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '.
   }
   // the keypad: digits, a fraction key that works like a template (the top, then the bottom), and Undo; powers,
   // roots and parentheses join it when the question can use them (ENGINE.mathKeys)
-  const FRAC_KEY = '<span class="kf" aria-hidden="true"><i></i><b></b><i></i></span>';
-  const PADKEYS = [
-    ['7'],
-    ['8'],
-    ['9'],
-    ['⌫', 'del', 'Delete'],
-    ['4'],
-    ['5'],
-    ['6'],
-    [FRAC_KEY, 'frac', 'Fraction: the top, then the bottom'],
-    ['1'],
-    ['2'],
-    ['3'],
-    ['−', '-', 'Minus'],
-    ['0'],
-    ['.', '.', 'Decimal point'],
-    ['space', ' ', 'Space, for a mixed number'],
-    ['%', '%', 'Percent'],
-  ];
-  const MATHKEYS = [
-    ['x<sup>y</sup>', '^', 'To the power of'],
-    ['√', '√', 'Square root'],
-    ['(', '(', 'Open parenthesis'],
-    [')', ')', 'Close parenthesis'],
-  ];
-  const ENDKEYS = [
-    ['Undo', 'undo', 'Undo the last key'],
-    ['Clear', 'clear', 'Clear the answer'],
-  ];
+  /** the on-screen number keypad (src/ui/keypad-keys.ts has its keys), with powers and roots where a question takes
+      them (the kit's Keypad draws the same) */
+  function padHtml(math, open, undoEmpty) {
+    const keys = PADKEYS.concat(math ? MATHKEYS : [], ENDKEYS);
+    return `<div class="ans-pad${math ? ' has-math' : ''}" id="ans-pad" role="group" aria-label="Number keypad" ${open ? '' : 'hidden'}>${keys.map(([lab, ins, aria]) => `<button type="button" class="ans-key${ins === 'del' ? ' del' : ''}${ins === 'undo' || ins === 'clear' ? ' wide' : ''}" data-key="${esc(ins || lab)}"${aria ? ` aria-label="${aria}"` : ''}${ins === 'undo' && undoEmpty ? ' disabled' : ''}>${lab}</button>`).join('')}</div>`;
+  }
+  /** a dot for each question of a set: right the first time, right after help, missed, or the one on screen (the
+      kit's QuestionDots draws the same); marks has right, hinted, wrong or '' (not done) for each */
+  function dotsHtml(marks, i) {
+    const n = (m) => marks.filter((x) => x === m).length;
+    const sofar = marks.some(Boolean)
+      ? `: ${[
+          [n('right'), 'right the first time'],
+          [n('hinted'), 'right after a hint or another try'],
+          [n('wrong'), 'missed'],
+        ]
+          .filter((x) => x[0])
+          .map(([k, w]) => `${k} ${w}`)
+          .join(', ')}`
+      : ''; // what the colors say, for screen readers
+    return `<div class="dots" role="img" aria-label="Question ${i + 1} of ${marks.length}${sofar}">${marks.map((m, k) => `<span class="${m || (k === i ? 'current' : '')}"></span>`).join('')}</div>`;
+  }
   // choices kept on this device rather than with the learner: the keypad open or closed, and answering by hand
   // (dragging, clicking a point) or from a list
   const DEVICE_KEY = 'procademy.player.v1';
@@ -3815,28 +3809,13 @@ import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '.
         const lv = E.levelOf(s);
         return `<div class="ul-tally"><span>Answered <b>${t.n}</b></span><span>Correct on the first try <b>${t.right}</b></span><span>Streak <b>${t.streak}</b>${t.best > t.streak ? ` (best ${t.best})` : ''}</span><span class="adapt lv-${lv}" title="Questions get harder after two right in a row, and easier after a miss"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>${['Easier questions', 'Steady', 'Harder questions'][lv]}</span><button class="btn sm" id="stop" type="button">End session</button></div>`;
       }
-      const did = s.results.filter((r) => r && r.done),
-        nR = did.filter((r) => E.counts(r)).length,
-        nH = did.filter((r) => !E.counts(r) && r.correct).length,
-        nW = did.length - nR - nH;
-      const sofar = did.length
-        ? `: ${[
-            [nR, 'right the first time'],
-            [nH, 'right after a hint or another try'],
-            [nW, 'missed'],
-          ]
-            .filter((x) => x[0])
-            .map(([n, w]) => `${n} ${w}`)
-            .join(', ')}`
-        : ''; // what the colors say, for screen readers
-      return `<div class="dots" role="img" aria-label="Question ${s.i + 1} of ${s.items.length}${sofar}">${s.items
-        .map((_it, k) => {
+      return dotsHtml(
+        s.items.map((_it, k) => {
           const r = s.results[k];
-          let cls = k === s.i ? 'current' : '';
-          if (r && r.done) cls = E.counts(r) ? 'right' : r.correct ? 'hinted' : 'wrong';
-          return `<span class="${cls}"></span>`;
-        })
-        .join('')}</div>`;
+          return r && r.done ? (E.counts(r) ? 'right' : r.correct ? 'hinted' : 'wrong') : '';
+        }),
+        s.i,
+      );
     }
     /** the hands-on way to answer this question (put in order, click a point, a number line), if it has one */
     const handsOf = (q) => (E.hands ? E.hands(q) : null);
@@ -3893,12 +3872,11 @@ import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '.
       const pad = isNum && padOn(),
         mk = isNum && E.mathKeys && E.mathKeys(q);
       if (isNum && !done && !ink && devicePref().ink === true) ink = inkPad(typeKey); // writing by hand, as this device was left
-      const keys = PADKEYS.concat(mk ? MATHKEYS : [], ENDKEYS);
       const line = sp && sp.kind === 'line' ? sp : null;
       return `<div class="row ans-row">${pre ? '<span class="unit" style="margin:0">$</span>' : ''}<input id="ans" class="ans-input" type="text" inputmode="${pad || (ink && isNum) ? 'none' : 'text'}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" placeholder="${isNum ? 'Your answer' : 'Type your answer'}">${unit}${isNum && !done ? `<button type="button" class="btn sm ghost pad-toggle" id="pad-toggle" aria-controls="ans-pad" aria-expanded="${pad}">${pad ? 'Hide keypad' : 'Keypad'}</button>` : ''}${isNum && !done && canInk() ? `<button type="button" class="btn sm ghost" id="ink-toggle" aria-expanded="${!!ink}" title="Write each digit with a finger or a pen">${ink ? 'Stop writing' : 'Write it'}</button>` : ''}</div>
         <div class="ans-preview" id="ans-preview" aria-hidden="true" hidden></div>
         ${isNum && !done && ink ? '<div id="ink-slot"></div>' : ''}
-        ${isNum && !done ? `<div class="ans-pad${mk ? ' has-math' : ''}" id="ans-pad" role="group" aria-label="Number keypad" ${pad ? '' : 'hidden'}>${keys.map(([lab, ins, aria]) => `<button type="button" class="ans-key${ins === 'del' ? ' del' : ''}${ins === 'undo' || ins === 'clear' ? ' wide' : ''}" data-key="${esc(ins || lab)}"${aria ? ` aria-label="${aria}"` : ''}${ins === 'undo' && !undo.length ? ' disabled' : ''}>${lab}</button>`).join('')}</div>` : ''}
+        ${isNum && !done ? padHtml(!!mk, pad, !undo.length) : ''}
         ${line && handsOn('line') ? `<div class="hands hands-line" id="hands">${lineHtml(line, lineValue(line), done, !!(r && r.correct), (root.clientWidth || innerWidth) < 600)}</div>` : ''}
         ${line && !done ? `<button type="button" class="btn-link hands-switch" id="hands-switch">${handsOn('line') ? 'Hide the number line' : 'Use a number line'}</button>` : ''}
         <div class="help">${isNum ? `Fractions like <b>3/4</b>, mixed numbers like <b>1 1/2</b>, decimals and percents are all fine.${mk ? ' A power or a root works too, like <b>√85</b> or <b>2^5</b>.' : ''}` : q.help || 'Accents and capital letters don’t matter.'}</div>`;
@@ -10931,6 +10909,9 @@ import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '.
     courseGuess,
     lessonNumber,
     _h: {
+      dotsHtml,
+      padHtml,
+      lineHtml,
       courseArt,
       toolList,
       toolTry,

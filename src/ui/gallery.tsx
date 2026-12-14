@@ -15,7 +15,10 @@ import {
   Field,
   ICON_NAMES,
   Icon,
+  Keypad,
   Level,
+  NumberLine,
+  QuestionDots,
   SearchBox,
   Segmented,
   SegmentedRow,
@@ -499,6 +502,53 @@ function Overlays() {
   );
 }
 
+/** the practice player's parts: the dots, the keypad, the number line */
+function Player() {
+  const [math, setMath] = useState(false);
+  const [open, setOpen] = useState(true);
+  const [typed, setTyped] = useState('');
+  const [at, setAt] = useState<number | null>(null);
+  const line = { min: -30, max: 20, step: 1, label: 10, start: -5 };
+  return (
+    <Section
+      id="player"
+      title="QuestionDots, Keypad, NumberLine"
+      note="The practice player's parts: a dot for each question, the number keypad, and the number line to answer on."
+    >
+      <Line name="Dots: a new set, part way (right, right after a hint, missed), the last one">
+        <QuestionDots marks={['', '', '', '', '', '', '']} current={0} />
+        <QuestionDots marks={['right', 'hinted', 'wrong', '', '', '', '']} current={3} />
+        <QuestionDots marks={['right', 'right', 'right', 'hinted', 'right', 'right', '']} current={6} />
+      </Line>
+      <Line name="Keypad">
+        <Button size="sm" pressed={math} onClick={() => setMath(!math)}>
+          Powers and roots
+        </Button>
+        <Button size="sm" pressed={!open} onClick={() => setOpen(!open)}>
+          Closed
+        </Button>
+        <span className="small muted">Typed: {typed || 'nothing yet'}</span>
+      </Line>
+      <div style={{ maxWidth: 360, marginTop: 10 }}>
+        <Keypad
+          math={math}
+          open={open}
+          undoEmpty={!typed}
+          onKey={(k) => setTyped(k === 'clear' ? '' : k === 'undo' || k === 'del' ? typed.slice(0, -1) : typed + k)}
+        />
+      </div>
+      <Line name="Number line: click, drag or use the arrow keys">
+        <NumberLine spec={line} value={at} onChange={setAt} />
+      </Line>
+      <Line name="Answered right, answered wrong, and on a phone">
+        <NumberLine spec={line} value={11} done ok />
+        <NumberLine spec={line} value={-12} done />
+        <NumberLine spec={line} value={3} narrow />
+      </Line>
+    </Section>
+  );
+}
+
 function Gallery() {
   const saved = new URLSearchParams(location.search).get('theme');
   const [theme, setTheme] = useState<Theme>(isTheme(saved) ? saved : 'device');
@@ -527,6 +577,7 @@ function Gallery() {
       <Settings />
       <TabsDemo />
       <Overlays />
+      <Player />
     </>
   );
 }

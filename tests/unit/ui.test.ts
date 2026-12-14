@@ -32,6 +32,15 @@ interface OldViews {
   toast(msg: string): void;
   meTabs(on: string): string;
   _h: {
+    dotsHtml(marks: string[], i: number): string;
+    padHtml(math: boolean, open: boolean, undoEmpty: boolean): string;
+    lineHtml(
+      sp: { min: number; max: number; step: number; label: number; start?: number | null },
+      v: number | null,
+      done: boolean,
+      ok: boolean,
+      narrow: boolean,
+    ): string;
     choice(o: {
       id?: string;
       label?: string;
@@ -65,13 +74,14 @@ const V = (globalThis as unknown as { VIEWS: OldViews }).VIEWS;
 const h = createElement;
 const render = (el: ReactNode) => renderToStaticMarkup(h(Fragment, null, el));
 
-/* the two serializers write the same thing differently: attribute order, boolean attributes, an empty <path/>,
+/* the two serializers write the same thing differently: attribute order, boolean attributes, an empty <path/> (or
+   <line/>, <circle/>, <rect/>),
    quote entities, the case of attribute names (autoComplete: HTML reads both as autocomplete), and the white space
    between two tags (a template's line break, which nothing shows) */
 const same = (html: string) =>
   html
     .replace(/>\s+</g, '><')
-    .replace(/<path ([^>]*?)\/>/g, '<path $1></path>')
+    .replace(/<(path|line|circle|rect) ([^>]*?)\/>/g, '<$1 $2></$1>')
     .replace(/&#x27;|&#39;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/<([a-z0-9]+)((?:\s+[a-zA-Z-]+(?:="[^"]*")?)*)\s*\/?>/g, (_, tag: string, attrs: string) => {
@@ -616,5 +626,43 @@ describe('toast', () => {
   });
   test('Toast draws the same element', () => {
     expectSame(h(UI.Toast, null, 'Saved'), '<div class="toast">Saved</div>');
+  });
+});
+
+describe('the practice player', () => {
+  test('QuestionDots is dotsHtml: a new set, part way, and at the end', () => {
+    const sets: [UI.DotMark[], number][] = [
+      [['', '', '', '', ''], 0],
+      [['right', 'hinted', 'wrong', '', '', '', ''], 3],
+      [['right', 'right', 'right', 'right', 'right'], 4],
+      [['wrong', 'hinted', '', ''], 2],
+    ];
+    for (const [marks, current] of sets)
+      expectSame(h(UI.QuestionDots, { marks, current }), V._h.dotsHtml([...marks], current), marks.join());
+  });
+  test('Keypad is padHtml: open or hidden, with powers and roots, with or without something to undo', () => {
+    for (const math of [false, true])
+      for (const open of [false, true])
+        for (const undoEmpty of [false, true])
+          expectSame(h(UI.Keypad, { math, open, undoEmpty }), V._h.padHtml(math, open, undoEmpty), `${math} ${open}`);
+  });
+  test('NumberLine is lineHtml: no answer yet, a jump from the start, answered right and wrong, on a phone', () => {
+    const spec = { min: -30, max: 20, step: 1, label: 10, start: -5 };
+    const cases: [number | null, boolean, boolean, boolean][] = [
+      [null, false, false, false],
+      [7, false, false, false],
+      [-5, false, false, false],
+      [11, true, true, false],
+      [-12, true, false, false],
+      [3, false, false, true],
+    ];
+    for (const [value, done, ok, narrow] of cases)
+      expectSame(
+        h(UI.NumberLine, { spec, value, done, ok, narrow }),
+        V._h.lineHtml(spec, value, done, ok, narrow),
+        `${value} ${done} ${narrow}`,
+      );
+    const fromMin = { min: 0, max: 1, step: 0.125, label: 0.25 };
+    expectSame(h(UI.NumberLine, { spec: fromMin, value: 0.375 }), V._h.lineHtml(fromMin, 0.375, false, false, false));
   });
 });
