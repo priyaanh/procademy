@@ -21,7 +21,7 @@ export async function routesOf(b: Browser) {
 }
 
 /** one address of each kind (each route of the router's table, src/shell/route-table.ts), and every link the
-    fixture made: the pages the checks look at on each run (tests/sweep.html visits every address) */
+    fixture made: the pages the checks look at on each run (the sweep, tests/e2e/sweep, visits every address) */
 export function sample(all: string[]): string[] {
   // the table names the page's views (VIEWS) when it is made, and only calls them when a page is drawn: here, in
   // Node, nothing is drawn

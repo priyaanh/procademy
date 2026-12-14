@@ -6,8 +6,9 @@
 # - build: installs once (Bun's cache), checks the packages for known vulnerabilities (bun audit), checks formatting and lint
 #   (Biome), typechecks, runs the content rules and the no-emoji rule, builds the site and hands dist/ on as an artifact.
 # - dependencies (pull requests): a new package with a known vulnerability fails the pull request.
-# - browser: tests/run.sh in Chrome (every page at phone width, the page snapshot, both builds, the offline file).
-# - e2e: Playwright in Chrome (computer and Android phone) against that same dist/ (only Chromium installed, cached).
+# - browser: tests/run.sh in Chrome (the page snapshot, both builds, the offline file).
+# - e2e: Playwright in Chrome against that same dist/ (only Chromium installed, cached): the journeys on a computer
+#   and an Android phone, and every page at phone width.
 # - deploy: publishes that same dist/ to GitHub Pages, only when every test passed, only from main.
 # - verify-live: opens the published site (tests/live): it serves this build, starts, renders its main pages, and
 #   has the files an install needs.
@@ -98,7 +99,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # the checks that need Chrome: unit, component and app tests, format, lint and the no-emoji rule already ran in
-    # the build job, and the journeys run in the e2e job
+    # the build job, and the journeys and every page at phone width run in the e2e job
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -116,9 +117,9 @@ jobs:
           restore-keys: bun-${{ runner.os }}-
       - name: Install (exactly the lockfile)
         run: bun install --frozen-lockfile
-      - name: The browser checks (the journeys run in the e2e job)
+      - name: The browser checks (the journeys and every page at phone width run in the e2e job)
         env:
-          CHECKS: smoke policy sweep builds built_site offline pages
+          CHECKS: smoke policy builds built_site offline pages
         run: CHROME="$(command -v google-chrome)" ./tests/run.sh
       - name: Logs, when something failed
         if: failure()
@@ -166,7 +167,7 @@ jobs:
         with:
           name: site
           path: dist/
-      - name: A learner's journeys, against the site the build job made
+      - name: A learner's journeys and every page at phone width, against the site the build job made
         env:
           E2E_PREBUILT: "1"
         run: node_modules/.bin/playwright test

@@ -1,12 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /*
- * End-to-end tests (tests/e2e): a learner's journeys through the built site (vite build + vite preview, as it is
- * published), in Chrome only: on a computer and on an Android phone. Only Chromium is installed
- * (bunx playwright install chromium).
- *   bun run test:e2e                     both
+ * End-to-end tests (tests/e2e) through the built site (vite build + vite preview, as it is published), in Chrome only.
+ * Only Chromium is installed (bunx playwright install chromium).
+ *   - chromium and android: a learner's journeys (tests/e2e/scenarios), on a computer and on an Android phone
+ *   - sweep: every page at phone width (tests/e2e/sweep), no script errors, leaked text or sideways scrolling
+ *   bun run test:e2e                     the journeys, both
  *   bun run test:e2e --project=chromium  the computer only
  *   bun run test:e2e --ui                watch them run
+ *   bun run test:sweep                   every page
  */
 // a port of this run's own, chosen once here (the workers inherit it), and never a server already running: on the
 // shared 4173 a second run's preview was reused, and the journeys quietly tested that run's build
@@ -37,6 +39,14 @@ export default defineConfig({
     // a test tagged @phone runs only on the phone, one tagged @computer only on the computer
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, grepInvert: /@phone/ },
     { name: 'android', use: { ...devices['Pixel 7'] }, grepInvert: /@computer/ },
+    // not a journey: about 270 pages for each part, on a phone a little narrower than the Pixel 7
+    {
+      name: 'sweep',
+      testDir: 'tests/e2e/sweep',
+      testMatch: '**/*.sweep.ts',
+      use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
+      timeout: 300_000,
+    },
   ],
   webServer: {
     // E2E_PREBUILT: dist/ is already built (CI hands it over from the build job; tests/run.sh builds it first)

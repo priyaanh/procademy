@@ -1,7 +1,8 @@
 #!/bin/bash
 # Runs every check: the page loads without console errors, the Vitest tests pass (content, components, the app), no emojis,
 # it rebuilds public/procademy-offline.html (the one-file build), builds the website (dist/), checks both with no
-# internet, compares every page with the snapshot, and runs a learner's journeys (Playwright).
+# internet, compares every page with the snapshot, visits every page at phone width and runs a learner's journeys
+# (both Playwright, against the built site).
 # The pages are ES modules, so the browser checks run over http on the Vite dev server this script starts.
 # Checks run at the same time, each as soon as what it needs is ready (the built-site checks need the builds); each
 # writes its own log, prints how long it took, and the results are printed in a fixed order.
@@ -70,12 +71,12 @@ policy() {
 }
 
 sweep() {
-  echo "▶ every page at phone width (tests/sweep.html)"
-  WINDOW=390,844 CHROME="$CHROME" node tests/cdp.mts "$DEV/tests/sweep.html" 600000 "RESULTS" >"$TMP/sweep.out" 2>&1
-  sw=$(grep -oE "RESULTS [0-9]+ failed of [0-9]+" "$TMP/sweep.out" | tail -1)
-  if [ -z "$sw" ]; then failed sweep; echo "  ✗ the sweep did not finish"; tail -5 "$TMP/sweep.out" | sed 's/^/    /'
-  elif [ "$(echo "$sw" | awk '{print $2}')" != "0" ]; then failed sweep; echo "  ✗ ${sw#RESULTS }"; grep -E "^  (error|text|wide):" "$TMP/sweep.out" | head -12 | sed 's/^/  /'
-  else echo "  ✓ $(echo "$sw" | awk '{print $5}') pages: no script errors, no leaked text, nothing wider than the screen"; fi
+  echo "▶ every page at phone width (Playwright: tests/e2e/sweep)"
+  if E2E_PREBUILT=1 node_modules/.bin/playwright test --project sweep --reporter=line --workers="$E2E_WORKERS" >"$TMP/sweep.out" 2>&1; then
+    # each part says how many pages it visited (once, even if it was retried)
+    n=$(grep -oE "SWEPT part [0-9]+: [0-9]+" "$TMP/sweep.out" | sort -u | awk '{ s += $NF } END { print s + 0 }')
+    echo "  ✓ $n pages: no script errors, no leaked text, nothing wider than the screen"
+  else failed sweep; grep -E " :: |✘|Error:" "$TMP/sweep.out" | grep -v CVDisplayLink | head -15 | sed 's/^/    /'; echo "    see .playwright/report (bunx playwright show-report .playwright/report)"; fi
 }
 
 unit() {
@@ -128,7 +129,7 @@ pages() {
 e2e() {
   echo "▶ a learner's journeys in Chrome, computer and Android phone (Playwright: tests/e2e)"
   if [ -n "${SKIP_E2E:-}" ]; then echo "  - skipped (SKIP_E2E): CI runs them in their own job"; return 0; fi
-  if E2E_PREBUILT=1 node_modules/.bin/playwright test --reporter=line --workers="$E2E_WORKERS" >"$TMP/e2e.out" 2>&1; then echo "  ✓ $(grep -oE '[0-9]+ passed' "$TMP/e2e.out" | tail -1) (tests/e2e/scenarios, computer and phone)"
+  if E2E_PREBUILT=1 node_modules/.bin/playwright test --project chromium --project android --reporter=line --workers="$E2E_WORKERS" >"$TMP/e2e.out" 2>&1; then echo "  ✓ $(grep -oE '[0-9]+ passed' "$TMP/e2e.out" | tail -1) (tests/e2e/scenarios, computer and phone)"
   else failed e2e; grep -E "✘|Error:|failed" "$TMP/e2e.out" | grep -v CVDisplayLink | head -15 | sed 's/^/    /'; echo "    see .playwright/report (bunx playwright show-report .playwright/report)"; fi
 }
 
@@ -142,9 +143,10 @@ show() { for c in "$@"; do [ -e "$TMP/$c.report" ] || continue; cat "$TMP/$c.rep
 
 # three rounds, so nothing heavy runs beside anything else heavy (pages miss their timeouts when they do): the Vitest
 # tests first on every core, beside the light checks and the builds; then the browser checks on the dev server and
-# the built site; then the journeys, once the page snapshot is done (about a dozen browsers at a time at most)
-EARLY=(smoke policy sweep unit lint formal builds)
-LATE=(built_site offline pages e2e)
+# the built site (the sweep among them); then the journeys, once the page snapshot is done (about a dozen browsers at
+# a time at most)
+EARLY=(smoke policy unit lint formal builds)
+LATE=(sweep built_site offline pages e2e)
 if [ -n "$SERIAL" ]; then
   begin "${EARLY[@]}"
   [ -e "$TMP/builds.failed" ] || begin "${LATE[@]}"
@@ -152,9 +154,9 @@ else
   begin policy unit lint formal
   begin builds; finish builds
   finish unit
-  begin smoke sweep
+  begin smoke
   if [ ! -e "$TMP/builds.failed" ]; then
-    begin pages offline
+    begin sweep pages offline
     finish smoke # two Chromes dumping a page at once can hang: the built site waits for the dev server's turn
     begin built_site
     finish sweep built_site offline pages

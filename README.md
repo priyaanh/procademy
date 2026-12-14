@@ -608,6 +608,7 @@ bun run test         # Vitest: every skill and CPM book, and every component (se
 bun run check        # Vitest and the no-emoji rule: the checks that need no browser
 bun run test:parity  # the page snapshot
 bun run test:e2e     # Playwright journeys in Chrome (computer and Android phone)
+bun run test:sweep   # Playwright: every page at phone width
 bun run test:all     # everything, as CI runs it (tests/run.sh)
 bun run verify       # install, format, lint, types, then everything, with a summary table (runs before each push)
 bun run inventory    # rewrite docs/FEATURES.md
@@ -633,9 +634,9 @@ bun run inventory    # rewrite docs/FEATURES.md
   more than its one module entry, a copy differs from its source, a chunk is missing, or `sw.js` misses a file.
 - **The offline file.** `tools/build-offline.mts` runs `vite build --mode offline` (one bundle, every asset
   inlined) and puts it inside one page, each inline script allowed by its SHA-256 hash.
-- **Tests.** The pages are modules, so the browser checks run over http: `tests/run.sh` starts a dev server
-  and opens `tests/sweep.html` there, which loads `tests/app-entry.ts` (the app with every tool, and the store
-  in memory); the app tests load the same entry in jsdom. The content and CPM checks run in Node 26, which reads the TypeScript
+- **Tests.** The pages are modules, so the browser checks run over http: `tests/run.sh` starts a dev server for
+  the page loads and the page snapshot, and Playwright serves the built site for the sweep and the journeys. The app
+  tests load `tests/app-entry.ts` (the app with every tool, and the store in memory) in jsdom. The content and CPM checks run in Node 26, which reads the TypeScript
   core directly.
 - **Releases.** Commit messages are Conventional Commits (`fix(shell): …`, `feat(tools): …`). After a push to
   `main` passes every CI job and is published, the `release` job in `.github/workflows/ci.yml` runs semantic-release (`.releaserc.json`; the tooling is in `tools/release/`, kept apart from the site's dependencies): `fix` makes a
@@ -669,13 +670,15 @@ bun run test:components  # Vitest + Testing Library: each shared component on it
 bun run test:app      # Vitest + Testing Library: the app's screens and rules, area by area
 bun run test:parity   # Vitest + headless Chrome: the page snapshot (below)
 bun run test:e2e      # Playwright: a learner's journeys in Chrome, computer and Android phone
+bun run test:sweep    # Playwright: every page at phone width
 bun run test:all      # everything (tests/run.sh), as CI runs it
 ```
 
 `tests/run.sh` starts a dev server and runs, in headless Chrome and Node: the page loads without console errors on
 several routes; `index.html`'s security policy (no inline scripts, no `unsafe-inline` or `unsafe-eval`);
-the Vitest tests (content, components and the app); `tests/sweep.html` visits every page in `tests/routes.ts` (2,180 of them) at phone
-width for script errors, leaked text and anything wider than the screen; the content rules
+the Vitest tests (content, components and the app); the sweep (`tests/e2e/sweep`, Playwright) visits every page in
+`tests/routes.ts` (2,181 of them) at phone width in the built site, in parts side by side, for script errors, leaked
+text and anything wider than the screen; the content rules
 (`tests/lib/checks.mts`, through Vitest); the one-file build and the website build; `tests/offline.mts` (the one-file
 build from disk with the network cut off, and the website after its server stops); the page snapshot; and the
 journeys.

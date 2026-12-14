@@ -24,7 +24,8 @@
     "test:all": "./tests/run.sh",
     "verify": "sh tools/verify.sh",
     "inventory": "node tests/parity/inventory.mts",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project chromium --project android",
+    "test:sweep": "playwright test --project sweep",
     "test:live": "playwright test --config playwright.live.config.ts",
     "setup-hooks": "sh tools/setup-hooks.sh"
   },
