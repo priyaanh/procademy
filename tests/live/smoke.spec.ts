@@ -24,7 +24,7 @@ test('the files an install needs are there', async ({ request }) => {
     ['icon-192.png', 'image/png'],
     ['apple-touch-icon.png', 'image/png'],
     ['manifest.webmanifest', 'manifest'],
-  ]) {
+  ] as const) {
     const r = await request.get(file);
     expect(r.status(), file).toBe(200);
     expect(r.headers()['content-type'], file).toContain(type);
@@ -46,7 +46,7 @@ for (const [route, heading] of [
   ['#/courses', /^Courses$/],
   ['#/course/math-7', /7th grade math/],
   ['#/practice/math7.add-negatives', /Adding negative numbers/],
-]) {
+] as const) {
   test(`${route} starts and renders without errors`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
