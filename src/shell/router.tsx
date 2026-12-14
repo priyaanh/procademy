@@ -22,11 +22,14 @@ import { UpdatesScreen } from '../screens/updates.tsx';
 import {
   connect,
   currentPath,
+  drawCount,
   type FrameHooks,
   lastCourses,
   onRedraw,
   openingPath,
+  pagePath,
   ROUTES,
+  render,
   showPage,
 } from './page-flow.ts';
 import {
@@ -130,7 +133,17 @@ const historyWindow = new Proxy(window, {
   },
 });
 /** a hashchange listener: the page for the new address draws when it runs */
-export const hearAddress = () => heard?.();
+export const hearAddress = (ev?: HashChangeEvent) => {
+  // the address has moved on again since this change (both were made before either was heard): the later change
+  // draws the page
+  if (ev?.newURL && ev.newURL !== location.href) return;
+  const before = drawCount();
+  heard?.();
+  // it went away and came straight back (Try one question, then Home at once): react-router reads the page it already
+  // shows and draws nothing, so the page is drawn again here, with what changed meanwhile, as app.js drew a page on
+  // every hashchange
+  if (drawCount() === before && currentPath() === pagePath()) render();
+};
 
 /** start routing: the first page draws a moment later, then one each time the address changes (hearAddress) */
 export function startRouter(frame: FrameHooks) {

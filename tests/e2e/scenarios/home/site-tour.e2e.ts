@@ -16,8 +16,7 @@ test.describe('the tour after the welcome', () => {
     await expect(welcome.getByText('7th grade math').first()).toBeVisible();
     await welcome.getByRole('button', { name: 'Try one question' }).click();
     await expect(page).toHaveURL(/#\/unlimited\/sample\/math7\./);
-    // the question is on screen, as a learner sees it, before going back Home (going back the same moment the
-    // address changes leaves the welcome's page in place)
+    // the question is on screen, as a learner sees it, before going back Home
     await expect(practiceHelper.answerArea).toBeVisible();
     await pageHelper.goto('#/');
   });

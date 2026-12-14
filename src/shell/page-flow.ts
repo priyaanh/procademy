@@ -104,6 +104,8 @@ export const currentPath = (): string => location.hash.replace(/^#/, '') || '/';
 export const routeFor = (path: string) => pick(ROUTES, OBJECTS, path)?.route ?? null;
 /** the page last drawn */
 export const pagePath = (): string => lastPath;
+/** how many pages have been drawn so far (each drawing, a new address or the same one again) */
+export const drawCount = (): number => drawVersion;
 
 /* ---------- going back keeps your place: each visit is marked in the browser's history, and a page you go back to
    (with Back, a swipe, or a link to the page you just came from) opens where it was scrolled to ---------- */
