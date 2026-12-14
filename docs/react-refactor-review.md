@@ -93,8 +93,11 @@ Check off each item after implementation and verification. Regenerate the route 
        [React screen](../src/screens/practice.tsx) · [Browser journeys](../tests/e2e/practice.spec.ts)
      - [x] Add the numeric keypad and number-line answer control, retaining the per-device keypad choice.
        [React controls](../src/screens/practice.tsx) · [Browser journey](../tests/e2e/practice.spec.ts)
+     - [x] Add question flags with reason and optional note, preserving the existing progress format used by review and
+       family reports.
+       [React screen](../src/screens/practice.tsx)
      - [ ] Port remaining controls and exercise routes, including ordered/grid answers, worked examples, scratch work,
-       flags, player options, coach help, and timed or relaxed sets.
+       player options, coach help, and timed or relaxed sets.
      - [x] Cover leaving a partly answered set and resuming at the saved question.
        [Browser journey](../tests/e2e/practice.spec.ts)
 

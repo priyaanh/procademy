@@ -2,7 +2,7 @@ import { useLayoutEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { ACADEMY } from '../core/content.ts';
 import { ENGINE, type Finished, type Hands, type PackedSession, type Session } from '../core/engine.ts';
-import { STORE } from '../core/store.ts';
+import { STORE, type FlaggedQuestion } from '../core/store.ts';
 import type { Question } from '../core/types.ts';
 
 type AnswerState = 'fresh' | 'wrong' | 'right' | 'revealed';
@@ -202,6 +202,11 @@ const MATH_KEYS = [
   ['(', '(', 'Open parenthesis'],
   [')', ')', 'Close parenthesis'],
 ] as const;
+const FLAG_REASONS = [
+  ['confusing', 'It’s confusing'],
+  ['answer', 'The answer looks wrong'],
+  ['broken', 'Something doesn’t show right'],
+] as const;
 
 function ResumeCard({
   session,
@@ -263,6 +268,12 @@ function PracticeQuestion({
   const [notice, setNotice] = useState('');
   const [undoStack, setUndoStack] = useState<string[]>([]);
   const [lineValue, setLineValue] = useState<number | null>(null);
+  const [flagOpen, setFlagOpen] = useState(false);
+  const existingFlag = (STORE.get().profile.flagged || []).find(
+    (flag) => flag.skill === item?.skillId && flag.seed === item?.seed,
+  );
+  const [flagWhy, setFlagWhy] = useState(existingFlag?.why || 'confusing');
+  const [flagNote, setFlagNote] = useState(existingFlag?.note || '');
   const [padOpen, setPadOpen] = useState(() => {
     const saved = devicePlayerPrefs().pad;
     return typeof saved === 'boolean' ? saved : !window.matchMedia('(pointer: fine)').matches;
@@ -341,6 +352,16 @@ function PracticeQuestion({
   return (
     <>
       <div className="q-tools">
+        <button
+          type="button"
+          className="btn ghost sm flag-btn"
+          aria-expanded={flagOpen}
+          aria-pressed={!!existingFlag}
+          aria-label={existingFlag ? 'Flagged' : 'Flag this question'}
+          onClick={() => setFlagOpen((open) => !open)}
+        >
+          <span className="flag-word">{existingFlag ? 'Flagged' : 'Flag'}</span>
+        </button>
         {item.why ? (
           <span className={`chip why-${item.why}`}>{item.why === 'review' ? 'Review' : 'Practice'}</span>
         ) : null}
@@ -370,6 +391,77 @@ function PracticeQuestion({
       </div>
       {item.skillId !== session.skillId ? <div className="lead">{ACADEMY.skills[item.skillId]?.title}</div> : null}
       <QuestionPrompt question={question} />
+      {flagOpen ? (
+        // biome-ignore lint/a11y/useSemanticElements: keep the existing player flag-box group pattern
+        <div className="flag-box" role="group" aria-labelledby="flag-question-title">
+          <p className="flag-h" id="flag-question-title">
+            <b>What’s wrong with this question?</b>
+          </p>
+          <div className="seg" role="radiogroup" aria-labelledby="flag-question-title">
+            {FLAG_REASONS.map(([value, label]) => (
+              // biome-ignore lint/a11y/useSemanticElements: these buttons follow the existing segmented radio-button pattern
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={flagWhy === value}
+                onClick={() => setFlagWhy(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <input
+            type="text"
+            maxLength={300}
+            placeholder="Add a note (optional)"
+            aria-label="A note about the problem (optional)"
+            value={flagNote}
+            onChange={(event) => setFlagNote(event.target.value)}
+          />
+          <div className="btn-row">
+            <button
+              type="button"
+              className="btn sm primary"
+              onClick={() => {
+                const flags = (STORE.get().profile.flagged || []).filter(
+                  (flag) => !(flag.skill === item.skillId && flag.seed === item.seed),
+                );
+                const entry: FlaggedQuestion = {
+                  skill: item.skillId,
+                  seed: item.seed,
+                  why: flagWhy,
+                  note: flagNote.trim().slice(0, 300),
+                  t: Date.now(),
+                };
+                STORE.setProfile({ flagged: [entry, ...flags].slice(0, 40) });
+                setFlagOpen(false);
+              }}
+            >
+              {existingFlag ? 'Save' : 'Flag it'}
+            </button>
+            <button type="button" className="btn sm ghost" onClick={() => setFlagOpen(false)}>
+              Cancel
+            </button>
+            {existingFlag ? (
+              <button
+                type="button"
+                className="btn sm ghost"
+                onClick={() => {
+                  STORE.setProfile({
+                    flagged: (STORE.get().profile.flagged || []).filter(
+                      (flag) => !(flag.skill === item.skillId && flag.seed === item.seed),
+                    ),
+                  });
+                  setFlagOpen(false);
+                }}
+              >
+                Remove the flag
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       {question.type === 'choice' ? (
         <ul className="choices" id="choices">
           {(question.choices || []).map((text, index) => (
