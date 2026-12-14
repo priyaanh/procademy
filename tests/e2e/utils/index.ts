@@ -2,6 +2,7 @@
 export { expect } from '@playwright/test';
 export { PageHelper } from '../helpers/PageHelper.ts';
 export { PracticeHelper, type Question } from '../helpers/PracticeHelper.ts';
+export { type Sent, TutorHelper } from '../helpers/TutorHelper.ts';
 export { test } from './fixtures.ts';
 export { LINKS, NOW } from './learner.ts';
 

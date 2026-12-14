@@ -9,6 +9,7 @@
 import { test as base } from '@playwright/test';
 import { PageHelper } from '../helpers/PageHelper.ts';
 import { PracticeHelper } from '../helpers/PracticeHelper.ts';
+import { TutorHelper } from '../helpers/TutorHelper.ts';
 import { type Learner, NOW, SAM_STORAGE } from './learner.ts';
 
 interface Fixtures {
@@ -18,6 +19,7 @@ interface Fixtures {
   isolation: undefined;
   pageHelper: PageHelper;
   practiceHelper: PracticeHelper;
+  tutorHelper: TutorHelper;
 }
 
 export const test = base.extend<Fixtures>({
@@ -47,5 +49,8 @@ export const test = base.extend<Fixtures>({
   },
   practiceHelper: async ({ page }, use) => {
     await use(new PracticeHelper(page));
+  },
+  tutorHelper: async ({ page }, use) => {
+    await use(new TutorHelper(page));
   },
 });

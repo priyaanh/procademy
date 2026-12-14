@@ -173,7 +173,8 @@ any leftover that the run started (not the owner's own browser or editor).
     (`goto`, `reload`), finds the parts every page shares (`getMain`, `getHeading`, `getRegion`, `getDialog`,
     `getWhatsNew`), fills and picks (`fillTextBox`, `selectComboOption`, `clickButton`) and moves the clock
     (`setTime`); `PracticeHelper` (`practiceHelper`) reads and answers the question on screen (`currentQuestion()`,
-    the only peek inside the app). Anything else goes through `pageHelper.page`. A step two scenarios share becomes
+    the only peek inside the app); `TutorHelper` (`tutorHelper`) opens the tutor panel (`open()`, `panel`) and stands
+    in for the free AI services (`standInAnswers()`). Anything else goes through `pageHelper.page`. A step two scenarios share becomes
     a helper method, not a copy.
   - `utils/`: the `test` with its fixtures (`fixtures.ts`: a context per test, the stopped clock, no network beyond
     this computer, and the `learner`, `'new'` or `'sam'` from `tests/fixtures/learner.json` via

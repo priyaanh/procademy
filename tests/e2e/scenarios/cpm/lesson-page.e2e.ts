@@ -1,7 +1,7 @@
 // A CPM lesson page: its glossary, the one-page summary it prints, and the tutor.
 import { expect, test } from '../../utils/index.ts';
 
-test('a CPM lesson opens its glossary and tutor and prints its worked example', async ({ pageHelper }) => {
+test('a CPM lesson opens its glossary and tutor and prints its worked example', async ({ pageHelper, tutorHelper }) => {
   await pageHelper.goto('#/cpm/cc1/1.1.1');
   const main = pageHelper.getMain();
   await main.getByRole('button', { name: 'Venn diagram', exact: true }).click();
@@ -28,5 +28,5 @@ test('a CPM lesson opens its glossary and tutor and prints its worked example', 
   await expect(main.getByRole('button', { name: 'Venn diagram', exact: true })).toBeVisible();
 
   await main.getByRole('button', { name: 'Explain this lesson' }).click();
-  await expect(pageHelper.page.getByRole('complementary', { name: 'Procademy tutor' })).toBeVisible();
+  await expect(tutorHelper.panel).toBeVisible();
 });

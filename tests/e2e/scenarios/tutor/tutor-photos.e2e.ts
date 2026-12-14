@@ -2,8 +2,7 @@
 // are read on this device; attached files wait above the box as chips and nothing in them runs; what was read (as
 // corrected) goes to the AI marked as the student's material, never the file itself. The words are read by a
 // stand-in reader (the real one loads from the internet).
-import { COMPUTER, expect, type PageHelper, test } from '../../utils/index.ts';
-import { type Sent, standInAnswers } from './answers-stand-in.ts';
+import { COMPUTER, expect, type PageHelper, type Sent, test } from '../../utils/index.ts';
 
 /** a photo of homework (a white page with an equation on it), made on the page, as PNG bytes */
 async function homeworkPhoto(pageHelper: PageHelper): Promise<Buffer> {
@@ -53,14 +52,12 @@ test('files: a photo is redrawn as a clean copy (nothing hidden in it survives) 
 test.describe('files attached to a question', { tag: COMPUTER }, () => {
   let sent: Sent[];
 
-  test.beforeEach(async ({ pageHelper }) => {
-    const { page } = pageHelper;
-    sent = await standInAnswers(page, ['Subtract 3 from both sides first.']);
+  test.beforeEach(async ({ pageHelper, tutorHelper }) => {
+    sent = await tutorHelper.standInAnswers(['Subtract 3 from both sides first.']);
     await pageHelper.goto('#/courses');
     await readWords(pageHelper);
     const photo = await homeworkPhoto(pageHelper);
-    await page.keyboard.press('t'); // the tutor's key (its floating button says so)
-    const tutor = page.getByRole('complementary', { name: 'Procademy tutor' });
+    const tutor = await tutorHelper.open();
     await tutor.locator('#tutor-file').setInputFiles([
       { name: 'homework.png', mimeType: 'image/png', buffer: photo },
       {
@@ -87,9 +84,9 @@ test.describe('files attached to a question', { tag: COMPUTER }, () => {
   });
 
   test('files: what was read (as corrected) goes to the AI marked as the student’s material; the file itself never leaves', async ({
-    pageHelper,
+    tutorHelper,
   }) => {
-    const tutor = pageHelper.page.getByRole('complementary', { name: 'Procademy tutor' });
+    const tutor = tutorHelper.panel;
     await tutor.getByText('Check what Procademy read').click();
     await tutor.getByRole('textbox', { name: 'Text read from homework.png' }).fill('Solve 2x + 3 = 13');
     await tutor.getByRole('textbox', { name: 'Your question' }).fill('How do I do this one?');
@@ -103,9 +100,12 @@ test.describe('files attached to a question', { tag: COMPUTER }, () => {
     expect(JSON.stringify(req)).not.toMatch(/base64/);
   });
 
-  test('files: the question shows its files, and the box is clear for the next one', async ({ pageHelper }) => {
+  test('files: the question shows its files, and the box is clear for the next one', async ({
+    pageHelper,
+    tutorHelper,
+  }) => {
     const { page } = pageHelper;
-    const tutor = page.getByRole('complementary', { name: 'Procademy tutor' });
+    const tutor = tutorHelper.panel;
     await tutor.getByRole('textbox', { name: 'Your question' }).fill('How do I do this one?');
     await tutor.getByRole('button', { name: 'Send' }).click();
     await expect(tutor.locator('.tmsg.assistant').last()).toContainText('Subtract 3');

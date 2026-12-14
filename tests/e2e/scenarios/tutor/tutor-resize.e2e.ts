@@ -22,10 +22,9 @@ async function dragEdgeTo(pageHelper: PageHelper, x: number) {
 }
 
 test.describe('resizing the tutor', { tag: COMPUTER }, () => {
-  test.beforeEach(async ({ pageHelper }) => {
+  test.beforeEach(async ({ pageHelper, tutorHelper }) => {
     await pageHelper.goto('#/unit/math-7/fractions');
-    await pageHelper.page.keyboard.press('t'); // the tutor's key (its floating button says so)
-    await expect(pageHelper.page.getByRole('complementary', { name: 'Procademy tutor' })).toBeVisible();
+    await tutorHelper.open();
   });
 
   test('resize: the tutor opens at its standard width', async ({ pageHelper }) => {

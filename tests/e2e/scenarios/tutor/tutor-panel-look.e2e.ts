@@ -1,7 +1,6 @@
 // How the tutor looks in a real browser: an answer copied as a picture (drawn on a canvas), larger text in the
 // panel, and the tutor's own page, where the floating button steps aside.
 import { COMPUTER, expect, test } from '../../utils/index.ts';
-import { standInAnswers } from './answers-stand-in.ts';
 
 test('tutor (191): an answer copies as clean text, or as a picture with its drawing', async ({ pageHelper }) => {
   await pageHelper.goto('#/courses');
@@ -25,12 +24,11 @@ test('tutor (191): an answer copies as clean text, or as a picture with its draw
   expect(copied.size).toBeGreaterThan(2000);
 });
 
-test('tutor (207): larger text in the tutor', { tag: COMPUTER }, async ({ pageHelper }) => {
+test('tutor (207): larger text in the tutor', { tag: COMPUTER }, async ({ pageHelper, tutorHelper }) => {
   const { page } = pageHelper;
-  await standInAnswers(page, ['To add fractions, ', 'find a common denominator first.']);
+  await tutorHelper.standInAnswers(['To add fractions, ', 'find a common denominator first.']);
   await pageHelper.goto('#/courses');
-  await page.keyboard.press('t'); // the tutor's key (its floating button says so)
-  const tutor = page.getByRole('complementary', { name: 'Procademy tutor' });
+  const tutor = await tutorHelper.open();
   await tutor.getByRole('textbox', { name: 'Your question' }).fill('How do I add fractions?');
   await tutor.getByRole('button', { name: 'Send' }).click();
   const answer = tutor.locator('.tmsg.assistant').last();

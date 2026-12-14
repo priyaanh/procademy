@@ -10,10 +10,9 @@ const marginRight = (pageHelper: PageHelper) => pageHelper.getMain().evaluate((e
 test.describe('resizing the panel', { tag: COMPUTER }, () => {
   let before = '';
 
-  test.beforeEach(async ({ pageHelper }) => {
+  test.beforeEach(async ({ pageHelper, tutorHelper }) => {
     await pageHelper.goto('#/course/math-7');
-    await pageHelper.page.keyboard.press('t'); // the tutor's key
-    await expect(pageHelper.page.getByRole('complementary', { name: 'Procademy tutor' })).toBeVisible();
+    await tutorHelper.open();
     await expect.poll(() => tutorWidth(pageHelper)).toBe(420);
     before = await marginRight(pageHelper);
   });
@@ -44,8 +43,8 @@ test.describe('resizing the panel', { tag: COMPUTER }, () => {
     await expect(pageHelper.page.locator('body')).not.toHaveClass(/\btutor-resizing\b/);
   });
 
-  test('resize: ⇔ steps through narrow, medium and wide', async ({ pageHelper }) => {
-    const tutor = pageHelper.page.getByRole('complementary', { name: 'Procademy tutor' });
+  test('resize: ⇔ steps through narrow, medium and wide', async ({ pageHelper, tutorHelper }) => {
+    const tutor = tutorHelper.panel;
     await tutor.getByRole('button', { name: 'Change the tutor’s size' }).click();
     expect([360, 460, 640]).toContain(await tutorWidth(pageHelper));
   });
