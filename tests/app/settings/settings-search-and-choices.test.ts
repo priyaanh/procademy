@@ -44,9 +44,6 @@ const vibrate = vi.fn((_pattern: VibratePattern) => true);
 
 beforeAll(async () => {
   Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true, writable: true });
-  // a file handed to the learner is a link to a Blob: Node's URL.createObjectURL can't read jsdom's Blobs
-  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:procademy-test');
-  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
   S.reset();
   S.setProfile({ welcomed: true, grade: 7 });
   S.setSkill('math7.circles', { level: 2, tries: 7, right: 5, sets: 1, last: Date.now() - 6e4 });

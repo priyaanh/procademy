@@ -4,14 +4,12 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { go, main, page, text, tick, typeInto, user } from '../helpers.ts';
-import { blobStreams, free, standIn } from './answers-stand-in.ts';
+import { free, standIn } from './answers-stand-in.ts';
 
 const PG = TUTORPAGE,
   UI = TUTORUI,
   S = STORE;
 const net = standIn(['A clear answer about ', 'slope and lines.']);
-
-blobStreams();
 
 /** the six starters at the top of a new chat (the questions to try by subject are below them) */
 const starters = () => within(main().querySelector<HTMLElement>('.ai-starters')!).getAllByRole('button');

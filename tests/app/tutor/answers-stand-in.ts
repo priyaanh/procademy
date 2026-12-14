@@ -64,16 +64,3 @@ export async function settled(rounds = 200): Promise<void> {
   for (let k = 0; k < rounds && TUTOR.busy(); k++) await tick(20);
   await tick(20);
 }
-
-/** jsdom's Blob has no stream(), which a share link's packing reads through (a browser has it): fill it in */
-export function blobStreams(): void {
-  Blob.prototype.stream ??= function (this: Blob) {
-    const blob = this;
-    return new ReadableStream({
-      async start(ctrl) {
-        ctrl.enqueue(new Uint8Array(await blob.arrayBuffer()));
-        ctrl.close();
-      },
-    });
-  } as Blob['stream'];
-}

@@ -3,7 +3,7 @@
 // (waiting when it is full, refusing what is not right for school); files are judged by their bytes, nothing in them
 // runs, and a CSV table becomes a chart. (Photos need a real canvas: tests/e2e/scenarios/tutor/tutor-photos.e2e.ts.)
 import { within } from '@testing-library/react';
-import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { go, text, tick, typeInto, user } from '../helpers.ts';
 import { free, settled, standIn } from './answers-stand-in.ts';
 
@@ -86,8 +86,6 @@ describe('pictures: the picture AI, with a stand-in network that is busy at firs
   jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
 
   beforeAll(() => {
-    // jsdom (under Vitest) can't make an object URL for the picture's bytes; a browser can
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:stand-in');
     PICTURES._reset();
     PICTURES.fetch = async (url) => {
       picCalls.push(String(url));
@@ -99,7 +97,6 @@ describe('pictures: the picture AI, with a stand-in network that is busy at firs
   afterAll(() => {
     PICTURES.fetch = realFetch;
     PICTURES._reset();
-    vi.restoreAllMocks();
   });
 
   test('pictures: asking for a picture goes to the picture AI, not the tutor', async () => {

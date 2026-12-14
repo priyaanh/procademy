@@ -13,21 +13,6 @@ const learnerButton = (name: string) => learnerList().getByRole('button', { name
 /** where Profile asks for a new learner's name or a PIN */
 const more = () => within(main().querySelector<HTMLElement>('#ln-more')!);
 
-/** jsdom can't download a file: the reminder makes one from a Blob URL, so stand in for it as a browser would */
-const urls = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
-/* jsdom's Blob has no stream(), which a move link is squeezed through: read it as a browser's would */
-const hadStream = 'stream' in Blob.prototype;
-if (!hadStream)
-  Blob.prototype.stream = function (this: Blob) {
-    const blob = this;
-    return new ReadableStream<Uint8Array>({
-      async start(c) {
-        c.enqueue(new Uint8Array(await blob.arrayBuffer()));
-        c.close();
-      },
-    }) as ReturnType<Blob['stream']>;
-  };
-
 beforeAll(() => {
   for (const k of Object.keys(localStorage)) if (/^procademy\.(learners|learner\.)/.test(k)) localStorage.removeItem(k);
   localStorage.setItem(CHATS, JSON.stringify({ chats: [{ id: 'c1', title: 'Big brother chat', messages: [] }] }));
@@ -35,16 +20,11 @@ beforeAll(() => {
   S.reset();
   S.setProfile({ name: 'Priyaan', avatar: { hue: 265 } });
   S.setSkill('math7.add-negatives', { level: 3, tries: 7, right: 7, sets: 1, last: Date.now() });
-  URL.createObjectURL = () => 'blob:procademy-reminder';
-  URL.revokeObjectURL = () => {};
-  // jsdom can't follow a download link either; the app only needs the click to happen
+  // jsdom can't follow a download link (the reminder's file); the app only needs the click to happen
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 });
 
 afterAll(() => {
-  URL.createObjectURL = urls.create;
-  URL.revokeObjectURL = urls.revoke;
-  if (!hadStream) delete (Blob.prototype as Partial<Blob>).stream;
   vi.restoreAllMocks();
   for (const k of Object.keys(localStorage))
     if (/^procademy\.(learners|learner\.|chats)/.test(k)) localStorage.removeItem(k);

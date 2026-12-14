@@ -1,9 +1,10 @@
 // The calculator's menus and statistics: nPr, roots and logic worked out exactly, the stat lists, 1-Var Stats and a
-// best-fit line, the math menu, typed fractions and the lessons it plays by itself. Its graph screen draws on a canvas,
-// which jsdom has not got: the graph checks are in tests/e2e/scenarios/tools/math-tools-calculator.e2e.ts.
-import { within } from '@testing-library/react';
+// best-fit line graphed with its points, the math menu, typed fractions, the lessons it plays by itself, and lines
+// sent from the graphing page. Its graph screen draws on a canvas, which jsdom has not got: these checks read what
+// the graph says it shows (its label), so a canvas that draws nothing stands in for the real one.
+import { waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
+import { blankCanvases, go, main, page, text, typeInto, user } from '../helpers.ts';
 
 const C = CALCULATOR;
 /** what the calculator page holds (its test hook, main.__calc): its screen, entry line, lists and Y= lines */
@@ -15,6 +16,8 @@ interface CalcState {
   ys: string[];
 }
 const state = () => (main() as HTMLElement & { __calc: CalcState }).__calc;
+/** what the graph screen's canvas says it shows, as a screen reader reads it */
+const graphLabel = () => main().querySelector('canvas.cx-plot')?.getAttribute('aria-label') ?? '';
 /** the answer as the calculator writes it, without its = or ≈ */
 const ans = (e: string, deg = true) => {
   const r = C.calc(e, { deg });
@@ -64,6 +67,7 @@ describe('worked out exactly', () => {
 });
 
 describe('the calculator page', () => {
+  blankCanvases();
   beforeAll(async () => {
     localStorage.setItem('procademy.calc.v1', JSON.stringify({ seenHow: true }));
     await go('#/calc');
@@ -91,6 +95,12 @@ describe('the calculator page', () => {
     expect(state().ys[0]).toBe('2X+1');
   });
 
+  test('tools: the regression line and the points graph together', async () => {
+    await press('Graph');
+    expect(state().screen).toBe('graph');
+    expect(graphLabel()).toMatch(/^The graph of Y1 = 2X\+1/);
+  });
+
   test('tools: the math menu’s NUM tab has round, min, max, lcm and gcd', async () => {
     await press('Clear', 'Second', 'Mode', 'Math', 'Right');
     const screen = page().getByRole('region', { name: 'Screen' });
@@ -107,5 +117,21 @@ describe('the calculator page', () => {
   test('tools: six lessons the calculator plays by itself', () => {
     expect(document.querySelectorAll('#main [data-demo]')).toHaveLength(6);
     expect(typeof (main() as HTMLElement & { __demo?: unknown }).__demo).toBe('function');
+  });
+
+  test('tools: lines sent from the graphing page open as graphs on the calculator', async () => {
+    await go('#/graph');
+    await typeInto(page().getByRole('textbox', { name: 'Line 1' }), 'y = 2x + 1');
+    await typeInto(page().getByRole('textbox', { name: 'Line 2' }), 'y = -x + 4');
+    await user.click(page().getByRole('button', { name: 'Open in the calculator' }));
+    await waitFor(() => expect(state()?.screen).toBe('graph'));
+    expect(location.hash).toBe('#/calc');
+    // the lines as typed, spaces and all
+    expect(
+      state()
+        .ys.slice(0, 2)
+        .map((y) => y.replace(/\s/g, '')),
+    ).toEqual(['2X+1', '−X+4']);
+    expect(graphLabel()).toMatch(/^The graph of Y1 = 2X ?\+ ?1, Y2 = [−-]X ?\+ ?4,/);
   });
 });

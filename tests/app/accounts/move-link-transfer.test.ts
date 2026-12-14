@@ -7,17 +7,6 @@ import { go, main, page, user } from '../helpers.ts';
 const S = STORE;
 const SPRINTS = 'procademy.sprints.v1';
 
-// jsdom's Blob has no stream(), which the link's packing reads through (CompressionStream): a browser's, filled in here
-Blob.prototype.stream ??= function stream(this: Blob) {
-  const blob = this;
-  return new ReadableStream<Uint8Array>({
-    async start(c) {
-      c.enqueue(new Uint8Array(await blob.arrayBuffer()));
-      c.close();
-    },
-  }) as ReturnType<Blob['stream']>;
-};
-
 /** a page drawn afresh (Settings first, as the old suite did) */
 const open = async (hash: string) => {
   await go('#/settings');

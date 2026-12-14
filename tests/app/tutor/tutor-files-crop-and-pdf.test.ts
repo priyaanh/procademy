@@ -1,7 +1,7 @@
 // Cropping a picture before it is read (Cancel keeps nothing), and a PDF worksheet on the picture card of Questions
 // like yours. Keeping the part chosen needs a real canvas: tests/e2e/scenarios/tutor/tutor-crop-and-voice.e2e.ts.
 import { screen, within } from '@testing-library/react';
-import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { beforeAll, expect, test } from 'vitest';
 import { go, page, user } from '../helpers.ts';
 
 /** a picture file: a PNG's first bytes are enough for the crop window to open it */
@@ -11,12 +11,6 @@ const png = () =>
 beforeAll(() => {
   STORE.reset();
   STORE.setProfile({ welcomed: true, grade: 7 });
-  // jsdom's object URLs take only Node's own Blobs, not the page's files: a browser gives every file one
-  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:stand-in');
-  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-});
-afterAll(() => {
-  vi.restoreAllMocks();
 });
 
 test('crop: Cancel keeps nothing', async () => {

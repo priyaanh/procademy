@@ -4,7 +4,7 @@
 // that expire, answer keys, a family link for another parent, a poster, export, the getting-started and privacy
 // pages, and choosing an avatar color for a new learner.
 import { fireEvent, waitFor, within } from '@testing-library/react';
-import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { go, main, page, text, typeInto, user } from '../helpers.ts';
 import { type SamHistory, samUsedProgress, seedSamHistory } from '../progress/seed-sam-history.ts';
 
@@ -22,15 +22,10 @@ const F = FAMILY as typeof FAMILY & Hooks;
 
 let h: SamHistory, me: string, riaId: string;
 beforeAll(() => {
-  // a saved file is handed to the browser as a blob link: Node's blob URLs can't read a jsdom Blob, so a stand-in
-  // link (the page still keeps the file's words for the tests, as it does in a browser)
-  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:stand-in');
-  vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
   h = seedSamHistory();
   samUsedProgress(h);
   me = LEARNERS.active();
 });
-afterAll(() => vi.restoreAllMocks());
 
 /** the first learner's card (Sam, using Procademy now), and its panel for controls and tests */
 const card0 = () => main().querySelector<HTMLElement>('.fam-card')!;

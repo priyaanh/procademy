@@ -135,7 +135,11 @@ no Firebase), driven with the same Testing Library style, with `go('#/route')`, 
 `tests/app/helpers.ts`. Tests in a file share that one app in order; files share nothing and run in parallel, so each
 file sets up what it needs (`STORE.reset()`, `returningLearner()`). jsdom has no CSS or layout: a check of sizes,
 positions or computed styles belongs in a Playwright scenario, and something CSS would hide on a phone (the tab bar's
-menu) is still in the page, so scope queries (`within(header)`). These took over every check of the old in-browser
+menu) is still in the page, so scope queries (`within(header)`). What jsdom lacks that every browser has (scrolling,
+observers, `<dialog>`, blob: addresses, `Blob.stream`) is filled in once, in `tests/setup/browser-gaps.ts`, not in a
+test file; what only some devices have (vibrate, share, a voice) a test stubs itself. A page that needs a canvas just
+to work (the calculator's graph screen) gets `blankCanvases()` from the helpers; what a canvas actually draws is
+checked in Playwright. These took over every check of the old in-browser
 `tests/suite.html` (removed), one test per old check, titled with its message.
 
 **Leave nothing running after a test run.** When `verify`, `tests/run.sh`, Vitest, Playwright or a one-off check

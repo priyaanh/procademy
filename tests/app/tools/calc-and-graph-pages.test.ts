@@ -13,9 +13,6 @@ const reopen = async (hash: string) => {
   return go(hash);
 };
 
-// jsdom has no scrollBy (the calculator scrolls its answer into view): a browser's, that does nothing here
-window.scrollBy = (() => {}) as typeof window.scrollBy;
-
 beforeAll(() => {
   STORE.reset();
   localStorage.removeItem('procademy.calc.v1');

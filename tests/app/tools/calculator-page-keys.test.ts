@@ -6,7 +6,7 @@
 // (worked out from the window, not from pixels), so a canvas that draws nothing stands in for the real one.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, user } from '../helpers.ts';
+import { blankCanvases, go, main, page, text, user } from '../helpers.ts';
 import { hook } from './hands-on-hooks.ts';
 
 const S = STORE;
@@ -15,29 +15,12 @@ const C = (e: string, o?: Parameters<typeof CALCULATOR.calc>[1]) => CALCULATOR.c
 /** the answer's text ('= 7/12'); a mistake has none */
 const ans = (e: string, o?: Parameters<typeof CALCULATOR.calc>[1]) => C(e, o).answer?.text;
 
-/** a 2D canvas that takes every drawing call and draws nothing (jsdom's getContext gives null) */
-function blankCanvas(): CanvasRenderingContext2D {
-  const kept: Record<string | symbol, unknown> = {};
-  const ctx: CanvasRenderingContext2D = new Proxy(kept, {
-    get: (_, k) => (k in kept ? kept[k] : k === 'measureText' ? () => ({ width: 0 }) : () => ctx),
-    set: (_, k, v) => {
-      kept[k] = v;
-      return true;
-    },
-  }) as unknown as CanvasRenderingContext2D;
-  return ctx;
-}
-const getContext = HTMLCanvasElement.prototype.getContext;
-
+blankCanvases();
 beforeAll(() => {
   S.reset();
   localStorage.removeItem(KEPT);
-  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
-    return kind === '2d' ? blankCanvas() : null;
-  } as HTMLCanvasElement['getContext'];
 });
 afterAll(() => {
-  HTMLCanvasElement.prototype.getContext = getContext;
   localStorage.removeItem(KEPT);
   S.reset();
 });

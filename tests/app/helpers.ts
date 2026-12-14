@@ -5,6 +5,7 @@
  */
 import { waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { afterAll, beforeAll } from 'vitest';
 import { skipWelcome } from '../../src/core/welcome.ts';
 
 /** userEvent with no delay between keys, so typing doesn't wait on timers */
@@ -46,4 +47,32 @@ export async function typeInto(box: HTMLElement, value: string): Promise<void> {
 /** a learner who has been here before: the welcome done and what's new read, so Home shows its usual sections */
 export function returningLearner(): void {
   skipWelcome();
+}
+
+/** a 2D canvas that takes every drawing call and draws nothing */
+function blankCanvas(): CanvasRenderingContext2D {
+  const kept: Record<string | symbol, unknown> = {};
+  const ctx: CanvasRenderingContext2D = new Proxy(kept, {
+    get: (_, k) => (k in kept ? kept[k] : k === 'measureText' ? () => ({ width: 0 }) : () => ctx),
+    set: (_, k, v) => {
+      kept[k] = v;
+      return true;
+    },
+  }) as unknown as CanvasRenderingContext2D;
+  return ctx;
+}
+
+/** for this file's tests, every canvas draws on a blank 2D canvas instead of having none (jsdom's getContext gives
+    null). For pages that need a canvas to work at all, such as the calculator's graph screen: the tests read what
+    the page works out and says about it (where the trace lands, the graph's label), never pixels. */
+export function blankCanvases(): void {
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  beforeAll(() => {
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
+      return kind === '2d' ? blankCanvas() : null;
+    } as HTMLCanvasElement['getContext'];
+  });
+  afterAll(() => {
+    HTMLCanvasElement.prototype.getContext = getContext;
+  });
 }

@@ -3,13 +3,12 @@
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { go, main, page, text, tick, user } from '../helpers.ts';
-import { blobStreams, free, settled, standIn } from './answers-stand-in.ts';
+import { free, settled, standIn } from './answers-stand-in.ts';
 
 const UI = TUTORUI,
   S = STORE,
   PG = TUTORPAGE;
 const net = standIn();
-blobStreams();
 
 const subjects = () => within(page().getByRole('group', { name: 'Questions to try, by subject' }));
 const examples = () => [...main().querySelectorAll<HTMLElement>('#ai-examples .ai-ex')];

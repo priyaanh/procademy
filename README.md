@@ -690,8 +690,9 @@ states it reports (pressed, checked, expanded). They take about 2 seconds.
 drive its screens and rules the same way, about 1,700 tests in 134 files: the mastery rules, the practice player as a
 learner uses it, settings, search, the tutor with a stand-in network, drawings, attached files including ones built
 to attack the page, accounts with a stand-in sign-in service, every tool and puzzle. Files run side by side (about a
-minute). What needs a real browser's layout (sizes, positions, canvas, resizing, dragging) is in the Playwright
-scenarios instead.
+minute). What jsdom leaves out of a browser is filled in once for all of them (`tests/setup/browser-gaps.ts`). What
+needs a real browser's layout or drawing (sizes, positions, what a canvas draws, resizing, dragging) is in the
+Playwright scenarios instead.
 
 **End-to-end journeys** (`tests/e2e/`, Playwright) run against the built site (`vite build` + `vite preview`) in Chrome
 only, in two setups: desktop Chrome and Android Chrome (Pixel 7). Only Chromium is installed

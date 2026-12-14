@@ -1,6 +1,6 @@
 // CPM chapter test prep: a test date makes a plan, a readiness meter and a calendar file; the practice test asks a
 // question from each lesson; the result goes lesson by lesson; Home counts down.
-import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { go, main, page, text, typeInto, user } from '../helpers.ts';
 import { playAll, session } from './play-through-set.ts';
 
@@ -36,12 +36,7 @@ describe('the plan', () => {
   });
 
   test('test prep: the plan goes into a calendar file, one reminder a day', async () => {
-    // jsdom can't make a link to a file in memory (Vitest's own createObjectURL can't read jsdom's Blob): a stand-in
-    const made = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:procademy-test');
-    const freed = vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
     await user.click(page().getByRole('button', { name: 'Add to calendar' }));
-    made.mockRestore();
-    freed.mockRestore();
     const ics = PREP._lastIcs ?? '';
     expect(ics.match(/BEGIN:VEVENT/g) ?? []).toHaveLength(4);
     expect(ics).toContain('DTSTART;VALUE=DATE:' + S.dayShift(S.today(), 3).replace(/-/g, ''));
