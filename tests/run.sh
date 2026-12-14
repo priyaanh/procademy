@@ -12,7 +12,8 @@
 #   E2E_WORKERS=4 ./tests/run.sh  Playwright browsers at a time (default 4, or 2 under 16 GB of memory)
 #   CHECKS="sweep" ./tests/run.sh   only the named checks (CI splits them over parallel jobs); the built-site
 #                             checks need builds among them
-#   ./tests/run.sh --live-tutor  also ask the real cloud tutor, then check unlimited mode on this device (downloads ~350 MB once)
+#   ./tests/run.sh --live-tutor  also the live checks (tests/live/*.live.ts): the real free cloud tutor, unlimited mode
+#                             on this device (downloads ~350 MB), reading a photo and a PDF, the picture AI
 # Set CHROME to point at another browser binary if needed. Exits non-zero if anything fails.
 set -u
 cd "$(dirname "$0")/.."
@@ -168,12 +169,11 @@ if [ -e "$TMP/builds.failed" ]; then show "${EARLY[@]}"; echo "  (the checks tha
 else show "${EARLY[@]}" "${LATE[@]}"; fi
 
 if [ "${1:-}" = "--live-tutor" ]; then
-  echo "▶ live tutor (the free cloud tutor and unlimited mode; needs the internet and WebGPU)"
-  EXTRA_FLAGS="--enable-unsafe-webgpu" CHROME="$CHROME" node tests/cdp.mts "$DEV/tests/tutor-live.html?unlimited" 900000 "RESULTS" >"$TMP/tutor.out" 2>&1
-  if grep -q "RESULTS 0 failed" "$TMP/tutor.out"; then echo "  ✓ $(grep -oE 'RESULTS .*' "$TMP/tutor.out" | sed 's/RESULTS 0 failed of //') checks passed"; else failed tutor; grep -E "FAIL|RESULTS" "$TMP/tutor.out" | sed 's/^/    /' | head -10; fi
-  echo "▶ live extras (the real site with its security policy: reading a photo and a PDF, a picture, the tutor drawing)"
-  EXTRA_FLAGS="--enable-unsafe-webgpu" CHROME="$CHROME" node tests/cdp.mts "$DEV/tests/live-extras.html" 600000 "RESULTS" >"$TMP/extras.out" 2>&1
-  if grep -q "RESULTS 0 failed" "$TMP/extras.out"; then echo "  ✓ $(grep -oE 'RESULTS .*' "$TMP/extras.out" | sed 's/RESULTS 0 failed of //') checks passed"; grep -E "^PASS (files|pictures|tutor)" "$TMP/extras.out" | sed 's/^PASS /    /' | cut -c1-150; else failed extras; grep -E "FAIL|RESULTS|CSP" "$TMP/extras.out" | sed 's/^/    /' | head -12; fi
+  echo "▶ live checks in the built site with its security policy (Playwright: tests/live/*.live.ts; needs the internet and WebGPU)"
+  if [ -e "$TMP/builds.failed" ]; then echo "  - skipped: they run in the built site"
+  elif E2E_PREBUILT=1 node_modules/.bin/playwright test --config playwright.tutor.config.ts --reporter=list >"$TMP/live.out" 2>&1; then
+    echo "  ✓ $(grep -oE '[0-9]+ passed' "$TMP/live.out" | tail -1): the cloud tutor, unlimited mode on this device, a photo, a PDF, a picture, the tutor drawing"
+  else failed live; grep -E "✘|Error:|CSP blocked|Expected|Received" "$TMP/live.out" | head -20 | sed 's/^/    /'; echo "    full log: .parity/logs/live.out"; fi
 fi
 
 took="$(( (SECONDS - STARTED) / 60 ))m $(( (SECONDS - STARTED) % 60 ))s"

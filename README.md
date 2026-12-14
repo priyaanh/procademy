@@ -671,6 +671,7 @@ bun run test:app      # Vitest + Testing Library: the app's screens and rules, a
 bun run test:parity   # Vitest + headless Chrome: the page snapshot (below)
 bun run test:e2e      # Playwright: a learner's journeys in Chrome, computer and Android phone
 bun run test:sweep    # Playwright: every page at phone width
+bun run test:live-tutor  # Playwright, by hand: the tutor and files against the real free services
 bun run test:all      # everything (tests/run.sh), as CI runs it
 ```
 
@@ -682,8 +683,11 @@ text and anything wider than the screen; the content rules
 (`tests/lib/checks.mts`, through Vitest); the one-file build and the website build; `tests/offline.mts` (the one-file
 build from disk with the network cut off, and the website after its server stops); the page snapshot; and the
 journeys.
-`SEEDS=1500 bun run test` checks more seeds; `./tests/run.sh --live-tutor` also asks the real free cloud tutor,
-starts unlimited mode, and runs `tests/live-extras.html`.
+`SEEDS=1500 bun run test` checks more seeds. `bun run test:live-tutor` (or `./tests/run.sh --live-tutor`, after
+everything else) runs the live checks in `tests/live/*.live.ts`, by hand only, never in CI: in the built site with its
+security policy on, the real free cloud tutor explains, hints and keeps up with questions in a row, unlimited mode
+answers on this device (its model is about 350 MB), a photo's words and a PDF's text are read, the picture AI makes a
+picture, and the tutor draws a graph asked for in words.
 
 **Component tests** (`src/ui/*.test.tsx`, Vitest with Testing Library in jsdom) check each shared component on its
 own, beside it: what a person can find by role and name, what a click, typing or the keyboard does, focus, and the

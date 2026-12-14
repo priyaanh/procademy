@@ -34,6 +34,7 @@ bun run test:app         # Vitest + Testing Library: the app's screens and rules
 bun run test:parity      # page snapshot, one page of each kind (headless Chrome, ~1 min)
 bun run test:e2e         # Playwright journeys in Chrome only: computer and Android phone (installs only Chromium)
 bun run test:sweep       # Playwright: every page at phone width (script errors, leaked text, sideways scrolling)
+bun run test:live-tutor  # Playwright, by hand only: the tutor, files and pictures against the real free services
 bun run test:all         # tests/run.sh: everything, as CI runs it (~2 min)
 bun run verify           # tools/verify.sh: install, format, lint, types, then tests/run.sh, with a summary (pre-push)
 ```
@@ -182,6 +183,11 @@ any leftover that the run started (not the owner's own browser or editor).
     is tagged `{ tag: PHONE }` or `{ tag: COMPUTER }` (each project leaves the other's out) instead of skipped.
   - Locate by role, label and visible text (`.filter({ visible: true })` where the sidebar duplicates text), so
     tests survive a screen being rebuilt.
+- **Live checks** (`tests/live/*.live.ts`, `playwright.tutor.config.ts`): the tutor, unlimited mode, reading files
+  and the picture AI against the real free services, in the built site with its security policy on, one at a time in
+  Playwright's full Chromium (its headless shell has no WebGPU). By hand only (`bun run test:live-tutor` or
+  `./tests/run.sh --live-tutor`), never in CI. `tests/live/smoke.spec.ts` is separate: CI's check of the published
+  site after a deploy (`playwright.live.config.ts`).
 - **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit`, Prettier format check, Biome lint, typecheck, Vitest, the
   no-emoji rule, the site build, handed on as an artifact), then `browser` (`tests/run.sh` with
   `CHECKS`: the page snapshot, both builds and the offline checks) and `e2e` (Playwright, Chrome only, Chromium cached, against

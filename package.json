@@ -27,6 +27,7 @@
     "test:e2e": "playwright test --project chromium --project android",
     "test:sweep": "playwright test --project sweep",
     "test:live": "playwright test --config playwright.live.config.ts",
+    "test:live-tutor": "playwright test --config playwright.tutor.config.ts",
     "setup-hooks": "sh tools/setup-hooks.sh"
   },
   "devDependencies": {

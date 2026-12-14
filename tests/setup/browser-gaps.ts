@@ -27,7 +27,7 @@ Blob.prototype.stream ??= function stream(this: Blob) {
   }) as ReturnType<Blob['stream']>;
 };
 
-// light mode, full motion, a mouse: the computer the browser checks pin (tests/cdp.mts)
+// light mode, full motion, a mouse: the computer Playwright's Chrome is by default
 window.matchMedia ??= ((query: string) => ({
   matches: false,
   media: query,
