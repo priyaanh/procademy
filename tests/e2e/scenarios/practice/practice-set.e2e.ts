@@ -39,7 +39,7 @@ test.describe('a practice set', () => {
     await expect(pageHelper.page.locator('.hints .hint').first()).toBeVisible();
   });
 
-  test('the learner can change set length, skip, and reveal an answer', async ({ pageHelper, practiceHelper }) => {
+  test('the learner can change set length, skip, and reveal an answer', async ({ pageHelper }) => {
     const { page } = pageHelper;
     await page.getByRole('radio', { name: '5' }).click();
     await expect(page.locator('.dots')).toHaveAttribute('aria-label', /Question 1 of 5/);
@@ -48,8 +48,10 @@ test.describe('a practice set', () => {
     await page.getByRole('button', { name: 'Skip for now' }).click();
     await expect(page.locator('.question')).not.toHaveText(before);
 
+    // I don't know asks first (a hint might be enough), then shows the answer
     await page.getByRole('button', { name: 'I don’t know' }).click();
-    await expect(practiceHelper.badFeedback).toContainText('The answer is');
+    await page.getByRole('button', { name: 'Show the answer' }).click();
+    await expect(page.locator('.feedback')).toContainText('Here’s the answer');
   });
 
   test('number input supports the keypad and number-line answer', async ({ pageHelper, practiceHelper }) => {
@@ -59,9 +61,9 @@ test.describe('a practice set', () => {
 
     const padToggle = page.locator('#pad-toggle');
     if ((await padToggle.getAttribute('aria-expanded')) !== 'true') await padToggle.click();
-    await page.getByRole('button', { name: 'Seven', exact: true }).click();
+    await page.getByRole('button', { name: '7', exact: true }).click();
     await page.getByRole('button', { name: 'Minus', exact: true }).click();
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await page.getByRole('button', { name: 'Undo the last key' }).click();
     await expect(page.locator('#ans')).toHaveValue('7');
     await page.getByRole('button', { name: 'Clear the answer' }).click();
 

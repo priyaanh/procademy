@@ -88,7 +88,11 @@ Check off each item after implementation and verification. Regenerate the route 
      [Test-prep journey](../tests/e2e/scenarios/home/today.e2e.ts)
    - [ ] Migrate the practice player to React.
      [React screen](../src/screens/practice.tsx) · [Shared legacy player](../src/views/views.js#L3748)
-     - [x] Move the single-skill practice route to React, keeping engine scoring, question retries, hints, skip, pause,
+     - [ ] Switch the single-skill practice route to the React screen. Until it passes the old player's app tests,
+       snapshot and journeys unchanged, the route keeps the old player (`old` in
+       [the route table](../src/shell/route-table.ts)); preview it with `localStorage['procademy.preview.v1'] =
+       '["practice"]'` and a reload.
+     - [x] Draw the single-skill practice route in React, keeping engine scoring, question retries, hints, skip, pause,
        save and resume, and the result summary.
        [React screen](../src/screens/practice.tsx) · [Browser journeys](../tests/e2e/scenarios/practice/practice-set.e2e.ts)
      - [x] Add the numeric keypad and number-line answer control, retaining the per-device keypad choice.

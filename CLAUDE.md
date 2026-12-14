@@ -260,6 +260,10 @@ only then is its old code removed. Help (`src/screens/help.tsx`) set the pattern
   it (and hides it) and puts the helper's HTML inside with `dangerouslySetInnerHTML`. That HTML is the app's own,
   escaped where it holds saved text.
 - `SCREEN_WAS` in `tests/unit/routes.test.ts` names the old view it replaced, with the same arguments.
+- A screen still being finished keeps its old page on the route (`screen(…, crumbs, old)`): the router draws the old
+  page until the screen is switched on, which only happens once it passes everything. To preview it (or run the tests
+  against it) while it is finished, list its name in `localStorage['procademy.preview.v1']` (`'["practice"]'`) and
+  reload. The practice screen (`src/screens/practice.tsx`) is in this state.
 - Data the screen shares with pages still in views.js (search, All pages) stays there and is read through
   `VIEWS._h` (typed in `src/legacy-globals.d.ts`), as Tools (`src/screens/tools.tsx`) reads its tool list.
 - `bun run inventory` then ticks its row in `docs/FEATURES.md` (from the table: a route with a screen is ticked).

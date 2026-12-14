@@ -27,6 +27,9 @@ export interface LegacyRoute {
   draw(m: RouteMatch, main: HTMLElement): void;
   /** a page React draws, given the expression's match */
   screen?: ScreenName;
+  /** a React screen still being finished: the old page it replaces, drawn instead until the screen passes the
+      old page's snapshot, journeys and app tests unchanged (or is switched on to preview it: router.tsx) */
+  old?: LegacyRoute['draw'];
   title: string | ((m: RouteMatch) => string);
   /** breadcrumbs a React screen supplies directly to the frame */
   crumbs?: (m: RouteMatch) => Crumb[] | undefined;
@@ -79,13 +82,15 @@ const screen = (
   name: ScreenName,
   title: LegacyRoute['title'],
   crumbs?: LegacyRoute['crumbs'],
+  old?: LegacyRoute['old'],
 ): LegacyRoute => ({
   paths: [paths],
   re,
-  draw: () => {},
+  draw: old ?? (() => {}),
   screen: name,
   title,
   crumbs,
+  old,
 });
 
 /** the table, in the order it was matched in before react-router */
@@ -113,11 +118,15 @@ export function legacyRoutes(): LegacyRoute[] {
       (m, main) => V.skill(main, dec(m[1]!)),
       (m) => title(ACADEMY.skills[dec(m[1]!)]),
     ),
+    // the React practice screen is still being finished (it lacks much of the shared player): the old player draws
+    // this page until it passes everything the old one does
     screen(
       '/practice/:id',
       /^\/practice\/([^/]+)$/,
       'practice',
       (m) => 'Practice: ' + title(ACADEMY.skills[dec(m[1]!)]),
+      undefined,
+      (m, main) => V.practice(main, dec(m[1]!)),
     ),
     route(
       '/test/:course/:unit',

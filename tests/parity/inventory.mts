@@ -16,7 +16,7 @@ const routes = legacyRoutes().map((r) => ({
   source: r.re.source,
   re: r.re,
   name: typeof r.title === 'string' ? r.title : 'named by the page',
-  react: !!r.screen,
+  react: !!r.screen && !r.old, // a screen still being finished draws the old page
 }));
 if (routes.length < 100) throw new Error(`only ${routes.length} routes found in src/shell/route-table.ts`);
 

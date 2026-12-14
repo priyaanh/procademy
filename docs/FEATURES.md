@@ -18,7 +18,7 @@ and it is looked at on a phone and a computer, light and dark; only then is its 
 | 4 | `^\/course\/([^/]+)$` | named by the page | 1 | `#/course/math-k` | [ ] |
 | 5 | `^\/unit\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/unit/math-k/counting` | [ ] |
 | 6 | `^\/skill\/([^/]+)$` | named by the page | 1 | `#/skill/k.count-objects` | [ ] |
-| 7 | `^\/practice\/([^/]+)$` | named by the page | 1 | `#/practice/k.count-objects` | [x] |
+| 7 | `^\/practice\/([^/]+)$` | named by the page | 1 | `#/practice/k.count-objects` | [ ] |
 | 8 | `^\/test\/([^/]+)\/([^/]+)$` | named by the page | 1 | `#/test/math-k/counting` | [ ] |
 | 9 | `^\/challenge\/([^/]+)$` | named by the page | 1 | `#/challenge/math-k` | [ ] |
 | 10 | `^\/mastery\/([^/]+)$` | named by the page | 1 | `#/mastery/math-k` | [ ] |

@@ -102,8 +102,24 @@ function ReactScreen({ route }: { route: LegacyRoute }) {
   return picked && name ? createPortal(<Fragment key={version}>{SCREENS[name](picked.m)}</Fragment>, main) : null;
 }
 
+/* A screen still being finished (its route keeps the old page, route.old) draws that old page, unless its name is
+   switched on in localStorage procademy.preview.v1 (a JSON list, read once at start), to preview it or run the tests
+   against it while it is finished. */
+const PREVIEW = 'procademy.preview.v1';
+function previewing(name: ScreenName): boolean {
+  try {
+    const on: unknown = JSON.parse(localStorage.getItem(PREVIEW) || '[]');
+    return Array.isArray(on) && on.includes(name);
+  } catch {
+    return false;
+  }
+}
+/** does React draw this route's page now? */
+const reactDraws = (route: LegacyRoute): route is LegacyRoute & { screen: ScreenName } =>
+  !!route.screen && (!route.old || previewing(route.screen));
+
 const OBJECTS = routeObjects(ROUTES, (route) =>
-  route?.screen ? <ReactScreen route={route} /> : <LegacyScreen route={route} />,
+  route && reactDraws(route) ? <ReactScreen route={route} /> : <LegacyScreen route={route} />,
 );
 
 function Pages() {
