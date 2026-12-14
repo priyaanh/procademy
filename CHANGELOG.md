@@ -2,6 +2,18 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.6.1](https://github.com/priyaanh/procademy/compare/v1.6.0...v1.6.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **calculator:** say what the graph shows even with no canvas to draw it on ([bc725fb](https://github.com/priyaanh/procademy/commit/bc725fb7e819b70c28fe2316c9b2225b395cd895))
+* **data:** stop the data page's wait after a key from breaking a page left straight away ([1b71477](https://github.com/priyaanh/procademy/commit/1b71477760117c6ba97ea512ac61b169695456a5))
+* **graphing:** stop the graph's waits from breaking a page left straight after typing ([b75639e](https://github.com/priyaanh/procademy/commit/b75639ef6bcbf633fdfbddaa5c557a1cad7e9542))
+* **practice:** keep the old player on the practice page until the React screen can take its place ([742e2f7](https://github.com/priyaanh/procademy/commit/742e2f74b803ff0c0aef442c919f982ccac19bc8))
+* **shell:** draw a page again when the address comes straight back to it ([471dbe1](https://github.com/priyaanh/procademy/commit/471dbe1ef6771a5822f560071c27a1340be010f0))
+* **tutor:** keep the Ask button on screen over plain page content ([de11dbd](https://github.com/priyaanh/procademy/commit/de11dbd1c11663cf8703003bce9b304ce2fb7304))
+
 # [1.6.0](https://github.com/priyaanh/procademy/compare/v1.5.0...v1.6.0) (2026-12-13)
 
 
