@@ -496,6 +496,7 @@ function page(root: CalcRoot, code: string | null): void {
     native = false; // the line the keypad types into, and where; native: ABC was tapped
 
   function drawGraph() {
+    if (!wrap.isConnected) return; // the page was left before the timer ran
     const old = graph.querySelector<HTMLElement>('.viz'),
       kept = old ? D.getView(old) : null;
     const body = expand(lines)
@@ -563,6 +564,7 @@ function page(root: CalcRoot, code: string | null): void {
   let belowTab = 'keys';
   const num = (v: number) => (Number.isFinite(v) ? String(Number(v.toPrecision(5))).replace(/-/g, '−') : '–');
   function below() {
+    if (!wrap.isConnected) return; // the page was left before the timer ran
     const box = root.querySelector<KeyBox>('#calc-below-body')!,
       fig = graph.querySelector<HTMLElement>('.viz');
     root.querySelectorAll<HTMLElement>('[data-below]').forEach((b) => {

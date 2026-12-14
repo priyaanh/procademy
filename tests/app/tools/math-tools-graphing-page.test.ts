@@ -3,7 +3,7 @@
 // as readable text.
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { go, main, page, text, typeInto, user } from '../helpers.ts';
+import { go, main, page, text, tick, typeInto, user } from '../helpers.ts';
 
 const Dw = DRAW,
   S = STORE,
@@ -140,4 +140,14 @@ describe('links, the tutor', () => {
   test('tutor: questions reach it as readable text (fractions used to arrive as "23")', () => {
     expect(V._h.plain(`Add ${M.frac(2, 3)} and ${M.mixed(5, 4)}.`)).toBe('Add 2/3 and 1 1/4.');
   });
+});
+
+test('graphing: leaving the page straight after typing leaves nothing running that breaks', async () => {
+  await go('#/graph');
+  await typeInto(line(1), 'y = 2x + 3');
+  // gone before the graph's 120 ms wait after the last key is up: an error thrown when that wait ends fails the run
+  // (Vitest reports it as an unhandled error)
+  await go('#/settings');
+  await tick(400);
+  expect(location.hash).toBe('#/settings');
 });
