@@ -1,4 +1,5 @@
-/* Tools (#/tools): the tools that fit what the learner is studying, the ones used lately, then every tool in groups.
+/* Tools (#/tools): the tools used lately (the latest first), the others that fit what the learner is studying, then
+   every tool in groups.
    The list of tools, their examples and what the learner studies stay in views.js (VIEWS._h), which search and
    All pages read too. */
 import type { ReactNode } from 'react';
@@ -52,11 +53,14 @@ function ToolGroup({ title, children }: { title: string; children: ReactNode }) 
 export function ToolsScreen() {
   const H = VIEWS._h;
   const by = Object.fromEntries(H.toolList().map((t) => [t[0], t]));
-  const study = H.studyTools(),
-    studyKeys = study.map(([k]) => k);
+  // the tools opened lately come first, the latest first; a tool for what you're studying that you just used is
+  // listed there, and not again under it
   const used = H.usedTools()
-    .filter((k) => by[k] && !studyKeys.includes(k))
+    .filter((k) => by[k])
     .slice(0, 4);
+  const fits = H.studyTools();
+  const why = Object.fromEntries(fits);
+  const study = fits.filter(([k]) => by[k] && !used.includes(k));
   const groups: [string, string[]][] = [
     ['Calculators', ['calc', 'graph']],
     ['Numbers, fractions and ratios', ['fractions', 'integers', 'ratios', 'percent', 'numbers', 'measure']],
@@ -73,19 +77,17 @@ export function ToolsScreen() {
       <p className="muted" ref={styleAttr('margin-top:-4px')}>
         Hands-on tools for working things out, exploring ideas and practicing.
       </p>
-      {study.length > 0 && (
-        <ToolGroup title="For what you’re studying">
-          {study
-            .filter(([k]) => by[k])
-            .map(([k, why]) => (
-              <ToolCard key={k} tool={by[k]!} again why={why} />
-            ))}
-        </ToolGroup>
-      )}
       {used.length > 0 && (
         <ToolGroup title="Used recently">
           {used.map((k) => (
-            <ToolCard key={k} tool={by[k]!} again />
+            <ToolCard key={k} tool={by[k]!} again why={why[k]} />
+          ))}
+        </ToolGroup>
+      )}
+      {study.length > 0 && (
+        <ToolGroup title="For what you’re studying">
+          {study.map(([k, fit]) => (
+            <ToolCard key={k} tool={by[k]!} again why={fit} />
           ))}
         </ToolGroup>
       )}

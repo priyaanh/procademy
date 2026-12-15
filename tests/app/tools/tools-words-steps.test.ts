@@ -1,5 +1,5 @@
-// Tools, the glossary and the step checker, easier to use: the tools page leads with what the learner studies and
-// what they used lately; formulas to search and words with pictures; Check my answer, which never gives it away.
+// Tools, the glossary and the step checker, easier to use: the tools page leads with what the learner used lately
+// (the latest first), then what they study; formulas to search and words with pictures; Check my answer, which never gives it away.
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { go, main, page, typeInto } from '../helpers/index.ts';
@@ -27,6 +27,21 @@ describe('the tools page', () => {
     expect(page().getByRole('heading', { name: 'For what you’re studying' })).toBeInTheDocument();
     expect(page().getAllByRole('link', { name: /^Try / }).length).toBeGreaterThanOrEqual(15);
     expect(page().getByRole('heading', { name: 'Used recently' })).toBeInTheDocument();
+  });
+
+  test('tools: the ones used lately come first, the latest first, and aren’t listed again for what you study', async () => {
+    await reopen('#/tools');
+    const sections = page()
+      .getAllByRole('heading', { level: 2 })
+      .map((h) => h.textContent);
+    expect(sections.slice(0, 2)).toEqual(['Used recently', 'For what you’re studying']);
+    const cards = (title: string) => {
+      const grid = page().getByRole('heading', { name: title, level: 2 }).closest('.section-title')!.nextElementSibling;
+      return [...grid!.querySelectorAll('a.tool b')].map((b) => b.textContent);
+    };
+    expect(cards('Used recently')).toEqual(['Graphing calculator', 'Calculator']);
+    expect(cards('For what you’re studying')).not.toContain('Graphing calculator');
+    expect(cards('For what you’re studying')).not.toContain('Calculator');
   });
 });
 
