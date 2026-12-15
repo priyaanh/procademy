@@ -17,6 +17,8 @@ import {
 import { learnerPickUps } from '../screens/home-pick-up.ts';
 import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '../practice/today-data.ts';
 import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
+import { mountPlayer } from '../practice/player/mount.tsx';
+import { previewing } from '../shell/preview.ts';
 
 /* Every screen on the site. Each view is a function (root, ...params) that fills `root`. */
 
@@ -3812,6 +3814,7 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
   }
   function exercise(root, s, opts) {
     opts = opts || {};
+    if (previewing('player')) return mountPlayer(root, s, opts); // the React player, while it is finished (src/practice/player)
     root.__session = s; // for the test suite
     const endless = s.kind === 'endless';
     let hintsShown = 0,
@@ -10982,6 +10985,33 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
     courseGuess,
     lessonNumber,
     _h: {
+      /* what the React player (src/practice/player) shares with the old one while both are here */
+      player: {
+        playerPref,
+        setPlayerPref,
+        devicePref,
+        setDevicePref,
+        pausedAll,
+        setPaused,
+        stillGood,
+        chime,
+        celebrate,
+        zoomFigure,
+        scratchPad,
+        inkPad,
+        canInk,
+        orderHtml,
+        gridHtml,
+        previewHtml,
+        clockText,
+        icon,
+        bigIdea,
+        prevSkill,
+        nextSkill,
+        setEndless: (s) => {
+          endlessNow = s;
+        },
+      },
       dotsHtml,
       padHtml,
       lineHtml,

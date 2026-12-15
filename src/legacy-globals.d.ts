@@ -3,7 +3,8 @@
  * a typed file uses, typed from their source. When a part becomes TypeScript, its entry here is removed and
  * src/core/globals.ts takes its real type (`typeof import(…)`).
  */
-import type { Finished, Session } from './core/engine.ts';
+import type { EndlessSession, Finished, Hands, PackedSession, Session } from './core/engine.ts';
+import type { PlayerPref } from './core/store.ts';
 import type { Course, CpmBook, CpmChapter, CpmLesson, Unit } from './core/types.ts';
 import type { SiteGroups } from './shell/tabbar.tsx';
 import type { ChatMessage, TutorContext } from './tutor/tutor.ts';
@@ -25,10 +26,69 @@ interface LegacyExerciseOpts {
   summaryExtra?(s: Session, f: Finished): string;
 }
 
+/** the player's choices kept on this device rather than with the learner (views.js devicePref) */
+interface LegacyDevicePref {
+  /** the keypad open */
+  pad?: boolean;
+  /** answering by hand (dragging, clicking a point) rather than from a list */
+  hands?: boolean;
+  /** the number line under the answer box */
+  line?: boolean;
+  /** writing digits by hand */
+  ink?: boolean;
+  /** a worked example beside the question */
+  side?: boolean;
+}
+/** a scratch pad for working (views.js scratchPad); __size fits its canvas once it is in the page */
+type LegacyScratchPad = HTMLDivElement & { __size(): void };
+/** writing digits by hand (views.js inkPad); __clear wipes it */
+type LegacyInkPad = HTMLDivElement & { __clear(): void; __read(): void };
+/** what the React player (src/practice/player) shares with the old one in views.js while both are here */
+interface LegacyPlayerHelpers {
+  /** the learner's player choices (with the keypad's, kept before it moved to the device) */
+  playerPref(): PlayerPref & { pad?: boolean };
+  setPlayerPref(patch: PlayerPref): void;
+  devicePref(): LegacyDevicePref;
+  setDevicePref(patch: LegacyDevicePref): void;
+  /** sets paused to finish later, by the address they were started from */
+  pausedAll(): Record<string, PackedSession>;
+  setPaused(key: string, packed: PackedSession | null): void;
+  /** a paused set still worth picking up (3 days; today's practice for the day) */
+  stillGood(p: PackedSession | undefined): boolean;
+  /** the sound (and buzz) for a right or wrong answer, when the learner has it on */
+  chime(good: boolean): void;
+  /** falling pieces over a card */
+  celebrate(card: Element | null, size: 'big' | 'small'): void;
+  /** a question's picture, large, in a dialog */
+  zoomFigure(fig: Element): void;
+  scratchPad(): LegacyScratchPad;
+  inkPad(onChar: (ch: string) => void): LegacyInkPad;
+  /** this device can write by hand */
+  canInk(): boolean;
+  orderHtml(sp: Extract<Hands, { kind: 'order' }>, val: string[], done: boolean): string;
+  gridHtml(sp: Extract<Hands, { kind: 'grid' }>, pt: [number, number] | null, done: boolean, extra?: string): string;
+  /** what is typed, drawn as math under the answer box */
+  previewHtml(t: string): string;
+  /** 83 seconds as 1:23 */
+  clockText(ms: number | undefined): string;
+  /** an icon's <svg> as HTML */
+  icon(name: string, size?: number): string;
+  /** the skill's big idea, as a line of plain text */
+  bigIdea(sid: string): string;
+  /** the skill to go back to when this one is too hard, and the one to go on to */
+  prevSkill(sid: string): string | null;
+  nextSkill(sid: string): string | null;
+  /** unlimited practice's set on screen, saved when the page changes or the tab is hidden */
+  setEndless(s: EndlessSession | null): void;
+}
+
 /** one tool: [key, href, name, line, icon (a name in src/shell/icons.ts, or the paths of its own drawing), hue] */
 type LegacyTool = [key: string, href: string, name: string, line: string, icon: string, hue: number];
 
 interface LegacyHelpers {
+  player: LegacyPlayerHelpers;
+  /** a button that opens the tutor with a question (.tutor-ask, data-ask), as HTML */
+  explainBtn(label: string, ask: string): string;
   /** a Settings switch row, as HTML (keys: the shortcut shown beside it) */
   setToggle(id: string, label: string, help: string, on: boolean, keys?: string): string;
   esc(s: unknown): string;
@@ -319,4 +379,4 @@ declare global {
   var PROCADEMY_WORKER: string | undefined;
 }
 
-export type { LegacyBadge, LegacyTool };
+export type { LegacyBadge, LegacyDevicePref, LegacyExerciseOpts, LegacyInkPad, LegacyScratchPad, LegacyTool };
