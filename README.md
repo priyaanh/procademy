@@ -356,6 +356,8 @@ the Continue button always offer something still to learn. *Courses* is where ev
 (All, Elementary, Middle school, High school, CPM books, Saved) and a search box. **☆ Save** on any card,
 course page or book page puts it on Home; pressing it again takes it off. My courses can be put in any
 order: drag a card (on a phone, press and hold it, or drag its ⠿), or focus ⠿ and use the arrow keys.
+Every page keeps your place: going back to it, or coming back to the tab after a while (even if the browser
+reloaded it meanwhile), opens it where you were scrolled to.
 
 ### The tutor
 

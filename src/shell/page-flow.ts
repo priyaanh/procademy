@@ -114,8 +114,54 @@ try {
 } catch {
   /* fine */
 }
-const scrollMem = new Map<string, number>(),
+/* The places are kept in this tab's sessionStorage too, written as the tab goes out of sight, so a page the browser
+   reloads (a tab left in the background a while, which the browser may unload to save memory) opens where it was. */
+const SCROLL_KEPT = 'procademy.scroll.v1';
+const scrollMem = new Map<string, number>(
+    ((): [string, number][] => {
+      try {
+        const kept: unknown = JSON.parse(sessionStorage.getItem(SCROLL_KEPT) || '[]');
+        return Array.isArray(kept) ? kept.filter((e): e is [string, number] => typeof e?.[1] === 'number') : [];
+      } catch {
+        return [];
+      }
+    })(),
+  ),
   trail: { hash: string; key: string | null }[] = [];
+/** where the page was last scrolled to, as its scroll events said (a phone browser can report another place while
+    the page is going, so the place isn't read then) */
+let lastY = 0;
+/** keep the places (the 30 latest) for a reload: this page's place first, unless it is still loading */
+function keepPlaces() {
+  if (navKey && !document.querySelector('#main > .boot-wait')) {
+    scrollMem.delete(navKey);
+    scrollMem.set(navKey, restoring ?? lastY);
+  }
+  try {
+    sessionStorage.setItem(SCROLL_KEPT, JSON.stringify([...scrollMem].slice(-30)));
+  } catch {
+    /* the place just isn't kept */
+  }
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) keepPlaces();
+  });
+  window.addEventListener('pagehide', keepPlaces);
+  window.addEventListener(
+    'scroll',
+    () => {
+      lastY = window.scrollY;
+    },
+    { passive: true },
+  );
+}
+/** where the page was scrolled to just before APP.render drew it again: a screen drawn afresh can be short for a
+    moment, and the browser would already have moved the page up by the time showPage reads it */
+let heldY: number | null = null;
+/** the place a page is on its way back to (scrollBackTo), while it is: the place it was left at, if it is drawn again
+    or left before it gets there */
+let restoring: number | null = null;
 let navKey: string | null = null,
   navI = 0;
 /** how many pages deep this visit is in the history (1: the first) */
@@ -142,15 +188,29 @@ function stampVisit(): boolean {
   navI = mark.pi;
   return false;
 }
-/** scroll to y once the page is tall enough (a page can take a moment to draw) */
+/** scroll to y once the page is tall enough: a page can take a moment to draw, and on a phone the parts below the
+    fold keep coming for a while, so it follows the page down for up to about two seconds (120 frames). It stops as
+    soon as the learner scrolls or presses a key, or another page is drawn. */
 function scrollBackTo(y: number) {
-  let n = 0;
+  const version = drawVersion;
+  let n = 0,
+    theirs = false;
+  restoring = y;
+  const quit = () => {
+    theirs = true;
+    restoring = null;
+  };
+  const ways = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+  for (const way of ways) window.addEventListener(way, quit, { capture: true, passive: true });
+  const done = () => {
+    if (version === drawVersion) restoring = null;
+    for (const way of ways) window.removeEventListener(way, quit, { capture: true });
+  };
   const go = () => {
+    if (theirs || version !== drawVersion) return done();
     const room = document.documentElement.scrollHeight - window.innerHeight;
-    if (room >= y - 2 || n++ > 30) {
-      window.scrollTo(0, Math.min(y, Math.max(0, room)));
-      return;
-    }
+    window.scrollTo(0, Math.min(y, Math.max(0, room)));
+    if (room >= y - 2 || n++ > 120) return done();
     requestAnimationFrame(go);
   };
   go();
@@ -168,7 +228,10 @@ export function onRedraw(again: () => void) {
   redraw = again;
 }
 /** draw the current page again (APP.render) */
-export const render = () => redraw?.();
+export const render = () => {
+  heldY = restoring ?? window.scrollY;
+  redraw?.();
+};
 /** the address a page opens on: the tab last chosen for a tabbed page, else the address itself */
 export const openingPath = (raw: string): string => hooks?.redirect(raw) ?? raw;
 
@@ -189,7 +252,9 @@ export function showPage(main: HTMLElement, raw: string, path: string, picked: P
       picked = pick(ROUTES, OBJECTS, raw);
     }
   }
-  if (navKey && !main.querySelector(':scope > .boot-wait')) scrollMem.set(navKey, window.scrollY); // where the page being left was scrolled to
+  const leftY = heldY ?? restoring ?? window.scrollY;
+  heldY = null;
+  if (navKey && !main.querySelector(':scope > .boot-wait')) scrollMem.set(navKey, leftY); // where the page being left was scrolled to
   const known = stampVisit();
   let backY = known && navKey ? scrollMem.get(navKey) : undefined;
   if (!known) {
