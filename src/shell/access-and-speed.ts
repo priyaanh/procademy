@@ -7,6 +7,7 @@ import { installNotice } from './app-notice.ts';
 import { installBackOnline, installFetchAhead, installSearchWarmup, installUpdateWait } from './background.ts';
 import { installDeviceCare } from './device-care.ts';
 import { frame } from './frame.ts';
+import { onPageRedraw } from './page-drawing.ts';
 import { installTutorKept } from './tutor-kept.ts';
 
 export function installAccessAndSpeed(): void {
@@ -29,12 +30,14 @@ export function installAccessAndSpeed(): void {
     if (window.requestIdleCallback) window.requestIdleCallback(aheadOnPage, { timeout: 3000 });
     else setTimeout(aheadOnPage, 1500);
   };
-  new MutationObserver(() => {
+  const queueDraw = () => {
     if (!drawQueued) {
       drawQueued = true;
       requestAnimationFrame(afterDraw);
     }
-  }).observe(frame.main, { childList: true });
+  };
+  new MutationObserver(queueDraw).observe(frame.main, { childList: true });
+  onPageRedraw(queueDraw);
   window.addEventListener('hashchange', () => setTimeout(afterDraw, 0));
   afterDraw();
 }

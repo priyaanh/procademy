@@ -6,6 +6,7 @@
 import { toggleFav } from './favorites.ts';
 import { CLOSE_IC, frame } from './frame.ts';
 import { pagePath } from './page-flow.ts';
+import { onPageRedraw } from './page-drawing.ts';
 
 /* ---------- tabbed pages open on the tab last chosen: the tab is remembered when the learner picks it (profile.uiTabs) ---------- */
 
@@ -139,10 +140,11 @@ export function wordTabs(): void {
   );
 }
 
-/** a page drawing itself again (main's own children change) gets its breadcrumbs back before the screen updates */
+/** a page drawing itself again (main's own children change, or it says so: page-drawing.ts) gets its breadcrumbs back
+    before the screen updates */
 export function installCrumbsKeeper(): void {
   let queued = false;
-  new MutationObserver(() => {
+  const keep = () => {
     if (queued) return;
     queued = true;
     Promise.resolve().then(() => {
@@ -152,7 +154,9 @@ export function installCrumbsKeeper(): void {
         wordTabs();
       }
     });
-  }).observe(frame.main, { childList: true });
+  };
+  new MutationObserver(keep).observe(frame.main, { childList: true });
+  onPageRedraw(keep);
 }
 
 /* ---------- the breadcrumbs' buttons: the favorite star, and Copy link on a tool ---------- */

@@ -6,6 +6,7 @@
  */
 import type { Crumb } from './crumbs.tsx';
 import { dec, legacyRoutes, type Picked, pick, routeObjects } from './route-table.ts';
+import { whileDrawing } from './page-drawing.ts';
 
 /** the page the learner is on, as the frame shows it (none: not found) */
 export interface Here {
@@ -289,7 +290,7 @@ export function showPage(main: HTMLElement, raw: string, path: string, picked: P
     } else {
       if (/\bTUTORPAGE\./.test(String(route.draw))) need(['CALCULATOR']).catch(() => {}); // the tutor checks homework lines with the calculator
       try {
-        route.draw(m, main);
+        whileDrawing(() => route.draw(m, main));
         if (main.classList.contains('page-in')) {
           main.classList.remove('page-in');
           void main.offsetWidth;
