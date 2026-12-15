@@ -25746,9 +25746,15 @@ body.tutor-resizing,
     position: relative;
     transition: transform 0.18s ease;
   }
-  html:not(.side-closed) .top .sb-sorting > .sb-lifted {
+  /* the list is its items' offsetParent while sorting, so side-order.ts measures them from it */
+  html:not(.side-closed) .top .sb-sorting {
+    position: relative;
+  }
+  /* stronger than the slide the others get just above, so the item stays right under the pointer instead of
+     trailing it for a moment after every move */
+  html:not(.side-closed) .top :is(.nav, .sb-sec).sb-sorting > :is(a[data-nav], .sb-link[data-id]).sb-lifted {
     z-index: 3;
-    transform: translateY(var(--sb-dy, 0)) scale(1.02);
+    transform: translateY(var(--sb-dy, 0));
     transition: box-shadow 0.15s ease;
     background: var(--surface);
     box-shadow:
@@ -25765,10 +25771,6 @@ body.tutor-resizing,
   }
   html:not(.side-closed) .top .sb-sorting > :is(a[data-nav], .sb-link[data-id]):not(.sb-lifted, .on, .active):hover {
     background: transparent;
-  }
-  /* My courses scrolls in its own box, which would cut off a row grown bigger */
-  html:not(.side-closed) .top .side-extra .sb-sorting > .sb-lifted {
-    transform: translateY(var(--sb-dy, 0));
   }
   html[data-motion='reduce']:not(.side-closed) .top :is(.nav, .sb-sec) > :is(a[data-nav], .sb-link[data-id]) {
     transition: none;

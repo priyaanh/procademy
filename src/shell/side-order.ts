@@ -73,17 +73,22 @@ export function bindSideOrder(list: HTMLElement, o: SideOrderOptions): () => voi
     if (press) window.clearTimeout(press.timer);
     press = undefined;
   };
+  /* Everything while dragging is measured from where the items sit in the list (offsetTop, the list being their
+     offsetParent while sorting: app.css), never from where they are drawn: the others slide for a moment after each
+     move, and reading their sliding boxes made the order flip back and forth, so the list bobbed about. */
+  /** where the list's items start, on the screen */
+  const origin = () => list.getBoundingClientRect().top + list.clientTop;
+  /** the dragged item drawn under the pointer, where it was picked up */
   const follow = (y: number) => {
     if (!drag) return;
     const { el, grab } = drag;
-    const top = el.getBoundingClientRect().top - (parseFloat(el.style.getPropertyValue('--sb-dy')) || 0);
-    el.style.setProperty('--sb-dy', `${y - grab - top}px`);
+    el.style.setProperty('--sb-dy', `${y - grab - (origin() + el.offsetTop)}px`);
   };
   function start(el: HTMLElement, y: number) {
     clearPress();
-    drag = { el, grab: y - el.getBoundingClientRect().top, from: keys(), moved: false };
-    el.classList.add('sb-lifted');
     list.classList.add('sb-sorting');
+    drag = { el, grab: y - (origin() + el.offsetTop), from: keys(), moved: false };
+    el.classList.add('sb-lifted');
     document.body.classList.add('sorting-cards');
     try {
       navigator.vibrate?.(12);
@@ -97,11 +102,11 @@ export function bindSideOrder(list: HTMLElement, o: SideOrderOptions): () => voi
     follow(y);
     const { el } = drag;
     const others = items().filter((x) => x !== el);
-    // the first item whose middle is below the pointer: the dragged one goes before it
-    const before = others.find((x) => {
-      const r = x.getBoundingClientRect();
-      return y < r.top + r.height / 2;
-    });
+    // the first item whose middle (where it sits, not where it is sliding) is below the pointer: the dragged one goes
+    // before it. A move shifts that item by the dragged one's height, so the pointer must come back past it by as much
+    // to undo the move: the order can't flicker at a boundary.
+    const at = y - origin();
+    const before = others.find((x) => at < x.offsetTop + x.offsetHeight / 2);
     const after = before ?? others[others.length - 1]?.nextElementSibling ?? null;
     place(el, before ?? after);
     follow(y);

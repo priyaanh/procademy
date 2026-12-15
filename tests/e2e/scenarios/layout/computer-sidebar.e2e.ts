@@ -295,6 +295,39 @@ test.describe('the sidebar in any order', { tag: COMPUTER }, () => {
     ).toEqual(['algebra-1', 'math-7', 'cpm:cc2']);
   });
 
+  test('sidebar: a page dragged slowly stays under the pointer, and the order changes once for each page passed', async ({
+    pageHelper,
+  }) => {
+    const { page } = pageHelper;
+    const from = (await menuLink(page, 'Tools').boundingBox())!,
+      to = (await menuLink(page, 'Home').boundingBox())!;
+    const x = from.x + 40;
+    let y = from.y + from.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    y -= 10; // a drag starts once the pointer has moved a little
+    await page.mouse.move(x, y);
+    let last = (await menuOrder(page)).join(),
+      changes = 0;
+    const gaps = new Set<number>();
+    while (y > to.y + 4) {
+      y -= 3;
+      await page.mouse.move(x, y);
+      const now = (await menuOrder(page)).join();
+      if (now !== last) changes++;
+      last = now;
+      gaps.add(
+        await header(page)
+          .locator('.sb-lifted')
+          .evaluate((el, py) => Math.round(py - el.getBoundingClientRect().top), y),
+      );
+    }
+    await page.mouse.up();
+    expect(changes).toBe(5);
+    expect([...gaps]).toHaveLength(1);
+    expect(await menuOrder(page)).toEqual(['Tools', 'Home', 'Courses', 'Practice', 'CPM', 'Tutor', 'Progress']);
+  });
+
   test('sidebar: Reset to defaults puts the menu back in its first order', async ({ pageHelper }) => {
     const { page } = pageHelper;
     await dragOnto(page, menuLink(page, 'Progress'), menuLink(page, 'Home'));
