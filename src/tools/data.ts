@@ -441,6 +441,30 @@ function residualTable(xs: number[], ys: number[], f: Fit, names: string[]) {
   const v = (l: string) => `<i style="text-transform:none">${l}</i>`;
   return `<div class="table-wrap"><table class="ch-table dt-res"><thead><tr><th>${esc(names[0])} (${v('x')})</th><th>${esc(names[1])} (${v('y')})</th><th>Predicted (${v('ŷ')})</th><th>Residual (${v('y')} − ${v('ŷ')})</th></tr></thead><tbody>${rows}</tbody></table></div>${f.n > MAXROWS ? `<p class="tiny muted" style="margin:4px 0 0">And ${H.plural(f.n - MAXROWS, 'more pair')}.</p>` : ''}`;
 }
+/** ŷ for one x, worked out in the line's own numbers; a note when x is outside the data */
+function predictText(f: Fit, x: number, lo: number, hi: number) {
+  const outside =
+    x < lo || x > hi
+      ? ` <span class="muted">${dec(x)} is outside the data (from ${dec(lo)} to ${dec(hi)}), so this prediction may not hold.</span>`
+      : '';
+  return `<i>ŷ</i> = ${dec(f.slope)}(${dec(x)}) ${f.intercept < 0 ? '−' : '+'} ${dec(Math.abs(f.intercept))} ≈ <b>${dec(f.slope * x + f.intercept)}</b>.${outside}`;
+}
+/** how the line, r and R² are worked out, from the sums */
+function lineHow(f: Fit, dp: number) {
+  const F = (v: number) => fmt(v, dp),
+    n = f.n;
+  const sxx = f.sx ** 2 * (n - 1),
+    syy = f.sy ** 2 * (n - 1),
+    sxy = f.slope * sxx;
+  return `<details class="dt-how"><summary><b>How the line is found</b></summary><ul class="nm-facts">
+      <li><b>The means</b>: x̄ = ${F(f.meanX * n)} ÷ ${n} = <b>${F(f.meanX)}</b> and ȳ = ${F(f.meanY * n)} ÷ ${n} = <b>${F(f.meanY)}</b>. The line always goes through the point (x̄, ȳ).</li>
+      <li><b>The slope</b> m = Σ(x − x̄)(y − ȳ) ÷ Σ(x − x̄)² = ${F(sxy)} ÷ ${F(sxx)} = <b>${F(f.slope)}</b>.</li>
+      <li><b>The y-intercept</b> b = ȳ − m·x̄ = ${F(f.meanY)} − ${F(f.slope).replace('≈ ', '')} × ${F(f.meanX)} = <b>${F(f.intercept)}</b>.</li>
+      ${f.r === null ? '' : `<li><b>The correlation</b> r = Σ(x − x̄)(y − ȳ) ÷ √(Σ(x − x̄)² × Σ(y − ȳ)²) = ${F(sxy)} ÷ √(${F(sxx)} × ${F(syy)}) = <b>${F(f.r)}</b>, and <b>R²</b> = r² = <b>${F(f.r2!)}</b>.</li>`}
+      <li><b>The residuals</b> are actual − predicted, y − ŷ. Their squares add up to <b>${F(f.ssr)}</b>, and no other line has a smaller sum: that is what makes it the least squares line.</li>
+      ${f.r === null ? '' : `<li>Statistics writes the same line as ŷ = a + bx, with the slope b = r · s<sub>y</sub> ÷ s<sub>x</sub> = ${F(f.r).replace('≈ ', '')} × ${F(f.sy).replace('≈ ', '')} ÷ ${F(f.sx).replace('≈ ', '')}, about ${dec(f.slope)} again (s: the standard deviations, dividing by n − 1).</li>`}
+    </ul></details>`;
+}
 /** what the line says, in words: its equation, the slope, r and R² */
 function lineFacts(f: Fit, names: string[]) {
   const [nx, ny] = names.map((x) => `<b>${esc(x)}</b>`) as [string, string];
@@ -545,6 +569,9 @@ function page(root: HTMLElement, code: string | null) {
     binStart: number | null = null,
     tab = 'dot',
     ptab = 'scatter',
+    /** the line on screen, for Predict; and the x asked for last (kept as the lists change) */
+    pairs: { f: Fit; names: string[]; lo: number; hi: number } | null = null,
+    pairs0: number | null = null,
     kind: Kind = init.k === 'pairs' && init.b !== undefined ? 'pairs' : init.b !== undefined ? 'two' : 'one';
   root.innerHTML = `<div class="dt-page">
       <div class="card">
@@ -616,6 +643,7 @@ function page(root: HTMLElement, code: string | null) {
       );
     }
     const f = bestFit(xs, ys);
+    pairs = null;
     (root as HTMLElement & { __data?: unknown }).__data = {
       sets: [],
       fit: f && { n: f.n, slope: f.slope, intercept: f.intercept, r: f.r, r2: f.r2 },
@@ -626,13 +654,22 @@ function page(root: HTMLElement, code: string | null) {
       out.innerHTML = `<div class="card"><p class="muted" style="margin:0">${n < 2 ? 'Enter at least two pairs: the x values in the first box and the matching y values in the second, in the same order.' : 'Every x value is the same, so no line can go through the points (it would go straight up and down). Use at least two different x values.'}</p>${said}</div>`;
       return;
     }
+    const paired = xs.slice(0, f.n),
+      lo = Math.min(...paired),
+      hi = Math.max(...paired),
+      dp = Math.max(...paired.concat(ys.slice(0, f.n)).map(placesOf));
+    // the x to predict for: the one asked last, else a round number near the middle of the data
+    const px = pairs0 !== null ? pairs0 : hi - lo >= 2 ? Math.round(f.meanX) : fix(Math.round(f.meanX * 100) / 100);
+    pairs = { f, names, lo, hi };
     out.innerHTML = `${said ? `<div class="card">${said}</div>` : ''}
-        <div class="card"><h2>Line of best fit</h2>${lineFacts(f, names)}</div>
+        <div class="card"><h2>Line of best fit</h2>${lineFacts(f, names)}
+          <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><label class="small" for="dt-px"><b>Predict</b> ${esc(names[1])} for ${esc(names[0])} =</label><input id="dt-px" type="number" step="any" value="${px}" style="width:6em"><span class="small" id="dt-py" aria-live="polite">${predictText(f, px, lo, hi)}</span></div></div>
         <div class="card"><div class="dt-tabs" role="tablist">${PTABS.map(([k, l]) => `<button type="button" role="tab" class="chip-btn${ptab === k ? ' on' : ''}" aria-selected="${ptab === k}" data-ptab="${k}">${l}</button>`).join('')}</div>
           <div class="dt-pane"${ptab === 'scatter' ? '' : ' hidden'} data-ppane="scatter">${scatter(xs, ys, f, names)}<p class="tiny muted" style="margin:4px 0 0">Each dot is one pair. The dashed lines are the residuals: actual − predicted.</p></div>
           <div class="dt-pane"${ptab === 'resid' ? '' : ' hidden'} data-ppane="resid">${residualPlot(xs, f, names)}<p class="tiny muted" style="margin:4px 0 0">Each dot is a point’s residual above its x-value. Above 0, the line predicted too low; below 0, too high. When a line fits well, the residuals scatter above and below 0 with no pattern.</p></div>
           <div class="dt-pane"${ptab === 'table' ? '' : ' hidden'} data-ppane="table">${residualTable(xs, ys, f, names)}</div>
-        </div>`;
+        </div>
+        <div class="card">${lineHow(f, dp)}</div>`;
     if (f.n >= 10 && window.BADGES) BADGES.flag('data');
     H.tutorCtx({
       notes: `The student is on the data and statistics tool with ${f.n} pairs of ${names[0]} (x) and ${names[1]} (y). The least squares line is y = ${dec(f.slope)}x + ${dec(f.intercept)}${f.r === null ? '' : `, r = ${dec(f.r)}, R² = ${dec(f.r2!)}`}.`,
@@ -752,7 +789,8 @@ function page(root: HTMLElement, code: string | null) {
     if (
       (ev.target as HTMLElement).id === 'dt-w' ||
       (ev.target as HTMLElement).id === 'dt-s' ||
-      (ev.target as HTMLElement).id === 'dt-wr'
+      (ev.target as HTMLElement).id === 'dt-wr' ||
+      (ev.target as HTMLElement).id === 'dt-px'
     )
       return;
     clearTimeout(t as ReturnType<typeof setTimeout>);
@@ -762,6 +800,18 @@ function page(root: HTMLElement, code: string | null) {
       draw();
       link();
     }, 200);
+  });
+  // Predict: ŷ for the x typed, without drawing the rest again (the box keeps its place and focus)
+  wrap.addEventListener('input', (ev) => {
+    const el = ev.target as HTMLInputElement;
+    if (el.id !== 'dt-px' || !pairs) return;
+    const v = el.value.trim() === '' ? Number.NaN : Number(el.value);
+    pairs0 = Number.isFinite(v) ? v : null;
+    const box = root.querySelector('#dt-py');
+    if (box)
+      box.innerHTML = Number.isFinite(v)
+        ? predictText(pairs.f, v, pairs.lo, pairs.hi)
+        : `Type a value of ${esc(pairs.names[0])}.`;
   });
   // a table pasted from a spreadsheet: each column of numbers goes in its own set, its header as the name
   wrap.addEventListener('paste', (ev) => {

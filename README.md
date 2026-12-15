@@ -284,8 +284,9 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed).
   step, drawn as a dot plot, box plot, histogram and stem-and-leaf plot. Two sets are compared by their centers, their
   spreads and how many MADs apart their means are. **Pairs (x, y)** draw a scatter plot with the least squares line
   (`src/tools/fit.ts`): its equation, what the slope means, r and R², and each point's residual (actual − predicted),
-  dashed on the scatter plot, on a residual plot and in a table with each prediction. The link carries the lists, so
-  a set can be shared.
+  dashed on the scatter plot, on a residual plot and in a table with each prediction. Predict works ŷ out for any x
+  (and says when x is outside the data), and "How the line is found" works the slope, intercept, r and R² from the
+  sums. The link carries the lists, so a set can be shared.
 - **Speed sprints** (`src/practice/sprint.ts`, `#/sprint`): one-minute rounds of facts (times tables, division,
   negatives, squares and roots, fractions ↔ decimals ↔ percents, percent of a number, or all mixed),
   checked as they are typed. Missed and slow facts come back more often; the best score per deck is

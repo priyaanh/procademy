@@ -11,6 +11,7 @@ type Data = { sets: Summary[]; binWidth: number; bins: number };
 const data = () => hook<Data>('data');
 const pane = (name: string) => main().querySelector<HTMLElement>(`[data-pane="${name}"]`)!;
 const example = () => page().getByRole('combobox', { name: 'Example' });
+const byIdIn = (id: string) => main().querySelector<HTMLElement>(`#${id}`)!;
 
 beforeAll(() => S.reset());
 afterAll(() => S.reset());
@@ -143,6 +144,30 @@ describe('pairs', () => {
     // the first pair, (1, 55): ŷ = 230.2/47.6 · 1 + (70.9 − 230.2/47.6 · 4.2) ≈ 55.42, so the residual is ≈ −0.42
     expect([...rows[0]!.children].map((c) => c.textContent)).toEqual(['1', '55', '55.42', '−0.42']);
     await user.click(page().getByRole('tab', { name: 'Scatter plot' }));
+  });
+
+  test('data: pairs: Predict works ŷ out for an x, near the middle of the data to start', async () => {
+    const box = page().getByRole('spinbutton', { name: /^Predict Test score for Hours studied/ });
+    expect(box).toHaveValue(4);
+    expect(text(byIdIn('dt-py'))).toBe('ŷ = 4.84(4) + 50.59 ≈ 69.93.');
+    await typeInto(box, '6');
+    expect(text(byIdIn('dt-py'))).toBe('ŷ = 4.84(6) + 50.59 ≈ 79.61.');
+    expect(page().getByRole('spinbutton', { name: /^Predict/ })).toBe(box); // the same box: nothing else was drawn
+  });
+
+  test('data: pairs: a prediction outside the data says it may not hold', async () => {
+    await typeInto(page().getByRole('spinbutton', { name: /^Predict/ }), '12');
+    expect(text(byIdIn('dt-py'))).toMatch(
+      /≈ 108\.62\. 12 is outside the data \(from 1 to 8\), so this prediction may not hold\./,
+    );
+  });
+
+  test('data: pairs: How the line is found works it out from the sums', () => {
+    const how = text(main().querySelector('.dt-how'));
+    expect(how).toMatch(/x̄ = 42 ÷ 10 = 4\.2 and ȳ = 709 ÷ 10 = 70\.9/);
+    expect(how).toMatch(/m = Σ\(x − x̄\)\(y − ȳ\) ÷ Σ\(x − x̄\)² = 230\.2 ÷ 47\.6 = ≈ 4\.84/);
+    expect(how).toMatch(/b = ȳ − m·x̄ = 70\.9 − 4\.84 × 4\.2 = ≈ 50\.59/);
+    expect(how).toMatch(/ŷ = a \+ bx/);
   });
 
   test('data: pairs: the boxes are named for x and y', () => {
