@@ -188,9 +188,10 @@ function stampVisit(): boolean {
   navI = mark.pi;
   return false;
 }
-/** scroll to y once the page is tall enough: a page can take a moment to draw, and on a phone the parts below the
-    fold keep coming for a while, so it follows the page down for up to about two seconds (120 frames). It stops as
-    soon as the learner scrolls or presses a key, or another page is drawn. */
+/** scroll to y once the page is tall enough: a page can take a moment to draw, and on a phone (or a busy computer)
+    the parts below the fold keep coming for a while, so it follows the page down for up to about ten seconds (600
+    frames). It stops as soon as the learner scrolls, touches or presses a key, or another page is drawn, so it never
+    pulls against them. */
 function scrollBackTo(y: number) {
   const version = drawVersion;
   let n = 0,
@@ -210,7 +211,7 @@ function scrollBackTo(y: number) {
     if (theirs || version !== drawVersion) return done();
     const room = document.documentElement.scrollHeight - window.innerHeight;
     window.scrollTo(0, Math.min(y, Math.max(0, room)));
-    if (room >= y - 2 || n++ > 120) return done();
+    if (room >= y - 2 || n++ > 600) return done();
     requestAnimationFrame(go);
   };
   go();
