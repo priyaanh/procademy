@@ -4,10 +4,14 @@
    histogram and a stem-and-leaf plot (back to back for two sets). Quartiles are the medians of the lower
    and upper halves, leaving out the middle value when the count is odd, as Procademy's lessons and CPM do.
    Two sets are compared the CPM Course 2 way: by their centres, their spreads, and how many MADs apart
-   their means are. The link (#/data/…) carries the lists, so a set can be shared. */
+   their means are. Pairs (x, y) take the two lists as matching x and y values: a scatter plot, the least squares
+   line (src/tools/fit.ts), r and R². The link (#/data/…) carries the lists, so a set can be shared. */
+import { bestFit, type Fit, strength } from './fit.ts';
 
-type DataSet = { a: string; an: string; b?: string; bn?: string };
-type Saved = { a?: unknown; an?: unknown; b?: unknown; bn?: unknown };
+/** what is entered: one list, two to compare, or pairs (k: 'pairs': a is x, b is y) */
+type DataSet = { a: string; an: string; b?: string; bn?: string; k?: 'pairs' };
+type Saved = { a?: unknown; an?: unknown; b?: unknown; bn?: unknown; k?: unknown };
+type Kind = 'one' | 'two' | 'pairs';
 interface Stats {
   s: number[];
   n: number;
@@ -52,6 +56,16 @@ const EXAMPLES: [string, DataSet][] = [
   ],
   ['Plant heights (cm)', { a: '12.5 14.1 13.2 15.0 11.8 13.7 14.4 12.9 13.3 16.2 13.8 12.4', an: 'Heights' }],
   ['Long jumps, with an outlier', { a: '310 325 298 340 315 330 305 322 318 450', an: 'Jumps (cm)' }],
+  [
+    'Hours studied and test scores (pairs)',
+    {
+      a: '1 2 2 3 4 4 5 6 7 8',
+      an: 'Hours studied',
+      b: '55 62 57 66 70 72 74 81 83 89',
+      bn: 'Test score',
+      k: 'pairs',
+    },
+  ],
 ];
 
 /** numbers from text: spaces, commas, semicolons or new lines between them */
@@ -323,6 +337,93 @@ function compare(A: Stats, B: Stats, na: string, nb: string, dp: number) {
     </ul></div>`;
 }
 
+// ---- pairs: a scatter plot and the line of best fit
+/** a number in the line's facts: two decimal places (three figures when it is small), a real minus sign */
+function dec(v: number) {
+  const a = Math.abs(v),
+    r = a && a < 0.1 ? Number(a.toPrecision(3)) : Math.round(a * 100) / 100;
+  return (v < 0 && r ? '−' : '') + r.toLocaleString('en-US', { maximumFractionDigits: 10 });
+}
+/** an axis from lo to hi on round numbers */
+function span(lo: number, hi: number) {
+  if (lo === hi) {
+    lo -= 1;
+    hi += 1;
+  }
+  const step = niceStep(hi - lo, 6),
+    a = Math.floor(lo / step) * step,
+    z = Math.ceil(hi / step) * step,
+    ticks: number[] = [];
+  for (let v = a; v <= z + step / 2; v += step) ticks.push(fix(v));
+  return { a, z, ticks };
+}
+/** the line's equation: ŷ = mx + b */
+const equation = (f: Fit) =>
+  `<i>ŷ</i> = ${dec(f.slope)}<i>x</i> ${f.intercept < 0 ? '−' : '+'} ${dec(Math.abs(f.intercept))}`;
+function scatter(xs: number[], ys: number[], f: Fit, names: string[]) {
+  const W = 360,
+    Hh = 260,
+    L = 44,
+    R = 12,
+    T = 12,
+    B = 40;
+  const n = Math.min(xs.length, ys.length),
+    px = xs.slice(0, n),
+    py = ys.slice(0, n); // pairs only: a longer list's extra numbers aren't drawn
+  const ax = span(Math.min(...px), Math.max(...px)),
+    ay = span(Math.min(...py), Math.max(...py));
+  const X = (v: number) => (L + ((W - L - R) * (v - ax.a)) / (ax.z - ax.a)).toFixed(1),
+    Y = (v: number) => (T + ((Hh - T - B) * (ay.z - v)) / (ay.z - ay.a)).toFixed(1);
+  const tick = (v: number) => v.toLocaleString('en-US').replace('-', '−');
+  let g = `<clipPath id="dt-fit-clip"><rect x="${L}" y="${T}" width="${W - L - R}" height="${Hh - T - B}"/></clipPath>`;
+  ay.ticks.forEach((v, i) => {
+    g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="ch-grid"/>${ay.ticks.length > 9 && i % 2 ? '' : `<text x="${L - 6}" y="${(Number(Y(v)) + 4).toFixed(1)}" text-anchor="end" class="ch-tick">${tick(v)}</text>`}`;
+  });
+  ax.ticks.forEach((v, i) => {
+    g += `<line x1="${X(v)}" x2="${X(v)}" y1="${Hh - B}" y2="${Hh - B + 4}" class="dt-axis"/>${ax.ticks.length > 9 && i % 2 ? '' : `<text x="${X(v)}" y="${Hh - B + 16}" text-anchor="middle" class="ch-tick">${tick(v)}</text>`}`;
+  });
+  g += `<line x1="${L}" x2="${W - R}" y1="${Hh - B}" y2="${Hh - B}" class="dt-axis"/><line x1="${L}" x2="${L}" y1="${T}" y2="${Hh - B}" class="dt-axis"/>
+    <text x="${(L + W - R) / 2}" y="${Hh - 6}" text-anchor="middle" class="dt-name">${esc(names[0])}</text><text transform="translate(12 ${(T + Hh - B) / 2}) rotate(-90)" text-anchor="middle" class="dt-name">${esc(names[1])}</text>
+    <g clip-path="url(#dt-fit-clip)">`;
+  // the residuals, dashed, under the line and the points
+  for (let k = 0; k < n; k++)
+    g += `<line x1="${X(xs[k]!)}" x2="${X(xs[k]!)}" y1="${Y(ys[k]!)}" y2="${Y(f.predicted[k]!)}" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:2 2"/>`;
+  g += `<line class="dt-fit" x1="${X(ax.a)}" y1="${Y(f.slope * ax.a + f.intercept)}" x2="${X(ax.z)}" y2="${Y(f.slope * ax.z + f.intercept)}" style="stroke:var(--primary);stroke-width:2.5"/></g>`;
+  for (let k = 0; k < n; k++)
+    g += `<circle cx="${X(xs[k]!)}" cy="${Y(ys[k]!)}" r="4.5" class="dt-pt" style="fill:${COL[0]};stroke:var(--surface);stroke-width:1.5"><title>(${tick(xs[k]!)}, ${tick(ys[k]!)})</title></circle>`;
+  return `<svg class="dt-plot" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Scatter plot of ${esc(names[1])} against ${esc(names[0])}: ${H.plural(n, 'point')}, with the line of best fit ${equation(f).replace(/<\/?i>/g, '')}">${g}</svg>`;
+}
+/** what the line says, in words: its equation, the slope, r and R² */
+function lineFacts(f: Fit, names: string[]) {
+  const [nx, ny] = names.map((x) => `<b>${esc(x)}</b>`) as [string, string];
+  const slope =
+    Math.abs(f.slope) < 1e-12
+      ? `the predicted ${ny} stays the same whatever ${nx} is.`
+      : `each increase of 1 in ${nx} ${f.slope > 0 ? 'raises' : 'lowers'} the predicted ${ny} by about ${dec(Math.abs(f.slope))}.`;
+  let corr: string;
+  if (f.r === null)
+    corr = `<li>Every ${ny} value is the same, so the line is flat and there is no correlation to work out.</li>`;
+  else {
+    const s = strength(f.r),
+      dir = f.r > 0 ? 'positive' : 'negative',
+      way = f.r > 0 ? 'rise' : 'fall';
+    const how =
+      s === 'strong'
+        ? `a strong ${dir} association: the points ${way} from left to right and lie close to the line.`
+        : s === 'moderate'
+          ? `a moderate ${dir} association: the points ${way} from left to right, spread around the line.`
+          : s === 'weak'
+            ? `a weak ${dir} association: the points only loosely ${way} from left to right.`
+            : 'no straight-line pattern: the points don’t follow a line.';
+    corr = `<li><b>r = ${dec(f.r)}</b>: ${how}</li><li><b>R² = ${dec(f.r2!)}</b>: the line accounts for about ${Math.round(f.r2! * 100)}% of the variation in ${ny}.</li>`;
+  }
+  return `<ul class="nm-facts">
+      <li><b>The least squares line</b>: <b class="dt-eq" style="font-size:1.15rem;white-space:nowrap">${equation(f)}</b></li>
+      <li><b>Slope ${dec(f.slope)}</b>: ${slope}</li>
+      ${corr}
+    </ul><p class="tiny muted" style="margin:6px 0 0">A strong association doesn’t mean one causes the other: something else may drive both.</p>`;
+}
+
 // ---- the page
 /** columns of numbers pasted from a spreadsheet (tabs, or commas between the cells): [{ name, text }] for each column
     that is mostly numbers, with a header row as its name; null when it is just a list */
@@ -374,6 +475,7 @@ function page(root: HTMLElement, code: string | null) {
           an: String(mem.an || 'Set A').slice(0, 30),
           b: typeof mem.b === 'string' ? mem.b.slice(0, 8000) : undefined,
           bn: String(mem.bn || 'Set B').slice(0, 30),
+          k: mem.k === 'pairs' ? 'pairs' : undefined,
         }
       : { a: EXAMPLES[0]![1].a, an: EXAMPLES[0]![1].an };
   if (code && window.DRAW) {
@@ -385,6 +487,7 @@ function page(root: HTMLElement, code: string | null) {
           an: String(o.an || 'Set A').slice(0, 30),
           b: typeof o.b === 'string' ? o.b.slice(0, 8000) : undefined,
           bn: String(o.bn || 'Set B').slice(0, 30),
+          k: o.k === 'pairs' ? 'pairs' : undefined,
         };
     } catch {
       /* a broken link: start with the example */
@@ -392,17 +495,30 @@ function page(root: HTMLElement, code: string | null) {
   }
   let binW: number | null = null,
     binStart: number | null = null,
-    tab = 'dot';
+    tab = 'dot',
+    kind: Kind = init.k === 'pairs' && init.b !== undefined ? 'pairs' : init.b !== undefined ? 'two' : 'one';
   root.innerHTML = `<div class="dt-page">
       <div class="card">
         <h1>Data and statistics</h1>
-        <p class="muted small" style="margin:4px 0 12px">Enter or paste numbers, separated by spaces or commas, to see the mean, median, mode and spread, and four kinds of plots. Columns copied from a spreadsheet work too.</p>
+        <p class="muted small" style="margin:4px 0 12px">Enter or paste numbers, separated by spaces or commas, to see the mean, median, mode and spread, and four kinds of plots. Columns copied from a spreadsheet work too. Pairs of numbers get a scatter plot and a line of best fit.</p>
         ${V.tools && V.tools.how ? V.tools.how('data') : ''}
+        <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><span class="small muted" id="dt-kind-l">Data</span>${H.choice(
+          {
+            id: 'dt-kind',
+            labelledBy: 'dt-kind-l',
+            opts: [
+              ['one', 'One set'],
+              ['two', 'Two sets'],
+              ['pairs', 'Pairs (x, y)'],
+            ],
+            cur: kind,
+          },
+        )}</div>
         <div class="dt-sets">
-          <div class="dt-set"><input class="dt-name-in" id="dt-an" maxlength="30" aria-label="Name of the first set" value="${esc(init.an || 'Set A')}"><textarea id="dt-a" rows="3" aria-label="The first set of numbers" spellcheck="false">${esc(init.a)}</textarea></div>
-          <div class="dt-set" id="dt-bbox"${init.b === undefined ? ' hidden' : ''}><div class="row between"><input class="dt-name-in" id="dt-bn" maxlength="30" aria-label="Name of the second set" value="${esc(init.bn || 'Set B')}"><button type="button" class="iconbtn sm" id="dt-drop" aria-label="Remove the second set">${ICONS.svg('close', 18)}</button></div><textarea id="dt-b" rows="3" aria-label="The second set of numbers" spellcheck="false">${esc(init.b || '')}</textarea></div>
+          <div class="dt-set"><input class="dt-name-in" id="dt-an" maxlength="30" value="${esc(init.an || 'Set A')}"><textarea id="dt-a" rows="3" spellcheck="false">${esc(init.a)}</textarea></div>
+          <div class="dt-set" id="dt-bbox"${kind === 'one' ? ' hidden' : ''}><input class="dt-name-in" id="dt-bn" maxlength="30" value="${esc(init.bn || 'Set B')}"><textarea id="dt-b" rows="3" spellcheck="false">${esc(init.b || '')}</textarea></div>
         </div>
-        <div class="btn-row" style="margin-top:10px"><button type="button" class="btn sm" id="dt-add"${init.b !== undefined ? ' hidden' : ''}>Compare with a second set</button>
+        <div class="btn-row" style="margin-top:10px">
           <label class="small">Example <select id="dt-ex"><option value="">Choose…</option>${EXAMPLES.map(([t], i) => `<option value="${i}">${esc(t)}</option>`).join('')}</select></label></div>
       </div>
       <div id="dt-out" class="dt-out"></div>
@@ -411,7 +527,66 @@ function page(root: HTMLElement, code: string | null) {
     out = root.querySelector<HTMLElement>('#dt-out')!;
   const q = (s: string) => root.querySelector<HTMLInputElement>(s)!;
 
+  /** the choice of one set, two or pairs: the second box, and what each box is called */
+  function showKind() {
+    const pairs = kind === 'pairs',
+      an = q('#dt-an'),
+      bn = q('#dt-bn');
+    q('#dt-bbox').hidden = kind === 'one';
+    wrap
+      .querySelectorAll('#dt-kind [role="radio"]')
+      .forEach((b) => b.setAttribute('aria-checked', String((b as HTMLElement).dataset.v === kind)));
+    an.setAttribute('aria-label', pairs ? 'Name of x' : 'Name of the first set');
+    bn.setAttribute('aria-label', pairs ? 'Name of y' : 'Name of the second set');
+    q('#dt-a').setAttribute('aria-label', pairs ? 'The x values' : 'The first set of numbers');
+    q('#dt-b').setAttribute('aria-label', pairs ? 'The y values' : 'The second set of numbers');
+    // names still as they started follow the choice: Set A and Set B, or x and y
+    if (an.value === (pairs ? 'Set A' : 'x')) an.value = pairs ? 'x' : 'Set A';
+    if (bn.value === (pairs ? 'Set B' : 'y')) bn.value = pairs ? 'y' : 'Set B';
+  }
+  /** pairs: the scatter plot, the least squares line and what it says */
+  function drawPairs() {
+    const names = [q('#dt-an').value.trim() || 'x', q('#dt-bn').value.trim() || 'y'];
+    const rx = read(q('#dt-a').value),
+      ry = read(q('#dt-b').value),
+      xs = rx.vals,
+      ys = ry.vals;
+    const problems = [rx, ry]
+      .map(
+        (r, k) =>
+          (r.bad.length
+            ? `${esc(names[k])}: “${esc(r.bad.slice(0, 3).join('”, “'))}” ${r.bad.length === 1 ? 'isn’t a number' : 'aren’t numbers'}, so ${r.bad.length === 1 ? 'it was' : 'they were'} left out.`
+            : '') + (r.cut ? ` Only the first ${MAXN} numbers are used.` : ''),
+      )
+      .filter(Boolean);
+    if (xs.length && ys.length && xs.length !== ys.length) {
+      const [long, more] =
+        xs.length > ys.length ? [names[0]!, xs.length - ys.length] : [names[1]!, ys.length - xs.length];
+      problems.push(
+        `${esc(names[0])} has ${H.plural(xs.length, 'number')} and ${esc(names[1])} has ${ys.length}. They are paired in order, so the last ${more === 1 ? 'number' : `${more} numbers`} of ${esc(long)} ${more === 1 ? 'is' : 'are'} left out.`,
+      );
+    }
+    const f = bestFit(xs, ys);
+    (root as HTMLElement & { __data?: unknown }).__data = {
+      sets: [],
+      fit: f && { n: f.n, slope: f.slope, intercept: f.intercept, r: f.r, r2: f.r2 },
+    };
+    const said = problems.length ? `<p class="cx-err"${f ? ' style="margin:0"' : ''}>${problems.join(' ')}</p>` : '';
+    if (!f) {
+      const n = Math.min(xs.length, ys.length);
+      out.innerHTML = `<div class="card"><p class="muted" style="margin:0">${n < 2 ? 'Enter at least two pairs: the x values in the first box and the matching y values in the second, in the same order.' : 'Every x value is the same, so no line can go through the points (it would go straight up and down). Use at least two different x values.'}</p>${said}</div>`;
+      return;
+    }
+    out.innerHTML = `${said ? `<div class="card">${said}</div>` : ''}
+        <div class="card"><h2>Line of best fit</h2>${lineFacts(f, names)}</div>
+        <div class="card">${scatter(xs, ys, f, names)}<p class="tiny muted" style="margin:4px 0 0">Each dot is one pair. The dashed lines are the residuals: actual − predicted.</p></div>`;
+    if (f.n >= 10 && window.BADGES) BADGES.flag('data');
+    H.tutorCtx({
+      notes: `The student is on the data and statistics tool with ${f.n} pairs of ${names[0]} (x) and ${names[1]} (y). The least squares line is y = ${dec(f.slope)}x + ${dec(f.intercept)}${f.r === null ? '' : `, r = ${dec(f.r)}, R² = ${dec(f.r2!)}`}.`,
+    });
+  }
   function draw() {
+    if (kind === 'pairs') return drawPairs();
     const useB = !q('#dt-bbox').hidden;
     const names = [q('#dt-an').value.trim() || 'Set A', q('#dt-bn').value.trim() || 'Set B'];
     const raw = [read(q('#dt-a').value), useB ? read(q('#dt-b').value) : null].filter(Boolean) as ReturnType<
@@ -499,16 +674,18 @@ function page(root: HTMLElement, code: string | null) {
   }
   function link() {
     const o: DataSet = { a: q('#dt-a').value, an: q('#dt-an').value };
-    if (!q('#dt-bbox').hidden) {
+    if (kind !== 'one') {
       o.b = q('#dt-b').value;
       o.bn = q('#dt-bn').value;
     }
+    if (kind === 'pairs') o.k = 'pairs';
     if (V.tools && V.tools.pref)
       V.tools.pref('data', {
         a: o.a.slice(0, 8000),
         an: o.an,
         b: o.b === undefined ? null : o.b.slice(0, 8000),
         bn: o.bn || null,
+        k: o.k || null,
       });
     if (!window.DRAW) return;
     try {
@@ -545,9 +722,9 @@ function page(root: HTMLElement, code: string | null) {
       q('#dt-' + k).value = cols[i]!.text;
       if (cols[i]!.name) q('#dt-' + k + 'n').value = cols[i]!.name;
     });
-    if (into.includes('b')) {
-      q('#dt-bbox').hidden = false;
-      q('#dt-add').hidden = true;
+    if (into.includes('b') && kind === 'one') {
+      kind = 'two';
+      showKind();
     }
     binW = null;
     binStart = null;
@@ -590,10 +767,10 @@ function page(root: HTMLElement, code: string | null) {
       const ex = EXAMPLES[Number(el.value)]![1];
       q('#dt-a').value = ex.a;
       q('#dt-an').value = ex.an;
-      q('#dt-bbox').hidden = !ex.b;
-      q('#dt-add').hidden = !!ex.b;
       q('#dt-b').value = ex.b || '';
-      q('#dt-bn').value = ex.bn || 'Set B';
+      q('#dt-bn').value = ex.bn || (ex.k === 'pairs' ? 'y' : 'Set B');
+      kind = ex.k === 'pairs' ? 'pairs' : ex.b ? 'two' : 'one';
+      showKind();
       el.value = '';
       binW = null;
       binStart = null;
@@ -604,18 +781,14 @@ function page(root: HTMLElement, code: string | null) {
   wrap.addEventListener('click', (ev) => {
     const b = (ev.target as HTMLElement).closest('button');
     if (!b || !wrap.contains(b)) return;
-    if (b.id === 'dt-add') {
-      q('#dt-bbox').hidden = false;
-      b.hidden = true;
-      q('#dt-b').focus();
-      draw();
-      return;
-    }
-    if (b.id === 'dt-drop') {
-      q('#dt-bbox').hidden = true;
-      q('#dt-add').hidden = false;
+    if (b.closest('#dt-kind') && b.dataset.v && b.dataset.v !== kind) {
+      kind = b.dataset.v as Kind;
+      showKind();
+      binW = null;
+      binStart = null;
       draw();
       link();
+      if (kind !== 'one' && !q('#dt-b').value.trim()) q('#dt-b').focus(); // the new box, ready to fill
       return;
     }
     if (b.dataset.tab) {
@@ -629,6 +802,7 @@ function page(root: HTMLElement, code: string | null) {
       });
     }
   });
+  showKind();
   draw();
 }
 

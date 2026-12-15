@@ -101,6 +101,71 @@ describe('two sets', () => {
   });
 });
 
+describe('pairs', () => {
+  type Fitted = Data & {
+    fit: { n: number; slope: number; intercept: number; r: number | null; r2: number | null } | null;
+  };
+  const fitted = () => hook<Fitted>('data').fit;
+  let link = '';
+
+  test('data: pairs: the example gets the least squares line, r and R², and a dot for every pair', async () => {
+    await go('#/data');
+    await user.selectOptions(example(), '4');
+    expect(page().getByRole('radio', { name: 'Pairs (x, y)' })).toHaveAttribute('aria-checked', 'true');
+    const f = fitted()!;
+    expect(f.n).toBe(10);
+    expect(f.slope).toBeCloseTo(230.2 / 47.6, 10);
+    expect(f.r!).toBeGreaterThan(0.98);
+    expect(text(main())).toMatch(/ŷ = 4\.84x \+ 50\.59/);
+    expect(text(main())).toMatch(/r = 0\.99: a strong positive association/);
+    expect(text(main())).toMatch(/about 98% of the variation in Test score/);
+    const plot = page().getByRole('img', { name: /^Scatter plot of Test score against Hours studied: 10 points/ });
+    expect(plot.querySelectorAll('.dt-pt')).toHaveLength(10);
+    expect(plot.querySelector('.dt-fit')).toBeInTheDocument();
+    link = location.hash;
+  });
+
+  test('data: pairs: the boxes are named for x and y', () => {
+    expect(page().getByRole('textbox', { name: 'The x values' })).toHaveValue('1 2 2 3 4 4 5 6 7 8');
+    expect(page().getByRole('textbox', { name: 'The y values' })).toBeInTheDocument();
+    expect(page().getByRole('textbox', { name: 'Name of y' })).toHaveValue('Test score');
+  });
+
+  test('data: pairs: the link opens the same pairs', async () => {
+    await go('#/settings');
+    await go(link);
+    expect(page().getByRole('radio', { name: 'Pairs (x, y)' })).toHaveAttribute('aria-checked', 'true');
+    expect(fitted()!.n).toBe(10);
+  });
+
+  test('data: pairs: lists of different lengths are paired in order, and it says so', async () => {
+    await typeInto(page().getByRole('textbox', { name: 'The y values' }), '55 62 57 66 70 72 74 81 83');
+    await waitFor(() => expect(fitted()!.n).toBe(9));
+    expect(text(main())).toMatch(
+      /Hours studied has 10 numbers and Test score has 9\. They are paired in order, so the last number of Hours studied is left out\./,
+    );
+  });
+
+  test('data: pairs: every x the same gives no line, and says why', async () => {
+    await typeInto(page().getByRole('textbox', { name: 'The x values' }), '3 3 3');
+    await typeInto(page().getByRole('textbox', { name: 'The y values' }), '1 2 3');
+    await waitFor(() => expect(fitted()).toBeNull());
+    expect(text(main())).toMatch(/Every x value is the same, so no line can go through the points/);
+  });
+
+  test('data: one set again: the second box goes, and the summary is back', async () => {
+    await user.click(page().getByRole('radio', { name: 'One set' }));
+    expect(main().querySelector('#dt-bbox')).not.toBeVisible();
+    expect(page().getByRole('textbox', { name: 'The first set of numbers' })).toHaveValue('3 3 3');
+    expect(data().sets).toHaveLength(1);
+  });
+
+  test('data: two sets: the second box opens, ready to fill', async () => {
+    await user.click(page().getByRole('radio', { name: 'Two sets' }));
+    expect(page().getByRole('textbox', { name: 'The second set of numbers' })).toBeVisible();
+  });
+});
+
 test('data: leaving the page straight after typing leaves nothing running that breaks', async () => {
   await go('#/data');
   await user.type(page().getByRole('textbox', { name: 'The first set of numbers' }), ' 7');

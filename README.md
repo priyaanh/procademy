@@ -279,6 +279,12 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed).
   or 1,000 times; a table and bars of experimental against theoretical probability, a line showing one
   outcome settle towards its theory as trials add up, and "Predict first" before 100 trials. Offered from
   CPM probability lessons and probability skills.
+- **Data and statistics** (`src/tools/data.ts`, `#/data`): type or paste a list of numbers (columns copied from a
+  spreadsheet work too) for the mean, median, mode, range, quartiles, IQR, MAD and outliers, each worked out step by
+  step, drawn as a dot plot, box plot, histogram and stem-and-leaf plot. Two sets are compared by their centers, their
+  spreads and how many MADs apart their means are. **Pairs (x, y)** draw a scatter plot with the least squares line
+  (`src/tools/fit.ts`): its equation, what the slope means, r and R², and each point's residual as a dashed line. The
+  link carries the lists, so a set can be shared.
 - **Speed sprints** (`src/practice/sprint.ts`, `#/sprint`): one-minute rounds of facts (times tables, division,
   negatives, squares and roots, fractions ↔ decimals ↔ percents, percent of a number, or all mixed),
   checked as they are typed. Missed and slow facts come back more often; the best score per deck is

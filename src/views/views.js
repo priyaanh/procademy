@@ -6378,7 +6378,7 @@ import { previewing } from '../shell/preview.ts';
     ],
     data: [
       'Type or paste numbers, with spaces, commas or new lines between them.',
-      'Paste two columns from a spreadsheet to compare two sets.',
+      'Paste two columns from a spreadsheet to compare two sets, or choose Pairs (x, y) for a scatter plot and the line of best fit.',
       'Read the center and spread, then the dot plot, box plot, histogram and stem-and-leaf plot.',
       'On the histogram, slide Bars to change how many bars there are and see the shape change.',
     ],

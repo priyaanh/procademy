@@ -96,6 +96,7 @@ window.PROCADEMY_ROUTES = function () {
     '#/data/' + DRAW.encode(JSON.stringify(DATA.EXAMPLES[1]![1])),
     '#/data/' + DRAW.encode(JSON.stringify(DATA.EXAMPLES[2]![1])),
     '#/data/' + DRAW.encode(JSON.stringify(DATA.EXAMPLES[3]![1])),
+    '#/data/' + DRAW.encode(JSON.stringify(DATA.EXAMPLES[4]![1])), // pairs: a scatter plot and the line of best fit
   );
   routes.push(
     '#/puzzles',
