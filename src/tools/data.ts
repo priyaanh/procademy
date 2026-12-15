@@ -338,6 +338,11 @@ function compare(A: Stats, B: Stats, na: string, nb: string, dp: number) {
 }
 
 // ---- pairs: a scatter plot and the line of best fit
+const PTABS = [
+  ['scatter', 'Scatter plot'],
+  ['resid', 'Residual plot'],
+  ['table', 'Table'],
+];
 /** a number in the line's facts: two decimal places (three figures when it is small), a real minus sign */
 function dec(v: number) {
   const a = Math.abs(v),
@@ -360,16 +365,14 @@ function span(lo: number, hi: number) {
 /** the line's equation: ŷ = mx + b */
 const equation = (f: Fit) =>
   `<i>ŷ</i> = ${dec(f.slope)}<i>x</i> ${f.intercept < 0 ? '−' : '+'} ${dec(Math.abs(f.intercept))}`;
-function scatter(xs: number[], ys: number[], f: Fit, names: string[]) {
+/** the frame of an x–y plot on round numbers: grid, axes, ticks and the two names; X and Y place a value */
+function xyFrame(px: number[], py: number[], xName: string, yName: string) {
   const W = 360,
     Hh = 260,
     L = 44,
     R = 12,
     T = 12,
     B = 40;
-  const n = Math.min(xs.length, ys.length),
-    px = xs.slice(0, n),
-    py = ys.slice(0, n); // pairs only: a longer list's extra numbers aren't drawn
   const ax = span(Math.min(...px), Math.max(...px)),
     ay = span(Math.min(...py), Math.max(...py));
   const X = (v: number) => (L + ((W - L - R) * (v - ax.a)) / (ax.z - ax.a)).toFixed(1),
@@ -383,15 +386,60 @@ function scatter(xs: number[], ys: number[], f: Fit, names: string[]) {
     g += `<line x1="${X(v)}" x2="${X(v)}" y1="${Hh - B}" y2="${Hh - B + 4}" class="dt-axis"/>${ax.ticks.length > 9 && i % 2 ? '' : `<text x="${X(v)}" y="${Hh - B + 16}" text-anchor="middle" class="ch-tick">${tick(v)}</text>`}`;
   });
   g += `<line x1="${L}" x2="${W - R}" y1="${Hh - B}" y2="${Hh - B}" class="dt-axis"/><line x1="${L}" x2="${L}" y1="${T}" y2="${Hh - B}" class="dt-axis"/>
-    <text x="${(L + W - R) / 2}" y="${Hh - 6}" text-anchor="middle" class="dt-name">${esc(names[0])}</text><text transform="translate(12 ${(T + Hh - B) / 2}) rotate(-90)" text-anchor="middle" class="dt-name">${esc(names[1])}</text>
-    <g clip-path="url(#dt-fit-clip)">`;
+    <text x="${(L + W - R) / 2}" y="${Hh - 6}" text-anchor="middle" class="dt-name">${esc(xName)}</text><text transform="translate(12 ${(T + Hh - B) / 2}) rotate(-90)" text-anchor="middle" class="dt-name">${esc(yName)}</text>`;
+  return { g, X, Y, ax, W, Hh, tick };
+}
+const dot = (x: string, y: string, title: string) =>
+  `<circle cx="${x}" cy="${y}" r="4.5" class="dt-pt" style="fill:${COL[0]};stroke:var(--surface);stroke-width:1.5"><title>${title}</title></circle>`;
+function scatter(xs: number[], ys: number[], f: Fit, names: string[]) {
+  const px = xs.slice(0, f.n),
+    py = ys.slice(0, f.n); // pairs only: a longer list's extra numbers aren't drawn
+  const { g: frame, X, Y, ax, W, Hh, tick } = xyFrame(px, py, names[0]!, names[1]!);
+  let g = `${frame}<g clip-path="url(#dt-fit-clip)">`;
   // the residuals, dashed, under the line and the points
-  for (let k = 0; k < n; k++)
-    g += `<line x1="${X(xs[k]!)}" x2="${X(xs[k]!)}" y1="${Y(ys[k]!)}" y2="${Y(f.predicted[k]!)}" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:2 2"/>`;
+  px.forEach((x, k) => {
+    g += `<line x1="${X(x)}" x2="${X(x)}" y1="${Y(py[k]!)}" y2="${Y(f.predicted[k]!)}" style="stroke:var(--muted);stroke-width:1;stroke-dasharray:2 2"/>`;
+  });
   g += `<line class="dt-fit" x1="${X(ax.a)}" y1="${Y(f.slope * ax.a + f.intercept)}" x2="${X(ax.z)}" y2="${Y(f.slope * ax.z + f.intercept)}" style="stroke:var(--primary);stroke-width:2.5"/></g>`;
-  for (let k = 0; k < n; k++)
-    g += `<circle cx="${X(xs[k]!)}" cy="${Y(ys[k]!)}" r="4.5" class="dt-pt" style="fill:${COL[0]};stroke:var(--surface);stroke-width:1.5"><title>(${tick(xs[k]!)}, ${tick(ys[k]!)})</title></circle>`;
-  return `<svg class="dt-plot" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Scatter plot of ${esc(names[1])} against ${esc(names[0])}: ${H.plural(n, 'point')}, with the line of best fit ${equation(f).replace(/<\/?i>/g, '')}">${g}</svg>`;
+  px.forEach((x, k) => {
+    g += dot(X(x), Y(py[k]!), `(${tick(x)}, ${tick(py[k]!)})`);
+  });
+  return `<svg class="dt-plot" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Scatter plot of ${esc(names[1])} against ${esc(names[0])}: ${H.plural(f.n, 'point')}, with the line of best fit ${equation(f).replace(/<\/?i>/g, '')}">${g}</svg>`;
+}
+/** each point's residual above its x-value, around the line at 0 that stands for the model */
+function residualPlot(xs: number[], f: Fit, names: string[]) {
+  const px = xs.slice(0, f.n),
+    res = f.residuals;
+  const { g: frame, X, Y, ax, W, Hh, tick } = xyFrame(px, [...res, 0], names[0]!, 'Residual');
+  let g = `${frame}<line class="dt-zero" x1="${X(ax.a)}" x2="${X(ax.z)}" y1="${Y(0)}" y2="${Y(0)}" style="stroke:var(--primary);stroke-width:2"/>`;
+  px.forEach((x, k) => {
+    g += dot(X(x), Y(res[k]!), `${tick(x)}: residual ${dec(res[k]!)}`);
+  });
+  return `<svg class="dt-plot" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Residual plot: the residual of each of ${H.plural(f.n, 'point')} against ${esc(names[0])}, around 0">${g}</svg>`;
+}
+/** each pair with its predicted value and residual; the two worked columns to one number of decimal places each */
+function residualTable(xs: number[], ys: number[], f: Fit, names: string[]) {
+  const MAXROWS = 200,
+    num = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 10 }).replace('-', '−');
+  /** decimal places for a column: 2, or more when every value is small */
+  const places = (col: number[]) => {
+    const big = Math.max(...col.map(Math.abs));
+    return big >= 0.1 || !big ? 2 : 2 - Math.floor(Math.log10(big));
+  };
+  const pp = places(f.predicted),
+    rp = places(f.residuals),
+    fixed = (v: number, d: number) => {
+      const s = (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
+      return /^-0\.?0*$/.test(s) ? s.slice(1) : s.replace('-', '−');
+    };
+  const rows = Array.from(
+    { length: Math.min(f.n, MAXROWS) },
+    (_, k) =>
+      `<tr><td>${num(xs[k]!)}</td><td>${num(ys[k]!)}</td><td>${fixed(f.predicted[k]!, pp)}</td><td>${fixed(f.residuals[k]!, rp)}</td></tr>`,
+  ).join('');
+  // the letters keep their case in the headings (they are drawn in capitals)
+  const v = (l: string) => `<i style="text-transform:none">${l}</i>`;
+  return `<div class="table-wrap"><table class="ch-table dt-res"><thead><tr><th>${esc(names[0])} (${v('x')})</th><th>${esc(names[1])} (${v('y')})</th><th>Predicted (${v('ŷ')})</th><th>Residual (${v('y')} − ${v('ŷ')})</th></tr></thead><tbody>${rows}</tbody></table></div>${f.n > MAXROWS ? `<p class="tiny muted" style="margin:4px 0 0">And ${H.plural(f.n - MAXROWS, 'more pair')}.</p>` : ''}`;
 }
 /** what the line says, in words: its equation, the slope, r and R² */
 function lineFacts(f: Fit, names: string[]) {
@@ -496,6 +544,7 @@ function page(root: HTMLElement, code: string | null) {
   let binW: number | null = null,
     binStart: number | null = null,
     tab = 'dot',
+    ptab = 'scatter',
     kind: Kind = init.k === 'pairs' && init.b !== undefined ? 'pairs' : init.b !== undefined ? 'two' : 'one';
   root.innerHTML = `<div class="dt-page">
       <div class="card">
@@ -579,7 +628,11 @@ function page(root: HTMLElement, code: string | null) {
     }
     out.innerHTML = `${said ? `<div class="card">${said}</div>` : ''}
         <div class="card"><h2>Line of best fit</h2>${lineFacts(f, names)}</div>
-        <div class="card">${scatter(xs, ys, f, names)}<p class="tiny muted" style="margin:4px 0 0">Each dot is one pair. The dashed lines are the residuals: actual − predicted.</p></div>`;
+        <div class="card"><div class="dt-tabs" role="tablist">${PTABS.map(([k, l]) => `<button type="button" role="tab" class="chip-btn${ptab === k ? ' on' : ''}" aria-selected="${ptab === k}" data-ptab="${k}">${l}</button>`).join('')}</div>
+          <div class="dt-pane"${ptab === 'scatter' ? '' : ' hidden'} data-ppane="scatter">${scatter(xs, ys, f, names)}<p class="tiny muted" style="margin:4px 0 0">Each dot is one pair. The dashed lines are the residuals: actual − predicted.</p></div>
+          <div class="dt-pane"${ptab === 'resid' ? '' : ' hidden'} data-ppane="resid">${residualPlot(xs, f, names)}<p class="tiny muted" style="margin:4px 0 0">Each dot is a point’s residual above its x-value. Above 0, the line predicted too low; below 0, too high. When a line fits well, the residuals scatter above and below 0 with no pattern.</p></div>
+          <div class="dt-pane"${ptab === 'table' ? '' : ' hidden'} data-ppane="table">${residualTable(xs, ys, f, names)}</div>
+        </div>`;
     if (f.n >= 10 && window.BADGES) BADGES.flag('data');
     H.tutorCtx({
       notes: `The student is on the data and statistics tool with ${f.n} pairs of ${names[0]} (x) and ${names[1]} (y). The least squares line is y = ${dec(f.slope)}x + ${dec(f.intercept)}${f.r === null ? '' : `, r = ${dec(f.r)}, R² = ${dec(f.r2!)}`}.`,
@@ -789,6 +842,17 @@ function page(root: HTMLElement, code: string | null) {
       draw();
       link();
       if (kind !== 'one' && !q('#dt-b').value.trim()) q('#dt-b').focus(); // the new box, ready to fill
+      return;
+    }
+    if (b.dataset.ptab) {
+      ptab = b.dataset.ptab;
+      wrap.querySelectorAll('[data-ptab]').forEach((x) => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-selected', String(x === b));
+      });
+      wrap.querySelectorAll<HTMLElement>('[data-ppane]').forEach((p) => {
+        p.hidden = p.dataset.ppane !== ptab;
+      });
       return;
     }
     if (b.dataset.tab) {

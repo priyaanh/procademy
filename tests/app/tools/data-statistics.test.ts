@@ -125,6 +125,26 @@ describe('pairs', () => {
     link = location.hash;
   });
 
+  test('data: pairs: the residual plot has a dot for each residual, around the line at 0', async () => {
+    await user.click(page().getByRole('tab', { name: 'Residual plot' }));
+    expect(page().getByRole('tab', { name: 'Residual plot' })).toHaveAttribute('aria-selected', 'true');
+    expect(main().querySelector('[data-ppane="scatter"]')).toHaveAttribute('hidden');
+    const plot = page().getByRole('img', {
+      name: /^Residual plot: the residual of each of 10 points against Hours studied/,
+    });
+    expect(plot.querySelectorAll('.dt-pt')).toHaveLength(10);
+    expect(plot.querySelector('.dt-zero')).toBeInTheDocument();
+  });
+
+  test('data: pairs: the table gives each pair its prediction and residual', async () => {
+    await user.click(page().getByRole('tab', { name: 'Table' }));
+    const rows = main().querySelectorAll('.dt-res tbody tr');
+    expect(rows).toHaveLength(10);
+    // the first pair, (1, 55): ŷ = 230.2/47.6 · 1 + (70.9 − 230.2/47.6 · 4.2) ≈ 55.42, so the residual is ≈ −0.42
+    expect([...rows[0]!.children].map((c) => c.textContent)).toEqual(['1', '55', '55.42', '−0.42']);
+    await user.click(page().getByRole('tab', { name: 'Scatter plot' }));
+  });
+
   test('data: pairs: the boxes are named for x and y', () => {
     expect(page().getByRole('textbox', { name: 'The x values' })).toHaveValue('1 2 2 3 4 4 5 6 7 8');
     expect(page().getByRole('textbox', { name: 'The y values' })).toBeInTheDocument();
