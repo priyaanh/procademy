@@ -1147,7 +1147,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/prog
     "2 Mistakes to review",
     "2 Recent activity",
   ],
-  "text": "ce3bdc31e190561d (8103 chars)",
+  "text": "0d0df2e3ffa64294 (8103 chars)",
   "title": "Progress · Procademy",
 }
 `;
@@ -2938,7 +2938,7 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/cour
     "2 Your progress over time",
     "2 Recent activity",
   ],
-  "text": "f8b5f662e9679113 (1533 chars)",
+  "text": "1d3a7966854b31f9 (1542 chars)",
   "title": "Kindergarten math · Procademy",
 }
 `;

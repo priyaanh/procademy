@@ -319,8 +319,8 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
         : plural(ids.length, 'note');
     });
   }
-  /** a course at a glance: a row per unit, a square per skill in the color of its level, the next skill ringed and
-      the starting point (from a placement check) flagged; every square opens its skill. It also finds a skill by
+  /** a course at a glance: a row per unit, a ring per skill filled to its level, the next skill outlined and
+      the starting point (from a placement check) flagged; every ring opens its skill. It also finds a skill by
       name, shows what builds on what (src/core/prereq.ts), and folds away units marked done for now (wireSkillMap). */
   function skillMap(c) {
     const order = E.courseOrder(c),
@@ -346,7 +346,7 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
       })
       .join('');
     return `<div class="card skill-map" ${courseVar(c)}><div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Your skill map</h2>${next ? `<a class="btn sm primary" href="${practiceHref(next)}">Next: ${esc(plain(A.skills[next].title))}</a>` : ''}</div>
-      <p class="small muted" style="margin:4px 0 10px">Select a unit for its lessons and unit test, or Practice to mix its skills. Each square is a skill, filled to your level; the ringed one is next${test ? ', and dotted ones are on your coming test' : ''}.</p>
+      <p class="small muted" style="margin:4px 0 10px">Select a unit for its lessons and unit test, or Practice to mix its skills. Each circle is a skill, filled around to your level; the outlined one is next${test ? ', and dotted ones are on your coming test' : ''}.</p>
       <div class="sm-tools">${searchBox({ id: 'sm-find', label: 'Find a skill in this course' })}
         ${links.pairs.length ? '<label class="sm-links-label"><input type="checkbox" class="switch" id="sm-links"> Show what builds on what</label>' : ''}</div>
       <ul class="sm-found" id="sm-found" hidden></ul>
@@ -366,7 +366,7 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
     const links = prereqLinks(c),
       name = (id) => plain(A.skills[id].title);
     let showFolded = false;
-    // find a skill: matching squares stay bright and the matches are listed with their units
+    // find a skill: matching rings stay bright and the matches are listed with their units
     find.addEventListener('input', () => {
       const words = A.normText(find.value).split(' ').filter(Boolean);
       const hits = words.length
@@ -1199,7 +1199,7 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
       if (!window.matchMedia || !matchMedia('print').matches) done();
     }, 1000);
   }
-  /** a unit's skills as small squares in the colors of their levels */
+  /** a unit's skills as small dots in the colors of their levels */
   const miniMap = (ids) =>
     `<span class="mini-map" aria-hidden="true">${ids
       .filter((id) => A.skills[id])
@@ -8335,7 +8335,7 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
       'Mastery map',
       `<div class="card pr-map">${legend()}${mine.length ? `<ul class="pr-map-list">${mine.map(row).join('')}</ul>` : ''}
         ${rest.length ? `<details class="all-courses" ${mine.length ? '' : 'open'}><summary>${mine.length ? `Every other course (${rest.length})` : 'Every course'}</summary><ul class="pr-map-list">${rest.map(row).join('')}</ul></details>` : ''}
-        ${say(lead ? `Each square is a skill, filled in as it levels up. ${esc(lead.title)}: ${lc[3] + lc[4]} of ${A.courseSkills(lead).length} skills Proficient or better.` : 'Each square is a skill, filled in as it levels up. Select one to open it.')}
+        ${say(lead ? `Each circle is a skill, filled in as it levels up. ${esc(lead.title)}: ${lc[3] + lc[4]} of ${A.courseSkills(lead).length} skills Proficient or better.` : 'Each circle is a skill, filled in as it levels up. Select one to open it.')}
         ${srTable(
           'Skills at each level, by course',
           ['Course', 'Mastered', 'Proficient', 'Familiar', 'Attempted', 'Not started'],

@@ -250,7 +250,7 @@ function WeekPreview({
               </ol>
               <p className="tiny muted" style={{ margin: '6px 0 0' }}>
                 {t(
-                  'Each square is a skill. It fills in as the skill moves up a level: Attempted, Familiar, Proficient, then Mastered.',
+                  'Each circle is a skill. It fills in as the skill moves up a level: Attempted, Familiar, Proficient, then Mastered.',
                 )}
               </p>
             </details>

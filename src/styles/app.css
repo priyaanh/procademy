@@ -1398,53 +1398,65 @@ footer {
 }
 
 /* ---------- mastery ---------- */
+/* a skill's level as a ring that fills around like a clock: a quarter (Attempted), half (Familiar), three quarters
+   (Proficient), then a full circle with a check (Mastered); not started is the empty track. The hole is cut with a
+   mask, so the ring sits on any background (a chip, a card, the sidebar). */
 .lvl {
-  display: inline-block;
+  --c: var(--lvl0);
+  --p: 0%;
+  --ring: 4px;
+  display: inline-grid;
+  place-items: center;
   width: 18px;
-  height: 22px;
-  border-radius: 4px;
-  border: 2px solid var(--lvl0);
+  height: 18px;
+  border-radius: 50%;
   position: relative;
   vertical-align: middle;
   flex: none;
-  background: linear-gradient(to top, var(--c, transparent) var(--p, 0%), transparent var(--p, 0%));
+  background: conic-gradient(var(--c) var(--p), var(--track, var(--lvl0)) 0);
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - var(--ring)),
+    #000 calc(100% - var(--ring) + 0.5px)
+  );
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--ring)), #000 calc(100% - var(--ring) + 0.5px));
 }
 .lvl-1 {
   --c: var(--lvl1);
   --p: 25%;
-  border-color: var(--lvl1);
+  --track: color-mix(in srgb, var(--lvl1) 24%, transparent);
 }
 .lvl-2 {
   --c: var(--lvl2);
   --p: 50%;
-  border-color: var(--lvl2);
+  --track: color-mix(in srgb, var(--lvl2) 28%, transparent);
 }
 .lvl-3 {
   --c: var(--lvl3);
-  --p: 80%;
-  border-color: var(--lvl3);
+  --p: 75%;
+  --track: color-mix(in srgb, var(--lvl3) 24%, transparent);
 }
 .lvl-4 {
   --c: var(--lvl4);
   --p: 100%;
-  border-color: var(--lvl4);
+  -webkit-mask: none;
+  mask: none;
 }
 .lvl-4::after {
-  content: '✓';
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-size: 12px;
-  line-height: 1;
+  content: '';
+  width: 45%;
+  height: 24%;
+  border: solid #fff;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-15%) rotate(-45deg);
 }
 .lvl.big {
+  --ring: 5px;
   width: 26px;
-  height: 32px;
+  height: 26px;
 }
 .lvl.big.lvl-4::after {
-  font-size: 17px;
+  border-width: 0 0 2.5px 2.5px;
 }
 .legend {
   display: flex;
@@ -4236,11 +4248,11 @@ html[data-motion='reduce'] .we-in {
 .mini-map i {
   width: 9px;
   height: 9px;
-  border-radius: 2.5px;
+  border-radius: 50%;
   background: var(--lvl0);
 }
 .mini-map i.l1 {
-  background: linear-gradient(to top, var(--lvl1) 35%, var(--lvl0) 35%);
+  background: var(--lvl1);
 }
 .mini-map i.l2 {
   background: var(--lvl2);
@@ -6165,9 +6177,12 @@ body.on-ai-page footer {
   color: var(--on-primary);
 }
 .chip-btn .lvl {
-  width: 12px;
-  height: 15px;
-  border-width: 1.5px;
+  --ring: 3px;
+  width: 14px;
+  height: 14px;
+}
+.chip-btn .lvl-4::after {
+  border-width: 0 0 1.5px 1.5px;
 }
 .ai-thread {
   flex: 1;
@@ -9156,13 +9171,17 @@ a.tile:hover {
   margin: 10px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 8px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 10px 20px;
 }
 .levels-list li {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
+  line-height: 1.4;
+}
+.levels-list .lvl {
+  margin-top: 1px;
 }
 .my-courses.compact {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
@@ -14536,9 +14555,9 @@ label.set-row {
   gap: 3px;
 }
 .pr-map-cells .sm-cell {
+  --ring: 3px;
   width: 14px;
   height: 14px;
-  border-radius: 4px;
   border-width: 1px;
 }
 @container page (max-width: 560px) {
@@ -15037,27 +15056,44 @@ label.set-row {
   flex-wrap: wrap;
   gap: 5px;
 }
+/* each skill is a ring that fills around to its level, as the level icon (.lvl) does; the hole is the card's own
+   color rather than a mask, so the ring round the next skill and the coming-test dot still show */
 .sm-cell {
+  --c: var(--lvl0);
+  --p: 0%;
+  --ring: 5px;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
-  background: var(--lvl0);
+  border-radius: 50%;
   border: 2px solid transparent;
+  background:
+    radial-gradient(
+      closest-side,
+      var(--surface) calc(100% - var(--ring)),
+      transparent calc(100% - var(--ring) + 0.5px)
+    ),
+    conic-gradient(var(--c) var(--p), var(--track, var(--lvl0)) 0);
+  background-origin: border-box;
 }
 .sm-cell.l1 {
-  background: var(--lvl1);
+  --c: var(--lvl1);
+  --p: 25%;
+  --track: color-mix(in srgb, var(--lvl1) 24%, var(--surface));
 }
 .sm-cell.l2 {
-  background: var(--lvl2);
+  --c: var(--lvl2);
+  --p: 50%;
+  --track: color-mix(in srgb, var(--lvl2) 28%, var(--surface));
 }
 .sm-cell.l3 {
-  background: var(--lvl3);
+  --c: var(--lvl3);
+  --p: 75%;
+  --track: color-mix(in srgb, var(--lvl3) 24%, var(--surface));
 }
 .sm-cell.l4 {
   background: var(--lvl4);
 }
 .sm-cell.next {
-  border-color: var(--ink);
   box-shadow:
     0 0 0 2px var(--surface),
     0 0 0 4px var(--primary);
@@ -15533,16 +15569,8 @@ body.on-ai-page .to-top {
   font-size: 1.08em;
 }
 
-/* levels told apart without color: each square fills up like the level icons (a quarter, a half, most, all with a check) */
-.sm-cell.l1 {
-  background: linear-gradient(to top, var(--lvl1) 35%, var(--lvl0) 35%);
-}
-.sm-cell.l2 {
-  background: linear-gradient(to top, var(--lvl2) 60%, var(--lvl0) 60%);
-}
-.sm-cell.l3 {
-  background: linear-gradient(to top, var(--lvl3) 82%, var(--lvl0) 82%);
-}
+/* levels told apart without color: each ring fills around like the level icons (a quarter, a half, three quarters,
+   all with a check) */
 .sm-cell.l4 {
   position: relative;
 }
@@ -15556,14 +15584,22 @@ body.on-ai-page .to-top {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
+/* a legend of levels: each key is a small ring, filled as the skills it counts */
+.legend .dot[style*='lvl'] {
+  border-radius: 50%;
+}
+.legend .dot:is([style*='lvl0)'], [style*='lvl1)'], [style*='lvl2)'], [style*='lvl3)']) {
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+}
 .legend .dot[style*='lvl1)'] {
-  background: linear-gradient(to top, var(--lvl1) 35%, var(--lvl0) 35%) !important;
+  background: conic-gradient(var(--lvl1) 25%, color-mix(in srgb, var(--lvl1) 24%, transparent) 0) !important;
 }
 .legend .dot[style*='lvl2)'] {
-  background: linear-gradient(to top, var(--lvl2) 60%, var(--lvl0) 60%) !important;
+  background: conic-gradient(var(--lvl2) 50%, color-mix(in srgb, var(--lvl2) 28%, transparent) 0) !important;
 }
 .legend .dot[style*='lvl3)'] {
-  background: linear-gradient(to top, var(--lvl3) 82%, var(--lvl0) 82%) !important;
+  background: conic-gradient(var(--lvl3) 75%, color-mix(in srgb, var(--lvl3) 24%, transparent) 0) !important;
 }
 
 /* phones on their side: the calculator's screen beside its keys */
@@ -16920,7 +16956,7 @@ html.pc-focus main {
 .wl-cells i {
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: 50%;
   border: 1.5px solid var(--lvl0);
 }
 .wl-lesson-list {
