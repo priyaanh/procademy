@@ -350,7 +350,9 @@ Nothing from the books is copied; see [CPM.md](CPM.md).
 
 **Home and Courses.** *Home* is the learner's own page: their saved courses and CPM books, each with a
 Continue button, then the lesson they are on in class, what they practiced last, what is up next and
-this week's activity. *Courses* is where everything is browsed: every grade and every CPM book, with tabs
+this week's activity. A skill practiced last that is already Proficient or Mastered gives its place to the next
+skill in its course (or in a saved course, or the course for their grade), so *Pick up where you left off* and
+the Continue button always offer something still to learn. *Courses* is where everything is browsed: every grade and every CPM book, with tabs
 (All, Elementary, Middle school, High school, CPM books, Saved) and a search box. **☆ Save** on any card,
 course page or book page puts it on Home; pressing it again takes it off. My courses can be put in any
 order: drag a card (on a phone, press and hold it, or drag its ⠿), or focus ⠿ and use the arrow keys.

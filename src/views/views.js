@@ -13,6 +13,7 @@ import {
   setSavedCourse,
   timeText,
 } from '../core/course-data.ts';
+import { learnerPickUps } from '../screens/home-pick-up.ts';
 import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '../practice/today-data.ts';
 import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
 
@@ -6492,7 +6493,8 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
         held.v.skillId,
       );
     }
-    const last = st.recent.find((id) => A.skills[id] && A.whereIs(id) && S.skill(id).level < 4);
+    // the first skill Home's Pick up where you left off offers: a skill already Proficient gives way to the next one
+    const last = learnerPickUps(1)[0]?.id;
     if (last)
       return withCourse({ href: practiceHref(last), label: 'Continue', sub: A.stripTags(A.skills[last].title) }, last);
     if (E.dailyPlan().total && !(st.days[S.today()] || {}).daily)

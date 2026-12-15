@@ -12,6 +12,7 @@ import { HomeCourses } from './home-courses.tsx';
 import { HomeNotices } from './home-notices.tsx';
 import { HomeToday } from './home-today.tsx';
 import { HomeWelcome } from './home-welcome.tsx';
+import { learnerPickUps, type PickUp } from './home-pick-up.ts';
 import { HomeParentNote, HomeTiles } from './home-widgets.tsx';
 
 function HomeHeader({ fresh }: { fresh: boolean }) {
@@ -182,8 +183,8 @@ function HomeHeader({ fresh }: { fresh: boolean }) {
   );
 }
 
-function RecentSkills({ ids }: { ids: string[] }) {
-  if (!ids.length) return null;
+function RecentSkills({ picks }: { picks: PickUp[] }) {
+  if (!picks.length) return null;
   const H = VIEWS._h;
   return (
     <>
@@ -191,12 +192,12 @@ function RecentSkills({ ids }: { ids: string[] }) {
         <h2>Pick up where you left off</h2>
       </div>
       <div className="grid">
-        {ids.map((id) => {
+        {picks.map(({ id, after }) => {
           const where = ACADEMY.whereIs(id);
           const level = STORE.skill(id).level;
           return (
             <div key={id} className="card tight">
-              <div className="row">
+              <div className="row" style={{ alignItems: 'flex-start' }}>
                 <Level level={level} big />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div>
@@ -205,6 +206,12 @@ function RecentSkills({ ids }: { ids: string[] }) {
                     </a>
                   </div>
                   <div className="small muted">{where ? `${where.course.title} · ${where.unit.title}` : ''}</div>
+                  {after ? (
+                    <div
+                      className="small muted"
+                      dangerouslySetInnerHTML={{ __html: `Next after ${ACADEMY.skills[after]!.title}` }}
+                    />
+                  ) : null}
                 </div>
               </div>
               <div className="btn-row">
@@ -258,7 +265,8 @@ function Dashboard({
   const practised = ACADEMY.courses.filter(
     (course) => !courses.includes(course) && ACADEMY.courseSkills(course).some((id) => STORE.skill(id).level > 0),
   );
-  const recent = learner.recent.filter((id) => ACADEMY.skills[id]).slice(0, 3);
+  const picks = learnerPickUps();
+  const recent = picks.map((p) => p.id);
   const shown = layout.order.filter((section) => !layout.hidden.includes(section));
   const recapAt = shown.includes('today') ? 'today' : null;
   const notesAt = shown.includes('tiles') ? 'tiles' : recapAt;
@@ -285,7 +293,7 @@ function Dashboard({
     tiles: <HomeTiles courses={courses} refresh={refresh} />,
     courses: <HomeCourses courses={courses} practised={practised} refresh={refresh} />,
     cpm: <ClassNow />,
-    recent: <RecentSkills ids={recent} />,
+    recent: <RecentSkills picks={picks} />,
     next: courses.length ? null : <UpNext courses={practised} recent={recent} />,
   };
   return (
