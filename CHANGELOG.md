@@ -2,6 +2,24 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.7.0](https://github.com/priyaanh/procademy/compare/v1.6.1...v1.7.0) (2026-12-15)
+
+
+### Bug Fixes
+
+* **home:** offer the next skill instead of one already learned [#10](https://github.com/priyaanh/procademy/issues/10) ([fa622db](https://github.com/priyaanh/procademy/commit/fa622db157de6bab1b1c95391466ef70d8e1c4fe))
+* **shell:** follow a slow page longer when putting it back in place [#11](https://github.com/priyaanh/procademy/issues/11) ([6de51de](https://github.com/priyaanh/procademy/commit/6de51de61db08d26d416ac74edcab775900d1227))
+* **shell:** keep a dragged sidebar item steady under the pointer [#12](https://github.com/priyaanh/procademy/issues/12) ([40b437d](https://github.com/priyaanh/procademy/commit/40b437ddda62d8606f41560171a2d1002fa33474))
+* **shell:** keep your place when you come back to the tab [#11](https://github.com/priyaanh/procademy/issues/11) ([9b5eb32](https://github.com/priyaanh/procademy/commit/9b5eb32e145c42d2844b1cc2d1739245d0635d15))
+* **tools:** put the tools used lately first on the Tools page [#13](https://github.com/priyaanh/procademy/issues/13) ([957cc50](https://github.com/priyaanh/procademy/commit/957cc501d63790ed89a56ae279d2e97773449734))
+* **ui:** show skill levels as rings that fill around [#9](https://github.com/priyaanh/procademy/issues/9) ([4f0c3b3](https://github.com/priyaanh/procademy/commit/4f0c3b3513b367b4d5f5d4f1a5a586aedc8c319d))
+
+
+### Features
+
+* **courses:** show an integrated course's skill map by CPM chapter [#14](https://github.com/priyaanh/procademy/issues/14) ([bc6608a](https://github.com/priyaanh/procademy/commit/bc6608a7e18c44e8582d26a3d9af5c5816740ba8))
+* **shell:** put the sidebar's pages and courses in any order [#12](https://github.com/priyaanh/procademy/issues/12) ([c6f1337](https://github.com/priyaanh/procademy/commit/c6f1337ddb741a2052da8da27570920951033b00))
+
 ## [1.6.1](https://github.com/priyaanh/procademy/compare/v1.6.0...v1.6.1) (2026-12-14)
 
 
