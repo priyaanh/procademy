@@ -171,6 +171,7 @@ export function startShell(): void {
   APP.sideAt = side.sideAt;
   APP.placeSide = side.placeSide;
   APP.railSide = side.railSide;
+  APP.resetMenu = HEADER.resetMenu;
   brandHome(document.querySelector('header.top .brand'), tabs, main, () => frame.calm());
   installCrumbButtons();
   keyboardShortcuts();

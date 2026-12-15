@@ -232,6 +232,8 @@ declare global {
     toolFull?(on: boolean): void;
     sideAt?(): 'left' | 'right';
     placeSide?(at: string): void;
+    /** the menu back in its first order (header.tsx) */
+    resetMenu?(): void;
     /** the 30-second tour */
     tour?(): void;
     /** back a page, or up the breadcrumbs */

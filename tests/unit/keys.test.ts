@@ -19,6 +19,9 @@ const ROWS: [string, [string, string][]][] = [
       ['/', 'Search'],
       ['?', 'This list of shortcuts'],
       ['Esc', 'Close a menu or panel'],
+      // added since app.js: the sidebar put in order (src/shell/side-order.ts)
+      ['Alt + Up', 'Move a page or course up the sidebar'],
+      ['Alt + Down', 'Move a page or course down the sidebar'],
     ],
   ],
   [

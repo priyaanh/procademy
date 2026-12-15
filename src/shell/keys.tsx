@@ -28,6 +28,8 @@ export const KEY_GROUPS: readonly (readonly [group: string, rows: readonly Row[]
       ['/', 'Search'],
       ['?', 'This list of shortcuts'],
       ['Esc', 'Close a menu or panel'],
+      ['Alt + Up', 'Move a page or course up the sidebar'],
+      ['Alt + Down', 'Move a page or course down the sidebar'],
     ],
   ],
   [

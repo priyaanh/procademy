@@ -12,7 +12,8 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { Icon } from '../ui/icon.tsx';
 import { sectionOf } from './sections.ts';
-import { NavLabel, navTitle } from './sidebar.tsx';
+import { bindSideOrder, inOrder } from './side-order.ts';
+import { deviceSaved, NavLabel, navTitle, SIDE_DEV } from './sidebar.tsx';
 import { isPhone } from './tabbar.tsx';
 
 /** the menu: each page's section (data-nav, sections.ts), address and name */
@@ -96,6 +97,8 @@ export interface HeaderState {
   statsDrawn: number;
   /** the page's name a phone shows once the heading scrolls under the header */
   title: string;
+  /** the menu in the order the learner put it in (procademy.device.v1 menuOrder), when they have */
+  menu?: readonly string[];
 }
 
 function StatPills({ days, points }: Stats) {
@@ -117,13 +120,17 @@ export function HeaderBar({
   input,
   onSearch,
   onSearchOpen,
+  nav,
 }: {
   version: string;
   state?: HeaderState;
   input?: React.Ref<HTMLInputElement>;
   onSearch?: (ev: FormEvent<HTMLFormElement>) => void;
   onSearchOpen?: () => void;
+  /** the menu itself, to put it in order (drawn afresh, a new key, each time the order changes) */
+  nav?: React.Ref<HTMLElement>;
 }) {
+  const menu = inOrder(MENU, ([key]) => key, state.menu);
   return (
     <div className="bar">
       <a className="brand" href="#/" aria-label="Procademy home">
@@ -147,8 +154,8 @@ export function HeaderBar({
       <button type="button" className="iconbtn side-toggle" id="side-toggle">
         <Icon name="panel" size={19} />
       </button>
-      <nav className="nav" aria-label="Main">
-        {MENU.map(([nav, href, name]) => (
+      <nav className="nav" aria-label="Main" ref={nav} key={menu.map(([key]) => key).join()}>
+        {menu.map(([nav, href, name]) => (
           <a
             key={nav}
             href={href}
@@ -242,7 +249,31 @@ function search(ev: FormEvent<HTMLFormElement>) {
   location.hash = '#/search/' + encodeURIComponent((searchBox()?.value || '').trim());
 }
 
+/** the menu's order kept on this device, or nothing (procademy.device.v1 menuOrder) */
+const keptMenu = (): string[] | undefined => {
+  const o = deviceSaved(localStorage.getItem(SIDE_DEV)) as { menuOrder?: unknown };
+  return Array.isArray(o.menuOrder) ? o.menuOrder.filter((k): k is string => typeof k === 'string') : undefined;
+};
+function keepMenu(keys: string[] | undefined) {
+  try {
+    const o = deviceSaved(localStorage.getItem(SIDE_DEV)) as Record<string, unknown>;
+    if (keys) o.menuOrder = keys;
+    else delete o.menuOrder;
+    localStorage.setItem(SIDE_DEV, JSON.stringify(o));
+  } catch {
+    /* this visit only */
+  }
+}
+/** the menu runs down the side (app.css), where it can be put in order */
+const sideMenu = () =>
+  !!window.matchMedia && matchMedia('(min-width: 1000px) and (min-height: 560px)').matches && !isPhone();
+
 export const HEADER = {
+  /** the menu back in its first order (Settings: Reset) */
+  resetMenu(): void {
+    keepMenu(undefined);
+    change({ menu: undefined }, true);
+  },
   /** after every page draw: its section lit in the menu, and the search box emptied off the results page */
   settled(path: string): void {
     herePath = path;
@@ -302,17 +333,50 @@ function useFittedHint(input: React.RefObject<HTMLInputElement | null>) {
   }, [input]);
 }
 
+/* the menu, put in any order where it runs down the side: drag an item, or Alt+Up and Alt+Down (side-order.ts) */
+function useMenuOrder(nav: React.RefObject<HTMLElement | null>, live: HTMLElement | null, order: string) {
+  useEffect(() => {
+    const list = nav.current;
+    if (!list || !live) return;
+    return bindSideOrder(list, {
+      item: 'a[data-nav]',
+      keyOf: (el) => el.dataset.nav || '',
+      nameOf: (el) => (el.textContent || '').trim(),
+      enabled: sideMenu,
+      live,
+      done(keys, moved, by) {
+        keepMenu(keys);
+        change({ menu: keys }, true);
+        if (by === 'keys') document.querySelector<HTMLElement>(`header.top .nav a[data-nav="${moved}"]`)?.focus();
+      },
+    });
+  }, [nav, live, order]);
+}
+
 function Header({ version }: { version: string }) {
   const now = useSyncExternalStore(subscribe, current, current);
   const input = useRef<HTMLInputElement>(null);
+  const nav = useRef<HTMLElement>(null);
   useFittedHint(input);
-  return <HeaderBar version={version} state={now} input={input} onSearch={search} onSearchOpen={focusSearch} />;
+  useMenuOrder(nav, document.getElementById('side-said'), (now.menu || []).join());
+  return (
+    <HeaderBar version={version} state={now} input={input} nav={nav} onSearch={search} onSearchOpen={focusSearch} />
+  );
 }
 
 /** draws the header into index.html's <header class="top">, at once, and keeps its streak and points current */
 export function drawHeader(): void {
   const top = document.querySelector('header.top');
   if (!top) return;
+  // where a new place in the menu or My courses is said aloud
+  if (!document.getElementById('side-said')) {
+    const said = document.createElement('div');
+    said.id = 'side-said';
+    said.className = 'visually-hidden';
+    said.setAttribute('aria-live', 'polite');
+    document.body.appendChild(said);
+  }
+  state = { ...state, menu: keptMenu() };
   flushSync(() => createRoot(top).render(<Header version={__APP_VERSION__} />));
   followTitle(top);
   // every save, a moment later (not every page reads streak and points itself)

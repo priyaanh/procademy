@@ -25708,6 +25708,58 @@ body.tutor-resizing,
   }
   html.side-anim.side-right.side-rail:not(.side-closed) .top .bar {
     margin-left: calc(var(--side-w) - var(--side-rail));
+  } /* the menu and My courses in any order (src/shell/side-order.ts): a grip shows on the item pointed at, the item
+     dragged lifts and follows the pointer, and the others slide out of its way */
+  html:not(.side-closed):not(.side-rail) .top :is(.nav a[data-nav], .side-extra .sb-link[data-id])::after {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 13px;
+    margin-left: auto;
+    background: radial-gradient(circle, var(--muted) 1.1px, transparent 1.5px) 0 0 / 3.5px 4.33px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    html:not(.side-closed):not(.side-rail) .top :is(.nav a[data-nav], .side-extra .sb-link[data-id]):hover::after {
+      opacity: 0.8;
+    }
+  }
+  html:not(.side-closed) .top :is(.nav, .sb-sec) > :is(a[data-nav], .sb-link[data-id]) {
+    position: relative;
+    transition: transform 0.18s ease;
+  }
+  html:not(.side-closed) .top .sb-sorting > .sb-lifted {
+    z-index: 3;
+    transform: translateY(var(--sb-dy, 0)) scale(1.02);
+    transition: box-shadow 0.15s ease;
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 8px 22px rgba(20, 24, 40, 0.18);
+    cursor: grabbing;
+  }
+  html:not(.side-closed):not(.side-rail) .top .sb-sorting > :is(a[data-nav], .sb-link[data-id]).sb-lifted::after {
+    opacity: 0.8;
+  }
+  /* while one is dragged, the others don't light up as the pointer passes over them */
+  html:not(.side-closed):not(.side-rail) .top .sb-sorting > :is(a[data-nav], .sb-link[data-id]):not(.sb-lifted)::after {
+    opacity: 0;
+  }
+  html:not(.side-closed) .top .sb-sorting > :is(a[data-nav], .sb-link[data-id]):not(.sb-lifted, .on, .active):hover {
+    background: transparent;
+  }
+  /* My courses scrolls in its own box, which would cut off a row grown bigger */
+  html:not(.side-closed) .top .side-extra .sb-sorting > .sb-lifted {
+    transform: translateY(var(--sb-dy, 0));
+  }
+  html[data-motion='reduce']:not(.side-closed) .top :is(.nav, .sb-sec) > :is(a[data-nav], .sb-link[data-id]) {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html:not(.side-closed) .top :is(.nav, .sb-sec) > :is(a[data-nav], .sb-link[data-id]) {
+      transition: none;
+    }
   }
 }
 /* two names for one fade, so each fold or open starts it again */

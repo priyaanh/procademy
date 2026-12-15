@@ -2,7 +2,7 @@
 // the panel button folds it to a rail of icons (sliding, unless motion is reduced) and back, and remembers; Settings
 // puts it down the right; and the calculator's keys never cover it.
 import { COMPUTER, expect, test } from '../../utils/index.ts';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 test.use({ learner: 'sam' });
 
@@ -250,3 +250,58 @@ test(
     expect(onTop).toBe(true);
   },
 );
+
+/** a menu item or a course in My courses, dragged with the mouse from its place onto another's */
+async function dragOnto(page: Page, from: Locator, onto: Locator) {
+  const a = (await from.boundingBox())!,
+    b = (await onto.boundingBox())!;
+  await page.mouse.move(a.x + 40, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 40, b.y + 4, { steps: 12 });
+  await page.mouse.up();
+}
+const menuOrder = (page: Page) =>
+  header(page)
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link')
+    .evaluateAll((as) => as.map((a) => a.textContent?.trim()));
+
+test.describe('the sidebar in any order', { tag: COMPUTER }, () => {
+  test.beforeEach(async ({ pageHelper }) => {
+    await pageHelper.goto('#/courses');
+  });
+
+  test('sidebar: drag a page up the menu, and it stays there, without opening it', async ({ pageHelper }) => {
+    const { page } = pageHelper;
+    await dragOnto(page, menuLink(page, 'Tools'), menuLink(page, 'Home'));
+    expect(await menuOrder(page)).toEqual(['Tools', 'Home', 'Courses', 'Practice', 'CPM', 'Tutor', 'Progress']);
+    await expect(page).toHaveURL(/#\/courses$/);
+    expect((await kept(page)).menuOrder).toEqual(['tools', 'home', 'courses', 'unlimited', 'cpm', 'tutor', 'progress']);
+    await pageHelper.reload();
+    expect(await menuOrder(page)).toEqual(['Tools', 'Home', 'Courses', 'Practice', 'CPM', 'Tutor', 'Progress']);
+  });
+
+  test('sidebar: drag a course in My courses, and Home lists them the same way', async ({ pageHelper }) => {
+    const { page } = pageHelper;
+    const mine = header(page).locator('#side-extra a.sb-link[data-id]');
+    const ids = () => mine.evaluateAll((as) => as.map((a) => a.getAttribute('data-id')));
+    expect(await ids()).toEqual(['math-7', 'cpm:cc2', 'algebra-1']);
+    await dragOnto(page, mine.nth(2), mine.nth(0));
+    await expect.poll(ids).toEqual(['algebra-1', 'math-7', 'cpm:cc2']);
+    await pageHelper.goto('#/');
+    await expect(page.locator('#my-courses > [data-id]')).toHaveCount(3);
+    expect(
+      await page.locator('#my-courses > [data-id]').evaluateAll((cs) => cs.map((c) => c.getAttribute('data-id'))),
+    ).toEqual(['algebra-1', 'math-7', 'cpm:cc2']);
+  });
+
+  test('sidebar: Reset to defaults puts the menu back in its first order', async ({ pageHelper }) => {
+    const { page } = pageHelper;
+    await dragOnto(page, menuLink(page, 'Progress'), menuLink(page, 'Home'));
+    expect((await menuOrder(page))[0]).toBe('Progress');
+    await pageHelper.goto('#/settings');
+    await page.getByRole('button', { name: 'Reset to defaults' }).first().click();
+    expect(await menuOrder(page)).toEqual(['Home', 'Courses', 'Practice', 'CPM', 'Tutor', 'Tools', 'Progress']);
+    expect((await kept(page)).menuOrder).toBeUndefined();
+  });
+});

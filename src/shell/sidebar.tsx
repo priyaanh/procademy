@@ -9,11 +9,13 @@
  * lists under the menu are one React root, drawn afresh (a new key) each time, as innerHTML did, so the menus'
  * language switch (LANG) still translates the words of the nodes as they are added.
  */
+import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import type { Course, CpmBook } from '../core/types.ts';
 import { favKey, onRecentChange, type PageLink, recentPages } from './favorites.ts';
 import { type OnRecent, RecentClear, RecentX, removeRecent } from './recent.tsx';
+import { bindSideOrder } from './side-order.ts';
 import { PAGES, type TabsAndMore } from './tabbar.tsx';
 
 export const SIDE_DEV = 'procademy.device.v1';
@@ -73,6 +75,8 @@ export const slideMs = (v: string): number => (/ms$/.test(v) ? parseFloat(v) : (
 export interface SideRow {
   h: string;
   t: string;
+  /** a saved course's or book's id in profile.enrolled (cpm:<id> for a book), to put My courses in order */
+  id?: string;
   /** the page on screen */
   here: boolean;
   /** a course's or book's badge: its hue and short label */
@@ -84,6 +88,8 @@ export interface SideData {
 }
 /** a saved course or book, as the sidebar lists it */
 export interface Mine {
+  /** its id in profile.enrolled */
+  id: string;
   h: string;
   t: string;
   c: { readonly [k: string]: unknown };
@@ -106,10 +112,10 @@ export function myCourses(
   for (const id of enrolled) {
     if (id.startsWith('cpm:')) {
       const b = find.book(id.slice(4));
-      if (b) out.push({ h: '#/cpm/' + b.id, t: b.title, c: b });
+      if (b) out.push({ id, h: '#/cpm/' + b.id, t: b.title, c: b });
     } else {
       const c = find.course(id);
-      if (c) out.push({ h: find.courseHref(c), t: c.title, c });
+      if (c) out.push({ id, h: find.courseHref(c), t: c.title, c });
     }
   }
   return out.slice(0, 6);
@@ -122,6 +128,7 @@ export function sideData({ mine, menu, recent, hereKey }: SideInput): SideData {
   return {
     mine: mine.map((x) => ({
       ...row(x),
+      id: x.id,
       badge: { hue: String(x.c.hue == null ? 215 : x.c.hue), icon: String(x.c.icon || '').slice(0, 4) },
     })),
     recent: recent
@@ -142,7 +149,12 @@ const styleAttr = (css: string) => (el: HTMLElement | null) => {
 
 function Row({ row }: { row: SideRow }) {
   return (
-    <a className={'sb-link' + (row.here ? ' on' : '')} href={row.h} aria-current={row.here ? 'page' : undefined}>
+    <a
+      className={'sb-link' + (row.here ? ' on' : '')}
+      href={row.h}
+      aria-current={row.here ? 'page' : undefined}
+      data-id={row.id}
+    >
       {row.badge ? (
         <span className="sb-badge" ref={styleAttr(courseStyle(row.badge.hue))}>
           {row.badge.icon}
@@ -153,10 +165,21 @@ function Row({ row }: { row: SideRow }) {
   );
 }
 
-export function SideLists({ data, onRecent }: { data: SideData; onRecent?: OnRecent }) {
+export function SideLists({
+  data,
+  onRecent,
+  onMine,
+}: {
+  data: SideData;
+  onRecent?: OnRecent;
+  /** My courses as drawn, to put in order (returns what stops it) */
+  onMine?: (section: HTMLElement) => () => void;
+}) {
+  const mine = useRef<HTMLElement>(null);
+  useEffect(() => (mine.current && onMine ? onMine(mine.current) : undefined), [onMine]);
   return (
     <>
-      <section className="sb-sec" aria-labelledby="sb-h-courses">
+      <section className="sb-sec" aria-labelledby="sb-h-courses" ref={mine}>
         <h2 className="sb-h" id="sb-h-courses">
           My courses
         </h2>
@@ -283,6 +306,21 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
   toggle.addEventListener('click', () => railSide(!rail()));
   label();
 
+  /* My courses in any order, as on Home: drag one, or Alt+Up and Alt+Down (side-order.ts); the order is the saved
+     courses' own (profile.enrolled), so Home's My courses follows it too */
+  const orderMine = (section: HTMLElement) =>
+    bindSideOrder(section, {
+      item: 'a.sb-link[data-id]',
+      keyOf: (el) => el.dataset.id || '',
+      nameOf: (el) => (el.querySelector(':scope > span:last-child')?.textContent || '').trim(),
+      enabled: wide,
+      live: document.getElementById('side-said') ?? document.createElement('div'),
+      done(ids, moved, by) {
+        STORE.reorderEnrolled(ids);
+        draw(true);
+        if (by === 'keys') extra.querySelector<HTMLElement>(`a.sb-link[data-id="${moved}"]`)?.focus();
+      },
+    });
   const root: Root = createRoot(extra);
   let key = 0;
   function draw(sync: boolean) {
@@ -298,7 +336,9 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
       recent: recentPages(),
       hereKey: favKey(location.hash || '#/'),
     });
-    const el = <SideLists key={++key} data={data} onRecent={(h, at) => removeRecent(extra, h, at)} />;
+    const el = (
+      <SideLists key={++key} data={data} onRecent={(h, at) => removeRecent(extra, h, at)} onMine={orderMine} />
+    );
     if (sync) flushSync(() => root.render(el));
     else root.render(el);
     const av = document.getElementById('avatar-btn');

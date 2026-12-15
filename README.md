@@ -356,6 +356,9 @@ the Continue button always offer something still to learn. *Courses* is where ev
 (All, Elementary, Middle school, High school, CPM books, Saved) and a search box. **☆ Save** on any card,
 course page or book page puts it on Home; pressing it again takes it off. My courses can be put in any
 order: drag a card (on a phone, press and hold it, or drag its ⠿), or focus ⠿ and use the arrow keys.
+On a computer the sidebar can be put in any order too: drag a page (Home, Courses, Practice…) or a course up or
+down it, or focus one and press Alt + Up or Alt + Down. The pages' order is kept on the device, My courses follows
+the same order as Home, and *Reset to defaults* in Settings puts the pages back.
 Every page keeps your place: going back to it, or coming back to the tab after a while (even if the browser
 reloaded it meanwhile), opens it where you were scrolled to.
 

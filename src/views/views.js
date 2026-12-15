@@ -8929,7 +8929,7 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
               ? seg(
                   'side',
                   'Menu on a wide screen',
-                  'Down the left or down the right. Kept on this device',
+                  'Down the left or down the right. Drag a page or course in it to move it. Kept on this device',
                   [
                     ['left', 'Left'],
                     ['right', 'Right'],
@@ -9206,6 +9206,7 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
       window.APP.applyPrefs();
       if (window.APP.placeSide) window.APP.placeSide('left');
       if (window.APP.railSide) window.APP.railSide(false);
+      if (window.APP.resetMenu) window.APP.resetMenu();
       settings(root);
       toast('Colors, text, language and the menu are back to how they started');
     });
