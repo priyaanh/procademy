@@ -3,6 +3,7 @@
 import {
   advanceClassLesson,
   bookHref,
+  chapterPracticeHref,
   homeworkHref,
   leftInChapter,
   lessonHref,
@@ -75,6 +76,30 @@ import {
       <div class="actions">${has ? `<a class="btn sm primary" href="${lessonPracticeHref(b, l)}">Practice</a>` : ''}
         <button class="btn sm ghost tutor-ask" data-ask="${esc(`Explain CPM lesson ${lessonName(l)}: ${l.topic}`)}" aria-label="Explain lesson ${esc(l.id)} with the tutor">Explain</button>
         <a class="btn sm ghost" href="${homeworkHref(b, l)}" target="_blank" rel="noopener" aria-label="CPM homework help for lesson ${esc(l.id)}">Help ↗</a></div></li>`;
+  }
+  /** a book's chapters with their lessons, numbered as in class (1.1.1, 1.1.2…), for a course page that follows the
+      book (views.js skillMap): the chapter of the class lesson open, else the first with a skill still to learn */
+  function chaptersHtml(b) {
+    const c = current(),
+      here = c && c.book === b.id ? c.lesson : null;
+    const open =
+      b.chapters.find((ch) => ch.lessons.some((l) => l.id === here)) ||
+      b.chapters.find((ch) => A.cpmSkills(ch.lessons).some((id) => S.skill(id).level < 3)) ||
+      b.chapters[0];
+    return b.chapters
+      .map((ch) => {
+        const ids = A.cpmSkills(ch.lessons),
+          linked = ch.lessons.filter((l) => l.skills.some((id) => A.skills[id])),
+          done = linked.filter(practiced).length;
+        const meta =
+          H.plural(ch.lessons.length, 'lesson') +
+          (linked.length ? ` · ${done} of ${linked.length} practiced` : '') +
+          (ids.length ? ` · ${E.mastery(ids).pct}%` : '');
+        return `<details class="chapter sm-ch" data-ch="${ch.n}"${ch === open ? ' open' : ''}><summary><span class="ch-n">Chapter ${ch.n}</span><span class="ch-title">${esc(ch.title)}</span><span class="ch-meta small muted">${meta}</span></summary>
+          <ul class="cpm-lessons">${ch.lessons.map((l) => lessonRow(b, l)).join('')}</ul>
+          ${ids.length ? `<div class="btn-row"><a class="btn sm" href="${chapterPracticeHref(b, ch)}">Practice all of chapter ${ch.n}</a><a class="btn sm ghost" href="${bookHref(b)}">Open ${esc(b.short)}</a></div>` : ''}</details>`;
+      })
+      .join('');
   }
   /* ---------- practice a lesson or a chapter ---------- */
   function cpmPractice(root, bookId, lessonId) {
@@ -157,5 +182,6 @@ import {
     classNow,
     current,
     advance: advanceClassLesson,
+    chaptersHtml,
   };
 })();

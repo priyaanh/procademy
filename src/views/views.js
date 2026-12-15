@@ -6,6 +6,7 @@ import {
   courseCatalogFields,
   courseHref,
   COURSE_FOR,
+  CPM_BOOK_FOR,
   freshCourse,
   minutesLeft,
   setArchived,
@@ -323,7 +324,36 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
   /** a course at a glance: a row per unit, a ring per skill filled to its level, the next skill outlined and
       the starting point (from a placement check) flagged; every ring opens its skill. It also finds a skill by
       name, shows what builds on what (src/core/prereq.ts), and folds away units marked done for now (wireSkillMap). */
+  /* ---------- a course that follows a CPM book: its skill map by unit or by CPM chapter (issue #14) ---------- */
+  const VIEW_KEY = 'procademy.courseview.v1';
+  /** the CPM book a course follows, when there is one */
+  const followsBook = (c) => (window.CPMVIEWS && CPM_BOOK_FOR[c.id] ? A.cpmById(CPM_BOOK_FOR[c.id]) : null);
+  /** how the skill map shows a course that follows a book: the learner's last choice for it, else by chapter when the
+      book is theirs (saved, or their class's), else by unit */
+  function mapView(c, b) {
+    try {
+      const v = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}')[c.id];
+      if (v === 'cpm' || v === 'units') return v;
+    } catch {
+      /* not chosen */
+    }
+    const p = S.get().profile;
+    return (p.cpm && p.cpm.book === b.id) || (p.enrolled || []).includes('cpm:' + b.id) ? 'cpm' : 'units';
+  }
+  function keepMapView(c, v) {
+    try {
+      const all = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}');
+      localStorage.setItem(
+        VIEW_KEY,
+        JSON.stringify(Object.assign(all && typeof all === 'object' ? all : {}, { [c.id]: v })),
+      );
+    } catch {
+      /* this visit only */
+    }
+  }
   function skillMap(c) {
+    const book = followsBook(c),
+      view = book ? mapView(c, book) : 'units';
     const order = E.courseOrder(c),
       next = order.find((id) => S.skill(id).level < 3),
       placed = (S.get().profile.placed || {})[c.id],
@@ -346,7 +376,23 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
         <span class="sm-acts"><a class="btn sm sm-go" href="#/unlimited/unit/${c.id}/${u.id}" aria-label="Practice unit ${i + 1}, ${esc(u.title)}">Practice</a><button type="button" class="iconbtn sm-fold" data-fold="${esc(u.id)}" aria-pressed="${folded}" aria-label="${folded ? `Bring back unit ${i + 1}` : `Unit ${i + 1} is done for now: fold it away`}" title="${folded ? 'Bring it back' : 'Done for now: fold it away'}">${icon(folded ? 'review' : 'check', 18)}</button></span></li>`;
       })
       .join('');
+    const cpm = view === 'cpm';
     return `<div class="card skill-map" ${courseVar(c)}><div class="row between" style="flex-wrap:wrap;gap:8px"><h2 style="margin:0">Your skill map</h2>${next ? `<a class="btn sm primary" href="${practiceHref(next)}">Next: ${esc(plain(A.skills[next].title))}</a>` : ''}</div>
+      ${
+        book
+          ? `<div class="sm-view">${choice({
+              id: 'sm-view',
+              label: 'Show the course',
+              opts: [
+                ['units', 'By unit'],
+                ['cpm', 'By CPM chapter'],
+              ],
+              cur: view,
+            })}</div>`
+          : ''
+      }
+      ${book ? `<div class="sm-by-cpm"${cpm ? '' : ' hidden'}><p class="small muted" style="margin:4px 0 10px">${esc(book.title)}, chapter by chapter, with each lesson numbered as in class (1.1.1, 1.1.2…). Open a chapter for its lessons, then Practice the skills a lesson uses.</p>${CPMVIEWS.chaptersHtml(book)}</div>` : ''}
+      <div class="sm-by-unit"${cpm ? ' hidden' : ''}>
       <p class="small muted" style="margin:4px 0 10px">Select a unit for its lessons and unit test, or Practice to mix its skills. Each circle is a skill, filled around to your level; the outlined one is next${test ? ', and dotted ones are on your coming test' : ''}.</p>
       <div class="sm-tools">${searchBox({ id: 'sm-find', label: 'Find a skill in this course' })}
         ${links.pairs.length ? '<label class="sm-links-label"><input type="checkbox" class="switch" id="sm-links"> Show what builds on what</label>' : ''}</div>
@@ -354,11 +400,35 @@ import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
       <ol class="sm-units">${rows}</ol>
       <p class="small muted sm-why" id="sm-why" aria-live="polite" hidden></p>
       <div class="sm-folded"${done.length ? '' : ' hidden'}><span class="small muted" id="sm-folded-n">${plural(done.length, 'unit')} done for now</span><button type="button" class="btn-link small" id="sm-show-folded" aria-expanded="false">Show them</button></div>
+      </div>
       ${legend(E.mastery(A.courseSkills(c)).counts)}</div>`;
   }
   /** the skill map's tools: find a skill, the lines of what builds on what, and units folded away */
   function wireSkillMap(map, c) {
     if (!map) return;
+    // by unit or by CPM chapter: the arrow keys move along the choice and pick, as in any radio group
+    const views = map.querySelector('#sm-view');
+    if (views) {
+      const show = (v, focus) => {
+        views.querySelectorAll('[data-v]').forEach((b) => {
+          b.setAttribute('aria-checked', String(b.dataset.v === v));
+          if (focus && b.dataset.v === v) b.focus();
+        });
+        map.querySelector('.sm-by-unit').hidden = v === 'cpm';
+        map.querySelector('.sm-by-cpm').hidden = v !== 'cpm';
+        keepMapView(c, v);
+      };
+      views.addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-v]');
+        if (b) show(b.dataset.v, false);
+      });
+      views.addEventListener('keydown', (ev) => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(ev.key)) return;
+        ev.preventDefault();
+        const on = views.querySelector('[aria-checked="true"]');
+        show(on && on.dataset.v === 'cpm' ? 'units' : 'cpm', true);
+      });
+    }
     const list = map.querySelector('.sm-units'),
       find = map.querySelector('#sm-find'),
       found = map.querySelector('#sm-found'),

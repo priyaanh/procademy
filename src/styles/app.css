@@ -4931,6 +4931,23 @@ details.chapter[open] > summary::before {
   flex: 1;
   min-width: 200px;
 }
+/* a course that follows a CPM book: its skill map by unit or by CPM chapter (views.js skillMap) */
+.sm-view {
+  margin: 10px 0 4px;
+}
+.sm-by-cpm .sm-ch {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.sm-by-cpm {
+  margin-bottom: 14px;
+}
+.sm-by-cpm .sm-ch:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.sm-by-cpm .sm-ch > .btn-row {
+  margin-top: 10px;
+}
 .cpm-lessons {
   list-style: none;
   margin: 8px 0 0;

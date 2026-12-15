@@ -3,6 +3,9 @@ import { ENGINE } from './engine.ts';
 import { STORE } from './store.ts';
 import type { Course } from './types.ts';
 
+/** the CPM book a course follows, for its page's By CPM chapter view (issue #14): the integrated courses */
+export const CPM_BOOK_FOR: Readonly<Record<string, string>> = { 'int-1': 'int1', 'int-2': 'int2', 'int-3': 'int3' };
+
 /** The course offered for each grade, from Kindergarten through 12th grade. */
 export const COURSE_FOR: readonly string[] = [
   'math-k',

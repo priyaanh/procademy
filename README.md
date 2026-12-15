@@ -344,6 +344,8 @@ and III, chapter by chapter and lesson by lesson. The lesson numbers are checked
 homework-help site. Each lesson has our own one-line summary and links to the Procademy skills that
 practice it, to a mixed practice set for the lesson or the whole chapter, to the tutor, and to CPM's
 homework help for that lesson. Press *I'm on this lesson in class* and the lesson stays on the home page.
+The Integrated Math 1, 2 and 3 courses follow these books too: their skill map can show *By CPM chapter*, each
+lesson numbered as in class (1.1.1, 1.1.2…), and it opens that way for a learner whose class uses the book.
 Nothing from the books is copied; see [CPM.md](CPM.md).
 
 ### Home and Courses

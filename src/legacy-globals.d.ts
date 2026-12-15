@@ -296,6 +296,8 @@ declare global {
       homeworkHref: string;
       prep: { href: string; n: number } | null;
     } | null;
+    /** a book's chapters and their lessons as HTML, for a course page that follows the book */
+    chaptersHtml(b: CpmBook): string;
     /** lessons in every book that match a search, at most n */
     lessonHits(q: string, n: number): { b: CpmBook; ch: CpmChapter; l: CpmLesson }[];
     cpmPractice(root: HTMLElement, bookId: string, lessonId: string): void;
