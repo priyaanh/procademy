@@ -67,12 +67,14 @@ test.describe('a practice set', () => {
     await expect(page.locator('#ans')).toHaveValue('7');
     await page.getByRole('button', { name: 'Clear the answer' }).click();
 
-    // where the answer sits on the number line (the line is drawn 640 wide, with 18 to spare at each end)
+    // where the answer sits on the number line (drawn 640 wide on a computer and 340 on a phone, as its viewBox
+    // says, with 18 to spare at each end)
     const line = page.getByRole('slider', { name: 'Number line: drag the marker to your answer' });
     const bounds = await line.boundingBox();
     const min = Number(await line.getAttribute('aria-valuemin'));
     const max = Number(await line.getAttribute('aria-valuemax'));
-    const padding = 18 / 640;
+    const drawn = Number((await line.getAttribute('viewBox'))!.split(' ')[2]);
+    const padding = 18 / drawn;
     const ratio = padding + (((question.answer as number) - min) / (max - min)) * (1 - padding * 2);
     await page.mouse.click(bounds!.x + ratio * bounds!.width, bounds!.y + bounds!.height / 2);
     await expect(page.locator('#ans')).toHaveValue(String(question.answer));
