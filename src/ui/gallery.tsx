@@ -1,6 +1,6 @@
 /*
  * Every shared component (src/ui/) in each variant and state, on one page, in light or dark: open
- * http://localhost:5173/src/ui/gallery.html with `bun run dev`. Not part of the site build or its routes.
+ * http://localhost:43127/src/ui/gallery.html with `bun run dev`. Not part of the site build or its routes.
  */
 import { type ReactNode, useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';

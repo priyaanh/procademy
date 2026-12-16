@@ -22,7 +22,7 @@ Bun for packages and scripts, Node 26 (`.node-version`).
 
 ```
 bun install
-bun run dev              # Vite dev server, http://localhost:5173 (index.html no longer opens from file://)
+bun run dev              # Vite dev server, http://localhost:43127 (index.html no longer opens from file://)
 bun run build            # dist/ (the published site), then tools/check-dist.mts
 bun run build:offline    # public/procademy-offline.html, the one-file offline build (generated: never edit it)
 bun run typecheck        # tsc over vite.config.mts and src/

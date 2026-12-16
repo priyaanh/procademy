@@ -508,7 +508,7 @@ username and a password with no email needed — progress is saved online and co
 
 ```
 bun install
-bun run dev          # http://localhost:5173
+bun run dev          # http://localhost:43127
 ```
 
 Node 26 and Bun 1.4. [CLAUDE.md](CLAUDE.md) is a short guide to the code, [CONTENT.md](CONTENT.md) explains how to
@@ -614,7 +614,7 @@ tests/, tools/      checks and build helpers
 
 ```
 bun install          # Vite, TypeScript, Tailwind (Node 26, see .node-version)
-bun run dev          # the site with live reload at http://localhost:5173
+bun run dev          # the site with live reload at http://localhost:43127
 bun run build        # dist/, the published site; then tools/check-dist.mts
 bun run build:offline   # public/procademy-offline.html, the one-file build
 bun run preview      # serve dist/ as GitHub Pages will

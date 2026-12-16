@@ -143,6 +143,6 @@ export default defineConfig(({ mode }) => {
     },
     // index.html is the only entry; without this the dependency scan also crawls the test pages
     optimizeDeps: { entries: ['index.html'] },
-    server: { port: 5173, strictPort: false },
+    server: { port: 43127, strictPort: true },
   };
 });
