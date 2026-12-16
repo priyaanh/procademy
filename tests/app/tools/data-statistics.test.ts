@@ -117,7 +117,7 @@ describe('pairs', () => {
     expect(f.n).toBe(10);
     expect(f.slope).toBeCloseTo(230.2 / 47.6, 10);
     expect(f.r!).toBeGreaterThan(0.98);
-    expect(text(main())).toMatch(/ŷ = 4\.84x \+ 50\.59/);
+    expect(text(main())).toMatch(/ŷ = 4\.836x \+ 50\.59/); // the slope to 3 places: x goes up to 8
     expect(text(main())).toMatch(/r = 0\.99: a strong positive association/);
     expect(text(main())).toMatch(/about 98% of the variation in Test score/);
     const plot = page().getByRole('img', { name: /^Scatter plot of Test score against Hours studied: 10 points/ });
@@ -149,9 +149,9 @@ describe('pairs', () => {
   test('data: pairs: Predict works ŷ out for an x, near the middle of the data to start', async () => {
     const box = page().getByRole('spinbutton', { name: /^Predict Test score for Hours studied/ });
     expect(box).toHaveValue(4);
-    expect(text(byIdIn('dt-py'))).toBe('ŷ = 4.84(4) + 50.59 ≈ 69.93.');
+    expect(text(byIdIn('dt-py'))).toBe('ŷ = 4.836(4) + 50.59 ≈ 69.93.');
     await typeInto(box, '6');
-    expect(text(byIdIn('dt-py'))).toBe('ŷ = 4.84(6) + 50.59 ≈ 79.61.');
+    expect(text(byIdIn('dt-py'))).toBe('ŷ = 4.836(6) + 50.59 ≈ 79.61.');
     expect(page().getByRole('spinbutton', { name: /^Predict/ })).toBe(box); // the same box: nothing else was drawn
   });
 
@@ -165,8 +165,8 @@ describe('pairs', () => {
   test('data: pairs: How the line is found works it out from the sums', () => {
     const how = text(main().querySelector('.dt-how'));
     expect(how).toMatch(/x̄ = 42 ÷ 10 = 4\.2 and ȳ = 709 ÷ 10 = 70\.9/);
-    expect(how).toMatch(/m = Σ\(x − x̄\)\(y − ȳ\) ÷ Σ\(x − x̄\)² = 230\.2 ÷ 47\.6 = ≈ 4\.84/);
-    expect(how).toMatch(/b = ȳ − m·x̄ = 70\.9 − 4\.84 × 4\.2 = ≈ 50\.59/);
+    expect(how).toMatch(/m = Σ\(x − x̄\)\(y − ȳ\) ÷ Σ\(x − x̄\)² = 230\.2 ÷ 47\.6 ≈ 4\.836/);
+    expect(how).toMatch(/b = ȳ − m·x̄ = 70\.9 − 4\.836 × 4\.2 ≈ 50\.59/);
     expect(how).toMatch(/ŷ = a \+ bx/);
   });
 

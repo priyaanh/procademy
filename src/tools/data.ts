@@ -162,25 +162,43 @@ function stats(xs: number[]): Stats {
     whi: inside[inside.length - 1]!,
   };
 }
+/** v as text, never in e-notation: at most `most` decimal places, grouped in thousands from `from` (10,000, so a year
+    reads 2024), with a real minus sign and never “−0” */
+function plain(v: number, most = 10, from = 10000) {
+  const t = (Number(v.toPrecision(15)) || 0).toLocaleString('en-US', {
+    maximumFractionDigits: Math.min(20, most),
+    useGrouping: Math.abs(v) >= from,
+  });
+  return /[1-9]/.test(t) ? t.replace('-', '−') : t.replace('-', '');
+}
+/** the number a text from plain(), dec() or fmt() stands for */
+const numberIn = (t: string) => Number(t.replace(/^≈ /, '').replace(/,/g, '').replace('−', '-'));
 const placesOf = (v: number) => {
-  const t = String(v).split('.')[1];
+  const t = Number(v.toPrecision(15))
+    .toLocaleString('en-US', { maximumFractionDigits: 20, useGrouping: false })
+    .split('.')[1];
   return t ? t.length : 0;
 };
-/** a number for display: exact to the data's own decimal places (at least 2), else rounded with ≈ */
-function fmt(x: number, dp?: number) {
-  const r = Math.round(x * 1e9) / 1e9,
-    keep = Math.max(2, dp || 0);
-  const t = (Math.abs(r) >= 1000 ? r.toLocaleString('en-US', { maximumFractionDigits: 10 }) : String(r)).replace(
-    '-',
-    '−',
-  );
-  return placesOf(r) <= keep
-    ? t
-    : '≈ ' +
-        (Math.round(x * 10 ** keep) / 10 ** keep)
-          .toLocaleString('en-US', { maximumFractionDigits: keep })
-          .replace('-', '−');
+/** a number for display: exact to the data's own decimal places (at least 2), else rounded with ≈ (a small number
+    keeps two significant figures rather than becoming 0); grouped in thousands from `from` */
+function fmt(x: number, dp?: number, from = 1000) {
+  const keep = Math.max(2, dp || 0),
+    near = Number(x.toFixed(keep));
+  // exact when it has no more places than that but for floating-point dust (0.1 + 0.2 = 0.30000000000000004)
+  if (Math.abs(x - near) <= Math.abs(x) * 1e-12) return plain(near, keep, from);
+  return '≈ ' + plain(x, near ? keep : 1 - Math.floor(Math.log10(Math.abs(x))), from);
 }
+/** “= ” and a value from fmt() in bold, or “≈ ” and the value when fmt() rounded it (never “= ≈”) */
+const eqb = (t: string) => (t.startsWith('≈ ') ? `≈ <b>${t.slice(2)}</b>` : `= <b>${t}</b>`);
+/** a value from fmt() at the start of a calculation, without its ≈ */
+const bare = (t: string) => t.replace(/^≈ /, '');
+/** a value from fmt() after an operator: without its ≈, and a negative in parentheses, 3 − (−4) */
+const inner = (t: string) => {
+  const v = bare(t);
+  return v.startsWith('−') ? `(${v})` : v;
+};
+/** the sign before a calculation: ≈ when any of its values was rounded */
+const rel = (...ts: string[]) => (ts.some((t) => t.startsWith('≈ ')) ? '≈' : '=');
 function niceStep(span: number, want?: number) {
   const raw = span / (want || 8),
     p = Math.pow(10, Math.floor(Math.log10(raw))),
@@ -198,18 +216,21 @@ function scale(sets: Stats[]): Scale {
     hi += 1;
   }
   const step = niceStep(hi - lo),
-    a = Math.floor(lo / step) * step,
-    b = Math.ceil(hi / step) * step;
+    i0 = Math.floor(lo / step),
+    i1 = Math.ceil(hi / step),
+    a = i0 * step,
+    b = i1 * step;
   const W = 360,
     L = 16,
     R = 16,
     X = (v: number) => L + ((W - L - R) * (v - a)) / (b - a);
   const ticks: number[] = [];
-  for (let t = a; t <= b + step / 2; t += step) ticks.push(fix(t));
+  // each tick a whole number of steps from 0, so tiny steps keep their digits and 0 is exactly 0
+  for (let i = i0; i <= i1; i++) ticks.push(Number((i * step).toPrecision(12)));
   return { a, b, W, X, ticks, step };
 }
 const axis = (sc: Scale, y: number) =>
-  `<line x1="${sc.X(sc.a)}" x2="${sc.X(sc.b)}" y1="${y}" y2="${y}" class="dt-axis"/>${sc.ticks.map((t, i) => `<line x1="${sc.X(t)}" x2="${sc.X(t)}" y1="${y}" y2="${y + 4}" class="dt-axis"/>${sc.ticks.length > 9 && i % 2 ? '' : `<text x="${sc.X(t)}" y="${y + 16}" text-anchor="middle" class="ch-tick">${fix(t).toLocaleString('en-US')}</text>`}`).join('')}`;
+  `<line x1="${sc.X(sc.a)}" x2="${sc.X(sc.b)}" y1="${y}" y2="${y}" class="dt-axis"/>${sc.ticks.map((t, i) => `<line x1="${sc.X(t)}" x2="${sc.X(t)}" y1="${y}" y2="${y + 4}" class="dt-axis"/>${sc.ticks.length > 9 && i % 2 ? '' : `<text x="${sc.X(t)}" y="${y + 16}" text-anchor="middle" class="ch-tick">${plain(t, 20, 1000)}</text>`}`).join('')}`;
 function dotPlot(sets: Stats[], names: string[], sc: Scale) {
   let y = 0,
     body = '';
@@ -222,7 +243,7 @@ function dotPlot(sets: Stats[], names: string[], sc: Scale) {
     body += `<text x="4" y="${y + 12}" class="dt-name">${esc(names[k])}</text>`;
     stack.forEach((c, v) => {
       for (let i = 0; i < c; i++)
-        body += `<circle cx="${sc.X(v).toFixed(1)}" cy="${(y + band - 4 - r - i * r * 2.2).toFixed(1)}" r="${r.toFixed(1)}" style="fill:${COL[k]}"><title>${v}</title></circle>`;
+        body += `<circle cx="${sc.X(v).toFixed(1)}" cy="${(y + band - 4 - r - i * r * 2.2).toFixed(1)}" r="${r.toFixed(1)}" style="fill:${COL[k]}"><title>${plain(v, 20, 1000)}</title></circle>`;
     });
     y += band + 4;
   });
@@ -239,7 +260,7 @@ function boxPlot(sets: Stats[], names: string[], sc: Scale) {
         <line x1="${X(st.wlo)}" x2="${X(st.wlo)}" y1="${m - 8}" y2="${m + 8}" class="dt-whisk"/><line x1="${X(st.whi)}" x2="${X(st.whi)}" y1="${m - 8}" y2="${m + 8}" class="dt-whisk"/>
         <rect x="${X(st.q1)}" y="${m - 13}" width="${Math.max(1, sc.X(st.q3) - sc.X(st.q1)).toFixed(1)}" height="26" class="dt-box" style="fill:${COL[k]}"/>
         <line x1="${X(st.median)}" x2="${X(st.median)}" y1="${m - 13}" y2="${m + 13}" class="dt-med"/>
-        ${st.outliers.map((v) => `<circle cx="${X(v)}" cy="${m}" r="4" class="dt-outlier"><title>Outlier: ${v}</title></circle>`).join('')}`;
+        ${st.outliers.map((v) => `<circle cx="${X(v)}" cy="${m}" r="4" class="dt-outlier"><title>Outlier: ${plain(v, 20, 1000)}</title></circle>`).join('')}`;
     y += 58;
   });
   return `<svg class="dt-plot" viewBox="0 0 ${sc.W} ${y + 22}" role="img" aria-label="Box plot${sets.length > 1 ? 's' : ''}: minimum, Q1, median, Q3 and maximum${sets.some((s) => s.outliers.length) ? ', with outliers as open circles' : ''}">${body}${axis(sc, y)}</svg>`;
@@ -278,11 +299,11 @@ function histogram(sets: Stats[], names: string[], hb: Bins) {
         Y = (c: number) => 18 + (Hh - 18) * (1 - c / ymax);
       const grid: number[] = [];
       for (let c = 0; c <= ymax; c += step) grid.push(c);
-      return `<svg class="dt-plot" viewBox="0 0 ${W} ${Hh + 22}" role="img" aria-label="Histogram of ${esc(names[k])}: ${cs.map((c, i) => `${edges[i]} to ${edges[i + 1]}: ${c}`).join('; ')}">
+      return `<svg class="dt-plot" viewBox="0 0 ${W} ${Hh + 22}" role="img" aria-label="Histogram of ${esc(names[k])}: ${cs.map((c, i) => `${plain(edges[i]!, 20, 1000)} to ${plain(edges[i + 1]!, 20, 1000)}: ${c}`).join('; ')}">
         ${sets.length > 1 ? `<text x="${L}" y="11" class="dt-name">${esc(names[k])}</text>` : ''}
         ${grid.map((c) => `<line x1="${L}" x2="${W - R}" y1="${Y(c).toFixed(1)}" y2="${Y(c).toFixed(1)}" class="ch-grid"/><text x="${L - 4}" y="${(Y(c) + 4).toFixed(1)}" text-anchor="end" class="ch-tick">${c}</text>`).join('')}
-        ${cs.map((c, i) => (c ? `<rect x="${X(i).toFixed(1)}" y="${Y(c).toFixed(1)}" width="${(X(i + 1) - X(i)).toFixed(1)}" height="${(Y(0) - Y(c)).toFixed(1)}" class="dt-bar" style="fill:${COL[k]}"><title>${edges[i]} to ${edges[i + 1]}: ${c}</title></rect>` : '')).join('')}
-        ${edges.map((e, i) => (n > 10 && i % 2 ? '' : `<text x="${X(i).toFixed(1)}" y="${Hh + 16}" text-anchor="middle" class="ch-tick">${e.toLocaleString('en-US')}</text>`)).join('')}</svg>`;
+        ${cs.map((c, i) => (c ? `<rect x="${X(i).toFixed(1)}" y="${Y(c).toFixed(1)}" width="${(X(i + 1) - X(i)).toFixed(1)}" height="${(Y(0) - Y(c)).toFixed(1)}" class="dt-bar" style="fill:${COL[k]}"><title>${plain(edges[i]!, 20, 1000)} to ${plain(edges[i + 1]!, 20, 1000)}: ${c}</title></rect>` : '')).join('')}
+        ${edges.map((e, i) => (n > 10 && i % 2 ? '' : `<text x="${X(i).toFixed(1)}" y="${Hh + 16}" text-anchor="middle" class="ch-tick">${plain(e, 20, 1000)}</text>`)).join('')}</svg>`;
     })
     .join('');
 }
@@ -327,15 +348,10 @@ function shape(st: Stats) {
 function worked(st: Stats, dp: number, name: string) {
   const f = (x: number) => fmt(x, dp),
     list = (a: number[], cls?: (i: number) => string) =>
-      a
-        .map(
-          (v, i) =>
-            `<span class="nm-chip${cls ? cls(i) : ''}">${v.toLocaleString('en-US', { maximumFractionDigits: 10 })}</span>`,
-        )
-        .join('');
+      a.map((v, i) => `<span class="nm-chip${cls ? cls(i) : ''}">${plain(v, 20, 1000)}</span>`).join('');
   const n = st.n,
     mid = n % 2 ? [(n - 1) / 2] : [n / 2 - 1, n / 2];
-  const sumTxt = n <= 12 ? st.s.map((v) => String(v).replace('-', '−')).join(' + ') + ' = ' + f(st.sum) : f(st.sum);
+  const sumTxt = n <= 12 ? st.s.map((v) => plain(v, 20, 1000)).join(' + ') + ' = ' + f(st.sum) : f(st.sum);
   return `<details class="dt-how"${name ? '' : ' open'}><summary><b>How each one is found${name ? ': ' + esc(name) : ''}</b></summary>
       ${n <= 80 ? `<p class="small" style="margin:8px 0 4px">In order (the middle ${mid.length === 1 ? 'value is' : 'two values are'} highlighted):</p><div class="nm-list">${list(st.s, (i) => (mid.includes(i) ? ' best' : ''))}</div>` : ''}
       <ul class="nm-facts">
@@ -378,9 +394,23 @@ const PTABS = [
 ];
 /** a number in the line's facts: two decimal places (three figures when it is small), a real minus sign */
 function dec(v: number) {
-  const a = Math.abs(v),
-    r = a && a < 0.1 ? Number(a.toPrecision(3)) : Math.round(a * 100) / 100;
-  return (v < 0 && r ? '−' : '') + r.toLocaleString('en-US', { maximumFractionDigits: 10 });
+  const a = Math.abs(v);
+  return plain(v, a && a < 0.1 ? Math.min(10, 2 - Math.floor(Math.log10(a))) : 2);
+}
+/** the slope as the line's facts write it: as dec() does, with more decimal places when x goes far from 0, so that
+    rounding the slope moves ŷ by at most 0.005 for any x up to `far` (ŷ = 2.09x − 4163.56 at x = 2004 would be off
+    by 8.6): ŷ worked out from the equation as written comes out as the page shows it */
+function slopeText(m: number, far: number) {
+  const a = Math.abs(m),
+    small = a && a < 0.1 ? 2 - Math.floor(Math.log10(a)) : 2;
+  return plain(m, Math.min(12, Math.max(small, far > 1 ? Math.ceil(Math.log10(far) + 2) : 2)));
+}
+/** the line's two numbers as the page writes them, for x up to far: the texts, the values they stand for, and the
+    intercept with its sign in front (+ 3.5, − 3.5) */
+function lineText(f: Fit, far: number) {
+  const m = slopeText(f.slope, far),
+    b = dec(f.intercept);
+  return { m, b, mv: numberIn(m), bv: numberIn(b), plusB: b.startsWith('−') ? `− ${b.slice(1)}` : `+ ${b}` };
 }
 /** an axis from lo to hi on round numbers */
 function span(lo: number, hi: number) {
@@ -389,15 +419,18 @@ function span(lo: number, hi: number) {
     hi += 1;
   }
   const step = niceStep(hi - lo, 6),
-    a = Math.floor(lo / step) * step,
-    z = Math.ceil(hi / step) * step,
+    i0 = Math.floor(lo / step),
+    i1 = Math.ceil(hi / step),
     ticks: number[] = [];
-  for (let v = a; v <= z + step / 2; v += step) ticks.push(fix(v));
-  return { a, z, ticks };
+  // each tick a whole number of steps from 0, so tiny steps keep their digits and 0 is exactly 0
+  for (let i = i0; i <= i1; i++) ticks.push(Number((i * step).toPrecision(12)));
+  return { a: i0 * step, z: i1 * step, ticks };
 }
-/** the line's equation: ŷ = mx + b */
-const equation = (f: Fit) =>
-  `<i>ŷ</i> = ${dec(f.slope)}<i>x</i> ${f.intercept < 0 ? '−' : '+'} ${dec(Math.abs(f.intercept))}`;
+/** the line's equation, ŷ = mx + b, for x up to far */
+function equation(f: Fit, far: number) {
+  const L = lineText(f, far);
+  return `<i>ŷ</i> = ${L.m}<i>x</i> ${L.plusB}`;
+}
 /** the frame of an x–y plot on round numbers: grid, axes, ticks and the two names; X and Y place a value */
 function xyFrame(px: number[], py: number[], xName: string, yName: string) {
   const W = 360,
@@ -410,7 +443,7 @@ function xyFrame(px: number[], py: number[], xName: string, yName: string) {
     ay = span(Math.min(...py), Math.max(...py));
   const X = (v: number) => (L + ((W - L - R) * (v - ax.a)) / (ax.z - ax.a)).toFixed(1),
     Y = (v: number) => (T + ((Hh - T - B) * (ay.z - v)) / (ay.z - ay.a)).toFixed(1);
-  const tick = (v: number) => v.toLocaleString('en-US').replace('-', '−');
+  const tick = (v: number) => plain(v, 20);
   let g = `<clipPath id="dt-fit-clip"><rect x="${L}" y="${T}" width="${W - L - R}" height="${Hh - T - B}"/></clipPath>`;
   ay.ticks.forEach((v, i) => {
     g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="ch-grid"/>${ay.ticks.length > 9 && i % 2 ? '' : `<text x="${L - 6}" y="${(Number(Y(v)) + 4).toFixed(1)}" text-anchor="end" class="ch-tick">${tick(v)}</text>`}`;
@@ -437,7 +470,8 @@ function scatter(xs: number[], ys: number[], f: Fit, names: string[]) {
   px.forEach((x, k) => {
     g += dot(X(x), Y(py[k]!), `(${tick(x)}, ${tick(py[k]!)})`);
   });
-  return `<svg class="dt-plot" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Scatter plot of ${esc(names[1])} against ${esc(names[0])}: ${H.plural(f.n, 'point')}, with the line of best fit ${equation(f).replace(/<\/?i>/g, '')}">${g}</svg>`;
+  const far = Math.max(...px.map(Math.abs));
+  return `<svg class="dt-plot" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Scatter plot of ${esc(names[1])} against ${esc(names[0])}: ${H.plural(f.n, 'point')}, with the line of best fit ${equation(f, far).replace(/<\/?i>/g, '')}">${g}</svg>`;
 }
 /** each point's residual above its x-value, around the line at 0 that stands for the model */
 function residualPlot(xs: number[], f: Fit, names: string[]) {
@@ -453,17 +487,21 @@ function residualPlot(xs: number[], f: Fit, names: string[]) {
 /** each pair with its predicted value and residual; the two worked columns to one number of decimal places each */
 function residualTable(xs: number[], ys: number[], f: Fit, names: string[]) {
   const MAXROWS = 200,
-    num = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 10 }).replace('-', '−');
-  /** decimal places for a column: 2, or more when every value is small */
+    num = (v: number) => plain(v);
+  /** decimal places for a column: 2, or more when every value is small (at most 10) */
   const places = (col: number[]) => {
     const big = Math.max(...col.map(Math.abs));
-    return big >= 0.1 || !big ? 2 : 2 - Math.floor(Math.log10(big));
+    return big >= 0.1 || !big ? 2 : Math.min(10, 2 - Math.floor(Math.log10(big)));
   };
   const pp = places(f.predicted),
     rp = places(f.residuals),
     fixed = (v: number, d: number) => {
-      const s = (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
-      return /^-0\.?0*$/.test(s) ? s.slice(1) : s.replace('-', '−');
+      const t = v.toLocaleString('en-US', {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d,
+        useGrouping: Math.abs(v) >= 10000,
+      });
+      return /[1-9]/.test(t) ? t.replace('-', '−') : t.replace('-', '');
     };
   const rows = Array.from(
     { length: Math.min(f.n, MAXROWS) },
@@ -474,37 +512,54 @@ function residualTable(xs: number[], ys: number[], f: Fit, names: string[]) {
   const v = (l: string) => `<i style="text-transform:none">${l}</i>`;
   return `<div class="table-wrap"><table class="ch-table dt-res"><thead><tr><th>${esc(names[0])} (${v('x')})</th><th>${esc(names[1])} (${v('y')})</th><th>Predicted (${v('ŷ')})</th><th>Residual (${v('y')} − ${v('ŷ')})</th></tr></thead><tbody>${rows}</tbody></table></div>${f.n > MAXROWS ? `<p class="tiny muted" style="margin:4px 0 0">And ${H.plural(f.n - MAXROWS, 'more pair')}.</p>` : ''}`;
 }
-/** ŷ for one x, worked out in the line's own numbers; a note when x is outside the data */
+/** ŷ for one x, worked out in the line's own numbers as written (so the sum comes out as shown), x as typed; a note
+    when x is outside the data */
 function predictText(f: Fit, x: number, lo: number, hi: number) {
+  const L = lineText(f, Math.max(Math.abs(lo), Math.abs(hi), Math.abs(x)));
   const outside =
     x < lo || x > hi
-      ? ` <span class="muted">${dec(x)} is outside the data (from ${dec(lo)} to ${dec(hi)}), so this prediction may not hold.</span>`
+      ? ` <span class="muted">${plain(x)} is outside the data (from ${plain(lo)} to ${plain(hi)}), so this prediction may not hold.</span>`
       : '';
-  return `<i>ŷ</i> = ${dec(f.slope)}(${dec(x)}) ${f.intercept < 0 ? '−' : '+'} ${dec(Math.abs(f.intercept))} ≈ <b>${dec(f.slope * x + f.intercept)}</b>.${outside}`;
+  return `<i>ŷ</i> = ${L.m}(${plain(x)}) ${L.plusB} ≈ <b>${dec(L.mv * x + L.bv)}</b>.${outside}`;
 }
 /** how the line, r and R² are worked out, from the sums */
-function lineHow(f: Fit, dp: number) {
-  const F = (v: number) => fmt(v, dp),
-    n = f.n;
+function lineHow(f: Fit, dp: number, far: number) {
+  const F = (v: number) => fmt(v, dp, 10000),
+    n = f.n,
+    L = lineText(f, far);
   const sxx = f.sx ** 2 * (n - 1),
     syy = f.sy ** 2 * (n - 1),
     sxy = f.slope * sxx;
+  // the slope, intercept, r and R² as the line's facts write them: = when that is exact, ≈ when rounded
+  const is = (t: string, v: number) => `${numberIn(t) === Number(v.toPrecision(12)) ? '=' : '≈'} <b>${t}</b>`,
+    my = F(f.meanY),
+    mx = F(f.meanX),
+    [fxy, fxx, fyy] = [F(sxy), F(sxx), F(syy)];
   return `<details class="dt-how"><summary><b>How the line is found</b></summary><ul class="nm-facts">
-      <li><b>The means</b>: x̄ = ${F(f.meanX * n)} ÷ ${n} = <b>${F(f.meanX)}</b> and ȳ = ${F(f.meanY * n)} ÷ ${n} = <b>${F(f.meanY)}</b>. The line always goes through the point (x̄, ȳ).</li>
-      <li><b>The slope</b> m = Σ(x − x̄)(y − ȳ) ÷ Σ(x − x̄)² = ${F(sxy)} ÷ ${F(sxx)} = <b>${F(f.slope)}</b>.</li>
-      <li><b>The y-intercept</b> b = ȳ − m·x̄ = ${F(f.meanY)} − ${F(f.slope).replace('≈ ', '')} × ${F(f.meanX)} = <b>${F(f.intercept)}</b>.</li>
-      ${f.r === null ? '' : `<li><b>The correlation</b> r = Σ(x − x̄)(y − ȳ) ÷ √(Σ(x − x̄)² × Σ(y − ȳ)²) = ${F(sxy)} ÷ √(${F(sxx)} × ${F(syy)}) = <b>${F(f.r)}</b>, and <b>R²</b> = r² = <b>${F(f.r2!)}</b>.</li>`}
+      <li><b>The means</b>: x̄ = ${F(f.meanX * n)} ÷ ${n} ${eqb(mx)} and ȳ = ${F(f.meanY * n)} ÷ ${n} ${eqb(my)}. The line always goes through the point (x̄, ȳ).</li>
+      <li><b>The slope</b> m = Σ(x − x̄)(y − ȳ) ÷ Σ(x − x̄)² ${rel(fxy, fxx)} ${bare(fxy)} ÷ ${inner(fxx)} ${is(L.m, f.slope)}.</li>
+      <li><b>The y-intercept</b> b = ȳ − m·x̄ ${rel(my, mx)} ${bare(my)} − ${inner(L.m)} × ${inner(mx)} ${is(L.b, f.intercept)}.</li>
+      ${f.r === null ? '' : `<li><b>The correlation</b> r = Σ(x − x̄)(y − ȳ) ÷ √(Σ(x − x̄)² × Σ(y − ȳ)²) ${rel(fxy, fxx, fyy)} ${bare(fxy)} ÷ √(${inner(fxx)} × ${inner(fyy)}) ${is(corrText(f.r), f.r)}, and <b>R²</b> = r² ${is(corrText(f.r2!), f.r2!)}.</li>`}
       <li><b>The residuals</b> are actual − predicted, y − ŷ. Their squares add up to <b>${F(f.ssr)}</b>, and no other line has a smaller sum: that is what makes it the least squares line.</li>
-      ${f.r === null ? '' : `<li>Statistics writes the same line as ŷ = a + bx, with the slope b = r · s<sub>y</sub> ÷ s<sub>x</sub> = ${F(f.r).replace('≈ ', '')} × ${F(f.sy).replace('≈ ', '')} ÷ ${F(f.sx).replace('≈ ', '')}, about ${dec(f.slope)} again (s: the standard deviations, dividing by n − 1).</li>`}
+      ${f.r === null ? '' : `<li>Statistics writes the same line as ŷ = a + bx, with the slope b = r · s<sub>y</sub> ÷ s<sub>x</sub> ${numberIn(corrText(f.r)) === Number(f.r.toPrecision(12)) ? rel(F(f.sy), F(f.sx)) : '≈'} ${corrText(f.r)} × ${bare(F(f.sy))} ÷ ${bare(F(f.sx))}, about ${L.m} again (s: the standard deviations, dividing by n − 1).</li>`}
     </ul></details>`;
 }
-/** what the line says, in words: its equation, the slope, r and R² */
-function lineFacts(f: Fit, names: string[]) {
+/** r or R²: as dec() writes it, with up to four decimal places rather than rounding a value short of ±1 up to it, so
+    only a perfect fit shows 1 */
+function corrText(v: number) {
+  if (Math.abs(v) > 1 - 1e-12) return v < 0 ? '−1' : '1';
+  for (let d = 2; d <= 4; d++)
+    if (Math.round(Math.abs(v) * 10 ** d) < 10 ** d) return Math.abs(v) < 0.1 ? dec(v) : plain(v, d);
+  return plain(Math.trunc(v * 1e4) / 1e4, 4); // 0.99996 shows as 0.9999
+}
+/** what the line says, in words: its equation (for x up to far), the slope, r and R² */
+function lineFacts(f: Fit, names: string[], far: number) {
   const [nx, ny] = names.map((x) => `<b>${esc(x)}</b>`) as [string, string];
+  const m = lineText(f, far).m;
   const slope =
     Math.abs(f.slope) < 1e-12
       ? `the predicted ${ny} stays the same whatever ${nx} is.`
-      : `each increase of 1 in ${nx} ${f.slope > 0 ? 'raises' : 'lowers'} the predicted ${ny} by about ${dec(Math.abs(f.slope))}.`;
+      : `each increase of 1 in ${nx} ${f.slope > 0 ? 'raises' : 'lowers'} the predicted ${ny} by about ${m.replace('−', '')}.`;
   let corr: string;
   if (f.r === null)
     corr = `<li>Every ${ny} value is the same, so the line is flat and there is no correlation to work out.</li>`;
@@ -520,11 +575,14 @@ function lineFacts(f: Fit, names: string[]) {
           : s === 'weak'
             ? `a weak ${dir} association: the points only loosely ${way} from left to right.`
             : 'no straight-line pattern: the points don’t follow a line.';
-    corr = `<li><b>r = ${dec(f.r)}</b>: ${how}</li><li><b>R² = ${dec(f.r2!)}</b>: the line accounts for about ${Math.round(f.r2! * 100)}% of the variation in ${ny}.</li>`;
+    const pct = Math.round(f.r2! * 100),
+      share =
+        pct === 100 && f.r2! < 1 - 1e-12 ? 'more than 99%' : pct === 0 && f.r2! > 0 ? 'less than 1%' : `about ${pct}%`;
+    corr = `<li><b>r = ${corrText(f.r)}</b>: ${how}</li><li><b>R² = ${corrText(f.r2!)}</b>: the line accounts for ${share} of the variation in ${ny}.</li>`;
   }
   return `<ul class="nm-facts">
-      <li><b>The least squares line</b>: <b class="dt-eq" style="font-size:1.15rem;white-space:nowrap">${equation(f)}</b></li>
-      <li><b>Slope ${dec(f.slope)}</b>: ${slope}</li>
+      <li><b>The least squares line</b>: <b class="dt-eq" style="font-size:1.15rem;white-space:nowrap">${equation(f, far)}</b></li>
+      <li><b>Slope ${m}</b>: ${slope}</li>
       ${corr}
     </ul><p class="tiny muted" style="margin:6px 0 0">A strong association doesn’t mean one causes the other: something else may drive both.</p>`;
 }
@@ -696,21 +754,23 @@ function page(root: HTMLElement, code: string | null) {
       lo = Math.min(...paired),
       hi = Math.max(...paired),
       dp = Math.max(...paired.concat(ys.slice(0, f.n)).map(placesOf));
-    // the x to predict for: the one asked last, else a round number near the middle of the data
-    const px = pairs0 !== null ? pairs0 : hi - lo >= 2 ? Math.round(f.meanX) : fix(Math.round(f.meanX * 100) / 100);
+    // the x to predict for: the one asked last, else a round number near the middle of the data (and inside it)
+    const st = hi - lo >= 2 ? 1 : niceStep(hi - lo, 10),
+      px = pairs0 !== null ? pairs0 : Math.min(hi, Math.max(lo, fix(Math.round(f.meanX / st) * st))),
+      far = Math.max(Math.abs(lo), Math.abs(hi));
     pairs = { f, names, lo, hi };
     out.innerHTML = `${said ? `<div class="card">${said}</div>` : ''}
-        <div class="card"><h2>Line of best fit</h2>${lineFacts(f, names)}
+        <div class="card"><h2>Line of best fit</h2>${lineFacts(f, names, far)}
           <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><label class="small" for="dt-px"><b>Predict</b> ${esc(names[1])} for ${esc(names[0])} =</label><input id="dt-px" type="number" step="any" value="${px}" style="width:6em"><span class="small" id="dt-py" aria-live="polite">${predictText(f, px, lo, hi)}</span></div></div>
         <div class="card"><div class="dt-tabs" role="tablist">${PTABS.map(([k, l]) => `<button type="button" role="tab" class="chip-btn${ptab === k ? ' on' : ''}" aria-selected="${ptab === k}" data-ptab="${k}">${l}</button>`).join('')}</div>
           <div class="dt-pane"${ptab === 'scatter' ? '' : ' hidden'} data-ppane="scatter">${scatter(xs, ys, f, names)}<p class="tiny muted" style="margin:4px 0 0">Each dot is one pair. The dashed lines are the residuals: actual − predicted.</p></div>
           <div class="dt-pane"${ptab === 'resid' ? '' : ' hidden'} data-ppane="resid">${residualPlot(xs, f, names)}<p class="tiny muted" style="margin:4px 0 0">Each dot is a point’s residual above its x-value. Above 0, the line predicted too low; below 0, too high. When a line fits well, the residuals scatter above and below 0 with no pattern.</p></div>
           <div class="dt-pane"${ptab === 'table' ? '' : ' hidden'} data-ppane="table">${residualTable(xs, ys, f, names)}</div>
         </div>
-        <div class="card">${lineHow(f, dp)}</div>`;
+        <div class="card">${lineHow(f, dp, far)}</div>`;
     if (f.n >= 10 && window.BADGES) BADGES.flag('data');
     H.tutorCtx({
-      notes: `The student is on the data and statistics tool with ${f.n} pairs of ${names[0]} (x) and ${names[1]} (y). The least squares line is y = ${dec(f.slope)}x + ${dec(f.intercept)}${f.r === null ? '' : `, r = ${dec(f.r)}, R² = ${dec(f.r2!)}`}.`,
+      notes: `The student is on the data and statistics tool with ${f.n} pairs of ${names[0]} (x) and ${names[1]} (y). The least squares line is ŷ = ${lineText(f, far).m}x ${lineText(f, far).plusB}${f.r === null ? '' : `, r = ${corrText(f.r)}, R² = ${corrText(f.r2!)}`}.`,
     });
   }
   function draw() {
