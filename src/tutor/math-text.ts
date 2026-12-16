@@ -14,6 +14,21 @@ const FRAC = (a: string, b: string): string =>
 const ROOT = (x: string): string => `<span class="sqrt">√<span class="rad">${x}</span></span>`;
 /** the longest a side of a fraction or a root may be and still be laid out */
 const LONGEST = 60;
+/** a letter that can be a side of a fraction on its own: x, or a Greek one such as π or θ */
+const LETTER = 'a-zA-Z\\u03b1-\\u03c9';
+/** a fraction's top written on one line: a number (1,000 too), a number with a letter, a letter, or a root (2√3) */
+const TOP = new RegExp(
+  `(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|(?:\\d+(?:\\.\\d+)?)?\\u0000(\\d+)\\u0001|\\d+(?:\\.\\d+)?[${LETTER}]?|[${LETTER}])$`,
+);
+/** a fraction's bottom written on one line: a number (1,000 too), a letter, or a root */
+const BOTTOM = new RegExp(
+  `^(?:\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?|[${LETTER}]|\\u0000(\\d+)\\u0001)(?![\\w/]|\\.\\d)`,
+);
+/** a power after ^ that needs no brackets: 2, -1, 2.5, x, −n */
+const POWER = new RegExp(`^[-−]?(?:\\d+(?:\\.\\d+)?|[${LETTER}](?!\\w))`);
+/** words just before a month and day that make it a date, not a fraction: "due 5/12", "Christmas is on 12/25" */
+const DATE =
+  /\b(?:dates?|dated|due|born|birthdays?|deadlines?|holidays?|christmas|halloween|anniversary)\b(?:\s+(?:is|was|on|by|falls|until))*\s*[:,]?\s*$/i;
 
 /** where the bracket that closes the one at `open` is, or -1 */
 function closing(s: string, open: number): number {
@@ -33,12 +48,61 @@ function opening(s: string, close: number): number {
   }
   return -1;
 }
+/** where a power that starts with the ^ at `at` ends, or -1: ^2, ^-n, ^−3, ^(n + 1) with brackets inside */
+function powerEnd(s: string, at: number): number {
+  if (s[at + 1] === '(') {
+    const close = closing(s, at + 1);
+    return close < 0 ? -1 : close + 1;
+  }
+  const m = POWER.exec(s.slice(at + 1));
+  return m ? at + 1 + m[0].length : -1;
+}
+/** where a subscript that starts with the _ at `at` ends, or -1. It drops after one letter (x_1, a_n, x_(n+1)), a
+    chemical formula (H_2O, CO_2) or log (log_2); words joined with an underscore (my_var, file_1) stay as written */
+function subEnd(s: string, at: number): number {
+  const base = /[a-zA-Z]*$/.exec(s.slice(0, at))![0];
+  if (/[\\/.@~_]/.test(s[at - base.length - 1] || '')) return -1; // a file's path or an address: C:\my_files\a_b
+  const after = base.length === 1 || base === 'log' || /^(?:[A-Z][a-z]?)+$/.test(base);
+  if (!after && !(base === '' && /[)α-ω]/.test(s[at - 1] || ''))) return -1;
+  if (s[at + 1] === '(') {
+    const close = closing(s, at + 1);
+    return close < 0 ? -1 : close + 1;
+  }
+  const m = /^(?:\d+|[a-zA-Z](?!\w))/.exec(s.slice(at + 1));
+  return m ? at + 1 + m[0].length : -1;
+}
+/** a side of a fraction written on one line: bare when it is one number, letter or root, else in brackets */
+const oneLine = (t: string) => (/^[-−]?(?:[\d.,]+|[a-zA-Zα-ω]|\u0000\d+\u0001)$/.test(t) ? t : `(${t})`);
 
 /** escaped text with its math laid out as HTML */
 export function mathText(text: string): string {
   const held: string[] = [];
+  /** each fraction held, written on one line (1/2, (x + 1)/2), for a power, where a stacked one would be too small */
+  const line: Record<number, string> = {};
+  const roots = new Set<number>();
   // a piece of HTML already made, kept out of the way of the next steps until the end
-  const hold = (html: string) => `\u0000${held.push(html) - 1}\u0001`;
+  const hold = (html: string) => held.push(html) - 1;
+  const at = (k: number) => `\u0000${k}\u0001`;
+  /** a power or a subscript's text with its fractions written on one line again */
+  const flat = (s: string): string => s.replace(/\u0000(\d+)\u0001/g, (m, k) => (k in line ? flat(line[k]!) : m));
+  /** powers raised and subscripts dropped, what is in their brackets laid out too */
+  const scripts = (s: string): string => {
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i]!,
+        end = c === '^' ? powerEnd(s, i) : c === '_' ? subEnd(s, i) : -1;
+      if (end < 0) {
+        out += c;
+        continue;
+      }
+      let e = s.slice(i + 1, end);
+      if (e[0] === '(' && closing(e, 0) === e.length - 1) e = e.slice(1, -1);
+      const tag = c === '^' ? 'sup' : 'sub';
+      out += `<${tag}>${scripts(flat(e))}</${tag}>`;
+      i = end - 1;
+    }
+    return out;
+  };
   const layOut = (s: string): string => {
     // square roots, with what is in their brackets laid out too
     const rootAt = /(?:sqrt|√)\s*\(/g;
@@ -46,50 +110,78 @@ export function mathText(text: string): string {
       const open = m.index + m[0].length - 1,
         close = closing(s, open);
       if (close < 0 || close - open > LONGEST) continue;
-      const piece = hold(ROOT(layOut(s.slice(open + 1, close).trim())));
-      s = s.slice(0, m.index) + piece + s.slice(close + 1);
-      rootAt.lastIndex = m.index + piece.length;
+      const k = hold(ROOT(layOut(s.slice(open + 1, close).trim())));
+      roots.add(k);
+      s = s.slice(0, m.index) + at(k) + s.slice(close + 1);
+      rootAt.lastIndex = m.index + at(k).length;
     }
-    s = s.replace(/√(\d+(?:\.\d+)?|[a-zA-Z])(?![\w(])/g, (_m, x) => hold(ROOT(x)));
+    s = s.replace(/√(\d+(?:\.\d+)?|[a-zA-Z])(?![\w(])/g, (_m, x) => {
+      const k = hold(ROOT(x));
+      roots.add(k);
+      return at(k);
+    });
     // fractions
-    for (let at = s.indexOf('/'); at >= 0; at = s.indexOf('/', at + 1)) {
+    for (let a = s.indexOf('/'); a >= 0; a = s.indexOf('/', a + 1)) {
       let from: number, top: string, group: boolean;
-      if (s[at - 1] === ')') {
-        from = opening(s, at - 1);
-        if (from < 0 || at - from > LONGEST || /[\w^/.)\]]/.test(s[from - 1] || '')) continue;
-        top = s.slice(from + 1, at - 1).trim();
+      if (s[a - 1] === ')') {
+        from = opening(s, a - 1);
+        if (from < 0 || a - from > LONGEST || /[\w^/.)\]]/.test(s[from - 1] || '')) continue;
+        top = s.slice(from + 1, a - 1).trim();
         group = true;
       } else {
-        const m = /(\d+(?:\.\d+)?[a-zA-Z]?|[a-zA-Z])$/.exec(s.slice(0, at));
-        if (!m) continue;
-        from = at - m[0].length;
+        const m = TOP.exec(s.slice(0, a));
+        if (!m || (m[1] && !roots.has(Number(m[1])))) continue;
+        from = a - m[0].length;
         if (/[\w^/.\\)\]&#\u0001]/.test(s[from - 1] || '')) continue;
+        // 1,000/12 is taken whole above; what is left after a comma is part of a number written oddly
+        if (s[from - 1] === ',' && /\d/.test(s[from - 2] || '')) continue;
         top = m[0];
         group = false;
       }
       let to: number, bottom: string;
-      if (s[at + 1] === '(') {
-        const close = closing(s, at + 1);
-        if (close < 0 || close - at > LONGEST) continue;
+      if (s[a + 1] === '(') {
+        const close = closing(s, a + 1);
+        if (close < 0 || close - a > LONGEST) continue;
         to = close + 1;
-        bottom = s.slice(at + 2, close).trim();
+        bottom = s.slice(a + 2, close).trim();
         group = true;
       } else {
-        const m = /^(\d+(?:\.\d+)?|[a-zA-Z])(?![\w/]|\.\d)/.exec(s.slice(at + 1));
-        if (!m) continue;
-        to = at + 1 + m[0].length;
+        const m = BOTTOM.exec(s.slice(a + 1));
+        if (!m || (m[1] && !roots.has(Number(m[1])))) continue;
+        to = a + 1 + m[0].length;
         bottom = m[0];
       }
-      if (/^[\w/]/.test(s.slice(to)) || (!group && !/\d/.test(top + bottom))) continue;
-      const piece = hold(FRAC(layOut(top), layOut(bottom)));
-      s = s.slice(0, from) + piece + s.slice(to);
-      at = from + piece.length - 1;
+      // a number on one side at least, or a bracket: 3/4 and x/2 stack, units such as m/s and m/s^2 stay as written
+      if (!group && !/\d/.test(top + bottom)) continue;
+      // a power on the bottom belongs to the bottom: 2/x^2 is 2 over x², not (2/x)²
+      if (s[to] === '^') {
+        const end = powerEnd(s, to);
+        if (end > 0) {
+          bottom = s.slice(a + 1, end).trim();
+          to = end;
+        }
+      }
+      if (/^[\w/]/.test(s.slice(to))) continue;
+      // a sign just before the fraction stays on its line with it (never "-" at the end of a line and 3/4 on the next)
+      const sign = /[-−±]/.test(s[from - 1] || '') ? s[from - 1]! : '';
+      if (sign && s[from - 2] === '^') continue; // x^-1/2 is x to the power -1, over 2
+      if (!group && !sign && /^\d+$/.test(top + bottom)) {
+        const before = s.slice(0, from).trimEnd().slice(-1),
+          next = s.slice(to).trimStart()[0] || '',
+          inMath = /[=+\-−×÷*(±<>≤≥]/.test(before) || /[=+\-−×÷*)±<>≤≥]/.test(next);
+        // "open 24/7" and a date in a sentence about one ("due 5/12") stay as written
+        if (!inMath && top === '24' && bottom === '7') continue;
+        if (!inMath && +top >= 1 && +top <= 12 && +bottom >= 1 && +bottom <= 31 && DATE.test(s.slice(0, from)))
+          continue;
+      }
+      if (sign) from--;
+      const frac = FRAC(layOut(top), layOut(bottom)),
+        k = hold(sign ? `<span class="nowrap">${sign}${frac}</span>` : frac);
+      line[k] = sign + oneLine(top) + '/' + oneLine(bottom);
+      s = s.slice(0, from) + at(k) + s.slice(to);
+      a = from + at(k).length - 1;
     }
-    // powers
-    return s.replace(
-      /\^(-?\d+(?:\.\d+)?|[a-zA-Z]\b|\([^()]*\))/g,
-      (_m, e: string) => '<sup>' + e.replace(/^\(|\)$/g, '') + '</sup>',
-    );
+    return scripts(s);
   };
   let out = layOut(text);
   while (/\u0000\d+\u0001/.test(out)) out = out.replace(/\u0000(\d+)\u0001/g, (_m, k) => held[Number(k)]!);

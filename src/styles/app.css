@@ -5500,7 +5500,9 @@ body.tutor-resizing iframe {
   margin: 0 3px;
 }
 .tmsg sup,
-.ai-msg .bubble sup {
+.ai-msg .bubble sup,
+.tmsg sub,
+.ai-msg .bubble sub {
   font-size: 0.72em;
   line-height: 0;
 }
