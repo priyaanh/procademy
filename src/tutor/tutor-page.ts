@@ -825,20 +825,39 @@ function drawStatus() {
       T.lastProvider === 'device' ? 'This device' : T.lastProvider === 'llm7' ? 'Cloud · LLM7' : 'Cloud · Pollinations',
     ]);
   if (avg) rows.push(['Average reply', avg + ' s']);
-  box.innerHTML = `<summary class="small"><b>Tutor details</b><span class="tiny muted">${esc(rows[0]![1])}</span></summary>
-      <div class="ai-status-body"><dl class="ai-dl">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      ${cloud && L.state === 'loading' ? `<div class="pbar" style="margin:4px 0 8px"><span style="width:${pct}%"></span></div>` : ''}
-      ${cloud && L.state !== 'unsupported' ? `<label class="tutor-check small"><input type="checkbox" id="ai-unlimited" ${UI.unlimitedOn() ? 'checked' : ''}><span>Unlimited mode: also run the AI on this device so there is never a wait</span></label>` : ''}
+  /* what changes as the tutor works (the rows, the download's progress) is drawn afresh each time; the controls only
+     when they change, so a download's many progress steps never take a checkbox or a button from under the pointer
+     or the keyboard */
+  let live = box.querySelector<HTMLElement>('.ai-status-live'),
+    tools = box.querySelector<HTMLElement>('.ai-status-tools');
+  if (!live || !tools) {
+    box.innerHTML = `<summary class="small"><b>Tutor details</b><span class="tiny muted"></span></summary>
+      <div class="ai-status-body"><div class="ai-status-live"></div><div class="ai-status-tools"></div></div>`;
+    live = box.querySelector<HTMLElement>('.ai-status-live')!;
+    tools = box.querySelector<HTMLElement>('.ai-status-tools')!;
+  }
+  box.querySelector('summary .muted')!.textContent = rows[0]![1];
+  live.innerHTML = `<dl class="ai-dl">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      ${cloud && L.state === 'loading' ? `<div class="pbar" style="margin:4px 0 8px"><span style="width:${pct}%"></span></div>` : ''}`;
+  const html = `${cloud && L.state !== 'unsupported' ? `<label class="tutor-check small"><input type="checkbox" id="ai-unlimited" ${UI.unlimitedOn() ? 'checked' : ''}><span>Unlimited mode: also run the AI on this device so there is never a wait</span></label>` : ''}
       ${UI.answerCard()}
       ${UI.memoryCard()}
       <button class="btn sm ghost" id="ai-settings" type="button">All tutor settings</button>
-      <p class="tiny muted" style="margin:6px 0 0">Chats stay on this device. The tutor can make mistakes; Procademy checks every practice answer itself.</p></div>`;
-  UI.wireMemory(box, drawStatus);
-  UI.wireAnswerCard(box, () => {
+      <p class="tiny muted" style="margin:6px 0 0">Chats stay on this device. The tutor can make mistakes; Procademy checks every practice answer itself.</p>`;
+  if (tools.dataset.drawn === html) return;
+  // drawn afresh: the control that had the keyboard keeps it (found again by what it is, not where it was)
+  const keyOf = (el: HTMLElement) => `${el.id}|${JSON.stringify({ ...el.dataset })}|${el.textContent}`;
+  const focused = document.activeElement instanceof HTMLElement && tools.contains(document.activeElement);
+  const had = focused ? keyOf(document.activeElement as HTMLElement) : null;
+  tools.innerHTML = html;
+  tools.dataset.drawn = html;
+  if (had) [...tools.querySelectorAll<HTMLElement>('button, input, select')].find((el) => keyOf(el) === had)?.focus();
+  UI.wireMemory(tools, drawStatus);
+  UI.wireAnswerCard(tools, () => {
     box.open = true;
     drawStatus();
   });
-  const u = box.querySelector<HTMLInputElement>('#ai-unlimited');
+  const u = tools.querySelector<HTMLInputElement>('#ai-unlimited');
   if (u)
     u.addEventListener('change', () => {
       UI.setPref({ unlimited: u.checked });

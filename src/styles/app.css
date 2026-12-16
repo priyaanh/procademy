@@ -6119,6 +6119,11 @@ main:has(> .ai-page) {
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
+/* the part drawn afresh as the tutor works, and its controls, drawn only when they change (tutor-page.ts drawStatus) */
+.ai-status-live,
+.ai-status-tools {
+  display: contents;
+}
 .ai-dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

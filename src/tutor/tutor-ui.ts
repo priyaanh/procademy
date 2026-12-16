@@ -2202,7 +2202,7 @@ function unlimitedCard() {
   let state = '';
   if (L.state === 'ready') state = `<span class="chip up">On · no waiting</span>`;
   else if (L.state === 'loading')
-    state = `<span class="chip">Getting ready · ${Math.round((L.progress.fraction || 0) * 100)}%</span>`;
+    state = `<span class="chip" data-live>Getting ready · ${Math.round((L.progress.fraction || 0) * 100)}%</span>`;
   else if (L.state === 'unsupported') state = `<span class="chip">Not available on this device</span>`;
   else if (L.state === 'error') state = `<span class="chip down">Couldn’t start</span>`;
   return `<div class="tutor-card"><p style="margin-bottom:6px"><b>Unlimited mode</b> ${state}</p>
@@ -2294,6 +2294,8 @@ function panelMsg(m: TutorMsg, i: number, lastBot: number, cloud: boolean): stri
   return `<div class="tmsg assistant" data-i="${i}">${body}${!m.content && !m.pic ? waitingText(m) : ''}${done ? checksHtml(m) : ''}${foot}</div>`;
 }
 
+/** the panel as last drawn, its live parts (data-live) left out: render() redraws only when this changes */
+let drawnFrame = '';
 function render(): void {
   if (!panel || panel.hidden) return;
   const body = panel.querySelector<HTMLElement>('#tutor-body')!,
@@ -2340,9 +2342,9 @@ function render(): void {
   else {
     if (T.state === 'loading') {
       const pct = Math.round((T.progress.fraction || 0) * 100);
-      html = `<div class="tutor-card"><p><b>${T.progress.fraction > 0 && T.progress.fraction < 1 ? 'Downloading the on-device tutor…' : 'Starting the tutor…'}</b></p>
-          <div class="pbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>
-          <p class="tiny muted" style="margin-top:6px">${esc(T.progress.text || '')}</p>
+      html = `<div class="tutor-card"><p><b data-live>${T.progress.fraction > 0 && T.progress.fraction < 1 ? 'Downloading the on-device tutor…' : 'Starting the tutor…'}</b></p>
+          <div class="pbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" data-live><span style="width:${pct}%"></span></div>
+          <p class="tiny muted" style="margin-top:6px" data-live>${esc(T.progress.text || '')}</p>
           <p class="small muted">The first time takes a few minutes; after that it starts in seconds, even offline. <a href="#" class="tutor-use-cloud">Use the free cloud tutor instead</a>.</p></div>`;
     } else if (T.state === 'error') {
       html = `<div class="feedback bad"><span>${esc(T.error)}</span></div><div class="btn-row"><button class="btn sm tutor-use-cloud">Use the free cloud tutor</button></div>`;
@@ -2358,8 +2360,24 @@ function render(): void {
     const lastBot = history.length && history[history.length - 1]!.role === 'assistant' ? history.length - 1 : -1;
     html += history.map((m, i) => panelMsg(m, i, lastBot, cloud)).join('');
   }
-  body.innerHTML = html;
   panel.querySelector<HTMLElement>('#tutor-clear')!.hidden = !history.length || view !== 'chat' || T.busy();
+  /* a step of a download changes only the parts marked data-live: they are brought up to date and the rest is left as
+     it is (the chat, an open More, a selection, the control under the pointer or the keyboard), as is everything when
+     nothing changed */
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const live = [...tpl.content.querySelectorAll('[data-live]')];
+  live.forEach((el) => el.replaceWith(document.createElement('i')));
+  const frame = view + '\n' + tpl.innerHTML;
+  if (frame === drawnFrame) {
+    const old = body.querySelectorAll('[data-live]');
+    if (old.length === live.length) {
+      live.forEach((el, k) => old[k]!.replaceWith(el));
+      return;
+    }
+  }
+  drawnFrame = frame;
+  body.innerHTML = html;
   if (view === 'chat') {
     const busy = T.busy();
     body.querySelectorAll<HTMLElement>('.tmsg.assistant[data-i]').forEach((el) => {
