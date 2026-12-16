@@ -2,6 +2,27 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.8.1](https://github.com/priyaanh/procademy/compare/v1.8.0...v1.8.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **tools:** numbers in the Data tool read as typed or pasted, each pair kept together ([79023a3](https://github.com/priyaanh/procademy/commit/79023a3ff110ad3977616f72583d6f051654c575))
+* **tools:** the Data tool's equation fits a phone, and its worked steps read right ([502c679](https://github.com/priyaanh/procademy/commit/502c6799d8c2639cd127affe68e4b7bbf1532830))
+* **tools:** the Data tool's numbers shown so the working adds up, with no −0, e-notation or lost digits ([1659dcf](https://github.com/priyaanh/procademy/commit/1659dcf3047694bbd5b1d27549dd7a5311a9ef62))
+* **tools:** the line of best fit when every x or every y is the same decimal ([e1f22c2](https://github.com/priyaanh/procademy/commit/e1f22c2d0b3fd47f0f058ee96c0b7cb51c330b6d))
+* **topics:** math in the questions the AI writes reads like math ([e1b3ce9](https://github.com/priyaanh/procademy/commit/e1b3ce94f7af11262e674975d4d260aeedf1dd7e))
+* **tutor:** a download's progress no longer redraws the tutor's controls or chat ([4ca5634](https://github.com/priyaanh/procademy/commit/4ca5634cfa8ee622d3ed9e3ed596dd0df268f3b2))
+* **tutor:** a root on a stacked fraction keeps its own bar ([3e1d201](https://github.com/priyaanh/procademy/commit/3e1d201d0c0da6971804a1e427691caff01c67fa))
+* **tutor:** chat names, tools, copied pictures and paced answers keep their math right ([ded129e](https://github.com/priyaanh/procademy/commit/ded129e68e59ccf0eebad454cd1580a4611d19a9))
+* **tutor:** copying the tutor's math gives the math as written ([4860dd2](https://github.com/priyaanh/procademy/commit/4860dd2c6df9306142e6a8bad5a1b7bbfb3f9a4b))
+* **tutor:** LaTeX the tutor or a learner writes comes out as plain math ([29f951a](https://github.com/priyaanh/procademy/commit/29f951a8321cc888ecdabbc0b9449fcf94011dd3))
+* **tutor:** more of the tutor's math laid out right ([f0418ef](https://github.com/priyaanh/procademy/commit/f0418ef58c149410f017aa036970408bd6d0938d))
+* **tutor:** the calculation check reads each line as it was written ([19e1ed2](https://github.com/priyaanh/procademy/commit/19e1ed2bb8e2aa8173214a5683e06e50a13c3f43))
+* **tutor:** the calculation check rounds the way the answer does ([99fa3af](https://github.com/priyaanh/procademy/commit/99fa3afd04baee989ec8367b9a5904b9dab1074c))
+* **tutor:** the tutor's answers keep their symbols, code and markdown ([9efb945](https://github.com/priyaanh/procademy/commit/9efb94553378ae6ac415321617ed97401d5c3765))
+* **tutor:** what Procademy reports under an answer is the slip, in plain numbers ([6a29b39](https://github.com/priyaanh/procademy/commit/6a29b398596f45326dd9ed80c22d748df581a0e9))
+
 # [1.8.0](https://github.com/priyaanh/procademy/compare/v1.7.0...v1.8.0) (2026-12-16)
 
 
