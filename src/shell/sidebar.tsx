@@ -349,11 +349,22 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
     }
   }
   onRecentChange(() => draw(true)); // a page taken off Recent, here or in More
-  let drawT = 0;
-  STORE.onChange(() => {
-    clearTimeout(drawT);
-    drawT = window.setTimeout(() => draw(true), 250);
+  /* a redraw puts new lists in place of the old ones, which would drop a course being dragged: while a pointer is
+     pressed on them, a save waits until it is let go (side-order.ts finishes the drag on the same pointerup) */
+  let held = false;
+  extra.addEventListener('pointerdown', () => {
+    held = true;
   });
+  const letGo = () => {
+    held = false;
+  };
+  for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, letGo);
+  let drawT = 0;
+  const drawSoon = () => {
+    clearTimeout(drawT);
+    drawT = window.setTimeout(() => (held ? drawSoon() : draw(true)), 250);
+  };
+  STORE.onChange(drawSoon);
 
   return { rail, railSide, sideAt, placeSide, draw };
 }
