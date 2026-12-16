@@ -206,6 +206,9 @@ select {
   font: inherit;
   color: inherit;
 }
+:is(input[type='checkbox'], input[type='radio']) {
+  flex-shrink: 0;
+} /* a box or a dot beside a long label keeps its size and shape */
 img,
 svg {
   max-width: 100%;
@@ -2406,6 +2409,11 @@ footer {
     padding-right: 0.3rem;
   }
 }
+@container page (max-width: 379.98px) {
+  .ul-len .seg {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+} /* a narrow phone: two to a row, so "10 questions" and "20 questions" don't run into each other */
 /* practice page: Your topics (offline and printing), a topic's explanation, and the topics in Progress */
 .ul-mytopics {
   margin-top: 16px;
@@ -3602,6 +3610,11 @@ html[data-motion='reduce'] .we-in {
   gap: 6px 8px;
   margin-top: 12px;
 }
+.before-this .chip-btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+} /* a long skill name wraps inside its chip rather than running past the card's edge */
 .learn-step[hidden] {
   display: none;
 }
@@ -3628,6 +3641,9 @@ html[data-motion='reduce'] .we-in {
   gap: 12px;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
 }
+.sample-list:has(.mtable) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+} /* questions with a table get the room to show all of it */
 .sample-list > li {
   padding: 12px 14px;
   border-radius: 12px;
@@ -4999,8 +5015,17 @@ details.chapter[hidden] {
   gap: 4px;
   flex: none;
 }
+.cpm-lessons .actions .btn {
+  white-space: nowrap;
+}
 .cpm-now {
   background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 11%, var(--surface)) 0%, var(--surface) 55%);
+}
+/* a narrow phone: a lesson's buttons start at the row's edge, so Practice, Explain and Help fit on one line */
+@container page (max-width: 379.98px) {
+  main .cpm-lessons .actions {
+    padding-left: 0;
+  }
 }
 @media (max-width: 700px) {
   .cpm-lessons li {
@@ -8183,15 +8208,15 @@ body.sorting-cards {
   display: none;
 }
 .calc-tools {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
-.calc-tools {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
+.calc-tools > .btn {
+  flex: 1 1 auto;
+} /* each as wide as its words, growing to fill its row, rather than squeezed into a column three lines tall */
 .calc-tools #calc-ask {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
 }
 .calc-explain {
   margin: 4px 0 0;
@@ -8564,7 +8589,7 @@ body.calc-kp-open main {
   font-size: 1rem;
 }
 .ws-prompt .figure {
-  max-width: 260px;
+  max-width: min(260px, 100%);
 }
 .ws-prompt .big {
   font-size: 1.1rem;
@@ -11019,6 +11044,7 @@ label.set-row {
 .ch-rows {
   margin-top: 10px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 .ch-row {
@@ -22701,6 +22727,7 @@ footer {
 }
 .tr-col {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
 }
@@ -22856,7 +22883,7 @@ footer {
 }
 .wk-stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); /* five in a row where they fit, else three */
   gap: 8px;
   margin-top: 12px;
 }
@@ -22868,7 +22895,7 @@ footer {
 .wk-stats div {
   background: var(--surface-2);
   border-radius: 12px;
-  padding: 8px 10px;
+  padding: 8px 6px;
   text-align: center;
 }
 .wk-stats b {
@@ -22882,13 +22909,15 @@ footer {
   display: block;
 }
 .tr-cal-head {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  row-gap: 6px;
 }
 .tr-cal-nav {
   display: flex;
   align-items: center;
   gap: 4px;
-}
+  margin-left: auto;
+} /* beside the heading where there's room, else under it, still on the right */
 .tr-cal-nav .small {
   min-width: 9.5em;
   text-align: center;
@@ -24043,6 +24072,16 @@ sub::before {
   :is(.ws-q, .cheat-item, .sample-list > li, .rv-item) {
     content-visibility: auto;
     contain-intrinsic-size: auto 220px;
+  }
+  /* which cuts off whatever spills out of them: a table tightens up as on a phone, and one still too wide for its box
+     scrolls inside it */
+  :is(.ws-q, .cheat-item, .sample-list > li, .rv-item) .mtable {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  :is(.ws-q, .cheat-item, .sample-list > li, .rv-item) .mtable :is(th, td) {
+    padding: 5px 8px;
   }
 }
 /* Safari on iPhone and iPad: 100vh is taller than the screen while its toolbars show, so full-height panels use the
