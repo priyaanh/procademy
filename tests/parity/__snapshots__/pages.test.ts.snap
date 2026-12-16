@@ -62,7 +62,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/chan
     "2 Experimental probability over time",
     "2 Make a prediction",
   ],
-  "text": "0caa18879002115f (1751 chars)",
+  "text": "7e60db9b9950b205 (1796 chars)",
   "title": "Probability simulator · Procademy",
 }
 `;
@@ -756,7 +756,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/pian
     "button +15",
     "button +30",
     "button Time my practice",
-    "input[text] Pieces and exercises Separate them with commas.",
+    "input[text] Pieces and exercises Separate them with commas: Minuet in G, scales in D major.",
     "textarea Note (optional)",
     "button Save practice",
     "button Previous week",
@@ -771,7 +771,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/pian
     "2 Log practice",
     "2 Week of Oct 12",
   ],
-  "text": "ae1a2ba61ad0d2e8 (584 chars)",
+  "text": "870c0410f2e95631 (616 chars)",
   "title": "Piano practice log · Procademy",
 }
 `;
@@ -1487,7 +1487,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/tuto
 {
   "controls": [
     "button New chat",
-    "select Ask about Any question, any subject My class lesson: Course 2 3.1.2 Identifying Terms in Expressions Skill: Equations wi (10 options)",
+    "select Ask about Any question, any subject My class lesson: 3.1.2 Identifying Terms in Expressions Skill: Equations with variab (10 options)",
     "select Explain for My level (7th grade) Grades K–2 Grades 3–5 6th grade 7th grade 8th grade High school Adult (8 options)",
     "select How to explain Step by step Short With an example I am new to this Check my work Homework help: hints only Ask me questi (8 options)",
     "select Language of explanations In English En español हिंदी में (3 options)",
@@ -3872,7 +3872,7 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/tuto
 {
   "controls": [
     "button New chat",
-    "select Ask about Any question, any subject My class lesson: Course 2 3.1.2 Identifying Terms in Expressions Skill: Equations wi (10 options)",
+    "select Ask about Any question, any subject My class lesson: 3.1.2 Identifying Terms in Expressions Skill: Equations with variab (10 options)",
     "select Explain for My level (7th grade) Grades K–2 Grades 3–5 6th grade 7th grade 8th grade High school Adult (8 options)",
     "select How to explain Step by step Short With an example I am new to this Check my work Homework help: hints only Ask me questi (8 options)",
     "select Language of explanations In English En español हिंदी में (3 options)",
@@ -5935,7 +5935,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/leap
     "2 Today’s puzzle",
     "2 How it works",
   ],
-  "text": "bb7d42eaf1badfce (1378 chars)",
+  "text": "047dc4e25bd11982 (1372 chars)",
   "title": "Leap · Procademy",
 }
 `;
@@ -5971,7 +5971,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/leap
     "2 Today’s puzzle",
     "2 How it works",
   ],
-  "text": "cd59f042453819c0 (1281 chars)",
+  "text": "8ad78b4f30b3a63a (1275 chars)",
   "title": "Leap · Procademy",
 }
 `;
