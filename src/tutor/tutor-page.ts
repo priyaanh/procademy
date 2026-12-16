@@ -490,10 +490,12 @@ function draw() {
         <section class="ai-main card">
           <div class="ai-bar">
             <button type="button" class="chip-btn ai-chats-btn" id="ai-chats-btn" aria-expanded="false" aria-controls="ai-side">${ICON('chat', 16)} Chats${chats.length ? ` (${chats.length})` : ''}</button>
+            <div class="ai-picks">
             <label class="ai-pick"><span class="visually-hidden">Ask about</span><select id="ai-about">${abouts.map((o) => `<option value="${esc(o.id)}" ${o.id === chat.about ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>
             <label class="ai-pick"><span class="visually-hidden">Explain for</span><select id="ai-level">${(LEVELS.some((x) => x[0] === chat.level) ? LEVELS : LEVELS.concat([[chat.level, chat.level]])).map(([v, l]) => `<option value="${esc(v)}" ${v === chat.level ? 'selected' : ''}>${esc(v === 'auto' && myLevel() ? `My level (${myLevel()})` : l)}</option>`).join('')}</select></label>
             <label class="ai-pick"><span class="visually-hidden">How to explain</span><select id="ai-style">${STYLES.map(([v, l]) => `<option value="${v}" ${v === chat.style ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
             <label class="ai-pick"><span class="visually-hidden">Language of explanations</span><select id="ai-lang">${UI.LANGS.map(([v, l]) => `<option value="${v}" lang="${v}" ${v === (chat.lang || 'en') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+            </div>
             <span class="ai-bar-end">
               ${window.COACH && COACH.canSpeak() ? `<button type="button" class="iconbtn ai-round ai-voice${UI.voiceOn() ? ' on' : ''}" id="ai-voice" aria-pressed="${UI.voiceOn()}" aria-label="Read answers aloud" title="Read each answer aloud">${SPEAKER}</button>` : ''}
               <button type="button" class="iconbtn ai-round ai-size-btn" id="ai-size" aria-label="Text size: ${SIZE_NAMES[UI.pref().textSize || 0]}. Press to change it" title="Text size">Aa</button>

@@ -5866,6 +5866,10 @@ body.on-ai-page .tutor {
 body.on-ai-page footer {
   display: none;
 }
+/* the tutor fills the screen like an app, so on a wide screen it takes more of the width than other pages */
+main:has(> .ai-page) {
+  max-width: 1440px;
+}
 .ai-page {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
@@ -6080,6 +6084,7 @@ body.on-ai-page footer {
 }
 .ai-bar .ai-chats-btn {
   display: none;
+  min-height: 36px;
 }
 .ai-voice.on {
   background: var(--primary);
@@ -6087,9 +6092,6 @@ body.on-ai-page footer {
 }
 .ai-bar .ai-voice {
   margin-left: auto;
-}
-.ai-bar .ai-pick:nth-of-type(1) select {
-  max-width: 250px;
 }
 .ai-more-chips:not([hidden]) {
   display: contents;
@@ -6142,17 +6144,43 @@ body.on-ai-page footer {
 .ai-bar {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 8px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--line);
 }
-.ai-pick {
+/* the tutor's four choices (what to ask about, the level, the way to explain, the language), each as wide as its
+   words so none is cut short: in one row with the buttons when the card is wide, "Ask about" above the other three
+   when it isn't, and one row to swipe on a phone */
+.ai-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 0;
   min-width: 0;
+}
+.ai-pick {
+  position: relative; /* keeps its hidden name inside the row, so a swiping row never widens the page */
+  flex: none;
+  min-width: 0;
+  max-width: 100%;
+}
+.ai-pick:first-child {
+  flex-basis: 100%;
+}
+@container page (min-width: 1200px) {
+  main .ai-picks {
+    flex-wrap: nowrap;
+  }
+  main .ai-pick:first-child {
+    flex: 0 1 auto;
+  }
 }
 .ai-pick select {
   appearance: none;
   -webkit-appearance: none;
-  max-width: 300px;
+  max-width: 100%;
   min-height: 36px;
   padding: 0.35rem 2rem 0.35rem 0.95rem;
   border: 0;
@@ -6168,6 +6196,20 @@ body.on-ai-page footer {
 }
 .ai-pick select:hover {
   background-color: var(--tint-2);
+}
+@supports (field-sizing: content) {
+  .ai-pick select {
+    field-sizing: content;
+  }
+}
+/* where a menu is as wide as its longest choice, a long choice ends in "…" instead */
+@supports not (field-sizing: content) {
+  .ai-pick select {
+    max-width: 172px;
+  }
+  .ai-pick:first-child select {
+    max-width: 196px;
+  }
 }
 .chip-btn {
   display: inline-flex;
@@ -6266,21 +6308,6 @@ body.on-ai-page footer {
   max-width: 100%;
   white-space: normal;
   text-align: left;
-}
-@container page (min-width: 561px) {
-  main .ai-bar {
-    flex-wrap: nowrap;
-    align-items: center;
-  }
-  main .ai-bar .ai-pick {
-    flex: 0 1 auto;
-  }
-  main .ai-bar .ai-pick select {
-    width: 100%;
-  }
-  main .ai-bar .ai-bar-end {
-    flex: none;
-  }
 }
 .ai-meta {
   margin-left: auto;
@@ -6578,6 +6605,7 @@ body.on-ai-page footer {
 /* asking by voice */
 .ai-bar-end {
   margin-left: auto;
+  flex: none;
   display: flex;
   gap: 6px;
   align-items: center;
@@ -6594,12 +6622,6 @@ body.on-ai-page footer {
 .ai-round.on {
   background: var(--primary);
   color: var(--on-primary);
-}
-.ai-bar .ai-pick select {
-  max-width: 172px;
-}
-.ai-bar label.ai-pick:first-of-type select {
-  max-width: 196px;
 }
 .mic-btn {
   flex: none;
@@ -7158,19 +7180,8 @@ body.on-ai-page footer {
 @container page (max-width: 560px) {
   .ai-bar {
     padding: 10px 12px;
-    gap: 6px;
-  }
-  .ai-pick {
-    flex: 1 1 0;
-    order: 3;
-  }
-  .ai-pick:nth-of-type(1) {
-    flex-basis: 100%;
-    order: 2;
-  }
-  .ai-bar .ai-pick select {
-    width: 100%;
-    max-width: 100%;
+    gap: 10px 6px;
+    align-items: center;
   }
   .ai-bar .ai-chats-btn {
     order: 0;
@@ -7178,17 +7189,32 @@ body.on-ai-page footer {
   .ai-bar .ai-bar-end {
     order: 1;
   }
-  .ai-bar label.ai-pick:nth-of-type(4) {
-    order: 3;
-  } /* the language joins the level and the style, so the buttons share the first row */
-  .ai-bar .ai-pick:not(:first-of-type) select {
-    padding-left: 0.65rem;
-    padding-right: 1.5rem;
-    background-position: right 0.45rem center;
-    font-size: 0.86rem;
+  /* the choices: one row under the buttons, running to the card's edges, that swipes sideways */
+  .ai-picks {
+    order: 2;
+    flex: 1 0 calc(100% + 24px);
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: -4px -12px;
+    padding: 4px 28px 4px 12px;
+    scroll-padding-inline: 12px 32px; /* a menu reached by Tab comes fully out of the fade */
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   }
-  .ai-bar label.ai-pick:first-of-type select {
-    max-width: 100%;
+  .ai-picks::-webkit-scrollbar {
+    display: none;
+  }
+  .ai-pick:first-child {
+    flex-basis: auto;
+  }
+  .ai-bar .ai-pick select {
+    padding-left: 0.8rem;
+    padding-right: 1.7rem;
+    background-position: right 0.6rem center;
+    font-size: 0.86rem;
   }
   .ai-thread {
     padding: 16px 12px;
@@ -7203,12 +7229,33 @@ body.on-ai-page footer {
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
+  /* starters as short rows, icon beside the words, so all six and the questions to try fit on the screen */
+  .ai-empty {
+    padding: 4px 0;
+  }
   .ai-starter:not(.ai-ex) {
-    padding: 12px;
-    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    min-height: 60px;
+    border-radius: 14px;
+  }
+  .ai-starter:not(.ai-ex) b {
+    font-size: 0.88rem;
+    line-height: 1.25;
+  }
+  .ai-st-ic {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin-bottom: 0;
   }
   .ai-starter .small {
     display: none;
+  }
+  main .ai-page .ai-starters {
+    gap: 8px;
   }
 }
 @container page (max-width: 820px) {
@@ -25566,6 +25613,12 @@ body.tutor-resizing,
       height: calc(100vh - 60px);
     }
   }
+  /* a narrower page beside the menu (a small laptop) has no top bar or tab bar to leave room for either */
+  @container page (max-width: 820px) {
+    html:not(.side-closed) main .ai-main {
+      height: calc(100vh - 60px);
+    }
+  }
   /* the lesson beside practice and the back-to-top button keep clear of the menu */
   html:not(.side-closed):not(.side-right) .to-top {
     left: calc(var(--side-w) + 16px);
@@ -25804,6 +25857,11 @@ body.tutor-resizing,
   @media screen and (min-width: 1000px) and (min-height: 560px) {
     @container page (min-width: 821px) {
       html:not(.side-closed) main .ai-page {
+        height: calc(100dvh - 60px);
+      }
+    }
+    @container page (max-width: 820px) {
+      html:not(.side-closed) main .ai-main {
         height: calc(100dvh - 60px);
       }
     }
