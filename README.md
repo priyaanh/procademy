@@ -379,7 +379,9 @@ AI explains instead: the ✦ Ask button on every page, "Explain it" on every ski
 that wrong?" after a wrong answer. It needs no account, no key and no sign-up anywhere. It helps with
 every subject, not only math: science, reading and writing, history, languages, coding and anything a
 curious student asks, at the learner's grade, kept right for school-age children; with an essay it helps
-the learner write it rather than writing it for them.
+the learner write it rather than writing it for them. Its math reads like math (`src/tutor/math-text.ts`):
+fractions stack, square roots get their bar over everything inside them, and powers rise, in its answers and
+in the learner's own question, LaTeX included.
 
 **Practice any topic** (`src/practice/topics.ts`, on the Practice page `#/unlimited` and offered by search): the
 learner types a topic and multiple-choice questions follow without end, at the learner's grade, and without

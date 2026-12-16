@@ -16,6 +16,7 @@
    is withheld, so the tutor can guide but cannot give the answer away.
 
    This is the only part of Procademy that needs the network (once, for the library and the model). */
+import { mathText, plainLatex } from './math-text.ts';
 
 interface ModelInfo {
   id: string;
@@ -219,6 +220,8 @@ interface TutorBase {
   render(s: unknown, m?: RenderExtras | null): string;
   text(s: string): string;
   mathHtml(s: unknown): string;
+  /** the learner's own message as safe HTML: their LaTeX tidied and their math laid out, as in a reply */
+  userHtml(s: unknown): string;
 }
 /** with the members added after the object is made, and the switches tests set */
 interface Tutor extends TutorBase {
@@ -796,29 +799,11 @@ const T = {
 
   /** tidy model output: drop thinking blocks, turn stray LaTeX into plain text */
   clean(s) {
-    return String(s || '')
+    const said = String(s || '')
       .replace(/<think>[\s\S]*?(<\/think>|$)/g, '')
       .replace(/(\d)\uFE0F?\u20E3/g, '$1.') // keycap numbers (a digit, then U+FE0F U+20E3) become "1."
-      .replace(EMOJI, '') // Procademy is formal: no emojis in replies
-      .replace(/\\\(|\\\)|\\\[|\\\]/g, '')
-      .replace(/\$\$?/g, '')
-      .replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
-      .replace(/\\sqrt\{([^{}]*)\}/g, '√($1)')
-      .replace(/\\(cdot|times)/g, '×')
-      .replace(/\\div/g, '÷')
-      .replace(/\\pm/g, '±')
-      .replace(/\\(le|leq)\b/g, '≤')
-      .replace(/\\(ge|geq)\b/g, '≥')
-      .replace(/\\neq?\b/g, '≠')
-      .replace(/\\pi\b/g, 'π')
-      .replace(/\\theta\b/g, 'θ')
-      .replace(/\\circ\b/g, '°')
-      .replace(/\^\{?\\circ\}?/g, '°')
-      .replace(/\\(text|mathrm|mathbf)\{([^{}]*)\}/g, '$2')
-      .replace(/\^\{([^{}]*)\}/g, (_m, e) => (/^\d+$/.test(e) ? '^' + e : '^(' + e + ')'))
-      .replace(/_\{([^{}]*)\}/g, '_$1')
-      .replace(/\\left|\\right/g, '')
-      .replace(/\\,/g, ' ')
+      .replace(EMOJI, ''); // Procademy is formal: no emojis in replies
+    return plainLatex(said) // stray LaTeX as plain math (math-text.ts)
       .replace(/[ \t]{2,}/g, ' ')
       .replace(/ ([.,;:!?])/g, '$1')
       .replace(/^\s+/, '');
@@ -836,6 +821,7 @@ const T = {
   text: markdown,
   /** one line of math as safe HTML (stacked fractions, exponents), for Procademy's own notes beside an answer */
   mathHtml: (s) => inline(escHtml(String(s == null ? '' : s))),
+  userHtml: (s) => mathText(escHtml(plainLatex(String(s == null ? '' : s)))).replace(/\n/g, '<br>'),
 } satisfies TutorBase as Tutor;
 
 /** text with fenced blocks: drawings where DRAW can draw them (bar models and labeled shapes: PICTURES), code
@@ -872,32 +858,6 @@ const escHtml = (s: unknown): string =>
     (c) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]!,
   );
 
-/* ---------- math that reads like math: stacked fractions, raised exponents, square roots ----------
-   Only plain cases are stacked: a number (or a number with a letter, like 3x) over a number or a letter, and
-   (anything)/(anything). Dates such as 11/12/2026, units such as m/s and words such as and/or stay as written.
-   The slash stays in the page, hidden, so copying or a screen reader still gets 3/4. */
-const FRAC = (a: string, b: string): string =>
-  `<span class="frac"><span class="num">${a}</span><span class="visually-hidden">/</span><span class="den">${b}</span></span>`;
-function mathText(t: string): string {
-  return t
-    .replace(
-      /(^|[^\w^/.)\]])\(([^()]{1,40})\)\/\(([^()]{1,40})\)(?![\w/])/g,
-      (_m, pre, a, b) => pre + FRAC(a.trim(), b.trim()),
-    )
-    .replace(
-      /(^|[^\w^/.\\)\]&#])(\d+(?:\.\d+)?[a-zA-Z]?|[a-zA-Z])\/(\d+(?:\.\d+)?|[a-zA-Z])(?![\w/]|\.\d)/g,
-      (m, pre, a, b) => (/\d/.test(a + b) ? pre + FRAC(a, b) : m),
-    )
-    .replace(
-      /(?:sqrt|√)\s*\(([^()]{1,40})\)/g,
-      (_m, x) => `<span class="sqrt">√<span class="rad">${x.trim()}</span></span>`,
-    )
-    .replace(
-      /√(\d+(?:\.\d+)?|[a-zA-Z])(?![\w(])/g,
-      (_m, x) => `<span class="sqrt">√<span class="rad">${x}</span></span>`,
-    )
-    .replace(/\^(-?\d+(?:\.\d+)?|[a-zA-Z]\b|\([^()]*\))/g, (_m, e) => '<sup>' + e.replace(/^\(|\)$/g, '') + '</sup>');
-}
 /** bold, italics and code, with math tidied outside code */
 function inline(t: string): string {
   return t

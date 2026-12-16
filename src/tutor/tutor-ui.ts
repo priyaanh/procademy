@@ -2272,7 +2272,7 @@ const questionBefore = (msgs: TutorMsg[] | null | undefined, i: number): string 
 /** one message in the panel; the newest answer gets follow-ups that fit it, tools, ratings and copying */
 function panelMsg(m: TutorMsg, i: number, lastBot: number, cloud: boolean): string {
   if (m.role === 'user')
-    return `<div class="tmsg user" data-i="${i}">${esc(m.content).replace(/\n/g, '<br>')}${filesOf(m)}</div>`;
+    return `<div class="tmsg user" data-i="${i}">${T.userHtml ? T.userHtml(m.content) : esc(m.content).replace(/\n/g, '<br>')}${filesOf(m)}</div>`;
   if (m.failed)
     return `<div class="tmsg assistant failed" data-i="${i}">${failedHtml(m, m.helpCtx || context, i)}</div>`;
   const done = !!m.content && !m.pic && !(T.busy() && i === history.length - 1);

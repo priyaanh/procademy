@@ -546,7 +546,7 @@ function thread() {
 /** one message: the learner's, a practice question, one of Procademy's own lines, or the tutor's answer */
 function msgHtml(m: ChatMsg, i: number, readOnly: boolean): string {
   if (m.role === 'user')
-    return `<div class="ai-msg user"><div class="bubble">${esc(m.content).replace(/\n/g, '<br>')}${m.files && m.files.length && FILES ? `<div class="file-chips">${m.files.map(FILES.chip).join('')}</div>` : ''}</div></div>`;
+    return `<div class="ai-msg user"><div class="bubble">${T.userHtml(m.content)}${m.files && m.files.length && FILES ? `<div class="file-chips">${m.files.map(FILES.chip).join('')}</div>` : ''}</div></div>`;
   if (m.quiz) return quizHtml(m, i, readOnly);
   if (m.hwplan) return planHtml(m, i, readOnly);
   if (m.failed && !readOnly)
