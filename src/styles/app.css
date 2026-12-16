@@ -22890,17 +22890,20 @@ footer {
 .wk-sum-line {
   margin: 0 0 8px;
 }
+.wk-sum {
+  container: wk-sum / inline-size;
+}
 .wk-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); /* five in a row where they fit, else three */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-top: 12px;
 }
-@media (max-width: 560px) {
+@container wk-sum (min-width: 392px) {
   .wk-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
-}
+} /* the week's five numbers in a row where five fit (each at least 4.5rem), else three and two */
 .wk-stats div {
   background: var(--surface-2);
   border-radius: 12px;
