@@ -323,9 +323,10 @@ const LANG_OPTS = {
   expectedOutputs: [{ type: 'text', languages: ['en'] }],
 }; // Chrome's built-in model asks which language
 
-/** emojis and pictographs, which never appear in a reply (✓ ✗ ✕ ☐ are notation and stay) */
-const EMOJI =
-  /(?![\u2713\u2717\u2715\u2610])(?:[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]|\uFE0F|\u200D|\u20E3)/gu;
+/** emojis and pictographs, which never appear in a reply: what shows as a picture, an emoji or a symbol asked to
+    show as one (with U+FE0F). Symbols written as text are notation and stay: music's flat and sharp, card suits, the
+    signs for female and male, chess pieces, shapes, arrows, check marks and stars (and ✓ ✗ ✕ ☐) */
+const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F|\uFE0F|\u200D|\u20E3/gu;
 const SYSTEM = [
   'You are the Procademy tutor, a patient and knowledgeable teacher for students from kindergarten to 12th grade.',
   'You help with every school subject and any question a curious student has: math, science, reading and writing, history and social studies, geography, languages (such as Spanish or Hindi), computer science and coding, music, art, study skills and general knowledge.',
@@ -797,16 +798,24 @@ const T = {
     return !!controller;
   },
 
-  /** tidy model output: drop thinking blocks, turn stray LaTeX into plain text */
+  /** tidy model output: drop thinking blocks, turn stray LaTeX into plain text. Code stays exactly as written. */
   clean(s) {
     const said = String(s || '')
       .replace(/<think>[\s\S]*?(<\/think>|$)/g, '')
       .replace(/(\d)\uFE0F?\u20E3/g, '$1.') // keycap numbers (a digit, then U+FE0F U+20E3) become "1."
       .replace(EMOJI, ''); // Procademy is formal: no emojis in replies
-    return plainLatex(said) // stray LaTeX as plain math (math-text.ts)
-      .replace(/[ \t]{2,}/g, ' ')
-      .replace(/ ([.,;:!?])/g, '$1')
-      .replace(/^\s+/, '');
+    return apart(
+      said,
+      (words) =>
+        plainLatex(words) // stray LaTeX as plain math (math-text.ts)
+          .replace(/(\S)[ \t]{2,}/g, '$1 ') // spaces inside a line, not a list item's indent
+          // no space before punctuation ("x ?"), but ".5" keeps its space, and so do a ratio and a time ("3 : 4")
+          .replace(/ ([.,;:!?])(?!\d)/g, (m, p: string, at: number, all: string) =>
+            p === ':' && /\d$/.test(all.slice(0, at)) && /^:\s*\d/.test(all.slice(at + 1)) ? m : p,
+          ),
+      // a drawing's or a math block's LaTeX is made plain too; a program's code is not touched
+      (code, lang, body) => (lang === null || !drawing(lang, body) ? code : plainLatex(code)),
+    ).replace(/^\s+/, '');
   },
   /** safe HTML for a message: its picture or drawing first (m.pic, m.viz), then the text — escaped, a
       little markdown and tables, and ```graph-style blocks drawn by DRAW */
@@ -824,33 +833,68 @@ const T = {
   userHtml: (s) => mathText(escHtml(plainLatex(String(s == null ? '' : s)))).replace(/\n/g, '<br>'),
 } satisfies TutorBase as Tutor;
 
+/** a fenced block: ``` at the start of a line, its language, what is in it, and the closing ``` (none yet while it
+    is still arriving). ``` in the middle of a line is a code span, not a block. */
+const FENCE = /(^|\n)[ \t]*```([\w-]*)[^\n]*([\s\S]*?)(\n[ \t]*```|$)/g;
+/** a code span: `x`, or ``x`` and ```x``` written in a line */
+const SPAN = /(?<!`)(`+)(?!`)([^\n]*?[^`\n])\1(?!`)/g;
+/** languages that are math written as a block */
+const MATH_LANG = /^(math|latex|tex|katex)$/i;
+/** is a fenced block a drawing or math (made plain and drawn), rather than a program's code (left as it is)? */
+function drawing(lang: string, body: string): boolean {
+  const D = typeof window !== 'undefined' && window.DRAW,
+    P = typeof window !== 'undefined' && window.PICTURES;
+  if (!lang || MATH_LANG.test(lang) || (P && P.isDiagram && P.isDiagram(lang))) return true;
+  return !D || !D.kindOf || !!D.kindOf(lang, body);
+}
+/** text with its code apart: words(text) for what is between, code(block, language, body) for each fenced block,
+    and (unless only blocks are wanted) code(span, null, '') for each code span */
+function apart(
+  s: string,
+  words: (t: string) => string,
+  code: (t: string, lang: string | null, body: string) => string,
+  blocksOnly = false,
+): string {
+  const out: string[] = [];
+  const spans = (t: string) => {
+    let at = 0;
+    if (!blocksOnly)
+      for (const m of t.matchAll(SPAN)) {
+        out.push(words(t.slice(at, m.index)), code(m[0], null, ''));
+        at = m.index + m[0].length;
+      }
+    out.push(words(t.slice(at)));
+  };
+  let at = 0;
+  for (const m of s.matchAll(FENCE)) {
+    spans(s.slice(at, m.index));
+    out.push(code(m[0], m[2]!, m[3]!.replace(/^\n/, '')));
+    at = m.index + m[0].length;
+  }
+  spans(s.slice(at));
+  return out.join('');
+}
+
 /** text with fenced blocks: drawings where DRAW can draw them (bar models and labeled shapes: PICTURES), code
     otherwise; a block still arriving shows "Drawing…" instead of its raw lines */
 function blocks(s: string, D: typeof window.DRAW | false): string {
-  const out: string[] = [],
-    P = typeof window !== 'undefined' && window.PICTURES;
-  const re = /```([\w-]*)[^\n]*\n?([\s\S]*?)(```|$)/g;
-  let at = 0,
-    m: RegExpExecArray | null;
-  while ((m = re.exec(s))) {
-    if (m.index === re.lastIndex) {
-      re.lastIndex++;
-      continue;
-    }
-    out.push(markdown(s.slice(at, m.index)));
-    const closed = m[3] === '```',
-      body = m[2]!.replace(/\n$/, '');
-    out.push(
-      P && P.isDiagram && P.isDiagram(m[1])
-        ? P.diagram(m[1]!, body, closed)
+  const P = typeof window !== 'undefined' && window.PICTURES;
+  return apart(
+    s,
+    markdown,
+    (all, lang, body) => {
+      lang = lang || '';
+      const closed = /\n[ \t]*```$/.test(all);
+      // math written as a block (```latex) reads as math; a ```math block that is a graph is drawn as one
+      if (MATH_LANG.test(lang) && !(D && D.kindOf && D.kindOf(lang, body))) return markdown(plainLatex(body));
+      return P && P.isDiagram && P.isDiagram(lang)
+        ? P.diagram(lang, body, closed)
         : D
-          ? D.block(m[1], body, closed)
-          : `<pre class="code">${escHtml(body)}</pre>`,
-    );
-    at = re.lastIndex;
-  }
-  out.push(markdown(s.slice(at)));
-  return out.join('');
+          ? D.block(lang, body, closed)
+          : `<pre class="code">${escHtml(body)}</pre>`;
+    },
+    true,
+  );
 }
 const escHtml = (s: unknown): string =>
   String(s).replace(
@@ -858,16 +902,26 @@ const escHtml = (s: unknown): string =>
     (c) => (({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }) as Record<string, string>)[c]!,
   );
 
-/** bold, italics and code, with math tidied outside code */
+/** a link in an answer: [words](https://…) or <https://…>, web addresses only (one level of brackets inside) */
+const LINK = /\[([^\]\n]+)\]\((https?:\/\/(?:[^\s()<>]|\([^\s()<>]*\))+)\)|&lt;(https?:\/\/[^\s<>]+?)&gt;/g;
+/** **bold** and *italics*: the stars hug the words, and a star between numbers or letters (2*3, 2**3) is math */
+const BOLD = /(^|[^\w*])\*\*(?=\S)(.+?)(?<=\S)\*\*(?![\w*])/g;
+const ITALIC = /(^|[^\w*])\*([^\s*](?:[^*]*?[^\s*])?)\*(?![\w*])/g;
+/** bold, italics, code and links, with math tidied outside code and links (escaped text in, HTML out) */
 function inline(t: string): string {
-  return t
-    .split(/(`[^`]+`)/)
-    .map((part, k) =>
-      k % 2
-        ? `<code>${part.slice(1, -1)}</code>`
-        : mathText(part.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')),
+  const kept: string[] = [];
+  // code and links are kept out of the way of the math (an address may hold 1/2 or a_b), then put back
+  const keep = (html: string) => `\u0002${kept.push(html) - 1}\u0003`;
+  const s = t
+    .replace(SPAN, (_m, _q, code: string) => keep(`<code>${code}</code>`))
+    .replace(LINK, (_m, words: string | undefined, url: string | undefined, bare: string | undefined) =>
+      keep(`<a href="${url || bare}" target="_blank" rel="noopener">${words || bare}</a>`),
     )
-    .join('');
+    .replace(BOLD, '$1<b>$2</b>')
+    .replace(ITALIC, '$1<i>$2</i>');
+  let out = mathText(s);
+  while (/\u0002\d+\u0003/.test(out)) out = out.replace(/\u0002(\d+)\u0003/g, (_m, k) => kept[Number(k)]!);
+  return out;
 }
 /** every answer looks the same: "Step 2:" in bold, and a numbered step's first sentence (its key action) in
     bold when the model didn't bold anything itself */
@@ -882,62 +936,97 @@ function keyStep(item: string): string {
     ? `**${m[1]}** ${item.slice(m[0].length)}`
     : item;
 }
-/** escaped first, then a little markdown: headings, bold, italics, code, math, lists, "Try this" and | tables | */
+/** escaped first, then a little markdown: headings, bold, italics, code, links, math, lists (one inside another),
+    lines across (---), quotes (>), "Try this" and | tables | */
 function markdown(s: string): string {
   if (!s || !s.trim()) return '';
   const esc = escHtml(s);
   const out: string[] = [];
-  let list: { kind: string } | null = null;
+  /** the lists open now: the outer one, and one inside its last item */
+  const lists: { kind: string; indent: number }[] = [];
+  const closeLists = (keep = 0) => {
+    while (lists.length > keep) out.push(`</li></${lists.pop()!.kind}>`);
+  };
+  let quote = false;
+  const closeQuote = () => {
+    if (quote) out.push('</blockquote>');
+    quote = false;
+  };
+  const row = (l: string | undefined) => l !== undefined && /^\s*\|.*\|\s*$/.test(l);
+  const rule = (l: string | undefined) => l !== undefined && /^\s*\|[\s:|-]+\|\s*$/.test(l);
   const lines = esc.split(/\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    if (/^\s*\|.*\|\s*$/.test(line)) {
-      if (list) {
-        out.push(`</${list.kind}>`);
-        list = null;
-      }
+    // a table: rows between bars, with a line under the head (|---|) or at least two rows. One line on its own, such as
+    // the equation |x + 2| = |x - 4|, is not a table.
+    if (row(line) && (rule(lines[i + 1]) || row(lines[i + 1]))) {
+      closeLists();
+      closeQuote();
       const rows: string[] = [];
-      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i]!)) rows.push(lines[i++]!);
+      while (i < lines.length && row(lines[i])) rows.push(lines[i++]!);
       i--;
+      // a bar written \| and an absolute value such as |x| between spaces are part of a cell
       const cells = (r: string) =>
         r
           .trim()
           .replace(/^\||\|$/g, '')
+          .replace(/\\\|/g, '\u0004')
+          .replace(/(^|\s)\|([^\s|](?:[^|]*[^\s|])?)\|(?=\s|$)/g, '$1\u0004$2\u0004')
           .split('|')
-          .map((c) => c.trim());
-      const body = rows.filter((r) => !/^\s*\|[\s:|-]+\|\s*$/.test(r)).map(cells);
-      const head = rows.length > 1 && /^\s*\|[\s:|-]+\|\s*$/.test(rows[1]!) ? body.shift() : null;
+          .map((c) => c.trim().replace(/\u0004/g, '|'));
+      const body = rows.filter((r) => !rule(r)).map(cells);
+      const head = rows.length > 1 && rule(rows[1]) ? body.shift() : null;
       out.push(
         `<div class="md-table"><table>${head ? `<thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
       );
       continue;
     }
-    const bullet = line.match(/^\s*[-•*]\s+(.*)$/),
-      num = line.match(/^\s*(\d+)[.)]\s+(.*)$/);
-    if (bullet || num) {
-      const kind = bullet ? 'ul' : 'ol';
-      if (!list || list.kind !== kind) {
-        if (list) out.push(`</${list.kind}>`);
-        list = { kind };
-        out.push(`<${kind}${num && num[1] !== '1' ? ` start="${Number(num[1])}"` : ''}>`);
-      }
-      out.push(`<li>${inline(bullet ? bullet[1]! : keyStep(num![2]!))}</li>`);
-    } else {
-      if (list) {
-        out.push(`</${list.kind}>`);
-        list = null;
-      }
-      // a heading: "### Why it works", or a line that is all bold ("**Steps**"), but not a bold result like **x = 7**
-      const h = line.match(/^\s*#{1,6}\s+(.*?)\s*#*\s*$/) || line.match(/^\s*\*\*([^*=]{2,60})\*\*\s*:?\s*$/);
-      if (h) out.push(`<h4 class="md-h">${inline(h[1]!.replace(/\*\*/g, '').replace(/:$/, ''))}</h4>`);
-      else if (/^\s*(\*\*)?try this\s*:?/i.test(line))
-        out.push(
-          `<p class="md-try">${inline(line.replace(/^\s*(\*\*)?try this\s*:?\s*(\*\*)?\s*:?\s*/i, '**Try this:** '))}</p>`,
-        );
-      else if (line.trim()) out.push(`<p>${inline(stepLabel(line))}</p>`);
+    // a line across: ---, *** or ___
+    if (/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line)) {
+      closeLists();
+      closeQuote();
+      out.push('<hr class="md-hr">');
+      continue;
     }
+    // a quote: > at the start of the line (not >= or >5)
+    const q = line.match(/^\s*&gt;(?:\s(.*))?$/);
+    if (q) {
+      closeLists();
+      if (!quote) out.push('<blockquote class="md-quote">');
+      quote = true;
+      if (q[1] && q[1].trim()) out.push(`<p>${inline(stepLabel(q[1]))}</p>`);
+      continue;
+    }
+    closeQuote();
+    const bullet = line.match(/^(\s*)[-•*]\s+(.*)$/),
+      num = line.match(/^(\s*)(\d+)[.)]\s+(.*)$/);
+    if (bullet || num) {
+      const kind = bullet ? 'ul' : 'ol',
+        indent = (bullet ? bullet[1] : num![1])!.replace(/\t/g, '    ').length,
+        item = inline(bullet ? bullet[2]! : keyStep(num![3]!));
+      // one list inside another: an item further in than the outer list's goes inside its last item
+      const inner = lists.length > 0 && indent > lists[0]!.indent + 1 ? 1 : 0;
+      closeLists(inner + 1);
+      if (lists.length === inner + 1 && lists[inner]!.kind !== kind) closeLists(inner);
+      if (lists.length === inner + 1) out.push(`</li><li>${item}`);
+      else {
+        lists.push({ kind, indent });
+        out.push(`<${kind}${num && num[2] !== '1' ? ` start="${Number(num[2])}"` : ''}><li>${item}`);
+      }
+      continue;
+    }
+    closeLists();
+    // a heading: "### Why it works", or a line that is all bold ("**Steps**"), but not a bold result like **x = 7**
+    const h = line.match(/^\s*#{1,6}\s+(.*?)\s*#*\s*$/) || line.match(/^\s*\*\*([^*=]{2,60})\*\*\s*:?\s*$/);
+    if (h) out.push(`<h4 class="md-h">${inline(h[1]!.replace(/\*\*/g, '').replace(/:$/, ''))}</h4>`);
+    else if (/^\s*(\*\*)?try this\s*:?/i.test(line))
+      out.push(
+        `<p class="md-try">${inline(line.replace(/^\s*(\*\*)?try this\s*:?\s*(\*\*)?\s*:?\s*/i, '**Try this:** '))}</p>`,
+      );
+    else if (line.trim()) out.push(`<p>${inline(stepLabel(line))}</p>`);
   }
-  if (list) out.push(`</${list.kind}>`);
+  closeLists();
+  closeQuote();
   return out.join('');
 }
 

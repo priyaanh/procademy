@@ -5493,6 +5493,23 @@ body.tutor-resizing iframe {
 .ai-msg .bubble .md-try b:first-child {
   color: var(--primary-ink);
 }
+/* a line across (---) and a quote (>) in an answer */
+.tmsg .md-hr,
+.ai-msg .bubble .md-hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0.8rem 0;
+}
+.tmsg .md-quote,
+.ai-msg .bubble .md-quote {
+  margin: 0.6rem 0;
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.tmsg .md-quote p,
+.ai-msg .bubble .md-quote p {
+  margin: 0.2rem 0;
+}
 /* stacked fractions in a chat as big as the words around them, so both parts are easy to read (issue #15) */
 .tmsg .frac,
 .ai-msg .bubble .frac {

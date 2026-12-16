@@ -380,8 +380,9 @@ that wrong?" after a wrong answer. It needs no account, no key and no sign-up an
 every subject, not only math: science, reading and writing, history, languages, coding and anything a
 curious student asks, at the learner's grade, kept right for school-age children; with an essay it helps
 the learner write it rather than writing it for them. Its math reads like math (`src/tutor/math-text.ts`):
-fractions stack, square roots get their bar over everything inside them, and powers rise, in its answers and
-in the learner's own question, LaTeX included.
+fractions stack, square roots get their bar over everything inside them, powers rise and subscripts drop, in its
+answers and in the learner's own question, LaTeX included. Its answers keep their headings, lists (one inside
+another), tables, quotes, lines across and web links (each opens in a new tab), and any code exactly as written.
 
 **Practice any topic** (`src/practice/topics.ts`, on the Practice page `#/unlimited` and offered by search): the
 learner types a topic and multiple-choice questions follow without end, at the learner's grade, and without
