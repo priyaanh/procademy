@@ -21,6 +21,7 @@
    the cloud. */
 
 import type { Question } from '../core/types.ts';
+import { mathText, plainLatex } from '../tutor/math-text.ts';
 import type { BankEntry } from './topicbank.ts';
 
 interface RawQuestion {
@@ -105,6 +106,9 @@ const S = window.STORE,
   V = window.VIEWS,
   H = V._h,
   esc = H.esc;
+/** an AI-written question, choice or reason as HTML: its math laid out as in the tutor's answers (x^2 raised, 3/4
+    stacked), and any LaTeX the AI wrote anyway as plain math */
+const mh = (s: unknown) => mathText(esc(plainLatex(String(s == null ? '' : s))));
 const RECENT = 'procademy.topics.v1',
   SAVED = 'procademy.topicq.v1';
 const FIRST = 5,
@@ -935,10 +939,10 @@ function printTopic(root: HTMLElement, topic: string, grade: number | null) {
     items: qs.map((q) => ({
       q: {
         type: 'choice',
-        prompt: esc(q.question),
-        choices: q.choices.map((c) => esc(c)),
+        prompt: mh(q.question),
+        choices: q.choices.map((c) => mh(c)),
         answerIndex: q.answer,
-        hints: q.why ? [esc(q.why)] : [],
+        hints: q.why ? [mh(q.why)] : [],
       } as Question,
     })),
   });
@@ -1256,14 +1260,14 @@ function page(
       good = answered && st.chosen === q.answer;
     (root as TopicRoot).__tp = { source: q.source, checked: !!q.checked }; // for the test suite; the page doesn't label where a question came from
     root.innerHTML = `<div class="ex">${head()}<div class="card">
-        <div class="question"><div class="lead">${esc(nameOf(topic))} · ${esc(gradeName(grade))}${level ? ` · ${LEVELS.find((x) => x[0] === level)![1]}` : ''}</div><p>${esc(q.question)}</p></div>
-        <div class="answer"><ul class="choices" id="choices">${q.choices.map((c, k) => `<li><button type="button" data-k="${k}" class="${answered ? (k === q.answer ? 'is-right' : k === st.chosen ? 'is-wrong' : '') : ''}" ${answered ? 'disabled' : ''}><span class="key" aria-hidden="true">${k + 1}</span><span>${esc(c)}</span></button></li>`).join('')}</ul></div>
+        <div class="question"><div class="lead">${esc(nameOf(topic))} · ${esc(gradeName(grade))}${level ? ` · ${LEVELS.find((x) => x[0] === level)![1]}` : ''}</div><p>${mh(q.question)}</p></div>
+        <div class="answer"><ul class="choices" id="choices">${q.choices.map((c, k) => `<li><button type="button" data-k="${k}" class="${answered ? (k === q.answer ? 'is-right' : k === st.chosen ? 'is-wrong' : '') : ''}" ${answered ? 'disabled' : ''}><span class="key" aria-hidden="true">${k + 1}</span><span>${mh(c)}</span></button></li>`).join('')}</ul></div>
         <div id="feedback" aria-live="polite">${
           !answered
             ? ''
             : st.flagged
               ? `<div class="feedback note">${ICONS.svg('info')}<span>Thanks for letting us know.${st.flagged === 'out' ? ' This question won’t count toward your score.' : ''} A question can have a mistake, so if you’re unsure, ask the tutor or a teacher.</span></div>`
-              : `<div class="feedback ${good ? 'good' : 'bad'}">${ICONS.svg(good ? 'check' : 'cross')}<span>${good ? 'Correct, well done.' : `Not quite. The answer is <b>${esc(q.choices[q.answer])}</b>.`} ${q.why ? `<span class="tp-why">${esc(q.why)}</span>` : '<button type="button" class="btn-link tp-why" id="tp-explain">Explain this answer</button>'}</span></div>`
+              : `<div class="feedback ${good ? 'good' : 'bad'}">${ICONS.svg(good ? 'check' : 'cross')}<span>${good ? 'Correct, well done.' : `Not quite. The answer is <b>${mh(q.choices[q.answer])}</b>.`} ${q.why ? `<span class="tp-why">${mh(q.why)}</span>` : '<button type="button" class="btn-link tp-why" id="tp-explain">Explain this answer</button>'}</span></div>`
         }</div>
         <div class="ex-foot">
           <button class="btn ghost" id="ask-tutor" type="button">Ask the tutor</button>
@@ -1383,7 +1387,7 @@ function page(
                 .slice(0, 8)
                 .map(
                   ({ q, chosen }) =>
-                    `<li><span class="sum-q">${esc(q.question)}</span><span class="small muted">You chose ${esc(q.choices[chosen])}. The answer is <b>${esc(q.choices[q.answer])}</b>.${q.why ? ' ' + esc(q.why) : ''}</span></li>`,
+                    `<li><span class="sum-q">${mh(q.question)}</span><span class="small muted">You chose ${mh(q.choices[chosen])}. The answer is <b>${mh(q.choices[q.answer])}</b>.${q.why ? ' ' + mh(q.why) : ''}</span></li>`,
                 )
                 .join(
                   '',

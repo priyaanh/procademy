@@ -16,6 +16,8 @@ export interface StandInAi {
   streaming: boolean;
   /** questions numbered across every request */
   n: number;
+  /** what the AI writes for question i, in place of "Question number i?" (its right choice must say Right) */
+  write: ((i: number) => Record<string, unknown>) | null;
   /** requests to write questions, to check them, and to name topics */
   gen: AiRequest[];
   chk: AiRequest[];
@@ -33,6 +35,7 @@ export function standInAi(): StandInAi {
     gap: 5,
     streaming: false,
     n: 0,
+    write: null,
     gen: [],
     chk: [],
     namer: [],
@@ -57,13 +60,15 @@ export function standInAi(): StandInAi {
           const i = ++ai.n;
           parts.push(
             (k ? ',' : '') +
-              JSON.stringify({
-                question: `Question number ${i}?`,
-                choices: [`Right ${i}`, `Wrong ${i}a`, `Wrong ${i}b`, `Wrong ${i}c`],
-                work: 'Because.',
-                answer: 0,
-                why: `Because of ${i}.`,
-              }),
+              JSON.stringify(
+                ai.write?.(i) ?? {
+                  question: `Question number ${i}?`,
+                  choices: [`Right ${i}`, `Wrong ${i}a`, `Wrong ${i}b`, `Wrong ${i}c`],
+                  work: 'Because.',
+                  answer: 0,
+                  why: `Because of ${i}.`,
+                },
+              ),
           );
         }
         parts.push(']}\n```');
