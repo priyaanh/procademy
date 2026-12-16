@@ -2,6 +2,24 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.8.0](https://github.com/priyaanh/procademy/compare/v1.7.0...v1.8.0) (2026-12-16)
+
+
+### Bug Fixes
+
+* **shell:** a save in the background never drops a course being dragged in the sidebar ([58b801d](https://github.com/priyaanh/procademy/commit/58b801debdd670daafd404742db73b49ce1c6819))
+* **tutor:** a square root written as a word is checked as a root ([788f07d](https://github.com/priyaanh/procademy/commit/788f07da220bcb818e83b37260453f30a06c28ec))
+* **tutor:** math in the tutor's answers and the learner's questions easy to read [#15](https://github.com/priyaanh/procademy/issues/15) ([541767e](https://github.com/priyaanh/procademy/commit/541767e6b7f4d00c1ce9b0ad0ea911babbc513f8))
+* **tutor:** the tutor page's choices shown in full, laid out to fit each screen ([0f10e3d](https://github.com/priyaanh/procademy/commit/0f10e3df26fdf2993239ffbdb9e8a50acd51518f))
+
+
+### Features
+
+* **tools:** a residual plot and a table of residuals for pairs ([e71c85e](https://github.com/priyaanh/procademy/commit/e71c85ea4766294f07c8435a4518ca05c4f61d2d))
+* **tools:** pairs in the Data tool, with a scatter plot and the line of best fit ([1e91cc2](https://github.com/priyaanh/procademy/commit/1e91cc2b3b200c9ca559b267b6ade62e3982966f))
+* **tools:** predict from the line of best fit, and how the line is found ([716b9c3](https://github.com/priyaanh/procademy/commit/716b9c36eb7104d13c90fa2c107e9adebd4716bc))
+* **tools:** the least squares line through pairs of numbers, with r and R² ([9cd6791](https://github.com/priyaanh/procademy/commit/9cd67918d1df6966c5561559754caea1ff141ebc))
+
 # [1.7.0](https://github.com/priyaanh/procademy/compare/v1.6.1...v1.7.0) (2026-12-15)
 
 
