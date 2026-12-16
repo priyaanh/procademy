@@ -1,6 +1,6 @@
 // The tutor's answers read as written (src/tutor/tutor.ts): symbols such as ♭ ♥ ♀ kept, |x| equations and * products
 // left alone, decimals, ratios and code kept exactly, ```latex blocks shown as math, ``` mid-line read as code, and
-// links, lines across, quotes, bold around code and lists inside lists drawn.
+// links, lines across, quotes, bold around code and lists inside lists drawn; copying an answer's math gives the math.
 // (Each rule of the math layout on its own: tests/unit/math-layout.test.ts.)
 import { describe, expect, test } from 'vitest';
 
@@ -140,5 +140,39 @@ describe('links, lines, quotes and lists', () => {
     const ul = box.querySelector(':scope > ul')!;
     expect(ul.querySelectorAll(':scope > li')).toHaveLength(2);
     expect(ul.querySelector(':scope > li > ul > li')).toHaveTextContent(/^inner$/);
+  });
+});
+
+describe('copying', () => {
+  /** select all of el and copy it, as a learner does: what reaches the clipboard */
+  const copy = (el: Element) => {
+    const sel = document.getSelection()!,
+      range = document.createRange();
+    sel.removeAllRanges();
+    range.selectNodeContents(el);
+    sel.addRange(range);
+    const data: Record<string, string> = {};
+    const ev = new Event('copy', { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'clipboardData', { value: { setData: (t: string, v: string) => (data[t] = v) } });
+    el.dispatchEvent(ev);
+    sel.removeAllRanges();
+    return data;
+  };
+
+  test('tutor answer: copying its math gives the math written on one line', () => {
+    const page = document.createElement('div');
+    page.className = 'ai-page';
+    page.innerHTML = `<div class="ai-msg bot"><div class="bubble">${TUTOR.render('y = (x+1)/(x-1), x^2 + 2^10, √(x+1) and x_1')}</div></div>`;
+    document.body.appendChild(page);
+    expect(copy(page.querySelector('.bubble')!)['text/plain']).toBe('y = (x+1)/(x-1), x^2 + 2^10, √(x+1) and x_1');
+    page.remove();
+  });
+
+  test('tutor answer: copying outside the tutor is left to the browser', () => {
+    const other = document.createElement('div');
+    other.innerHTML = TUTOR.render('x^2');
+    document.body.appendChild(other);
+    expect(copy(other)).toEqual({});
+    other.remove();
   });
 });

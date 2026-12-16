@@ -16,7 +16,7 @@
    is withheld, so the tutor can guide but cannot give the answer away.
 
    This is the only part of Procademy that needs the network (once, for the library and the model). */
-import { mathText, plainLatex } from './math-text.ts';
+import { mathPlain, mathText, plainLatex } from './math-text.ts';
 
 interface ModelInfo {
   id: string;
@@ -874,6 +874,23 @@ function apart(
   spans(s.slice(at));
   return out.join('');
 }
+
+/** copying an answer's math gives the math written on one line (3/4, (x + 1)/(x - 1), x^2, √(x + 1)), not what is
+    left of its layout (3 4, x2, √x + 1) */
+function copyMath(e: ClipboardEvent): void {
+  const sel = document.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount || !e.clipboardData) return;
+  const at = sel.getRangeAt(0).commonAncestorContainer,
+    el = at.nodeType === 1 ? (at as Element) : at.parentElement;
+  if (!el || !el.closest('#tutor, .ai-page')) return;
+  const box = document.createElement('div');
+  for (let k = 0; k < sel.rangeCount; k++) box.appendChild(sel.getRangeAt(k).cloneContents());
+  if (!box.querySelector('.frac, .sqrt, sup, sub')) return;
+  e.clipboardData.setData('text/plain', mathPlain(box));
+  e.clipboardData.setData('text/html', box.innerHTML);
+  e.preventDefault();
+}
+if (typeof document !== 'undefined') document.addEventListener('copy', copyMath);
 
 /** text with fenced blocks: drawings where DRAW can draw them (bar models and labeled shapes: PICTURES), code
     otherwise; a block still arriving shows "Drawing…" instead of its raw lines */

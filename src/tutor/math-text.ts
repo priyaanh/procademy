@@ -74,6 +74,40 @@ function subEnd(s: string, at: number): number {
 /** a side of a fraction written on one line: bare when it is one number, letter or root, else in brackets */
 const oneLine = (t: string) => (/^[-−]?(?:[\d.,]+|[a-zA-Zα-ω]|\u0000\d+\u0001)$/.test(t) ? t : `(${t})`);
 
+/** laid-out math (a fraction, a root, a power or a subscript, inside any HTML) as text again, the way it was written:
+    3/4, (x + 1)/(x - 1), √(x + 1), x^2, 2^10, x_1. Copying an answer gives this, so it pastes as the same math. */
+export function mathPlain(root: Node): string {
+  const one = (t: string) => (/^[-−]?(?:[\d.,]+|\p{L})$/u.test(t.trim()) ? t.trim() : `(${t.trim()})`);
+  const side = (t: string) => (/[\s+\-−×÷±/]/.test(t.trim()) ? `(${t.trim()})` : t.trim());
+  const walk = (n: Node): string => {
+    if (n.nodeType === 3) return n.nodeValue || '';
+    if (n.nodeType !== 1 && n.nodeType !== 11) return '';
+    const kids = () => [...n.childNodes].map(walk).join('');
+    if (n.nodeType === 11) return kids();
+    const el = n as Element,
+      tag = el.tagName.toUpperCase();
+    if (el.classList.contains('visually-hidden') || /^(SVG|BUTTON|SCRIPT|STYLE)$/.test(tag)) return '';
+    if (el.classList.contains('frac')) {
+      const num = el.querySelector(':scope > .num'),
+        den = el.querySelector(':scope > .den');
+      return `${side(num ? walk(num) : '')}/${side(den ? walk(den) : '')}`;
+    }
+    if (el.classList.contains('rad')) return one(kids());
+    if (tag === 'SUP') return '^' + one(kids());
+    if (tag === 'SUB') return '_' + one(kids());
+    if (tag === 'BR') return '\n';
+    if (tag === 'TD' || tag === 'TH') return kids() + '\t';
+    if (tag === 'LI' || tag === 'TR') return kids().replace(/\t$/, '') + '\n';
+    if (/^(P|H\d|BLOCKQUOTE|PRE|HR)$/.test(tag)) return '\n\n' + kids() + '\n\n';
+    if (/^(DIV|UL|OL|TABLE|FIGURE)$/.test(tag)) return '\n' + kids() + '\n';
+    return kids();
+  };
+  return walk(root)
+    .replace(/[ \t]*\n[ \t]*/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 /** escaped text with its math laid out as HTML */
 export function mathText(text: string): string {
   const held: string[] = [];

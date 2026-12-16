@@ -383,6 +383,7 @@ the learner write it rather than writing it for them. Its math reads like math (
 fractions stack, square roots get their bar over everything inside them, powers rise and subscripts drop, in its
 answers and in the learner's own question, LaTeX included. Its answers keep their headings, lists (one inside
 another), tables, quotes, lines across and web links (each opens in a new tab), and any code exactly as written.
+Copied, its math pastes as it was written: 2^10, (x+1)/(x-1), √(x+1).
 
 **Practice any topic** (`src/practice/topics.ts`, on the Practice page `#/unlimited` and offered by search): the
 learner types a topic and multiple-choice questions follow without end, at the learner's grade, and without
