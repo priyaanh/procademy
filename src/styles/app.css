@@ -1785,12 +1785,9 @@ footer {
   font-size: 1.2rem;
   margin: 0;
   flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.ex-head:has(.ul-tally) h1 {
   min-width: min(100%, 14rem);
-} /* unlimited practice: the tally wraps below rather than squeezing the title */
+  overflow-wrap: anywhere;
+} /* never squeezed beside a long back link and the dots (or unlimited practice's tally): they wrap below instead */
 .back .back-short {
   display: none;
 }
@@ -21574,8 +21571,8 @@ body,
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 footer {
-  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
-}
+  padding-bottom: max(88px, calc(72px + env(safe-area-inset-bottom, 0px)));
+} /* room for the tutor button and back to top, above the home bar */
 .tutor-fab {
   right: max(18px, calc(env(safe-area-inset-right, 0px) + 8px));
 }
