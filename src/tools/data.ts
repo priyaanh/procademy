@@ -68,19 +68,52 @@ const EXAMPLES: [string, DataSet][] = [
   ],
 ];
 
-/** numbers from text: spaces, commas, semicolons or new lines between them */
-function read(text: unknown): { vals: number[]; bad: string[]; cut: boolean } {
-  const vals: number[] = [],
-    bad: string[] = [];
-  String(text || '')
+/** what read() found: the numbers; the words that aren't numbers; whether there were more than MAXN; each entry in
+    order, a number or null where a word was (so pairs stay matched); and entries like “3,5” read as two numbers */
+type Read = { vals: number[]; bad: string[]; cut: boolean; slots: (number | null)[]; split: string[] };
+/** numbers from text: spaces, commas, semicolons or new lines between them. In a list with spaces between its
+    numbers, a comma between groups of three digits is a thousands separator (1,200 is one number) */
+function read(text: unknown): Read {
+  const slots: (number | null)[] = [],
+    bad: string[] = [],
+    split: string[] = [];
+  const take = (t: string) => {
+    const v = Number(t);
+    // a number too long to hold (hundreds of digits) is Infinity: left out like a word
+    if (/^-?(\d+\.?\d*|\.\d+)$/.test(t) && Number.isFinite(v)) slots.push(v);
+    else {
+      slots.push(null);
+      bad.push(t);
+    }
+  };
+  const parts = String(text || '')
     .replace(/[−–]/g, '-')
-    .split(/[\s,;]+/)
-    .filter(Boolean)
-    .forEach((t) => {
-      if (/^-?(\d+\.?\d*|\.\d+)$/.test(t)) vals.push(Number(t));
-      else bad.push(t);
-    });
-  return { vals: vals.slice(0, MAXN), bad, cut: vals.length > MAXN };
+    .split(/[\s;]+/)
+    .filter(Boolean);
+  parts.forEach((p) => {
+    const one = p.replace(/,$/, '');
+    if (parts.length > 1 && /^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(one)) return take(one.replace(/,/g, ''));
+    if (parts.length > 1 && /^-?\d+,\d{1,2}$/.test(one)) split.push(one); // perhaps a decimal written with a comma
+    p.split(',').filter(Boolean).forEach(take);
+  });
+  const vals = slots.filter((v): v is number => v !== null);
+  return { vals: vals.slice(0, MAXN), bad, cut: vals.length > MAXN, slots: slots.slice(0, MAXN), split };
+}
+/** a word as a note quotes it: a long one shortened, so it can't push the page wider than a phone */
+const short = (t: string) => (t.length > 24 ? `${t.slice(0, 20)}…` : t);
+/** what read() left out or read in two, in words, for the list called name; in pairs a word leaves out its pair */
+function readNote(r: Read, name: string, pairs = false) {
+  const b = r.bad.length,
+    s = r.split.length;
+  return (
+    (b
+      ? `${esc(name)}: “${esc(r.bad.slice(0, 3).map(short).join('”, “'))}” ${b === 1 ? 'isn’t a number' : 'aren’t numbers'}, so ${pairs ? (b === 1 ? 'its pair was' : 'their pairs were') : b === 1 ? 'it was' : 'they were'} left out.`
+      : '') +
+    (s
+      ? `${b ? ' ' : `${esc(name)}: `}“${esc(r.split.slice(0, 3).join('”, “'))}” ${s === 1 ? 'was' : 'were each'} read as two numbers, because commas go between numbers. For a decimal, use a point, as in ${esc(r.split[0]!.replace(',', '.'))}.`
+      : '') +
+    (r.cut ? ` Only the first ${MAXN} numbers are used.` : '')
+  );
 }
 const median = (a: number[]) => {
   const m = a.length;
@@ -498,8 +531,9 @@ function lineFacts(f: Fit, names: string[]) {
 
 // ---- the page
 /** columns of numbers pasted from a spreadsheet (tabs, or commas between the cells): [{ name, text }] for each column
-    that is mostly numbers, with a header row as its name; null when it is just a list */
-function columns(text: unknown): { name: string; text: string }[] | null {
+    that is mostly numbers, with a header row as its name; null when it is just a list. Paired (x and y): a row
+    without a number in both columns is left out whole, so the rows stay matched, and left says how many were */
+function columns(text: unknown, paired = false): { name: string; text: string; left?: number }[] | null {
   const rows = String(text || '')
     .split(/\r?\n/)
     .map((r) => r.replace(/\s+$/, ''))
@@ -512,24 +546,29 @@ function columns(text: unknown): { name: string; text: string }[] | null {
   const width = Math.max(...cells.map((r) => r.length));
   if (width < 2) return null;
   const head = cells[0]!.some((c) => c && !num(c)) && cells.slice(1).some((r) => r.some(num)) ? cells.shift() : null;
-  const out: { name: string; text: string }[] = [];
-  for (let k = 0; k < width && out.length < 2; k++) {
+  const picked: number[] = [];
+  for (let k = 0; k < width && picked.length < 2; k++) {
     const col = cells.map((r) => r[k] || '').filter(Boolean);
-    if (col.length && col.filter(num).length >= col.length * 0.8)
-      out.push({
-        name: head && head[k] ? head[k]!.slice(0, 30) : '',
-        text: col
-          .filter(num)
-          .map((c) => c.replace(/[$,%]/g, '').replace('−', '-'))
-          .join(' '),
-      });
+    if (col.length && col.filter(num).length >= col.length * 0.8) picked.push(k);
   }
-  return out.length ? out : null;
+  if (!picked.length) return null;
+  const kept = paired && picked.length === 2 ? cells.filter((r) => picked.every((k) => num(r[k] || ''))) : cells,
+    left = cells.length - kept.length;
+  return picked.map((k) => ({
+    name: head && head[k] ? head[k]!.slice(0, 30) : '',
+    text: kept
+      .map((r) => r[k] || '')
+      .filter(num)
+      .map((c) => c.replace(/[$,%]/g, '').replace('−', '-'))
+      .join(' '),
+    ...(left ? { left } : {}),
+  }));
 }
 /** histogram bar widths to choose from: 1, 2, 5, 10, 20… from about 30 bars down to 2 */
 function widths(span: number): number[] {
   const out: number[] = [],
     lo = Math.max(span / 30, 1e-6);
+  if (!Number.isFinite(span)) return out; // numbers too far apart to subtract: no widths to choose (the loop never ends)
   for (let p = Math.floor(Math.log10(lo)) - 1; out.length < 40; p++)
     for (const m of [1, 2, 5]) {
       const w = fix(m * Math.pow(10, p));
@@ -624,22 +663,21 @@ function page(root: HTMLElement, code: string | null) {
   function drawPairs() {
     const names = [q('#dt-an').value.trim() || 'x', q('#dt-bn').value.trim() || 'y'];
     const rx = read(q('#dt-a').value),
-      ry = read(q('#dt-b').value),
-      xs = rx.vals,
-      ys = ry.vals;
-    const problems = [rx, ry]
-      .map(
-        (r, k) =>
-          (r.bad.length
-            ? `${esc(names[k])}: “${esc(r.bad.slice(0, 3).join('”, “'))}” ${r.bad.length === 1 ? 'isn’t a number' : 'aren’t numbers'}, so ${r.bad.length === 1 ? 'it was' : 'they were'} left out.`
-            : '') + (r.cut ? ` Only the first ${MAXN} numbers are used.` : ''),
-      )
-      .filter(Boolean);
-    if (xs.length && ys.length && xs.length !== ys.length) {
-      const [long, more] =
-        xs.length > ys.length ? [names[0]!, xs.length - ys.length] : [names[1]!, ys.length - xs.length];
+      ry = read(q('#dt-b').value);
+    // matched entry by entry: a word in either list leaves out its pair, rather than moving every later number along
+    const both = rx.slots.slice(0, ry.slots.length).flatMap((v, k) => {
+      const w = ry.slots[k]!;
+      return v !== null && w !== null ? [[v, w] as const] : [];
+    });
+    const xs = both.map(([v]) => v),
+      ys = both.map(([, w]) => w);
+    const problems = [rx, ry].map((r, k) => readNote(r, names[k]!, true)).filter(Boolean);
+    const nx = rx.slots.length,
+      ny = ry.slots.length;
+    if (rx.vals.length && ry.vals.length && nx !== ny) {
+      const [long, more] = nx > ny ? [names[0]!, nx - ny] : [names[1]!, ny - nx];
       problems.push(
-        `${esc(names[0])} has ${H.plural(xs.length, 'number')} and ${esc(names[1])} has ${ys.length}. They are paired in order, so the last ${more === 1 ? 'number' : `${more} numbers`} of ${esc(long)} ${more === 1 ? 'is' : 'are'} left out.`,
+        `${esc(names[0])} has ${H.plural(nx, 'number')} and ${esc(names[1])} has ${ny}. They are paired in order, so the last ${more === 1 ? 'number' : `${more} numbers`} of ${esc(long)} ${more === 1 ? 'is' : 'are'} left out.`,
       );
     }
     const f = bestFit(xs, ys);
@@ -682,14 +720,7 @@ function page(root: HTMLElement, code: string | null) {
     const raw = [read(q('#dt-a').value), useB ? read(q('#dt-b').value) : null].filter(Boolean) as ReturnType<
       typeof read
     >[];
-    const problems = raw
-      .map(
-        (r, k) =>
-          (r.bad.length
-            ? `${esc(names[k])}: “${esc(r.bad.slice(0, 3).join('”, “'))}” ${r.bad.length === 1 ? 'isn’t a number' : 'aren’t numbers'}, so ${r.bad.length === 1 ? 'it was' : 'they were'} left out.`
-            : '') + (r.cut ? ` Only the first ${MAXN} numbers are used.` : ''),
-      )
-      .filter(Boolean);
+    const problems = raw.map((r, k) => readNote(r, names[k]!)).filter(Boolean);
     const live = raw.map((r, k) => ({ r, k })).filter((x) => x.r.vals.length);
     (root as HTMLElement & { __data?: unknown }).__data = { sets: [] };
     if (!live.length) {
@@ -701,9 +732,18 @@ function page(root: HTMLElement, code: string | null) {
     const dp = Math.max(...sets.flatMap((s) => s.s.map(placesOf)));
     const sc = scale(sets);
     const span = Math.max(...sets.map((s) => s.max)) - Math.min(...sets.map((s) => s.min));
-    const w = binW! > 0 ? binW! : niceStep(span || 1, 6),
-      lo = Math.min(...sets.map((s) => s.min));
-    const start = binStart !== null && binStart <= lo ? binStart : fix(Math.floor(lo / w) * w);
+    const asked = binW! > 0 ? binW! : niceStep(span || 1, 6),
+      lo = Math.min(...sets.map((s) => s.min)),
+      hi = Math.max(...sets.map((s) => s.max));
+    let w = asked;
+    const from = () => (binStart !== null && binStart <= lo ? binStart : fix(Math.floor(lo / w) * w));
+    let start = from();
+    // bins() draws at most 60 bars: bars so narrow that they would need more leave the largest values off the chart,
+    // so they are widened to about 50
+    if ((hi - start) / w >= 59) {
+      w = niceStep(hi - start, 50);
+      start = from();
+    }
     const hb = bins(sets, w, start),
       sl = stemLeaf(sets, nm);
     const ws = widths(span || 1).reverse(),
@@ -734,7 +774,7 @@ function page(root: HTMLElement, code: string | null) {
         <div class="card"><div class="dt-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" class="chip-btn${tab === k ? ' on' : ''}" aria-selected="${tab === k}" data-tab="${k}">${l}</button>`).join('')}</div>
           <div class="dt-pane"${tab === 'dot' ? '' : ' hidden'} data-pane="dot">${dotPlot(sets, nm, sc)}<p class="tiny muted" style="margin:4px 0 0">Each dot is one value. Stacks show values that occur more than once.</p></div>
           <div class="dt-pane"${tab === 'box' ? '' : ' hidden'} data-pane="box">${boxPlot(sets, nm, sc)}<p class="tiny muted" style="margin:4px 0 0">The box runs from Q1 to Q3 with a line at the median; the whiskers reach the smallest and largest values that aren’t outliers. Each part holds about a quarter of the data.</p></div>
-          <div class="dt-pane"${tab === 'hist' ? '' : ' hidden'} data-pane="hist"><div class="dt-binrow">${ws.length > 1 ? `<label class="small dt-wslide">Bars <input id="dt-wr" type="range" min="0" max="${ws.length - 1}" step="1" value="${wi}" aria-valuetext="${hb.counts[0]!.length} bars, each ${fix(w)} wide"><span class="tiny muted">${hb.counts[0]!.length} bar${hb.counts[0]!.length === 1 ? '' : 's'}</span></label>` : ''}<label class="small">Bar width <input id="dt-w" type="number" min="0" step="any" value="${fix(w)}"></label><label class="small">Start at <input id="dt-s" type="number" step="any" value="${fix(start)}"></label></div>${histogram(sets, nm, hb)}<p class="tiny muted" style="margin:4px 0 0">Each bar counts the values from its left edge up to, but not including, its right edge.</p></div>
+          <div class="dt-pane"${tab === 'hist' ? '' : ' hidden'} data-pane="hist"><div class="dt-binrow">${ws.length > 1 ? `<label class="small dt-wslide">Bars <input id="dt-wr" type="range" min="0" max="${ws.length - 1}" step="1" value="${wi}" aria-valuetext="${hb.counts[0]!.length} bars, each ${fix(w)} wide"><span class="tiny muted">${hb.counts[0]!.length} bar${hb.counts[0]!.length === 1 ? '' : 's'}</span></label>` : ''}<label class="small">Bar width <input id="dt-w" type="number" min="0" step="any" value="${fix(w)}"></label><label class="small">Start at <input id="dt-s" type="number" step="any" value="${fix(start)}"></label></div>${histogram(sets, nm, hb)}<p class="tiny muted" style="margin:4px 0 0">Each bar counts the values from its left edge up to, but not including, its right edge.${w === asked ? '' : ` Bars ${fix(asked)} wide would be too many to draw, so each bar is ${fix(w)} wide.`}</p></div>
           <div class="dt-pane"${tab === 'stem' ? '' : ' hidden'} data-pane="stem">${sl.html ? `<div class="table-wrap">${sl.html}</div><p class="tiny muted" style="margin:6px 0 0">Key: ${sl.key}.${sets.length > 1 ? ' The first set’s leaves read leftwards from the stem.' : ''}</p>` : `<p class="muted small" style="margin:0">${sl.why}</p>`}</div>
         </div>
         ${sets.length === 2 ? compare(sets[0]!, sets[1]!, nm[0]!, nm[1]!, dp) : ''}
@@ -817,10 +857,11 @@ function page(root: HTMLElement, code: string | null) {
   wrap.addEventListener('paste', (ev) => {
     const box = ev.target as HTMLElement;
     if (box.id !== 'dt-a' && box.id !== 'dt-b') return;
-    const cols = columns(ev.clipboardData && ev.clipboardData.getData('text'));
+    const cols = columns(ev.clipboardData && ev.clipboardData.getData('text'), kind === 'pairs');
     if (!cols) return;
     ev.preventDefault();
-    const into = box.id === 'dt-b' ? ['b'] : cols.length > 1 ? ['a', 'b'] : ['a'];
+    // two columns fill both boxes, whichever box they are pasted into (choosing Pairs puts the cursor in the second)
+    const into = cols.length > 1 ? ['a', 'b'] : [box.id === 'dt-b' ? 'b' : 'a'];
     into.forEach((k, i) => {
       q('#dt-' + k).value = cols[i]!.text;
       if (cols[i]!.name) q('#dt-' + k + 'n').value = cols[i]!.name;
@@ -833,9 +874,10 @@ function page(root: HTMLElement, code: string | null) {
     binStart = null;
     draw();
     link();
+    const left = cols[0]!.left;
     V.toast(
-      cols.length > 1 && into.length > 1
-        ? `Two columns pasted: ${cols[0]!.name || 'Set A'} and ${cols[1]!.name || 'Set B'}.`
+      cols.length > 1
+        ? `Two columns pasted: ${q('#dt-an').value || 'Set A'} and ${q('#dt-bn').value || 'Set B'}.${left ? ` ${left === 1 ? 'One row was' : `${left} rows were`} left out, without a number in both columns.` : ''}`
         : `A column of ${cols[0]!.text.split(' ').length} numbers pasted.`,
     );
   });
