@@ -1256,6 +1256,11 @@ footer {
     display: flex;
     flex: none;
   }
+  /* a unit page: its course is the Course button at the end of the line, so the line doesn't repeat it, cut short */
+  .crumbs:has(.crumb-back) li.cr-up:has(> a[href^='#/course/']),
+  .crumbs:has(.crumb-back):has(li.cr-up > a[href^='#/course/']) .cr-gap {
+    display: none;
+  }
   .crumb-share span {
     display: none;
   }
@@ -15957,7 +15962,9 @@ main:focus {
 .search-open {
   display: none;
 }
-@media (max-width: 700px) {
+/* a phone, and the bar along the top beside the whole menu (a tablet, or a window too short for the sidebar): no room
+   for the search box there, so it is a round search button, and the box opens over the page (a phone) or the menu */
+@media (max-width: 700px), (min-width: 761px) and (max-width: 999.98px), (min-width: 761px) and (max-height: 559.98px) {
   .search-open {
     display: grid;
     place-items: center;
@@ -15978,6 +15985,13 @@ main:focus {
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
+}
+@media (min-width: 761px) and (max-width: 999.98px), (min-width: 761px) and (max-height: 559.98px) {
+  .top.qs-open .search-open {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
   .top:not(.qs-open) .brand .word {
     display: inline;
   }
