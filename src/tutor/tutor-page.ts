@@ -221,8 +221,7 @@ function aboutOptions(): { id: string; label: string }[] {
   const out = [{ id: 'general', label: 'Any question, any subject' }];
   const c = S.get().profile.cpm,
     found = c && A.cpmLesson(c.book, c.lesson);
-  if (found)
-    out.push({ id: 'lesson', label: `My class lesson: ${found.book.short} ${CPMVIEWS.lessonName(found.lesson)}` });
+  if (found) out.push({ id: 'lesson', label: `My class lesson: ${CPMVIEWS.lessonName(found.lesson)}` });
   const seen = new Set();
   (S.get().recent as (string | undefined)[])
     .concat(

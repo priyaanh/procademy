@@ -102,7 +102,7 @@ describe('keys and models', () => {
 describe('history, stored numbers and large keys', () => {
   test('calculator: the history can be searched', async () => {
     await press('5', 'Store', 'Alpha', 'Math', 'Enter');
-    await typeInto(page().getByPlaceholderText('Search your history'), 'of');
+    await typeInto(page().getByRole('searchbox', { name: 'Search your history' }), 'of');
     const hist = document.querySelector<HTMLElement>('#main .cx-hist')!;
     expect(within(hist).getAllByRole('listitem')).toHaveLength(1);
     expect(text(hist)).toMatch(/20% of 50/);

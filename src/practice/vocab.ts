@@ -511,7 +511,7 @@ function page(root: HTMLElement, focusId?: string | null) {
       <div class="row between" style="flex-wrap:wrap;gap:10px"><div><h1 style="margin:0">Math words</h1><p class="muted" style="margin:4px 0 0">The words used in math class, each defined in plain language with an example. Select the star beside a word to add it to your flashcards.</p></div>
 </div>
       <div class="row between words-head">${wordTabs('words')}<a class="btn primary sm" href="#/words/cards">Study flashcards${known() ? ` · ${known()} known` : ''}</a></div>
-      <div class="card tight words-tools">${H.searchBox({ id: 'wd-q', label: 'Find a word', placeholder: 'Find a word: “slope”, “ratio”, “median”…' })}
+      <div class="card tight words-tools">${H.searchBox({ id: 'wd-q', label: 'Find a word', placeholder: 'Find a word: “slope”…' })}
         <div class="tabs" role="group" aria-label="Grade">${BANDS.map(([v, l]) => `<button type="button" class="tab" data-band="${v}" aria-pressed="false">${l}</button>`).join('')}</div><span class="small muted" id="wd-count"></span></div>
       <div id="wd-list" class="words-list"></div></div>`;
   root.querySelector('#wd-q')!.addEventListener('input', (ev) => {

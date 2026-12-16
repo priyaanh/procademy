@@ -268,12 +268,7 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
           tabs={TABS.map(([id, label]) => ({ href: tabHref(id), label }))}
           current={tabHref(tab)}
         />
-        <SearchBox
-          ref={find}
-          id="course-find"
-          label="Find a course"
-          placeholder="Find a course: “7th”, “algebra”, “geometry”…"
-        />
+        <SearchBox ref={find} id="course-find" label="Find a course" placeholder="Find a course or grade" />
         {areas.length > 1 ? (
           // biome-ignore lint/a11y/useSemanticElements: the row of chips app.css lays out (.subject-row), not a form's fieldset
           <div className="subject-row" role="group" aria-label="Subject">

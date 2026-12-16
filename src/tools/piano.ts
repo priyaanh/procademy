@@ -289,7 +289,7 @@ function logPage(root: PianoRoot, opts?: { day?: string; week?: string }): void 
           <label class="field"><span class="label">Day</span><input type="date" id="pl-day" value="${esc(day)}" max="${S.today()}"></label>
           <div class="field"><label class="label" for="pl-min">Minutes</label><div class="pn-min"><input type="number" id="pl-min" min="0" max="600" step="1" inputmode="numeric" value="${e.min || ''}" placeholder="0"><span class="pn-quick">${[5, 10, 15, 30].map((k) => `<button type="button" class="chip-btn" data-add="${k}">+${k}</button>`).join('')}</span></div></div>
           <div class="pn-timer" id="pl-timer"></div>
-          <label class="field"><span class="label">Pieces and exercises</span><input type="text" id="pl-pieces" maxlength="400" value="${esc((e.pieces || []).join(', '))}" placeholder="For example: Minuet in G, scales in D major" autocomplete="off"><span class="help">Separate them with commas.</span></label>
+          <label class="field"><span class="label">Pieces and exercises</span><input type="text" id="pl-pieces" maxlength="400" value="${esc((e.pieces || []).join(', '))}" placeholder="For example: Minuet in G" autocomplete="off"><span class="help">Separate them with commas: Minuet in G, scales in D major.</span></label>
           ${
             recentPieces().length
               ? `<div class="pn-recent"><span class="small muted">Recent:</span>${recentPieces()

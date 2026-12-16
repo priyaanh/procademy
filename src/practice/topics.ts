@@ -744,7 +744,7 @@ function card(opts?: { recent?: boolean } | null): string {
   return `<form class="card ul-topic" id="ul-topic" autocomplete="off">
       <h2>Practice any topic</h2>
       <p class="muted small">Science, history, languages, reading and more. Questions are written for your grade, and they keep coming for as long as you like.</p>
-      <div class="ul-topic-row"><label class="visually-hidden" for="tp-q">Topic</label><input id="tp-q" maxlength="${MAX_TOPIC}" required placeholder="For example: the water cycle, Spanish colors, Ancient Rome">
+      <div class="ul-topic-row"><label class="visually-hidden" for="tp-q">Topic</label><input id="tp-q" maxlength="${MAX_TOPIC}" required placeholder="For example: the water cycle">
         <label class="visually-hidden" for="tp-g">Grade</label><select id="tp-g"><option value="">Any grade</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `<option value="${n}" ${n === g ? 'selected' : ''}>${gradeName(n)}</option>`).join('')}</select>
         <label class="visually-hidden" for="tp-d">How hard</label><select id="tp-d" title="How hard the questions are">${LEVELS.map(([v, l]) => `<option value="${v}"${v === lv ? ' selected' : ''}>${l}</option>`).join('')}</select>
         <button class="btn primary" type="submit">Start</button></div>

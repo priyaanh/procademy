@@ -2547,6 +2547,9 @@ footer {
   color: var(--ink);
   font: inherit;
 }
+.ul-tool-row #cc-ch {
+  flex-basis: 100%;
+} /* a chapter's name is long: a row of its own under the book */
 .ul-lesson-pick {
   display: flex;
   flex-wrap: wrap;
@@ -14987,6 +14990,12 @@ label.set-row {
   flex: 1 1 220px;
   max-width: none;
 }
+.fam-pick .field:has(#fa-unit) {
+  flex-basis: 34rem;
+}
+.fam-pick .field:has(#fa-skill) {
+  flex-basis: 22rem;
+} /* room for a long unit's and skill's names: the unit beside the course on a wide screen, the skill under them */
 .fam-pick select {
   width: 100%;
   padding: 0.5rem 0.7rem;

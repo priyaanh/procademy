@@ -577,7 +577,7 @@ function page(root: TilesRoot, mode: string, code?: string | null) {
         <div class="tl-pick">
           <label class="small" for="tl-kind">Type</label><select id="tl-kind">${KINDS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>
           <button class="btn sm" id="tl-new" type="button">New ${mode === 'solve' ? 'equation' : 'comparison'}</button>
-          <form id="tl-own" class="tl-own"><input id="tl-eq" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="${mode === 'solve' ? 'Your own equation' : 'Your own two expressions'}" placeholder="${mode === 'solve' ? 'Or enter your own: 2x + 3 = x - 4' : 'Or enter your own: 2x + 3 and x - 4'}"><button class="btn sm" type="submit">Build</button></form>
+          <form id="tl-own" class="tl-own"><input id="tl-eq" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="${mode === 'solve' ? 'Your own equation' : 'Your own two expressions'}" placeholder="${mode === 'solve' ? '2x + 3 = x - 4' : '2x + 3 and x - 4'}"><button class="btn sm" type="submit">Build</button></form>
         </div>
         <div id="tl-board"></div>
       </div>

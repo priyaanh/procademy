@@ -232,12 +232,7 @@ function CpmHome({ onSaved }: { onSaved: () => void }) {
         <ClassPicker c={null} focus={false} onSaved={onSaved} />
       )}
       <Card variant="tight" className="cpm-find cpm-tools">
-        <SearchBox
-          ref={find}
-          id="cpm-find"
-          label="Find a lesson"
-          placeholder="Find a lesson or topic in any book: “slope”, “5.2.1”, “similar triangles”…"
-        />
+        <SearchBox ref={find} id="cpm-find" label="Find a lesson" placeholder="Find a lesson or topic" />
       </Card>
       <div id="cpm-results">
         <Results q={q} current={c} />
