@@ -96,27 +96,157 @@ export function mathText(text: string): string {
   return out;
 }
 
-/** LaTeX a model or a learner writes, as plain math that mathText can lay out: \( \) \[ \] and $ go, \frac{a}{b}
-    becomes (a)/(b), \sqrt{x} becomes √(x), and the usual symbols become their own characters */
+/* ---------- LaTeX as plain math ----------
+   What a model or a learner writes in LaTeX, as plain text that reads as math, and that mathText can lay out: the
+   math markers go (\( \) \[ \] $$, and $…$ when it pairs up as math, never the $ of a price), commands become their
+   own characters (\approx ≈, \alpha α, \sin sin), wrappers give their contents (\boxed{x = 4}, \text{cm}), and
+   \frac, \sqrt, powers and subscripts become a/b, √x, x^2 and x_1, from the innermost braces out. */
+
+/** commands that become a character or a word: each name, then what it becomes */
+const WORDS = new Map<string, string>();
+const add = (list: string, as?: string) => {
+  const w = list.trim().split(/\s+/);
+  if (as !== undefined) w.forEach((n) => WORDS.set(n, as));
+  else for (let k = 0; k < w.length; k += 2) WORDS.set(w[k]!, w[k + 1]!);
+};
+add(`alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta ϑ iota ι kappa κ lambda λ
+  mu μ nu ν xi ξ pi π rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω Gamma Γ Delta Δ Theta Θ
+  Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω`);
+add(`cdot · times × div ÷ pm ± mp ∓ le ≤ leq ≤ leqslant ≤ ge ≥ geq ≥ geqslant ≥ ne ≠ neq ≠ lt < gt > approx ≈ sim ~
+  simeq ≃ cong ≅ equiv ≡ propto ∝ infty ∞ to → rightarrow → Rightarrow ⇒ implies ⇒ leftarrow ← Leftarrow ⇐
+  leftrightarrow ↔ Leftrightarrow ⇔ iff ⇔ mapsto ↦ angle ∠ measuredangle ∡ triangle △ perp ⊥ parallel ∥ therefore ∴
+  because ∵ in ∈ notin ∉ subset ⊂ subseteq ⊆ supset ⊃ cup ∪ cap ∩ emptyset ∅ varnothing ∅ forall ∀ exists ∃ neg ¬
+  mid | dots … ldots … cdots ⋯ vdots ⋮ circ ° degree ° prime ′ sum Σ prod Π int ∫ partial ∂ nabla ∇ bullet •
+  langle ⟨ rangle ⟩ lfloor ⌊ rfloor ⌋ lceil ⌈ rceil ⌉ ell ℓ percent %`);
+add(
+  'sin cos tan sec csc cot arcsin arccos arctan sinh cosh tanh log ln exp lim max min gcd lcm det mod'.replace(
+    /(\w+)/g,
+    '$1 $1',
+  ),
+);
+add('displaystyle textstyle left right big Big bigg Bigg bigl bigr Bigl Bigr limits hline nonumber', '');
+add('quad qquad', ' ');
+add('newline', '\n');
+/** wrappers whose contents are shown as they are */
+const SHOW =
+  /^(text|textrm|textbf|textit|textsf|texttt|textnormal|emph|mathrm|mathbf|mathit|mathsf|mathtt|mathcal|boldsymbol|operatorname|boxed|ce|pu|underline|mbox|hbox|displaystyle)$/;
+const DOUBLE: Record<string, string> = { R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ' };
+/** accents as combining marks: a line over every letter, the others over the last */
+const ACCENT: Record<string, [string, boolean]> = {
+  overline: ['̅', true],
+  bar: ['̄', true],
+  vec: ['⃗', false],
+  overrightarrow: ['⃗', false],
+  hat: ['̂', false],
+  widehat: ['̂', false],
+  tilde: ['̃', false],
+  dot: ['̇', false],
+};
+const isNum = (x: string) => /^\s*\d+(\.\d+)?\s*$/.test(x);
+/** one number or one letter: needs no brackets */
+const isOne = (x: string) => /^\s*(\d+(\.\d+)?|\p{L})\s*$/u.test(x);
+/** what sits beside a fraction and would read as part of it, so the fraction keeps brackets: 2(1/2) is not 21/2 */
+const GLUED_BEFORE = /[\p{L}\d)\]}]/u,
+  GLUED_AFTER = /[\p{L}\d(\\{]/u;
+
+function frac(a: string, b: string, before: string, after: string): string {
+  const f = `${isNum(a) ? a.trim() : `(${a.trim()})`}/${isNum(b) ? b.trim() : `(${b.trim()})`}`;
+  if (/\d/.test(before) && isNum(a) && isNum(b)) return ' ' + f; // 2\frac{1}{2}: the mixed number 2 1/2
+  return GLUED_BEFORE.test(before) || GLUED_AFTER.test(after) ? `(${f})` : f;
+}
+const root = (x: string, after: string) => (isOne(x) && !/[\p{L}\d(]/u.test(after) ? `√${x.trim()}` : `√(${x.trim()})`);
+function nthRoot(n: string, x: string): string {
+  const k = n.trim(),
+    sym = k === '3' ? '∛' : k === '4' ? '∜' : '';
+  if (k === '' || k === '2') return `√(${x.trim()})`;
+  return sym ? `${sym}(${x.trim()})` : `(${x.trim()})^(1/${k})`;
+}
+function wrapped(cmd: string, x: string): string | null {
+  if (SHOW.test(cmd)) return x;
+  if (cmd === 'mathbb') return [...x].map((c) => DOUBLE[c] ?? c).join('');
+  if (cmd === 'pmod') return `(mod ${x.trim()})`;
+  const acc = ACCENT[cmd];
+  if (acc) {
+    const [mark, every] = acc,
+      cs = [...x.trim()];
+    return every ? cs.map((c) => (/\s/.test(c) ? c : c + mark)).join('') : cs.join('') + mark;
+  }
+  return null;
+}
+/** a matrix or a set of cases: one row a line (\\), the columns (&) spaced out */
+function environment(env: string, body: string): string {
+  const rows = body
+    .split(/\\\\/)
+    .map((r) => r.trim())
+    .filter(Boolean);
+  if (/matrix$/.test(env)) {
+    const [o, c] = { p: ['(', ')'], b: ['[', ']'], v: ['|', '|'] }[env[0]!] ?? ['', ''];
+    return (
+      '\n' +
+      rows
+        .map(
+          (r) =>
+            o +
+            r
+              .split('&')
+              .map((x) => x.trim())
+              .join('   ') +
+            c,
+        )
+        .join('\n') +
+      '\n'
+    );
+  }
+  // cases: a value, a comma, then when (x, x ≥ 0); aligned lines: the & that lines them up goes
+  return '\n' + rows.map((r) => r.replace(/\s*,?\s*&\s*/g, env === 'cases' ? ', ' : ' ').trim()).join('\n') + '\n';
+}
+
 export function plainLatex(s: string): string {
-  return s
+  if (!/[\\$]|[\^_]\{/.test(s)) return s;
+  const latex = /\\[a-zA-Z]|[\^_]\{/.test(s);
+  // escaped characters are kept out of the way: \$ is a dollar, \{ a brace, \% a percent sign
+  let t = s
+    .replace(/\\([${}_])/g, (_m, c: string) => ({ $: '\uE001', '{': '\uE002', '}': '\uE003', _: '\uE004' })[c]!)
+    .replace(/\\([%&#])/g, '$1');
+  t = t
     .replace(/\\\(|\\\)|\\\[|\\\]/g, '')
-    .replace(/\$\$?/g, '')
-    .replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
-    .replace(/\\sqrt\{([^{}]*)\}/g, '√($1)')
-    .replace(/\\(cdot|times)/g, '×')
-    .replace(/\\div/g, '÷')
-    .replace(/\\pm/g, '±')
-    .replace(/\\(le|leq)\b/g, '≤')
-    .replace(/\\(ge|geq)\b/g, '≥')
-    .replace(/\\neq?\b/g, '≠')
-    .replace(/\\pi\b/g, 'π')
-    .replace(/\\theta\b/g, 'θ')
-    .replace(/\\circ\b/g, '°')
+    .replace(/\$\$/g, '')
+    // $…$ that pairs up as math ($2x + 3 = 11$), never the $ of a price ($12 and $5)
+    .replace(/\$(?=[^\s$])([^$\n]*?[^\s$])\$(?!\d)/g, '$1')
+    .replace(/\\begin\{(\w+)\*?\}([\s\S]*?)\\end\{\1\*?\}/g, (_m, env: string, body: string) => environment(env, body))
+    .replace(/\\\\/g, '\n')
     .replace(/\^\{?\\circ\}?/g, '°')
-    .replace(/\\(text|mathrm|mathbf)\{([^{}]*)\}/g, '$2')
-    .replace(/\^\{([^{}]*)\}/g, (_m, e: string) => (/^\d+$/.test(e) ? '^' + e : '^(' + e + ')'))
-    .replace(/_\{([^{}]*)\}/g, '_$1')
-    .replace(/\\left|\\right/g, '')
-    .replace(/\\,/g, ' ');
+    // an accent on one letter written without braces: \vec a
+    .replace(/\\(vec|hat|bar|tilde|dot|overline)(?![a-zA-Z])\s*([a-zA-Z0-9])/g, '\\$1{$2}')
+    .replace(/\\([dtc]?frac)\s*(\d)\s*(\d)/g, '\\$1{$2}{$3}'); // \frac12
+  // from the innermost braces out
+  for (let was = ''; was !== t;) {
+    was = t;
+    t = t
+      .replace(/\\[dtc]?frac\{([^{}]*)\}\{([^{}]*)\}/g, (m, a: string, b: string, at: number, all: string) =>
+        frac(a, b, all[at - 1] || '', all[at + m.length] || ''),
+      )
+      .replace(/\\sqrt\[([^\]{}]*)\]\{([^{}]*)\}/g, (_m, n: string, x: string) => nthRoot(n, x))
+      .replace(/\\sqrt\{([^{}]*)\}/g, (m, x: string, at: number, all: string) => root(x, all[at + m.length] || ''))
+      .replace(/\\([a-zA-Z]+)\{([^{}]*)\}/g, (m, cmd: string, x: string) => wrapped(cmd, x) ?? m)
+      .replace(/\^\{([^{}]*)\}/g, (_m, e: string) => (isOne(e) ? '^' + e.trim() : `^(${e.trim()})`))
+      .replace(/_\{([^{}]*)\}/g, (_m, e: string) => (isOne(e) ? '_' + e.trim() : `_(${e.trim()})`));
+  }
+  t = t
+    // a letter or a shape's name takes the letters after it: \Delta x is Δx, \angle ABC is ∠ABC (the mark ends the name)
+    .replace(/\\([a-zA-Z]+) (?=[\p{L}\d])/gu, (m, name: string) =>
+      (/^\p{L}$/u.test(WORDS.get(name) || '') && name !== 'mid') || /^(angle|measuredangle|triangle)$/.test(name)
+        ? `\\${name}\uE005`
+        : m,
+    )
+    .replace(/\\([a-zA-Z]+)/g, (_m, name: string) => WORDS.get(name) ?? name) // an unknown command: its name
+    .replace(/\\[,;:> ]/g, ' ')
+    .replace(/\\!/g, '');
+  if (latex)
+    t = t
+      .replace(/[{}]/g, '')
+      .replace(/([([]) +/g, '$1')
+      .replace(/ +([)\]])/g, '$1');
+  const back: Record<string, string> = { '\uE001': '$', '\uE002': '{', '\uE003': '}', '\uE004': '_' };
+  return t.replace(/[\uE001-\uE005]/g, (c) => back[c] ?? '');
 }
