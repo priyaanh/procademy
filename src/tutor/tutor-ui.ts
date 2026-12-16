@@ -607,18 +607,23 @@ const toolsHtml = (question: unknown, m: TutorMsg | null | undefined): string =>
 /* ---------- what Procademy checked in an answer ----------
    Every "this = that" with numbers only (3/4 + 1/6 = 11/12, 2(3) + 1 = 7) is worked out again with Procademy's
    own calculator (DRAW.compile, which never evals). An answer built on a practice question's checked steps
-   says so too. A slip is flagged, with Procademy's result. */
+   says so too. A slip is flagged, with Procademy's result. The scan reads only digits and math signs, so a piece
+   it can't see whole (2x + 5 - 5 = 13 - 5, f(2) = 7, 3 × 4 = 2n) is left alone rather than flagged. */
 function numValue(expr: unknown): number | null {
   const D = window.DRAW;
   if (!D || !D.compile) return null;
   const e = String(expr)
     .replace(/[−–]/g, '-')
     .replace(/×/g, '*')
+    .replace(/(\d+)\s+(\d+)\s*\/\s*(\d+)/g, '($1+$2/$3)')
+    // 3/4 ÷ 1/2 divides by the whole fraction 1/2, as in school, not by 1 and then by 2
+    .replace(/÷\s*(\(?\d+(?:\.\d+)?\)?\s*\/\s*\(?\d+(?:\.\d+)?\)?)(?!\s*[\^(\d])/g, '÷($1)')
     .replace(/÷/g, '/')
-    .replace(/√\s*(\d+(?:\.\d+)?)/g, 'sqrt($1)')
+    .replace(/([√∛])\s*(\d+(?:\.\d+)?)/g, '$1($2)')
     .replace(/√\s*\(/g, 'sqrt(')
-    .replace(/(\d+)\s+(\d+)\s*\/\s*(\d+)/g, '($1+$2/$3)');
-  if (!/\d/.test(e) || /[a-z]/i.test(e.replace(/sqrt/g, ''))) return null;
+    .replace(/∛\s*\(/g, 'cbrt(');
+  // numbers side by side ("1 000", "4. 4") are no product anyone wrote
+  if (!/\d/.test(e) || /[\d.]\s+[\d.]/.test(e) || /[a-z]/i.test(e.replace(/sqrt|cbrt/g, ''))) return null;
   try {
     const v = (D.compile(e) as unknown as (x: number) => number)(0);
     return typeof v === 'number' && isFinite(v) ? v : null;
@@ -626,58 +631,155 @@ function numValue(expr: unknown): number | null {
     return null;
   }
 }
-const OPS_RE = /[-+*/×÷^√]|\d\s*\(|\)\s*\d|\)\s*\(/;
+const OPS_RE = /[-+*/×÷^√∛π!]|\d\s*\(|\)\s*\d|\)\s*\(/;
+const CALC_SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const CALC_FRACS: Record<string, string> = {
+  '½': '1/2',
+  '⅓': '1/3',
+  '⅔': '2/3',
+  '¼': '1/4',
+  '¾': '3/4',
+  '⅕': '1/5',
+  '⅛': '1/8',
+  '⅜': '3/8',
+  '⅝': '5/8',
+  '⅞': '7/8',
+};
+/** how many decimal places a plain decimal has (0 for anything else) */
+function places(x: string): number {
+  const m = /^-?\d+\.(\d+)$/.exec(x);
+  return m ? m[1]!.length : 0;
+}
+/** whether two values match: to half a unit in the last place of a decimal the answer wrote, else to 1e-9 */
+function near(x: number, y: number, dec: number): boolean {
+  return Math.abs(x - y) <= (dec ? 0.5 * Math.pow(10, -dec) + 1e-9 : 1e-9 * Math.max(1, Math.abs(x)));
+}
 /** the numeric equalities in an answer: [{ text, ok, right }] (right: Procademy's result for the left side) */
 function checkCalcs(content: unknown): CalcCheck[] {
   const s = String(content || '')
     .replace(/```[\s\S]*?(```|$)/g, ' ')
+    .replace(/~~[\s\S]*?~~/g, ' ') // struck through: a mistake shown on purpose
     .replace(/\*\*|__|`/g, ' ')
-    .replace(/[−–]/g, '-')
-    .replace(/\\times|·/g, '×')
+    .replace(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/gm, '') // list markers ("- ", "2. ", "1) "), not a minus or a number
+    .replace(/(^|[\s(])\*(?=[^\s*])|([^\s*])\*(?=[\s).,;:!?]|$)/g, '$1$2 ') // *italic*
+    .replace(/−/g, '-')
+    .replace(/(?<!\d)–|–(?!\d)/g, '-') // an en dash between two numbers is a range (1990–2000), not a minus
+    .replace(/\\times|[·⋅∙]/g, '×')
     .replace(/\\div/g, '÷')
-    .replace(/\bsqrt\s*\(/gi, '√(') // a root written as a word keeps its root (the runs below have no letters)
-    .replace(/(\d),(\d{3})(?!\d)/g, '$1$2')
-    .replace(/(\d)\s*[xX]\s*(?=\d)/g, '$1×')
+    .replace(/⁄/g, '/')
+    .replace(/\[/g, '(')
+    .replace(/]/g, ')')
+    .replace(/[\u00a0\u2009\u202f]/g, ' ')
+    .replace(/\bsqrt\s*(?=[\d(])/gi, '√') // a root written as a word keeps its root (the runs below have no letters)
+    .replace(/\bcbrt\s*(?=[\d(])/gi, '∛')
+    .replace(/³√/g, '∛')
+    .replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => {
+      const p = [...m].map((c) => (c === '⁻' ? '-' : CALC_SUPS.indexOf(c))).join('');
+      return /^\d+$/.test(p) ? '^' + p : '^(' + p + ')';
+    })
+    .replace(/(\d)\s*([½⅓⅔¼¾⅕⅛⅜⅝⅞])/g, (_m, n: string, f: string) => `${n} ${CALC_FRACS[f]}`)
+    .replace(/[½⅓⅔¼¾⅕⅛⅜⅝⅞]/g, (f) => CALC_FRACS[f]!)
+    .replace(/(\d+(?:\.\d+)?)\s*%\s*of\b/gi, '$1/100 ×') // 15% of 200
+    .replace(/(\d),(?=\d{3}(?!\d))/g, '$1') // 1,000,000
+    .replace(/([\d)])\s*[xX]\s*(?=[\d(])/g, '$1×')
+    // "Great job!" and "= 4!" end a sentence; 5! = 120 is a factorial
+    .replace(/(?<![\d)])!|([\d)])!(?![ \t]*[=×*÷/+\-^)(!])/g, '$1;')
+    .replace(/(?<!\.)\.(?=\s|$)/g, ';') // a full stop ends the sentence ("0.333..." keeps its dots)
     .replace(/\^\{([^}]*)\}/g, '^($1)');
-  const out: CalcCheck[] = [];
-  (s.match(/[\d.()+\-×*÷/^√= ]+/g) || []).forEach((run) => {
-    if (out.length >= 12 || !/=/.test(run)) return;
-    const segs = run.split('=').map((x) => x.trim());
-    for (let k = 0; k + 1 < segs.length && out.length < 12; k++) {
-      let a = segs[k]!,
-        b = segs[k + 1]!;
-      a = trimBal(
-        a
-          .replace(/^(\.\s+|\s+)/, '')
-          .replace(/^[-+*/×÷^ ]+(?=\d|\()/, (m) => (/^-/.test(m.trim()) ? '-' : ''))
-          .replace(/[.\s]+$/, ''),
-      );
-      b = trimBal(b.replace(/[.\s]+$/, '').replace(/[-+*/×÷^]+$/, ''));
-      if (
-        !a ||
-        !b ||
-        !/\d/.test(a) ||
-        !/\d/.test(b) ||
-        !(OPS_RE.test(a.replace(/^-/, '')) || OPS_RE.test(b.replace(/^-/, '')))
-      )
-        continue;
+  const all: CalcCheck[] = [];
+  for (const m of s.matchAll(/[\d.()+\-×*÷/^√∛π!= ]+/g)) {
+    const run = m[0],
+      at = m.index ?? 0;
+    if (all.length >= 100 || !run.includes('=')) continue;
+    const before = s.slice(0, at),
+      after = s.slice(at + run.length),
+      segs = run.split('=').map((x) => x.trim()),
+      n = segs.length - 1,
+      prev = before.slice(-1),
+      next = after.slice(0, 1);
+    // the first piece goes on from something the scan can't see: 2x + 5 - 5, f(2), 6:4, the sum of 3 and 4
+    const head =
+      /^(?:[+×*÷/^!]|-\s)/.test(segs[0]!) ||
+      (!run.startsWith(' ') && !!prev && !/[\s(,;:"'“‘*]/.test(prev)) ||
+      (!run.startsWith(' ') && /[\d)]:$/.test(before)) ||
+      /\b(?:of|times|plus|minus|over|by)\s*$/i.test(before) ||
+      (/^-?\d+(?:\.\d+)?$/.test(segs[0]!) && /[a-z]\s*$/i.test(before));
+    // the last piece goes on into something it can't see: 3 × 4 = 2n, = 10 - x, = 3:2
+    const tail =
+      /[-+*/×÷^]$/.test(segs[n]!.replace(/[.\s]+$/, '')) ||
+      (!/[\s(]$/.test(run) && !!next && !/[\s),;:!?'"”’*%…⋯°|]/.test(next)) ||
+      /^:\d/.test(after);
+    const pct = after.startsWith('%'),
+      rem = /^\s*(?:R|r|rem\.?|remainder)\s*(\d+)\b/.exec(after);
+    for (let k = 0; k < n; k++) {
+      const end = k + 1 === n;
+      if ((k === 0 && head) || (end && tail)) continue;
+      const A = trimBal(
+          segs[k]!.replace(/^[-+*/×÷^ ]+(?=[\d(√∛π])/, (x) => (x.trim().startsWith('-') ? '-' : '')).replace(
+            /[.\s]+$/,
+            '',
+          ),
+        ),
+        B = trimBal(segs[k + 1]!.replace(/[.\s]+$/, '').replace(/[-+*/×÷^]+$/, '')),
+        a = A.x,
+        b = B.x;
+      // a ")" cut off the left piece closes a bracket opened before it (x1), (3 + 5)/2)); a "(" cut off the right
+      // piece opens one that goes on after it (= (3, 4))
+      if (A.endClose || B.startOpen || !a || !b || !/\d/.test(a) || !/\d/.test(b)) continue;
+      const opsA = OPS_RE.test(a.replace(/^-/, '')),
+        opsB = OPS_RE.test(b.replace(/^-/, ''));
+      if (!opsA && !opsB) continue;
       const va = numValue(a),
         vb = numValue(b);
       if (va == null || vb == null) continue;
-      const dec = Math.max(...[a, b].map((x) => (/^-?\d+\.(\d+)$/.exec(x) || [0, ''])[1]!.length));
-      const tol = dec ? 0.5 * Math.pow(10, -dec) + 1e-9 : 1e-9 * Math.max(1, Math.abs(va));
-      out.push({ text: `${a} = ${b}`, ok: Math.abs(va - vb) <= tol, right: niceNum(va, /\//.test(a + b) && !dec) });
+      if (end && rem) {
+        // 17 ÷ 5 = 3 R 2: the whole-number quotient and what is left over
+        const q = /^(\d+)\s*[÷/]\s*(\d+)$/.exec(a),
+          N = q ? Number(q[1]) : 0,
+          D = q ? Number(q[2]) : 0;
+        if (!D || !Number.isInteger(vb)) continue;
+        const whole = Math.floor(N / D);
+        all.push({
+          text: `${a} = ${b} R ${rem[1]}`,
+          ok: vb === whole && Number(rem[1]) === N % D,
+          right: `${whole} R ${N % D}`,
+        });
+        continue;
+      }
+      const pa = places(a),
+        pb = places(b);
+      let ok = near(va, vb, Math.max(pa, pb));
+      if (!ok && end && pct) ok = near(va, vb / 100, pb + 2); // 3/4 = 75% (and … × 100 = 20% above)
+      all.push({
+        text: `${a} = ${b}${end && pct ? '%' : ''}`,
+        ok,
+        right:
+          end && pct
+            ? niceNum(/[×*]\s*100$/.test(a) ? va : va * 100, false) + '%'
+            : niceNum(va, /\//.test(a + b) && !pa && !pb),
+      });
     }
-  });
-  return out;
+  }
+  return all.slice(0, 12);
 }
-/** drop unbalanced brackets at either end of a piece of a line */
-function trimBal(x: string) {
+/** drop unbalanced brackets at either end of a piece of a line, and a label or remark beside it ("(Step 1) 3 + 4",
+    "13 (four groups"). endClose: a ")" was cut off its end; startOpen: a "(" was cut off its start */
+function trimBal(x: string): { x: string; endClose: boolean; startOpen: boolean } {
   x = x.trim();
   const bal = (t: string) => (t.match(/\(/g) || []).length - (t.match(/\)/g) || []).length;
-  while (x && bal(x) > 0 && x[0] === '(') x = x.slice(1).trim();
-  while (x && bal(x) < 0 && x[x.length - 1] === ')') x = x.slice(0, -1).trim();
-  return bal(x) === 0 ? x : '';
+  let endClose = false,
+    startOpen = false;
+  while (x && bal(x) > 0 && x[0] === '(') {
+    x = x.slice(1).trim();
+    startOpen = true;
+  }
+  while (x && bal(x) < 0 && x[x.length - 1] === ')') {
+    x = x.slice(0, -1).trim();
+    endClose = true;
+  }
+  while (x && bal(x) < 0 && /^[^()]*\)/.test(x)) x = x.replace(/^[^()]*\)\s*/, '');
+  while (x && bal(x) > 0 && /\([^()]*$/.test(x)) x = x.replace(/\s*\([^()]*$/, '');
+  return { x: bal(x) === 0 ? x : '', endClose, startOpen };
 }
 /** a number as a fraction when it is a simple one and fractions were in play, else a tidy decimal */
 function niceNum(v: number, asFrac: boolean) {
