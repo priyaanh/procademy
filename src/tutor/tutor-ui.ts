@@ -674,7 +674,7 @@ function roundedAgain(a: string, b: string, va: number, vb: number): boolean {
   const p = Math.max(...rounded.map((t) => t.split('.')[1]!.length));
   return Math.abs(va - vb) <= rounded.length * 0.5 * Math.pow(10, -p) * Math.max(1, Math.abs(v));
 }
-/** the numeric equalities in an answer: [{ text, ok, right }] (right: Procademy's result for the left side) */
+/** the numeric equalities in an answer: [{ text, ok, right }] (right: Procademy's result for the side with the work) */
 function checkCalcs(content: unknown): CalcCheck[] {
   const s = String(content || '')
     .replace(/```[\s\S]*?(```|$)/g, ' ')
@@ -785,12 +785,15 @@ function checkCalcs(content: unknown): CalcCheck[] {
         ok,
         right:
           end && pct
-            ? niceNum(/[×*]\s*100$/.test(a) ? va : va * 100, false) + '%'
-            : niceNum(va, /\//.test(a + b) && !pa && !pb),
+            ? niceNum(/[×*]\s*100$/.test(a) ? va : va * 100, false, pb) + '%'
+            : niceNum(!opsA && opsB ? vb : va, /\//.test(a + b) && !pa && !pb, Math.max(pa, pb)),
       });
     }
   }
-  return all.slice(0, 12);
+  if (all.length <= 12) return all;
+  // at most 12 lines under an answer: every one that doesn't match first, then the earliest that do
+  const keep = new Set([...all.filter((x) => !x.ok), ...all.filter((x) => x.ok)].slice(0, 12));
+  return all.filter((x) => keep.has(x));
 }
 /** drop unbalanced brackets at either end of a piece of a line, and a label or remark beside it ("(Step 1) 3 + 4",
     "13 (four groups"). endClose: a ")" was cut off its end; startOpen: a "(" was cut off its start */
@@ -811,15 +814,20 @@ function trimBal(x: string): { x: string; endClose: boolean; startOpen: boolean 
   while (x && bal(x) > 0 && /\([^()]*$/.test(x)) x = x.replace(/\s*\([^()]*$/, '');
   return { x: bal(x) === 0 ? x : '', endClose, startOpen };
 }
-/** a number as a fraction when it is a simple one and fractions were in play, else a tidy decimal */
-function niceNum(v: number, asFrac: boolean) {
+/** a number as a fraction when it is a simple one and fractions were in play, else a tidy decimal (to six places,
+    or two more than the answer wrote), and a very large or small one as 6.02 × 10^23 */
+function niceNum(v: number, asFrac: boolean, shown = 0) {
+  if (v !== 0 && (Math.abs(v) >= 1e15 || Math.abs(v) < 1e-4)) {
+    const [m, e] = v.toExponential(6).split('e');
+    return `${Number(m)} × 10^${Number(e)}`;
+  }
   if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
   if (asFrac)
     for (let d = 2; d <= 1000; d++) {
       const n = Math.round(v * d);
       if (Math.abs(n / d - v) < 1e-9) return `${n}/${d}`;
     }
-  return String(Math.round(v * 1e6) / 1e6);
+  return String(Number(v.toFixed(Math.max(6, shown + 2))));
 }
 /** after an answer: what Procademy checked (kept on the message, so a saved chat shows it again) */
 function verify(m: TutorMsg, ctx: TutorCtx | null | undefined): TutorMsg {

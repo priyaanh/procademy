@@ -282,3 +282,134 @@ describe('rounding and size', () => {
     expect(flagged('100/3 = 34 (rounded)')).toHaveLength(1);
   });
 });
+
+describe('what Procademy reports', () => {
+  test('tutor calc check: a slip after the first 12 lines is still shown, and the summary says so', () => {
+    const answer = [...Array(12)].map((_, i) => `${i + 1} + 1 = ${i + 2}`).join('\n') + '\n7 × 8 = 54';
+    const lines = UI.checkCalcs(answer);
+    expect(lines).toHaveLength(12);
+    expect(lines.filter((x) => !x.ok)).toEqual([{ text: '7 × 8 = 54', ok: false, right: '56' }]);
+    expect(summary(answer)).toMatch(/12 calculations in this answer: one doesn’t match/);
+  });
+
+  test('tutor calc check: Procademy’s result is for the side with the work (12 = 3 × 5: it gets 15)', () => {
+    expect(flagged('12 = 3 × 5')).toEqual([['12 = 3 × 5', '15']]);
+    expect(flagged('3 × 4 = 12 = 2 × 5')).toEqual([['12 = 2 × 5', '10']]);
+  });
+
+  test('tutor calc check: Procademy’s result reads well, large or small (6.02 × 10^24, not 6.019999999999999e+24)', () => {
+    expect(flagged('6.02 × 10^23 × 10 = 6.02 × 10^25')).toEqual([['6.02 × 10^23 × 10 = 6.02 × 10^25', '6.02 × 10^24']]);
+    expect(flagged('10^21 = 10^22')).toEqual([['10^21 = 10^22', '1 × 10^21']]);
+    expect(flagged('2^-20 = 1/1000000')).toEqual([['2^-20 = 1/1000000', '9.536743 × 10^-7']]);
+    expect(flagged('1.6 × 10^-19 × 2 = 3.2 × 10^-15')).toEqual([['1.6 × 10^-19 × 2 = 3.2 × 10^-15', '3.2 × 10^-19']]);
+    expect(flagged('1/7 = 0.14285715')).toEqual([['1/7 = 0.14285715', '0.1428571429']]);
+    expect(flagged('0.1 + 0.2 = 0.4')).toEqual([['0.1 + 0.2 = 0.4', '0.3']]);
+  });
+});
+
+describe('a guard set', () => {
+  test('tutor calc check: right lines a tutor writes are checked and pass', () => {
+    for (const s of [
+      '2 + 2 = 4',
+      '12 ÷ 4 = 3',
+      '2(3) + 1 = 7',
+      '6/2(1+2) = 9',
+      '2^-1 = 0.5',
+      '2^(1/2) = √2',
+      '10^3 = 1,000',
+      '5^0 = 1',
+      '1/3 = 0.33',
+      '22/7 = 3.14',
+      '0.25 × 80 = 20',
+      '2 1/2 + 1 1/2 = 4',
+      '3/4 ÷ 1/2 = 3/4 × 2/1 = 6/4 = 3/2 = 1 1/2',
+      '2 X 3 = 6',
+      '2·3 = 6',
+      '2 * 3 = 6',
+      '2x3 = 6',
+      '√16 = 4',
+      '√(9) + √(16) = 7',
+      'sqrt(4^2 - 4(-3)(1)) = √(28)',
+      '−5 + 3 = −2',
+      '-3^2 = -9',
+      '(-3)^2 = 9',
+      '4 − (−3) = 7',
+      '2.5 × 4 = 10.0',
+      '0.1 + 0.2 = 0.3',
+      '1/2 + 1/3 = 3/6 + 2/6 = 5/6',
+      '2/3 × 3/4 = 6/12 = 1/2',
+      '1 1/2 × 2 2/3 = 3/2 × 8/3 = 24/6 = 4',
+      '3 1/4 − 1 3/4 = 1 2/4 = 1 1/2',
+      '√50 = 7.07',
+      '27^(1/3) = 3',
+      '(-8)^(1/3) = -2',
+      '3² + 4² = 9 + 16 = 25',
+      'Step 2: 3 + 4 = 7',
+      '| 3 × 4 = 12 | 12 |',
+      '**2 + 2** = **4**',
+      '*3 + 4 = 7*',
+      'y = 3/4x + 2 → 3/4(8) + 2 = 8',
+      'When x = 2: 3(2)^2 - 2 = 10',
+      'Check: 2(4) + 3 = 11 ✓',
+      'C = 2π(5) = 10π',
+      'Area = 5 × 3 = 15 square units',
+      '45 min = 45/60 = 3/4 h',
+      'Ratio 2:3 means 2 + 3 = 5 parts, so 40 ÷ 5 = 8',
+      'x = 4 + 3 = 7',
+      '2^3 = 2 × 2 × 2 = 8',
+      'That means 3 × 4 = 12! Next, 12 + 1 = 13.',
+      '12 × 3 = 36',
+    ]) {
+      const got = UI.checkCalcs(s);
+      expect(got.length, s).toBeGreaterThan(0);
+      expect(
+        got.filter((x) => !x.ok),
+        s,
+      ).toEqual([]);
+    }
+  });
+
+  test('tutor calc check: lines it can’t check are left alone, not flagged', () => {
+    for (const s of [
+      '22/7 ≈ 3.14',
+      '2x + 3 = 11',
+      '3:4 = 6:8',
+      'square root of 16 = 4',
+      '5 m × 3 m = 15 m²',
+      '90° + 45° = 135°',
+      '|−3| = 3',
+      '3 ± 2 = 5 or 1',
+      'y - 3 = 2(x - 1)',
+      'x = (5 ± √(25 - 24))/2 = (5 ± 1)/2',
+      '50% = 0.5',
+      '5 — 3 = 2',
+    ])
+      expect(flagged(s), s).toEqual([]);
+  });
+
+  test('tutor calc check: wrong lines are still flagged', () => {
+    for (const s of [
+      '2 + 2 = 5',
+      '7 × 8 = 54',
+      '2/3 × 3/4 = 1/3',
+      '0.2 × 0.3 = 0.6',
+      '√16 = 5',
+      'sqrt(16) = 5',
+      '3/4 + 1/4 = 4/8',
+      '2^3 = 6',
+      '-3 + 5 = -2',
+      '1/2 + 1/3 = 2/5',
+      '(2 + 3) × 4 = 14',
+      '6 ÷ 1/2 = 3',
+      '3 × 10^8 = 30,000,000',
+      '1/4 = 0.2',
+      '2/3 = 0.6',
+      '25% of 80 = 25',
+      '5! = 100',
+      '2 1/2 + 1 1/2 = 3',
+      '2. 3 + 4 = 8',
+      '- 2 + 2 = 5',
+    ])
+      expect(flagged(s).length, s).toBe(1);
+  });
+});
