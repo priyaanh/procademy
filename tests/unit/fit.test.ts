@@ -90,6 +90,29 @@ describe('bestFit', () => {
     expect(bestFit([2, 2, 2], [1, 5, 9])).toBeNull();
   });
 
+  test('every x the same with decimals (0.1 + 0.1 + 0.1 isn’t exactly 0.3): still no line', () => {
+    expect(bestFit([0.1, 0.1, 0.1], [61.5, 47.8, 81.8])).toBeNull();
+    expect(bestFit([1.1, 1.1, 1.1, 1.1], [1, 2, 3, 5])).toBeNull();
+  });
+
+  test('every y the same with decimals: a flat line exactly, no correlation, no residuals', () => {
+    const f = bestFit([1, 2, 4], [0.1, 0.1, 0.1])!;
+    expect(f.slope).toBe(0);
+    expect(f.intercept).toBe(0.1);
+    expect(f.r).toBeNull();
+    expect(f.r2).toBeNull();
+    expect(f.sy).toBe(0);
+    expect(f.residuals).toEqual([0, 0, 0]);
+  });
+
+  test('points exactly on a line with decimals: the residuals and the intercept are exactly 0, not rounding dust', () => {
+    const f = bestFit([1, 2, 3, 4, 5], [0.1, 0.2, 0.3, 0.4, 0.5])!;
+    expect(f.intercept).toBe(0);
+    expect(f.residuals).toEqual([0, 0, 0, 0, 0]);
+    expect(f.ssr).toBe(0);
+    expect(bestFit([0.1, 0.2, 0.3, 0.4], [0.3, 0.6, 0.9, 1.2])!.residuals).toEqual([0, 0, 0, 0]);
+  });
+
   test('every y the same: a flat line, with no correlation to work out', () => {
     const f = bestFit([1, 2, 3], [4, 4, 4])!;
     expect(f.slope).toBe(0);
@@ -100,8 +123,8 @@ describe('bestFit', () => {
 });
 
 describe('strength', () => {
-  test('strong from 0.8, moderate from 0.5, weak from 0.2, else none, whatever the sign', () => {
-    expect([0.97, -0.8, 0.79, -0.5, 0.49, 0.2, -0.19, 0].map(strength)).toEqual([
+  test('strong from 0.8, moderate from 0.5, weak from 0.15 (as Integrated 1’s correlation questions), else none, whatever the sign', () => {
+    expect([0.97, -0.8, 0.79, -0.5, 0.49, 0.15, -0.149, 0].map(strength)).toEqual([
       'strong',
       'strong',
       'moderate',

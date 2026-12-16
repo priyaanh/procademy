@@ -29,7 +29,9 @@ export interface Fit {
 }
 
 /** the least squares line through the pairs (xs[k], ys[k]); a longer list's extra numbers are left out. null with
-    fewer than two pairs, or when every x is the same (a vertical line has no slope) */
+    fewer than two pairs, or when every x is the same (a vertical line has no slope). Every x the same and every y the
+    same are found from the numbers themselves, not from Σ(x − x̄)² being 0: with decimals the mean is off in its last
+    digit (0.1 + 0.1 + 0.1 = 0.30000000000000004), so that sum comes out a tiny bit above 0. */
 export function bestFit(xs: readonly number[], ys: readonly number[]): Fit | null {
   const n = Math.min(xs.length, ys.length);
   if (n < 2) return null;
@@ -47,18 +49,27 @@ export function bestFit(xs: readonly number[], ys: readonly number[]): Fit | nul
     syy += dy * dy;
     sxy += dx * dy;
   }
-  if (sxx === 0) return null;
-  const slope = sxy / sxx,
-    intercept = meanY - slope * meanX;
-  const predicted = x.map((v) => slope * v + intercept),
-    residuals = y.map((v, k) => v - predicted[k]!);
-  const r = syy === 0 ? null : Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy)));
+  if (x.every((v) => v === x[0])) return null;
+  // every y the same: the flat line through them, exactly
+  const flat = y.every((v) => v === y[0]);
+  const slope = flat ? 0 : sxy / sxx,
+    b = meanY - slope * meanX,
+    // an intercept a trillionth the size of ȳ and m·x̄ is what is left of 0 after subtracting them: it is 0
+    intercept = flat ? y[0]! : Math.abs(b) <= 1e-12 * Math.max(Math.abs(meanY), Math.abs(slope * meanX)) ? 0 : b;
+  const predicted = x.map((v) => slope * v + intercept);
+  // a residual smaller than a trillionth of the largest y is rounding left over from the sums: it is 0
+  const tiny = 1e-12 * Math.max(...y.map(Math.abs));
+  const residuals = y.map((v, k) => {
+    const e = v - predicted[k]!;
+    return Math.abs(e) <= tiny ? 0 : e;
+  });
+  const r = flat ? null : Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy)));
   return {
     n,
     meanX,
     meanY,
     sx: Math.sqrt(sxx / (n - 1)),
-    sy: Math.sqrt(syy / (n - 1)),
+    sy: flat ? 0 : Math.sqrt(syy / (n - 1)),
     slope,
     intercept,
     r,
@@ -72,8 +83,8 @@ export function bestFit(xs: readonly number[], ys: readonly number[]): Fit | nul
 export type Strength = 'strong' | 'moderate' | 'weak' | 'none';
 
 /** how strong a straight-line association r shows, by its size (the lessons call 0.8 and up strong, and 0.15 to 0.35
-    weak): strong from 0.8, moderate from 0.5, weak from 0.2, and below that no straight-line pattern */
+    weak): strong from 0.8, moderate from 0.5, weak from 0.15, and below that no straight-line pattern */
 export function strength(r: number): Strength {
   const a = Math.abs(r);
-  return a >= 0.8 ? 'strong' : a >= 0.5 ? 'moderate' : a >= 0.2 ? 'weak' : 'none';
+  return a >= 0.8 ? 'strong' : a >= 0.5 ? 'moderate' : a >= 0.15 ? 'weak' : 'none';
 }
