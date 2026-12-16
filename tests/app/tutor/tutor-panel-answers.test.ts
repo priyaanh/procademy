@@ -152,6 +152,15 @@ describe('under an answer', () => {
     ).toBe('step');
   });
 
+  test('tutor: a square root written as a word is checked as a root, so a right answer isn’t flagged', () => {
+    const ck = UI.checkCalcs('sqrt(4^2 - 4(-3)(1)) = √(28) and SQRT(9) + 1 = 4');
+    expect(ck.map((x) => [x.text, x.ok])).toEqual([
+      ['√(4^2 - 4(-3)(1)) = √(28)', true],
+      ['√(9) + 1 = 4', true],
+    ]);
+    expect(UI.checkCalcs('sqrt(16) = 5')).toEqual([{ text: '√(16) = 5', ok: false, right: '4' }]);
+  });
+
   test('tutor (203): a tool opens already set up: Fraction lab, Graph this, the step checker, the calculator', () => {
     expect(within(lastAnswer()).getByRole('link', { name: 'Fraction lab' }).getAttribute('href')).toMatch(
       /^#\/fractions\/add\/3-4_1-6/,

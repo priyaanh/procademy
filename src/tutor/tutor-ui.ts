@@ -633,6 +633,7 @@ function checkCalcs(content: unknown): CalcCheck[] {
     .replace(/[−–]/g, '-')
     .replace(/\\times|·/g, '×')
     .replace(/\\div/g, '÷')
+    .replace(/\bsqrt\s*\(/gi, '√(') // a root written as a word keeps its root (the runs below have no letters)
     .replace(/(\d),(\d{3})(?!\d)/g, '$1$2')
     .replace(/(\d)\s*[xX]\s*(?=\d)/g, '$1×')
     .replace(/\^\{([^}]*)\}/g, '^($1)');
