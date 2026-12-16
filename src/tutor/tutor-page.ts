@@ -5,6 +5,7 @@
 
 import type { Course, Question } from '../core/types.ts';
 import type { CalcResult } from '../tools/calculator.ts';
+import { plainLatex } from './math-text.ts';
 import type { TutorCtx, TutorMsg } from './tutor-ui.ts';
 
 export interface PlanItem {
@@ -465,9 +466,10 @@ function tutorPage(el: HTMLElement, id: string | null): void {
     window.addEventListener('offline', again);
   }
 }
+/** a chat's name: its first question, its LaTeX as plain math (not \[-3x^2+4x+1=0\]), cut to fit the list */
 const titleFrom = (msgs: ChatMsg[]) => {
   const u = msgs.find((m) => m.role === 'user');
-  const t = u ? u.content.replace(/\s+/g, ' ').trim() : 'New chat';
+  const t = u ? plainLatex(u.content).replace(/\s+/g, ' ').trim() : 'New chat';
   return t.length > 52 ? t.slice(0, 49) + '…' : t;
 };
 

@@ -5,6 +5,7 @@
    is a choice in the settings view, for anyone who wants it private and offline. */
 
 import type { TutorPref } from '../core/store.ts';
+import { plainLatex } from './math-text.ts';
 
 /** a file sent with a question, as a message keeps it */
 type ChatFile = ReturnType<NonNullable<typeof window.FILES>['keep']>;
@@ -304,7 +305,8 @@ const PAGE_ASK =
    A long answer arrives in steps: numbered steps (or "Step 1", "Step 2" paragraphs) show one at a time with
    Next step, and any other long answer shows its first part with Show more. The state is kept on the message,
    so a redraw keeps what was opened. */
-const isStep = (el: Element) => el.tagName === 'LI' || /^\s*(step\s*\d+|\d+[.)])/i.test(el.textContent || '');
+/** a step: a list item, or a paragraph that starts "Step 2" or "2." (with a space after it, so 1.5 is a number) */
+const isStep = (el: Element) => el.tagName === 'LI' || /^\s*(step\s*\d+|\d+[.)](\s|$))/i.test(el.textContent || '');
 function pace(el: PacedEl | null, m: TutorMsg | null | undefined): void {
   if (!el || !m || m.pending || !m.content || m.pic) return;
   el.querySelectorAll(':scope > .pace').forEach((x) => x.remove());
@@ -519,7 +521,7 @@ function followUps(m: TutorMsg | null | undefined, question: unknown): FollowUp[
 function toolsFor(question: unknown, m: TutorMsg | null | undefined): Tool[] {
   const D = window.DRAW,
     out: Tool[] = [],
-    q = String(question || '').replace(/[−–]/g, '-');
+    q = plainLatex(String(question || '')).replace(/[−–]/g, '-'); // a question in LaTeX ($2x + 3 = 11$) gets its tools too
   const body = String((m && m.content) || '').replace(/```[\s\S]*?(```|$)/g, ' ');
   if (D && D.relationsIn && D.encode && !(m && m.viz && /^```graph/.test(m.viz))) {
     let rels: string[] = [];
@@ -906,6 +908,23 @@ const SUPD: Record<string, string> = {
   9: '⁹',
   '-': '⁻',
 };
+/** a part of a fraction or a root as it must be written on one line: in brackets unless it is one number or one
+    letter (perhaps with a power), so 2a, -6 and x + 1 keep their brackets */
+const grouped = (t: string) => (/^(\d+(\.\d+)?|[a-zA-Zπθ])[²³⁰¹⁴-⁹⁻]*$/.test(t.trim()) ? t.trim() : `(${t.trim()})`);
+const supText = (t: string) => (/^-?\d+$/.test(t) ? [...t].map((c) => SUPD[c]).join('') : `^(${t})`);
+/** laid-out math written back on one line, keeping what it means: (2 + √7)/3, not 2 + √7/3; √(4² − 4ac), not √42 − 4ac */
+function mathPlain(node: Node): string {
+  if (node.nodeType === 3) return node.nodeValue || '';
+  if (!(node instanceof Element) || node.matches('.visually-hidden')) return '';
+  const part = (sel: string) => {
+    const p = node.querySelector(`:scope > ${sel}`);
+    return p ? grouped(mathPlain(p)) : '';
+  };
+  if (node.matches('.frac')) return `${part('.num')}/${part('.den')}`;
+  if (node.matches('.sqrt')) return `√${part('.rad')}`;
+  const inner = [...node.childNodes].map(mathPlain).join('');
+  return node.tagName === 'SUP' ? supText(inner) : inner;
+}
 function runsOf(el: Element, bold: boolean, out?: Run[]): Run[] {
   out = out || [];
   (el.childNodes as NodeListOf<Element>).forEach((n) => {
@@ -914,15 +933,8 @@ function runsOf(el: Element, bold: boolean, out?: Run[]): Run[] {
       return;
     }
     if (n.nodeType !== 1 || n.matches('button:not(.term), .visually-hidden, .pace, .ai-actions')) return;
-    if (n.matches('.frac')) {
-      const a = n.querySelector('.num'),
-        b = n.querySelector('.den');
-      out!.push({ t: `${a ? a.textContent : ''}/${b ? b.textContent : ''}`, b: bold });
-      return;
-    }
-    if (n.tagName === 'SUP') {
-      const t = n.textContent!;
-      out!.push({ t: /^-?\d+$/.test(t) ? [...t].map((c) => SUPD[c]).join('') : `^(${t})`, b: bold });
+    if (n.matches('.frac, .sqrt, sup')) {
+      out!.push({ t: mathPlain(n), b: bold });
       return;
     }
     if (n.tagName === 'BR') {
@@ -2816,6 +2828,7 @@ const UI = {
   copyText,
   copyPicture,
   answerPicture,
+  mathPlain,
   offlineHelp,
   failedHtml,
   undoToast,
