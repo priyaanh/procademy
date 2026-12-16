@@ -647,12 +647,32 @@ const CALC_FRACS: Record<string, string> = {
 };
 /** how many decimal places a plain decimal has (0 for anything else) */
 function places(x: string): number {
-  const m = /^-?\d+\.(\d+)$/.exec(x);
+  const m = /^-?\d*\.(\d+)$/.exec(x);
   return m ? m[1]!.length : 0;
 }
-/** whether two values match: to half a unit in the last place of a decimal the answer wrote, else to 1e-9 */
-function near(x: number, y: number, dec: number): boolean {
-  return Math.abs(x - y) <= (dec ? 0.5 * Math.pow(10, -dec) + 1e-9 : 1e-9 * Math.max(1, Math.abs(x)));
+/** whether x, worked out exactly, matches y as written: whole numbers exactly; y written to `dec` decimal places as
+    the correctly rounded value (a half rounds away from zero), or as the first digits of a repeating decimal
+    (trunc: 0.666...); anything else to within a billionth of its size */
+function agrees(x: number, y: number, dec: number | null, trunc = false): boolean {
+  if (Number.isInteger(x) && Number.isInteger(y) && Math.abs(x) < 2 ** 53) return x === y;
+  if (dec == null) return Math.abs(x - y) <= 1e-9 * Math.max(Math.abs(x), Math.abs(y));
+  const unit = Math.pow(10, -dec),
+    d = Math.abs(x - y),
+    eps = 1e-9 * Math.max(1, Math.abs(x));
+  if (trunc) return d < unit + eps;
+  return d < unit / 2 - eps || (Math.abs(d - unit / 2) <= eps && Math.abs(y) > Math.abs(x));
+}
+/** an exact side written again with rounded decimals (√2 × 3 = 1.41 × 3, 1/3 + 1/2 = 0.33 + 0.5): equal to within
+    half a unit in the last place of each rounded number, scaled by the size of the result */
+function roundedAgain(a: string, b: string, va: number, vb: number): boolean {
+  const lits = (t: string) => t.match(/\d*\.\d+/g) || [];
+  const la = lits(a),
+    lb = lits(b);
+  const [rounded, exact, v]: [string[], string, number] =
+    lb.length && !la.length ? [lb, a, va] : la.length && !lb.length ? [la, b, vb] : [[], '', 0];
+  if (!rounded.length || !/[√∛π/÷]/.test(exact)) return false;
+  const p = Math.max(...rounded.map((t) => t.split('.')[1]!.length));
+  return Math.abs(va - vb) <= rounded.length * 0.5 * Math.pow(10, -p) * Math.max(1, Math.abs(v));
 }
 /** the numeric equalities in an answer: [{ text, ok, right }] (right: Procademy's result for the left side) */
 function checkCalcs(content: unknown): CalcCheck[] {
@@ -676,6 +696,11 @@ function checkCalcs(content: unknown): CalcCheck[] {
     .replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => {
       const p = [...m].map((c) => (c === '⁻' ? '-' : CALC_SUPS.indexOf(c))).join('');
       return /^\d+$/.test(p) ? '^' + p : '^(' + p + ')';
+    })
+    // a repeating decimal with a bar (0.6̅, 0.16̅): its first digits, then "..."
+    .replace(/(\d+\.\d*?)((?:\d\u0305)+)/g, (_m, pre: string, bar: string) => {
+      const r = bar.replace(/\u0305/g, '');
+      return pre + r.repeat(Math.ceil(6 / r.length)) + '...';
     })
     .replace(/(\d)\s*([½⅓⅔¼¾⅕⅛⅜⅝⅞])/g, (_m, n: string, f: string) => `${n} ${CALC_FRACS[f]}`)
     .replace(/[½⅓⅔¼¾⅕⅛⅜⅝⅞]/g, (f) => CALC_FRACS[f]!)
@@ -710,7 +735,8 @@ function checkCalcs(content: unknown): CalcCheck[] {
       (!/[\s(]$/.test(run) && !!next && !/[\s),;:!?'"”’*%…⋯°|]/.test(next)) ||
       /^:\d/.test(after);
     const pct = after.startsWith('%'),
-      rem = /^\s*(?:R|r|rem\.?|remainder)\s*(\d+)\b/.exec(after);
+      rem = /^\s*(?:R|r|rem\.?|remainder)\s*(\d+)\b/.exec(after),
+      rounded = /^\s*\(?(?:rounded|to the nearest)\b/i.test(after);
     for (let k = 0; k < n; k++) {
       const end = k + 1 === n;
       if ((k === 0 && head) || (end && tail)) continue;
@@ -746,12 +772,16 @@ function checkCalcs(content: unknown): CalcCheck[] {
         });
         continue;
       }
+      const trunc = /\.{3}$/.test(segs[k + 1]!) || (end && /^[…⋯]/.test(after));
       const pa = places(a),
         pb = places(b);
-      let ok = near(va, vb, Math.max(pa, pb));
-      if (!ok && end && pct) ok = near(va, vb / 100, pb + 2); // 3/4 = 75% (and … × 100 = 20% above)
+      // the exact side against the written one (0.33 = 1/3 writes its decimal on the left)
+      const [x, y] = pa && !pb ? [vb, va] : [va, vb];
+      let ok = agrees(x, y, pa || pb ? Math.max(pa, pb) : end && rounded ? 0 : null, trunc);
+      if (!ok && !pa && !pb) ok = roundedAgain(a, b, va, vb);
+      if (!ok && end && pct) ok = agrees(va, vb / 100, pb + 2); // 3/4 = 75% (and … × 100 = 20% above)
       all.push({
-        text: `${a} = ${b}${end && pct ? '%' : ''}`,
+        text: `${a} = ${b}${trunc ? '...' : ''}${end && pct ? '%' : ''}`,
         ok,
         right:
           end && pct

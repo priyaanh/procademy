@@ -223,3 +223,62 @@ describe('right math is not flagged', () => {
     expect(checked('5 – 3 = 2')).toEqual([['5 - 3 = 2', true]]);
   });
 });
+
+describe('rounding and size', () => {
+  test('tutor calc check: a repeating decimal is right however it is written (0.666..., 0.6̅, 0.333⋯)', () => {
+    expect(checked('2/3 = 0.666...')).toEqual([['2/3 = 0.666...', true]]);
+    expect(checked('1/6 = 0.1666...')).toEqual([['1/6 = 0.1666...', true]]);
+    expect(checked('2/3 = 0.6̅')).toEqual([['2/3 = 0.666666...', true]]);
+    expect(checked('1/6 = 0.16̅')).toEqual([['1/6 = 0.1666666...', true]]);
+    expect(checked('1/7 = 0.1̅4̅2̅8̅5̅7̅')).toEqual([['1/7 = 0.142857...', true]]);
+    expect(checked('1/3 = 0.333⋯')).toEqual([['1/3 = 0.333...', true]]);
+    expect(flagged('2/3 = 0.555...')).toEqual([['2/3 = 0.555...', '0.666667']]);
+  });
+
+  test('tutor calc check: an exact side written again with rounded decimals passes (√2 × 3 = 1.41 × 3)', () => {
+    expect(checked('√2 × 3 = 1.41 × 3 = 4.23')).toEqual([
+      ['√2 × 3 = 1.41 × 3', true],
+      ['1.41 × 3 = 4.23', true],
+    ]);
+    expect(checked('1/3 + 1/2 = 0.33 + 0.5 = 0.83')).toEqual([
+      ['1/3 + 1/2 = 0.33 + 0.5', true],
+      ['0.33 + 0.5 = 0.83', true],
+    ]);
+    expect(checked('1/3 = .33')).toEqual([['1/3 = .33', true]]);
+    expect(flagged('√2 × 3 = 1.41 × 4').map((x) => x[0])).toEqual(['√2 × 3 = 1.41 × 4']);
+  });
+
+  test('tutor calc check: a slip in a very small number is caught (1.6 × 10^-19 × 2 isn’t 3.2 × 10^-15)', () => {
+    expect(flagged('1.6 × 10^-19 × 2 = 3.2 × 10^-15')).toHaveLength(1);
+    expect(flagged('2 × 10^-10 = 5 × 10^-10')).toHaveLength(1);
+    expect(checked('1.6 × 10^-19 × 2 = 3.2 × 10^-19')).toEqual([['1.6 × 10^-19 × 2 = 3.2 × 10^-19', true]]);
+  });
+
+  test('tutor calc check: a whole-number answer has to be exact, however large', () => {
+    expect(flagged('1234567 × 8901 = 10988880872')).toEqual([['1234567 × 8901 = 10988880872', '10988880867']]);
+    expect(checked('1234567 × 8901 = 10988880867')).toEqual([['1234567 × 8901 = 10988880867', true]]);
+    expect(checked('123456 × 7891 = 974191296')).toEqual([['123456 × 7891 = 974191296', true]]);
+  });
+
+  test('tutor calc check: a rounded decimal has to be rounded correctly (0.5 × 0.5 is 0.3, not 0.2)', () => {
+    expect(flagged('0.5 × 0.5 = 0.2')).toEqual([['0.5 × 0.5 = 0.2', '0.25']]);
+    expect(flagged('1.5 × 1.5 = 2.2')).toEqual([['1.5 × 1.5 = 2.2', '2.25']]);
+    expect(flagged('2.01 × 0.5 = 1.00')).toHaveLength(1);
+    for (const s of [
+      '0.5 × 0.5 = 0.3',
+      '1.5 × 1.5 = 2.3',
+      '2.01 × 0.5 = 1.01',
+      '3.14 × 2.5^2 = 19.63',
+      '1000(1.05)^3 = 1157.63',
+      '0.33 = 1/3',
+      '-1/3 = -0.33',
+    ])
+      expect(checked(s)).toEqual([[s, true]]);
+  });
+
+  test('tutor calc check: a value the answer says is rounded is checked as rounded (100/3 = 33, rounded)', () => {
+    expect(checked('100/3 = 33 rounded to the nearest whole number')).toEqual([['100/3 = 33', true]]);
+    expect(checked('100/3 = 33 (rounded)')).toEqual([['100/3 = 33', true]]);
+    expect(flagged('100/3 = 34 (rounded)')).toHaveLength(1);
+  });
+});
