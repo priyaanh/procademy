@@ -285,18 +285,41 @@ function page(root: HTMLElement & { __chance?: unknown }, startKey?: string | nu
       1,
       Math.ceil(Math.max(...R.map((r, i) => Math.max(r[1] / tot, n ? counts[i]! / n : 0))) * 10 + 0.5) / 10,
     );
-    const W = Math.max(320, R.length * 56),
-      Hh = 170,
+    // two draws ("Red then Blue") are named on two lines under their bar, "Red" over "then Blue", each slot wide
+    // enough for its longer line (about 6.2 px a letter at 11 px, up to 80; a longer name ends in "…"); every other
+    // outcome on one line, as before
+    const lines = R.map((r) =>
+      r[0].includes(' then ') ? [r[0].split(' then ')[0]!, 'then ' + r[0].split(' then ')[1]] : [r[0]],
+    );
+    const two = lines.some((l) => l.length > 1);
+    const W = two
+        ? Math.max(
+            320,
+            40 + R.length * Math.min(80, Math.max(56, Math.max(...lines.flat().map((l) => l.length)) * 6.2 + 6)),
+          )
+        : Math.max(320, R.length * 56),
+      Hh = 170 + (two ? 12 : 0),
       slot = (W - 40) / R.length,
-      bw = Math.min(34, slot * 0.6);
-    const y = (p: number): number => 10 + (Hh - 40) * (1 - p / top);
+      bw = Math.min(34, slot * 0.6),
+      fit = Math.floor((slot - 2) / 6.2);
+    const y = (p: number): number => 10 + 130 * (1 - p / top);
+    /** an outcome's name under its bar, centered on cx */
+    const name = (l: string[], cx: string): string =>
+      l.length > 1
+        ? l
+            .map(
+              (t, k) =>
+                `<tspan x="${cx}" dy="${k ? 12 : 0}">${esc(t.length > fit ? t.slice(0, fit - 1) + '…' : t)}</tspan>`,
+            )
+            .join('')
+        : esc(l[0]!.length > 9 ? l[0]!.slice(0, 8) + '…' : l[0]!);
     const bars = R.map((r, i) => {
       const x = 40 + slot * i + (slot - bw) / 2,
         e = n ? counts[i]! / n : 0,
         th = r[1] / tot;
       return `<rect x="${x.toFixed(1)}" y="${y(e).toFixed(1)}" width="${bw.toFixed(1)}" height="${(y(0) - y(e)).toFixed(1)}" rx="3" style="fill:${key === 'spinner' || key === 'bag' ? tint(r[0], i) : 'var(--vz1)'}" opacity=".85"><title>${esc(r[0])}: ${pct(e)}</title></rect>
           <line x1="${(x - 6).toFixed(1)}" x2="${(x + bw + 6).toFixed(1)}" y1="${y(th).toFixed(1)}" y2="${y(th).toFixed(1)}" class="ch-theory"/>
-          <text x="${(x + bw / 2).toFixed(1)}" y="${Hh - 14}" class="ch-tick" text-anchor="middle">${esc(r[0].length > 9 ? r[0].slice(0, 8) + '…' : r[0])}</text>`;
+          <text x="${(x + bw / 2).toFixed(1)}" y="156" class="ch-tick" text-anchor="middle">${name(lines[i]!, (x + bw / 2).toFixed(1))}</text>`;
     }).join('');
     const grid = [0, top / 2, top]
       .map(

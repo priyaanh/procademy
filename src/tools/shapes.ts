@@ -398,8 +398,13 @@ function tri([b, h, p]: [number, number, number], u: string): ShapeResult {
       [ax, h],
     ],
     foot: Pt = [ax, 0];
-  const fr = frame(pts.concat([foot])),
-    S = pts.map(fr.P),
+  // a top past the base's right end puts the height at the picture's right edge, its label just right of it: the
+  // drawing leaves room for that label (about 7.8 px a letter) inside the picture
+  const hText = 'h = ' + L(h, u);
+  let fr = frame(pts.concat([foot]));
+  const short = ax > b ? 6 + hText.length * 7.8 + 4 - (W - fr.P(foot)[0]) : 0;
+  if (short > 0) fr = frame(pts.concat([foot, [ax + (1.3 * short) / fr.s, 0]]));
+  const S = pts.map(fr.P),
     F = fr.P(foot),
     c = centre(S);
   const s1 = Math.hypot(ax, h),
@@ -418,7 +423,13 @@ function tri([b, h, p]: [number, number, number], u: string): ShapeResult {
         pg(S, 'sh-edge') +
         (rightAt ? corner(same(ax, 0) ? S[0]! : S[1]!, S[2]!, same(ax, 0) ? S[1]! : S[0]!) : '') +
         side(S[0]!, S[1]!, L(b, u), c) +
-        txt([(S[2]![0] + F[0]) / 2 + (out ? 0 : 6) + 22, (S[2]![1] + F[1]) / 2 + 4], 'h = ' + L(h, u)),
+        txt(
+          [
+            ax > b ? F[0] + 6 + hText.length * 3.9 : (S[2]![0] + F[0]) / 2 + (out ? 0 : 6) + 22,
+            (S[2]![1] + F[1]) / 2 + 4,
+          ],
+          hText,
+        ),
       `A triangle with base ${nf(b)} and height ${nf(h)}`,
     ),
     res: [

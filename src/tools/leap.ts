@@ -591,12 +591,16 @@ function page(root: LeapRoot, which: string | number | null, opts?: { pack?: str
           const x = X(v + k / sub);
           g += `<line x1="${x.toFixed(1)}" y1="${Y - (k * 2 === sub ? 4 : 2)}" x2="${x.toFixed(1)}" y2="${Y + (k * 2 === sub ? 4 : 2)}" class="lp-tick lp-sub"/>`;
         }
+    // a number's label is about 7.5 px a letter (12 px, bold): a plain tick's number is left out where it would touch
+    // the label of the start, the goal or a hole, which always show
+    const wide = (v: number) => String(Math.abs(v)).length * 7.5 + (v < 0 ? 7.5 : 0),
+      crowds = (v: number) => special.some((s) => s !== v && Math.abs(X(v) - X(s)) < (wide(v) + wide(s)) / 2 + 3);
     for (let v = Math.ceil(view.lo); v <= view.hi; v++) {
       const major = v % step === 0,
         sp = special.includes(v);
       if (px >= 5 || major)
         g += `<line x1="${X(v).toFixed(1)}" y1="${Y - (major ? 6 : 3)}" x2="${X(v).toFixed(1)}" y2="${Y + (major ? 6 : 3)}" class="lp-tick"/>`;
-      if (major || sp)
+      if (sp || (major && !crowds(v)))
         g += `<text x="${X(v).toFixed(1)}" y="${Y + 22}" text-anchor="middle" class="lp-num${sp ? ' sp' : ''}${v === pz.target[0] && pz.target[1] === 1 ? ' goal' : ''}">${v < 0 ? '−' + -v : v}</text>`;
     }
     // points between whole numbers are labeled on a second row, so they never sit on a whole number's label

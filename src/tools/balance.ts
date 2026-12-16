@@ -205,7 +205,7 @@ function page(root: HTMLElement & { __balance?: unknown }, which: string | null,
     const pegs: number[] = [];
     for (let p = -pz.reach; p <= pz.reach; p++) if (p) pegs.push(p);
     q('#bl-scene')!.innerHTML =
-      `<svg viewBox="0 0 400 190" class="bl-svg"><polygon class="bl-pivot" points="200,142 178,184 222,184"/>
+      `<svg viewBox="0 0 400 200" class="bl-svg"><polygon class="bl-pivot" points="200,142 178,184 222,184"/>
         <g class="bl-beam" style="transform: rotate(${angle}deg)">${pegs.map((p) => `<line class="bl-tick" x1="${200 + p * step}" y1="134" x2="${200 + p * step}" y2="146"/><text class="bl-num" x="${200 + p * step}" y="160" text-anchor="middle">${Math.abs(p)}</text>`).join('')}
           <rect class="bl-bar" x="18" y="132" width="364" height="10" rx="5"/>${pz.fixed.map((x) => weight(x, 'bl-fixed')).join('')}${[...placed].map(([p, i]) => weight({ p, w: pz.cards[i]! }, 'bl-card')).join('')}</g></svg>`;
     q('#bl-pegs')!.style.gridTemplateColumns = `repeat(${pz.reach * 2 + 1}, minmax(0, 1fr))`;

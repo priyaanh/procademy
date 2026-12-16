@@ -5,6 +5,8 @@
    ways CPM does: a proportion, a decimal multiplier (scale factor) and, where it is easy, in your head from
    10% and 1%. Money is rounded to the nearest cent, and the page says so when it does. */
 
+import { edgeLabel } from './edge-label.ts';
+
 const V = window.VIEWS,
   H = V._h,
   esc = H.esc;
@@ -130,8 +132,9 @@ function ruler(segs: Seg[], ticks: Tick[], label: string) {
         row = x - last < 52 ? 1 : 0;
       if (!row) last = x;
       else rows = 1;
-      const y = 78 + row * 36;
-      return `<line x1="${x.toFixed(1)}" y1="58" x2="${x.toFixed(1)}" y2="${y - 12}" class="pc-tick"/><text x="${x.toFixed(1)}" y="${y}" text-anchor="middle" class="pc-pct">${esc(nf(p, 2))}%</text><text x="${x.toFixed(1)}" y="${y + 15}" text-anchor="middle" class="pc-amt">${esc(amt)}</text>`;
+      const y = 78 + row * 36,
+        pct = `${nf(p, 2)}%`;
+      return `<line x1="${x.toFixed(1)}" y1="58" x2="${x.toFixed(1)}" y2="${y - 12}" class="pc-tick"/><text ${edgeLabel(x, pct, 8.2, 360)} y="${y}" class="pc-pct">${esc(pct)}</text><text ${edgeLabel(x, amt, 7.4, 360)} y="${y + 15}" class="pc-amt">${esc(amt)}</text>`;
     })
     .join('');
   const h = rows ? 134 : 100;

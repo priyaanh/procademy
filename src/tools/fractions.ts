@@ -4,6 +4,8 @@
    multiplying; groups marked along a bar for dividing. Every step is shown, and the answer is given in simplest form,
    as a mixed number, as a decimal (repeating digits marked) and as a percent. In links 3-4 is 3/4 and 1-1-2 is 1 1/2. */
 
+import { edgeLabel } from './edge-label.ts';
+
 type Frac = [number, number];
 type ParseError = 'empty' | 'bad' | 'zero' | 'negative' | 'big' | 'places';
 type Num =
@@ -382,7 +384,7 @@ function numberLine(marks: { q: Frac; label: string; cls: string }[], aria: stri
       row = x - last < 64 ? (row + 1) % 2 : 0;
       last = x;
       const ly = y - 16 - row * 20;
-      body += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${ly + 4}" y2="${y}" class="fr-tick"/><circle cx="${x.toFixed(1)}" cy="${y}" r="6" class="fr-dot ${m.cls}"/><text x="${x.toFixed(1)}" y="${ly}" text-anchor="middle" class="fr-lab">${esc(m.label)}</text>`;
+      body += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${ly + 4}" y2="${y}" class="fr-tick"/><circle cx="${x.toFixed(1)}" cy="${y}" r="6" class="fr-dot ${m.cls}"/><text ${edgeLabel(x, m.label, 7.8, 420)} y="${ly}" class="fr-lab">${esc(m.label)}</text>`;
     });
   return `<svg class="fr-svg" viewBox="0 0 420 100" role="img" aria-label="${esc(aria)}">${body}</svg>`;
 }

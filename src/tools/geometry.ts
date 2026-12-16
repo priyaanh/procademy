@@ -1229,11 +1229,14 @@ function page(root: GeoRoot, mode: string | null) {
       const img = pts.map((p) => transformed(T, p));
       const poly = (ps: XY[], cls: string) =>
         `<polygon points="${ps.map((p) => `${p.x},${p.y}`).join(' ')}" class="${cls}"/>`;
+      // an image point on (or next to) a point of the shape has its name under its dot, so the two names don't
+      // print over each other (C′ on B read as a second B′)
+      const shared = (p: XY) => pts.some((o) => Math.hypot(o.x - p.x, o.y - p.y) < 0.6);
       const labels = (ps: XY[], prime: boolean, cls: string) =>
         ps
           .map(
             (p, i) =>
-              `<circle cx="${p.x}" cy="${p.y}" r="${prime ? 0.16 : 0.24}" class="${cls}" ${prime ? '' : `data-v="${i}"`}/><text x="${p.x + 0.25}" y="${-p.y - 0.25}" transform="scale(1,-1)" class="gl-name">${N(i)}${prime ? '′' : ''}</text>`,
+              `<circle cx="${p.x}" cy="${p.y}" r="${prime ? 0.16 : 0.24}" class="${cls}" ${prime ? '' : `data-v="${i}"`}/><text x="${p.x + 0.25}" y="${prime && shared(p) ? -p.y + 0.75 : -p.y - 0.25}" transform="scale(1,-1)" class="gl-name">${N(i)}${prime ? '′' : ''}</text>`,
           )
           .join('');
       const line =
