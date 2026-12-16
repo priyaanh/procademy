@@ -498,7 +498,7 @@ username and a password with no email needed — progress is saved online and co
 ### Without the internet
 
 - **One file** (`public/procademy-offline.html`, Settings → *Download the offline file*): the whole site in a single
-  5.7 MB page that opens with a double-click, from a laptop or a USB stick, with no internet and no
+  5.8 MB page that opens with a double-click, from a laptop or a USB stick, with no internet and no
   server. Courses, practice, tests, CPM books, progress and drawings all work; the AI tutor, pictures and
   reading attached photos and PDFs work whenever there is a connection. Its progress is kept apart from
   the website's; *Save a copy* and *Load a copy* move it across. `tools/build-offline.mts` runs the app's

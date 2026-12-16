@@ -5527,6 +5527,12 @@ body.tutor-resizing iframe {
 .ai-msg .bubble .sqrt .rad {
   border-top-width: 1.3px;
 }
+/* a root on the top or the bottom of a stacked fraction keeps its own bar, clear of the fraction's bar and of the
+   line above (1/√(x+1) never reads as 1/(√x + 1)) */
+.tmsg .frac > :has(.sqrt),
+.ai-msg .bubble .frac > :has(.sqrt) {
+  padding-top: 4px;
+}
 /* bar models and labeled shapes the tutor draws (PICTURES.diagram) */
 .dg-scroll {
   overflow-x: auto;
