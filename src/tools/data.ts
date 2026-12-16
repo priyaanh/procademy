@@ -188,8 +188,9 @@ function fmt(x: number, dp?: number, from = 1000) {
   if (Math.abs(x - near) <= Math.abs(x) * 1e-12) return plain(near, keep, from);
   return '≈ ' + plain(x, near ? keep : 1 - Math.floor(Math.log10(Math.abs(x))), from);
 }
-/** “= ” and a value from fmt() in bold, or “≈ ” and the value when fmt() rounded it (never “= ≈”) */
-const eqb = (t: string) => (t.startsWith('≈ ') ? `≈ <b>${t.slice(2)}</b>` : `= <b>${t}</b>`);
+/** “= ” and a value from fmt(), or “≈ ” and the value when fmt() rounded it (never “= ≈”); eqb puts the value in bold */
+const eq = (t: string) => (t.startsWith('≈ ') ? t : `= ${t}`),
+  eqb = (t: string) => (t.startsWith('≈ ') ? `≈ <b>${t.slice(2)}</b>` : `= <b>${t}</b>`);
 /** a value from fmt() at the start of a calculation, without its ≈ */
 const bare = (t: string) => t.replace(/^≈ /, '');
 /** a value from fmt() after an operator: without its ≈, and a negative in parentheses, 3 − (−4) */
@@ -324,7 +325,7 @@ function stemLeaf(sets: Stats[], names: string[]): { why?: string; key?: string;
   const ex = sets[0]!.s[Math.floor(sets[0]!.n / 2)]!,
     exs = Math.floor(iv(ex) / 10),
     exl = iv(ex) % 10;
-  const key = `${exs} | ${exl} means ${dp ? `${exs}.${exl}` : `${exs}${exl}`}`;
+  const key = `${exs} | ${exl} means ${dp ? `${exs}.${exl}` : exs * 10 + exl}`;
   if (sets.length === 1)
     return {
       key,
@@ -351,22 +352,25 @@ function worked(st: Stats, dp: number, name: string) {
       a.map((v, i) => `<span class="nm-chip${cls ? cls(i) : ''}">${plain(v, 20, 1000)}</span>`).join('');
   const n = st.n,
     mid = n % 2 ? [(n - 1) / 2] : [n / 2 - 1, n / 2];
-  const sumTxt = n <= 12 ? st.s.map((v) => plain(v, 20, 1000)).join(' + ') + ' = ' + f(st.sum) : f(st.sum);
+  const sumTxt =
+    n <= 12
+      ? `${st.s.map((v, i) => (i && v < 0 ? `(${plain(v, 20, 1000)})` : plain(v, 20, 1000))).join(' + ')} ${eq(f(st.sum))}`
+      : bare(f(st.sum));
   return `<details class="dt-how"${name ? '' : ' open'}><summary><b>How each one is found${name ? ': ' + esc(name) : ''}</b></summary>
       ${n <= 80 ? `<p class="small" style="margin:8px 0 4px">In order (the middle ${mid.length === 1 ? 'value is' : 'two values are'} highlighted):</p><div class="nm-list">${list(st.s, (i) => (mid.includes(i) ? ' best' : ''))}</div>` : ''}
       <ul class="nm-facts">
-        <li><b>Mean</b> = the sum ÷ the number of values: ${sumTxt}, and ${f(st.sum)} ÷ ${n} = <b>${f(st.mean)}</b>.</li>
-        <li><b>Median</b> = the middle value${mid.length === 2 ? `s’ mean: (${f(st.s[mid[0]!]!)} + ${f(st.s[mid[1]!]!)}) ÷ 2 = <b>${f(st.median)}</b>` : `: value number ${mid[0]! + 1} of ${n} is <b>${f(st.median)}</b>`}.</li>
-        <li><b>Mode</b>: ${st.modes.length ? `${st.modes.map(f).join(' and ')} (${st.top} times each)` : 'none, because no value occurs more than once'}.</li>
-        <li><b>Range</b> = largest − smallest = ${f(st.max)} − ${f(st.min)} = <b>${f(st.range)}</b>.</li>
+        <li><b>Mean</b> = the sum ÷ the number of values: ${sumTxt}, and ${bare(f(st.sum))} ÷ ${n} ${eqb(f(st.mean))}.</li>
+        <li><b>Median</b> = the middle value${mid.length === 2 ? `s’ mean: (${bare(f(st.s[mid[0]!]!))} + ${inner(f(st.s[mid[1]!]!))}) ÷ 2 ${eqb(f(st.median))}` : `: value number ${mid[0]! + 1} of ${n} is <b>${f(st.median)}</b>`}.</li>
+        <li><b>Mode</b>: ${st.modes.length ? `${st.modes.map(f).join(' and ')} (${st.top} times${st.modes.length > 1 ? ' each' : ''})` : 'none, because no value occurs more than once'}.</li>
+        <li><b>Range</b> = largest − smallest = ${bare(f(st.max))} − ${inner(f(st.min))} ${eqb(f(st.range))}.</li>
         ${
           n > 1
             ? `<li><b>Q1</b> = median of the lower half${n % 2 ? ' (the middle value left out)' : ''}${st.lower.length <= 20 ? `: ${st.lower.map(f).join(', ')}` : ''} → <b>${f(st.q1)}</b>. <b>Q3</b> = median of the upper half${st.upper.length <= 20 ? `: ${st.upper.map(f).join(', ')}` : ''} → <b>${f(st.q3)}</b>.</li>
-        <li><b>IQR</b> = Q3 − Q1 = ${f(st.q3)} − ${f(st.q1)} = <b>${f(st.iqr)}</b>: the middle half of the data spans this much.</li>`
+        <li><b>IQR</b> = Q3 − Q1 ${rel(f(st.q3), f(st.q1))} ${bare(f(st.q3))} − ${inner(f(st.q1))} ${eqb(f(st.iqr))}: the middle half of the data spans this much.</li>`
             : ''
         }
-        <li><b>MAD</b> (mean absolute deviation) = the mean distance from the mean${n <= 15 ? `: the distances are ${st.s.map((v) => f(Math.abs(v - st.mean)).replace('≈ ', '')).join(', ')}, and their mean is` : ' ='} <b>${f(st.mad)}</b>.</li>
-        ${n > 3 ? `<li><b>Outliers</b> are below Q1 − 1.5 × IQR = ${f(st.lo)} or above Q3 + 1.5 × IQR = ${f(st.hi)}: ${st.outliers.length ? `<b>${st.outliers.map(f).join(', ')}</b>` : 'none'}.</li>` : ''}
+        <li><b>MAD</b> (mean absolute deviation) = the mean distance from the mean${n <= 15 ? `: the distances are ${st.s.map((v) => bare(f(Math.abs(v - st.mean)))).join(', ')}, and their mean is <b>${f(st.mad)}</b>` : ` ${eqb(f(st.mad))}`}.</li>
+        ${n > 3 ? `<li><b>Outliers</b> are below Q1 − 1.5 × IQR ${eq(f(st.lo))} or above Q3 + 1.5 × IQR ${eq(f(st.hi))}: ${st.outliers.length ? `<b>${st.outliers.map(f).join(', ')}</b>` : 'none'}.</li>` : ''}
       </ul>${shape(st) ? `<p class="small" style="margin:6px 0 0">${shape(st)}</p>` : ''}</details>`;
 }
 function compare(A: Stats, B: Stats, na: string, nb: string, dp: number) {
@@ -426,10 +430,10 @@ function span(lo: number, hi: number) {
   for (let i = i0; i <= i1; i++) ticks.push(Number((i * step).toPrecision(12)));
   return { a: i0 * step, z: i1 * step, ticks };
 }
-/** the line's equation, ŷ = mx + b, for x up to far */
+/** the line's equation, ŷ = mx + b, for x up to far; on a narrow screen it breaks before the + or − */
 function equation(f: Fit, far: number) {
   const L = lineText(f, far);
-  return `<i>ŷ</i> = ${L.m}<i>x</i> ${L.plusB}`;
+  return `<span style="white-space:nowrap"><i>ŷ</i> = ${L.m}<i>x</i></span> <span style="white-space:nowrap">${L.plusB}</span>`;
 }
 /** the frame of an x–y plot on round numbers: grid, axes, ticks and the two names; X and Y place a value */
 function xyFrame(px: number[], py: number[], xName: string, yName: string) {
@@ -471,7 +475,7 @@ function scatter(xs: number[], ys: number[], f: Fit, names: string[]) {
     g += dot(X(x), Y(py[k]!), `(${tick(x)}, ${tick(py[k]!)})`);
   });
   const far = Math.max(...px.map(Math.abs));
-  return `<svg class="dt-plot" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Scatter plot of ${esc(names[1])} against ${esc(names[0])}: ${H.plural(f.n, 'point')}, with the line of best fit ${equation(f, far).replace(/<\/?i>/g, '')}">${g}</svg>`;
+  return `<svg class="dt-plot" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Scatter plot of ${esc(names[1])} against ${esc(names[0])}: ${H.plural(f.n, 'point')}, with the line of best fit ${equation(f, far).replace(/<[^>]+>/g, '')}">${g}</svg>`;
 }
 /** each point's residual above its x-value, around the line at 0 that stands for the model */
 function residualPlot(xs: number[], f: Fit, names: string[]) {
@@ -581,7 +585,7 @@ function lineFacts(f: Fit, names: string[], far: number) {
     corr = `<li><b>r = ${corrText(f.r)}</b>: ${how}</li><li><b>R² = ${corrText(f.r2!)}</b>: the line accounts for ${share} of the variation in ${ny}.</li>`;
   }
   return `<ul class="nm-facts">
-      <li><b>The least squares line</b>: <b class="dt-eq" style="font-size:1.15rem;white-space:nowrap">${equation(f, far)}</b></li>
+      <li><b>The least squares line</b>: <b class="dt-eq" style="font-size:1.15rem;display:inline-block;max-width:100%">${equation(f, far)}</b></li>
       <li><b>Slope ${m}</b>: ${slope}</li>
       ${corr}
     </ul><p class="tiny muted" style="margin:6px 0 0">A strong association doesn’t mean one causes the other: something else may drive both.</p>`;

@@ -2,7 +2,7 @@
 // pair, decimals that are all the same, the line's numbers written so the working adds up (years as x), r and R² that
 // only show 1 for a perfect fit, no "−0" or rounding dust, axis labels and tooltips as typed, the default prediction
 // inside the data, numbers with thousands separators, histograms that never drop values, a number too long to hold,
-// and small values without e-notation.
+// small values without e-notation, the stem-and-leaf key, and the worked steps' wording.
 import { waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { go, hook, main, page, text, tick, typeInto, user } from '../helpers/index.ts';
@@ -172,6 +172,15 @@ describe('pairs', () => {
     expect(said()).toMatch(/8\.004 is outside the data \(from 1 to 8\)/);
   });
 
+  test('data: pairs: a long equation can break before its + or −, rather than widen a phone’s page', async () => {
+    await pairsOf('1 2 3', '37400068 29200000 26300000');
+    const eq = main().querySelector('.dt-eq')!;
+    expect(eq.getAttribute('style')).not.toMatch(/white-space:\s*nowrap/);
+    const parts = [...eq.querySelectorAll('span')];
+    expect(parts.map((s) => s.textContent)).toEqual(['ŷ = −5,550,034x', '+ 42,066,757.33']);
+    parts.forEach((s) => expect(s.getAttribute('style')).toMatch(/white-space:\s*nowrap/));
+  });
+
   test('data: pairs: a number too long to hold is left out, with no NaN', async () => {
     await pairsOf('1 2 3', `4 5 ${'9'.repeat(320)}`);
     expect(text(main())).toMatch(/isn’t a number, so its pair was left out/);
@@ -235,5 +244,20 @@ describe('one set', () => {
     const ticks = labels(page().getByRole('img', { name: /^Dot plot/ }));
     expect(ticks).toContain('0.0012');
     expect(new Set(ticks).size).toBe(ticks.length);
+  });
+
+  test('data: the stem-and-leaf key for one-digit numbers says 3, not 03', async () => {
+    await oneSet('1 2 3 4 5');
+    expect(text(pane('stem'))).toMatch(/Key: 0 \| 3 means 3\./);
+  });
+
+  test('data: the worked steps: one mode is “3 times”, a rounded answer is “≈” (not “= ≈”), a negative in brackets', async () => {
+    await oneSet('20 35 15 40 25 30 45 10 30 60 25 30');
+    const how = text(main().querySelector('.dt-how'));
+    expect(how).toMatch(/Mode: 30 \(3 times\)\./);
+    expect(how).toMatch(/365 ÷ 12 ≈ 30\.42/);
+    expect(how).not.toMatch(/= ≈/);
+    await oneSet('0.01 -0.02 0');
+    expect(text(main().querySelector('.dt-how'))).toMatch(/Range = largest − smallest = 0\.01 − \(−0\.02\) = 0\.03/);
   });
 });

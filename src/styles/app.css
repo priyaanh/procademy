@@ -12985,6 +12985,12 @@ label.set-row {
 .dt-how summary {
   cursor: pointer;
 }
+/* the narrowest phones: One set, Two sets and Pairs (x, y) still fit on one line */
+@media (max-width: 380px) {
+  #dt-kind button {
+    padding-inline: 0.7rem;
+  }
+}
 /* shapes and space (#/shapes); percents and money (#/percent) share its layout */
 .sh-page {
   max-width: 820px;
