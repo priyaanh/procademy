@@ -1023,7 +1023,7 @@ function page(
   const cloudOk = opts.cloudOk || !engine || engine === 'cloud';
   if (!bank && !cloudOk) {
     root.innerHTML = `<div class="ex"><div class="ex-head">${back}</div><div class="card"><h1 style="font-size:1.3rem">Use the free cloud AI service?</h1>
-        <p>Your tutor is set to run on this device. Questions on this topic are written by a free cloud AI service (LLM7 or Pollinations), which receives the topic, <b>${esc(topic)}</b>, and the grade, but never your name or progress.</p>
+        <p>Your tutor is set to run on this device. Questions on this topic are written by a free cloud AI service (${esc(TUTOR.serviceNames(undefined, 'or'))}), which receives the topic, <b>${esc(topic)}</b>, and the grade, but never your name or progress.</p>
         <div class="btn-row"><button class="btn primary" id="tp-ok">Continue</button><a class="btn" href="#/unlimited/topics">Go back</a></div></div></div>`;
     root.querySelector('#tp-ok')!.addEventListener('click', () => page(root, gArg, tArg, { cloudOk: true }));
     return;

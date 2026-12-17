@@ -10,6 +10,7 @@ import {
   type DeviceAsk,
   deviceModel,
   free,
+  freeServicesOnly,
   localOff,
   net,
   panel,
@@ -47,6 +48,7 @@ beforeAll(async () => {
   S.reset();
   S.setProfile({ welcomed: true, tutor: undefined });
   useStandIn();
+  freeServicesOnly();
   await TU.unload();
   localOff();
   TU.engineFactory = deviceModel('On-device answer.', devCalls, 5);

@@ -143,7 +143,8 @@ test('unlimited mode: with the cloud busy, five questions in a row are answered 
       times: number[] = [],
       via: (string | null)[] = [];
     for (let k = 1; ready && k <= 5; k++) {
-      TUTOR._nextFree.llm7 = Date.now() + 60000; // the cloud is busy
+      TUTOR._nextFree.procademy = Date.now() + 60000; // the cloud is busy
+      TUTOR._nextFree.llm7 = Date.now() + 60000;
       TUTOR._nextFree.pollinations = Date.now() + 30000;
       const t1 = performance.now();
       const n = Math.floor(Math.random() * 90) + 10;

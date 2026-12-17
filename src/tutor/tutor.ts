@@ -1,12 +1,13 @@
 /* The Procademy tutor: a free AI that explains.
 
    Procademy has no videos, so the tutor is what explains an idea a second way. Two ways to run it:
-   - Cloud (the default): free AI services running GPT-OSS 20B, used in turn. LLM7 answers about once a
-     second; Pollinations (once every 30 seconds) takes over when LLM7 is busy or unreachable. No download,
-     no account, no key; a free LLM7 token, if one is pasted into the tutor's settings, is kept on this
-     device and secures LLM7's documented free limits. When every service is busy, the tutor waits out the
-     shortest Retry-After and sends again by itself. What is sent: the question typed, and what is on
-     screen (the skill, the practice question and its steps). No name, no progress.
+   - Cloud (the default): AI services running GPT-OSS 20B, used in turn. Procademy's own service (relay/, a
+     small Cloudflare Worker that asks Workers AI on Procademy's allowance) answers first; LLM7 (about once a
+     second) and Pollinations (once every 30 seconds) take over when it is busy or its day's allowance is used
+     up. No download, no account, no key; a free LLM7 token, if one is pasted into the tutor's settings, is
+     kept on this device and secures LLM7's documented free limits. When every service is busy, the tutor
+     waits out the shortest Retry-After and sends again by itself. What is sent: the question typed, and what
+     is on screen (the skill, the practice question and its steps). No name, no progress.
    - On this device: a small open model (Qwen3, through WebLLM) on the device's own graphics chip. It
      downloads once, then runs privately and offline. Chrome's built-in model is offered where it exists.
 
@@ -32,6 +33,8 @@ interface Provider {
   token: boolean;
   extra: Record<string, string>;
   privacy: string;
+  /** how often it answers, as the settings say it */
+  pace: string;
 }
 interface Progress {
   text: string;
@@ -176,6 +179,7 @@ interface TutorBase {
   SYSTEM: string;
   CLOUD_URL: string;
   PROVIDERS: Provider[];
+  serviceNames(ps?: Provider[], and?: string): string;
   cloud: { use: string[]; tokens: Record<string, string> };
   limits: { firstByte: number; idle: number };
   lastProvider: string | null;
@@ -285,14 +289,24 @@ const BUILTIN = {
   size: 'already on this device',
   note: 'Uses the AI model that ships with this browser.',
 };
-const CLOUD = {
-  id: 'cloud',
-  name: 'Free cloud tutor',
-  size: 'no download',
-  note: 'Free AI services (GPT-OSS 20B through LLM7 and Pollinations). Starts at once and gives the strongest explanations. Needs the internet.',
+/** Procademy's own tutor service (relay/src/index.ts): GPT-OSS 20B on Cloudflare Workers AI, on Procademy's own
+    allowance, so no one needs a key. It answers only Procademy's own pages, so the one-file offline build (a file:
+    page) leaves it out and uses the free services alone. */
+const RELAY_URL = 'https://procademy-tutor.procademy.workers.dev/v1/chat/completions';
+const RELAY: Provider = {
+  id: 'procademy',
+  name: 'Procademy',
+  url: RELAY_URL,
+  model: 'gpt-oss-20b',
+  token: false,
+  extra: {},
+  privacy: 'privacy.html',
+  pace: 'answers at once, up to a daily limit',
 };
-/** the free services, tried in this order; each speaks the OpenAI chat format */
+const fromPage = typeof location === 'undefined' || /^https?:$/.test(location.protocol);
+/** the services, tried in this order; each speaks the OpenAI chat format */
 const PROVIDERS: Provider[] = [
+  ...(fromPage ? [RELAY] : []),
   // LLM7 rejects reasoning_effort for this model (400 "does not support reasoning"), so it gets no extras
   {
     id: 'llm7',
@@ -302,6 +316,7 @@ const PROVIDERS: Provider[] = [
     token: true,
     extra: {},
     privacy: 'https://llm7.io/privacy',
+    pace: 'about one reply a second',
   },
   {
     id: 'pollinations',
@@ -311,9 +326,24 @@ const PROVIDERS: Provider[] = [
     token: false,
     extra: { reasoning_effort: 'low' },
     privacy: 'https://pollinations.ai/privacy',
+    pace: 'one reply every 30 seconds',
   },
 ];
-const CLOUD_URL = PROVIDERS[1]!.url;
+/** the services' names as a sentence says them: "Procademy, LLM7 and Pollinations" */
+const serviceNames = (ps: Provider[] = PROVIDERS, and = 'and') =>
+  ps.length < 2
+    ? ps.map((p) => p.name).join('')
+    : `${ps
+        .slice(0, -1)
+        .map((p) => p.name)
+        .join(', ')} ${and} ${ps.at(-1)!.name}`;
+const CLOUD = {
+  id: 'cloud',
+  name: 'Free cloud tutor',
+  size: 'no download',
+  note: `Free AI (GPT-OSS 20B through ${serviceNames()}). Starts at once and gives the strongest explanations. Needs the internet.`,
+};
+const CLOUD_URL = PROVIDERS.find((p) => p.id === 'pollinations')!.url;
 const CLOUD_WAIT_MAX = 75; // longest total wait for a free slot before giving up, in seconds
 const HISTORY = 6; // past messages sent with each question (the model's window is small)
 const CONTEXT_CHARS = 2200; // longest context block
@@ -386,8 +416,9 @@ const T = {
   SYSTEM,
   CLOUD_URL,
   PROVIDERS,
+  serviceNames,
   /** which providers to use (ids), and a free LLM7 token if there is one; set by the panel */
-  cloud: { use: ['llm7', 'pollinations'], tokens: {} },
+  cloud: { use: PROVIDERS.map((p) => p.id), tokens: {} },
   /** time limits for a cloud request, in seconds (tests shorten them) */
   limits: { firstByte: 25, idle: 30 },
   /** the provider that gave the last answer */
@@ -1685,7 +1716,7 @@ async function cloudTry(
   }
   if (res.status === 401 || res.status === 403)
     return done({
-      error: `${p.name} now needs a free key. Paste one in the tutor’s settings, or the tutor will use the other service.`,
+      error: `${p.name} now needs a free key. Paste one in the tutor’s settings, or the tutor will use another service.`,
     });
   if (!res.ok) {
     let why = '';

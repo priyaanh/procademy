@@ -19,6 +19,8 @@ const sse = (t: string) =>
     headers: { 'Content-Type': 'text/event-stream' },
   });
 
+/** Procademy's own tutor service, where the page checks it */
+const RELAY = new URL(TT.PROVIDERS.find((p) => p.id === 'procademy')!.url).host;
 /** forget any wait a busy answer asked for, so each check starts afresh */
 const clear = () => {
   for (const k of Object.keys(TT._nextFree)) delete TT._nextFree[k];
@@ -40,7 +42,7 @@ const network = async (url: RequestInfo | URL, init: RequestInit = {}): Promise<
     return new Promise((_, rej) =>
       init.signal?.addEventListener('abort', () => rej(new DOMException('aborted', 'AbortError'))),
     );
-  return /llm7|pollinations/.test(h) ? sse('ready') : new Response('', { status: 200 });
+  return /llm7|pollinations|workers\.dev/.test(h) ? sse('ready') : new Response('', { status: 200 });
 };
 
 const kept = {
@@ -129,7 +131,7 @@ describe('the page', () => {
   const blockedHosts = () => [...main().querySelectorAll('.tc-hosts code')].map((c) => text(c));
 
   beforeAll(() => {
-    TT.cloud.use = ['llm7', 'pollinations'];
+    TT.cloud.use = ['procademy', 'llm7', 'pollinations'];
     net = {};
     sent.length = 0;
     clear();
@@ -139,27 +141,32 @@ describe('the page', () => {
     await go('#/tutor/check');
     expect(document.title).toMatch(/^Check the tutor/);
     expect(page().getByRole('button', { name: 'Run the check' })).toBeInTheDocument();
-    expect(rowsWith('idle')).toHaveLength(7);
+    expect(rowsWith('idle')).toHaveLength(8);
     expect(sent).toHaveLength(0);
   });
 
   test('tutor check: when everything works it says so, row by row', async () => {
     const said = await runIt();
     expect(said).toMatch(/The free cloud tutor works here/);
-    expect(rowsWith('ok')).toHaveLength(6);
+    expect(rowsWith('ok')).toHaveLength(7);
     expect(main()).toHaveTextContent(/Light is on this device/);
     expect(main().querySelector('.tc-hosts')).not.toBeInTheDocument();
   });
 
   describe('a school network that blocks the AI services and the downloads, on a device that could run the tutor', () => {
     test('tutor check: when a network blocks it all, it says to set up the on-device tutor at home, and lists the blocked addresses for IT (Procademy’s own copy of the model, not Hugging Face)', async () => {
-      net = { 'api.llm7.io': 'block', 'text.pollinations.ai': 'block', 'priyaanh.github.io': 'block' };
+      net = {
+        [RELAY]: 'block',
+        'api.llm7.io': 'block',
+        'text.pollinations.ai': 'block',
+        'priyaanh.github.io': 'block',
+      };
       CK.loadLib = () => Promise.reject(new TypeError('blocked'));
       sent.length = 0;
       const said = await runIt();
       const hosts = blockedHosts();
       expect(said).toMatch(/Set it up at home/);
-      for (const h of ['api.llm7.io', 'text.pollinations.ai', 'priyaanh.github.io', 'cdn.jsdelivr.net'])
+      for (const h of [RELAY, 'api.llm7.io', 'text.pollinations.ai', 'priyaanh.github.io', 'cdn.jsdelivr.net'])
         expect(hosts).toContain(h);
       expect(hosts.filter((h) => /huggingface|raw\.githubusercontent/.test(h))).toEqual([]);
       expect(page().getByRole('button', { name: 'Open the tutor’s settings' })).toBeInTheDocument();
@@ -186,7 +193,7 @@ describe('the page', () => {
   });
 
   test('tutor check: when this device can’t run the tutor either, it says to ask the school’s IT team', async () => {
-    net = { 'api.llm7.io': 'block', 'text.pollinations.ai': 'block', 'priyaanh.github.io': 'block' };
+    net = { [RELAY]: 'block', 'api.llm7.io': 'block', 'text.pollinations.ai': 'block', 'priyaanh.github.io': 'block' };
     CK.device = async () => 'none';
     const said = await runIt();
     expect(said).toMatch(/can’t run on this network/);
@@ -198,14 +205,15 @@ describe('the page', () => {
     const report = CK.text();
     expect(report).toMatch(/^Procademy tutor check/);
     expect(report).toMatch(/Result: The tutor can’t run on this network/);
+    expect(report).toContain(`Procademy (${RELAY}): Blocked`);
     expect(report).toMatch(/LLM7 \(api\.llm7\.io\): Blocked/);
-    expect(report).toMatch(/Blocked here: api\.llm7\.io/);
+    expect(report).toContain(`Blocked here: ${RELAY}, api.llm7.io`);
   });
 
   test('tutor check: services that answer “busy” can be reached, so nothing is listed as blocked', async () => {
     CK.device = async () => 'ok';
     CK.loadLib = async () => ({}) as Awaited<ReturnType<typeof CK.loadLib>>;
-    net = { 'api.llm7.io': 'busy', 'text.pollinations.ai': 'busy' };
+    net = { [RELAY]: 'busy', 'api.llm7.io': 'busy', 'text.pollinations.ai': 'busy' };
     const said = await runIt();
     expect(said).toMatch(/busy right now/);
     expect(main().querySelector('.tc-hosts')).not.toBeInTheDocument();

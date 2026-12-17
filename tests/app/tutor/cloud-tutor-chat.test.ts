@@ -8,6 +8,7 @@ import {
   askAndWait,
   type Call,
   free,
+  freeServicesOnly,
   lastSaid,
   net,
   panel,
@@ -30,6 +31,7 @@ beforeAll(async () => {
   S.get().points = 1234;
   S.save();
   useStandIn();
+  freeServicesOnly();
   await TU.unload();
 });
 afterAll(async () => {
@@ -81,7 +83,7 @@ describe('asking from a skill page', () => {
   test('tutor: the first cloud request goes to LLM7, streams, and carries the lesson as context', () => {
     const req = net.calls[0];
     expect(req).toBeTruthy();
-    expect(req!.url).toBe(TU.PROVIDERS[0]!.url);
+    expect(req!.url).toBe(TU.PROVIDERS.find((p) => p.id === 'llm7')!.url);
     expect(req!.body.model).toBe('gpt-oss:20b');
     expect(req!.body.stream).toBe(true);
     expect(req!.body.messages[0]!.role).toBe('system');

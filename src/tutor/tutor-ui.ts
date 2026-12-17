@@ -1357,7 +1357,7 @@ function failedHtml(m: TutorMsg, ctx: TutorCtx | null | undefined, i: number): s
         ? ', unless Unlimited mode is ready on this device (tutor settings).'
         : '.')
     : m.content || 'The tutor couldn’t answer just now.';
-  return `<div class="tutor-failed"><p><b>${f.offline ? 'The tutor needs the internet' : 'The tutor couldn’t answer this time'}</b></p><p class="small">${esc(msg)}${!f.offline && f.wait ? ` The other free service is ready in about ${f.wait} seconds.` : ''}</p>
+  return `<div class="tutor-failed"><p><b>${f.offline ? 'The tutor needs the internet' : 'The tutor couldn’t answer this time'}</b></p><p class="small">${esc(msg)}${!f.offline && f.wait ? ` Another free service is ready in about ${f.wait} seconds.` : ''}</p>
       ${offlineHelp(ctx, f.q, f.offline)}<div class="btn-row" style="margin:8px 0 0"><button type="button" class="btn sm primary" data-retry="${i}">Try again</button>${f.offline ? '' : '<a class="btn sm" href="#/tutor/check">Check what works here</a>'}</div></div>`;
 }
 
@@ -2388,9 +2388,9 @@ function settingsCard() {
         (
           p,
         ) => `<label class="tutor-check"><input type="checkbox" class="tutor-provider" value="${p.id}" ${(pref().cloudOff || []).includes(p.id) ? '' : 'checked'}>
-        <span><b>${esc(p.name)}</b> · ${p.id === 'llm7' ? 'about one reply a second' : 'one reply every 30 seconds'} · <a href="${p.privacy}" target="_blank" rel="noopener">privacy</a></span></label>`,
+        <span><b>${esc(p.name)}</b> · ${esc(p.pace)} · <a href="${p.privacy}" target="_blank" rel="noopener">privacy</a></span></label>`,
       ).join('')}
-      <p class="tiny muted" style="margin:4px 0 10px">LLM7’s privacy policy says it isn’t meant for children under 13. Uncheck it to use only Pollinations.</p>
+      <p class="tiny muted" style="margin:4px 0 10px">LLM7’s privacy policy says it isn’t meant for children under 13. Uncheck it to use only ${esc(T.serviceNames(T.PROVIDERS.filter((p) => p.id !== 'llm7')))}.</p>
       <label class="small" for="tutor-llm7-key"><b>Free LLM7 key</b> (optional)</label>
       <div class="row" style="gap:6px;margin-top:4px"><input id="tutor-llm7-key" type="password" autocomplete="off" placeholder="${secrets().llm7 ? (remembered('llm7') ? 'Saved on this device' : 'Saved for this tab') : 'Paste a free key from dash.llm7.io'}" style="flex:1;min-width:0;padding:.45rem .6rem;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink)">
         <button class="btn sm" id="tutor-key-save">${secrets().llm7 ? 'Replace' : 'Save'}</button>${secrets().llm7 ? '<button class="btn sm ghost" id="tutor-key-clear">Remove</button>' : ''}</div>
@@ -2477,7 +2477,7 @@ function render(): void {
       : cloud
         ? L.state === 'ready'
           ? 'Free AI: from the cloud when it is free, from this device when it is busy. It can make mistakes; Procademy checks every practice answer itself.'
-          : 'Free AI (GPT-OSS through LLM7 and Pollinations). It can make mistakes; Procademy checks every practice answer itself.'
+          : `Free AI (GPT-OSS through ${T.serviceNames()}). It can make mistakes; Procademy checks every practice answer itself.`
         : ready
           ? 'Runs on this device. It can make mistakes; Procademy checks every practice answer itself.'
           : '';

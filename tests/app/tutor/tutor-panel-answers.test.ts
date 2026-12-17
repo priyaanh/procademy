@@ -6,7 +6,7 @@
 import { within } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { go, text, tick, typeInto, user } from '../helpers/index.ts';
-import { free, settled, answerWith } from '../helpers/stand-ins/tutor.ts';
+import { answerWith, free, freeServicesOnly, settled } from '../helpers/stand-ins/tutor.ts';
 
 const TU = TUTOR,
   UI = TUTORUI,
@@ -276,6 +276,7 @@ describe('Clear, with Undo', () => {
 describe('a failed service', () => {
   beforeAll(async () => {
     UI.setPref({ unlimited: false });
+    freeServicesOnly();
     TU.local = { state: 'off', progress: { text: '', fraction: 0 }, modelId: null, error: '' }; // nothing on this device to fall back on
     await openOn('#/practice/math7.percent-of');
     free();

@@ -1,0 +1,17 @@
+// Procademy's tutor relay on Cloudflare Workers (see README.md here). `bun run deploy` publishes it.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "procademy-tutor",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // no usage reports from Wrangler to Cloudflare
+  "send_metrics": false,
+  // Workers AI: the model the relay asks, on the account's own allowance
+  "ai": { "binding": "AI" },
+  // a few questions a minute for each network (period: 10 or 60 seconds)
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 12, "period": 60 } }],
+  // keep nothing: no request logs
+  "observability": { "enabled": false },
+}

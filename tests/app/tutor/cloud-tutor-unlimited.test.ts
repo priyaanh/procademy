@@ -8,6 +8,7 @@ import {
   type DeviceAsk,
   deviceModel,
   free,
+  freeServicesOnly,
   lastSaid,
   localOff,
   net,
@@ -28,6 +29,7 @@ beforeAll(async () => {
   S.reset();
   S.setProfile({ welcomed: true, tutor: undefined });
   useStandIn();
+  freeServicesOnly();
   await TU.unload();
   TU.engineFactory = deviceModel('Answer from this device.', localCalls, 30, true);
   free();

@@ -7,7 +7,7 @@
 import { within } from '@testing-library/react';
 import { tick, typeInto, user } from '../index.ts';
 
-export type Service = 'llm7' | 'pollinations';
+export type Service = 'procademy' | 'llm7' | 'pollinations';
 
 /** what the tutor sent to a service */
 export interface Sent {
@@ -33,9 +33,12 @@ export interface Busy {
   retry?: number;
   /** false: no Retry-After header, only the wait in the body */
   header?: boolean;
+  /** the error code in the body ('busy' unless given; 'quota_exceeded' for a day's allowance used up) */
+  code?: string;
 }
 
-export const who = (url: string): Service => (url.includes('llm7') ? 'llm7' : 'pollinations');
+export const who = (url: string): Service =>
+  url.includes('workers.dev') ? 'procademy' : url.includes('llm7') ? 'llm7' : 'pollinations';
 
 /** the services' streamed answer (server-sent events), a few words at a time */
 export function sse(words: string[]): ReadableStream<Uint8Array> {
@@ -58,7 +61,7 @@ export const REPLY = ['**Step 1:** ', 'add <script>x</script> ', 'the \\frac{1}{
 /** every request so far, and how each service answers its next ones (empty: a normal reply) */
 export const net = {
   calls: [] as Call[],
-  plan: { llm7: [] as Busy[], pollinations: [] as Busy[] },
+  plan: { procademy: [] as Busy[], llm7: [] as Busy[], pollinations: [] as Busy[] },
 };
 
 /** keep a request in net.calls */
@@ -81,7 +84,7 @@ export const standIn: typeof TUTOR.fetch = async (input, init) => {
   const { svc } = record(input, init);
   const next = net.plan[svc].shift();
   if (next)
-    return new Response(JSON.stringify({ error: { code: 'busy', retry_after: next.retry } }), {
+    return new Response(JSON.stringify({ error: { code: next.code || 'busy', retry_after: next.retry } }), {
       status: next.status,
       headers: {
         'Content-Type': 'application/json',
@@ -95,9 +98,17 @@ const realFetch = TUTOR.fetch;
 /** put the stand-in in place of the tutor's network */
 export function useStandIn(): void {
   net.calls.length = 0;
+  net.plan.procademy.length = 0;
   net.plan.llm7.length = 0;
   net.plan.pollinations.length = 0;
   TUTOR.fetch = standIn;
+}
+/** LLM7 and Pollinations only, as for a learner who unticks Procademy's own service in the tutor's settings: for the
+    files about how the two free services share the work (Procademy's own service has its own file) */
+export function freeServicesOnly(): void {
+  const tutor = STORE.get().profile.tutor || {};
+  STORE.setProfile({ tutor: { ...tutor, cloudOff: [...new Set([...(tutor.cloudOff || []), 'procademy'])] } });
+  TUTOR.cloud.use = TUTOR.cloud.use.filter((id) => id !== 'procademy');
 }
 /** the tutor's own network back, and its time limits as they were */
 export function restoreNetwork(): void {

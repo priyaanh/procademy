@@ -30,6 +30,7 @@
     "playwright.live.config.ts",
     "playwright.tutor.config.ts",
     "tests/parity/**/*.mts",
-    "tests/parity/**/*.ts"
+    "tests/parity/**/*.ts",
+    "relay/src/**/*.ts"
   ]
 }

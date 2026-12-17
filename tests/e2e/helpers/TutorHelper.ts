@@ -29,7 +29,8 @@ export class TutorHelper {
     return this.panel;
   }
 
-  /** answer every question to the free AI services with these words; gives back what was sent */
+  /** answer every question to the AI services (Procademy's own and the free ones) with these words; gives back what
+      was sent */
   async standInAnswers(words: string[] = ['Here it is.']): Promise<Sent[]> {
     const sent: Sent[] = [];
     const answer = async (route: Route) => {
@@ -41,6 +42,7 @@ export class TutorHelper {
         'data: [DONE]\n\n';
       return route.fulfill({ status: 200, headers: { ...CORS, 'Content-Type': 'text/event-stream' }, body });
     };
+    await this.page.route('https://procademy-tutor.*.workers.dev/**', answer);
     await this.page.route('https://api.llm7.io/**', answer);
     await this.page.route('https://text.pollinations.ai/**', answer);
     return sent;

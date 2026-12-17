@@ -400,9 +400,12 @@ had a name are named together in the background, and until then the typed words 
 points and streak, never toward skill levels; the topic goes into the progress log. A learner whose tutor
 runs on this device is asked before a topic is sent to the cloud.
 
-- **Cloud first.** Two free cloud services that run the same model (GPT-OSS 20B), LLM7 and Pollinations,
-  answer at once while either is free. The cloud tutor sends the question typed and the problem on
-  screen, never a name or progress.
+- **Cloud first.** The cloud tutor asks Procademy's own service first: a small relay on Cloudflare
+  ([`relay/`](relay/README.md)) that runs GPT-OSS 20B on Cloudflare's Workers AI with Procademy's own free
+  allowance, so no one needs a key or an account. When it is busy, or the day's allowance is used up (it comes back
+  at midnight UTC, and the tutor remembers the wait), two free services that run the same model, LLM7 and
+  Pollinations, answer instead. The cloud tutor sends the question typed and the problem on screen, never a
+  name or progress, and the relay keeps no logs.
 - **Unlimited mode, so there is never a wait.** The first time the tutor is opened, the same kind of free
   AI also sets itself up on the device in the background (Qwen3 through WebLLM, in a worker: about 350 MB
   on a phone or a computer with 4 GB of memory or less, 1 GB on other computers, once; or the browser's own model
@@ -414,7 +417,7 @@ runs on this device is asked before a topic is sent to the cloud.
   too; its answers never leave the device. It is on by default, except on mobile data or Data Saver,
   and it can be switched off in the tutor's ⚙ settings. It needs WebGPU (Chrome or Edge on a computer,
   Safari on a recent Mac, iPhone or iPad); elsewhere the cloud services carry on alone, counting down
-  when both are busy and showing Procademy's own first step meanwhile.
+  when all are busy and showing Procademy's own first step meanwhile.
 - **Grounded and honest.** Every request carries what is on screen, such as the skill's lesson or the
   practice question with its checked steps, so the tutor explains a known-correct answer. Before the
   learner answers, only the first step is shared, and a filter removes any sentence that gives the answer
@@ -562,6 +565,7 @@ flowchart LR
 | `src/shell/shell.ts` | the page frame: starts the menus, the header, the sidebar and the router (`#/course/math-7`, `#/cpm/int2/3.1.1`), then the parts beside it in `src/shell/` |
 | `src/views/cpm-views.js` | the CPM book, chapter and lesson pages |
 | `src/tutor/tutor.ts`, `src/tutor/tutor-ui.ts`, `src/tutor/tutor-page.ts` | the AI tutor's engine, its resizable panel, and its own page |
+| `relay/` | Procademy's own tutor service: a Cloudflare Worker that asks Workers AI, the tutor's first cloud service (its own README says how to publish it) |
 | `src/core/draw.ts`, `src/tutor/pictures.ts`, `src/tutor/files.ts` | the tutor's exact drawings, pictures from the picture AI, and attached files |
 | `src/practice/coach.ts`, `src/practice/worksheet.ts`, `src/tools/calc.ts` | the mistake coach and reading aloud, printable worksheets, the graphing calculator |
 | `src/practice/steps.ts`, `src/practice/sprint.ts`, `src/practice/prep.ts` | the step checker, speed sprints, CPM chapter test prep |
@@ -613,6 +617,7 @@ src/
   courses/          one file per course (k.js … int3.js)
   cpm/              one file per CPM book
   styles/           app.css (and its fonts), tailwind.css for the new screens
+relay/              Procademy's own tutor service, a Cloudflare Worker (its own package and README)
 tests/, tools/      checks and build helpers
 ```
 
@@ -678,6 +683,10 @@ bun run inventory    # rewrite docs/FEATURES.md
   JavaScript/TypeScript and the workflows (results under Security → Code scanning); `.github/dependabot.yml`
   opens weekly updates for the site's packages, the release tooling and the pinned Actions, and security
   updates as soon as an advisory lands.
+- **The tutor relay** (`relay/`, see [its README](relay/README.md)): a Cloudflare Worker with its own
+  `package.json` (Wrangler), deployed by hand with `cd relay && bun install && bun run deploy`, never by CI. Its
+  address is `RELAY_URL` in `src/tutor/tutor.ts`; its tests are `tests/unit/tutor-relay.test.ts` (with a stand-in
+  for Workers AI) and `tests/app/tutor/cloud-tutor-own-service.test.ts` (the tutor's side).
 - **Tailwind** (`src/styles/tailwind.css`) is set up for the new screens and not loaded by any page yet.
   Utilities carry a `tw:` prefix (`tw:flex`, `tw:bg-surface`) so they never meet `app.css`'s own `.grid`,
   `.card`, `.row`…; there is no Tailwind reset; colors, radii, shadows and fonts are `app.css`'s tokens, so

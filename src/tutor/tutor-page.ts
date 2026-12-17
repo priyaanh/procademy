@@ -92,6 +92,11 @@ function save(o: Saved) {
     /* storage full or blocked: the chat still works */
   }
 }
+/** where an answer came from, as the page labels it: "This device" or "Cloud · LLM7" */
+const whereFrom = (via: string | null) =>
+  via === 'device'
+    ? 'This device'
+    : 'Cloud' + ((n) => (n ? ' · ' + n : ''))(T.PROVIDERS.find((p) => p.id === via)?.name);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function getChat(id: string) {
   return load().chats.find((c) => c.id === id) || null;
@@ -593,16 +598,7 @@ function actions(m: ChatMsg, i: number) {
     const t = H.plain(A.skills[id]!.title).toLowerCase();
     return !seenTitle.has(t) && seenTitle.add(t);
   }); // one link per skill name
-  const via =
-    m.via === 'device'
-      ? 'This device'
-      : m.via === 'llm7'
-        ? 'Cloud · LLM7'
-        : m.via === 'pollinations'
-          ? 'Cloud · Pollinations'
-          : m.via
-            ? 'Cloud'
-            : '';
+  const via = m.via ? whereFrom(m.via) : '';
   const fu = UI.followUps(m, um.content || ''),
     long = String(m.content || '').length > 650;
   return `<div class="ai-actions">
@@ -820,11 +816,7 @@ function drawStatus() {
     if (model && u)
       rows.push(['On-device model', model.id === 'builtin' ? 'The browser’s own' : `${model.name} · ${model.size}`]);
   }
-  if (T.lastProvider)
-    rows.push([
-      'Last answer',
-      T.lastProvider === 'device' ? 'This device' : T.lastProvider === 'llm7' ? 'Cloud · LLM7' : 'Cloud · Pollinations',
-    ]);
+  if (T.lastProvider) rows.push(['Last answer', whereFrom(T.lastProvider)]);
   if (avg) rows.push(['Average reply', avg + ' s']);
   /* what changes as the tutor works (the rows, the download's progress) is drawn afresh each time; the controls only
      when they change, so a download's many progress steps never take a checkbox or a button from under the pointer
