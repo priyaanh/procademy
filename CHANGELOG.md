@@ -2,6 +2,23 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.9.0](https://github.com/priyaanh/procademy/compare/v1.8.1...v1.9.0) (2026-12-17)
+
+
+### Bug Fixes
+
+* **layout:** hints in boxes and long menu choices show their words in full ([da80641](https://github.com/priyaanh/procademy/commit/da8064149ada35b6baa284bd12c57a31ff99faf1))
+* **layout:** practice headings keep their words whole, and the footer clears the floating buttons ([bd56906](https://github.com/priyaanh/procademy/commit/bd569061b9359cc13a7385ff514712b1ca8858fa))
+* **layout:** search fits the bar along the top, and a unit's breadcrumbs aren't cut short on a phone ([f361052](https://github.com/priyaanh/procademy/commit/f36105252440923678fd424e701e01f184211740))
+* **layout:** tables, cards, chips and buttons stay inside their boxes ([0c4c072](https://github.com/priyaanh/procademy/commit/0c4c07239adc7cb92ca1c0f62dd1fb690279fbdf))
+* **layout:** the week's five numbers sit five in a row or three and two, never four and one ([9e740bc](https://github.com/priyaanh/procademy/commit/9e740bcc6954f810fc59168b136273327cc90159))
+* **tools:** labels in the drawings stay inside the picture and clear of each other ([ce5eca5](https://github.com/priyaanh/procademy/commit/ce5eca589dfe9c0e782430c298942625c47fcd3a))
+
+
+### Features
+
+* **tutor:** Procademy's own tutor service answers first, so the tutor works when the free services don't ([2669583](https://github.com/priyaanh/procademy/commit/266958309b9d027c8aa9f975fd219464b6c69059))
+
 ## [1.8.1](https://github.com/priyaanh/procademy/compare/v1.8.0...v1.8.1) (2026-12-16)
 
 
