@@ -16,6 +16,11 @@ commit as any change a learner can see, or a change to the commands, build, test
   diagram stays in the app's blue: its `%%{init}%%` theme variables use app.css's `--primary` tokens. Render a
   changed diagram in light and dark before committing.
 
+**Keep the Updates page up to date.** For every major learner-facing update, add a dated entry to
+`src/shell/whatsnew.ts` in the same commit. This list feeds both the Updates page (`#/new`) and the update popup.
+Keep it newest first, add to the existing date if it is already listed, and link each item to the page where
+learners can try it. Describe what changed in plain language.
+
 ## Commands
 
 Bun for packages and scripts, Node 26 (`.node-version`).

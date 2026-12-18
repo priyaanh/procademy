@@ -6042,6 +6042,12 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "link Home -> #/",
     "link Settings -> #/settings",
     "button Favorite",
+    "link A more reliable tutor -> #/tutor",
+    "link A line of best fit in Data -> #/data",
+    "link Skill maps by CPM chapter -> #/course/int-1",
+    "link Make the sidebar yours -> #/",
+    "link Clearer names for your practice topics -> #/unlimited",
+    "link More room on small screens -> #/practice/math7.add-negatives",
     "link A new look -> #/",
     "link A calmer start -> #/",
     "link A smaller offline file -> #/settings",
@@ -6196,6 +6202,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
   ],
   "headings": [
     "1 Updates",
+    "2 December 17, 2026",
     "2 December 7, 2026",
     "2 December 6, 2026",
     "2 November 14, 2026",
@@ -6218,7 +6225,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "2 October 24, 2026",
     "2 October 23, 2026",
   ],
-  "text": "f840150f95056904 (22040 chars)",
+  "text": "a8e14bcccd8b114b (22967 chars)",
   "title": "Updates · Procademy",
 }
 `;

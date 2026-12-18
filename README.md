@@ -13,7 +13,8 @@ no ads, and it works without the internet too.
 
 **[Start practicing](https://priyaanh.github.io/procademy/)** · [Why Procademy](#why-procademy) ·
 [What's inside](#whats-inside) · [How it works](#how-learning-works-here) · [Where to start](#where-to-start) ·
-[For parents and teachers](#for-parents-and-teachers) · [For developers](#for-developers)
+[For parents and teachers](#for-parents-and-teachers) · [For developers](#for-developers) ·
+[Updates](https://priyaanh.github.io/procademy/#/new)
 
 ## Why Procademy?
 

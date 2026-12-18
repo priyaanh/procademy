@@ -7,6 +7,41 @@ export type Update = [date: string, items: [href: string, name: string, what: st
 /** [date, [link, name, what it is]...], newest first */
 export const UPDATES: Update[] = [
   [
+    '2026-12-17',
+    [
+      [
+        '#/tutor',
+        'A more reliable tutor',
+        'Procademy’s own tutor service answers first. Fractions and roots are easier to read, and the tutor’s calculation check points out the specific slip.',
+      ],
+      [
+        '#/data',
+        'A line of best fit in Data',
+        'Enter pairs of numbers to draw a scatter plot. See how the line is found and how far each point is from it, or use the line to make a prediction.',
+      ],
+      [
+        '#/course/int-1',
+        'Skill maps by CPM chapter',
+        'In Integrated Math 1, 2 and 3, switch the skill map to By CPM chapter to find the skills that go with your book.',
+      ],
+      [
+        '#/',
+        'Make the sidebar yours',
+        'Drag pages and courses into the order you want. Remove pages from Recent one at a time or clear the whole list.',
+      ],
+      [
+        '#/unlimited',
+        'Clearer names for your practice topics',
+        'When Procademy makes questions from a topic you type, it gives the topic a short name so it’s easier to find again.',
+      ],
+      [
+        '#/practice/math7.add-negatives',
+        'More room on small screens',
+        'Long headings and hints wrap so you can read them on a phone, and floating buttons stay clear of the footer.',
+      ],
+    ],
+  ],
+  [
     '2026-12-07',
     [
       [
