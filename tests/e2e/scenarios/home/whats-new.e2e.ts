@@ -1,12 +1,15 @@
 // After an update a returning learner is told what is new, and the weekly recap sums up last week.
+import { UPDATES } from '../../../../src/shell/whatsnew.ts';
 import { expect, test } from '../../utils/index.ts';
 
 test.use({ learner: 'sam' });
 
 test('after an update, Sam is told what is new, and “Got it” puts it away for good', async ({ pageHelper }) => {
   await pageHelper.goto('#/');
-  await expect(pageHelper.getWhatsNew()).toBeVisible();
-  await expect(pageHelper.getWhatsNew().getByRole('link', { name: 'A calmer start' })).toBeVisible();
+  const popup = pageHelper.getWhatsNew();
+  const [, latestItems] = UPDATES[0]!;
+  await expect(popup).toBeVisible();
+  await expect(popup.getByRole('list').getByRole('link')).toHaveText(latestItems.slice(0, 3).map(([, name]) => name));
   await pageHelper.dismissWhatsNew();
   await expect(pageHelper.getWhatsNew()).toBeHidden();
   await pageHelper.reload();
