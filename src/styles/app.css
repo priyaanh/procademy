@@ -11624,6 +11624,9 @@ label.set-row {
 .cx-res span:first-child {
   min-width: 9cqw;
 }
+.cx-res span:last-child {
+  overflow-wrap: anywhere;
+}
 .cx-more,
 .cx-hint {
   margin-top: 1cqw;

@@ -253,6 +253,13 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed).
   shape per line, drawn as you type; a letter set to a number (`m = 2`) becomes a slider, so
   `y = m x + b` can be explored by dragging. Sliders work in the tutor's graphs too, and any graph the
   tutor draws opens in the calculator. Copy link shares a graph.
+- **A classroom calculator** (`#/calc`) with TI-84 Plus CE and TI-84 Evo key mappings, exact fractions, function
+  graphs and a table of values. Open distributions with `2nd` → `vars` on the Plus CE or `alpha` → `stat` on the
+  Evo to enter normal, Student's t, chi-square, binomial, geometric, Poisson and F probabilities in a guided form. Use `math`
+  for numerical derivatives, definite integrals, minimums and maximums, summation and logarithms in any base.
+  Store binomial probabilities in `L1` through `L6` and use the List menu to find sums, averages and other statistics.
+  Open Matrix with `2nd` → `x⁻¹` on the Plus CE or `2nd` → `vars` on the Evo to edit named matrices and work
+  out products, inverses, determinants and row reductions.
 - **Check my steps** (`src/practice/steps.ts`, `#/steps`, and under every "Solve…" practice question): write the
   working one line at a time and each line is checked exactly, by calculation: an equation line must keep
   the same solutions, an inequality the same true numbers, an expression the same value for every

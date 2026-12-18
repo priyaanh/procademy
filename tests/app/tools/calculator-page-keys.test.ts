@@ -71,6 +71,86 @@ describe('working it out', () => {
     );
     expect(f7[1]![1]).toMatch(/<span class="cx-rep"[^>]*>142857<\/span>/);
   });
+
+  test.each([
+    ['normalpdf(0)', 0.3989422804014327],
+    ['normalcdf(-1E99,36,35,2)', 0.6914624612740131],
+    ['normalcdf(8,9)', 6.21983198586583e-16],
+    ['invNorm(.975)', 1.959963984540054],
+    ['tpdf(0,1)', 1 / Math.PI],
+    ['tcdf(-1,1,1)', 0.5],
+    ['invT(.975,10)', 2.228138851986],
+    ['χ²pdf(2,2)', 1 / (2 * Math.E)],
+    ['chi2cdf(0,2,2)', 1 - 1 / Math.E],
+    ['Fpdf(1,2,2)', 0.25],
+    ['Fcdf(0,1,2,2)', 0.5],
+    ['binompdf(6,.2,2)', 0.24576],
+    ['binomcdf(6,.2,2)', 0.90112],
+    ['invBinom(.9,6,.2)', 2],
+    ['poissonpdf(3,2)', 4.5 * Math.exp(-3)],
+    ['poissoncdf(3,2)', 8.5 * Math.exp(-3)],
+    ['geometpdf(.2,3)', 0.128],
+    ['geometcdf(.2,3)', 0.488],
+  ])('calc: %s matches the distribution value', (entry, expected) => {
+    const result = C(entry);
+    expect(result.error).toBeUndefined();
+    const value = result.value!;
+    const numeric = value.q ? Number(value.n) / Number(value.d) : value.v;
+    expect(numeric / expected).toBeCloseTo(1, 10);
+  });
+
+  test('calc: menu functions compose, keep comma-separated arguments and work on a graph', () => {
+    expect(C('normalcdf(1,999)').value).toMatchObject({ v: expect.closeTo(0.158655253931457, 12) });
+    expect(C('normalpdf(0,0,0)').error).toMatch(/outside the supported range/);
+    expect(C('tcdf(1,2)').error).toMatch(/takes 3 arguments/);
+    expect(C('invT(.5,)').error).toMatch(/after the comma/);
+    const normal = CALCULATOR.compile(CALCULATOR.parse('2normalpdf(X)', { vars: true })!, {});
+    expect(normal(0)).toBeCloseTo(2 / Math.sqrt(2 * Math.PI), 12);
+    expect(normal(2)).toBeCloseTo(normal(-2), 12);
+    expect(C('logBASE(8,2)+cosh(0)').value).toMatchObject({ n: 4n, d: 1n });
+  });
+
+  test('calc: differentiation, integration, bounds and summation use the specified variable', () => {
+    expect(C('nDeriv(A²,A,3)', { vars: { A: { q: true, n: 10n, d: 1n } } }).value).toMatchObject({
+      v: expect.closeTo(6, 10),
+    });
+    expect(C('fnInt(X²,X,3,0)').value).toMatchObject({ v: expect.closeTo(-9, 10) });
+    expect(C('fMin((X-2)²,X,-3,5)').value).toMatchObject({ v: expect.closeTo(2, 6) });
+    expect(C('fMax(-(X+2)²,X,-3,5)').value).toMatchObject({ v: expect.closeTo(-2, 6) });
+    expect(C('Σ(X²,X,1,4)').value).toMatchObject({ v: 30 });
+    expect(C('fnInt(X²,2,0,3)').error).toMatch(/Choose a variable/);
+  });
+
+  test('calc: stored list operations use one-based positions and exact values', () => {
+    const context = { list: () => [1n, 2n, 5n, 6n].map((n) => ({ q: true as const, n, d: 1n })) };
+    expect(ans('L1(3)', context)).toBe('= 5');
+    expect(ans('mean(L1)', context)).toBe('= 7/2');
+    expect(ans('median(L1)', context)).toBe('= 7/2');
+    expect(ans('sum(L1,2,3)', context)).toBe('= 7');
+    expect(ans('prod(L1,1,2)', context)).toBe('= 2');
+    expect(ans('variance(L1)', context)).toBe('= 17/3');
+    expect(C('L1(5)', context).error).toMatch(/no item 5/);
+  });
+
+  test('calc: matrix commands compose, check dimensions and reject singular inverses', () => {
+    const matrices: Record<string, number[][]> = {
+      '[A]': [
+        [1, 2],
+        [3, 4],
+      ],
+      '[B]': [
+        [1, 2],
+        [2, 4],
+      ],
+      '[C]': [[7], [8]],
+    };
+    const context = { matrix: (name: string) => matrices[name] };
+    expect(C('det([A]ᵀ*[A])', context).value).toMatchObject({ v: expect.closeTo(4, 10) });
+    expect(C('det([A]⁻¹)', context).value).toMatchObject({ v: expect.closeTo(-0.5, 10) });
+    expect(C('[A](2,1)', context).value).toMatchObject({ v: 3 });
+    expect(C('det([B]⁻¹)', context).error).toMatch(/singular/);
+    expect(C('det([C])', context).error).toMatch(/square matrix/);
+  });
 });
 
 describe('the calculator page', () => {

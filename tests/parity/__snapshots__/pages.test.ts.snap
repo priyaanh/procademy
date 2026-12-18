@@ -6042,6 +6042,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "link Home -> #/",
     "link Settings -> #/settings",
     "button Favorite",
+    "link More functions on both classroom calculators -> #/calc",
     "link A more reliable tutor -> #/tutor",
     "link A line of best fit in Data -> #/data",
     "link Skill maps by CPM chapter -> #/course/int-1",
@@ -6225,7 +6226,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "2 October 24, 2026",
     "2 October 23, 2026",
   ],
-  "text": "a8e14bcccd8b114b (22967 chars)",
+  "text": "ed6af9282d8bac74 (23160 chars)",
   "title": "Updates · Procademy",
 }
 `;

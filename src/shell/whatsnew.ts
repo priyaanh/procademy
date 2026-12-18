@@ -10,6 +10,11 @@ export const UPDATES: Update[] = [
     '2026-12-17',
     [
       [
+        '#/calc',
+        'More functions on both classroom calculators',
+        'Calculate probabilities, work with lists and matrices, or use Math for derivatives, integrals and sums. Open the Catalog to find a command by name.',
+      ],
+      [
         '#/tutor',
         'A more reliable tutor',
         'Procademy’s own tutor service answers first. Fractions and roots are easier to read, and the tutor’s calculation check points out the specific slip.',

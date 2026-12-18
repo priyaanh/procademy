@@ -16,6 +16,23 @@
    ordinary decimals. The history, functions, window and modes are kept on this device (procademy.calc.v1, one per
    learner). */
 
+import { DISTRIBUTIONS, type ScalarFunction } from './calculator-distributions.ts';
+import {
+  MatrixError,
+  augment,
+  determinant,
+  echelon,
+  identity,
+  isMatrix,
+  makeMatrix,
+  matrixArithmetic,
+  matrixPower,
+  matrixRow,
+  matrixSize,
+  transpose,
+  type Matrix,
+} from './calculator-matrix.ts';
+
 const V = window.VIEWS,
   H = V._h,
   esc = H.esc;
@@ -29,6 +46,8 @@ export interface CalcCtx {
   deg?: boolean;
   ans?: CalcValue | null;
   vars?: Record<string, CalcValue>;
+  list?: (name: ListName) => CalcValue[];
+  matrix?: (name: string) => Matrix | undefined;
   dec?: boolean;
 }
 interface Tok {
@@ -84,6 +103,14 @@ interface Fn2Node {
   b: CNode;
   dp: number;
 }
+interface CallNode {
+  k: 'call';
+  name: string;
+  args: CNode[];
+  a?: undefined;
+  b?: undefined;
+  dp: number;
+}
 interface BinNode {
   k: 'bin';
   op: string;
@@ -100,6 +127,7 @@ type InnerNode =
   | AngleNode<'rad'>
   | FnNode
   | Fn2Node
+  | CallNode
   | BinNode;
 export type CNode = LeafNode | InnerNode;
 interface OutPart {
@@ -165,6 +193,7 @@ interface CalcState {
   axes: boolean;
   labels: boolean;
   lists: Record<ListName, string[]>;
+  matrices?: Record<string, Matrix>;
   plot: boolean;
   plotType: string;
   vars?: Record<string, SavedNum>;
@@ -440,6 +469,111 @@ const NAMES2: Record<string, string> = {
   pry: 'P►Ry',
 };
 const POLAR: Record<string, string> = { 'R►Pr': 'rpr', 'R►Pθ': 'rptheta', 'P►Rx': 'prx', 'P►Ry': 'pry' };
+const EXTRA_SCALARS: readonly ScalarFunction[] = [
+  { name: 'sinh', args: [1], run: Math.sinh },
+  { name: 'cosh', args: [1], run: Math.cosh },
+  { name: 'tanh', args: [1], run: Math.tanh },
+  { name: 'sinh⁻¹', args: [1], run: Math.asinh },
+  { name: 'cosh⁻¹', args: [1], run: Math.acosh },
+  { name: 'tanh⁻¹', args: [1], run: Math.atanh },
+  {
+    name: 'logBASE',
+    args: [2],
+    run: (x, base) => (x > 0 && base > 0 && base !== 1 ? Math.log(x) / Math.log(base) : NaN),
+  },
+];
+const SCALARS = new Map([...DISTRIBUTIONS, ...EXTRA_SCALARS].map((fn) => [fn.name.toLowerCase(), fn]));
+for (const [name, display] of Object.entries({
+  chi2pdf: 'χ²pdf',
+  chi2cdf: 'χ²cdf',
+  asinh: 'sinh⁻¹',
+  acosh: 'cosh⁻¹',
+  atanh: 'tanh⁻¹',
+}))
+  SCALARS.set(name, SCALARS.get(display)!);
+const CALCULUS = new Map<string, readonly number[]>([
+  ['nDeriv', [3, 4]],
+  ['fnInt', [4, 5]],
+  ['fMin', [4, 5]],
+  ['fMax', [4, 5]],
+  ['Σ', [4]],
+]);
+const LIST_MATH = new Map<string, readonly number[]>([
+  ['min', [1]],
+  ['max', [1]],
+  ['mean', [1]],
+  ['median', [1]],
+  ['sum', [1, 3]],
+  ['prod', [1, 3]],
+  ['stdDev', [1]],
+  ['variance', [1]],
+  ['dim', [1]],
+]);
+const LIST_NAMES: ListName[] = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
+const LIST_LIMIT = 999;
+const isListName = (name: string): name is ListName => /^L[1-6]$/.test(name);
+const MATRIX_NAMES = Array.from('ABCDEFGHIJ', (letter) => `[${letter}]`);
+const MATRIX_CALLS = new Map<string, readonly number[]>([
+  ['det', [1]],
+  ['transpose', [1]],
+  ['Fill', [2]],
+  ['identity', [1]],
+  ['randM', [2]],
+  ['augment', [2]],
+  ['Matr►list', [2, 3, 4, 5, 6, 7]],
+  ['List►matr', [2, 3, 4, 5, 6, 7]],
+  ['cumSum', [1]],
+  ['ref', [1]],
+  ['rref', [1]],
+  ['rowSwap', [3]],
+  ['row+', [3]],
+  ['*row', [3]],
+  ['*row+', [4]],
+]);
+const CALL_NAMES = new Map(
+  [...CALCULUS.keys(), ...LIST_MATH.keys(), ...LIST_NAMES, ...MATRIX_CALLS.keys()].map((name) => [
+    name.toLowerCase(),
+    name,
+  ]),
+);
+CALL_NAMES.set('summation', 'Σ');
+CALL_NAMES.set('list', 'list');
+const ordinaryCalls = [...SCALARS.keys(), ...CALL_NAMES.keys()]
+  .filter((name) => name !== 'min' && name !== 'max')
+  .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const CALLS = new RegExp(`^(${ordinaryCalls.join('|')}|(?:min|max)(?=\\s*\\(\\s*L[1-6]))\\s*\\(`, 'i');
+const FRACTION = /^(\d{1,3}(?:,\d{3})+|\d+)\s*\/\s*(\d{1,3}(?:,\d{3})+|\d+)(?![\d.])/;
+const CALL_FRACTION = /^(\d+)\s*\/\s*(\d+)(?![\d.])/;
+const NUMBER = /^(?:(?:(\d{1,3}(?:,\d{3})+|\d+)(\.\d*)?|\.\d+)(?:ᴇ-?\d+)?|ᴇ-?\d+)/;
+const CALL_NUMBER = /^(?:(?:\d+(?:\.\d*)?|\.\d+)(?:[ᴇEe][+-]?\d+)?|ᴇ-?\d+)/;
+type DistributionField = [label: string, initial?: string, optional?: boolean];
+const degreesOfFreedom: DistributionField = ['Degrees of freedom'];
+const normalParameters: DistributionField[] = [
+  ['Mean', '0'],
+  ['Standard deviation', '1'],
+];
+const interval: DistributionField[] = [['Lower bound'], ['Upper bound']];
+const binomialParameters: DistributionField[] = [['Trials'], ['Probability'], ['Successes', '', true]];
+const fParameters: DistributionField[] = [['Numerator degrees of freedom'], ['Denominator degrees of freedom']];
+const DIST_FIELDS: Record<string, DistributionField[]> = {
+  normalpdf: [['x'], ...normalParameters],
+  normalcdf: [...interval, ...normalParameters],
+  invNorm: [['Area'], ...normalParameters],
+  tpdf: [['x'], degreesOfFreedom],
+  tcdf: [...interval, degreesOfFreedom],
+  invT: [['Area'], degreesOfFreedom],
+  'χ²pdf': [['x'], degreesOfFreedom],
+  'χ²cdf': [...interval, degreesOfFreedom],
+  Fpdf: [['x'], ...fParameters],
+  Fcdf: [...interval, ...fParameters],
+  binompdf: binomialParameters,
+  binomcdf: binomialParameters,
+  invBinom: [['Area'], ['Trials'], ['Probability']],
+  poissonpdf: [['Mean'], ['Count']],
+  poissoncdf: [['Mean'], ['Count']],
+  geometpdf: [['Probability'], ['Trial']],
+  geometcdf: [['Probability'], ['Trial']],
+};
 const RELS: Record<string, string> = { '=': '=', '≠': '≠', '>': '>', '<': '<', '≥': '≥', '≤': '≤' };
 /** the words of a calculator line with letters in it (opts.vars), longest first; any other capital, θ, and x are letters
     that hold numbers, so 2Asin(X) is 2 × A × sin(X) */
@@ -495,9 +629,13 @@ function tokenize(src: string, opts?: { vars?: boolean }): Tok[] {
     .replace(/[−–—]/g, '-')
     .replace(/[×·∙]/g, '*')
     .replace(/\*\*/g, '^')
+    .replace(/▶/g, '►')
+    .replace(/\[([A-J])\]/g, '⟦$1⟧')
     .replace(/[[{]/g, '(')
     .replace(/[\]}]/g, ')');
   const out: Tok[] = [];
+  const calls: number[] = [];
+  let depth = 0;
   let i = 0,
     m: RegExpExecArray | null;
   while (i < s.length) {
@@ -505,6 +643,28 @@ function tokenize(src: string, opts?: { vars?: boolean }): Tok[] {
       rest = s.slice(i);
     if (/\s/.test(c)) {
       i++;
+      continue;
+    }
+    if ((m = /^⟦([A-J])⟧/.exec(rest))) {
+      const name = `[${m[1]}]`;
+      i += m[0].length;
+      if (s[i] === '(') {
+        out.push({ t: 'call', s: name }, { t: 'op', s: '(' });
+        calls.push(++depth);
+        i++;
+      } else out.push({ t: 'const', s: name });
+      continue;
+    }
+    if ((m = CALLS.exec(rest))) {
+      const name = m[1]!.toLowerCase();
+      out.push({ t: 'call', s: SCALARS.get(name)?.name ?? CALL_NAMES.get(name)! }, { t: 'op', s: '(' });
+      calls.push(++depth);
+      i += m[0].length;
+      continue;
+    }
+    if ((vars || calls.length) && (m = /^L[1-6](?![a-zA-Z\d])/i.exec(rest))) {
+      out.push({ t: 'const', s: m[0].toUpperCase() });
+      i += m[0].length;
       continue;
     }
     if ((m = /^n(Pr|Cr)/.exec(rest))) {
@@ -532,13 +692,13 @@ function tokenize(src: string, opts?: { vars?: boolean }): Tok[] {
       i += m[1]!.length;
       continue;
     }
-    if ((m = /^(\d{1,3}(?:,\d{3})+|\d+)\s*\/\s*(\d{1,3}(?:,\d{3})+|\d+)(?![\d.])/.exec(rest))) {
+    if ((m = (calls.length ? CALL_FRACTION : FRACTION).exec(rest))) {
       out.push({ t: 'num', s: m[1] + '/' + m[2] });
       i += m[0].length;
       continue;
     }
-    if ((m = /^(?:(?:(\d{1,3}(?:,\d{3})+|\d+)(\.\d*)?|\.\d+)(?:ᴇ[-−]?\d+)?|ᴇ[-−]?\d+)/.exec(rest))) {
-      out.push({ t: 'num', s: m[0] });
+    if ((m = (calls.length ? CALL_NUMBER : NUMBER).exec(rest))) {
+      out.push({ t: 'num', s: m[0].replace(/[Ee]/g, 'ᴇ').replace('ᴇ+', 'ᴇ') });
       i += m[0].length;
       continue;
     }
@@ -591,7 +751,13 @@ function tokenize(src: string, opts?: { vars?: boolean }): Tok[] {
       continue;
     } // x⁻¹, one over x
     i++;
+    if (c === '(') depth++;
+    if (c === ')') {
+      if (calls[calls.length - 1] === depth) calls.pop();
+      depth--;
+    }
     if (vars && c === 'θ') out.push({ t: 'const', s: 'θ' });
+    else if (c === 'ᵀ') out.push({ t: 'transpose', s: c });
     else if ('+-*/^()%!'.includes(c)) out.push({ t: 'op', s: c });
     else if (c === '÷') out.push({ t: 'op', s: '/' });
     else if (c === '√' || c === '∛') out.push({ t: 'fn', s: c === '√' ? 'sqrt' : 'cbrt' });
@@ -626,7 +792,8 @@ function parse(src: string, opts?: { vars?: boolean }): CNode | null {
   const peek = () => T[p],
     next = () => T[p++];
   const isOp = (tk: Tok | undefined, s: string) => tk && tk.t === 'op' && tk.s === s;
-  const starts = (tk: Tok | undefined) => tk && (tk.t === 'num' || tk.t === 'const' || tk.t === 'fn' || isOp(tk, '('));
+  const starts = (tk: Tok | undefined) =>
+    tk && (tk.t === 'num' || tk.t === 'const' || tk.t === 'fn' || tk.t === 'call' || isOp(tk, '('));
   const shown = (s: string) => (({ '*': '×', '/': '÷', '-': '−' }) as Record<string, string>)[s] || s;
   function logic(): CNode {
     let a = rel();
@@ -709,14 +876,14 @@ function parse(src: string, opts?: { vars?: boolean }): CNode | null {
       } else if (tk && tk.t === 'sq') {
         next();
         a = { k: 'bin', op: '^', a, b: { k: 'num', val: Q(BigInt(tk.s)), src: tk.s }, dp };
+      } else if (tk?.t === 'transpose') {
+        next();
+        a = { k: 'call', name: 'transpose', args: [a], dp };
       } else if (isOp(tk, '°') || isOp(tk, 'ʳ') || isOp(tk, "'")) {
         next();
-        a = {
-          k: tk!.s === 'ʳ' ? 'rad' : 'deg',
-          a: tk!.s === "'" ? { k: 'bin', op: '÷', a, b: { k: 'num', val: Q(60n), src: '60' }, dp } : a,
-          mark: tk!.s,
-          dp,
-        };
+        const mark = tk!.s;
+        if (mark === "'") a = { k: 'bin', op: '÷', a, b: { k: 'num', val: Q(60n), src: '60' }, dp };
+        a = mark === 'ʳ' ? { k: 'rad', a, mark, dp } : { k: 'deg', a, mark, dp };
       } else return a;
     }
   }
@@ -744,6 +911,35 @@ function parse(src: string, opts?: { vars?: boolean }): CNode | null {
         dp,
       };
     if (tk.t === 'const') return { k: 'const', name: tk.s };
+    if (tk.t === 'call') {
+      next(); // tokenizer already checked the opening parenthesis
+      const allowed = /^(binompdf|binomcdf)$/.test(tk.s)
+        ? [2, 3]
+        : (SCALARS.get(tk.s.toLowerCase())?.args ??
+          CALCULUS.get(tk.s) ??
+          LIST_MATH.get(tk.s) ??
+          MATRIX_CALLS.get(tk.s) ??
+          (MATRIX_NAMES.includes(tk.s) ? [2] : [1]));
+      const args: CNode[] = [];
+      dp++;
+      while (peek() && !isOp(peek(), ')')) {
+        args.push(logic());
+        if (!isOp(peek(), ',')) break;
+        next();
+        if (!peek() || isOp(peek(), ')')) fail(`Enter a value after the comma in ${tk.s}.`);
+      }
+      dp--;
+      close();
+      if (tk.s === 'list') {
+        if (args.length > LIST_LIMIT) fail(`A list can hold up to ${LIST_LIMIT} values.`);
+      } else if (!allowed.includes(args.length)) fail(`${tk.s} takes ${allowed.join(' or ')} arguments.`);
+      if (CALCULUS.has(tk.s)) {
+        const variable = args[1];
+        if (variable?.k !== 'const' || !/^[A-Zθ]$/.test(variable.name))
+          fail(`Choose a variable such as X as the second argument of ${tk.s}.`);
+      }
+      return { k: 'call', name: tk.s, args, dp };
+    }
     if (tk.t === 'fn2') {
       const name = NAMES2[tk.s];
       if (!isOp(peek(), '(')) fail(`${name} needs its numbers in parentheses, as in ${name}(5, 2).`);
@@ -823,10 +1019,12 @@ function leaf(nd: LeafNode, ctx: CalcCtx): CalcValue {
   if (nd.name === 'π') return F(Math.PI);
   if (nd.name === 'rand') return F(Math.random());
   if (nd.name === 'e') return F(Math.E);
+  if (isListName(nd.name)) return fail(`Use ${nd.name} with a list function or give its item number.`);
+  if (MATRIX_NAMES.includes(nd.name)) return fail(`Enter ${nd.name} on the home screen to view the matrix.`);
   if (nd.name !== 'Ans') return (ctx.vars && ctx.vars[nd.name]) || Q(0n); // a letter: the number stored in it, or 0
   return ctx.ans || fail('There is no previous answer to use as Ans. Complete a calculation first.');
 }
-function apply(nd: InnerNode, a: CalcValue, b: CalcValue | null, ctx: CalcCtx): CalcValue {
+function apply(nd: Exclude<InnerNode, CallNode>, a: CalcValue, b: CalcValue | null, ctx: CalcCtx): CalcValue {
   let r: CalcValue;
   if (nd.k === 'paren') r = a;
   else if (nd.k === 'neg') r = mul(Q(-1n), a);
@@ -939,7 +1137,154 @@ function fn2(name: string, a: CalcValue, b: CalcValue, deg?: boolean): CalcValue
 }
 function evaluate(nd: CNode, ctx: CalcCtx): CalcValue {
   if (isLeaf(nd)) return leaf(nd, ctx);
+  if (nd.k === 'call') {
+    if (nd.name === 'det') return F(determinant(evaluateMatrix(nd.args[0]!, ctx)));
+    if (MATRIX_NAMES.includes(nd.name)) {
+      const matrix = namedMatrix(nd.name, ctx);
+      const row = num(evaluate(nd.args[0]!, ctx));
+      const col = num(evaluate(nd.args[1]!, ctx));
+      if (!Number.isInteger(row) || !Number.isInteger(col) || matrix[row - 1]?.[col - 1] === undefined)
+        fail('Choose a row and column within the matrix.');
+      return F(matrix[row - 1]![col - 1]!);
+    }
+    if (MATRIX_CALLS.has(nd.name)) return fail('Enter this matrix expression on the home screen.');
+    if (isListName(nd.name) || LIST_MATH.has(nd.name)) return listMath(nd, ctx);
+    return F(call(nd, ctx));
+  }
   return apply(nd, evaluate(nd.a, ctx), nd.b ? evaluate(nd.b, ctx) : null, ctx);
+}
+
+function namedMatrix(name: string, ctx: CalcCtx): Matrix {
+  return ctx.matrix?.(name) ?? fail(`Set up matrix ${name} in the Matrix editor first.`);
+}
+
+function isMatrixExpression(nd: CNode): boolean {
+  if (nd.k === 'const') return MATRIX_NAMES.includes(nd.name);
+  if (nd.k === 'call') return nd.name !== 'det' && MATRIX_CALLS.has(nd.name);
+  return !!((nd.a && isMatrixExpression(nd.a)) || (nd.b && isMatrixExpression(nd.b)));
+}
+
+function evaluateMatrix(nd: CNode, ctx: CalcCtx): Matrix {
+  if (nd.k === 'const' && MATRIX_NAMES.includes(nd.name)) return namedMatrix(nd.name, ctx);
+  const value = (n: CNode) => num(evaluate(n, ctx));
+  const rows = (n: CNode) => evaluateMatrix(n, ctx);
+  if (nd.k === 'paren') return rows(nd.a);
+  if (nd.k === 'neg') return rows(nd.a).map((row) => row.map((x) => -x));
+  if (nd.k === 'bin') {
+    if (nd.op === '^') return matrixPower(rows(nd.a), value(nd.b));
+    const a = isMatrixExpression(nd.a);
+    const b = isMatrixExpression(nd.b);
+    if (nd.op === '×' && a !== b) {
+      const scalar = value(a ? nd.b : nd.a);
+      return rows(a ? nd.a : nd.b).map((row) => row.map((x) => scalar * x));
+    }
+    if (['+', '−', '×'].includes(nd.op) && a && b) return matrixArithmetic(rows(nd.a), rows(nd.b), nd.op);
+  }
+  if (nd.k === 'call') {
+    const [a, b, c, d] = nd.args as [CNode, CNode, CNode, CNode];
+    switch (nd.name) {
+      case 'identity':
+        return identity(value(a));
+      case 'randM':
+        return makeMatrix(value(a), value(b), () => Math.floor(19 * Math.random()) - 9);
+      case 'transpose':
+        return transpose(rows(a));
+      case 'augment':
+        return augment(rows(a), rows(b));
+      case 'ref':
+        return echelon(rows(a), false);
+      case 'rref':
+        return echelon(rows(a), true);
+      case 'cumSum': {
+        const matrix = rows(a);
+        const sums = Array<number>(matrix[0]!.length).fill(0);
+        return matrix.map((row) => row.map((x, col) => (sums[col] = sums[col]! + x)));
+      }
+      case 'rowSwap':
+      case 'row+':
+        return matrixRow(rows(a), nd.name, value(b), value(c), 1);
+      case '*row': {
+        const row = value(c);
+        return matrixRow(rows(b), nd.name, row, row, value(a));
+      }
+      case '*row+':
+        return matrixRow(rows(b), nd.name, value(c), value(d), value(a));
+      case 'Fill':
+        fail('Use Fill on its own, with a value and the name of a stored matrix.');
+    }
+  }
+  return fail('Use matrix names and compatible matrix operations.');
+}
+
+function listMath(nd: CallNode, ctx: CalcCtx): CalcValue {
+  const [first, start, end] = nd.args;
+  if (isListName(nd.name)) {
+    const list = ctx.list?.(nd.name) ?? [];
+    const index = Number(whole(evaluate(first!, ctx), 'A list item number'));
+    return list[index - 1] ?? fail(`${nd.name} has no item ${index}.`);
+  }
+  if (first?.k !== 'const' || !isListName(first.name)) fail(`${nd.name} needs a list such as L1.`);
+  let list = ctx.list?.(first.name) ?? [];
+  if (nd.name === 'dim') return Q(BigInt(list.length));
+  if (start && end) {
+    const lo = Number(whole(evaluate(start, ctx), 'The first list item'));
+    const hi = Number(whole(evaluate(end, ctx), 'The last list item'));
+    if (lo < 1 || lo > hi || hi > list.length) fail(`Choose a range of items within ${first.name}.`);
+    list = list.slice(lo - 1, hi);
+  }
+  const n = list.length;
+  if (nd.name === 'prod') return list.reduce(mul, Q(1n));
+  const sum = list.reduce(add, Q(0n));
+  if (nd.name === 'sum') return sum;
+  if (n === 0) fail(`${first.name} is empty. Enter values in the Stat editor first.`);
+  if (nd.name === 'min' || nd.name === 'max' || nd.name === 'median') {
+    const ordered = list.slice().sort((a, b) => num(a) - num(b));
+    if (nd.name !== 'median') return ordered[nd.name === 'min' ? 0 : n - 1]!;
+    const mid = n >> 1;
+    return n % 2 ? ordered[mid]! : div(add(ordered[mid - 1]!, ordered[mid]!), Q(2n));
+  }
+  const mean = div(sum, Q(BigInt(n)));
+  if (nd.name === 'mean') return mean;
+  if (n < 2) fail(`${nd.name} needs at least two list values.`);
+  const squares = list.reduce((total, value) => {
+    const delta = sub(value, mean);
+    return add(total, mul(delta, delta));
+  }, Q(0n));
+  const variance = div(squares, Q(BigInt(n - 1)));
+  return nd.name === 'variance' ? variance : snap(pow(variance, Q(1n, 2n)));
+}
+
+function call(nd: CallNode, ctx: CalcCtx): number {
+  if (nd.name === 'list') fail('Enter a list on the home screen to view or store it.');
+  const scalar = SCALARS.get(nd.name.toLowerCase());
+  if (scalar) {
+    if (nd.args.length === 2 && /^(binompdf|binomcdf)$/.test(nd.name))
+      fail(`Add a number of successes to ${nd.name} to get a single probability.`);
+    const result = scalar.run(...nd.args.map((arg) => num(evaluate(arg, ctx))));
+    if (Number.isNaN(result)) fail(`Check the values in ${nd.name}. They are outside the supported range.`);
+    return result;
+  }
+  const [expression, variable, at, end, tolerance] = nd.args as [CNode, ConstNode, CNode, CNode?, CNode?];
+  const valueAt = compile(expression, ctx, variable.name);
+  const start = num(evaluate(at, ctx));
+  if (nd.name === 'nDeriv') return derivative(valueAt, start, end ? num(evaluate(end, ctx)) : 0.001);
+  const stop = num(evaluate(end!, ctx));
+  if (nd.name === 'Σ') {
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(stop) || stop < start || stop - start >= 10_000)
+      fail('Use whole-number summation limits in order, with at most 10,000 terms.');
+    let sum = 0;
+    for (let index = start; index <= stop; index++) sum += valueAt(index);
+    return sum;
+  }
+  const tol = tolerance ? num(evaluate(tolerance, ctx)) : 1e-7;
+  if (!(tol > 0)) fail('The tolerance must be positive.');
+  if (nd.name === 'fMin' || nd.name === 'fMax') {
+    if (!(stop > start)) fail('The upper bound must be greater than the lower bound.');
+    return (
+      extreme(valueAt, start, stop, nd.name === 'fMin' ? 1 : -1, tol) ?? fail('No extreme was found in those bounds.')
+    );
+  }
+  return integral(valueAt, start, stop, tol);
 }
 
 // ---- showing numbers and expressions (html: stacked fractions and superscripts; text: 7/12 and ^)
@@ -1018,6 +1363,7 @@ function out(nd: CNode, html: boolean, ctx?: CalcCtx | null): OutPart {
   if (nd.k === 'num') return { s: esc(nd.src), p: 6 };
   if (nd.k === 'const') return { s: nd.name, p: 6 };
   if (nd.k === 'val') return valOut(nd.val, html, ctx && ctx.dec);
+  if (nd.k === 'call') return { s: `${nd.name}(${nd.args.map((arg) => out(arg, html, ctx).s).join(', ')})`, p: 6 };
   const a = out(nd.a, html, ctx);
   if (nd.k === 'paren') return { s: `(${a.s})`, p: 6 };
   if (nd.k === 'neg') return { s: '−' + wrap(a, a.p <= 3), p: 3, neg: true };
@@ -1055,6 +1401,7 @@ const CLS: Record<string, number> = {
   paren: 6,
   fn: 5,
   fn2: 5,
+  call: 5,
   deg: 5,
   rad: 5,
   fact: 5,
@@ -1082,7 +1429,11 @@ const CLS: Record<string, number> = {
 const prio = (nd: InnerNode) => (nd.dp || 0) * 10 + CLS[nd.k === 'bin' ? nd.op : nd.k]!;
 function ready(nd: CNode, list: InnerNode[]): InnerNode[] {
   if (isLeaf(nd)) return list;
-  const kids = nd.b ? [nd.a, nd.b] : [nd.a];
+  if (nd.k === 'call' && (CALCULUS.has(nd.name) || LIST_MATH.has(nd.name) || nd.name === 'det')) {
+    list.push(nd);
+    return list;
+  }
+  const kids = nd.k === 'call' ? nd.args : nd.b ? [nd.a, nd.b] : [nd.a];
   if (kids.every(isLeaf)) list.push(nd);
   else kids.forEach((k) => ready(k, list));
   return list;
@@ -1091,6 +1442,7 @@ function rebuild(nd: CNode, f: (nd: InnerNode) => CNode | null): CNode {
   if (isLeaf(nd)) return nd;
   const r = f(nd);
   if (r) return r;
+  if (nd.k === 'call') return { ...nd, args: nd.args.map((arg) => rebuild(arg, f)) };
   const o = Object.assign({}, nd, { a: rebuild(nd.a, f) });
   if (nd.b) (o as BinNode).b = rebuild(nd.b, f);
   return o;
@@ -1140,6 +1492,11 @@ function steps(tree: CNode, ctx: CalcCtx): StepLine[] {
       notes: string[] = [];
     cur = rebuild(cur, (nd) => {
       if (!list.includes(nd) || prio(nd) !== top) return null;
+      if (nd.k === 'call') {
+        const val = evaluate(nd, ctx);
+        if (!val.q) approx = true;
+        return { k: 'val', val };
+      }
       const a = leaf(nd.a as LeafNode, ctx),
         b = nd.b ? leaf(nd.b as LeafNode, ctx) : null,
         r = apply(nd, a, b, ctx);
@@ -1316,7 +1673,7 @@ function answer(v: CalcValue, asDec?: boolean | 'always'): CalcAnswer {
 function calc(src: string, ctx?: CalcCtx): CalcResult {
   ctx = Object.assign({ deg: true, ans: null }, ctx, { dec: /\d\.\d|(^|[^\d])\.\d|ᴇ/.test(String(src)) });
   try {
-    const tree = parse(src, { vars: !!ctx.vars });
+    const tree = parse(src, { vars: !!ctx.vars || /(?:\b(?:nDeriv|fnInt|fMin|fMax|summation)|Σ)\s*\(/i.test(src) });
     if (!tree) return {};
     const value = evaluate(tree, ctx);
     let st: StepLine[] = [];
@@ -1334,15 +1691,19 @@ function calc(src: string, ctx?: CalcCtx): CalcResult {
       plain: out(tree, false, ctx).s,
     };
   } catch (e) {
-    if (e instanceof CalcError) return { error: e.message };
+    if (e instanceof CalcError || e instanceof MatrixError) return { error: e.message };
     if (e instanceof RangeError) return { error: 'That number is too large for this calculator.' };
     throw e;
   }
 }
 
 // ---- graphing: a Y= line as a function of x, worked in ordinary decimals so a graph draws quickly
-const hasX = (nd: CNode): boolean =>
-  nd.k === 'const' ? nd.name === 'X' : !!((nd.a && hasX(nd.a)) || (nd.b && hasX(nd.b)));
+const hasVariable = (nd: CNode, name: string): boolean =>
+  nd.k === 'const'
+    ? nd.name === name
+    : nd.k === 'call'
+      ? nd.args.some((arg) => hasVariable(arg, name))
+      : !!((nd.a && hasVariable(nd.a, name)) || (nd.b && hasVariable(nd.b, name)));
 const FLOAT: Record<string, (v: number, D: number) => number> = {
   sqrt: (v) => (v < 0 ? NaN : Math.sqrt(v)),
   cbrt: Math.cbrt,
@@ -1400,15 +1761,15 @@ const REL64: Record<string, (a: number, b: number) => boolean> = {
   '≥': (a, b) => a >= b,
   '≤': (a, b) => a <= b,
 };
-function compile(nd: CNode, ctx: CalcCtx): (x: number) => number {
-  const c = (n: CNode) => compile(n, ctx),
+function compile(nd: CNode, ctx: CalcCtx, independent = 'X'): (x: number) => number {
+  const c = (n: CNode) => compile(n, ctx, independent),
     D = ctx.deg ? Math.PI / 180 : 1;
   if (nd.k === 'num' || nd.k === 'val') {
     const v = num(nd.val);
     return () => v;
   }
   if (nd.k === 'const') {
-    if (nd.name === 'X') return (x) => x;
+    if (nd.name === independent) return (x) => x;
     let v: number;
     try {
       v = num(leaf(nd, ctx));
@@ -1416,6 +1777,21 @@ function compile(nd: CNode, ctx: CalcCtx): (x: number) => number {
       v = NaN;
     }
     return () => v;
+  }
+  if (nd.k === 'call') {
+    const scalar = SCALARS.get(nd.name.toLowerCase());
+    if (scalar) {
+      const args = nd.args.map(c);
+      return (x) => scalar.run(...args.map((arg) => arg(x)));
+    }
+    return (x) => {
+      try {
+        return num(evaluate(nd, { ...ctx, vars: { ...ctx.vars, [independent]: F(x) } }));
+      } catch (e) {
+        if (e instanceof CalcError || e instanceof MatrixError) return NaN;
+        throw e;
+      }
+    };
   }
   if (nd.k === 'paren') return c(nd.a);
   const f = c(nd.a);
@@ -1467,7 +1843,7 @@ function compile(nd: CNode, ctx: CalcCtx): (x: number) => number {
     };
   // a power: an odd root of a negative is real, so x^(1/3) and x^(2/3) draw on both sides
   let q: Exact | null = null;
-  if (!hasX(nd.b)) {
+  if (!hasVariable(nd.b, independent)) {
     try {
       const e = evaluate(nd.b, ctx);
       if (e.q && e.d !== 1n && e.d % 2n === 1n) q = e;
@@ -1486,6 +1862,55 @@ function compile(nd: CNode, ctx: CalcCtx): (x: number) => number {
   };
 }
 // ---- finding things on a graph, numerically
+function derivative(f: (x: number) => number, x: number, h = 1e-5 * Math.max(1, Math.abs(x))) {
+  if (!(h > 0) || x + h === x || x - h === x) return NaN;
+  return (f(x + h) - f(x - h)) / (2 * h);
+}
+
+function integral(f: (x: number) => number, lo: number, hi: number, tolerance: number) {
+  if (lo === hi) return 0;
+  const area = (a: number, b: number, f0: number, fm: number, f1: number) => ((b - a) / 6) * (f0 + 4 * fm + f1);
+  function refine(
+    a: number,
+    b: number,
+    f0: number,
+    fm: number,
+    f1: number,
+    s: number,
+    tol: number,
+    depth: number,
+  ): number {
+    const mid = (a + b) / 2;
+    const leftMid = f((a + mid) / 2);
+    const rightMid = f((mid + b) / 2);
+    const left = area(a, mid, f0, leftMid, fm);
+    const right = area(mid, b, fm, rightMid, f1);
+    const change = left + right - s;
+    if (!Number.isFinite(change)) return NaN;
+    if (Math.abs(change) <= 15 * tol) return left + right + change / 15;
+    if (depth === 0) return NaN;
+    return (
+      refine(a, mid, f0, leftMid, fm, left, tol / 2, depth - 1) +
+      refine(mid, b, fm, rightMid, f1, right, tol / 2, depth - 1)
+    );
+  }
+  // Seed several subintervals so a single set of equally spaced samples does not hide a full oscillation.
+  const pieces = 8;
+  let result = 0;
+  let a = lo;
+  let fa = f(a);
+  for (let i = 1; i <= pieces; i++) {
+    const b = i === pieces ? hi : lo + (i / pieces) * (hi - lo);
+    const fm = f((a + b) / 2);
+    const fb = f(b);
+    result += refine(a, b, fa, fm, fb, area(a, b, fa, fm, fb), tolerance / pieces, 9);
+    if (!Number.isFinite(result)) return NaN;
+    a = b;
+    fa = fb;
+  }
+  return result;
+}
+
 function bisect(f: (x: number) => number, a: number, b: number): number {
   let fa = f(a);
   for (let i = 0; i < 100; i++) {
@@ -1500,9 +1925,9 @@ function bisect(f: (x: number) => number, a: number, b: number): number {
   return (a + b) / 2;
 }
 /** where g is smallest between a and b (golden section) */
-function golden(g: (x: number) => number, a: number, b: number): number {
+function golden(g: (x: number) => number, a: number, b: number, tolerance = 0): number {
   const r = (Math.sqrt(5) - 1) / 2;
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 100 && b - a > tolerance; i++) {
     const c = b - r * (b - a),
       d = a + r * (b - a);
     if (g(c) < g(d)) b = d;
@@ -1511,7 +1936,7 @@ function golden(g: (x: number) => number, a: number, b: number): number {
   return (a + b) / 2;
 }
 /** the lowest point of f (sign 1) or the highest (sign −1) between a and b, or null */
-function extreme(f: (x: number) => number, a: number, b: number, sign: number): number | null {
+function extreme(f: (x: number) => number, a: number, b: number, sign: number, tolerance?: number): number | null {
   const g = (x: number) => {
       const y = f(x) * sign;
       return Number.isFinite(y) ? y : Infinity;
@@ -1527,7 +1952,7 @@ function extreme(f: (x: number) => number, a: number, b: number, sign: number): 
     }
   }
   if (best < 0) return null;
-  return golden(g, a + ((b - a) * Math.max(0, best - 1)) / N, a + ((b - a) * Math.min(N, best + 1)) / N);
+  return golden(g, a + ((b - a) * Math.max(0, best - 1)) / N, a + ((b - a) * Math.min(N, best + 1)) / N, tolerance);
 }
 /** the zero of f between a and b nearest the guess, or null; a sign change at an asymptote isn't a zero */
 function zeroNear(f: (x: number) => number, a: number, b: number, guess: number): number | null {
@@ -1798,6 +2223,8 @@ const INS: Record<string, string> = {
   ex: 'e^(',
   ans: 'Ans',
   nd: '/',
+  lb: '{',
+  rb: '}',
   xroot: 'ˣ√',
 };
 const SECOND: Record<string, string> = {
@@ -1821,8 +2248,8 @@ const SECOND: Record<string, string> = {
   pow: 'pi',
   sq: 'sqrt',
   comma: 'ee',
-  lp: 'list',
-  rp: 'list',
+  lp: 'lb',
+  rp: 'rb',
   div: 'e',
   log: 'tenx',
   mul: 'matrix',
@@ -1838,12 +2265,12 @@ const SECOND: Record<string, string> = {
   7: 'seq',
   8: 'seq',
   9: 'seq',
-  1: 'list',
-  2: 'list',
-  3: 'list',
-  4: 'list',
-  5: 'list',
-  6: 'list',
+  1: 'L1',
+  2: 'L2',
+  3: 'L3',
+  4: 'L4',
+  5: 'L5',
+  6: 'L6',
   left: 'bol',
   right: 'eol',
 };
@@ -1948,13 +2375,9 @@ const GONE: Record<string, string> = {
   prgm: NOT_HERE('PRGM'),
   link: NOT_HERE('LINK'),
   draw: NOT_HERE('DRAW'),
-  distr: NOT_HERE('DISTR'),
   mem: NOT_HERE('MEM'),
   rcl: NOT_HERE('RCL'),
-  catalog: 'Every function is on a key or in the math, test and angle menus.',
   vars: 'For a variable, press alpha and a letter. Store a number in it with sto→, as in 5→A.',
-  list: 'Lists live in the stat editor: press stat, then 1.',
-  matrix: 'Matrices aren’t on this calculator.',
   seq: 'Sequences aren’t on this calculator.',
   i: 'Complex numbers aren’t on this calculator.',
   on: 'This calculator is always on.',
@@ -1967,6 +2390,12 @@ const GONE: Record<string, string> = {
 };
 /** words that are one key press, so del, ← and → treat them as one (longest first) */
 const TOKS = [
+  ...[...SCALARS.values()].map((fn) => fn.name + '('),
+  ...[...CALCULUS.keys()].map((name) => name + '('),
+  ...[...LIST_MATH.keys()].map((name) => name + '('),
+  ...[...MATRIX_CALLS.keys()].map((name) => name + '('),
+  ...MATRIX_NAMES,
+  ...LIST_NAMES,
   'remainder(',
   'randInt(',
   'sin⁻¹(',
@@ -2198,12 +2627,18 @@ function page(root: CalcRoot, start?: string | null) {
   st.grid = ['off', 'dot', 'line'].includes(st.grid) ? st.grid : 'off';
   st.axes = st.axes !== false;
   st.labels = st.labels === true;
-  const LISTS: ListName[] = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
+  const LISTS = LIST_NAMES;
   const okList = (l: unknown) => Array.isArray(l) && l.every((x) => typeof x === 'string' && x.length < 40);
   st.lists = st.lists && typeof st.lists === 'object' ? st.lists : ({} as CalcState['lists']);
   LISTS.forEach((k) => {
-    st.lists[k] = okList(st.lists[k]) ? st.lists[k].slice(0, 99) : [];
+    st.lists[k] = okList(st.lists[k]) ? st.lists[k].slice(0, LIST_LIMIT) : [];
   });
+  const matrices: Record<string, Matrix> = {};
+  for (const name of MATRIX_NAMES) {
+    const saved = st.matrices?.[name];
+    if (isMatrix(saved)) matrices[name] = saved;
+  }
+  st.matrices = matrices;
   st.plot = st.plot === true;
   st.plotType = st.plotType === 'line' ? 'line' : 'scatter';
   const vars: Record<string, CalcValue> = {};
@@ -2227,11 +2662,20 @@ function page(root: CalcRoot, start?: string | null) {
     ye: Ed = { s: st.ys[0]!, p: st.ys[0]!.length }; // the Y= line being edited; yon: the cursor is on its = sign
   let fl = 0,
     fe: Ed | null = null; // the window or table setup field being edited
-  let menu: { name: string; tabs: MenuTab[]; tab: number; at: number; back: string } | null = null,
+  let menu: {
+      name: string;
+      tabs: MenuTab[];
+      tab: number;
+      at: number;
+      back: string;
+      parent?: { tabs: MenuTab[]; at: number };
+    } | null = null,
     opt: { which: string; rows: OptRow[]; r: number; c: number } | null = null,
     err: { msg: string; from: string; at: number } | null = null,
     undo: Undo | null = null; // undo: what the last clear took away (2nd clear on the Evo)
   const ED: { c: number; r: number; top: number; e: Ed | null } = { c: 0, r: 0, top: 0, e: null }; // the stat list editor: column, row (−1 is the list's name), first row shown, the number being typed
+  let matrixEdit: { name: string; index: number; entry: Ed | null } | null = null;
+  let dist: { name: string; fields: Ed[]; at: number } | null = null;
   let res: { title: string; lines: [string, string][]; at: number } | null = null; // a results screen: { title, lines: [[label, value]], at }
   const G: {
     tr: boolean;
@@ -2244,7 +2688,7 @@ function page(root: CalcRoot, start?: string | null) {
   } = { tr: false, fi: -1, x: 0, free: null, flow: null, res: null, xe: null };
   const T = { top: 0, r: 0, c: 0 };
   const fine = (window.matchMedia as typeof matchMedia | undefined) && matchMedia('(pointer: fine)').matches;
-  const ctx = (): CalcCtx => ({ deg: st.deg, ans, vars });
+  const ctx = (): CalcCtx => ({ deg: st.deg, ans, vars, list: valsOf, matrix: (name) => matrices[name] });
   const persist = () => {
     st.vars = {};
     Object.keys(vars).forEach((k) => {
@@ -2364,7 +2808,7 @@ function page(root: CalcRoot, start?: string | null) {
   function fmtNum(x: number, sig?: number): string {
     sig = sig || 10;
     if (!Number.isFinite(x)) return 'ERROR';
-    if (Math.abs(x) < 1e-13) x = 0;
+    if (Object.is(x, -0)) x = 0;
     let s: string;
     const a = Math.abs(x);
     if (st.sci) s = x.toExponential(st.fix === null ? sig - 1 : st.fix);
@@ -2450,6 +2894,7 @@ function page(root: CalcRoot, start?: string | null) {
       if (!st.hist.length) return;
       text = st.hist[0]!.e;
     } // enter on an empty line does the last one again
+    if (enterList(text.trim()) || enterMatrix(text.trim())) return;
     const r = run(text);
     if (r.error) return fail2(r.error, 'home');
     const v = r.value!;
@@ -2471,6 +2916,146 @@ function page(root: CalcRoot, start?: string | null) {
     persist();
     live(`${r.plain} = ${shown}`);
     H.tutorCtx({ notes: `The student is using the calculator. They worked out ${r.plain} ${r.answer!.text}.` });
+  }
+  function enterList(entry: string) {
+    const [, source, destination] = /^(.*?)(?:→\s*(L[1-6]))?$/i.exec(entry)!;
+    const expression = source!.trim();
+    if (/→|►(?:Frac|Dec|DMS)/.test(expression)) return false;
+    const literal = /^\{(.*)\}$/.exec(expression);
+    if (
+      !destination &&
+      !literal &&
+      !/^(?:L[1-6]$|(?:dim|binom(?:pdf|cdf)|poisson(?:pdf|cdf)|geomet(?:pdf|cdf))\s*\()/i.test(expression)
+    )
+      return false;
+    try {
+      const tree = parse(literal ? `list(${literal[1]})` : expression, { vars: true });
+      if (!tree) fail('Enter a value before storing it in a list.');
+      let values: CalcValue[];
+      if (tree.k === 'const' && isListName(tree.name)) values = valsOf(tree.name);
+      else if (tree.k === 'call' && tree.name === 'list') values = tree.args.map((arg) => evaluate(arg, ctx()));
+      else if (tree.k === 'call' && tree.name === 'dim' && isMatrixExpression(tree.args[0]!)) {
+        const matrix = evaluateMatrix(tree.args[0]!, ctx());
+        values = [F(matrix.length), F(matrix[0]!.length)];
+      } else if (tree.k === 'call' && /^(binom|poisson|geomet)(pdf|cdf)$/.test(tree.name)) {
+        const fn = SCALARS.get(tree.name)!;
+        const item = tree.args.at(-1);
+        if (/^binom/.test(tree.name) && tree.args.length === 2) {
+          const n = num(evaluate(tree.args[0]!, ctx()));
+          const p = num(evaluate(item!, ctx()));
+          if (!Number.isInteger(n) || n < 0 || n >= LIST_LIMIT)
+            fail('Use 0 through 998 trials for a full binomial list.');
+          values = Array.from({ length: n + 1 }, (_, k) => F(fn.run(n, p, k)));
+        } else if (item?.k === 'const' && isListName(item.name)) {
+          const fixed = tree.args.slice(0, -1).map((arg) => num(evaluate(arg, ctx())));
+          values = valsOf(item.name).map((k) => F(fn.run(...fixed, num(k))));
+        } else return false;
+      } else if (destination) {
+        fail('Enter a list to store it in L1 through L6.');
+      } else return false;
+      const to = destination?.toUpperCase();
+      if (to && isListName(to)) {
+        st.lists[to] = values.map(encodeListValue);
+        persist();
+      }
+      ent.s = '';
+      ent.p = 0;
+      res = {
+        title: to ? `Stored in ${to}` : 'List',
+        lines: values.map((v, index) => [String(index + 1), screenVal(v)]),
+        at: 0,
+      };
+      scr = 'res';
+      live(`${res.title}, ${values.length} values.`);
+      return true;
+    } catch (e) {
+      if (e instanceof CalcError || e instanceof MatrixError) fail2(e.message, 'home');
+      else if (e instanceof RangeError) fail2('That number is too large for this calculator.', 'home');
+      else throw e;
+      return true;
+    }
+  }
+  function enterMatrix(entry: string) {
+    const [, source, target] = /^(.*?)(?:→\s*(\[[A-J]\]))?$/.exec(entry)!;
+    const expression = source!.trim();
+    if (/→|►(?:Frac|Dec|DMS)/.test(expression)) return false;
+    if (!target && !/\[[A-J]\]|\b(?:identity|randM|Fill|Matr[►▶]list|List[►▶]matr)\s*\(/i.test(expression))
+      return false;
+    try {
+      const tree = parse(expression, { vars: true });
+      if (!tree) fail('Enter a matrix before storing it.');
+      if (tree.k === 'call' && tree.name === 'Matr►list' && !target) return storeMatrixColumns(tree);
+      let result: Matrix;
+      let to = target;
+      if (tree.k === 'call' && tree.name === 'Fill') {
+        const [value, name] = tree.args;
+        if (name?.k !== 'const' || !MATRIX_NAMES.includes(name.name) || to)
+          fail('Use Fill(value, [A]) with one stored matrix name.');
+        to = name.name;
+        const matrix = namedMatrix(to, ctx());
+        const cell = num(evaluate(value!, ctx()));
+        result = makeMatrix(matrix.length, matrix[0]!.length, () => cell);
+      } else if (tree.k === 'call' && tree.name === 'List►matr' && !target) {
+        const name = tree.args.at(-1);
+        if (name?.k !== 'const' || !MATRIX_NAMES.includes(name.name)) fail('The last argument must be a matrix name.');
+        to = name.name;
+        const columns = tree.args.slice(0, -1).map((arg) => valsOf(listNameOf(arg)));
+        result = makeMatrix(Math.max(...columns.map((list) => list.length)), columns.length, (r, c) => {
+          const value = columns[c]?.[r];
+          return value ? num(value) : 0;
+        });
+      } else if (isMatrixExpression(tree)) result = evaluateMatrix(tree, ctx());
+      else if (target) fail('Enter a matrix to store it in a matrix variable.');
+      else return false;
+      if (!isMatrix(result)) fail('The matrix result is out of range.');
+      if (to) {
+        matrices[to] = result;
+        persist();
+      }
+      ent.s = '';
+      ent.p = 0;
+      res = {
+        title: `${to || 'Matrix'} ${result.length} × ${result[0]!.length}`,
+        lines: result.map((row, index) => [String(index + 1), `[${row.map((v) => fmtNum(v)).join(', ')}]`]),
+        at: 0,
+      };
+      scr = 'res';
+      live(res.title);
+      return true;
+    } catch (e) {
+      if (e instanceof CalcError || e instanceof MatrixError) fail2(e.message, 'home');
+      else if (e instanceof RangeError) fail2('The matrix result is out of range.', 'home');
+      else throw e;
+      return true;
+    }
+  }
+  function listNameOf(nd: CNode): ListName {
+    if (nd.k !== 'const' || !isListName(nd.name)) fail('Choose a list name from L1 to L6.');
+    return nd.name;
+  }
+  function storeMatrixColumns(call: CallNode): true {
+    const matrix = evaluateMatrix(call.args[0]!, ctx());
+    const targets = call.args.slice(1);
+    const selectColumn = targets.length === 2 && !(targets[0]?.k === 'const' && isListName(targets[0].name));
+    const columns = selectColumn
+      ? [num(evaluate(targets.shift()!, ctx())) - 1]
+      : targets.slice(0, matrix[0]!.length).map((_, i) => i);
+    const assignments = columns.map((col, i) => {
+      if (!Number.isInteger(col) || col < 0 || col >= matrix[0]!.length) fail('Choose a column within the matrix.');
+      return [listNameOf(targets[i]!), matrix.map((row) => encodeListValue(F(row[col]!)))] as const;
+    });
+    for (const [name, values] of assignments) st.lists[name] = values;
+    persist();
+    ent.s = '';
+    ent.p = 0;
+    res = {
+      title: 'Matrix columns copied',
+      at: 0,
+      lines: assignments.map(([name, values]) => [name, `${values.length} values`]),
+    };
+    scr = 'res';
+    live(res.title);
+    return true;
   }
   function fail2(msg: string, from: string) {
     err = { msg, from, at: 0 };
@@ -2603,6 +3188,7 @@ function page(root: CalcRoot, start?: string | null) {
       persist();
     }
     if (!leaveFields()) return false;
+    if (scr === 'matrix' && !commitMatrixCell()) return false;
     G.xe = null;
     return true;
   }
@@ -2615,6 +3201,45 @@ function page(root: CalcRoot, start?: string | null) {
     G.flow = null;
     G.res = null;
     G.free = null;
+  }
+  function openMatrixEditor(name: string) {
+    matrices[name] ??= [[0]];
+    matrixEdit = { name, index: -2, entry: null };
+    scr = 'matrix';
+    persist();
+  }
+  function commitMatrixCell() {
+    const edit = matrixEdit!;
+    const expression = edit.entry?.s.trim();
+    if (!expression) {
+      edit.entry = null;
+      return true;
+    }
+    const result = calc(expression, ctx());
+    if (!result.value) {
+      fail2(result.error || 'Enter a number for this field.', 'matrix');
+      return false;
+    }
+    const value = num(result.value);
+    const matrix = matrices[edit.name]!;
+    const width = matrix[0]!.length;
+    try {
+      if (edit.index < 0) {
+        const height = edit.index === -2 ? matrixSize(value) : matrix.length;
+        const cols = edit.index === -1 ? matrixSize(value) : width;
+        matrices[edit.name] = makeMatrix(height, cols, (r, c) => matrix[r]?.[c] ?? 0);
+      } else {
+        if (!Number.isFinite(value)) fail('That number is too large for this calculator.');
+        matrix[Math.floor(edit.index / width)]![edit.index % width] = value;
+      }
+    } catch (e) {
+      if (!(e instanceof CalcError || e instanceof MatrixError)) throw e;
+      fail2(e.message, 'matrix');
+      return false;
+    }
+    edit.entry = null;
+    persist();
+    return true;
   }
   function openYeq() {
     if (!leave()) return;
@@ -2733,13 +3358,18 @@ function page(root: CalcRoot, start?: string | null) {
   };
 
   // ---- statistics: lists L1 to L6, worked exactly where the numbers allow
-  const valsOf = (k: ListName) =>
-    st.lists[k]
-      .map((t) => {
-        const r = calc(t, ctx());
-        return r.value;
-      })
-      .filter(Boolean) as CalcValue[];
+  function encodeListValue(v: CalcValue) {
+    const exact = v.q ? `${v.n}${v.d === 1n ? '' : `/${v.d}`}` : '';
+    return exact && exact.length < 40 ? exact : num(v).toString().replace(/e\+?/, 'ᴇ');
+  }
+  function listValue(t: string) {
+    if (/^-?\d+(?:\.\d+)?ᴇ-?\d+$/.test(t)) {
+      const v = Number(t.replace('ᴇ', 'e'));
+      if (Number.isFinite(v)) return F(v);
+    }
+    return calc(t, { deg: st.deg, ans, vars }).value;
+  }
+  const valsOf = (k: ListName) => st.lists[k].map(listValue).filter((value): value is CalcValue => value !== undefined);
   const shownV = (v: CalcValue) => (v.q ? screenVal(v, true) : fmtNum(v.v));
   const sumOf = (a: CalcValue[]) => a.reduce((x, y) => add(x, y), Q(0n));
   const sqrtV = (v: CalcValue) => (num(v) < 0 ? F(NaN) : snap(pow(v, Q(1n, 2n))));
@@ -2973,7 +3603,7 @@ function page(root: CalcRoot, start?: string | null) {
     const xs = st.lists.L1,
       idx = xs
         .map((_t, i) => i)
-        .sort((i, j) => dir * (num(calc(xs[i]!, ctx()).value || Q(0n)) - num(calc(xs[j]!, ctx()).value || Q(0n))));
+        .sort((i, j) => dir * (num(listValue(xs[i]!) || Q(0n)) - num(listValue(xs[j]!) || Q(0n))));
     const carry = st.lists.L2.length === xs.length;
     st.lists.L1 = idx.map((i) => xs[i]!);
     if (carry) st.lists.L2 = idx.map((i) => st.lists.L2[i]!);
@@ -3020,12 +3650,15 @@ function page(root: CalcRoot, start?: string | null) {
       return true;
     }
     const r = calc(t, ctx());
-    if (r.error) {
-      fail2(r.error, 'stat');
+    if (!r.value) {
+      fail2(r.error || 'Enter a number for this item.', 'stat');
       return false;
     }
-    if (ED.r >= st.lists[k].length) st.lists[k].push(t);
-    else st.lists[k][ED.r] = t;
+    if (ED.r === LIST_LIMIT) {
+      fail2(`A list can hold up to ${LIST_LIMIT} values.`, 'stat');
+      return false;
+    }
+    st.lists[k][ED.r] = encodeListValue(r.value);
     ED.e = null;
     persist();
     return true;
@@ -3074,6 +3707,63 @@ function page(root: CalcRoot, start?: string | null) {
     }
     zoomTo(Object.assign({}, st.win, { ymin: lo, ymax: hi }));
   }
+  function openDistribution(name: string) {
+    if (scr !== 'home') return insertBack(`${name}(`)();
+    dist = {
+      name,
+      fields: DIST_FIELDS[name]!.map(([, initial = '']) => ({ s: initial, p: initial.length, fresh: true })),
+      at: 0,
+    };
+    scr = 'distribution';
+  }
+  function pasteDistribution() {
+    const wizard = dist!;
+    const labels = DIST_FIELDS[wizard.name]!;
+    const args = wizard.fields.map(({ s }) => s.trim());
+    const missing = args.findIndex((arg, i) => !arg && !labels[i]![2]);
+    if (missing >= 0) {
+      wizard.at = missing;
+      note = `Enter ${labels[missing]![0].toLowerCase()}.`;
+      live(note);
+      return;
+    }
+    scr = 'home';
+    text(`${wizard.name}(${args.filter(Boolean).join(',')})`);
+  }
+  const distributionItem = (key: number, name: string): MenuItem => [key, `${name}(`, () => openDistribution(name)];
+  function distributionMenus(): MenuTab[] {
+    if (st.model !== 'evo')
+      return [
+        [
+          'DISTR',
+          DISTRIBUTIONS.map(({ name }, index) => distributionItem(index < 10 ? (index + 1) % 10 : index, name)),
+        ],
+      ];
+    const groups: [string, string[]][] = [
+      ['Normal', ['normalpdf', 'normalcdf', 'invNorm']],
+      ['Student’s t', ['tpdf', 'tcdf', 'invT']],
+      ['Chi-square', ['χ²pdf', 'χ²cdf']],
+      ['Binomial', ['binompdf', 'binomcdf', 'invBinom']],
+      ['Geometric', ['geometpdf', 'geometcdf']],
+      ['Poisson', ['poissonpdf', 'poissoncdf']],
+      ['Fisher’s F', ['Fpdf', 'Fcdf']],
+    ];
+    return [
+      [
+        'DISTR',
+        groups.map(([label, names], index) => [
+          index + 1,
+          `${label}…`,
+          () => {
+            menu!.parent = { tabs: menu!.tabs, at: index };
+            menu!.tabs = [[label, names.map((name, i) => distributionItem(i + 1, name))]];
+            menu!.at = 0;
+            scr = 'menu';
+          },
+        ]),
+      ],
+    ];
+  }
   const MENUS: Record<string, () => MenuTab[]> = {
     math: () => [
       [
@@ -3084,6 +3774,12 @@ function page(root: CalcRoot, start?: string | null) {
           [3, '³', insertBack('³')],
           [4, '³√(', insertBack('∛(')],
           [5, 'ˣ√', insertBack('ˣ√')],
+          [6, 'fMin(', insertBack('fMin(')],
+          [7, 'fMax(', insertBack('fMax(')],
+          [8, 'nDeriv(', insertBack('nDeriv(')],
+          [9, 'fnInt(', insertBack('fnInt(')],
+          [0, 'Σ(', insertBack('Σ(')],
+          [10, 'logBASE(', insertBack('logBASE(')],
         ],
       ],
       [
@@ -3112,6 +3808,57 @@ function page(root: CalcRoot, start?: string | null) {
         ],
       ],
     ],
+    distr: distributionMenus,
+    matrix: () => [
+      ['NAMES', MATRIX_NAMES.map((name, i) => [(i + 1) % 10, name, insertBack(name)])],
+      [
+        'MATH',
+        [
+          [1, 'det(', insertBack('det(')],
+          [2, 'ᵀ', insertBack('ᵀ')],
+          [3, 'dim(', insertBack('dim(')],
+          [4, 'Fill(', insertBack('Fill(')],
+          [5, 'identity(', insertBack('identity(')],
+          [6, 'randM(', insertBack('randM(')],
+          [7, 'augment(', insertBack('augment(')],
+          [8, 'Matr►list(', insertBack('Matr►list(')],
+          [9, 'List►matr(', insertBack('List►matr(')],
+          [0, 'cumSum(', insertBack('cumSum(')],
+          [10, 'ref(', insertBack('ref(')],
+          [11, 'rref(', insertBack('rref(')],
+          [12, 'rowSwap(', insertBack('rowSwap(')],
+          [13, 'row+(', insertBack('row+(')],
+          [14, '*row(', insertBack('*row(')],
+          [15, '*row+(', insertBack('*row+(')],
+        ],
+      ],
+      ['EDIT', MATRIX_NAMES.map((name, i) => [(i + 1) % 10, name, () => openMatrixEditor(name)])],
+    ],
+    list: () => [
+      ['NAMES', LISTS.map((name, index) => [index + 1, name, insertBack(name)])],
+      ['OPS', [[1, 'dim(', insertBack('dim(')]]],
+      [
+        'MATH',
+        [...LIST_MATH.keys()]
+          .filter((name) => name !== 'dim')
+          .map((name, index) => [index + 1, `${name}(`, insertBack(`${name}(`)]),
+      ],
+    ],
+    catalog: () => {
+      const items = [
+        ...new Set([
+          ...Object.values(NAMES2).map((name) => name + '('),
+          ...Object.values(INS).filter((entry) => /\($/.test(entry) && entry !== '('),
+          ...['abs(', 'iPart(', 'fPart(', 'int(', 'not(', 'rand', '∛(', '►Frac', '►Dec', '►DMS'],
+          ...DISTRIBUTIONS.map(({ name }) => name + '('),
+          ...EXTRA_SCALARS.map(({ name }) => name + '('),
+          ...[...CALCULUS.keys()].map((name) => name + '('),
+          ...[...LIST_MATH.keys()].map((name) => name + '('),
+          ...[...MATRIX_CALLS.keys()].map((name) => name + '('),
+        ]),
+      ].sort((a, b) => a.localeCompare(b, 'en'));
+      return [['CATALOG', items.map((item, index) => [index, item, insertBack(item)])]];
+    },
     frac: () => [
       [
         'FRAC',
@@ -3250,12 +3997,13 @@ function page(root: CalcRoot, start?: string | null) {
   function openMenu(name: string) {
     const back = scr === 'menu' ? menu!.back : scr;
     if (
-      (name === 'math' || name === 'test' || name === 'angle' || name === 'frac') &&
+      ['math', 'test', 'angle', 'frac', 'distr', 'catalog', 'list', 'matrix'].includes(name) &&
       !['home', 'yeq', 'window', 'tblset'].includes(back)
     ) {
       note = `The ${name} menu works on the home screen and in y=.`;
       return;
     }
+    if (scr === 'matrix' && !commitMatrixCell()) return;
     if (!leaveFieldsKeep()) return;
     menu = { name, tabs: MENUS[name]!(), tab: 0, at: 0, back };
     scr = 'menu';
@@ -3402,8 +4150,7 @@ function page(root: CalcRoot, start?: string | null) {
     const fn = fnOf(G.fi);
     if (!fn) return;
     if (f.kind === 'dydx') {
-      const h = 1e-5 * Math.max(1, Math.abs(G.x)),
-        d = (fn(G.x + h) - fn(G.x - h)) / (2 * h);
+      const d = derivative(fn, G.x);
       G.flow = null;
       G.res = { label: Number.isFinite(d) ? `dy/dx=${fmtNum(clean(d), 8)}` : 'dy/dx isn’t defined here.' };
       return;
@@ -3788,7 +4535,7 @@ function page(root: CalcRoot, start?: string | null) {
         `<div class="cx-tabs">${menu!.tabs.map((t, k) => `<span class="${k === menu!.tab ? 'on' : ''}" data-tab="${k}">${esc(t[0])}</span>`).join('')}</div>` +
         menu!.tabs[menu!.tab]![1].map(
           (it, k) =>
-            `<div class="cx-item" data-item="${it[0]}"><b class="${k === menu!.at ? 'on' : ''}">${it[0]}:</b>${esc(it[1])}</div>`,
+            `<div class="cx-item" data-item="${it[0]}"><b class="${k === menu!.at ? 'on' : ''}">${menu!.name === 'catalog' ? (k === menu!.at ? '› ' : '  ') : it[0].toString(36).toUpperCase() + ':'}</b>${esc(it[1])}</div>`,
         ).join('');
     } else if (scr === 'opt') {
       h = opt!.rows
@@ -3815,6 +4562,46 @@ function page(root: CalcRoot, start?: string | null) {
               `<div class="cx-field${i === fl ? ' at' : ''}" data-f="${i}">${l}=${i === fl && fe ? edHtml(fe) : esc(fmtNum(obj[k]!))}</div>`,
           )
           .join('');
+    } else if (scr === 'distribution') {
+      const wizard = dist!;
+      h =
+        `<div class="cx-title">${esc(wizard.name)}</div>` +
+        DIST_FIELDS[wizard.name]!.map(([label, , optional], i) => {
+          const entry = wizard.fields[i]!;
+          const active = wizard.at === i;
+          return `<div class="cx-field${active ? ' at' : ''}" data-dist-field="${i}">${esc(label)}${optional ? ' (optional)' : ''}=${active ? edHtml(entry) : esc(entry.s)}</div>`;
+        }).join('') +
+        `<button type="button" class="btn sm${wizard.at === wizard.fields.length ? ' primary' : ''}" data-dist-paste>Paste</button>`;
+    } else if (scr === 'matrix') {
+      const edit = matrixEdit!;
+      const matrix = matrices[edit.name]!;
+      const width = matrix[0]!.length;
+      const row = Math.max(0, Math.floor(edit.index / width));
+      const col = Math.max(0, edit.index % width);
+      const top = Math.max(0, row - 1);
+      const left = Math.max(0, Math.min(width - 3, col - 1));
+      const visibleWidth = Math.min(3, width);
+      const dimensions = [matrix.length, width]
+        .map((size, i) => {
+          const index = i - 2;
+          return `<div class="cx-field${edit.index === index ? ' at' : ''}" data-matrix-field="${index}">${i === 0 ? 'Rows' : 'Columns'}=${edit.index === index && edit.entry ? edHtml(edit.entry) : size}</div>`;
+        })
+        .join('');
+      const cells = matrix
+        .slice(top, top + 3)
+        .map((values, r) =>
+          values
+            .slice(left, left + visibleWidth)
+            .map((v, c) => {
+              const index = (top + r) * width + left + c;
+              return `<span class="${edit.index === index ? 'on' : ''}" data-matrix-field="${index}">${esc(fmtNum(v))}</span>`;
+            })
+            .join(''),
+        )
+        .join('');
+      h = `<div class="cx-title">Matrix ${edit.name}</div>${dimensions}<div class="cx-tbl" style="--cols:${visibleWidth}">${cells}</div>`;
+      if (edit.index >= 0)
+        h += `<div class="cx-tfoot">${edit.name}(${row + 1},${col + 1})=${edit.entry ? edHtml(edit.entry) : esc(fmtNum(matrix[row]![col]!))}</div>`;
     } else if (scr === 'stat') {
       const off = Math.max(0, Math.min(ED.c - 2, 3)),
         cols = LISTS.slice(off, off + 3),
@@ -3897,6 +4684,16 @@ function page(root: CalcRoot, start?: string | null) {
         else if (s.offsetTop + s.offsetHeight > lcd.scrollTop + lcd.clientHeight)
           lcd.scrollTop = s.offsetTop + s.offsetHeight - lcd.clientHeight;
       } else lcd.scrollTop = lcd.scrollHeight;
+    } else if (scr === 'menu' || scr === 'distribution') {
+      const active =
+        scr === 'menu'
+          ? lcd.querySelectorAll<HTMLElement>('.cx-item')[menu!.at]
+          : lcd.querySelector<HTMLElement>(
+              dist!.at === dist!.fields.length ? '[data-dist-paste]' : `[data-dist-field="${dist!.at}"]`,
+            );
+      if (active && active.offsetTop < lcd.scrollTop) lcd.scrollTop = active.offsetTop;
+      else if (active && active.offsetTop + active.offsetHeight > lcd.scrollTop + lcd.clientHeight)
+        lcd.scrollTop = active.offsetTop + active.offsetHeight - lcd.clientHeight;
     } else lcd.scrollTop = 0;
     const fn = G.tr ? fnOf(G.fi) : null;
     root.__calc = {
@@ -3927,11 +4724,15 @@ function page(root: CalcRoot, start?: string | null) {
 
   // ---- what each key does
   function text(t: string) {
-    if (scr === 'menu' || scr === 'error') {
-      if (/^\d$/.test(t)) {
-        if (scr === 'menu') choose(Number(t));
-        else errChoose(Number(t) - 1);
-      }
+    if (scr === 'menu') {
+      if (menu!.name === 'catalog' && /^[a-z]$/i.test(t)) {
+        const i = menu!.tabs[0]![1].findIndex((item) => item[1].toLowerCase().startsWith(t.toLowerCase()));
+        if (i >= 0) menu!.at = i;
+      } else if (menu!.name !== 'catalog' && /^[0-9a-z]$/i.test(t)) choose(parseInt(t, 36));
+      return;
+    }
+    if (scr === 'error') {
+      if (/^\d$/.test(t)) errChoose(Number(t) - 1);
       return;
     }
     if (scr === 'graph') {
@@ -3945,6 +4746,16 @@ function page(root: CalcRoot, start?: string | null) {
       if (ED.r < 0) ED.r = 0;
       if (!ED.e) ED.e = { s: '', p: 0 };
       ins(ED.e, t);
+      return;
+    }
+    if (scr === 'matrix') {
+      matrixEdit!.entry ??= { s: '', p: 0 };
+      ins(matrixEdit!.entry, t);
+      return;
+    }
+    if (scr === 'distribution') {
+      const field = dist!.fields[dist!.at];
+      if (field) ins(field, t);
       return;
     }
     if (scr === 'res') return;
@@ -4095,7 +4906,14 @@ function page(root: CalcRoot, start?: string | null) {
         menu!.tab = (menu!.tab + (n === 'left' ? menu!.tabs.length - 1 : 1)) % menu!.tabs.length;
         menu!.at = 0;
       } else if (n === 'enter') choose();
-      else if (n === 'clear') scr = menu!.back;
+      else if (n === 'clear') {
+        const parent = menu!.parent;
+        if (parent) {
+          menu!.tabs = parent.tabs;
+          menu!.at = parent.at;
+          delete menu!.parent;
+        } else scr = menu!.back;
+      }
     },
     opt(n) {
       const row = opt!.rows[opt!.r]!;
@@ -4139,6 +4957,35 @@ function page(root: CalcRoot, start?: string | null) {
           G.res = null;
         } else goHome();
       }
+    },
+    distribution(n) {
+      const wizard = dist!;
+      const field = wizard.fields[wizard.at];
+      if (n === 'enter' && !field) return pasteDistribution();
+      if (n === 'enter' || n === 'down') wizard.at = Math.min(wizard.fields.length, wizard.at + 1);
+      else if (n === 'up') wizard.at = Math.max(0, wizard.at - 1);
+      else if (field && n === 'clear') wizard.fields[wizard.at] = { s: '', p: 0 };
+      else if (field && n === 'del') delAt(field);
+      else if (field && n === 'back') back(field);
+      else if (field && (n === 'left' || n === 'right')) move(field, n === 'left' ? -1 : 1);
+    },
+    matrix(n) {
+      const edit = matrixEdit!;
+      if (n === 'clear') {
+        edit.entry = null;
+        return;
+      }
+      if (edit.entry) {
+        if (n === 'del') return delAt(edit.entry);
+        if (n === 'back') return back(edit.entry);
+        if (n === 'left' || n === 'right') return move(edit.entry, n === 'left' ? -1 : 1);
+      }
+      if (!['enter', 'up', 'down', 'left', 'right'].includes(n) || !commitMatrixCell()) return;
+      const matrix = matrices[edit.name]!;
+      const width = matrix[0]!.length;
+      const step =
+        n === 'enter' || n === 'right' ? 1 : n === 'left' ? -1 : (edit.index < 0 ? 1 : width) * (n === 'up' ? -1 : 1);
+      edit.index = Math.max(-2, Math.min(matrix.length * width - 1, edit.index + step));
     },
     stat(n) {
       const k = LISTS[ED.c]!,
@@ -4198,12 +5045,12 @@ function page(root: CalcRoot, start?: string | null) {
   };
   function act(n: string) {
     if (n === 'quit') return goHome();
+    if (scr === 'distribution' && st.model === 'evo' && (n === 'window' || n === 'zoom')) return pasteDistribution();
     if (n === 'mode') return openOpt('mode');
     if (n === 'format') return openOpt('format');
     if (n === 'yeq') return openYeq();
     if (n === 'window' || n === 'tblset') return openFields(n);
-    if (n === 'zoom' || n === 'calc' || n === 'math' || n === 'test' || n === 'angle' || n === 'stat')
-      return openMenu(n);
+    if (Object.hasOwn(MENUS, n)) return openMenu(n);
     if (n === 'statplot') return openOpt('statplot');
     if (n === 'graph' || n === 'trace') return openGraph(n === 'trace');
     if (n === 'table') {
@@ -4218,6 +5065,7 @@ function page(root: CalcRoot, start?: string | null) {
     }
     if (n === 'fd') return switchAnswer();
     if (n === 'undo') return undoClear();
+    if (isListName(n)) return text(n);
     if (GONE[n]) {
       note = GONE[n];
       live(note);
@@ -4247,7 +5095,7 @@ function page(root: CalcRoot, start?: string | null) {
       SEC = evo ? SECOND_EVO : SECOND;
     if (al && ALP[k] !== undefined) {
       const a = ALP[k]!;
-      if (a === 'frac') openMenu('frac');
+      if (a === 'frac' || a === 'distr') openMenu(a);
       else if (a === 'nd') act('nd');
       else if (GONE[a]) {
         note = GONE[a];
@@ -4276,7 +5124,7 @@ function page(root: CalcRoot, start?: string | null) {
     }
     if (fine) calcEl.focus({ preventScroll: true });
     const t = (ev.target as HTMLElement).closest<HTMLElement>(
-      '[data-h],[data-item],[data-opt],[data-tab],[data-y],[data-f],[data-cell]',
+      '[data-h],[data-item],[data-opt],[data-tab],[data-y],[data-f],[data-cell],[data-matrix-field],[data-dist-field],[data-dist-paste]',
     );
     if (!t) return;
     note = '';
@@ -4301,6 +5149,16 @@ function page(root: CalcRoot, start?: string | null) {
       yon = false;
     } else if (t.dataset.f !== undefined && (scr === 'window' || scr === 'tblset')) {
       if (leaveFields()) field(Number(t.dataset.f));
+    } else if (t.dataset.distField !== undefined && scr === 'distribution') {
+      dist!.at = Number(t.dataset.distField);
+    } else if (t.dataset.distPaste !== undefined && scr === 'distribution') {
+      pasteDistribution();
+    } else if (t.dataset.matrixField !== undefined && scr === 'matrix') {
+      if (commitMatrixCell()) {
+        const edit = matrixEdit!;
+        const matrix = matrices[edit.name]!;
+        edit.index = Math.min(Number(t.dataset.matrixField), matrix.length * matrix[0]!.length - 1);
+      }
     } else if (t.dataset.cell !== undefined && scr === 'stat') {
       if (commitCell()) {
         const [c, r] = t.dataset.cell.split(':').map(Number);

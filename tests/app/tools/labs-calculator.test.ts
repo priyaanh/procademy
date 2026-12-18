@@ -97,6 +97,64 @@ describe('keys and models', () => {
     expect(state().shown).toBe('10');
     expect(Cc.calc('12.5% of 80').answer!.text).toBe('= 10');
   });
+
+  test('calculator: each model opens DISTR using its own keypad sequence', async () => {
+    const model = within(page().getByRole('radiogroup', { name: 'Calculator model' }));
+    await press('Second', 'Variables', '2');
+    expect(text(calc().querySelector('.cx-title'))).toBe('normalcdf');
+    await press('Negative', '1', 'Enter', '1');
+    await user.click(within(calc()).getByRole('button', { name: 'Paste' }));
+    expect(state().entry).toBe('normalcdf(-1,1,0,1)');
+    await press('Enter');
+    await user.click(model.getByRole('radio', { name: 'TI-84 Evo' }));
+    await press('Alpha', 'Stat', '4', '1');
+    expect(text(calc().querySelector('.cx-title'))).toBe('binompdf');
+    await press('6', 'Enter', 'Decimal point', '2', 'Enter', '2', 'Window');
+    expect(state().entry).toBe('binompdf(6,.2,2)');
+    await press('Enter');
+    expect(state().shown).toBe('0.24576');
+    await user.click(model.getByRole('radio', { name: 'TI-84 Plus CE' }));
+  });
+
+  test('calculator: store a full binomial distribution and use it in list math', async () => {
+    await press('Second', 'Variables', 'Alpha', 'Math', '2', 'Enter', 'Decimal point', '5');
+    await user.click(within(calc()).getByRole('button', { name: 'Paste' }));
+    await press('Store', 'Second', '1', 'Enter');
+    expect(text(calc().querySelector('.cx-title'))).toBe('Stored in L1');
+    expect(JSON.parse(localStorage.getItem('procademy.calc.v1')!).lists.L1.map(Number)).toEqual([
+      expect.closeTo(0.25, 12),
+      expect.closeTo(0.5, 12),
+      expect.closeTo(0.25, 12),
+    ]);
+    await press('Enter', 'Second', 'Stat', 'Right', 'Right', '5', 'Second', '1', 'Enter');
+    expect(state().shown).toBe('1');
+  });
+
+  test('calculator: edit a matrix on the Plus CE and use it on either model', async () => {
+    const model = within(page().getByRole('radiogroup', { name: 'Calculator model' }));
+    await press('Second', 'Reciprocal', 'Right', 'Right', '1');
+    await press('2', 'Enter', '2', 'Enter', '1', 'Enter', '2', 'Enter', '3', 'Enter', '4', 'Enter');
+    await press('Second', 'Mode', 'Second', 'Reciprocal', 'Right', '1', 'Second', 'Reciprocal', '1', 'Enter');
+    expect(state().shown).toBe('−2');
+    await user.click(model.getByRole('radio', { name: 'TI-84 Evo' }));
+    await press('Second', 'Variables', 'Right', 'Alpha', 'Fraction', 'Second', 'Variables', '1', 'Enter');
+    expect(text(calc().querySelector('.cx-title'))).toBe('Matrix 2 × 2');
+    expect([...calc().querySelectorAll('.cx-res span:last-child')].map((node) => node.textContent)).toEqual([
+      '[1, 0]',
+      '[0, 1]',
+    ]);
+    await press('Enter');
+    await user.click(model.getByRole('radio', { name: 'TI-84 Plus CE' }));
+    await go('#/calc/' + encodeURIComponent('Matr►list([A],2,L3)'));
+    await go('#/calc/' + encodeURIComponent('List►matr(L3,L3,[B])'));
+    const stored = JSON.parse(localStorage.getItem('procademy.calc.v1')!);
+    expect(stored.lists.L3).toEqual(['2', '4']);
+    expect(stored.matrices['[B]']).toEqual([
+      [2, 2],
+      [4, 4],
+    ]);
+    await press('Enter');
+  });
 });
 
 describe('history, stored numbers and large keys', () => {
