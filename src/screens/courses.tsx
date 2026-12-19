@@ -253,14 +253,16 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
 
   return (
     <>
-      <h1>Courses</h1>
-      <p className="muted">
-        {
-          'Math for every grade, from Kindergarten to Calculus, plus test prep, competition math, money, coding, science and music, and the CPM books chapter by chapter. Select '
-        }
-        <b>Save</b>
-        {' on a course to keep it on your home page.'}
-      </p>
+      <header className="page-heading">
+        <h1>Courses</h1>
+        <p className="muted">
+          {
+            'Math for every grade, from Kindergarten to Calculus, plus test prep, competition math, money, coding, science and music, and the CPM books chapter by chapter. Select '
+          }
+          <b>Save</b>
+          {' on a course to keep it on your home page.'}
+        </p>
+      </header>
       <Card variant="tight" className="course-tools">
         <Tabs
           role="tablist"

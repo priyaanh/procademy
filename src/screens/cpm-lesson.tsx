@@ -12,7 +12,6 @@ import {
   lessonPracticeHref,
   neighbours,
 } from '../cpm/book-data.ts';
-import { courseStyle } from '../ui/card.tsx';
 import { Button, ButtonRow, Segmented, toast } from '../ui/index.ts';
 import { LessonNotes, LessonPractice, type LessonSkill, lessonSkills } from './cpm-lesson-content.tsx';
 import { LessonPrintButton } from './cpm-lesson-print.tsx';
@@ -59,7 +58,7 @@ function LessonHero({ book, chapter, lesson, skills }: LessonLocation & { skills
   const ask = `Explain CPM lesson ${lessonName(lesson)} to me step by step: ${lesson.topic}`;
   const tools = VIEWS._h.toolSuggestions('', `${lesson.title ?? ''} ${lesson.topic}`);
   return (
-    <div className="hero" style={courseStyle(book.hue ?? 215)}>
+    <header className="cpm-study-head">
       <div className="small muted" style={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>
         {`Lesson ${lesson.id} · ${book.short}`}
       </div>
@@ -71,7 +70,7 @@ function LessonHero({ book, chapter, lesson, skills }: LessonLocation & { skills
             {`Practice this lesson · ${ENGINE.PRACTICE_N} questions`}
           </Button>
         ) : null}
-        <Button variant="ghost" className="tutor-ask" data-ask={ask} onClick={() => window.TUTORUI?.open({ ask })}>
+        <Button className="tutor-ask" data-ask={ask} onClick={() => window.TUTORUI?.open({ ask })}>
           Explain this lesson
         </Button>
         <Button href={homeworkHref(book, lesson)} external>
@@ -102,7 +101,7 @@ function LessonHero({ book, chapter, lesson, skills }: LessonLocation & { skills
         </Button>
       </ButtonRow>
       {current ? <ClassPace book={book} chapter={chapter} lesson={lesson} pace={Number(selected.pace || 0)} /> : null}
-    </div>
+    </header>
   );
 }
 
@@ -121,7 +120,7 @@ function Lesson({ book, chapter, lesson }: LessonLocation) {
     });
   }, [book, chapter, lesson, skills]);
   return (
-    <>
+    <div className="cpm-study">
       <LessonHero book={book} chapter={chapter} lesson={lesson} skills={skills} />
       <LessonNotes lesson={lesson} skills={skills} />
       <LessonPractice skills={skills} />
@@ -139,7 +138,7 @@ function Lesson({ book, chapter, lesson }: LessonLocation) {
           </Button>
         ) : null}
       </div>
-    </>
+    </div>
   );
 }
 

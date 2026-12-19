@@ -15,7 +15,6 @@ import {
   matches,
   practiced,
 } from '../cpm/book-data.ts';
-import { courseStyle } from '../ui/card.tsx';
 import { CourseBadge, SaveCourseButton } from '../ui/course-card-parts.tsx';
 import { Button, ButtonRow, ChipButton, SearchBox } from '../ui/index.ts';
 import { LessonRow } from './cpm-lesson-row.tsx';
@@ -50,12 +49,12 @@ function BookHero({ book, lesson, onJump }: { book: CpmBook; lesson: string | nu
   const { fmt, plural } = VIEWS._h;
   const [stats] = useState(() => bookStats(book));
   return (
-    <div className="hero" style={courseStyle(book.hue ?? 215)}>
+    <header className="cpm-study-head">
       <div className="row between" style={{ alignItems: 'flex-start' }}>
-        <div className="row">
+        <div className="cpm-book-heading">
           <CourseBadge icon={book.icon} large />
           <div>
-            <h1 style={{ margin: 0 }}>{book.title}</h1>
+            <h1>{book.title}</h1>
             <div className="muted">
               {`${plural(book.chapters.length, 'chapter')} · ${plural(stats.lessons, 'lesson')} · Procademy practice for ${stats.linked}`}
             </div>
@@ -83,7 +82,7 @@ function BookHero({ book, lesson, onJump }: { book: CpmBook; lesson: string | nu
           Open the eBook ↗
         </Button>
       </ButtonRow>
-    </div>
+    </header>
   );
 }
 
@@ -224,7 +223,7 @@ function Book({ book }: { book: CpmBook }) {
   }
 
   return (
-    <>
+    <div className="cpm-study">
       <BookHero
         book={book}
         lesson={classChapter ? classLesson : null}
@@ -283,7 +282,7 @@ function Book({ book }: { book: CpmBook }) {
           'Titles come from CPM’s published tables of contents; a lesson without one shows its number. Each topic line is Procademy’s own summary.'
         }
       </p>
-    </>
+    </div>
   );
 }
 

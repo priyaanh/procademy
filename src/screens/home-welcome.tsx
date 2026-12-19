@@ -182,7 +182,7 @@ export function HomeWelcome({ onFinished }: { onFinished(): void }) {
   };
   return (
     <section className="card welcome" id="welcome" aria-labelledby="wl-h" data-raw="">
-      <h2 id="wl-h" lang={window.LANG?.tr(heading) ? LANG.get() : undefined}>
+      <h2 id="wl-h" tabIndex={-1} lang={window.LANG?.tr(heading) ? LANG.get() : undefined}>
         {t(heading)}
       </h2>
       <p className="muted wl-intro">{t(introduction)}</p>

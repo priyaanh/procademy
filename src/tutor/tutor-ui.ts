@@ -1426,98 +1426,93 @@ function thinkTick() {
     if (lab && lab.textContent !== t) lab.textContent = t;
   });
 }
-const writingReplies = new WeakMap<TutorMsg, string>();
-const writingHtml = (reply: TutorMsg) => writingReplies.get(reply);
-const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const writingReplies = new WeakMap<TutorMsg, HTMLElement>();
+const writingPreview = (reply: TutorMsg) => writingReplies.get(reply);
+const words = new Intl.Segmenter(undefined, { granularity: 'word' });
 const reducedMotion = () =>
   document.documentElement.dataset.motion === 'reduce' ||
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** A provider can send a word or an entire answer at once. Reveal the formatted DOM in short beats. */
-function writeReply(reply: TutorMsg, show: (html: string) => void) {
-  let latest = '',
-    frame: HTMLElement | null = null,
-    marks: { node: Node; offset: number; after?: boolean }[] = [],
-    shown = 0,
-    timer: ReturnType<typeof setTimeout> | undefined,
+/** Format once, so opening Markdown and unfinished equations never flash on screen. */
+function writeReply(reply: TutorMsg, beforePaint: () => (preview: HTMLElement) => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined,
     complete: (() => void) | undefined,
     skipped = false;
 
   const stop = () => {
     clearTimeout(timer);
-    timer = undefined;
     writingReplies.delete(reply);
     complete?.();
     complete = undefined;
   };
-  const paint = () => {
-    timer = undefined;
-    if (skipped || reducedMotion()) {
-      if (complete) stop();
-      return;
-    }
-    if (!frame) {
-      frame = document.createElement('div');
-      frame.innerHTML = T.render(latest, reply);
-      // Use the same initial reading length as the finished answer.
-      pace(frame, { ...reply, content: latest, pending: false });
+
+  return {
+    finish(text: string) {
+      if (!text || skipped || reducedMotion()) return Promise.resolve();
+
+      const preview = document.createElement('div');
+      preview.className = 'ai-writing';
+      preview.setAttribute('aria-hidden', 'true');
+      preview.inert = true;
+      const dot = document.createElement('span');
+      dot.className = 'ai-caret';
+      const frame = document.createElement('div');
+      frame.innerHTML = T.render(text, reply);
+      pace(frame, { ...reply, content: text, pending: false });
       frame.querySelectorAll('[hidden], .pace').forEach((el) => el.remove());
-      marks = [];
-      const visit = (node: Node) => {
+
+      const beats: (() => ChildNode)[] = [];
+      const prepare = (node: ChildNode, parent: Node, mount: () => void) => {
         if (node instanceof Text) {
-          for (const { index, segment } of graphemes.segment(node.data))
-            marks.push({ node, offset: index + segment.length });
-        } else if (
-          node instanceof Element &&
-          node.matches('svg, figure, .viz, table, .frac, .sqrt, sup, sub, br, hr')
-        ) {
-          marks.push({ node, offset: 0, after: true });
-        } else {
-          node.childNodes.forEach(visit);
+          const visible = document.createTextNode('');
+          for (const { segment } of words.segment(node.data)) {
+            beats.push(() => {
+              mount();
+              if (!visible.parentNode) parent.appendChild(visible);
+              visible.appendData(segment);
+              return visible;
+            });
+          }
+        } else if (node instanceof Element) {
+          const whole = !node.hasChildNodes() || node.matches('svg, figure, .viz, table, .frac, .sqrt, sup, sub');
+          const visible = node.cloneNode(whole) as ChildNode;
+          const mountNode = () => {
+            if (visible.parentNode) return;
+            mount();
+            parent.appendChild(visible);
+          };
+          if (whole)
+            beats.push(() => {
+              mountNode();
+              return visible;
+            });
+          else node.childNodes.forEach((child) => prepare(child, visible, mountNode));
         }
       };
-      visit(frame);
-    }
-    // Keep a small tail for incomplete Markdown, and finish a large burst in at most about 1.5 seconds.
-    const end = Math.max(0, marks.length - (complete ? 0 : 16));
-    shown = Math.min(end, shown + Math.max(4, Math.ceil(end / 48)));
-    const mark = marks[shown - 1];
-    if (mark) {
-      const range = document.createRange();
-      range.setStart(frame, 0);
-      if (mark.after) range.setEndAfter(mark.node);
-      else range.setEnd(mark.node, mark.offset);
-      const preview = document.createElement('div');
-      preview.append(range.cloneContents());
-      const blocks = [...preview.querySelectorAll('p, li, h4, pre, blockquote')];
-      const at = blocks.at(-1) || preview;
-      at.insertAdjacentHTML('beforeend', '<span class="ai-caret" aria-hidden="true"></span>');
-      const html = `<div aria-hidden="true" inert>${preview.innerHTML}</div>`;
-      if (html !== writingHtml(reply)) {
-        writingReplies.set(reply, html);
-        show(html);
-      }
-    }
-    if (shown < end) timer = setTimeout(paint, 32);
-    else if (complete) stop();
-  };
-  const update = (text: string) => {
-    if (text !== latest) {
-      latest = text;
-      frame = null;
-    }
-    timer ??= setTimeout(paint, 32);
-  };
-  return {
-    update,
-    finish(text: string) {
-      if (!text || skipped || reducedMotion()) {
-        stop();
-        return Promise.resolve();
-      }
+      frame.childNodes.forEach((node) => prepare(node, preview, () => {}));
+      if (!beats.length) return Promise.resolve();
+
+      writingReplies.set(reply, preview);
+      const perBeat = Math.max(2, Math.ceil(beats.length / 44));
+      let shown = 0;
+      const paint = () => {
+        if (reducedMotion()) {
+          stop();
+          return;
+        }
+        const show = beforePaint();
+        dot.remove();
+        const end = Math.min(shown + perBeat, beats.length);
+        let tail: ChildNode | undefined;
+        while (shown < end) tail = beats[shown++]!();
+        tail?.after(dot);
+        show(preview);
+        timer = setTimeout(shown < beats.length ? paint : stop, 32);
+      };
+
       return new Promise<void>((resolve) => {
         complete = resolve;
-        update(text);
+        paint();
       });
     },
     stop() {
@@ -2127,7 +2122,7 @@ function build(): HTMLElement {
     }
   });
   panel.querySelector<HTMLTextAreaElement>('#tutor-text')!.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter' && !ev.shiftKey) {
+    if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
       ev.preventDefault();
       send((ev.target as HTMLTextAreaElement).value);
     }
@@ -2519,7 +2514,7 @@ function panelMsg(m: TutorMsg, i: number, lastBot: number, cloud: boolean): stri
   if (m.failed)
     return `<div class="tmsg assistant failed" data-i="${i}">${failedHtml(m, m.helpCtx || context, i)}</div>`;
   if (m.pending)
-    return `<div class="tmsg assistant" data-i="${i}">${writingHtml(m) ?? (m.viz ? T.render('', m) : '') + waitingText(m)}</div>`;
+    return `<div class="tmsg assistant" data-i="${i}">${writingReplies.has(m) ? '' : (m.viz ? T.render('', m) : '') + waitingText(m)}</div>`;
   const done = !!m.content && !m.pic;
   const body =
     m.content || m.viz || m.pic
@@ -2542,11 +2537,13 @@ function panelMsg(m: TutorMsg, i: number, lastBot: number, cloud: boolean): stri
 let drawnFrame = '';
 let activeWriter: ReturnType<typeof writeReply> | null = null;
 const panelBusy = () => !!activeWriter || T.busy();
-function render(): void {
+function render(revealLatest = false): void {
   if (!panel || panel.hidden) return;
   const body = panel.querySelector<HTMLElement>('#tutor-body')!,
     status = panel.querySelector('#tutor-status')!,
     note = panel.querySelector('#tutor-note')!;
+  const previousTop = body.scrollTop;
+  const follow = revealLatest || body.scrollHeight - previousTop - body.clientHeight < 64;
   panel.querySelector('#tutor-about')!.innerHTML = view === 'chat' ? aboutText() : '';
   const ready = T.state === 'ready',
     cloud = ready && T.isCloud();
@@ -2628,7 +2625,12 @@ function render(): void {
     body.querySelectorAll<HTMLElement>('.tmsg.assistant[data-i]').forEach((el) => {
       const k = Number(el.dataset.i),
         m = history[k];
-      if (!m || m.failed || m.pending) return;
+      if (!m || m.failed) return;
+      if (m.pending) {
+        const preview = writingPreview(m);
+        if (preview) el.replaceChildren(preview);
+        return;
+      }
       glossaryLinks(el, 4);
       pace(el, m);
     });
@@ -2807,7 +2809,7 @@ function render(): void {
   panel.querySelector<HTMLTextAreaElement>('#tutor-text')!.disabled = !ready;
   const att = panel.querySelector<HTMLButtonElement>('#tutor-attach');
   if (att) att.disabled = !ready || view !== 'chat';
-  body.scrollTop = history.length && view === 'chat' ? body.scrollHeight : 0; // a chat follows the newest reply; settings read from the top
+  body.scrollTop = history.length && view === 'chat' ? (follow ? body.scrollHeight : previousTop) : 0;
 }
 
 async function send(text: string | null | undefined, opts?: { page?: boolean; prefer?: string[] }): Promise<void> {
@@ -2834,7 +2836,7 @@ async function send(text: string | null | undefined, opts?: { page?: boolean; pr
         : { role: 'assistant', content: `Here is a picture of ${plan.pic!.prompt}.`, pic: plan.pic },
     );
     view = 'chat';
-    render();
+    render(true);
     return;
   }
   if (T.state !== 'ready') {
@@ -2850,18 +2852,17 @@ async function send(text: string | null | undefined, opts?: { page?: boolean; pr
   history.push({ role: 'user', content: text, files: files.length ? files.map(FILES.keep) : undefined });
   const reply: TutorMsg = { role: 'assistant', content: '', pending: true, viz: plan.viz || undefined, t0: Date.now() };
   history.push(reply);
-  const writer = writeReply(reply, (html) => {
-    if (!panel || panel.hidden || view !== 'chat') return;
-    const i = history.indexOf(reply);
-    const body = panel.querySelector<HTMLElement>('#tutor-body')!;
-    const message = body.querySelector(`.tmsg.assistant[data-i="${i}"]`);
-    if (!message) return;
-    const follow = body.scrollHeight - body.scrollTop - body.clientHeight < 64;
-    message.innerHTML = html;
-    if (follow) body.scrollTop = body.scrollHeight;
+  const writer = writeReply(reply, () => {
+    const body = panel?.hidden || view !== 'chat' ? null : panel?.querySelector<HTMLElement>('#tutor-body');
+    const message = body?.querySelector(`.tmsg.assistant[data-i="${history.indexOf(reply)}"]`);
+    const follow = body && body.scrollHeight - body.scrollTop - body.clientHeight < 64;
+    return (preview) => {
+      if (message && preview.parentNode !== message) message.replaceChildren(preview);
+      if (follow) body.scrollTop = body.scrollHeight;
+    };
   });
   activeWriter = writer;
-  render();
+  render(true);
   const t0 = performance.now();
   try {
     const full = await T.ask(
@@ -2869,7 +2870,6 @@ async function send(text: string | null | undefined, opts?: { page?: boolean; pr
       plan.ctx,
       (partial: string) => {
         reply.content = partial;
-        writer.update(partial);
       },
       (w: { seconds: number } | null) => {
         waiting = w;
@@ -3082,7 +3082,7 @@ const UI = {
   failedHtml,
   undoToast,
   writeReply,
-  writingHtml,
+  writingPreview,
   glossaryLinks,
   glossaryIn,
   learnerGrade,

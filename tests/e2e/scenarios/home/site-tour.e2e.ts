@@ -7,6 +7,7 @@ test.describe('the tour after the welcome', () => {
   test.beforeEach(async ({ pageHelper, practiceHelper }) => {
     const { page } = pageHelper;
     await pageHelper.goto('#/');
+    await pageHelper.clickButton('Set up Procademy');
     const welcome = pageHelper.getRegion('Welcome to Procademy');
     const grade = welcome.getByRole('radio', { name: '7th grade' });
     await grade.click();

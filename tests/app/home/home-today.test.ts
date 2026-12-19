@@ -4,9 +4,10 @@
 // arranging Home, Continue at the very question a set was left on, the next step with nothing saved, and a tool's
 // first tip. (Settings' Take the tour again needs a real layout: tests/e2e/scenarios/home/site-tour.e2e.ts.)
 import { waitFor, within } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { go, main, page, text, tick, typeInto, user } from '../helpers/index.ts';
 import { answerCurrent, fresh, hasSession, next, session } from '../helpers/player.ts';
+import { free } from '../helpers/stand-ins/tutor.ts';
 
 const A = ACADEMY,
   E = ENGINE,
@@ -215,24 +216,25 @@ describe('new skills, badges, good days and the tutor box', () => {
     expect(main().querySelector('.home-hello')).toHaveTextContent(/on a roll: three good days in a row/);
   });
 
-  describe('the box under the greeting', () => {
-    const open = TUTORUI.open;
-    afterEach(() => {
-      TUTORUI.open = open;
-    });
-
-    test('home: the box under the greeting asks the tutor', async () => {
-      let asked: string | undefined | null = null;
-      TUTORUI.open = ((o?: { ask?: string }) => {
-        asked = o && o.ask;
-      }) as typeof TUTORUI.open;
+  test('home: submitting the tutor box opens a new conversation on the tutor page', async () => {
+    free();
+    const fetch = vi
+      .spyOn(TUTOR, 'fetch')
+      .mockResolvedValue(Response.json({ choices: [{ message: { content: 'A ratio compares two quantities.' } }] }));
+    try {
       const box = page().getByRole('textbox', { name: 'Ask the tutor' });
       const form = within(box.closest('form')!);
       await typeInto(box, 'What is a ratio?');
       await user.click(form.getByRole('button', { name: 'Ask the tutor' }));
-      expect(asked).toBe('What is a ratio?');
-      expect(box).toHaveValue('');
-    });
+      await waitFor(() => {
+        expect(location.hash).toMatch(/^#\/tutor\//);
+        expect(main().querySelector('.ai-msg.user')).toHaveTextContent('What is a ratio?');
+        expect(main().querySelector('.ai-msg.bot')).toHaveTextContent('A ratio compares two quantities.');
+        expect(page().getByRole('button', { name: 'History' })).toHaveAttribute('aria-expanded', 'false');
+      });
+    } finally {
+      fetch.mockRestore();
+    }
   });
 });
 

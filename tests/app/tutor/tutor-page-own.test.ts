@@ -108,6 +108,7 @@ describe('a second chat, then back to the first', () => {
   });
 
   test('tutor page: opening a saved chat brings it back', async () => {
+    await user.click(page().getByRole('button', { name: 'History' }));
     await user.click(within(page().getByRole('navigation', { name: 'Your chats' })).getAllByRole('link')[0]!);
     await tick(40);
     expect(main().querySelectorAll('.ai-msg')).toHaveLength(4);

@@ -46,11 +46,12 @@ describe('on Home and in Settings', () => {
     expect(within(news()!).getByRole('link', { name: /View all updates/ })).toHaveAttribute('href', '#/new');
   });
 
-  test('what’s new: someone brand new sees the welcome, not a list of updates', async () => {
+  test('what’s new: a new visitor sees Home without the updates card', async () => {
     S.setProfile({ welcomed: false });
     await go('#/settings');
     await go('#/');
-    expect(document.getElementById('welcome')).toBeInTheDocument();
+    expect(page().getByRole('region', { name: 'Today' })).toBeVisible();
+    expect(document.getElementById('welcome')).not.toBeInTheDocument();
     expect(news()).not.toBeInTheDocument();
   });
 

@@ -4,6 +4,7 @@ import { ACADEMY } from '../core/content.ts';
 import { ENGINE } from '../core/engine.ts';
 import { STORE } from '../core/store.ts';
 import type { Course } from '../core/types.ts';
+import { TUTORPAGE } from '../tutor/tutor-page.ts';
 import { cx } from '../ui/button.tsx';
 import { Icon, Level } from '../ui/index.ts';
 import { ClassNow } from './cpm-home.tsx';
@@ -15,7 +16,7 @@ import { HomeWelcome } from './home-welcome.tsx';
 import { learnerPickUps, type PickUp } from './home-pick-up.ts';
 import { HomeParentNote, HomeTiles } from './home-widgets.tsx';
 
-function HomeHeader({ fresh }: { fresh: boolean }) {
+function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () => void }) {
   const H = VIEWS._h.home;
   const [choices, setChoices] = useState<ReturnType<typeof H.nowList>>([]);
   const [index, setIndex] = useState(0);
@@ -23,9 +24,9 @@ function HomeHeader({ fresh }: { fresh: boolean }) {
   const other = useRef<HTMLButtonElement>(null);
   const name = STORE.get().profile.name.trim();
   const streak = STORE.streak();
-  const roll = fresh ? 0 : H.goodRun();
-  const next = fresh ? null : H.bestNext();
-  const target = fresh ? null : H.continueTarget();
+  const roll = setupOpen ? 0 : H.goodRun();
+  const next = setupOpen ? null : H.bestNext();
+  const target = setupOpen ? null : H.continueTarget();
   const pick = choices[index % choices.length];
   const streakLine =
     roll >= 3
@@ -64,7 +65,7 @@ function HomeHeader({ fresh }: { fresh: boolean }) {
             )}
           </p>
         </div>
-        {!fresh && window.TUTORUI ? (
+        {!setupOpen ? (
           <form
             className="home-ask"
             id="home-ask"
@@ -77,7 +78,7 @@ function HomeHeader({ fresh }: { fresh: boolean }) {
                 return;
               }
               box.value = '';
-              TUTORUI.open({ ask: question });
+              TUTORPAGE.openNew(question);
             }}
           >
             <label className="visually-hidden" htmlFor="home-ask-q">
@@ -89,14 +90,14 @@ function HomeHeader({ fresh }: { fresh: boolean }) {
               type="text"
               autoComplete="off"
               enterKeyHint="send"
-              placeholder="Ask the tutor about any question"
+              placeholder="Ask the tutor anything"
             />
             <button type="submit" className="home-ask-send" aria-label="Ask the tutor" title="Ask the tutor">
               <Icon name="send" size={20} />
             </button>
           </form>
         ) : null}
-        {fresh ? null : (
+        {setupOpen ? null : (
           <>
             <div className="home-acts">
               <button
@@ -141,6 +142,11 @@ function HomeHeader({ fresh }: { fresh: boolean }) {
                   </span>
                   <Icon name="send" size={18} className="go-arrow" />
                 </a>
+              ) : null}
+              {onSetup ? (
+                <button type="button" className="btn sm ghost" onClick={onSetup}>
+                  Set up Procademy
+                </button>
               ) : null}
             </div>
             <p className="small home-tip">{H.dayTip()}</p>
@@ -355,12 +361,20 @@ function HomeContent({
 }) {
   // Re-read shared profile settings after a dashboard action and preserve open controls.
   const [, updateProfile] = useReducer((version: number) => version + 1, 0);
-  const fresh = VIEWS._h.home.isNew();
+  const [setupOpen, setSetupOpen] = useState(false);
+  const openSetup = () => {
+    flushSync(() => setSetupOpen(true));
+    document.getElementById('wl-h')?.focus();
+  };
+  const finishSetup = () => {
+    refresh();
+    document.getElementById('home-now')?.focus();
+  };
   useLayoutEffect(() => {
     const root = document.getElementById('main')!;
     const stopPaste = window.UNLIMITED?.wirePaste(root);
     const tour =
-      !fresh && STORE.get().profile.tourNext
+      !setupOpen && STORE.get().profile.tourNext
         ? window.setTimeout(() => {
             if (location.hash.replace(/^#\/?/, '') === '') window.APP?.tour?.();
           }, 400)
@@ -369,13 +383,13 @@ function HomeContent({
       stopPaste?.();
       window.clearTimeout(tour);
     };
-  }, [fresh]);
+  }, [setupOpen]);
   return (
     <>
-      <HomeHeader fresh={fresh} />
-      {fresh ? (
+      <HomeHeader setupOpen={setupOpen} onSetup={VIEWS._h.home.isNew() ? openSetup : undefined} />
+      {setupOpen ? (
         <div className={cx('home-body', readHomeLayout().compact && 'home-compact')}>
-          <HomeWelcome onFinished={refresh} />
+          <HomeWelcome onFinished={finishSetup} />
         </div>
       ) : (
         <Dashboard refresh={refresh} onProfileChange={updateProfile} arrange={arrange} setArrange={setArrange} />

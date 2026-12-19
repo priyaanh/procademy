@@ -269,7 +269,7 @@ export function HomeNotices({
     showOther &&
     !learner.profile.levelsSeen &&
     (learner.log.length > 0 || Object.values(learner.skills).some((skill) => skill.level > 0));
-  const news = showOther && learner.profile.seenNews !== HOME_NEWS;
+  const news = showOther && learner.profile.seenNews !== HOME_NEWS && !VIEWS._h.home.isNew();
   const install = showOther ? offer : null;
   if (!recap && !intro && !reminder && !news && !install) return null;
   const dismiss = (patch: Partial<Profile>) => {

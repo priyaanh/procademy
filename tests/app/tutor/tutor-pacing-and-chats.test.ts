@@ -3,7 +3,7 @@
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { TutorMsg } from '../../../src/tutor/tutor-ui.ts';
-import { go, page, returningLearner, text, typeInto, user } from '../helpers/index.ts';
+import { go, main, page, returningLearner, text, typeInto, user } from '../helpers/index.ts';
 
 const S = STORE,
   TU = TUTOR,
@@ -121,10 +121,15 @@ describe('the tutor page: pin, rename, search, homework help', () => {
   });
   afterAll(() => localStorage.removeItem('procademy.chats.v1'));
 
-  test('tutor page: a chat search, a Chats button for phones, and Homework help (hints only)', async () => {
-    await go('#/tutor/z0');
+  test('tutor page: History starts closed even with saved chats, and opens the chat search', async () => {
+    await go('#/tutor');
+    const history = page().getByRole('button', { name: 'History' });
+    expect(history).toHaveAttribute('aria-expanded', 'false');
+    expect(page().queryByRole('navigation', { name: 'Your chats' })).not.toBeInTheDocument();
+    expect(main().querySelectorAll('.ai-msg')).toHaveLength(0);
+    await user.click(history);
+    expect(history).toHaveAttribute('aria-expanded', 'true');
     expect(page().getByRole('searchbox', { name: 'Search your chats' })).toBeInTheDocument();
-    expect(page().getByRole('button', { name: /^Chats/ })).toBeInTheDocument();
     const style = page().getByRole('combobox', { name: 'How to explain' });
     expect(within(style).getByRole('option', { name: 'Homework help: hints only' })).toHaveValue('homework');
   });

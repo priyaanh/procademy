@@ -2,9 +2,10 @@
 // unfinished choices (a grade by age, the course's skill map, a daily goal, a name and a color), and leads to the
 // class lesson, the tutor or a parent's setup; a browser in another language is offered the menus in it, once.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { main, page, text, typeInto, user } from '../helpers/index.ts';
 import { answerCurrent, fresh, next } from '../helpers/player.ts';
+import { free } from '../helpers/stand-ins/tutor.ts';
 
 const A = ACADEMY,
   S = STORE;
@@ -19,6 +20,7 @@ afterAll(() => {
 
 /** the welcome card (its heading changes once a question has been tried) */
 const welcome = (name: string | RegExp = 'Welcome to Procademy') => within(page().getByRole('region', { name }));
+const openSetup = () => user.click(page().getByRole('button', { name: 'Set up Procademy' }));
 const mode = (name: RegExp) =>
   within(page().getByRole('radiogroup', { name: 'What do you want to do today?' })).getByRole('radio', { name });
 const grade = (name: string) =>
@@ -31,6 +33,7 @@ describe('the welcome: one screen, four choices, practice first', () => {
     S.reset();
     language('en');
     await fresh('#/');
+    await openSetup();
   });
 
   test('welcome: one screen asks what to do today (practice, homework help, the class lesson, a parent), practice first', () => {
@@ -71,7 +74,10 @@ describe('the welcome: one screen, four choices, practice first', () => {
 });
 
 describe('an unfinished welcome comes back, with the choices made', () => {
-  beforeAll(() => fresh('#/'));
+  beforeAll(async () => {
+    await fresh('#/');
+    await openSetup();
+  });
 
   test('welcome: an unfinished welcome comes back, after the question tried', () => {
     expect(page().getByRole('region', { name: /Welcome back/ })).toBeInTheDocument();
@@ -111,6 +117,7 @@ describe('an unfinished welcome comes back, with the choices made', () => {
 
   test('welcome: the choices come back just as they were left', async () => {
     await fresh('#/');
+    await openSetup();
     expect(grade('7th grade')).toHaveClass('on');
     expect(page().getByRole('textbox', { name: /Your name/ })).toHaveValue('Ana');
     expect(page().getByRole('radio', { name: 'Color 7' })).toHaveClass('on');
@@ -135,6 +142,7 @@ describe('the class lesson from its number', () => {
   beforeAll(async () => {
     S.reset();
     await fresh('#/');
+    await openSetup();
   });
 
   test('welcome: Find my class lesson shows its own box', async () => {
@@ -164,16 +172,27 @@ describe('the class lesson from its number', () => {
 });
 
 describe('homework help: straight to the tutor', () => {
-  test('welcome: homework help opens the tutor with the question typed in, ready to send', async () => {
+  test('welcome: homework help sends the question on the tutor page', async () => {
     S.reset();
     await fresh('#/');
-    await user.click(mode(/^Get homework help/));
-    await typeInto(welcome().getByRole('textbox', { name: 'What’s the question?' }), 'How do I add -3 + 5?');
-    await user.click(welcome().getByRole('button', { name: 'Ask the tutor' }));
-    await waitFor(() => expect(document.querySelector<HTMLTextAreaElement>('#ai-text')?.value).toBeTruthy());
-    expect(location.hash).toMatch(/^#\/tutor/);
-    expect(document.querySelector('#ai-text')).toHaveValue('How do I add -3 + 5?');
-    expect(S.get().profile.welcomed).toBeTruthy();
+    await openSetup();
+    free();
+    const fetch = vi
+      .spyOn(TUTOR, 'fetch')
+      .mockImplementation(async () =>
+        Response.json({ choices: [{ message: { content: 'Start at negative three.' } }] }),
+      );
+    try {
+      await user.click(mode(/^Get homework help/));
+      await typeInto(welcome().getByRole('textbox', { name: 'What’s the question?' }), 'How do I add -3 + 5?');
+      await user.click(welcome().getByRole('button', { name: 'Ask the tutor' }));
+      await waitFor(() => expect(main().querySelector('.ai-msg.bot')).toHaveTextContent('Start at negative three.'));
+      expect(location.hash).toMatch(/^#\/tutor\//);
+      expect(main().querySelector('.ai-msg.user')).toHaveTextContent('How do I add -3 + 5?');
+      expect(S.get().profile.welcomed).toBeTruthy();
+    } finally {
+      fetch.mockRestore();
+    }
   });
 });
 
@@ -181,6 +200,7 @@ describe('a parent setting it up', () => {
   beforeAll(async () => {
     S.reset();
     await fresh('#/');
+    await openSetup();
   });
 
   test('welcome: a parent’s path asks who it’s for', async () => {
@@ -212,6 +232,7 @@ describe('the menus in the browser’s language, asked once', () => {
     S.reset();
     language('es-MX');
     await fresh('#/');
+    await openSetup();
     expect(offer()).toHaveAttribute('lang', 'es');
     expect(offer()).toHaveTextContent(/español/);
   });
@@ -225,6 +246,7 @@ describe('the menus in the browser’s language, asked once', () => {
 
   test('welcome: and it isn’t asked again', async () => {
     await fresh('#/');
+    await openSetup();
     expect(offer()).not.toBeInTheDocument();
   });
 
@@ -232,6 +254,7 @@ describe('the menus in the browser’s language, asked once', () => {
     S.reset();
     language('hi-IN');
     await fresh('#/');
+    await openSetup();
     expect(offer()).toHaveAttribute('lang', 'hi');
     expect(offer()!.querySelector('[data-wl-lang="hi"]')).toBeInTheDocument();
   });

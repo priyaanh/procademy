@@ -30,3 +30,17 @@ test('a CPM lesson opens its glossary and tutor and prints its worked example', 
   await main.getByRole('button', { name: 'Explain this lesson' }).click();
   await expect(tutorHelper.panel).toBeVisible();
 });
+
+test('cpm: Explain for lesson 1.1.1 in the course skill map opens the tutor and sends the lesson', async ({
+  pageHelper,
+  tutorHelper,
+}) => {
+  const { page } = pageHelper;
+  await tutorHelper.standInAnswers(['Start by looking for a pattern.']);
+  await pageHelper.goto('#/course/int-2');
+  await page.getByRole('radio', { name: 'By CPM chapter' }).click();
+  await page.getByRole('button', { name: 'Explain lesson 1.1.1 with the tutor', exact: true }).click();
+  await expect(tutorHelper.panel).toBeVisible();
+  await expect(tutorHelper.panel.locator('.tmsg.user')).toContainText('Explain CPM lesson 1.1.1');
+  await expect(tutorHelper.panel.locator('.tmsg.assistant').last()).toContainText('Start by looking for a pattern.');
+});

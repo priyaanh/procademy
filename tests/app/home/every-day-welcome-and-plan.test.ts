@@ -28,6 +28,9 @@ describe('a welcome for someone new', () => {
 
   test('every day: someone new is welcomed: Kindergarten to 12th grade, or an adult', async () => {
     await home();
+    expect(welcome()).not.toBeInTheDocument();
+    expect(todayCard()).toHaveTextContent(/Choose a course/);
+    await user.click(page().getByRole('button', { name: 'Set up Procademy' }));
     expect(welcome()).toBeInTheDocument();
     expect(todayCard()).not.toBeInTheDocument();
     expect(page().getByRole('button', { name: 'Start practicing now' })).toBeDisabled();
@@ -61,6 +64,7 @@ describe('a welcome for someone new', () => {
   test('every day: an adult learner gets an adult course, and the tutor explains for an adult', async () => {
     S.reset();
     await home();
+    await user.click(page().getByRole('button', { name: 'Set up Procademy' }));
     await user.click(page().getByRole('radio', { name: 'Adult: algebra' }));
     await user.click(page().getByRole('button', { name: 'Start practicing now' }));
     await waitFor(() => expect(location.hash).toBe('#/daily'));
@@ -78,6 +82,7 @@ describe('a welcome for someone new', () => {
   test('every day: the welcome can be skipped; with no course saved, the plan says to choose one', async () => {
     S.reset();
     await home();
+    await user.click(page().getByRole('button', { name: 'Set up Procademy' }));
     await user.click(page().getByRole('button', { name: 'Look around first' }));
     await waitFor(() => expect(welcome()).not.toBeInTheDocument());
     expect(todayCard()).toBeInTheDocument();

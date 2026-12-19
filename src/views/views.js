@@ -408,6 +408,7 @@ import { previewing } from '../shell/preview.ts';
   /** the skill map's tools: find a skill, the lines of what builds on what, and units folded away */
   function wireSkillMap(map, c) {
     if (!map) return;
+    bindExplain(map);
     // by unit or by CPM chapter: the arrow keys move along the choice and pick, as in any radio group
     const views = map.querySelector('#sm-view');
     if (views) {

@@ -53,7 +53,7 @@ export function saveWelcomeDraft(choices: WelcomeChoices): void {
 const completed = { welcomed: true, seenNews: HOME_NEWS, tourNext: true, wlDraft: null } as const;
 
 export function skipWelcome(): void {
-  STORE.setProfile(completed);
+  STORE.setProfile({ ...completed, tourNext: false });
 }
 
 export function finishWelcome(choices: WelcomeChoices, extra: Pick<Profile, 'parentSetup' | 'cpm'> = {}) {

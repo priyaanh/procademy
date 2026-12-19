@@ -206,12 +206,14 @@ function CpmHome({ onSaved }: { onSaved: () => void }) {
   }, []);
   return (
     <>
-      <h1>CPM books</h1>
-      <p className="muted">
-        {
-          'Follow your class book chapter by chapter. Every lesson links to Procademy practice, to the free tutor that explains it, and to CPM’s own homework help.'
-        }
-      </p>
+      <header className="page-heading">
+        <h1>CPM books</h1>
+        <p className="muted">
+          {
+            'Follow your class book chapter by chapter. Every lesson links to Procademy practice, to the free tutor that explains it, and to CPM’s own homework help.'
+          }
+        </p>
+      </header>
       {c ? (
         <>
           <ClassNow />

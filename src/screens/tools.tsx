@@ -6,11 +6,6 @@ import type { ReactNode } from 'react';
 import type { LegacyTool } from '../legacy-globals.d.ts';
 import { Card, Icon } from '../ui/index.ts';
 
-/** a style attribute written as it is (React would write margin-top:-4px as margin-top: -4px;) */
-const styleAttr = (css: string) => (el: HTMLElement | null) => {
-  el?.setAttribute('style', css);
-};
-
 /** one tool's card; again: the same tool is in its group below; why: what it fits */
 function ToolCard({
   tool: [key, href, name, line, icon],
@@ -73,10 +68,10 @@ export function ToolsScreen() {
   ];
   return (
     <>
-      <h1>Tools</h1>
-      <p className="muted" ref={styleAttr('margin-top:-4px')}>
-        Hands-on tools for working things out, exploring ideas and practicing.
-      </p>
+      <header className="page-heading">
+        <h1>Tools</h1>
+        <p className="muted">Hands-on tools for working things out, exploring ideas and practicing.</p>
+      </header>
       {used.length > 0 && (
         <ToolGroup title="Used recently">
           {used.map((k) => (

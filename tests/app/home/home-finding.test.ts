@@ -222,6 +222,7 @@ describe('a new learner: the plan as soon as a grade is chosen, one question to 
   beforeAll(async () => {
     S.reset();
     await go('#/');
+    await user.click(page().getByRole('button', { name: 'Set up Procademy' }));
   });
 
   test('welcome: the plan for the week shows as soon as a grade is chosen', async () => {

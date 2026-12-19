@@ -185,15 +185,17 @@ test('tutor (198): a dot thinks, then reveals even a whole answer in formatted p
 
   const draw = vi.fn();
   const reply = { role: 'assistant', content: '' };
-  const writer = UI.writeReply(reply, draw);
+  const writer = UI.writeReply(reply, () => (preview) => draw(preview, preview.outerHTML));
   const answer = '**Add** the fractions after rewriting both with the same denominator.';
   await writer.finish(answer);
-  const first = html(draw.mock.calls[0]![0]);
+  const [preview, firstHtml] = draw.mock.calls[0]!;
+  const first = html(firstHtml);
   expect(first.querySelector('b')).toHaveTextContent('Add');
   expect(first.querySelector('p .ai-caret')).not.toBeNull();
   expect(first).not.toHaveTextContent(answer.slice(-20));
-  expect(draw.mock.calls.at(-1)![0]).toContain('denominator.');
-  expect(UI.writingHtml(reply)).toBeUndefined();
+  expect(draw.mock.calls.every(([node]) => node === preview)).toBe(true);
+  expect(draw.mock.calls.at(-1)![1]).toContain('denominator.');
+  expect(UI.writingPreview(reply)).toBeUndefined();
 });
 
 describe('Too long, and ratings that tune the style on this device', () => {

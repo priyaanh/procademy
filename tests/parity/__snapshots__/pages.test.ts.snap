@@ -1486,6 +1486,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/time
 exports[`every page keeps its headings, controls and text (part 1 of 4) > #/tutor/new 1`] = `
 {
   "controls": [
+    "button History",
     "button New chat",
     "select Ask about Any question, any subject My class lesson: 3.1.2 Identifying Terms in Expressions Skill: Equations with variab (10 options)",
     "select Explain for My level (7th grade) Grades K–2 Grades 3–5 6th grade 7th grade 8th grade High school Adult (8 options)",
@@ -1515,10 +1516,10 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/tuto
     "button Send",
   ],
   "headings": [
-    "2 Your chats",
+    "1 Tutor",
     "2 What would you like to understand?",
   ],
-  "text": "f84959d7ed5a0cb4 (982 chars)",
+  "text": "8445028e092d6362 (904 chars)",
   "title": "Tutor · Procademy",
 }
 `;
@@ -3871,6 +3872,7 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/trop
 exports[`every page keeps its headings, controls and text (part 2 of 4) > #/tutor 1`] = `
 {
   "controls": [
+    "button History",
     "button New chat",
     "select Ask about Any question, any subject My class lesson: 3.1.2 Identifying Terms in Expressions Skill: Equations with variab (10 options)",
     "select Explain for My level (7th grade) Grades K–2 Grades 3–5 6th grade 7th grade 8th grade High school Adult (8 options)",
@@ -3900,10 +3902,10 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/tuto
     "button Send",
   ],
   "headings": [
-    "2 Your chats",
+    "1 Tutor",
     "2 What would you like to understand?",
   ],
-  "text": "f84959d7ed5a0cb4 (982 chars)",
+  "text": "8445028e092d6362 (904 chars)",
   "title": "Tutor · Procademy",
 }
 `;

@@ -405,29 +405,32 @@ let current: Chat = null!,
   root: HTMLElement = null!,
   activeChat: Chat | null = null,
   stopWriting: (() => void) | null = null,
+  historyOpen = false,
   sessionTimes: number[] = [],
   statusWired = false,
   tray: FileTray | null = null,
   pasteWired = false;
 
-let questionForNewChat = '';
+let questionForNewChat: string | null = null;
 
-/** Open a blank chat with a question ready to edit or send. */
+/** Open a blank chat and send the question submitted on Home. */
 function openNew(question: string) {
   questionForNewChat = question.trim();
   location.hash = '#/tutor/new';
 }
 
 function tutorPage(el: HTMLElement, id: string | null): void {
-  const question = id === 'new' ? questionForNewChat : '';
-  questionForNewChat = '';
+  const question = id === 'new' ? questionForNewChat : null;
+  questionForNewChat = null;
+  if (!id || id === 'new' || !el.querySelector('.ai-page')) historyOpen = false;
   root = el;
   document.body.classList.add('on-ai-page');
   UI.close();
   let chat: Chat | null = null;
   if (id === 'new') {
     chat = blankChat();
-    const h = UI.takeHandoff();
+    const handoff = UI.takeHandoff();
+    const h = question === null ? handoff : null;
     if (h && h.history && h.history.length) {
       chat.messages = h.history
         .filter((m: ChatMsg) => !m.failed && (m.content || m.viz || m.pic))
@@ -450,10 +453,7 @@ function tutorPage(el: HTMLElement, id: string | null): void {
       putChat(chat);
     }
   } else if (id) chat = getChat(id);
-  if (!chat) {
-    const first = load().chats[0];
-    chat = (first && getChat(first.id)) || blankChat();
-  }
+  if (!chat) chat = blankChat();
   current = chat;
   if (id !== chat.id && chat.messages.length) history.replaceState(null, '', '#/tutor/' + chat.id);
   draw();
@@ -461,6 +461,7 @@ function tutorPage(el: HTMLElement, id: string | null): void {
   if (input && question) {
     input.value = question;
     input.dispatchEvent(new Event('input', { bubbles: true }));
+    void send(question);
   }
   UI.warm();
   UI.ensureReady().then(() => drawStatus());
@@ -487,19 +488,21 @@ function draw() {
   const abouts = aboutOptions();
   if (chat.about === 'carried') abouts.unshift({ id: 'carried', label: 'The question I was working on' });
   root.innerHTML = `
-      <div class="ai-page">
-        <aside class="ai-side" id="ai-side">
-          <button class="btn primary block" id="ai-new">${ICON('plus', 18)} New chat</button>
+      <div class="ai-page${historyOpen ? ' show-chats' : ''}">
+        <aside class="ai-side" id="ai-side"${historyOpen ? '' : ' hidden'}>
           <section class="ai-hist" aria-labelledby="ai-hist-h">
             <div class="ai-hist-head"><h2 id="ai-hist-h">Your chats</h2>${chats.length ? `<span class="ai-count" aria-label="${chats.length} ${chats.length === 1 ? 'chat' : 'chats'}">${chats.length}</span>` : ''}</div>
             ${chats.length > 3 || chatQuery ? H.searchBox({ id: 'ai-find', label: 'Search your chats', value: chatQuery, cls: 'ai-find' }) : ''}
             <nav class="ai-chats" aria-labelledby="ai-hist-h" id="ai-chats">${chatsHtml(chats, chat)}</nav>
           </section>
-          <details class="ai-status" id="ai-status"></details>
         </aside>
         <section class="ai-main card">
           <div class="ai-bar">
-            <button type="button" class="chip-btn ai-chats-btn" id="ai-chats-btn" aria-expanded="false" aria-controls="ai-side">${ICON('chat', 16)} Chats${chats.length ? ` (${chats.length})` : ''}</button>
+            <h1>Tutor</h1>
+            <div class="ai-chat-controls">
+              <button type="button" class="chip-btn" id="ai-chats-btn" aria-expanded="${historyOpen}" aria-controls="ai-side">${ICON('chat', 16)} History</button>
+              <button type="button" class="chip-btn" id="ai-new">${ICON('plus', 16)} New chat</button>
+            </div>
             <div class="ai-picks">
             <label class="ai-pick"><span class="visually-hidden">Ask about</span><select id="ai-about">${abouts.map((o) => `<option value="${esc(o.id)}" ${o.id === chat.about ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>
             <label class="ai-pick"><span class="visually-hidden">Explain for</span><select id="ai-level">${(LEVELS.some((x) => x[0] === chat.level) ? LEVELS : LEVELS.concat([[chat.level, chat.level]])).map(([v, l]) => `<option value="${esc(v)}" ${v === chat.level ? 'selected' : ''}>${esc(v === 'auto' && myLevel() ? `My level (${myLevel()})` : l)}</option>`).join('')}</select></label>
@@ -521,6 +524,7 @@ function draw() {
               <button class="ai-send${activeChat ? ' stop' : ''}" id="ai-send" type="submit" aria-label="${activeChat ? 'Stop' : 'Send'}">${activeChat ? ICON('stop', 18) : ICON('send', 20)}</button></div>
             <p class="tiny muted ai-hint" id="ai-hint"></p>
           </form>
+          <details class="ai-status" id="ai-status"></details>
         </section>
       </div>`;
   bind();
@@ -565,7 +569,6 @@ function msgHtml(m: ChatMsg, i: number, readOnly: boolean): string {
     m.checked && m.checked.length
       ? `<div class="ai-checked"><div class="tiny muted">Procademy checked ${m.checked.length === 1 ? 'this line' : `these ${m.checked.length} lines`} with its own calculator</div><ul>${m.checked.map((x) => `<li class="${x.ok ? 'ok' : 'no'}">${ICON(x.ok ? 'check' : 'cross', 16)}<span>${esc(x.line)}${x.ok ? '' : ` <span class="muted">(it’s ${esc(x.right)})</span>`}</span></li>`).join('')}</ul></div>`
       : '';
-  const body = m.content || m.viz || m.pic ? T.render(m.content, m) : '';
   const foot = readOnly
     ? ''
     : m.local
@@ -576,8 +579,10 @@ function msgHtml(m: ChatMsg, i: number, readOnly: boolean): string {
         ? actions(m, i)
         : '';
   const bubble = m.pending
-    ? (UI.writingHtml(m) ?? (m.viz ? T.render('', m) : '') + UI.thinkingHtml(m.t0))
-    : body + UI.checksHtml(m);
+    ? UI.writingPreview(m)
+      ? ''
+      : (m.viz ? T.render('', m) : '') + UI.thinkingHtml(m.t0)
+    : (m.content || m.viz || m.pic ? T.render(m.content, m) : '') + UI.checksHtml(m);
   return `<div class="ai-msg bot${m.local ? ' ai-local' : ''}" data-i="${i}">${checked}<div class="bubble">${bubble}</div>${foot}</div>`;
 }
 function actions(m: ChatMsg, i: number) {
@@ -926,12 +931,14 @@ function bind() {
   });
   UI.applyTextSize();
   const cb = root.querySelector('#ai-chats-btn')!,
-    pageEl = root.querySelector('.ai-page')!;
+    pageEl = root.querySelector('.ai-page')!,
+    side = root.querySelector<HTMLElement>('#ai-side')!;
   cb.addEventListener('click', () => {
-    const on = !pageEl.classList.contains('show-chats');
-    pageEl.classList.toggle('show-chats', on);
-    cb.setAttribute('aria-expanded', String(on));
-    if (on) root.querySelector('#ai-side')!.scrollIntoView({ block: 'nearest' });
+    historyOpen = !historyOpen;
+    pageEl.classList.toggle('show-chats', historyOpen);
+    side.hidden = !historyOpen;
+    cb.setAttribute('aria-expanded', String(historyOpen));
+    if (historyOpen) side.scrollIntoView({ block: 'nearest' });
   });
   const vb = root.querySelector('#ai-voice');
   if (vb)
@@ -1004,8 +1011,9 @@ function bind() {
     send(text.value);
   });
   text.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter' && !ev.shiftKey) {
+    if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
       ev.preventDefault();
+      if (activeChat) return;
       form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true }));
     }
   });
@@ -1074,11 +1082,13 @@ function redrawHere() {
   const t2 = root.querySelector<HTMLElement>('#ai-thread');
   if (t2) t2.scrollTop = y;
 }
-function bindThread() {
-  const th = root.querySelector<HTMLElement>('#ai-thread')!;
-  th.querySelectorAll<HTMLElement>('.ai-msg.bot[data-i]').forEach((el) => {
+function bindThread(th = root.querySelector<HTMLElement>('#ai-thread')!) {
+  const bots = th.matches('.ai-msg.bot[data-i]') ? [th] : th.querySelectorAll<HTMLElement>('.ai-msg.bot[data-i]');
+  bots.forEach((el) => {
     const m = current.messages[Number(el.dataset.i)],
       b = el.querySelector<HTMLElement>('.bubble');
+    const preview = m?.pending ? UI.writingPreview(m) : undefined;
+    if (preview) b?.replaceChildren(preview);
     if (m && !m.pending && !m.quiz && !m.hwplan && !m.failed && !m.local) UI.glossaryLinks(b, 4);
     UI.pace(b, m);
   });
@@ -1168,13 +1178,14 @@ function bindThread() {
       b.textContent = on ? 'Less' : 'More';
     }),
   );
-  th.addEventListener('click', (ev) => {
-    const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-ask]');
-    if (b) {
-      ev.preventDefault();
-      send(b.dataset.ask);
-    }
-  });
+  if (th.id === 'ai-thread')
+    th.addEventListener('click', (ev) => {
+      const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-ask]');
+      if (b) {
+        ev.preventDefault();
+        send(b.dataset.ask);
+      }
+    });
   th.querySelectorAll<HTMLElement>('[data-act="copy"]').forEach((b) =>
     b.addEventListener('click', () => {
       const m = current.messages[Number(b.dataset.i)]!;
@@ -1257,6 +1268,7 @@ async function send(
   if (!text && !(tray && tray.count())) return;
   if (!text) text = 'Help me with this.';
   const chat = current;
+  const isCurrent = () => current === chat && root.isConnected && document.body.classList.contains('on-ai-page');
   const files: ChatFile[] = tray ? tray.peek() : [];
   const plan = UI.plan(text, modelView(chat.messages), Object.assign(contextFor(chat), extra || {}), files);
   // lines of finished work ("3/4 + 1/6 = 11/12"): Procademy checks them with its calculator first
@@ -1297,7 +1309,7 @@ async function send(
     return;
   }
   await UI.ensureReady();
-  if (activeChat || T.busy() || current !== chat || !root.isConnected) return;
+  if (activeChat || T.busy() || !isCurrent()) return;
   if (T.state !== 'ready') {
     V.toast('The tutor couldn’t start. Try again in a moment.');
     return;
@@ -1314,15 +1326,17 @@ async function send(
   chat.messages.push(reply);
   putChat(chat);
   if (location.hash !== '#/tutor/' + chat.id) history.replaceState(null, '', '#/tutor/' + chat.id);
-  const threadBubble = () =>
-    current === chat && root.isConnected ? root.querySelector('#ai-thread .ai-msg.bot:last-child .bubble') : null;
-  const writer = UI.writeReply(reply, (html) => {
-    const bubble = threadBubble();
-    if (!bubble) return;
-    const thread = root.querySelector<HTMLElement>('#ai-thread')!;
-    const follow = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 64;
-    bubble.innerHTML = html;
-    if (follow) scrollDown();
+  const liveThread = () => (isCurrent() ? root.querySelector<HTMLElement>('#ai-thread') : null);
+  const liveMessage = (thread: HTMLElement | null) =>
+    thread?.querySelector<HTMLElement>(`.ai-msg.bot[data-i="${chat.messages.indexOf(reply)}"]`);
+  const writer = UI.writeReply(reply, () => {
+    const thread = liveThread();
+    const bubble = liveMessage(thread)?.querySelector('.bubble');
+    const follow = thread && thread.scrollHeight - thread.scrollTop - thread.clientHeight < 64;
+    return (preview) => {
+      if (bubble && preview.parentNode !== bubble) bubble.replaceChildren(preview);
+      if (follow) thread.scrollTop = thread.scrollHeight;
+    };
   });
   activeChat = chat;
   stopWriting = writer.stop;
@@ -1334,11 +1348,10 @@ async function send(
       plan.ctx,
       (partial: string) => {
         reply.content = partial;
-        writer.update(partial);
       },
       (w: { seconds: number } | null) => {
-        const last = threadBubble();
-        if (last && !UI.writingHtml(reply))
+        const last = liveMessage(liveThread())?.querySelector('.bubble');
+        if (last && !UI.writingPreview(reply))
           last.innerHTML =
             (reply.viz ? T.render('', reply) : '') +
             (w
@@ -1386,13 +1399,22 @@ async function send(
   activeChat = null;
   stopWriting = null;
   putChat(chat);
-  if (root.isConnected) {
-    if (current === chat) draw();
-    else {
-      const button = root.querySelector('#ai-send');
-      button?.setAttribute('aria-label', 'Send');
-      button?.classList.remove('stop');
-      if (button) button.innerHTML = ICON('send', 20);
+  if (document.body.classList.contains('on-ai-page')) {
+    const button = root.querySelector('#ai-send');
+    button?.setAttribute('aria-label', 'Send');
+    button?.classList.remove('stop');
+    if (button) button.innerHTML = ICON('send', 20);
+    const thread = liveThread();
+    const message = liveMessage(thread);
+    if (thread && message) {
+      const follow = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 64;
+      const template = document.createElement('template');
+      template.innerHTML = msgHtml(reply, chat.messages.indexOf(reply), false);
+      const final = template.content.firstElementChild as HTMLElement;
+      message.replaceWith(final);
+      bindThread(final);
+      if (follow) scrollDown();
+      drawStatus();
     }
   }
 }

@@ -2,9 +2,20 @@
 // grade, and Home greets them by name from then on.
 import { expect, test } from '../../utils/index.ts';
 
+test('a new visitor can use the homepage and browse courses immediately', async ({ pageHelper }) => {
+  await pageHelper.goto('');
+  await expect(pageHelper.getRegion('Today')).toBeVisible();
+  await expect(pageHelper.page.getByRole('textbox', { name: 'Ask the tutor' })).toBeVisible();
+  await expect(pageHelper.getRegion('Welcome to Procademy')).toHaveCount(0);
+  await expect(pageHelper.page.getByRole('dialog')).toHaveCount(0);
+  await pageHelper.getMain().getByRole('link', { name: 'Browse courses', exact: true }).click();
+  await expect(pageHelper.page).toHaveURL(/#\/courses/);
+});
+
 test.describe('the welcome for a new learner', () => {
   test.beforeEach(async ({ pageHelper }) => {
     await pageHelper.goto('#/');
+    await pageHelper.clickButton('Set up Procademy');
   });
 
   test('sets up a 7th grader, and Home remembers them after a reload', async ({ pageHelper, practiceHelper }) => {
@@ -37,6 +48,8 @@ test.describe('the welcome for a new learner', () => {
     await first.getByRole('radio', { name: 'Color 7' }).check();
 
     await pageHelper.page.reload();
+    await expect(pageHelper.getRegion('Today')).toBeVisible();
+    await pageHelper.clickButton('Set up Procademy');
     const resumed = pageHelper.getRegion('Welcome back');
     await expect(resumed.getByRole('radio', { name: '7th grade' })).toBeChecked();
     await expect(resumed.getByRole('slider', { name: 'A daily goal' })).toHaveAttribute(
@@ -71,6 +84,7 @@ test.describe('a Spanish browser at the first visit', () => {
 
   test('choosing Spanish translates the form and its updated goal', async ({ pageHelper }) => {
     await pageHelper.goto('#/');
+    await pageHelper.clickButton('Set up Procademy');
     await pageHelper.page.getByRole('button', { name: 'Sí, en español' }).click();
     const welcome = pageHelper.getRegion('Te damos la bienvenida a Procademy');
     const goal = welcome.getByRole('slider', { name: 'Una meta diaria' });
@@ -78,6 +92,7 @@ test.describe('a Spanish browser at the first visit', () => {
     await expect(goal).toHaveAttribute('aria-valuetext', /Intensa: 30 preguntas/);
     await expect(welcome.getByText(/30 preguntas al día/)).toBeVisible();
     await pageHelper.page.reload();
+    await pageHelper.clickButton('Configurar Procademy');
     await expect(pageHelper.page.getByRole('button', { name: 'Sí, en español' })).toHaveCount(0);
     await expect(pageHelper.page.getByRole('slider', { name: 'Una meta diaria' })).toHaveAttribute(
       'aria-valuetext',
