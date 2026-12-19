@@ -2143,6 +2143,50 @@ footer {
 .ul-topic {
   margin-top: 16px;
 }
+.ul-topics-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 0.38fr);
+  align-items: start;
+  gap: 16px;
+}
+.ul-topics-layout > .ul-topic {
+  grid-column: 1;
+  grid-row: 1;
+}
+.ul-course-side {
+  grid-column: 2;
+  grid-row: 1;
+  margin-top: 16px;
+}
+.ul-course-side h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+.ul-course-side form {
+  display: grid;
+  gap: 10px;
+}
+.ul-course-side select {
+  min-width: 0;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.ul-topics-layout > :not(.ul-topic):not(.ul-course-side) {
+  grid-column: 1;
+}
+.tp-suggestions {
+  margin: 2px 0 12px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.tp-suggestions[hidden] {
+  display: none;
+}
 .ul-topic h2 {
   font-size: 1.15rem;
 }
@@ -2495,6 +2539,15 @@ footer {
   background: var(--tint-2);
 }
 @container page (max-width: 480px) {
+  .ul-topics-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ul-course-side,
+  .ul-topics-layout > .ul-topic,
+  .ul-topics-layout > :not(.ul-topic):not(.ul-course-side) {
+    grid-column: 1;
+    grid-row: auto;
+  }
   .ul-topic-row select {
     flex: 1 1 40%;
   }
@@ -26194,20 +26247,41 @@ html select:not([multiple], [size]):not(.ai-pick select) {
   background: var(--surface);
 }
 .unlimited .ul-tabs {
-  width: fit-content;
-  max-width: 100%;
-  margin: 16px 0 20px;
-  padding: 5px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  width: 100%;
+  margin: 20px 0 24px;
+  padding: 6px;
+  gap: 6px;
   border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
+  border-radius: 18px;
+  background: var(--surface-2);
 }
 .unlimited .ul-tabs .tab {
-  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border-radius: 13px;
+  text-align: center;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease,
+    color 140ms ease;
 }
 .unlimited .ul-tabs .tab.on {
   color: var(--primary-ink);
+  background: var(--surface);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.unlimited .ul-tabs .tab:not(.on):hover {
   background: var(--tint);
+}
+.unlimited .ul-tabs .tab svg {
+  flex: 0 0 auto;
 }
 .unlimited .ul-len {
   border-color: var(--practice-line);
@@ -26246,7 +26320,21 @@ html select:not([multiple], [size]):not(.ai-pick select) {
 }
 @container page (max-width: 480px) {
   .unlimited .ul-tabs {
-    width: 100%;
+    gap: 3px;
+    padding: 4px;
+  }
+  .unlimited .ul-tabs .tab {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 52px;
+    padding: 0.45rem 0.2rem;
+    font-size: 0.76rem;
+    line-height: 1.15;
+  }
+  .unlimited .ul-tabs .tab svg {
+    display: block;
+    width: 16px;
+    height: 16px;
   }
 }
 .ex-playing > .ex-head .back,
@@ -26290,4 +26378,37 @@ html select:not([multiple], [size]):not(.ai-pick select) {
 .ex-playing .ex-foot {
   padding-top: 12px;
   border-top: 1px solid var(--line);
+}
+
+/* Shared tab treatment: page sections and tool tabs use the same clear, inset selection. */
+:is(.tabs:not([role='group']):not(.ul-tabs), [role='tablist']:not(.ul-tabs)) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+:is(.tabs:not([role='group']):not(.ul-tabs), [role='tablist']:not(.ul-tabs)) > :is(.tab, [role='tab']) {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.8rem;
+  border-radius: 11px;
+  text-align: center;
+}
+:is(.tabs:not([role='group']):not(.ul-tabs), [role='tablist']:not(.ul-tabs))
+  > :is(.tab.on, .tab[aria-selected='true'], [role='tab'][aria-selected='true']) {
+  color: var(--primary-ink);
+  background: var(--surface);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+:is(.tabs:not([role='group']):not(.ul-tabs), [role='tablist']:not(.ul-tabs))
+  > :is(.tab:not(.on), [role='tab'][aria-selected='false']):hover {
+  background: var(--tint);
+  text-decoration: none;
 }

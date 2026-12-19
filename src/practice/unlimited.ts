@@ -1287,6 +1287,16 @@ function coursesHtml() {
         )
         .join('')}`;
 }
+/** topics tab: free-form practice plus a quick way into one course */
+function topicsHtml() {
+  const enrolled = S.get().profile.enrolled.find((id) => A.courseById(id));
+  const first = enrolled || gradeCourses()[0]?.id || A.courses[0]?.id || '';
+  const mine = TOPICS.mineHtml ? TOPICS.mineHtml() : '';
+  return `<div class="ul-topics-layout">${TOPICS.card({ recent: !mine })}
+    <aside class="card tight ul-course-side"><h2>Practice one course</h2><p class="muted small">Choose a course to practice its skills in a mixed session.</p>
+      <form id="ul-one-course"><label class="visually-hidden" for="ul-one-course-select">Choose a course</label><select id="ul-one-course-select" required>${A.courses.map((c) => `<option value="${esc(c.id)}"${c.id === first ? ' selected' : ''}>${esc(c.title)}</option>`).join('')}</select><button class="btn primary" type="submit">Choose course</button></form>
+    </aside>${mine}</div>`;
+}
 /** mix two courses (or CPM books): the learner's course and the one before it, to start with */
 function mixHtml() {
   const ui = uiGet(),
@@ -1447,14 +1457,7 @@ function page(root: UlRoot, tab?: string): void {
       <nav class="tabs ul-tabs" role="tablist" aria-label="Ways to practice">${tabs.map(([k, l, p, ic]) => `<a class="tab${k === tab ? ' on' : ''}" role="tab" id="ul-t-${k}" data-ultab="${k}" href="#/unlimited${p}" aria-controls="ul-p-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}">${ICONS.svg(ic, 17)}<span>${l}</span></a>`).join('')}</nav>
       ${panel('foryou', forYouHtml(ui))}
       ${panel('courses', coursesHtml())}
-      ${
-        tabs.some((t) => t[0] === 'topics')
-          ? (() => {
-              const mine = TOPICS.mineHtml ? TOPICS.mineHtml() : '';
-              return panel('topics', TOPICS.card({ recent: !mine }) + mine);
-            })()
-          : ''
-      }
+      ${tabs.some((t) => t[0] === 'topics') ? panel('topics', topicsHtml()) : ''}
       ${panel('pictures', shotCard())}
     </div>`;
   // the search: every skill whose title (or course) has all the words typed
@@ -1481,6 +1484,25 @@ function page(root: UlRoot, tab?: string): void {
           )
           .join('')
       : '<li class="muted small">No skill matches. Try fewer or shorter words.</li>';
+  });
+  const topicQ = root.querySelector<HTMLInputElement>('#tp-q');
+  const topicMatches = root.querySelector<HTMLUListElement>('#tp-suggestions');
+  topicQ?.addEventListener('input', () => {
+    if (!topicQ || !topicMatches) return;
+    const words = A.normText(topicQ.value).split(/\s+/).filter(Boolean);
+    const hits = words.length ? index.filter((x) => words.every((w) => x.text.includes(w))).slice(0, 8) : [];
+    topicMatches.innerHTML = hits
+      .map(
+        (x) =>
+          `<li role="option"><a href="#/unlimited/skill/${enc(x.id)}">${H.lvl(S.skill(x.id).level)} <span>${A.skills[x.id]!.title} <span class="muted small">· ${esc(A.whereIs(x.id)!.course.title)}</span></span></a></li>`,
+      )
+      .join('');
+    topicMatches.hidden = hits.length === 0;
+  });
+  root.querySelector<HTMLFormElement>('#ul-one-course')?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const course = root.querySelector<HTMLSelectElement>('#ul-one-course-select')?.value;
+    if (course) location.hash = `#/unlimited/course/${encodeURIComponent(course)}`;
   });
   root.querySelector('#ul-len')!.addEventListener('click', (ev) => {
     const b = (ev.target as HTMLElement).closest<HTMLElement>('[data-v]');
