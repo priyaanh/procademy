@@ -213,7 +213,7 @@ interface TutorBase {
     context: TutorContext | null | undefined,
     onDelta?: ((text: string) => void) | null,
     onStatus?: OnStatus | null,
-    opts?: { prefer?: string[] | null } | null,
+    opts?: { prefer?: string[] | null; onComplete?: (text: string) => Promise<void> } | null,
   ): Promise<string>;
   complete(msgs: ChatMessage[], opts?: CompleteOptions): Promise<string>;
   guard(text: unknown, c: TutorContext | null | undefined): string;
@@ -732,10 +732,12 @@ const T = {
         await deviceAsk(engine, engineKind, msgs, context, push, mine);
         T.lastProvider = 'device';
       }
+      const answer = T.guard(T.clean(text), context);
+      if (!mine.stopped) await opts?.onComplete?.(answer);
+      return answer;
     } finally {
       if (controller === mine) controller = null;
     }
-    return T.guard(T.clean(text), context);
   },
 
   /** a one-off request with its own instructions (practice on any topic): resolves to the raw reply text.

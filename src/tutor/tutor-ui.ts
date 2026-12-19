@@ -1426,11 +1426,105 @@ function thinkTick() {
     if (lab && lab.textContent !== t) lab.textContent = t;
   });
 }
-function caret(el: Element | null): void {
-  if (!el) return;
-  const blocks = [...el.querySelectorAll('p, li, h4')].filter((b) => !b.closest('.viz, figure, .md-table'));
-  const at = blocks[blocks.length - 1] || el;
-  at.insertAdjacentHTML('beforeend', '<span class="ai-caret" aria-hidden="true"></span>');
+const writingReplies = new WeakMap<TutorMsg, string>();
+const writingHtml = (reply: TutorMsg) => writingReplies.get(reply);
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const reducedMotion = () =>
+  document.documentElement.dataset.motion === 'reduce' ||
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** A provider can send a word or an entire answer at once. Reveal the formatted DOM in short beats. */
+function writeReply(reply: TutorMsg, show: (html: string) => void) {
+  let latest = '',
+    frame: HTMLElement | null = null,
+    marks: { node: Node; offset: number; after?: boolean }[] = [],
+    shown = 0,
+    timer: ReturnType<typeof setTimeout> | undefined,
+    complete: (() => void) | undefined,
+    skipped = false;
+
+  const stop = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    writingReplies.delete(reply);
+    complete?.();
+    complete = undefined;
+  };
+  const paint = () => {
+    timer = undefined;
+    if (skipped || reducedMotion()) {
+      if (complete) stop();
+      return;
+    }
+    if (!frame) {
+      frame = document.createElement('div');
+      frame.innerHTML = T.render(latest, reply);
+      // Use the same initial reading length as the finished answer.
+      pace(frame, { ...reply, content: latest, pending: false });
+      frame.querySelectorAll('[hidden], .pace').forEach((el) => el.remove());
+      marks = [];
+      const visit = (node: Node) => {
+        if (node instanceof Text) {
+          for (const { index, segment } of graphemes.segment(node.data))
+            marks.push({ node, offset: index + segment.length });
+        } else if (
+          node instanceof Element &&
+          node.matches('svg, figure, .viz, table, .frac, .sqrt, sup, sub, br, hr')
+        ) {
+          marks.push({ node, offset: 0, after: true });
+        } else {
+          node.childNodes.forEach(visit);
+        }
+      };
+      visit(frame);
+    }
+    // Keep a small tail for incomplete Markdown, and finish a large burst in at most about 1.5 seconds.
+    const end = Math.max(0, marks.length - (complete ? 0 : 16));
+    shown = Math.min(end, shown + Math.max(4, Math.ceil(end / 48)));
+    const mark = marks[shown - 1];
+    if (mark) {
+      const range = document.createRange();
+      range.setStart(frame, 0);
+      if (mark.after) range.setEndAfter(mark.node);
+      else range.setEnd(mark.node, mark.offset);
+      const preview = document.createElement('div');
+      preview.append(range.cloneContents());
+      const blocks = [...preview.querySelectorAll('p, li, h4, pre, blockquote')];
+      const at = blocks.at(-1) || preview;
+      at.insertAdjacentHTML('beforeend', '<span class="ai-caret" aria-hidden="true"></span>');
+      const html = `<div aria-hidden="true" inert>${preview.innerHTML}</div>`;
+      if (html !== writingHtml(reply)) {
+        writingReplies.set(reply, html);
+        show(html);
+      }
+    }
+    if (shown < end) timer = setTimeout(paint, 32);
+    else if (complete) stop();
+  };
+  const update = (text: string) => {
+    if (text !== latest) {
+      latest = text;
+      frame = null;
+    }
+    timer ??= setTimeout(paint, 32);
+  };
+  return {
+    update,
+    finish(text: string) {
+      if (!text || skipped || reducedMotion()) {
+        stop();
+        return Promise.resolve();
+      }
+      return new Promise<void>((resolve) => {
+        complete = resolve;
+        update(text);
+      });
+    },
+    stop() {
+      skipped = true;
+      stop();
+    },
+  };
 }
 
 /* ---------- how long answers take, for the thinking line; reading answers aloud ---------- */
@@ -1456,13 +1550,9 @@ function noteTime(ms: number): void {
 /** the thinking line; t0 is when the question was sent, so a redraw carries on where it was */
 function thinkingHtml(t0?: number): string {
   const s = Math.round(typical() / 1000),
-    start = t0 || Date.now(),
-    e = Math.max(0, (Date.now() - start) / 1000);
+    start = t0 || Date.now();
   if (!thinkTimer) thinkTimer = setInterval(thinkTick, 1000);
-  return (
-    `<span class="thinking" role="status" data-t0="${start}" data-typ="${s}"><span class="thinking-row"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="muted thinking-label">Thinking…${s >= 2 ? ` Answers usually take about ${s} seconds.` : ''}</span></span>` +
-    `<span class="thinking-bar" aria-hidden="true"><i style="animation-duration:${Math.max(4, s || 8)}s;animation-delay:-${e.toFixed(1)}s"></i></span></span>`
-  );
+  return `<span class="thinking" role="status" data-t0="${start}" data-typ="${s}"><span class="thinking-row"><span class="ai-caret" aria-hidden="true"></span><span class="muted thinking-label">Thinking…${s >= 2 ? ` Answers usually take about ${s} seconds.` : ''}</span></span></span>`;
 }
 const voiceOn = (): boolean => !!pref().voice && !!(window.COACH && COACH.canSpeak());
 function speak(reply: TutorMsg | null | undefined): void {
@@ -2428,7 +2518,9 @@ function panelMsg(m: TutorMsg, i: number, lastBot: number, cloud: boolean): stri
     return `<div class="tmsg user" data-i="${i}">${T.userHtml ? T.userHtml(m.content) : esc(m.content).replace(/\n/g, '<br>')}${filesOf(m)}</div>`;
   if (m.failed)
     return `<div class="tmsg assistant failed" data-i="${i}">${failedHtml(m, m.helpCtx || context, i)}</div>`;
-  const done = !!m.content && !m.pic && !(T.busy() && i === history.length - 1);
+  if (m.pending)
+    return `<div class="tmsg assistant" data-i="${i}">${writingHtml(m) ?? (m.viz ? T.render('', m) : '') + waitingText(m)}</div>`;
+  const done = !!m.content && !m.pic;
   const body =
     m.content || m.viz || m.pic
       ? T.render(m.content, m) +
@@ -2443,11 +2535,13 @@ function panelMsg(m: TutorMsg, i: number, lastBot: number, cloud: boolean): stri
         <span class="tutor-more-chips" hidden>${MORE.map(([l], k) => `<button type="button" class="chip-btn" data-more="${k}">${l}</button>`).join('')}<button type="button" class="chip-btn" data-copy="${i}">Copy</button><button type="button" class="chip-btn" data-copypic="${i}" title="Copy the answer as a picture, to paste into a message or a document">Copy as a picture</button></span></div>
         <div class="ai-foot">${toolsHtml(q, m)}<span class="spacer"></span>${rateHtml(m, i)}</div>${whyHtml(m, i)}`;
   } else if (done && m.rating) foot = `<div class="ai-foot"><span class="spacer"></span>${rateHtml(m, i)}</div>`;
-  return `<div class="tmsg assistant" data-i="${i}">${body}${!m.content && !m.pic ? waitingText(m) : ''}${done ? checksHtml(m) : ''}${foot}</div>`;
+  return `<div class="tmsg assistant" data-i="${i}">${body}${done ? checksHtml(m) : ''}${foot}</div>`;
 }
 
 /** the panel as last drawn, its live parts (data-live) left out: render() redraws only when this changes */
 let drawnFrame = '';
+let activeWriter: ReturnType<typeof writeReply> | null = null;
+const panelBusy = () => !!activeWriter || T.busy();
 function render(): void {
   if (!panel || panel.hidden) return;
   const body = panel.querySelector<HTMLElement>('#tutor-body')!,
@@ -2512,7 +2606,7 @@ function render(): void {
     const lastBot = history.length && history[history.length - 1]!.role === 'assistant' ? history.length - 1 : -1;
     html += history.map((m, i) => panelMsg(m, i, lastBot, cloud)).join('');
   }
-  panel.querySelector<HTMLElement>('#tutor-clear')!.hidden = !history.length || view !== 'chat' || T.busy();
+  panel.querySelector<HTMLElement>('#tutor-clear')!.hidden = !history.length || view !== 'chat' || panelBusy();
   /* a step of a download changes only the parts marked data-live: they are brought up to date and the rest is left as
      it is (the chat, an open More, a selection, the control under the pointer or the keyboard), as is everything when
      nothing changed */
@@ -2531,13 +2625,12 @@ function render(): void {
   drawnFrame = frame;
   body.innerHTML = html;
   if (view === 'chat') {
-    const busy = T.busy();
     body.querySelectorAll<HTMLElement>('.tmsg.assistant[data-i]').forEach((el) => {
       const k = Number(el.dataset.i),
         m = history[k];
-      if (!m || m.failed || (busy && k === history.length - 1)) return;
+      if (!m || m.failed || m.pending) return;
       glossaryLinks(el, 4);
-      if (!busy) pace(el, m);
+      pace(el, m);
     });
   }
   body.querySelectorAll<HTMLElement>('[data-more]').forEach((b) =>
@@ -2690,7 +2783,7 @@ function render(): void {
   // starting points while the chat is empty; after that, the follow-ups under each answer take over
   // (help with a practice question stays at hand throughout)
   quick.innerHTML =
-    view === 'chat' && ready && !T.busy() && (!history.length || /question|wrong|done/.test(kind))
+    view === 'chat' && ready && !panelBusy() && (!history.length || /question|wrong|done/.test(kind))
       ? (kind === 'none' ? quickNone() : QUICK[kind]!)
           .map((q) => `<button type="button" class="btn sm">${esc(q)}</button>`)
           .join('')
@@ -2701,12 +2794,13 @@ function render(): void {
   panel.querySelector<HTMLTextAreaElement>('#tutor-text')!.placeholder =
     context && context.question ? 'Ask about this question…' : 'Ask, or ask for a graph…';
   const sendBtn = panel.querySelector<HTMLButtonElement>('#tutor-send')!;
-  sendBtn.textContent = T.busy() ? 'Stop' : 'Send';
-  sendBtn.type = T.busy() ? 'button' : 'submit';
-  sendBtn.onclick = T.busy()
+  sendBtn.textContent = panelBusy() ? 'Stop' : 'Send';
+  sendBtn.type = panelBusy() ? 'button' : 'submit';
+  sendBtn.onclick = panelBusy()
     ? (ev: MouseEvent) => {
         ev.preventDefault();
         T.stop();
+        activeWriter?.stop();
       }
     : null;
   panel.querySelector<HTMLElement>('#tutor-form')!.hidden = view !== 'chat';
@@ -2718,7 +2812,7 @@ function render(): void {
 
 async function send(text: string | null | undefined, opts?: { page?: boolean; prefer?: string[] }): Promise<void> {
   text = String(text || '').trim();
-  if (T.busy() || (tray && tray.busy())) {
+  if (panelBusy() || (tray && tray.busy())) {
     if (tray && tray.busy()) note('Still reading your file…');
     return;
   }
@@ -2754,8 +2848,19 @@ async function send(text: string | null | undefined, opts?: { page?: boolean; pr
   panel!.querySelector<HTMLTextAreaElement>('#tutor-text')!.value = '';
   if (tray) tray.take();
   history.push({ role: 'user', content: text, files: files.length ? files.map(FILES.keep) : undefined });
-  const reply: TutorMsg = { role: 'assistant', content: '', viz: plan.viz || undefined, t0: Date.now() };
+  const reply: TutorMsg = { role: 'assistant', content: '', pending: true, viz: plan.viz || undefined, t0: Date.now() };
   history.push(reply);
+  const writer = writeReply(reply, (html) => {
+    if (!panel || panel.hidden || view !== 'chat') return;
+    const i = history.indexOf(reply);
+    const body = panel.querySelector<HTMLElement>('#tutor-body')!;
+    const message = body.querySelector(`.tmsg.assistant[data-i="${i}"]`);
+    if (!message) return;
+    const follow = body.scrollHeight - body.scrollTop - body.clientHeight < 64;
+    message.innerHTML = html;
+    if (follow) body.scrollTop = body.scrollHeight;
+  });
+  activeWriter = writer;
   render();
   const t0 = performance.now();
   try {
@@ -2764,28 +2869,30 @@ async function send(text: string | null | undefined, opts?: { page?: boolean; pr
       plan.ctx,
       (partial: string) => {
         reply.content = partial;
-        const last = panel!.querySelector('#tutor-body .tmsg.assistant:last-child');
-        if (last) {
-          last.innerHTML = T.render(partial, reply);
-          caret(last);
-          panel!.querySelector('#tutor-body')!.scrollTop = 1e9;
-        }
+        writer.update(partial);
       },
       (w: { seconds: number } | null) => {
         waiting = w;
         render();
       },
-      { prefer: opts && opts.prefer },
+      {
+        prefer: opts?.prefer,
+        onComplete: (answer) => {
+          noteTime(performance.now() - t0);
+          return writer.finish(answer);
+        },
+      },
     );
     reply.content =
       full || reply.content || (reply.viz ? '' : 'Sorry, I couldn’t think of an answer. Try asking another way.');
     reply.via = T.lastProvider;
+    writer.stop();
     UI.finish(text, reply);
     verify(reply, plan.ctx);
-    noteTime(performance.now() - t0);
     speak(reply);
     if (window.BADGES) BADGES.flag('tutor');
   } catch (e) {
+    writer.stop();
     reply.content = e && (e as TutorError).message ? (e as TutorError).message : 'Sorry, something went wrong.';
     // the tutor couldn't answer: say so at once, with Procademy's own help and Try again (never a wait)
     reply.failed = {
@@ -2797,6 +2904,8 @@ async function send(text: string | null | undefined, opts?: { page?: boolean; pr
     reply.helpCtx = plan.ctx || null;
   }
   delete reply.t0;
+  delete reply.pending;
+  activeWriter = null;
   waiting = null;
   render();
 }
@@ -2873,7 +2982,7 @@ const UI = {
   },
   /** clear the panel's chat, with Undo */
   clear(): void {
-    if (!history.length || T.busy()) return;
+    if (!history.length || panelBusy()) return;
     const kept = history;
     history = [];
     pending = null;
@@ -2891,7 +3000,7 @@ const UI = {
   retry(i: number): void {
     const m = history[i],
       u = history[i - 1];
-    if (!m || !m.failed || !u || u.role !== 'user' || T.busy()) return;
+    if (!m || !m.failed || !u || u.role !== 'user' || panelBusy()) return;
     const q = u.content,
       prefer = m.failed.retry ? [m.failed.retry] : T.PROVIDERS.map((p) => p.id).filter((id) => id !== T.lastProvider);
     history.splice(i - 1, 2);
@@ -2972,7 +3081,8 @@ const UI = {
   offlineHelp,
   failedHtml,
   undoToast,
-  caret,
+  writeReply,
+  writingHtml,
   glossaryLinks,
   glossaryIn,
   learnerGrade,

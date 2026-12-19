@@ -178,14 +178,22 @@ describe('under an answer', () => {
   });
 });
 
-test('tutor (198): a smoother thinking line (a bar that keeps its place) and a caret while the answer is written', () => {
-  const th5 = UI.thinkingHtml(Date.now() - 5000),
-    cEl = html('<p>One</p><p>Two</p>');
-  UI.caret(cEl);
-  expect(th5).toMatch(/animation-delay:-5/);
-  expect(th5).toMatch(/thinking-bar/);
-  expect(th5).toMatch(/Thinking/);
-  expect(cEl.querySelector('p:last-child .ai-caret')).not.toBeNull();
+test('tutor (198): a dot thinks, then reveals even a whole answer in formatted pieces', async () => {
+  const started = Date.now() - 5000;
+  expect(UI.thinkingHtml(started)).toContain(`data-t0="${started}"`);
+  expect(html(UI.thinkingHtml(started)).querySelector('.ai-caret')).not.toBeNull();
+
+  const draw = vi.fn();
+  const reply = { role: 'assistant', content: '' };
+  const writer = UI.writeReply(reply, draw);
+  const answer = '**Add** the fractions after rewriting both with the same denominator.';
+  await writer.finish(answer);
+  const first = html(draw.mock.calls[0]![0]);
+  expect(first.querySelector('b')).toHaveTextContent('Add');
+  expect(first.querySelector('p .ai-caret')).not.toBeNull();
+  expect(first).not.toHaveTextContent(answer.slice(-20));
+  expect(draw.mock.calls.at(-1)![0]).toContain('denominator.');
+  expect(UI.writingHtml(reply)).toBeUndefined();
 });
 
 describe('Too long, and ratings that tune the style on this device', () => {

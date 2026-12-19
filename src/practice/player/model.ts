@@ -446,7 +446,7 @@ export class PlayerModel {
   hostClass(): string {
     if (this.mode !== 'question') return 'ex';
     const side = this.sideOpen && !!this.s.hints;
-    return `ex${side ? ' wide' : ''}${this.relaxed ? ' relaxed' : ''}`;
+    return `ex ex-playing${this.endless ? ' ex-endless' : ''}${side ? ' wide' : ''}${this.relaxed ? ' relaxed' : ''}`;
   }
   /** the answer-by-hand switch, as the grid draws it beside itself */
   switchHtml(sp: Hands): string {

@@ -726,7 +726,7 @@ export function PracticeScreen({ skillId }: { skillId: string }) {
   const item = ENGINE.current(session);
   const questionState = answerState === 'fresh' ? 'fresh' : answerState;
   return (
-    <div className="ex">
+    <div className="ex ex-playing">
       <div className="ex-head">
         <a className="btn sm ghost back" href={back}>
           ← <span className="back-long">{where.unit.title}</span>

@@ -99,13 +99,16 @@ const whereFrom = (via: string | null) =>
     : 'Cloud' + ((n) => (n ? ' · ' + n : ''))(T.PROVIDERS.find((p) => p.id === via)?.name);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function getChat(id: string) {
+  if (activeChat?.id === id) return activeChat;
   return load().chats.find((c) => c.id === id) || null;
 }
 function putChat(chat: Chat) {
   const o = load();
   chat.updated = Date.now();
   chat.messages = chat.messages.slice(-MAX_MESSAGES);
-  o.chats = [chat].concat(o.chats.filter((c) => c.id !== chat.id));
+  o.chats = [{ ...chat, messages: chat.messages.filter((m) => !m.pending) }].concat(
+    o.chats.filter((c) => c.id !== chat.id),
+  );
   save(o);
 }
 function deleteChat(id: string) {
@@ -400,7 +403,8 @@ function setStyle(v: string) {
 }
 let current: Chat = null!,
   root: HTMLElement = null!,
-  busy = false,
+  activeChat: Chat | null = null,
+  stopWriting: (() => void) | null = null,
   sessionTimes: number[] = [],
   statusWired = false,
   tray: FileTray | null = null,
@@ -448,7 +452,7 @@ function tutorPage(el: HTMLElement, id: string | null): void {
   } else if (id) chat = getChat(id);
   if (!chat) {
     const first = load().chats[0];
-    chat = first || blankChat();
+    chat = (first && getChat(first.id)) || blankChat();
   }
   current = chat;
   if (id !== chat.id && chat.messages.length) history.replaceState(null, '', '#/tutor/' + chat.id);
@@ -514,7 +518,7 @@ function draw() {
             <div class="file-tray" id="ai-tray" hidden></div>
             <div class="ai-box">${FILES ? `<button class="iconbtn ai-clip attach-btn" id="ai-attach" type="button" aria-label="Attach a photo, PDF or text file" title="Attach a photo, PDF or text file">${ICON('clip', 20)}</button><input type="file" id="ai-file" accept="${FILES.ACCEPT}" multiple hidden>` : ''}
               ${UI.micHtml('ai-mic', 'ai-mic')}<textarea id="ai-text" rows="1" placeholder="${placeholder(chat.style)}" aria-label="Your question"></textarea>
-              <button class="ai-send" id="ai-send" type="submit" aria-label="Send">${ICON('send', 20)}</button></div>
+              <button class="ai-send${activeChat ? ' stop' : ''}" id="ai-send" type="submit" aria-label="${activeChat ? 'Stop' : 'Send'}">${activeChat ? ICON('stop', 18) : ICON('send', 20)}</button></div>
             <p class="tiny muted ai-hint" id="ai-hint"></p>
           </form>
         </section>
@@ -571,7 +575,10 @@ function msgHtml(m: ChatMsg, i: number, readOnly: boolean): string {
       : m.content && !m.pending && !m.pic
         ? actions(m, i)
         : '';
-  return `<div class="ai-msg bot${m.local ? ' ai-local' : ''}" data-i="${i}">${checked}<div class="bubble">${body}${m.pending && !m.content ? UI.thinkingHtml(m.t0) : ''}${!m.pending ? UI.checksHtml(m) : ''}</div>${foot}</div>`;
+  const bubble = m.pending
+    ? (UI.writingHtml(m) ?? (m.viz ? T.render('', m) : '') + UI.thinkingHtml(m.t0))
+    : body + UI.checksHtml(m);
+  return `<div class="ai-msg bot${m.local ? ' ai-local' : ''}" data-i="${i}">${checked}<div class="bubble">${bubble}</div>${foot}</div>`;
 }
 function actions(m: ChatMsg, i: number) {
   const um: Partial<ChatMsg> =
@@ -989,8 +996,9 @@ function bind() {
     text = root.querySelector<HTMLTextAreaElement>('#ai-text')!;
   form.addEventListener('submit', (ev) => {
     ev.preventDefault();
-    if (busy) {
+    if (activeChat) {
       T.stop();
+      stopWriting?.();
       return;
     }
     send(text.value);
@@ -1241,7 +1249,7 @@ async function send(
   opts?: { prefer?: string[] },
 ): Promise<void> {
   text = String(text || '').trim();
-  if (busy) return;
+  if (activeChat || T.busy()) return;
   if (tray && tray.busy()) {
     V.toast('Still reading your file…');
     return;
@@ -1289,6 +1297,7 @@ async function send(
     return;
   }
   await UI.ensureReady();
+  if (activeChat || T.busy() || current !== chat || !root.isConnected) return;
   if (T.state !== 'ready') {
     V.toast('The tutor couldn’t start. Try again in a moment.');
     return;
@@ -1305,14 +1314,19 @@ async function send(
   chat.messages.push(reply);
   putChat(chat);
   if (location.hash !== '#/tutor/' + chat.id) history.replaceState(null, '', '#/tutor/' + chat.id);
-  busy = true;
+  const threadBubble = () =>
+    current === chat && root.isConnected ? root.querySelector('#ai-thread .ai-msg.bot:last-child .bubble') : null;
+  const writer = UI.writeReply(reply, (html) => {
+    const bubble = threadBubble();
+    if (!bubble) return;
+    const thread = root.querySelector<HTMLElement>('#ai-thread')!;
+    const follow = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 64;
+    bubble.innerHTML = html;
+    if (follow) scrollDown();
+  });
+  activeChat = chat;
+  stopWriting = writer.stop;
   draw();
-  const input = root.querySelector<HTMLTextAreaElement>('#ai-text')!;
-  input.value = '';
-  const sendBtn = root.querySelector('#ai-send')!;
-  sendBtn.innerHTML = ICON('stop', 18);
-  sendBtn.setAttribute('aria-label', 'Stop');
-  sendBtn.classList.add('stop');
   const t0 = performance.now();
   try {
     const full = await T.ask(
@@ -1320,28 +1334,30 @@ async function send(
       plan.ctx,
       (partial: string) => {
         reply.content = partial;
-        const last = root.querySelector('#ai-thread .ai-msg.bot:last-child .bubble');
-        if (last) {
-          last.innerHTML = T.render(partial, reply);
-          UI.caret(last);
-          scrollDown();
-        }
+        writer.update(partial);
       },
       (w: { seconds: number } | null) => {
-        const last = root.querySelector('#ai-thread .ai-msg.bot:last-child .bubble');
-        if (last && !reply.content)
+        const last = threadBubble();
+        if (last && !UI.writingHtml(reply))
           last.innerHTML =
             (reply.viz ? T.render('', reply) : '') +
             (w
               ? `<span class="muted">The free AI services are busy for a moment. Your reply is coming in ${w.seconds} s…</span>`
               : UI.thinkingHtml(reply.t0));
       },
-      { prefer: opts && opts.prefer },
+      {
+        prefer: opts?.prefer,
+        onComplete: (answer) => {
+          reply.ms = Math.round(performance.now() - t0);
+          return writer.finish(answer);
+        },
+      },
     );
     reply.content =
       full || reply.content || (reply.viz ? '' : 'Sorry, I couldn’t think of an answer. Try asking another way.');
     reply.via = T.lastProvider;
-    reply.ms = Math.round(performance.now() - t0);
+    writer.stop();
+    reply.ms ??= Math.round(performance.now() - t0);
     sessionTimes.push(reply.ms);
     UI.noteTime(reply.ms);
     UI.finish(text, reply);
@@ -1349,6 +1365,7 @@ async function send(
     UI.speak(reply);
     if (window.BADGES) BADGES.flag('tutor');
   } catch (e) {
+    writer.stop();
     reply.content = e && (e as AskError).message ? (e as AskError).message! : 'Sorry, something went wrong.';
     // the tutor couldn't answer: say so at once, with Procademy's own help and Try again (never a wait)
     reply.failed = {
@@ -1366,16 +1383,25 @@ async function send(
   }
   delete reply.pending;
   delete reply.t0;
-  busy = false;
+  activeChat = null;
+  stopWriting = null;
   putChat(chat);
-  if (current === chat && root.isConnected) draw();
+  if (root.isConnected) {
+    if (current === chat) draw();
+    else {
+      const button = root.querySelector('#ai-send');
+      button?.setAttribute('aria-label', 'Send');
+      button?.classList.remove('stop');
+      if (button) button.innerHTML = ICON('send', 20);
+    }
+  }
 }
 
 /** ask a failed question again, the other free service first */
 function retry(i: number) {
   const m = current.messages[i],
     u = current.messages[i - 1];
-  if (busy || !m || !m.failed || !u || u.role !== 'user') return;
+  if (activeChat || !m || !m.failed || !u || u.role !== 'user') return;
   current.messages.splice(i - 1, 2);
   send(u.content, null, {
     prefer: m.failed.retry

@@ -1441,9 +1441,9 @@ function page(root: UlRoot, tab?: string): void {
   const panel = (k: string, html: string) =>
     `<section class="ul-panel" id="ul-p-${k}" role="tabpanel" aria-labelledby="ul-t-${k}"${k === tab ? '' : ' hidden'}>${html}</section>`;
   root.innerHTML = `<div class="unlimited">
-      <div class="ul-head"><div><h1>Unlimited practice</h1>
-        <p class="muted" style="margin:-4px 0 0">Practice any skill or topic for as long as you like. End session shows how you did.</p></div>
-        <span class="stat-pill ul-today" title="Questions answered today, in every kind of practice">${today ? `Today: ${H.plural(today, 'question')}` : 'No questions yet today'}</span></div>
+      <header class="ul-head"><div><h1>Unlimited practice</h1>
+        <p class="muted">Practice any skill or topic at your own pace.</p></div>
+        <span class="stat-pill ul-today" title="Questions answered today, in every kind of practice">${today ? `Today: ${H.plural(today, 'question')}` : 'No questions yet today'}</span></header>
       <nav class="tabs ul-tabs" role="tablist" aria-label="Ways to practice">${tabs.map(([k, l, p, ic]) => `<a class="tab${k === tab ? ' on' : ''}" role="tab" id="ul-t-${k}" data-ultab="${k}" href="#/unlimited${p}" aria-controls="ul-p-${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}">${ICONS.svg(ic, 17)}<span>${l}</span></a>`).join('')}</nav>
       ${panel('foryou', forYouHtml(ui))}
       ${panel('courses', coursesHtml())}
