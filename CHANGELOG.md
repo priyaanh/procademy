@@ -2,6 +2,14 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.10.0](https://github.com/priyaanh/procademy/compare/v1.9.0...v1.10.0) (2026-12-19)
+
+
+### Features
+
+* **calculator:** expand TI-84 math and statistics tools ([9841ec6](https://github.com/priyaanh/procademy/commit/9841ec6ea6796eeb60baf233fc3b30af9efbc530))
+* **practice:** refresh practice screens and animate tutor replies ([abcf07a](https://github.com/priyaanh/procademy/commit/abcf07a57c71ca9fc2c0650c33008b40c5734477))
+
 # [1.9.0](https://github.com/priyaanh/procademy/compare/v1.8.1...v1.9.0) (2026-12-17)
 
 
