@@ -155,7 +155,8 @@ flowchart LR
 
 Procademy has no videos. Instead, a free AI tutor explains whatever you ask: press **Ask** on any page,
 **Explain it** on any skill, or **Why is that wrong?** after a mistake. It helps with every subject, not only math,
-and it explains at your grade.
+and it explains at your grade. In a new chat, pick a subject to see three suggested questions for your grade.
+Open **History** to revisit a chat or **Tutor details** to see how your tutor is running.
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#e8f0fe", "primaryTextColor": "#0b1f44", "primaryBorderColor": "#1865f2", "lineColor": "#1865f2", "signalColor": "#1865f2", "signalTextColor": "#6b88b8", "noteBkgColor": "#e8f0fe", "noteTextColor": "#0b1f44", "noteBorderColor": "#1865f2", "actorBkg": "#e8f0fe", "actorBorder": "#1865f2", "actorTextColor": "#0b1f44"}}}%%

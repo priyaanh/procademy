@@ -89,9 +89,15 @@ test.describe('long choices in menus', { tag: COMPUTER }, () => {
       expect(await cutChoices(share.getByRole('combobox', { name: 'Unit' }))).toEqual([]);
       expect(await cutChoices(share.getByRole('combobox', { name: 'Skill' }))).toEqual([]);
       await pageHelper.goto('#/tutor');
-      const about = page.getByRole('combobox', { name: 'Ask about' });
-      await expect(about.getByRole('option', { name: /^My class lesson/ })).toBeAttached();
-      expect(await cutChoices(about)).toEqual([]);
+      const about = page.getByRole('button', { name: 'Ask about' });
+      await about.press('ArrowDown');
+      const lesson = page.getByRole('menuitemradio', { name: /^My class lesson/ });
+      await expect(lesson).toBeVisible();
+      expect(await lesson.evaluate((option) => option.scrollWidth <= option.clientWidth)).toBe(true);
+      await lesson.focus();
+      await lesson.press('Enter');
+      await expect(about).toBeFocused();
+      await expect(about).toHaveText(/My class lesson/);
     });
   }
 });

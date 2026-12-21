@@ -43,6 +43,23 @@ describe('questions to try, by subject (195)', () => {
     await user.click(subjects().getByRole('button', { name: 'Math' }));
   });
 
+  test('each subject leads with a distinct topic for every saved grade', () => {
+    try {
+      for (const [id] of UI.SUBJECTS) {
+        const leads = new Set<string>();
+        for (let grade = 0; grade <= 12; grade++) {
+          S.setProfile({ grade });
+          const topics = UI.starters(id);
+          expect(new Set(topics.map(([label]) => label)).size).toBe(3);
+          leads.add(topics[0]![0]);
+        }
+        expect(leads.size).toBe(13);
+      }
+    } finally {
+      S.setProfile({ grade: 7 });
+    }
+  });
+
   test('tutor (195): younger learners get simpler starters', () => {
     S.setProfile({ grade: 2 });
     expect(UI.starters('math').some((x) => /multiplication mean/.test(x[1]))).toBe(true);

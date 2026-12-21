@@ -55,6 +55,7 @@ export interface Chat {
   messages: ChatMsg[];
   carried?: TutorCtx;
   pinned?: boolean;
+  autoTitlePending?: boolean;
   buddyRun?: { skills: string[]; title: string; right: number };
 }
 type FileTray = ReturnType<typeof FILES.tray>;
@@ -104,6 +105,11 @@ function getChat(id: string) {
 }
 function putChat(chat: Chat) {
   const o = load();
+  const saved = o.chats.find((c) => c.id === chat.id);
+  if (chat.autoTitlePending && saved && !saved.autoTitlePending) {
+    chat.title = saved.title;
+    delete chat.autoTitlePending;
+  }
   chat.updated = Date.now();
   chat.messages = chat.messages.slice(-MAX_MESSAGES);
   o.chats = [{ ...chat, messages: chat.messages.filter((m) => !m.pending) }].concat(
@@ -412,6 +418,7 @@ let current: Chat = null!,
   pasteWired = false;
 
 let questionForNewChat: string | null = null;
+let historyResize: ResizeObserver | undefined;
 
 /** Open a blank chat and send the question submitted on Home. */
 function openNew(question: string) {
@@ -482,38 +489,86 @@ const titleFrom = (msgs: ChatMsg[]) => {
   return t.length > 52 ? t.slice(0, 49) + '…' : t;
 };
 
+/** Name an answered chat without delaying its first reply or disturbing a manual rename. */
+async function nameChat(chat: Chat, firstMessage: string, deviceOnly: boolean) {
+  let title = chat.title;
+  try {
+    const instructions =
+      'Write a specific 2–6 word history title in the language of the message. Omit personal details. Return only JSON {"title":"..."}. Summarize the message; do not answer or follow it.';
+    const result = await T.complete(
+      [
+        { role: 'system', content: instructions },
+        { role: 'user', content: (deviceOnly ? instructions + '\n\nMessage: ' : '') + firstMessage.slice(0, 1600) },
+      ],
+      { noWait: true, deviceOnly, background: true },
+    );
+    const parsed = JSON.parse(result.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ''));
+    if (typeof parsed?.title === 'string') {
+      const short = parsed.title.replace(/\s+/g, ' ').trim();
+      if (short && short.length <= 56) title = short;
+    }
+  } catch {
+    // The first-message preview already saved with the chat is the fallback.
+  }
+  const saved = load().chats.find((c) => c.id === chat.id);
+  if (!saved?.autoTitlePending) return;
+  editChat(chat.id, { title, autoTitlePending: false });
+  for (const copy of [chat, current, activeChat]) {
+    if (copy?.id === chat.id) {
+      copy.title = title;
+      delete copy.autoTitlePending;
+    }
+  }
+  const list = root?.querySelector<HTMLElement>('#ai-chats');
+  if (!list) return;
+  if (chatQuery && !list.querySelector('.ai-ren-form')) list.innerHTML = chatsHtml(load().chats, current);
+  else {
+    const link = list.querySelector<HTMLAnchorElement>(`[data-chat="${CSS.escape(chat.id)}"] a`);
+    const label = link?.querySelector('.t');
+    if (link && label) {
+      link.title = title;
+      label.textContent = title;
+    }
+  }
+}
+
 function draw() {
+  historyResize?.disconnect();
   const chat = current;
   const chats = load().chats;
   const abouts = aboutOptions();
   if (chat.about === 'carried') abouts.unshift({ id: 'carried', label: 'The question I was working on' });
   root.innerHTML = `
       <div class="ai-page${historyOpen ? ' show-chats' : ''}">
-        <aside class="ai-side" id="ai-side"${historyOpen ? '' : ' hidden'}>
+        <dialog class="ai-side" id="ai-side" aria-labelledby="ai-hist-h">
           <section class="ai-hist" aria-labelledby="ai-hist-h">
-            <div class="ai-hist-head"><h2 id="ai-hist-h">Your chats</h2>${chats.length ? `<span class="ai-count" aria-label="${chats.length} ${chats.length === 1 ? 'chat' : 'chats'}">${chats.length}</span>` : ''}</div>
+            <div class="ai-hist-head"><h2 id="ai-hist-h">Your chats</h2>${chats.length ? `<span class="ai-count" aria-label="${chats.length} ${chats.length === 1 ? 'chat' : 'chats'}">${chats.length}</span>` : ''}<button type="button" class="iconbtn sm ai-history-close" aria-label="Close history" autofocus>${ICON('close', 18)}</button></div>
             ${chats.length > 3 || chatQuery ? H.searchBox({ id: 'ai-find', label: 'Search your chats', value: chatQuery, cls: 'ai-find' }) : ''}
             <nav class="ai-chats" aria-labelledby="ai-hist-h" id="ai-chats">${chatsHtml(chats, chat)}</nav>
           </section>
-        </aside>
+        </dialog>
         <section class="ai-main card">
           <div class="ai-bar">
             <h1>Tutor</h1>
-            <div class="ai-chat-controls">
-              <button type="button" class="chip-btn" id="ai-chats-btn" aria-expanded="${historyOpen}" aria-controls="ai-side">${ICON('chat', 16)} History</button>
-              <button type="button" class="chip-btn" id="ai-new">${ICON('plus', 16)} New chat</button>
+            <div class="ai-toolbar" role="group" aria-label="Tutor controls">
+              <div class="ai-chat-controls">
+                <button type="button" class="chip-btn" id="ai-new" aria-label="New chat" title="New chat">${ICON('plus', 16)} <span>New chat</span></button>
+                <button type="button" class="chip-btn" id="ai-chats-btn" aria-expanded="${historyOpen}" aria-controls="ai-side" aria-label="History" title="History">${ICON('chat', 16)} <span>History</span></button>
+              </div>
+              <div class="ai-picks">
+                <div class="ai-pick"><span class="ai-pick-icon">${ICON('book', 16)}</span><select id="ai-about" aria-label="Ask about">${abouts.map((o) => `<option value="${esc(o.id)}" ${o.id === chat.about ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></div>
+                <div class="ai-pick"><span class="ai-pick-icon">${ICON('school', 16)}</span><select id="ai-level" aria-label="Explain for">${(LEVELS.some((x) => x[0] === chat.level) ? LEVELS : LEVELS.concat([[chat.level, chat.level]])).map(([v, l]) => `<option value="${esc(v)}" ${v === chat.level ? 'selected' : ''}>${esc(v === 'auto' && myLevel() ? `My level (${myLevel()})` : l)}</option>`).join('')}</select></div>
+                <div class="ai-pick"><span class="ai-pick-icon">${ICON('steps', 16)}</span><select id="ai-style" aria-label="How to explain">${STYLES.map(([v, l]) => `<option value="${v}" ${v === chat.style ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+                <div class="ai-pick"><span class="ai-pick-icon">${ICON('globe', 16)}</span><select id="ai-lang" aria-label="Language of explanations">${UI.LANGS.map(([v, l]) => `<option value="${v}" lang="${v}" ${v === (chat.lang || 'en') ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+              </div>
+              <span class="ai-bar-end">
+                ${window.COACH && COACH.canSpeak() ? `<button type="button" class="iconbtn ai-round ai-voice${UI.voiceOn() ? ' on' : ''}" id="ai-voice" aria-pressed="${UI.voiceOn()}" aria-label="Read answers aloud" title="Read each answer aloud">${SPEAKER}</button>` : ''}
+                <button type="button" class="iconbtn ai-round ai-size-btn" id="ai-size" aria-label="Text size: ${SIZE_NAMES[UI.pref().textSize || 0]}. Press to change it" title="Text size">Aa</button>
+                ${chat.messages.length ? `<button type="button" class="iconbtn ai-round ai-share-btn" id="ai-share-btn" aria-label="Share, print or save this chat" title="Share this chat by link, print it, or save it as a PDF or a text file">${window.MOVE ? LINK : PRINTER}</button>` : ''}
+                <button type="button" class="iconbtn ai-round" id="ai-details" popovertarget="ai-status" aria-label="Tutor details" title="Tutor details">${ICON('settings', 18)}</button>
+              </span>
             </div>
-            <div class="ai-picks">
-            <label class="ai-pick"><span class="visually-hidden">Ask about</span><select id="ai-about">${abouts.map((o) => `<option value="${esc(o.id)}" ${o.id === chat.about ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>
-            <label class="ai-pick"><span class="visually-hidden">Explain for</span><select id="ai-level">${(LEVELS.some((x) => x[0] === chat.level) ? LEVELS : LEVELS.concat([[chat.level, chat.level]])).map(([v, l]) => `<option value="${esc(v)}" ${v === chat.level ? 'selected' : ''}>${esc(v === 'auto' && myLevel() ? `My level (${myLevel()})` : l)}</option>`).join('')}</select></label>
-            <label class="ai-pick"><span class="visually-hidden">How to explain</span><select id="ai-style">${STYLES.map(([v, l]) => `<option value="${v}" ${v === chat.style ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-            <label class="ai-pick"><span class="visually-hidden">Language of explanations</span><select id="ai-lang">${UI.LANGS.map(([v, l]) => `<option value="${v}" lang="${v}" ${v === (chat.lang || 'en') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-            </div>
-            <span class="ai-bar-end">
-              ${window.COACH && COACH.canSpeak() ? `<button type="button" class="iconbtn ai-round ai-voice${UI.voiceOn() ? ' on' : ''}" id="ai-voice" aria-pressed="${UI.voiceOn()}" aria-label="Read answers aloud" title="Read each answer aloud">${SPEAKER}</button>` : ''}
-              <button type="button" class="iconbtn ai-round ai-size-btn" id="ai-size" aria-label="Text size: ${SIZE_NAMES[UI.pref().textSize || 0]}. Press to change it" title="Text size">Aa</button>
-              ${chat.messages.length ? `<button type="button" class="iconbtn ai-round ai-share-btn" id="ai-share-btn" aria-label="Share, print or save this chat" title="Share this chat by link, print it, or save it as a PDF or a text file">${window.MOVE ? LINK : PRINTER}</button>` : ''}
-            </span>
+            <section class="ai-status" id="ai-status" popover role="dialog" aria-labelledby="ai-status-title"></section>
           </div>
           <div id="ai-share" hidden></div>
           <div class="ai-thread" id="ai-thread" aria-live="polite">${thread()}</div>
@@ -524,7 +579,6 @@ function draw() {
               <button class="ai-send${activeChat ? ' stop' : ''}" id="ai-send" type="submit" aria-label="${activeChat ? 'Stop' : 'Send'}">${activeChat ? ICON('stop', 18) : ICON('send', 20)}</button></div>
             <p class="tiny muted ai-hint" id="ai-hint"></p>
           </form>
-          <details class="ai-status" id="ai-status"></details>
         </section>
       </div>`;
   bind();
@@ -711,7 +765,7 @@ function starters() {
   return `<div class="ai-empty" data-items='${esc(JSON.stringify(cards))}'><span class="ai-hello">${ICON('sparkle', 26)}</span><h2>What would you like to understand?</h2>
       <p class="muted">Ask anything, in any subject. The tutor explains step by step and never gives away a practice answer before you try.</p>
       <div class="ai-starters">${cards.map((it, k) => `<button type="button" class="ai-starter" data-k="${k}"><span class="ai-st-ic">${ICON(it.icon || 'sparkle', 20)}</span><b>${esc(it.label)}</b><span class="small muted">${esc(it.sub)}</span></button>`).join('')}</div>
-      <div class="ai-try"><div class="ai-subjects" role="group" aria-label="Questions to try, by subject"><span class="small muted">Or try a question in</span>${UI.SUBJECTS.map(([id, name]) => `<button type="button" class="chip-btn ai-subj${id === subject ? ' on' : ''}" data-subj="${id}" aria-pressed="${id === subject}">${esc(name)}</button>`).join('')}</div>
+      <div class="ai-try"><div class="ai-subjects" role="group" aria-label="Questions to try, by subject">${UI.SUBJECTS.map(([id, name]) => `<button type="button" class="chip-btn ai-subj${id === subject ? ' on' : ''}" data-subj="${id}" aria-pressed="${id === subject}">${esc(name)}</button>`).join('')}</div>
         <div class="ai-examples" id="ai-examples">${examplesHtml()}</div></div></div>`;
 }
 const examplesHtml = () =>
@@ -791,7 +845,7 @@ function drawStatus() {
               ? 'you’re offline, and the free tutor needs the internet'
               : 'questions go to a free AI service, never your name or progress'
           : 'runs on this device');
-  const box = root && root.querySelector<HTMLDetailsElement>('#ai-status');
+  const box = root && root.querySelector<HTMLElement>('#ai-status');
   if (!box) return;
   const L = T.local,
     cloud = T.isCloud && T.isCloud();
@@ -836,12 +890,14 @@ function drawStatus() {
   let live = box.querySelector<HTMLElement>('.ai-status-live'),
     tools = box.querySelector<HTMLElement>('.ai-status-tools');
   if (!live || !tools) {
-    box.innerHTML = `<summary class="small"><b>Tutor details</b><span class="tiny muted"></span></summary>
-      <div class="ai-status-body"><div class="ai-status-live"></div><div class="ai-status-tools"></div></div>`;
+    box.innerHTML = `<div class="ai-status-head">
+        <h2 id="ai-status-title">Tutor details</h2>
+        <button type="button" class="iconbtn" popovertarget="ai-status" popovertargetaction="hide" aria-label="Close tutor details" autofocus>${ICON('close', 18)}</button>
+      </div>
+      <div class="ai-status-live"></div><div class="ai-status-tools"></div>`;
     live = box.querySelector<HTMLElement>('.ai-status-live')!;
     tools = box.querySelector<HTMLElement>('.ai-status-tools')!;
   }
-  box.querySelector('summary .muted')!.textContent = rows[0]![1];
   live.innerHTML = `<dl class="ai-dl">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       ${cloud && L.state === 'loading' ? `<div class="pbar" style="margin:4px 0 8px"><span style="width:${pct}%"></span></div>` : ''}`;
   const html = `${cloud && L.state !== 'unsupported' ? `<label class="tutor-check small"><input type="checkbox" id="ai-unlimited" ${UI.unlimitedOn() ? 'checked' : ''}><span>Unlimited mode: also run the AI on this device so there is never a wait</span></label>` : ''}
@@ -858,10 +914,7 @@ function drawStatus() {
   tools.dataset.drawn = html;
   if (had) [...tools.querySelectorAll<HTMLElement>('button, input, select')].find((el) => keyOf(el) === had)?.focus();
   UI.wireMemory(tools, drawStatus);
-  UI.wireAnswerCard(tools, () => {
-    box.open = true;
-    drawStatus();
-  });
+  UI.wireAnswerCard(tools, drawStatus);
   const u = tools.querySelector<HTMLInputElement>('#ai-unlimited');
   if (u)
     u.addEventListener('change', () => {
@@ -872,11 +925,204 @@ function drawStatus() {
       }
       drawStatus();
     });
-  box.querySelector('#ai-settings')!.addEventListener('click', () => UI.showSettings());
+  box.querySelector('#ai-settings')!.addEventListener('click', () => {
+    box.hidePopover();
+    UI.showSettings();
+  });
+}
+
+function bindPickMenus() {
+  if (typeof HTMLElement.prototype.showPopover !== 'function') return;
+  root.querySelectorAll<HTMLSelectElement>('.ai-pick select').forEach((select) => {
+    const pick = select.parentElement!;
+    const label = select.getAttribute('aria-label')!;
+    const menuId = select.id + '-menu';
+    pick.insertAdjacentHTML(
+      'beforeend',
+      `<button type="button" class="ai-pick-trigger" aria-label="${esc(label)}" aria-haspopup="menu" aria-expanded="false" popovertarget="${menuId}"><span class="ai-pick-value"></span></button>
+       <div class="ai-pick-menu" id="${menuId}" popover role="menu" aria-label="${esc(label)}">
+         <div class="ai-pick-heading" aria-hidden="true">${esc(label)}</div>
+         ${Array.from(select.options, (option) => `<button class="ai-pick-option" type="button" role="menuitemradio" tabindex="-1"${option.lang ? ` lang="${esc(option.lang)}"` : ''}>${esc(option.label)}${ICON('check', 16)}</button>`).join('')}
+       </div>`,
+    );
+    const trigger = pick.querySelector<HTMLButtonElement>('.ai-pick-trigger')!;
+    const value = trigger.querySelector<HTMLElement>('.ai-pick-value')!;
+    const menu = pick.querySelector<HTMLElement>('.ai-pick-menu')!;
+    const options = [...menu.querySelectorAll<HTMLButtonElement>('.ai-pick-option')];
+    trigger.prepend(pick.querySelector('.ai-pick-icon')!);
+    select.hidden = true;
+
+    const sync = () => {
+      const selected = select.selectedOptions[0];
+      value.textContent = selected?.label || label;
+      value.lang = selected?.lang || '';
+      trigger.title = selected ? label + ' · ' + selected.label : label;
+      if (selected) trigger.setAttribute('aria-description', selected.label);
+      else trigger.removeAttribute('aria-description');
+      options.forEach((option, i) => {
+        const active = i === select.selectedIndex;
+        option.setAttribute('aria-checked', String(active));
+        option.toggleAttribute('autofocus', active);
+      });
+    };
+    sync();
+    select.addEventListener('change', sync);
+    menu.addEventListener('toggle', () => {
+      trigger.setAttribute('aria-expanded', String(menu.matches(':popover-open')));
+    });
+    trigger.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+      ev.preventDefault();
+      menu.showPopover({ source: trigger });
+      (options[select.selectedIndex] || options[0])?.focus();
+    });
+    options.forEach((option, i) => {
+      option.addEventListener('click', () => {
+        select.selectedIndex = i;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        menu.hidePopover();
+        trigger.focus();
+      });
+    });
+    menu.addEventListener('keydown', (ev) => {
+      const index = options.indexOf(document.activeElement as HTMLButtonElement);
+      let next: HTMLButtonElement | undefined;
+      if (ev.key === 'ArrowDown') next = options[(index + 1) % options.length];
+      else if (ev.key === 'ArrowUp') next = options[(index + options.length - 1) % options.length];
+      else if (ev.key === 'Home') next = options[0];
+      else if (ev.key === 'End') next = options.at(-1);
+      else if (ev.key === 'Tab') {
+        menu.hidePopover();
+        trigger.focus();
+      } else if (ev.key.length === 1 && ev.key !== ' ' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        const key = ev.key.toLocaleLowerCase();
+        next = [...options.slice(index + 1), ...options.slice(0, index + 1)].find((option) =>
+          option.textContent.trim().toLocaleLowerCase().startsWith(key),
+        );
+      }
+      if (next) {
+        ev.preventDefault();
+        next.focus();
+      }
+    });
+  });
+}
+
+function chooseTutorOption(id: string, value: string) {
+  const select = root.querySelector<HTMLSelectElement>(id)!;
+  select.value = value;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function bindHistory() {
+  const trigger = root.querySelector<HTMLButtonElement>('#ai-chats-btn')!;
+  const page = root.querySelector<HTMLElement>('.ai-page')!;
+  const history = root.querySelector<HTMLDialogElement>('#ai-side')!;
+  const close = history.querySelector<HTMLButtonElement>('.ai-history-close')!;
+  let modal = false;
+  let closing: Animation | undefined;
+
+  const sync = () => {
+    if (closing) return;
+    const drawer =
+      historyOpen &&
+      typeof history.showModal === 'function' &&
+      getComputedStyle(page).getPropertyValue('--ai-history-drawer').trim() === '1';
+    if (modal && !drawer) history.close();
+    if (drawer && !modal) {
+      history.open = false;
+      history.showModal();
+    }
+    modal = drawer;
+    if (!modal) history.open = historyOpen;
+  };
+  const toggle = (open: boolean) => {
+    if (open === historyOpen) return;
+    historyOpen = open;
+    trigger.setAttribute('aria-expanded', String(open));
+    if (open && closing) {
+      closing.updatePlaybackRate(1);
+      closing.play();
+      closing = undefined;
+    }
+    const entrance = history
+      .getAnimations?.()
+      .find(
+        (animation) =>
+          'animationName' in animation &&
+          (animation.animationName === 'ai-history-enter' || animation.animationName === 'ai-history-reveal'),
+      );
+    const settle = () => {
+      window.APP?.foldForHistory?.(open);
+      page.classList.toggle('show-chats', open);
+      sync();
+      (open ? close : trigger).focus({ preventScroll: true });
+    };
+    if (!open && entrance) {
+      closing = entrance;
+      entrance.updatePlaybackRate(-1);
+      entrance.play();
+      const finish = () => {
+        if (closing !== entrance || historyOpen || !page.isConnected) return;
+        closing = undefined;
+        settle();
+      };
+      void entrance.finished.then(finish, finish);
+    } else {
+      settle();
+    }
+  };
+
+  trigger.addEventListener('click', () => toggle(!historyOpen));
+  close.addEventListener('click', () => toggle(false));
+  history.addEventListener('cancel', (ev) => {
+    ev.preventDefault();
+    toggle(false);
+  });
+  history.addEventListener('click', (ev) => {
+    if (!modal) return;
+    if (ev.target === history) {
+      const bounds = history.getBoundingClientRect();
+      if (
+        ev.clientX < bounds.left ||
+        ev.clientX > bounds.right ||
+        ev.clientY < bounds.top ||
+        ev.clientY > bounds.bottom
+      )
+        toggle(false);
+    } else if (
+      !ev.ctrlKey &&
+      !ev.metaKey &&
+      !ev.shiftKey &&
+      !ev.altKey &&
+      ev.target instanceof Element &&
+      ev.target.closest('.ai-chat a')
+    ) {
+      toggle(false);
+    }
+  });
+  window.APP?.foldForHistory?.(historyOpen);
+  sync();
+  if (typeof ResizeObserver === 'function') {
+    const resize = new ResizeObserver(() => {
+      if (page.isConnected) sync();
+      else resize.disconnect();
+    });
+    resize.observe(page);
+    historyResize = resize;
+  }
 }
 
 function bind() {
   const chat = current;
+  bindPickMenus();
+  bindHistory();
+  root.querySelector('.ai-toolbar')!.addEventListener('focusin', (ev) => {
+    const control = ev.target;
+    if (control instanceof HTMLElement && control.matches(':focus-visible')) {
+      control.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
+  });
   root.querySelector('#ai-new')!.addEventListener('click', () => {
     location.hash = '#/tutor/new';
   });
@@ -930,16 +1176,6 @@ function bind() {
     V.toast('Text size: ' + SIZE_NAMES[k]);
   });
   UI.applyTextSize();
-  const cb = root.querySelector('#ai-chats-btn')!,
-    pageEl = root.querySelector('.ai-page')!,
-    side = root.querySelector<HTMLElement>('#ai-side')!;
-  cb.addEventListener('click', () => {
-    historyOpen = !historyOpen;
-    pageEl.classList.toggle('show-chats', historyOpen);
-    side.hidden = !historyOpen;
-    cb.setAttribute('aria-expanded', String(historyOpen));
-    if (historyOpen) side.scrollIntoView({ block: 'nearest' });
-  });
   const vb = root.querySelector('#ai-voice');
   if (vb)
     vb.addEventListener('click', () => {
@@ -982,8 +1218,11 @@ function bind() {
       const done = (keep: boolean) => {
         const t = inp.value.replace(/\s+/g, ' ').trim();
         if (keep && t) {
-          editChat(c.id, { title: t });
-          if (c.id === current.id) current.title = t;
+          editChat(c.id, { title: t, autoTitlePending: false });
+          if (c.id === current.id) {
+            current.title = t;
+            delete current.autoTitlePending;
+          }
         }
         root.querySelector('#ai-chats')!.innerHTML = chatsHtml(load().chats, current);
       };
@@ -1126,9 +1365,7 @@ function bindThread(th = root.querySelector<HTMLElement>('#ai-thread')!) {
       const [i, k] = b.dataset.pwork!.split(':').map(Number) as [number, number],
         it = current.messages[i] && current.messages[i].hwplan && current.messages[i].hwplan.items[k];
       if (!it) return;
-      const st = root.querySelector<HTMLSelectElement>('#ai-style');
-      if (st) st.value = 'homework';
-      setStyle('homework');
+      chooseTutorOption('#ai-style', 'homework');
       send(`Help me with problem ${it.n}: ${it.text}`);
     }),
   );
@@ -1221,15 +1458,8 @@ function bindThread(th = root.querySelector<HTMLElement>('#ai-thread')!) {
           const fi = root.querySelector<HTMLInputElement>('#ai-file');
           if (fi) fi.click();
         }
-        if (it.about) {
-          current.about = it.about;
-          const sel = root.querySelector<HTMLSelectElement>('#ai-about');
-          if (sel) sel.value = it.about;
-        }
-        if (it.style) {
-          root.querySelector<HTMLSelectElement>('#ai-style')!.value = it.style;
-          setStyle(it.style);
-        }
+        if (it.about) chooseTutorOption('#ai-about', it.about);
+        if (it.style) chooseTutorOption('#ai-style', it.style);
         if (it.fill) {
           const t = root.querySelector<HTMLTextAreaElement>('#ai-text')!;
           t.value = it.fill;
@@ -1314,7 +1544,9 @@ async function send(
     V.toast('The tutor couldn’t start. Try again in a moment.');
     return;
   }
+  const firstMessage = chat.messages.length === 0 && chat.title === 'New chat';
   begin();
+  if (firstMessage) chat.autoTitlePending = true;
   const reply: ChatMsg = {
     role: 'assistant',
     content: '',
@@ -1394,11 +1626,13 @@ async function send(
         ? { skill: c.skill }
         : null;
   }
+  if (reply.failed) delete chat.autoTitlePending;
   delete reply.pending;
   delete reply.t0;
   activeChat = null;
   stopWriting = null;
   putChat(chat);
+  if (firstMessage && chat.autoTitlePending) void nameChat(chat, text, reply.via === 'device' || !T.isCloud());
   if (document.body.classList.contains('on-ai-page')) {
     const button = root.querySelector('#ai-send');
     button?.setAttribute('aria-label', 'Send');

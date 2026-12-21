@@ -269,6 +269,7 @@ export function showPage(main: HTMLElement, raw: string, path: string, picked: P
     if (trail.length > 20) trail.shift();
   }
   if (window.TUTORUI) TUTORUI.setContext(null); // each view says what is on screen
+  if (!/^\/tutor(?:\/|$)/.test(path)) window.APP?.foldForHistory?.(false);
   document.body.classList.remove('on-ai-page');
   if (picked) {
     const { route, m } = picked;

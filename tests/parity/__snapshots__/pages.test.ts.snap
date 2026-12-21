@@ -1486,14 +1486,15 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/time
 exports[`every page keeps its headings, controls and text (part 1 of 4) > #/tutor/new 1`] = `
 {
   "controls": [
-    "button History",
     "button New chat",
-    "select Ask about Any question, any subject My class lesson: 3.1.2 Identifying Terms in Expressions Skill: Equations with variab (10 options)",
-    "select Explain for My level (7th grade) Grades K–2 Grades 3–5 6th grade 7th grade 8th grade High school Adult (8 options)",
-    "select How to explain Step by step Short With an example I am new to this Check my work Homework help: hints only Ask me questi (8 options)",
-    "select Language of explanations In English En español हिंदी में (3 options)",
+    "button History",
+    "button Ask about",
+    "button Explain for",
+    "button How to explain",
+    "button Language of explanations",
     "button Read answers aloud",
     "button Text size: Normal. Press to change it",
+    "button Tutor details",
     "button Explain my class lesson Course 2 · 3.1.2 Identifying Terms in Expressions",
     "button Quiz me 5 questions on 3.1.2 Identifying Terms in Expressions",
     "button Check my homework Attach a photo or a PDF of your work",
@@ -1506,10 +1507,9 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/tuto
     "button History and geography",
     "button Languages",
     "button Coding",
+    "button Proportions",
+    "button Unit rates",
     "button Slope",
-    "button Adding fractions",
-    "button Inequalities",
-    "button Area and perimeter",
     "button Attach a photo, PDF or text file",
     "button Speak your question",
     "textarea Your question",
@@ -1519,7 +1519,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/tuto
     "1 Tutor",
     "2 What would you like to understand?",
   ],
-  "text": "8445028e092d6362 (904 chars)",
+  "text": "1443c316677cb57d (824 chars)",
   "title": "Tutor · Procademy",
 }
 `;
@@ -3872,14 +3872,15 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/trop
 exports[`every page keeps its headings, controls and text (part 2 of 4) > #/tutor 1`] = `
 {
   "controls": [
-    "button History",
     "button New chat",
-    "select Ask about Any question, any subject My class lesson: 3.1.2 Identifying Terms in Expressions Skill: Equations with variab (10 options)",
-    "select Explain for My level (7th grade) Grades K–2 Grades 3–5 6th grade 7th grade 8th grade High school Adult (8 options)",
-    "select How to explain Step by step Short With an example I am new to this Check my work Homework help: hints only Ask me questi (8 options)",
-    "select Language of explanations In English En español हिंदी में (3 options)",
+    "button History",
+    "button Ask about",
+    "button Explain for",
+    "button How to explain",
+    "button Language of explanations",
     "button Read answers aloud",
     "button Text size: Normal. Press to change it",
+    "button Tutor details",
     "button Explain my class lesson Course 2 · 3.1.2 Identifying Terms in Expressions",
     "button Quiz me 5 questions on 3.1.2 Identifying Terms in Expressions",
     "button Check my homework Attach a photo or a PDF of your work",
@@ -3892,10 +3893,9 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/tuto
     "button History and geography",
     "button Languages",
     "button Coding",
+    "button Proportions",
+    "button Unit rates",
     "button Slope",
-    "button Adding fractions",
-    "button Inequalities",
-    "button Area and perimeter",
     "button Attach a photo, PDF or text file",
     "button Speak your question",
     "textarea Your question",
@@ -3905,7 +3905,7 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/tuto
     "1 Tutor",
     "2 What would you like to understand?",
   ],
-  "text": "8445028e092d6362 (904 chars)",
+  "text": "1443c316677cb57d (824 chars)",
   "title": "Tutor · Procademy",
 }
 `;
@@ -6044,6 +6044,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "link Home -> #/",
     "link Settings -> #/settings",
     "button Favorite",
+    "link Tutor questions for your grade -> #/tutor",
     "link More functions on both classroom calculators -> #/calc",
     "link A more reliable tutor -> #/tutor",
     "link A line of best fit in Data -> #/data",
@@ -6205,6 +6206,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
   ],
   "headings": [
     "1 Updates",
+    "2 December 21, 2026",
     "2 December 17, 2026",
     "2 December 7, 2026",
     "2 December 6, 2026",
@@ -6228,7 +6230,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "2 October 24, 2026",
     "2 October 23, 2026",
   ],
-  "text": "ed6af9282d8bac74 (23160 chars)",
+  "text": "6cb9b73bc4063fac (23348 chars)",
   "title": "Updates · Procademy",
 }
 `;

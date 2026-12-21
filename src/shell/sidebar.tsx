@@ -235,6 +235,7 @@ export interface Sidebar {
   /** folded to a rail of icons */
   rail(): boolean;
   railSide(on: boolean): void;
+  foldForHistory(open: boolean): void;
   sideAt(): SideAt;
   placeSide(at: string): void;
   /** the lists and the profile, for the page on screen (sync: drawn before this returns; otherwise at the end of
@@ -272,7 +273,7 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
   /* folding and opening slide (html.side-anim, app.css) where the menu runs down the side, except with reduced
      motion; the fold itself happens at once, so what reads it (the setting, labels, search) never waits */
   let slideT = 0;
-  function railSide(on: boolean) {
+  function setRail(on: boolean) {
     const h = html();
     const still =
       h.dataset.motion === 'reduce' || (!!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -288,10 +289,24 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
       );
     }
     h.classList.toggle('side-rail', on);
-    save({ sideRail: on, sideTop: false });
     label();
     tabs.showMore(false);
     fit();
+  }
+  let foldedForHistory = false;
+  function railSide(on: boolean) {
+    foldedForHistory = false;
+    setRail(on);
+    save({ sideRail: on, sideTop: false });
+  }
+  function foldForHistory(open: boolean) {
+    if (open && wide() && !rail()) {
+      foldedForHistory = true;
+      setRail(true);
+    } else if (!open && foldedForHistory) {
+      foldedForHistory = false;
+      setRail(false);
+    }
   }
   const sideAt = (): SideAt => (html().classList.contains('side-right') ? 'right' : 'left');
   function placeSide(at: string) {
@@ -366,7 +381,7 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
   };
   STORE.onChange(drawSoon);
 
-  return { rail, railSide, sideAt, placeSide, draw };
+  return { rail, railSide, foldForHistory, sideAt, placeSide, draw };
 }
 
 /** the logo is Home in one tap from anywhere: it puts away More, the search and any menu on the way, and on Home

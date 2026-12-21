@@ -69,8 +69,11 @@ describe('a starter asks its question', () => {
     expect(location.hash).toBe('#/tutor/' + saved[0]!.id);
   });
 
-  test('tutor page: a details card shows how the tutor is running', () => {
-    const details = main().querySelector('#ai-status');
+  test('tutor page: details open from the toolbar', () => {
+    const toolbar = within(main().querySelector<HTMLElement>('.ai-bar')!);
+    expect(toolbar.getByRole('button', { name: 'Tutor details' })).toHaveAttribute('popovertarget', 'ai-status');
+    const details = main().querySelector('.ai-bar #ai-status');
+    expect(details).toHaveAttribute('popover');
     expect(details).toHaveTextContent(/Tutor details/);
     expect(details).toHaveTextContent(/How it runs/);
   });

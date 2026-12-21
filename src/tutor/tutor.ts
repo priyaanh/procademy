@@ -158,6 +158,8 @@ interface LocalState {
   error: string;
 }
 interface CompleteOptions {
+  deviceOnly?: boolean;
+  background?: boolean;
   onDelta?: (text: string) => void;
   noWait?: boolean;
   ctl?: Ctl;
@@ -755,6 +757,13 @@ const T = {
       text += chunk;
       if (opts.onDelta) opts.onDelta(text);
     };
+    if (opts.deviceOnly) {
+      const usePrimary = engineKind !== 'cloud';
+      const device = usePrimary ? engine : localEngine;
+      if (!device) return '';
+      await deviceAsk(device, usePrimary ? engineKind : localKind, msgs, null, push, mine);
+      return text;
+    }
     const viaLocal = () => opts.local !== false && T.localReady();
     if (opts.noWait && !cloudFreeNow() && !viaLocal()) return '';
     const onStatus: OnStatus = opts.noWait
@@ -763,7 +772,9 @@ const T = {
         }
       : opts.onStatus || (() => {});
     const r =
-      viaLocal() && !cloudFreeNow() ? 'local' : await cloudAsk(msgs, push, mine, onStatus, viaLocal, opts.prefer);
+      viaLocal() && !cloudFreeNow()
+        ? 'local'
+        : await cloudAsk(msgs, push, mine, onStatus, viaLocal, opts.prefer, !opts.background);
     if (r === 'local' && !mine.stopped) {
       text = '';
       await deviceAsk(localEngine!, localKind, msgs, null, push, mine);
@@ -1141,6 +1152,7 @@ async function cloudAsk(
   onStatus: OnStatus,
   canUseLocal: (() => boolean) | null | undefined,
   prefer: string[] | null | undefined,
+  recordProvider = true,
 ): Promise<'local' | undefined> {
   canUseLocal = canUseLocal || (() => false);
   if (!T.online()) {
@@ -1229,7 +1241,7 @@ async function cloudAsk(
     if (T.debug) console.log('tutor: ' + p.id + ' → ' + JSON.stringify(r));
     if (p.id === 'pollinations') nextFree[p.id] = sentAt + POLLINATIONS_GAP * 1000;
     if (r.ok) {
-      T.lastProvider = p.id;
+      if (recordProvider) T.lastProvider = p.id;
       if (retried.has(p.id)) keepWait(p.id, 0);
       return undefined;
     } // it answered: the saved wait is over

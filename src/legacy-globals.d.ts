@@ -285,6 +285,7 @@ declare global {
     refreshStats(): void;
     /** folds the computer's menu to a rail of icons, or opens it */
     railSide?(on: boolean): void;
+    foldForHistory?(open: boolean): void;
     render(): void;
     /* set by the parts of the page frame as they start (src/shell/) */
     LAZY?: Record<string, (() => Promise<unknown>)[]>;

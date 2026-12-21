@@ -6,14 +6,15 @@ import { go, main } from '../helpers/index.ts';
 
 const T = TUTOR;
 const local0 = { ...T.local };
-const status = () => main().querySelector<HTMLDetailsElement>('#ai-status')!;
+const status = () => main().querySelector<HTMLElement>('#ai-status')!;
 
 beforeAll(async () => {
   localStorage.removeItem('procademy.chats.v1');
   STORE.reset();
   STORE.setProfile({ welcomed: true, grade: 7, tutor: undefined });
   await go('#/tutor');
-  status().open = true;
+  // jsdom has no Popover API. Expose the contents to test focus and redraws.
+  status().removeAttribute('popover');
 });
 afterAll(() => {
   T.local = local0;

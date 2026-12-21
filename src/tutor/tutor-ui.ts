@@ -149,113 +149,131 @@ const QUICK: Record<string, string[]> = {
   skill: ['Explain this like I am new to it', 'Show me another example', 'Give me a question to try', PAGE_Q],
   lesson: ['Explain this lesson simply', 'Show me an example', 'What should I remember from it?', PAGE_Q],
 };
-/** conversation starters for each subject, simpler for younger learners (the tutor's own page shows them all) */
-const SUBJECTS: [id: string, name: string, older: [string, string][], younger: [string, string][]][] = [
+/** One topic per grade, starting with kindergarten. The selected grade leads each subject's suggestions. */
+const SUBJECTS: [id: string, name: string, topics: [string, string][]][] = [
   [
     'math',
     'Math',
     [
+      ['Counting objects', 'How can I count a group of toys without missing one?'],
+      ['Making ten', 'How can I use ten to add 8 and 5?'],
+      ['Equal groups', 'What does multiplication mean? Show me with pairs of socks.'],
+      ['Fractions on a line', 'How do I show three quarters on a number line?'],
+      ['Equivalent fractions', 'Why do two thirds and four sixths land in the same place?'],
+      ['Adding fractions', 'How do I add fractions with different denominators?'],
+      ['Unit rates', 'How do I compare prices when two boxes hold different amounts?'],
+      ['Proportions', 'How can I tell whether a table shows a proportional relationship?'],
       ['Slope', 'What is slope, and how do I find it?'],
-      ['Adding fractions', 'How do I add fractions with different denominators?'],
-      ['Inequalities', 'Why do I flip the sign when I divide an inequality by a negative?'],
-      ['Area and perimeter', 'What is the difference between area and perimeter?'],
-    ],
-    [
-      ['Adding fractions', 'How do I add fractions with different denominators?'],
-      ['Multiplying', 'What does multiplication mean?'],
-      ['Area', 'How do I find the area of a rectangle?'],
-      ['Rounding', 'How do I round to the nearest ten?'],
+      ['Linear equations', 'Where do two lines meet, and how can I find that point without graphing?'],
+      ['Similar triangles', 'How can I use similar triangles to estimate the height of a tree?'],
+      ['Exponential growth', 'How can I tell whether a pattern grows by a fixed amount or a fixed percent?'],
+      ['Rates of change', 'How can a graph show how fast something is changing at one instant?'],
     ],
   ],
   [
     'science',
     'Science',
     [
-      ['Photosynthesis', 'How does photosynthesis work?'],
-      ['Weather and climate', 'What is the difference between weather and climate?'],
-      ['Floating and sinking', 'Why do some things float and others sink?'],
-      ['Vaccines', 'How do vaccines help the body?'],
-    ],
-    [
-      ['Blue sky', 'Why is the sky blue?'],
-      ['Seeds', 'How do plants grow from seeds?'],
-      ['States of matter', 'What are the states of matter?'],
-      ['The moon', 'Why does the moon change shape?'],
+      ['Shadows', 'How can I make my shadow longer or shorter?'],
+      ['Light and sound', 'How can I see that sound makes things vibrate?'],
+      ['Seedlings', 'What do seedlings need to keep growing?'],
+      ['Forces', 'Why does a toy car roll farther on some surfaces?'],
+      ['Erosion', 'How can a stream change the shape of a hill?'],
+      ['Food webs', 'Where does the energy in a food web start?'],
+      ['The water cycle', 'How can water from a puddle become rain?'],
+      ['Photosynthesis', 'How does a plant use sunlight to make sugar during photosynthesis?'],
+      ['Motion graphs', 'How can I read a graph to tell when a bike speeds up?'],
+      ['Ecosystems', 'How could a change in one population affect an entire food web?'],
+      ['Chemical equations', 'Why must the atoms balance on both sides of a chemical equation?'],
+      ['Momentum', 'How can two carts trade momentum in a collision?'],
+      ['Climate evidence', 'How can I compare two climate models against observed temperatures?'],
     ],
   ],
   [
     'reading',
     'Reading and writing',
     [
-      ['Main idea', 'How do I find the main idea of a passage?'],
-      ['Thesis statements', 'How do I write a strong thesis statement?'],
-      ['Simile or metaphor', 'What is the difference between a simile and a metaphor?'],
-      ['Persuasive essays', 'Help me plan a persuasive essay.'],
-    ],
-    [
-      ['Good stories', 'What makes a good story?'],
-      ['Main idea', 'How do I find the main idea?'],
-      ['Commas', 'When do I use a comma?'],
-      ['Story plan', 'Help me plan a short story.'],
+      ['Rhyming words', 'Can we make a silly rhyme with the word cat?'],
+      ['Retelling a story', 'How do I retell the beginning, middle, and end of a story?'],
+      ['Character choices', 'Which clues show how a character feels?'],
+      ['Main idea', 'How do I find the main idea of a paragraph?'],
+      ['Story clues', 'How do I use details to explain something a story only hints at?'],
+      ['Comparing narrators', 'How might two characters tell the same story differently?'],
+      ['Paragraph evidence', 'How can I use a quotation to support the point of my paragraph?'],
+      ['Theme', 'How do I trace a theme through a story?'],
+      ['Persuasive writing', 'How do I respond fairly to an argument I disagree with?'],
+      ['Thesis statements', 'How can I turn an observation about a novel into a thesis?'],
+      ['Poetic imagery', 'How do a poet’s images change the mood of a poem?'],
+      ['Rhetorical choices', 'How does a speech change when its audience changes?'],
+      ['Comparing texts', 'How can I bring two authors into one argument without just summarizing them?'],
     ],
   ],
   [
     'history',
     'History and geography',
     [
-      ['American Revolution', 'What caused the American Revolution?'],
-      ['The Constitution', 'Why was the Constitution written?'],
-      ['World War I', 'What were the causes of World War I?'],
-      ['Latitude and longitude', 'How do I read latitude and longitude on a map?'],
-    ],
-    [
-      ['The Pilgrims', 'Who were the Pilgrims?'],
-      ['Government', 'What do the three branches of government do?'],
-      ['Continents', 'What are the seven continents?'],
-      ['Independence Day', 'Why do we celebrate Independence Day?'],
+      ['My neighborhood', 'How can I draw a map from my home to a nearby park?'],
+      ['Past and present', 'What could an old photograph tell me about my neighborhood?'],
+      ['Map keys', 'How do symbols on a map show roads, rivers, and buildings?'],
+      ['Local history', 'What questions could I ask to learn how my town has changed?'],
+      ['Land and settlement', 'Why do so many towns grow near rivers?'],
+      ['Primary sources', 'What can a diary tell us that a map cannot?'],
+      ['Ancient cities', 'How did early cities get enough food for everyone?'],
+      ['Trade routes', 'How did ideas travel along trade routes with goods?'],
+      ['Government powers', 'Why did the US Constitution divide power among branches?'],
+      ['Historical perspectives', 'How might two witnesses describe the same event differently?'],
+      ['Industrialization', 'How did factories change where people lived and worked?'],
+      ['Social movements', 'How can I compare the strategies of two civil rights campaigns?'],
+      ['Historical arguments', 'How can I weigh conflicting sources when explaining why an event happened?'],
     ],
   ],
   [
     'languages',
     'Languages',
     [
-      ['Spanish verbs', 'How do I conjugate regular Spanish verbs in the present tense?'],
-      ['Hindi greetings', 'How do I introduce myself in Hindi?'],
-      ['Ser and estar', 'When do I use ser and estar in Spanish?'],
-      ['New words', 'What are good ways to learn new vocabulary?'],
-    ],
-    [
-      ['Counting in Spanish', 'How do I count to ten in Spanish?'],
-      ['Hello in Hindi', 'How do I say hello in Hindi?'],
-      ['Colors in Spanish', 'What are the colors in Spanish?'],
-      ['Thank you in Hindi', 'How do I say thank you in Hindi?'],
+      ['Saying hello', 'How do I say hello and goodbye in Spanish?'],
+      ['Counting in Hindi', 'How do I count five toys in Hindi?'],
+      ['Colors in Spanish', 'How do I describe the colors of my favorite animal in Spanish?'],
+      ['Introducing myself', 'How do I introduce myself to a new friend in Hindi?'],
+      ['Describing family', 'How can I describe my family in Spanish?'],
+      ['Asking directions', 'How can I ask for directions and understand a simple answer in Spanish?'],
+      ['Daily routines', 'How do I describe a school day in Spanish?'],
+      ['Asking questions', 'Can we practice a short conversation about hobbies in Hindi?'],
+      ['Past events', 'How can I tell a friend in Spanish what I did yesterday?'],
+      ['Making comparisons', 'How can I compare two places in Spanish?'],
+      ['Telling a story', 'How do Spanish speakers distinguish a past event from its background?'],
+      ['Tone and politeness', 'How would I word the same request to a friend and a teacher in Hindi?'],
+      ['Translation choices', 'How can I translate a Spanish idiom while keeping its tone?'],
     ],
   ],
   [
     'coding',
     'Coding',
     [
-      ['Variables', 'What is a variable in programming?'],
-      ['Loops', 'How does a loop work?'],
-      ['Algorithms', 'What is an algorithm? Give me an everyday example.'],
-      ['Finding bugs', 'How do I find a bug in my code?'],
-    ],
-    [
-      ['What is coding?', 'What is coding?'],
-      ['Algorithms', 'What is an algorithm?'],
-      ['Following steps', 'How does a computer follow steps?'],
-      ['Loops', 'What is a loop?'],
+      ['Giving directions', 'Can we guide a pretend robot to a toy, one step at a time?'],
+      ['Putting steps in order', 'What happens if I swap two steps in a set of instructions?'],
+      ['Repeating a pattern', 'How could a robot use a loop to clap a pattern?'],
+      ['Block sequences', 'How can I make a character walk a square using blocks?'],
+      ['If and then', 'How can my game decide what happens when a character touches a star?'],
+      ['Finding bugs', 'How can I find the first step where my program goes wrong?'],
+      ['Variables', 'How can a variable keep score in a game?'],
+      ['Loops', 'How can I use a loop to count the vowels in a word?'],
+      ['Functions', 'How can I turn repeated instructions into a reusable function?'],
+      ['Lists', 'How can I find the largest number in a list?'],
+      ['Test cases', 'Which test cases could reveal a mistake in my sorting function?'],
+      ['Search strategies', 'Why can binary search skip half of a sorted list each time?'],
+      ['Comparing algorithms', 'How can I predict how much more work an algorithm does as its input grows?'],
     ],
   ],
 ];
-const young = () => {
-  const g = learnerGrade();
-  return g != null && g <= 5 && !S.get().profile.adult;
-};
-/** the starters for a subject, by the learner's grade: [[label, question], …] */
 function starters(id: string): [string, string][] {
-  const sub = SUBJECTS.find((x) => x[0] === id) || SUBJECTS[0]!;
-  return young() ? sub[3] : sub[2];
+  const [, , topics] = SUBJECTS.find(([key]) => key === id) || SUBJECTS[0]!;
+  if (S.get().profile.adult) return [topics[7]!, topics[9]!, topics[11]!];
+  const grade = learnerGrade();
+  const focus = Number.isInteger(grade) && grade >= 0 && grade < topics.length ? grade : 7;
+  // Offer a nearby review and a look ahead, including at the two ends of the grade range.
+  const first = Math.max(0, Math.min(focus - 1, topics.length - 3));
+  return [topics[focus]!, ...topics.slice(first, first + 3).filter((topic) => topic !== topics[focus])];
 }
 /** the panel with nothing on screen to help with: Explain this page, then a math question and one from another
     subject (a different pair each day) */
@@ -263,7 +281,9 @@ function quickNone() {
   const day = Math.floor(Date.now() / 864e5),
     other = SUBJECTS[1 + (day % (SUBJECTS.length - 1))]!;
   const short = (list: [string, string][]) =>
-    (list.find((x, k) => k >= day % 4 && x[1].length <= 48) || list.find((x) => x[1].length <= 48) || list[0]!)[1];
+    (list.find((x, k) => k >= day % list.length && x[1].length <= 48) ||
+      list.find((x) => x[1].length <= 48) ||
+      list[0]!)[1];
   return [PAGE_Q, short(starters('math')), short(starters(other[0]))];
 }
 /** what is on the page, for "Explain this page": its title, sections, buttons and words, without the learner's name */
@@ -2970,9 +2990,13 @@ const UI = {
   },
   close(): void {
     if (!panel) return;
+    const wasOpen = !panel.hidden;
     panel.hidden = true;
     document.body.classList.remove('tutor-open');
-    const f = document.getElementById('tutor-fab');
+    const f =
+      wasOpen && document.body.classList.contains('on-ai-page')
+        ? document.getElementById('ai-details')
+        : document.getElementById('tutor-fab');
     if (f) f.focus();
   },
   reset(): void {
@@ -3015,6 +3039,7 @@ const UI = {
     document.body.classList.add('tutor-open');
     view = 'settings';
     render();
+    panel!.querySelector<HTMLElement>('#tutor-close')?.focus();
   },
   /** for the full page: start the tutor and unlimited mode as the panel would */
   ensureReady(): Promise<typeof T> {
