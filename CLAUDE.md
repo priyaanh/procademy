@@ -231,6 +231,9 @@ any leftover that the run started (not the owner's own browser or editor).
 - Work done in steps (a series of UI fixes, one shared component at a time): commit each step as soon as its full
   `bun run verify` passes, one commit per step, without waiting for a separate OK. Design choices still get
   pictures and the owner's pick first, and nothing is pushed without an explicit yes for that push.
+- Commit progressively, as you go: each verified step lands on the working branch (`main`) right away, so it shows
+  in `git log` while the rest is still in progress. Don't hold finished steps in a side worktree, stash or branch to
+  land them all at the end (a worktree used to verify one step in isolation hands its commit to `main` at once).
 - Work for a GitHub issue ends the commit's first line with the issue number, for example
   `fix(calculator): keep the function keys off the sidebar #1` (before `[skip ci]` when both apply). One commit
   per issue; work for two issues goes in two commits.
