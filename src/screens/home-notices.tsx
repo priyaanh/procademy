@@ -1,4 +1,5 @@
 import { Fragment, useState, useSyncExternalStore } from 'react';
+import { homework } from '../practice/today-data.ts';
 import { ACADEMY } from '../core/content.ts';
 import { type Learner, type Profile, STORE } from '../core/store.ts';
 import { HOME_NEWS } from '../core/welcome.ts';
@@ -77,6 +78,27 @@ function WeeklyRecap({ recap, dismiss }: { recap: Recap; dismiss(): void }) {
   );
 }
 
+/** homework due before the test (or with no test planned): first, laid out as the test reminder it stands in for */
+function NextAssignment({ assignment }: { assignment: NonNullable<ReturnType<typeof homework>> }) {
+  return (
+    <section className="card prep-home" aria-labelledby="homework-home-title">
+      <div className="daily-main">
+        <div>
+          <h2 id="homework-home-title">Next assignment</h2>
+          <p className="muted small">{`${assignment.what} · due ${assignment.when}`}</p>
+        </div>
+        {assignment.lesson ? (
+          <ButtonRow flush>
+            <Button variant="primary" href={assignment.lesson}>
+              Practice this lesson
+            </Button>
+          </ButtonRow>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 function TestPrepReminder({ reminder }: { reminder: Reminder }) {
   const { chapter, title, book, when, percent, done, task, taskHref, planHref } = reminder;
   return (
@@ -84,7 +106,7 @@ function TestPrepReminder({ reminder }: { reminder: Reminder }) {
       <div className="daily-main">
         <div>
           <h2 id="prep-home-title">{`Chapter ${chapter} test ${when}`}</h2>
-          <p className="muted small">{`${book} · ${title} · ${percent}% ready · Today: ${task}${done ? ' (complete)' : ''}`}</p>
+          <p className="muted small">{`${book} · ${title} · ${percent}% ready · ${reminder.scheduled}: ${task}${done ? ' (complete)' : ''}`}</p>
         </div>
         <ButtonRow flush>
           <Button variant={done ? 'default' : 'primary'} href={taskHref}>
@@ -265,13 +287,15 @@ export function HomeNotices({
   const recap = kind !== 'more' ? REPORT.homeRecap(learner) : null;
   const showOther = kind !== 'recap';
   const reminder = showOther ? PREP.homeReminder(learner.profile.prep) : null;
+  const assignment = showOther && homework(learner.profile);
+  const homeworkFirst = assignment && (!reminder || learner.profile.homework!.due <= learner.profile.prep!.date);
   const intro =
     showOther &&
     !learner.profile.levelsSeen &&
     (learner.log.length > 0 || Object.values(learner.skills).some((skill) => skill.level > 0));
   const news = showOther && learner.profile.seenNews !== HOME_NEWS && !VIEWS._h.home.isNew();
   const install = showOther ? offer : null;
-  if (!recap && !intro && !reminder && !news && !install) return null;
+  if (!recap && !intro && !homeworkFirst && !reminder && !news && !install) return null;
   const dismiss = (patch: Partial<Profile>) => {
     STORE.setProfile(patch);
     onChange();
@@ -280,7 +304,11 @@ export function HomeNotices({
     <div className="home-sec" data-sec="notes">
       {recap ? <WeeklyRecap recap={recap} dismiss={() => dismiss({ recapSeen: recap.currentWeek })} /> : null}
       {intro ? <ProgressIntro dismiss={() => dismiss({ levelsSeen: true })} /> : null}
-      {reminder ? <TestPrepReminder reminder={reminder} /> : null}
+      {homeworkFirst && assignment ? (
+        <NextAssignment assignment={assignment} />
+      ) : reminder ? (
+        <TestPrepReminder reminder={reminder} />
+      ) : null}
       {news ? <HomeUpdates dismiss={() => dismiss({ seenNews: HOME_NEWS })} /> : null}
       {install ? <HomeInstall offer={install} /> : null}
     </div>

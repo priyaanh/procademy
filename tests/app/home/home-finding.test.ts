@@ -209,6 +209,8 @@ describe('the test checklist, and practice for the test', () => {
   test('test prep: a ticked item is kept', async () => {
     await user.click(page().getByRole('checkbox', { name: /Pack a pencil/ }));
     expect((S.get().profile.prep as { check?: Record<string, boolean> }).check?.bag).toBe(true);
+    // counted among the checklist's own items only, not the plan's topic choices in the edit form
+    expect(main().querySelector('#check-count')).toHaveTextContent(/ of 7$/);
   });
 
   test('practice for my test: the chapter’s skills', async () => {

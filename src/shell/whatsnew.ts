@@ -44,6 +44,11 @@ export const UPDATES: Update[] = [
         'Mistakes sorted by cause',
         'Review can now group your mistakes by what went wrong, such as a sign or a flipped fraction.',
       ],
+      [
+        '#/cpm',
+        'Test prep around your week',
+        'Chapter test prep now asks which lessons are on the test and which days you can study, and plans only those days.',
+      ],
     ],
   ],
   [

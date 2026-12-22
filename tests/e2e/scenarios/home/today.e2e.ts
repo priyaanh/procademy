@@ -27,12 +27,12 @@ test.describe('Today on Home', () => {
     await today.getByRole('button', { name: 'Make a plan' }).click();
     const testPlan = today.getByRole('link', { name: 'Course 3 chapter 2 test', exact: true });
     await expect(testPlan).toHaveAttribute('href', '#/prep/cc3/2');
+    // the homework is due before the test, so Home puts it first
+    await expect(
+      pageHelper.getRegion('Next assignment').getByRole('link', { name: 'Practice this lesson' }),
+    ).toHaveAttribute('href', '#/cpm-practice/cc2/3.1.2');
     const reminder = pageHelper.getRegion('Chapter 2 test in 6 days');
-    await expect(reminder.getByRole('link', { name: 'Start', exact: true })).toHaveAttribute(
-      'href',
-      '#/prep/cc3/2/prep',
-    );
-    await expect(reminder.getByRole('link', { name: 'View plan' })).toHaveAttribute('href', '#/prep/cc3/2');
+    await expect(reminder).toHaveCount(0);
 
     await pageHelper.reload();
     await expect(homework).toBeVisible();
@@ -42,7 +42,11 @@ test.describe('Today on Home', () => {
     await pageHelper.reload();
     await expect(today.getByRole('button', { name: 'Homework due date' })).toBeVisible();
     await expect(testPlan).toBeVisible();
-    await expect(reminder).toBeVisible();
+    await expect(reminder.getByRole('link', { name: 'Start', exact: true })).toHaveAttribute(
+      'href',
+      '#/prep/cc3/2/prep',
+    );
+    await expect(reminder.getByRole('link', { name: 'View plan' })).toHaveAttribute('href', '#/prep/cc3/2');
 
     await pageHelper.setTime('2026-10-20T15:30:00Z');
     await pageHelper.reload();

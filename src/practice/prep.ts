@@ -1,8 +1,9 @@
 /* Getting ready for a CPM chapter test (#/prep/<book>/<chapter>).
 
-   Give the test date and Procademy makes a plan: a short prep set each day aimed at the chapter's weakest
-   lessons, a full practice test the day before (one question from each lesson, no hints, scored lesson
-   by lesson), and a warm-up on the day. A readiness meter follows the levels of the chapter's skills and
+   Pick the lessons on the test and the days to study, give the test date, and Procademy makes a plan: a
+   short prep set on each study day aimed at the weakest of those lessons, a full practice test on the last
+   study day (one question from each chosen lesson, no hints, scored lesson by lesson), and a warm-up on
+   the day. A readiness meter follows the levels of the chapter's skills and
    the last practice test, so the plan keeps adapting. The plan can go into a calendar (.ics) as daily
    reminders. One plan at a time, kept in the profile (profile.prep). */
 
@@ -98,20 +99,22 @@ function weighted(c: Chapter, prep: PrepRef | null): string[] {
   });
   return out;
 }
-/** each day from today to the test: prep sets, the practice test the day before, a warm-up on the day */
-function plan(prep: Pick<PrepPlan, 'date' | 'done'>): Plan {
+/** each day from today to the test: prep sets on study days, the practice test on the last one, a warm-up on the day */
+function plan(prep: Pick<PrepPlan, 'date' | 'done' | 'weekdays'>): Plan {
   const today = S.today(),
     left = daysBetween(today, prep.date);
   const days: PlanDay[] = [];
   for (let k = 0; k <= Math.max(0, left); k++) {
     const iso = S.dayShift(today, k),
       toTest = left - k;
+    if (toTest > 0 && prep.weekdays && !prep.weekdays.includes(new Date(iso + 'T12:00').getDay())) continue;
     days.push({
       iso,
       task: toTest === 0 ? 'warmup' : toTest === 1 ? 'test' : 'prep',
       done: !!(prep.done && prep.done[iso]),
     });
   }
+  if (days.length >= 2) days[days.length - 2]!.task = 'test';
   return { left, days, today: days[0]! };
 }
 const TASK: Record<TaskKind, { name: string; what: string; mins: number }> = {
@@ -131,6 +134,21 @@ function page(root: HTMLElement, bookId: string, n: number | string) {
   }
   const prep = prepFor(c.b, c.ch),
     other = S.get().profile.prep && !prep ? S.get().profile.prep : null;
+  // which lessons are on the test (one per line, as the checklist below) and which days the learner can study
+  const choices = `<div class="prep-choices">
+        <fieldset><legend>Topics on the test</legend><ul class="prep-check-list prep-topics">${c.lessons.map((x) => `<li><label><input type="checkbox" name="prep-topic" value="${esc(x.l.id)}" ${!prep?.lessons || prep.lessons.includes(x.l.id) ? 'checked' : ''}> <span>${esc(lessonName(x.l))}</span></label></li>`).join('')}</ul></fieldset>
+        <fieldset><legend>Available study days</legend><div class="ul-lesson-pick">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, i) => `<label class="chip-check"><input type="checkbox" name="prep-weekday" value="${i}" ${!prep?.weekdays || prep.weekdays.includes(i) ? 'checked' : ''}><span>${day}</span></label>`).join('')}</div></fieldset></div>`;
+  const readChoices = () => {
+    const chosen = (name: string) =>
+      Array.from(root.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`), (el) => el.value);
+    const lessons = chosen('prep-topic');
+    const weekdays = chosen('prep-weekday').map(Number);
+    if (!lessons.length || !weekdays.length) {
+      V.toast('Choose at least one topic and study day.');
+      return null;
+    }
+    return { lessons, weekdays };
+  };
   const head = `<div class="crumbs"><a href="#/cpm">CPM books</a> › <a href="#/cpm/${c.b.id}">${esc(c.b.short)}</a> › <span>Chapter ${c.ch.n} test prep</span></div>
       <div class="hero"><div class="small muted" style="font-weight:700;text-transform:uppercase;letter-spacing:.04em">${esc(c.b.short)} · Chapter ${c.ch.n}</div><h1>${esc(c.ch.title)}: test prep</h1>
         <p class="muted" style="margin:0">${H.plural(c.lessons.length, 'lesson')} with practice · ${H.plural(new Set(c.lessons.flatMap((x) => x.ids)).size, 'skill')}</p></div>`;
@@ -141,7 +159,8 @@ function page(root: HTMLElement, bookId: string, n: number | string) {
       `<div class="card prep-setup" style="margin-top:16px">
         ${past ? `<p><b>Your chapter ${c.ch.n} test was on ${esc(dayLabel(prep.date))}.</b> Set a new date to make another plan.</p>` : ''}
         <h2>When is the test?</h2>
-        <p class="muted">Procademy makes a plan up to that day: a short prep set each day aimed at your weakest lessons, a full practice test the day before, and a warm-up on the day.</p>
+        <p class="muted">Procademy makes a plan up to that day: practice for your selected topics on the days you choose, a practice test on your last study day, and a warm-up on test day.</p>
+        ${choices}
         <div class="row" style="gap:10px;flex-wrap:wrap"><input type="date" id="prep-date" min="${S.today()}" value="${S.dayShift(S.today(), 5)}" aria-label="Test date"><button class="btn primary" id="prep-make">Create the plan</button></div>
         ${other ? `<p class="small muted" style="margin-top:10px">This replaces your plan for ${esc((A.cpmById(other.book) || ({} as Partial<CpmBook>)).short || '')} chapter ${other.ch}.</p>` : ''}</div>`;
     root.querySelector('#prep-make')!.addEventListener('click', () => {
@@ -150,12 +169,16 @@ function page(root: HTMLElement, bookId: string, n: number | string) {
         V.toast('Choose today or a later date.');
         return;
       }
-      S.setProfile({ prep: { book: c.b.id, ch: c.ch.n, date: d, done: {}, tests: [] } });
+      const selection = readChoices();
+      if (!selection) return;
+      S.setProfile({ prep: { ...selection, book: c.b.id, ch: c.ch.n, date: d, done: {}, tests: [] } });
       V.toast('Your plan is ready.');
       page(root, bookId, n);
     });
     return;
   }
+  const selected = prep.lessons;
+  if (selected?.length) c.lessons = c.lessons.filter((x) => selected.includes(x.l.id));
   const pl = plan(prep),
     rd = readiness(c, prep),
     pct = Math.round(rd.overall * 100),
@@ -167,17 +190,17 @@ function page(root: HTMLElement, bookId: string, n: number | string) {
     `
       <div class="prep-grid">
         <div class="card prep-count"><div class="small muted">Test</div><div class="prep-when">${esc(dayLabel(prep.date))}</div><div class="prep-left">${when}</div>
-          <div class="btn-row" style="margin-top:10px"><button class="btn sm ghost" id="prep-change">Change the date</button><button class="btn sm ghost" id="prep-ics">Add to calendar</button><button class="btn sm ghost" id="prep-stop">Stop the plan</button></div>
-          <div class="row" style="gap:8px;margin-top:6px" hidden id="prep-redate"><input type="date" id="prep-date" min="${S.today()}" value="${prep.date}" aria-label="New test date"><button class="btn sm primary" id="prep-save">Save</button></div></div>
+          <div class="btn-row" style="margin-top:10px"><button class="btn sm ghost" id="prep-change" aria-expanded="false" aria-controls="prep-redate">Edit study plan</button><button class="btn sm ghost" id="prep-ics">Add to calendar</button><button class="btn sm ghost" id="prep-stop">Stop the plan</button></div>
+          <div class="prep-redate" hidden id="prep-redate">${choices}<div class="row" style="gap:8px;flex-wrap:wrap"><input type="date" id="prep-date" min="${S.today()}" value="${prep.date}" aria-label="New test date"><button class="btn sm primary" id="prep-save">Save</button></div></div></div>
         <div class="card prep-meter"><div class="small muted">Readiness</div><div class="prep-pct">${pct}%</div><div class="pbar big"><span style="width:${pct}%"></span></div><div class="small"><b>${words}</b> · from your skill levels${prep.tests && prep.tests[0] ? ' and your last practice test' : ''}</div></div>
       </div>
       <div class="card prep-today${pl.today.done ? ' done' : ''}">
-        <div class="daily-main"><div><h2>Today: ${t.name}${pl.today.done ? ' (complete)' : ''}</h2><p class="muted small">${esc(t.what)} · about ${t.mins} minutes</p></div>
+        <div class="daily-main"><div><h2>${pl.today.iso === S.today() ? 'Today' : dayLabel(pl.today.iso)}: ${t.name}${pl.today.done ? ' (complete)' : ''}</h2><p class="muted small">${esc(t.what)} · about ${t.mins} minutes</p></div>
           <a class="btn primary" href="${taskHref(c, pl.today.task)}">${pl.today.done ? 'Repeat it' : 'Start'}</a></div>
         ${pl.today.task !== 'test' ? `<p class="small" style="margin:10px 0 0">To check your progress, <a href="${taskHref(c, 'test')}">take a practice test now</a>.</p>` : ''}</div>
       ${checklist(c, prep, rd)}
       <div class="section-title"><h2>The plan</h2><span class="muted small">${pl.days.filter((d) => d.done).length} of ${pl.days.length} days complete</span></div>
-      <div class="card"><ol class="prep-days">${pl.days.map((d, k) => `<li class="${d.done ? 'done' : ''}${k === 0 ? ' today' : ''}"><span class="prep-dot" aria-hidden="true">${d.done ? '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6.5 l2.5 2.5 l5.5 -6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : k === 0 ? '<svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="currentColor"/></svg>' : ''}</span><div><b>${k === 0 ? 'Today' : esc(dayLabel(d.iso))}</b> · ${TASK[d.task].name}<div class="small muted">${esc(TASK[d.task].what)}</div></div></li>`).join('')}</ol></div>
+      <div class="card"><ol class="prep-days">${pl.days.map((d, k) => `<li class="${d.done ? 'done' : ''}${k === 0 ? ' today' : ''}"><span class="prep-dot" aria-hidden="true">${d.done ? '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6.5 l2.5 2.5 l5.5 -6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : k === 0 ? '<svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="currentColor"/></svg>' : ''}</span><div><b>${d.iso === S.today() ? 'Today' : esc(dayLabel(d.iso))}</b> · ${TASK[d.task].name}<div class="small muted">${esc(TASK[d.task].what)}</div></div></li>`).join('')}</ol></div>
       <div class="section-title"><h2>Lesson by lesson</h2></div>
       <div class="card"><ul class="skills prep-lessons">${rd.rows
         .map(
@@ -200,13 +223,19 @@ function page(root: HTMLElement, bookId: string, n: number | string) {
               .join('')}</ul></div>`
           : ''
       }`;
-  root.querySelector('#prep-change')!.addEventListener('click', () => {
-    root.querySelector<HTMLElement>('#prep-redate')!.hidden = false;
+  root.querySelector('#prep-change')!.addEventListener('click', (ev) => {
+    const form = root.querySelector<HTMLElement>('#prep-redate')!,
+      open = form.hidden;
+    form.hidden = !open;
+    (ev.currentTarget as HTMLElement).setAttribute('aria-expanded', String(open));
+    if (open) form.querySelector<HTMLElement>('input')?.focus();
   });
   root.querySelector('#prep-save')!.addEventListener('click', () => {
     const d = root.querySelector<HTMLInputElement>('#prep-date')!.value;
     if (d && d >= S.today()) {
-      S.setProfile({ prep: Object.assign({}, prep, { date: d }) });
+      const selection = readChoices();
+      if (!selection) return;
+      S.setProfile({ prep: { ...prep, ...selection, date: d } });
       page(root, bookId, n);
     }
   });
@@ -262,14 +291,14 @@ function checklist(c: Chapter, prep: PrepPlan, rd: Readiness): string {
   ];
   const done = rows.filter(([k, , auto]) => (auto === null ? !!mine[k] : auto)).length;
   return `<div class="section-title"><h2>Before the test</h2><span class="muted small" id="check-count">${done} of ${rows.length}</span></div>
-      <div class="card"><ul class="prep-check">${rows.map(([k, label, auto, href, go]) => `<li><label><input type="checkbox" ${auto === null ? `data-check="${k}" ${mine[k] ? 'checked' : ''}` : `disabled ${auto ? 'checked' : ''}`}> <span>${label}${auto === null ? '' : ' <span class="tiny muted">(Procademy checks this)</span>'}</span></label>${href && !auto ? `<a class="btn sm" href="${href}">${go}</a>` : ''}</li>`).join('')}</ul></div>`;
+      <div class="card"><ul class="prep-check-list prep-check">${rows.map(([k, label, auto, href, go]) => `<li><label><input type="checkbox" ${auto === null ? `data-check="${k}" ${mine[k] ? 'checked' : ''}` : `disabled ${auto ? 'checked' : ''}`}> <span>${label}${auto === null ? '' : ' <span class="tiny muted">(Procademy checks this)</span>'}</span></label>${href && !auto ? `<a class="btn sm" href="${href}">${go}</a>` : ''}</li>`).join('')}</ul></div>`;
 }
 
 /* ---------- the day's task ---------- */
 function markDone(prep: PrepRef): void {
   const p = S.get().profile.prep;
   if (p && p.book === prep.book && p.ch === prep.ch) {
-    p.done = Object.assign({}, p.done, { [S.today()]: true });
+    p.done = Object.assign({}, p.done, { [plan(p).today.iso]: true });
     S.setProfile({ prep: p });
   }
 }
@@ -277,11 +306,14 @@ function task(root: HTMLElement, bookId: string, n: number | string, kind: strin
   const c = chapterOf(bookId, n);
   if (!c || !c.lessons.length || !TASK[kind as TaskKind]) return V.notFound(root);
   const prep: PrepRef = prepFor(c.b, c.ch) || { book: c.b.id, ch: c.ch.n, tests: [] };
+  const selected = prepFor(c.b, c.ch)?.lessons;
+  if (selected?.length) c.lessons = c.lessons.filter((x) => selected.includes(x.l.id));
   const back = `#/prep/${c.b.id}/${c.ch.n}`;
   const start = () => {
     let s: Session;
-    if (kind === 'test') s = E.start('chapter-test', { book: c.b.id, chapter: c.ch.n });
-    else
+    if (kind === 'test') {
+      s = E.start('chapter-test', { book: c.b.id, chapter: c.ch.n, lessons: selected });
+    } else
       s = E.start('mix', {
         skills: weighted(c, prep),
         n: kind === 'warmup' ? 5 : 10,
@@ -373,6 +405,8 @@ function homeReminder(prep: PrepPlan | null | undefined) {
   if (!prep?.date) return null;
   const c = chapterOf(prep.book, prep.ch);
   if (!c || daysBetween(S.today(), prep.date) < 0) return null;
+  const selected = prepFor(c.b, c.ch)?.lessons;
+  if (selected?.length) c.lessons = c.lessons.filter((x) => selected.includes(x.l.id));
   const pl = plan(prep);
   const when = pl.left === 0 ? 'today' : pl.left === 1 ? 'tomorrow' : `in ${pl.left} days`;
   return {
@@ -382,6 +416,8 @@ function homeReminder(prep: PrepPlan | null | undefined) {
     when,
     percent: Math.round(readiness(c, prep).overall * 100),
     done: pl.today.done,
+    /** the next study day: today, or the day's name when today isn't one of the learner's study days */
+    scheduled: pl.today.iso === S.today() ? 'Today' : dayLabel(pl.today.iso),
     task: TASK[pl.today.task].name.toLowerCase(),
     taskHref: taskHref(c, pl.today.task),
     planHref: `#/prep/${c.b.id}/${c.ch.n}`,

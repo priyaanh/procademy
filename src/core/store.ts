@@ -174,6 +174,8 @@ export interface PrepTest {
 
 /** the plan for a CPM chapter test (profile.prep) */
 export interface PrepPlan {
+  weekdays?: number[];
+  lessons?: string[];
   book: string;
   ch: number;
   date: string;

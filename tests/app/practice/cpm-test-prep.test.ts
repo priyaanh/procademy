@@ -71,3 +71,20 @@ test('test prep: Home shows the countdown', async () => {
   await go('#/');
   expect(text(main().querySelector('.prep-home'))).toMatch(/test in 3 days/);
 });
+
+test('a plan uses the selected topics and available days in its calendar and practice test', async () => {
+  S.setProfile({ prep: null });
+  await go(`#/prep/cc2/${chapter.n}`);
+  const topics = [...main().querySelectorAll<HTMLInputElement>('input[name="prep-topic"]')];
+  for (const box of topics.slice(1)) await user.click(box);
+  const weekday = new Date(S.today() + 'T12:00').getDay();
+  for (const box of main().querySelectorAll<HTMLInputElement>('input[name="prep-weekday"]')) {
+    if (Number(box.value) !== weekday) await user.click(box);
+  }
+  await typeInto(page().getByLabelText('Test date'), S.dayShift(S.today(), 4));
+  await user.click(page().getByRole('button', { name: 'Create the plan' }));
+  expect(main().querySelectorAll('.prep-days li')).toHaveLength(2);
+  await go(`#/prep/cc2/${chapter.n}/test`);
+  expect(session().items.length).toBeGreaterThan(0);
+  expect(new Set(session().items.map((it) => it.lesson))).toEqual(new Set([topics[0]!.value]));
+});

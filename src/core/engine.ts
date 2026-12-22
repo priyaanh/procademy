@@ -131,6 +131,7 @@ export interface StartOpts {
   book?: string;
   budget?: number;
   chapter?: number | string;
+  lessons?: string[];
   items?: { skill: string; seed: Seed }[];
 }
 
@@ -1504,7 +1505,9 @@ function start(kind: string, given?: StartOpts): Session {
     const b = A.cpmById(opts.book ?? ''),
       ch = b && b.chapters.find((c) => c.n === Number(opts.chapter));
     if (!b || !ch) throw new Error('no chapter');
-    const lessons = ch.lessons.filter((l) => l.skills.some((id) => A.skills[id] && A.whereIs(id)));
+    const lessons = ch.lessons.filter(
+      (l) => (!opts.lessons || opts.lessons.includes(l.id)) && l.skills.some((id) => A.skills[id] && A.whereIs(id)),
+    );
     if (!lessons.length) throw new Error('nothing to test in this chapter yet');
     s.title = `${b.short} · Chapter ${ch.n} practice test`;
     s.cpm = { book: b.id, chapter: ch.n };

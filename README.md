@@ -315,10 +315,12 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed). The
   checked as they are typed. Missed and slow facts come back more often; the best score per deck is
   kept; phones get an on-screen keypad with a minus key.
 - **CPM chapter test prep** (`src/practice/prep.ts`, `#/prep/<book>/<chapter>`, from every chapter and the class
-  lesson): give the test date and get a plan — a prep set each day weighted to the weakest lessons, a
-  practice test the day before (a question from every lesson, no hints, scored lesson by lesson with
-  practice for the misses), a warm-up on the day — with a readiness meter, a countdown on Home, and
-  the plan as calendar reminders (.ics).
+  lesson): tick the lessons on the test and the days you can study, give the test date and get a plan — a
+  prep set on each study day weighted to the weakest lessons, a practice test on the last study day (a question
+  from every chosen lesson, no hints, scored lesson by lesson with practice for the misses), a warm-up on the day —
+  with a readiness meter, a countdown on Home, and the plan as calendar reminders (.ics). *Edit study plan* changes
+  the lessons, days or date. Homework that is due shows on Home as *Next assignment*, ahead of the test when it
+  is due first.
 - **Goals and badges** (`src/practice/badges.ts`): a daily goal (10–50 questions, every kind of practice and
   sprints count) shown as a ring on Home, and 41 badges for real milestones — streaks, goals met, a
   perfect set, Proficient and Mastered skills, a unit test ace, a mistake put right, sprint scores, an

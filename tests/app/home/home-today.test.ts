@@ -171,7 +171,10 @@ describe('homework due, and a test date, from Home', () => {
     await user.selectOptions(form.getByRole('combobox', { name: 'Chapter' }), '3');
     await typeInto(form.getByLabelText('Test date'), S.dayShift(today, 6));
     await user.click(form.getByRole('button', { name: 'Make a plan' }));
-    await waitFor(() => expect(main().querySelector('.prep-home')).toBeInTheDocument());
+    await waitFor(() => expect(S.get().profile.prep?.ch).toBe(3));
+    expect(page().getByRole('heading', { name: 'Next assignment' }).parentElement).toHaveTextContent(
+      'Problems 1 to 10',
+    );
     expect(S.get().profile.prep?.book).toBe('cc2');
     expect(S.get().profile.prep?.ch).toBe(3);
     expect(plans()).toHaveTextContent(/chapter 3 test/i);
