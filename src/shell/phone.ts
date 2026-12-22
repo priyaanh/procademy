@@ -531,6 +531,7 @@ function stylusPad() {
       (ev) => {
         if (pen && ev.pointerType === 'pen') {
           ev.stopImmediatePropagation();
+          pen.cv.dispatchEvent(new Event('scratch-saved'));
           pen = null;
           penAt = Date.now();
         }

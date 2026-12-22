@@ -20,6 +20,10 @@ export interface Item {
   /** a similar question asked for after a miss: kept out of the score and the levels */
   extra?: boolean;
   spot?: boolean;
+  draft?: string;
+  choiceDraft?: number;
+  scratchImage?: string;
+  workLines?: string[];
 }
 
 export interface Result {
@@ -125,6 +129,7 @@ export interface StartOpts {
   cpm?: unknown;
   plan?: DailyPlan;
   book?: string;
+  budget?: number;
   chapter?: number | string;
   items?: { skill: string; seed: Seed }[];
 }
@@ -1349,7 +1354,11 @@ function start(kind: string, given?: StartOpts): Session {
       sid = def.id;
     s.skillId = sid;
     s.title = def.title;
-    s.items = distinctItems(sid, sessionSeed, Math.max(3, Math.min(15, Math.round(opts.n!) || PRACTICE_N))); // 5, 7 or 10, as the learner chooses
+    s.items = distinctItems(
+      sid,
+      sessionSeed,
+      Math.max(3, Math.min(opts.budget ? 35 : 15, Math.round(opts.n!) || PRACTICE_N)),
+    ); // 5, 7 or 10, as the learner chooses
     placeIn(s, sid);
   } else if (kind === 'testout') {
     // too easy? a short check with no hints: every question right makes the skill Proficient
@@ -2062,6 +2071,10 @@ export const ENGINE = {
         skipped: it.skipped,
         extra: it.extra,
         spot: it.spot,
+        draft: it.draft,
+        choiceDraft: it.choiceDraft,
+        scratchImage: it.scratchImage,
+        workLines: it.workLines,
       })),
       results: s.results.map((r) => r && Object.assign({}, r)),
       t: Date.now(),

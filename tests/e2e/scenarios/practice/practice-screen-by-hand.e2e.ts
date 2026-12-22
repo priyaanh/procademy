@@ -73,7 +73,8 @@ test.describe('a point on a grid: partly right, then right', () => {
   /** click a point on the grid, as a learner taps where it is */
   async function clickAt(page: Page, p: Point, min: number) {
     const grid = page.locator('.grid-pick');
-    await grid.scrollIntoViewIfNeeded();
+    // the whole grid in view, as a learner scrolls to it: on a phone its lower rows can start under the tab bar
+    await grid.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     const [u, pad] = await grid.evaluate((el) => [
       Number(el.getAttribute('data-u')),
       Number(el.getAttribute('data-pad')),

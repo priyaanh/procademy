@@ -276,6 +276,13 @@ import { previewing } from '../shell/preview.ts';
       })
       .join('')}</ol></details>`;
   }
+  const savedQuestions = () => (S.get().profile.savedQuestions || []).filter((x) => x && A.skills[x.skill]);
+  function saveQuestion(it, note) {
+    const list = savedQuestions().filter((x) => x.skill !== it.skillId || x.seed !== it.seed);
+    S.setProfile({
+      savedQuestions: [{ skill: it.skillId, seed: it.seed, spot: it.spot, note: note.slice(0, 300) }, ...list],
+    });
+  }
   /** every note the learner has written (and drawn), newest first, each with its skill; a search box finds words in
       them, and the skills saved to study later come first */
   function notes(root) {
@@ -308,6 +315,35 @@ import { previewing } from '../shell/preview.ts';
         <div class="card empty" id="notes-none" hidden>No notes match. Try another word.</div>`
           : `<div class="card empty"><p>No notes yet. Open any skill and write one under <b>My notes</b>, like a rule to remember or a mistake to watch for.</p><div class="btn-row" style="justify-content:center"><a class="btn primary" href="#/courses">Find a skill</a></div></div>`
       }`;
+    const saved = savedQuestions();
+    if (saved.length) {
+      root.querySelector('h1').nextElementSibling.insertAdjacentHTML(
+        'afterend',
+        `<section class="card tight saved-qs"><div class="row between"><h2>Saved questions</h2><span class="small muted">${plural(saved.length, 'question')} you bookmarked</span></div><div class="saved-q-list">${saved
+          .map((x, i) => {
+            const q = x.spot ? E.spotQuestion(x.skill, x.seed) : A.question(x.skill, x.seed);
+            return q
+              ? `<details class="saved-q"><summary><b>${A.skills[x.skill].title}</b><span class="small muted">${esc(plain(q.prompt).slice(0, 75))}</span></summary><div class="saved-q-body"><div class="question">${q.prompt}</div>${q.choices ? `<ol class="saved-q-choices" type="A">${q.choices.map((ch) => `<li>${ch}</li>`).join('')}</ol>` : ''}<div class="field"><label for="saved-note-${i}">My note</label><textarea id="saved-note-${i}" data-saved-note="${i}" maxlength="300" rows="2">${esc(x.note)}</textarea></div><div class="btn-row"><a class="btn sm" href="${practiceHref(x.skill)}">Practice this skill</a><button type="button" class="btn sm ghost" data-remove-question="${i}">Remove the bookmark</button></div></div></details>`
+              : '';
+          })
+          .join('')}</div></section>`,
+      );
+      root.querySelectorAll('[data-saved-note]').forEach(
+        (el) =>
+          (el.onchange = () => {
+            const x = saved[Number(el.dataset.savedNote)];
+            saveQuestion({ skillId: x.skill, seed: x.seed, spot: x.spot }, el.value);
+          }),
+      );
+      root.querySelectorAll('[data-remove-question]').forEach(
+        (el) =>
+          (el.onclick = () => {
+            const x = saved[Number(el.dataset.removeQuestion)];
+            S.setProfile({ savedQuestions: savedQuestions().filter((b) => b.skill !== x.skill || b.seed !== x.seed) });
+            notes(root);
+          }),
+      );
+    }
     root.querySelectorAll('[data-unlater]').forEach((b) =>
       b.addEventListener('click', () => {
         setLater(b.dataset.unlater, false);
@@ -2313,6 +2349,12 @@ import { previewing } from '../shell/preview.ts';
       return navigator.clipboard.writeText(t).then(() => true, fallback);
     return Promise.resolve(fallback());
   }
+  function whyStep(prompt, step) {
+    return explainBtn(
+      'Why this step?',
+      `In this worked example: ${plain(prompt)}. Why does this step work: ${plain(step)}?`,
+    );
+  }
   /** "Check your understanding": one question from the skill's own maker, checked here, with the working on a miss.
       It's a check, not practice: nothing is scored or saved. */
   function checkBox(box, sid) {
@@ -2950,7 +2992,7 @@ import { previewing } from '../shell/preview.ts';
           .slice(0, shown)
           .map(
             (h, k) =>
-              `<li class="hint${k === shown - 1 && !done ? ' we-now' : ''}"><div class="hn">${k === n - 1 ? 'Last step' : 'Step ' + (k + 1)}</div>${h}</li>`,
+              `<li class="hint${k === shown - 1 && !done ? ' we-now' : ''}"><div class="hn">${k === n - 1 ? 'Last step' : 'Step ' + (k + 1)}</div>${h}${whyStep(q.prompt, h)}</li>`,
           )
           .join('')}</ol>
         ${
@@ -2958,6 +3000,7 @@ import { previewing } from '../shell/preview.ts';
             ? `<div class="feedback good${moving ? ' we-in' : ''}"><span>Answer: <b>${answer}</b></span></div><div class="btn-row"><a class="btn primary" href="${practiceHref(sid)}">Practice this skill</a><button class="btn ghost" id="we-play" type="button">Play it again</button></div>`
             : `<div class="btn-row"><button class="btn primary" id="we-next" type="button">${shown === 0 ? 'Show the first step' : shown === n - 1 ? 'Show the last step' : 'Show the next step'} <span class="muted small">(${shown + 1} of ${n})</span></button>${shown < n - 1 ? '<button class="btn ghost" id="we-all" type="button">Show all steps</button>' : ''}<button class="btn ghost" id="we-play" type="button" aria-pressed="${!!playing}">${playing ? 'Pause' : shown ? 'Play the rest' : 'Play it'}</button></div>`
         }`;
+      bindExplain(box);
       const nx = box.querySelector('#we-next'),
         all = box.querySelector('#we-all');
       if (nx)
@@ -3085,7 +3128,7 @@ import { previewing } from '../shell/preview.ts';
     else d.setAttribute('open', '');
   }
   /** a scratch pad to draw or write working on, kept for the question it belongs to */
-  function scratchPad() {
+  function scratchPad(item) {
     const wrap = document.createElement('div');
     wrap.className = 'scratch';
     wrap.innerHTML =
@@ -3093,10 +3136,28 @@ import { previewing } from '../shell/preview.ts';
     const cv = wrap.querySelector('canvas'),
       ctx = cv.getContext('2d');
     let last = null;
+    if (item?.scratchImage) {
+      const image = new Image();
+      image.onload = () => {
+        if (last || item.scratchImage !== image.src) return;
+        cv.width = image.naturalWidth;
+        cv.height = image.naturalHeight;
+        cv.dataset.sized = 'true';
+        ctx.drawImage(image, 0, 0);
+      };
+      image.src = item.scratchImage;
+    }
+    const remember = () => {
+      if (item) item.scratchImage = cv.toDataURL();
+    };
+    cv.addEventListener('pointerup', remember);
+    cv.addEventListener('pointercancel', remember);
+    cv.addEventListener('scratch-saved', remember);
     const size = () => {
       const r = cv.getBoundingClientRect(),
         dpr = window.devicePixelRatio || 1;
-      if (r.width && !cv.width) {
+      if (r.width && !cv.dataset.sized) {
+        cv.dataset.sized = 'true';
         cv.width = Math.round(r.width * dpr);
         cv.height = Math.round(r.height * dpr);
       }
@@ -3132,7 +3193,10 @@ import { previewing } from '../shell/preview.ts';
         last = null;
       }),
     );
-    wrap.querySelector('[data-sc="clear"]').addEventListener('click', () => ctx.clearRect(0, 0, cv.width, cv.height));
+    wrap.querySelector('[data-sc="clear"]').addEventListener('click', () => {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      if (item) delete item.scratchImage;
+    });
     wrap.__size = size;
     return wrap;
   }
@@ -3185,6 +3249,12 @@ import { previewing } from '../shell/preview.ts';
   function previewHtml(t) {
     const slot = '<i class="slot"></i>';
     let h = esc(String(t || '')).replace(/-/g, '−');
+    if (/^[\d.a-z]+\s*\/\s*\([^()]+\)$/i.test(h)) {
+      const slash = h.indexOf('/');
+      const top = h.slice(0, slash),
+        bottom = h.slice(slash + 1);
+      return `<span class="frac"><span class="num">${top}</span><span class="den">${bottom.trim().slice(1, -1)}</span></span>`;
+    }
     h = h.replace(
       /(\d+(?:\.\d+)?)?\/(\d+(?:\.\d+)?)?/g,
       (_m, a, b) =>
@@ -3839,22 +3909,23 @@ import { previewing } from '../shell/preview.ts';
     root.__session = s; // for the test suite
     const endless = s.kind === 'endless';
     let hintsShown = 0,
-      selected = null,
-      phase = 'fresh',
+      selected = s.items[s.i]?.choiceDraft ?? null,
+      phase = s.results[s.i]?.done ? 'done' : 'fresh',
       lastFeedback = '',
       nudged = false;
     const t0 = Date.now();
     const limitMs = (S.timeLimit || ((x) => x))((opts.minutes || s.minutes || 0) * 60000); // a countdown: a timed quiz or a warm-up (longer, or none, as the learner chose in Settings)
     const misses = () => s.results.filter((r) => r && r.done && !E.counts(r)).length;
     const outOfLives = () => !!s.lives && misses() >= s.lives;
-    let workLines = null,
-      workOpen = false; // the learner's own steps for this question (STEPS)
+    let workLines = s.items[s.i]?.workLines ?? null,
+      workOpen = !!workLines; // the learner's own steps for this question (STEPS)
     let lastSpoken = null; // read each question aloud once, when the learner asks for that
     let scratch = null,
-      scratchOpen = false; // the scratch pad for this question, and whether it is shown
+      scratchOpen = !!s.items[s.i]?.scratchImage; // the scratch pad for this question, and whether it is shown
     let asking = false; // "I don't know" waiting to be sure, before anything was tried
     let flagOpen = false,
-      optsOpen = false; // the Flag form and the Options menu
+      optsOpen = false, // the Flag form and the Options menu
+      bookmarkOpen = false; // the note under Bookmark, while it is being written
     let handsVal = null,
       handsTouched = false,
       lastPick = null; // an answer by hand (an order, a point, a place on a line), and which way was used last
@@ -4040,7 +4111,7 @@ import { previewing } from '../shell/preview.ts';
       return `<aside class="ex-side" aria-labelledby="side-h"><div class="side-top"><b id="side-h">A worked example</b><span class="side-btns"><button type="button" class="btn sm ghost" id="side-new">Another one</button><button type="button" class="btn sm ghost" id="side-close" aria-label="Close the example">Close</button></span></div>
         <p class="tiny muted side-note">A different question of the same kind, worked out step by step.</p>
         <div class="we-q side-q">${wq.prompt}${wq.type === 'choice' ? `<ol class="we-choices" type="A">${wq.choices.map((c, k) => `<li class="${k === wq.answerIndex ? 'is-right' : ''}">${c}</li>`).join('')}</ol>` : ''}</div>
-        <ol class="we-steps">${wq.hints.map((h, k) => `<li class="hint"><div class="hn">${k === wq.hints.length - 1 ? 'Last step' : 'Step ' + (k + 1)}</div>${h}</li>`).join('')}</ol>
+        <ol class="we-steps">${wq.hints.map((h, k) => `<li class="hint"><div class="hn">${k === wq.hints.length - 1 ? 'Last step' : 'Step ' + (k + 1)}</div>${h}${whyStep(wq.prompt, h)}</li>`).join('')}</ol>
         <div class="feedback good"><span>Answer: <b>${ans}</b></span></div></aside>`;
     }
     /** a word problem: enough words around at least two numbers */
@@ -4137,6 +4208,12 @@ import { previewing } from '../shell/preview.ts';
       ['answer', 'The answer looks wrong'],
       ['broken', 'Something doesn’t show right'],
     ];
+    /** a bookmarked question's note, kept with it in My notes */
+    function bookmarkBox(bookmark) {
+      return `<div class="flag-box bookmark-box" id="bookmark-box" role="group" aria-labelledby="bookmark-h"><p class="flag-h" id="bookmark-h"><b>Saved to My notes.</b> <span class="muted">Add a note to remember why (optional).</span></p>
+        <label class="visually-hidden" for="bookmark-note">My note</label><input type="text" id="bookmark-note" maxlength="300" placeholder="My note" value="${esc(bookmark.note || '')}">
+        <div class="btn-row"><button type="button" class="btn sm primary" id="bookmark-done">Done</button><button type="button" class="btn sm ghost" id="bookmark-remove">Remove the bookmark</button></div></div>`;
+    }
     function flagBox(it) {
       const f = flagged(it);
       return `<div class="flag-box" id="flag-box" role="group" aria-labelledby="flag-h"><p class="flag-h" id="flag-h"><b>What’s wrong with this question?</b></p>
@@ -4168,22 +4245,26 @@ import { previewing } from '../shell/preview.ts';
       // a practice set can be 5, 7 or 10 questions: chosen before the first answer
       const lenPick =
         s.kind === 'practice' && !opts.result && s.results.every((x) => !x) && s.i === 0
-          ? `<div class="len-pick"><span class="small muted" id="len-l">Questions</span><div class="seg" role="radiogroup" aria-labelledby="len-l">${LENS.map((n) => `<button type="button" role="radio" data-len="${n}" aria-checked="${n === s.items.length}">${n}</button>`).join('')}</div></div>`
+          ? `<div class="len-pick"><span class="small muted" id="len-l">Questions</span><div class="seg" role="radiogroup" aria-labelledby="len-l">${LENS.map((n) => `<button type="button" role="radio" data-len="${n}" aria-checked="${n === s.items.length}">${n}</button>`).join('')}</div><label class="len-time"><span class="small muted">Time</span><select id="practice-budget"><option value="">By question count</option>${[5, 10, 15].map((min) => `<option value="${min}" ${opts.budget === min ? 'selected' : ''}>About ${min} minutes</option>`).join('')}</select></label></div>`
           : '';
       const fl = flagged(it);
+      const bookmark = savedQuestions().find((x) => x.skill === it.skillId && x.seed === it.seed);
+      const before = s.hints && (nudged || r?.tries) && prevSkill(it.skillId);
       const acts = `${limitMs || s.stopwatch ? `<span class="stat-pill ex-clock" id="ex-clock" role="timer" aria-label="${s.stopwatch ? 'Time so far' : 'Time left'}">${clockText(s.stopwatch ? Date.now() - t0 : limitMs - (Date.now() - t0))}</span>` : ''}${selfTimer() ? `<span class="stat-pill ex-clock ex-timer" id="ex-timer" role="timer" aria-label="Time so far">${clockText(Date.now() - t0)}</span>` : ''}${s.lives ? `<span class="lives" role="img" aria-label="${s.lives - Math.min(s.lives, misses())} of ${s.lives} lives left">${Array.from({ length: s.lives }, (_, k) => `<i class="${k < s.lives - misses() ? 'on' : ''}"></i>`).join('')}</span>` : ''}${canPause && !limitMs && !s.stopwatch && !s.lives ? '<button class="btn sm ghost" type="button" id="pause" title="Save this set and finish it later">Pause</button>' : ''}`;
       const side = sideOpen && s.hints ? sideExample(it) : '';
       root.innerHTML = `<div class="ex${side ? ' wide' : ''}${relaxed ? ' relaxed' : ''}">
         <div class="ex-head"><a class="btn sm ghost back" href="${opts.back || '#/'}">← <span class="back-long">${esc(opts.backLabel || 'Back')}</span><span class="back-short">Back</span></a><h1>${esc(s.title)}</h1>${dots()}${endless ? '' : `<span class="tiny muted ex-left">${left ? `${left} left` : 'The last one'}${t.streak >= 3 ? ` <span class="ex-streak" title="Right on the first try, in a row">${t.streak} in a row</span>` : ''}</span>`}${acts ? `<span class="ex-acts">${acts}</span>` : ''}</div>
         <div class="card">
           ${opts.banner || relaxed ? `<div class="ex-banner">${opts.banner || '<b>Relaxed mode:</b> no timer, and the rule is shown from the start. Take all the time and hints you need.'}</div>` : ''}
-          <div class="q-tools">${lenPick}${it.why ? `<span class="chip why-${it.why}">${{ review: 'Review', mistake: 'Correcting a mistake', new: 'New skill', again: 'Second chance', similar: 'A similar one' }[it.why]}</span>` : ''}${window.COACH && COACH.canSpeak() ? `<button type="button" class="btn ghost sm say-q" id="read-q" aria-pressed="false" title="Each sentence is highlighted as it is read">Read aloud</button>` : ''}<button type="button" class="btn ghost sm" id="scratch-btn" aria-pressed="${scratchOpen}">Scratch pad</button>${s.hints ? `<button type="button" class="btn ghost sm" id="side-btn" aria-pressed="${!!side}" aria-label="Worked example" title="A worked example of the same kind, beside the question">${icon('book', 16)}<span class="side-word">Example</span></button>` : ''}<button type="button" class="btn ghost sm flag-btn" id="flag-btn" aria-expanded="${flagOpen}" aria-pressed="${!!fl}" title="Tell us about a confusing or broken question" aria-label="${fl ? 'Flagged' : 'Flag this question'}">${icon('flag', 16)}<span class="flag-word">${fl ? 'Flagged' : 'Flag'}</span></button>${optionsMenu()}</div>
+          <div class="q-tools">${lenPick}${it.why ? `<span class="chip why-${it.why}">${{ review: 'Review', mistake: 'Correcting a mistake', new: 'New skill', again: 'Second chance', similar: 'A similar one' }[it.why]}</span>` : ''}${window.COACH && COACH.canSpeak() ? `<button type="button" class="btn ghost sm say-q" id="read-q" aria-pressed="false" title="Each sentence is highlighted as it is read">Read aloud</button>` : ''}<button type="button" class="btn ghost sm" id="scratch-btn" aria-pressed="${scratchOpen}">Scratch pad</button>${s.hints ? `<button type="button" class="btn ghost sm" id="side-btn" aria-pressed="${!!side}" aria-label="Worked example" title="A worked example of the same kind, beside the question">${icon('book', 16)}<span class="side-word">Example</span></button>` : ''}<span class="q-icons"><button type="button" class="btn ghost sm flag-btn" id="bookmark-question" aria-expanded="${bookmarkOpen}" aria-pressed="${!!bookmark}" title="Save this question to My notes, with a note" aria-label="${bookmark ? 'Bookmarked' : 'Bookmark question'}">${icon('bookmark', 16)}<span class="flag-word">${bookmark ? 'Bookmarked' : 'Bookmark'}</span></button><button type="button" class="btn ghost sm flag-btn" id="flag-btn" aria-expanded="${flagOpen}" aria-pressed="${!!fl}" title="Tell us about a confusing or broken question" aria-label="${fl ? 'Flagged' : 'Flag this question'}">${icon('flag', 16)}<span class="flag-word">${fl ? 'Flagged' : 'Flag'}</span></button>${optionsMenu()}</span></div>
+          ${bookmarkOpen && bookmark ? bookmarkBox(bookmark) : ''}
           ${flagOpen ? flagBox(it) : ''}
           ${side ? '<div class="ex-split"><div class="ex-main">' : ''}<div class="question">${s.kind !== 'practice' && s.kind !== 'testout' && s.kind !== 'challenge' && !(endless && s.skills.length === 1) ? `<div class="lead">${def.title}</div>` : ''}${window.ESQ ? ESQ.prompt(q) : q.prompt}</div>
           <div id="scratch-slot"></div>
           <div class="answer">${answerArea(q)}</div>
           ${workEq(it) ? `<details class="steps-work" id="work" ${workOpen ? 'open' : ''}><summary>Show your work: each step is checked</summary><div class="steps-box" id="work-box"></div><p class="tiny muted" style="margin:6px 0 0">Each line is checked as you type, by calculation. Checking a finished line (like <b>x = 4</b>) counts as a hint.</p></details>` : ''}
           <div id="feedback" aria-live="polite">${lastFeedback}</div>
+          ${before ? `<details class="practice-refresher" data-skill="${esc(before)}"><summary>Quick refresher: ${A.skills[before].title}</summary><div id="refresher"></div><button class="btn sm" data-return>Return to my question</button></details>` : ''}
           ${hintsArea(q)}${s.hints ? `<button type="button" class="btn-link side-link" id="side-btn2" aria-expanded="${!!side}">${side ? 'Hide the worked example' : 'See a worked example'}</button>` : ''}${side ? `</div>${side}</div>` : ''}
           ${asking ? `<div class="giveup-ask" role="group" aria-labelledby="giveup-h"><p id="giveup-h"><b>See the answer now?</b> <span class="muted">${s.hints ? 'A hint shows just the next step.' : ''}${s.kind === 'spot' ? '' : `${s.hints ? ' ' : ''}A question you don’t know comes back in Review.`}</span></p><div class="btn-row"><button type="button" class="btn sm primary" id="giveup-yes">Show the answer</button><button type="button" class="btn sm" id="giveup-no">Keep trying</button></div></div>` : ''}
           <div class="ex-foot">
@@ -4199,16 +4280,29 @@ import { previewing } from '../shell/preview.ts';
           ${fine && phase !== 'done' ? `<p class="ex-keys tiny muted">Keys: <kbd>Enter</kbd> checks${q.type === 'choice' ? `${handsShown ? '' : ` · <kbd>1</kbd> to <kbd>${q.choices.length}</kbd> or the arrow keys choose`}${s.hints && canHint ? ' · <kbd>H</kbd> takes a hint' : ''}${canSkip ? ' · <kbd>S</kbd> skips for now' : ''}` : ''}</p>` : ''}
         </div></div>`;
       bind(q);
+      const sideBox = root.querySelector('.ex-side');
+      if (sideBox) bindExplain(sideBox);
+      const refresher = root.querySelector('#refresher');
+      if (refresher) {
+        const details = refresher.closest('details');
+        details.ontoggle = () => {
+          if (details.open && !refresher.firstChild) checkBox(refresher, details.dataset.skill);
+        };
+        details.querySelector('[data-return]').onclick = () => {
+          details.open = false;
+          root.querySelector('#ans, #choices button, #next')?.focus();
+        };
+      }
       markQuestion(q);
       animFrom = -1;
       animNudge = false;
       // the scratch pad belongs to this question: the same drawing comes back after each check
       if (scratchOpen) {
-        scratch = scratch || scratchPad();
+        scratch = scratch || scratchPad(it);
         const slot = root.querySelector('#scratch-slot');
         if (slot) {
           slot.replaceWith(scratch);
-          requestAnimationFrame(() => scratch.__size());
+          requestAnimationFrame(() => scratch?.__size());
         }
       }
       // a question's pictures: larger on wide screens, and Zoom in opens them bigger still
@@ -4262,9 +4356,16 @@ import { previewing } from '../shell/preview.ts';
           lines: workLines,
           onCheck(res, lines) {
             workLines = lines;
+            if (lines.slice(1).some((line) => line.trim())) it.workLines = lines;
+            else delete it.workLines;
             const r0 = s.results[s.i];
             if (res.some((x) => x.status === 'solved') && !(r0 && r0.hinted)) E.useHint(s);
           },
+        });
+        wb.addEventListener('input', () => {
+          const lines = [...wb.querySelectorAll('.step-in')].map((input) => input.value);
+          if (lines.slice(1).some((line) => line.trim())) it.workLines = lines;
+          else delete it.workLines;
         });
         root.querySelector('#work').addEventListener('toggle', (ev) => {
           workOpen = ev.target.open;
@@ -4678,6 +4779,7 @@ import { previewing } from '../shell/preview.ts';
         ans.addEventListener('beforeinput', pushUndo);
         ans.addEventListener('input', () => {
           draft = ans.value;
+          E.current(s).draft = draft;
           if (check) check.disabled = !hasInput(q);
           undoState();
           updatePreview();
@@ -4691,6 +4793,7 @@ import { previewing } from '../shell/preview.ts';
         const fill = draft != null ? draft : lastInput;
         if (q.type !== 'choice' && typeof fill === 'string') {
           ans.value = fill;
+          updatePreview();
           if (check) check.disabled = !hasInput(q);
         }
       }
@@ -4832,12 +4935,23 @@ import { previewing } from '../shell/preview.ts';
         if (f) f.focus();
       });
       // the set's length, before the first answer: 5, 7 or 10
+      root.querySelector('#practice-budget')?.addEventListener('change', (ev) => {
+        const budget = Number(ev.target.value);
+        const n = budget
+          ? Math.round((budget * E.PRACTICE_N) / setMinutes(s.skillId))
+          : playerPref().len || E.PRACTICE_N;
+        exercise(root, E.start('practice', { skillId: s.skillId, n, budget }), { ...opts, budget, resumed: true });
+      });
       root.querySelectorAll('[data-len]').forEach((b) =>
         b.addEventListener('click', () => {
           const n = Number(b.dataset.len);
           setPlayerPref({ len: n });
           if (n !== s.items.length)
-            exercise(root, E.start('practice', { skillId: s.skillId, n }), Object.assign({}, opts, { resumed: true }));
+            exercise(
+              root,
+              E.start('practice', { skillId: s.skillId, n }),
+              Object.assign({}, opts, { resumed: true, budget: null }),
+            );
           const nb = root.querySelector(`[data-len="${n}"]`);
           if (nb) nb.focus();
         }),
@@ -4885,6 +4999,40 @@ import { previewing } from '../shell/preview.ts';
         setPlayerPref({ es: v });
         render();
         const b = root.querySelector('#opt-es');
+        if (b) b.focus();
+      });
+      // bookmark a question: kept (as its seed) with a note, in My notes
+      on('bookmark-question', () => {
+        const it = E.current(s);
+        if (!savedQuestions().some((x) => x.skill === it.skillId && x.seed === it.seed)) saveQuestion(it, '');
+        bookmarkOpen = !bookmarkOpen;
+        render();
+        const f = root.querySelector(bookmarkOpen ? '#bookmark-note' : '#bookmark-question');
+        if (f) f.focus();
+      });
+      const bn = root.querySelector('#bookmark-note');
+      if (bn) {
+        bn.addEventListener('input', () => saveQuestion(E.current(s), bn.value));
+        bn.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            root.querySelector('#bookmark-done').click();
+          }
+        });
+      }
+      on('bookmark-done', () => {
+        bookmarkOpen = false;
+        render();
+        const b = root.querySelector('#bookmark-question');
+        if (b) b.focus();
+      });
+      on('bookmark-remove', () => {
+        const it = E.current(s);
+        S.setProfile({ savedQuestions: savedQuestions().filter((x) => x.skill !== it.skillId || x.seed !== it.seed) });
+        bookmarkOpen = false;
+        render();
+        toast('The bookmark is off.');
+        const b = root.querySelector('#bookmark-question');
         if (b) b.focus();
       });
       // flag a confusing question: kept with the learner's progress (profile.flagged) for a grown-up to check
@@ -4961,6 +5109,7 @@ import { previewing } from '../shell/preview.ts';
         } else
           b.addEventListener('click', () => {
             selected = Number(b.dataset.k);
+            E.current(s).choiceDraft = selected;
             lastPick = 'list';
             root
               .querySelectorAll('#choices button')
@@ -4987,7 +5136,7 @@ import { previewing } from '../shell/preview.ts';
       if (stop) stop.addEventListener('click', summary);
     }
     let lastInput = null,
-      draft = null,
+      draft = s.items[s.i]?.draft ?? null,
       lastSaid = '';
     /** "fraction", "decimal", "percent" or "whole": how a number was written */
     const formOf = (t) =>
@@ -5073,6 +5222,15 @@ import { previewing } from '../shell/preview.ts';
     function doCheck() {
       const q = E.current(s).q;
       if (!hasInput(q)) return;
+      if (
+        q.type === 'text' &&
+        /^\(\s*[-−\d.]+\s*,\s*[-−\d.]+\s*\)$/.test(q.answer) &&
+        !String(currentInput(q)).includes(',')
+      ) {
+        lastFeedback = note('Enter both coordinates, for example (2, 3).');
+        render();
+        return;
+      }
       let input = currentInput(q),
         mathValue = null,
         unitOff = false,
@@ -5284,14 +5442,16 @@ import { previewing } from '../shell/preview.ts';
       phase = 'fresh';
       lastFeedback = '';
       lastInput = null;
-      draft = null;
-      workLines = null;
-      workOpen = false;
+      draft = s.items[s.i]?.draft ?? null;
+      selected = s.items[s.i]?.choiceDraft ?? null;
+      workLines = s.items[s.i]?.workLines ?? null;
+      workOpen = !!workLines;
       scratch = null;
       nudged = relaxed;
       asking = false;
       flagOpen = false;
       optsOpen = false;
+      bookmarkOpen = false;
       handsVal = null;
       handsTouched = false;
       lastPick = null;
@@ -5454,8 +5614,10 @@ import { previewing } from '../shell/preview.ts';
       }
       if (opts.next)
         nextBtn = `<a class="btn${goOn ? ' primary' : ''}" href="${opts.next.href}">${esc(opts.next.label)} →</a>`;
+      const followSkill = s.kind === 'practice' && missedHere[0]?.it.skillId;
+      if (followSkill) nextBtn = nextBtn.replace('btn primary', 'btn');
       const againBtn = opts.again
-        ? `<button class="btn${nextBtn && goOn ? '' : ' primary'}" id="again">${opts.againLabel || 'Practice again'}</button>`
+        ? `<button class="btn${followSkill || (nextBtn && goOn) ? '' : ' primary'}" id="again">${opts.againLabel || 'Practice again'}</button>`
         : '';
       root.innerHTML = `<div class="ex"><div class="card summary">
         <div class="muted small" style="text-transform:uppercase;letter-spacing:.05em;font-weight:700">${esc(s.title)}</div>
@@ -5480,6 +5642,7 @@ import { previewing } from '../shell/preview.ts';
         }
         <div class="chip" style="font-size:1rem">+${fmt(f.pts)} points</div>
         <div class="btn-row">
+          ${followSkill ? `<button type="button" id="focused-three" class="btn primary">Try 3 more: ${A.skills[followSkill].title}</button>` : ''}
           ${nextBtn && goOn ? nextBtn + againBtn : againBtn + nextBtn}
           <a class="btn" href="${opts.back || '#/'}">${esc(opts.backLabel || 'Back')}</a>
           ${window.WORKSHEET && WORKSHEET.sheet && f.total ? '<button class="btn ghost" type="button" id="print-set">Print this set</button>' : ''}
@@ -5525,6 +5688,11 @@ import { previewing } from '../shell/preview.ts';
       if (f.beaten && window.BADGES) BADGES.flag('boss');
       if (f.solved && window.BADGES) BADGES.flag('weekly');
       if (f.newBest && f.right === f.total && window.BADGES) BADGES.flag('best');
+      root
+        .querySelector('#focused-three')
+        ?.addEventListener('click', () =>
+          exercise(root, E.start('practice', { skillId: followSkill, n: 3 }), { ...opts, resumed: true }),
+        );
       const again = root.querySelector('#again');
       if (again) again.addEventListener('click', () => opts.again());
       const redo = root.querySelector('#redo-missed');
@@ -6581,10 +6749,10 @@ import { previewing } from '../shell/preview.ts';
         {
           href: held.key,
           resume: held.key,
-          label: 'Continue',
+          label: 'Resume',
           sub: `${A.stripTags(held.v.title || (A.skills[sid] ? A.skills[sid].title : 'your set'))} · question ${held.v.i + 1} of ${held.v.items.length}`,
         },
-        held.v.skillId,
+        sid,
       );
     }
     // the first skill Home's Pick up where you left off offers: a skill already Proficient gives way to the next one
@@ -6595,6 +6763,25 @@ import { previewing } from '../shell/preview.ts';
       return { href: '#/daily', label: 'Start today’s practice', sub: '' };
     return null;
   }
+  function hasWork(s) {
+    return (
+      s.results.some((r) => r?.done || r?.tries) ||
+      s.items.some((it) => it.draft || it.choiceDraft != null || it.scratchImage || it.workLines)
+    );
+  }
+  window.addEventListener('pagehide', () => {
+    const root = document.getElementById('main');
+    const s = root?.__session;
+    if (
+      s?.kind === 'practice' &&
+      location.hash === practiceHref(s.skillId) &&
+      root.querySelector('.ex .question') &&
+      !E.isDone(s) &&
+      hasWork(s)
+    ) {
+      setPaused(location.hash, E.pack(s));
+    }
+  });
   /** a set left halfway, kept for Home's Continue (profile.lastSet = { key, packed }), from a set's own address only */
   window.addEventListener(
     'hashchange',
@@ -6613,7 +6800,7 @@ import { previewing } from '../shell/preview.ts';
         ['endless', 'placement', 'testout'].includes(s.kind) ||
         !m.querySelector('.ex') ||
         E.isDone(s) ||
-        !s.results.some((r) => r && r.done)
+        !hasWork(s)
       )
         return;
       try {
@@ -7024,7 +7211,7 @@ import { previewing } from '../shell/preview.ts';
     const st = S.get(),
       missed = missedNow(),
       pref = reviewPref(),
-      sort = ['skill', 'new', 'old'].includes(pref.sort) ? pref.sort : 'skill';
+      sort = ['skill', 'cause', 'new', 'old'].includes(pref.sort) ? pref.sort : 'skill';
     const groups = [],
       bySlip = {},
       bySkill = {};
@@ -7068,18 +7255,25 @@ import { previewing } from '../shell/preview.ts';
       .slice()
       .sort((a, b) => (sort === 'new' ? -1 : 1) * ((a.last || a.t || 0) - (b.last || b.t || 0)));
     const listHtml =
-      sort === 'skill'
-        ? skills
-            .slice(0, 12)
+      sort === 'cause'
+        ? [...groups, { title: 'Cause not yet identified', list: missed.filter((m) => !SLIPS[m.slip]) }]
+            .filter((g) => g.list.length)
             .map(
-              ([
-                id,
-                list,
-              ]) => `<section class="rv-skill"><ul class="rv-groups">${card('skill:' + id, A.skills[id].title, '', list.length, ` · ${esc(A.whereIs(id).course.title)} · <a href="${skillHref(id)}">See the lesson</a>`)}</ul>
-          <ul class="rv-list">${list.slice(0, 6).map(item).join('')}</ul>${list.length > 6 ? `<p class="small muted rv-more">And ${list.length - 6} more in this skill.</p>` : ''}</section>`,
+              (g) => `<section><h3>${esc(g.title)}</h3><ul class="rv-list">${g.list.map(item).join('')}</ul></section>`,
             )
             .join('')
-        : `<ul class="rv-list rv-flat">${byDate.slice(0, 40).map(item).join('')}</ul>${byDate.length > 40 ? `<p class="small muted rv-more">And ${byDate.length - 40} more.</p>` : ''}`;
+        : sort === 'skill'
+          ? skills
+              .slice(0, 12)
+              .map(
+                ([
+                  id,
+                  list,
+                ]) => `<section class="rv-skill"><ul class="rv-groups">${card('skill:' + id, A.skills[id].title, '', list.length, ` · ${esc(A.whereIs(id).course.title)} · <a href="${skillHref(id)}">See the lesson</a>`)}</ul>
+          <ul class="rv-list">${list.slice(0, 6).map(item).join('')}</ul>${list.length > 6 ? `<p class="small muted rv-more">And ${list.length - 6} more in this skill.</p>` : ''}</section>`,
+              )
+              .join('')
+          : `<ul class="rv-list rv-flat">${byDate.slice(0, 40).map(item).join('')}</ul>${byDate.length > 40 ? `<p class="small muted rv-more">And ${byDate.length - 40} more.</p>` : ''}`;
     // beside the list
     const cal = comingBack(),
       sets = (st.profile.missedSets || []).filter(
@@ -7123,6 +7317,7 @@ import { previewing } from '../shell/preview.ts';
           missed.length
             ? `<div class="card rv-each"><div class="rv-each-head"><h2>Each mistake</h2><div class="seg" role="radiogroup" aria-label="Sort the mistakes">${[
                 ['skill', 'By skill'],
+                ['cause', 'By cause'],
                 ['new', 'Newest'],
                 ['old', 'Oldest'],
               ]

@@ -70,13 +70,14 @@ test.describe('a practice set', () => {
     // where the answer sits on the number line (drawn 640 wide on a computer and 340 on a phone, as its viewBox
     // says, with 18 to spare at each end)
     const line = page.getByRole('slider', { name: 'Number line: drag the marker to your answer' });
+    await line.scrollIntoViewIfNeeded();
     const bounds = await line.boundingBox();
     const min = Number(await line.getAttribute('aria-valuemin'));
     const max = Number(await line.getAttribute('aria-valuemax'));
     const drawn = Number((await line.getAttribute('viewBox'))!.split(' ')[2]);
     const padding = 18 / drawn;
     const ratio = padding + (((question.answer as number) - min) / (max - min)) * (1 - padding * 2);
-    await page.mouse.click(bounds!.x + ratio * bounds!.width, bounds!.y + bounds!.height / 2);
+    await line.click({ position: { x: ratio * bounds!.width, y: bounds!.height / 2 } });
     await expect(page.locator('#ans')).toHaveValue(String(question.answer));
     await page.getByRole('button', { name: /^Check$/ }).click();
     await expect(practiceHelper.goodFeedback).toBeVisible();

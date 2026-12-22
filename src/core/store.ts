@@ -455,6 +455,7 @@ export interface Profile {
   ulLast?: PracticeStop | null;
   /** the day the puzzle of the day was done */
   pod?: string;
+  savedQuestions?: { skill: string; seed: string | number; spot?: boolean; note: string }[];
   /** set key → a set paused on purpose */
   paused?: Record<string, PackedSession>;
   /** a set left halfway, for Home's Continue */

@@ -24,6 +24,26 @@ export const UPDATES: Update[] = [
         'Preview a course',
         'Open any course or CPM book to try three sample questions, and to see what its mastery percentage means.',
       ],
+      [
+        '#/practice/math7.add-negatives',
+        'Pick up exactly where you stopped',
+        'An unfinished answer, your scratch pad drawing and your written steps stay with the question, even after a reload. Resume on Home opens it again.',
+      ],
+      [
+        '#/notes',
+        'Bookmark a question',
+        'Bookmark, beside Flag in practice, saves a question with your note. Find it under Saved questions in My notes.',
+      ],
+      [
+        '#/practice/math7.add-negatives',
+        'The lesson beside practice',
+        'On a wide screen the lesson now opens beside your questions, with the part a hint uses highlighted. On a phone, Lesson opens it.',
+      ],
+      [
+        '#/review',
+        'Mistakes sorted by cause',
+        'Review can now group your mistakes by what went wrong, such as a sign or a flipped fraction.',
+      ],
     ],
   ],
   [

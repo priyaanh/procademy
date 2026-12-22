@@ -155,20 +155,25 @@ test.describe('a lesson beside practice on a wide screen', () => {
 
   test('lesson beside: the skill’s lesson opens next to the questions', { tag: COMPUTER }, async ({ pageHelper }) => {
     const page = pageHelper.page;
-    await page.getByRole('button', { name: 'Lesson beside' }).click();
     await expect(page.locator('body')).toHaveClass(/\blesson-split\b/);
     const dock = page.getByRole('complementary', { name: 'The lesson' });
     await expect(dock.locator('.learn')).toBeVisible();
+    const question = await page.locator('.question').boundingBox();
+    const lesson = await dock.boundingBox();
+    expect(lesson!.x).toBeGreaterThanOrEqual(question!.x + question!.width - 1);
     expect(((await dock.textContent()) ?? '').replace(/\s+/g, ' ').trim().length).toBeGreaterThan(60);
   });
 
   test('lesson beside: and closes again', { tag: COMPUTER }, async ({ pageHelper }) => {
     const page = pageHelper.page,
       beside = page.getByRole('button', { name: 'Lesson beside' });
-    await beside.click();
     await expect(page.getByRole('complementary', { name: 'The lesson' })).toBeVisible();
     await beside.click();
     await expect(page.locator('.lesson-dock')).toHaveCount(0);
+    await page.reload();
+    await expect(beside).toHaveAttribute('aria-pressed', 'false');
+    await beside.click();
+    await expect(page.getByRole('complementary', { name: 'The lesson' })).toBeVisible();
   });
 });
 

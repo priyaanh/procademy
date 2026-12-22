@@ -7,6 +7,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/boss
     "button Lesson beside",
     "button Read aloud",
     "button Scratch pad",
+    "button Bookmark question",
     "button Flag this question",
     "button Options",
     "input[text] Your answer",
@@ -20,7 +21,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/boss
   "headings": [
     "1 Boss level: Negative numbers: addition and subtraction",
   ],
-  "text": "1120d11d46509f89 (422 chars)",
+  "text": "248b5c15fa3c5782 (431 chars)",
   "title": "Boss level · Procademy",
 }
 `;
@@ -70,16 +71,17 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/chan
 exports[`every page keeps its headings, controls and text (part 1 of 4) > #/daily 1`] = `
 {
   "controls": [
-    "link ← Home -> #/",
+    "link ← Back -> #/",
     "button Pause",
     "button Lesson beside",
     "button Read aloud",
     "button Scratch pad",
-    "button Worked example",
+    "button Bookmark question",
     "button Flag this question",
     "button Options",
     "input[text] Your answer",
     "button Keypad",
+    "button See a worked example",
     "button Nudge",
     "button I don’t know",
     "button Help with this one",
@@ -89,7 +91,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/dail
   "headings": [
     "1 Today’s practice",
   ],
-  "text": "01d93552ed4796dd (319 chars)",
+  "text": "1f9b97e29640552c (319 chars)",
   "title": "Today’s practice · Procademy",
 }
 `;
@@ -812,20 +814,22 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/pian
 exports[`every page keeps its headings, controls and text (part 1 of 4) > #/practice/k.count-objects 1`] = `
 {
   "controls": [
-    "link ← Counting and place value -> #/unit/math-k/counting",
+    "link ← Back -> #/unit/math-k/counting",
     "button Pause",
     "button Lesson beside",
     "radio 5",
     "radio 7",
     "radio 10",
+    "select Time By question count About 5 minutes About 10 minutes About 15 minutes (4 options)",
     "button Read aloud",
     "button Scratch pad",
-    "button Worked example",
+    "button Bookmark question",
     "button Flag this question",
     "button Options",
     "button Zoom in",
     "input[text] Your answer",
     "button Keypad",
+    "button See a worked example",
     "button Nudge",
     "button I don’t know",
     "button Help with this one",
@@ -835,7 +839,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/prac
   "headings": [
     "1 Count objects",
   ],
-  "text": "9c03f914c0ec57e6 (331 chars)",
+  "text": "2c45f116365afe94 (316 chars)",
   "title": "Practice: Count objects · Procademy",
 }
 `;
@@ -1240,6 +1244,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/quiz
     "button Lesson beside",
     "button Read aloud",
     "button Scratch pad",
+    "button Bookmark question",
     "button Flag this question",
     "button Options",
     "input[text] Your answer",
@@ -1253,7 +1258,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/quiz
   "headings": [
     "1 Timed quiz: Negative numbers: addition and subtraction",
   ],
-  "text": "dfb52fd037980f63 (425 chars)",
+  "text": "4c74664e8763b80d (417 chars)",
   "title": "Timed quiz · Procademy",
 }
 `;
@@ -3049,17 +3054,18 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/cpm/
 exports[`every page keeps its headings, controls and text (part 2 of 4) > #/cpm-practice/cc1/1.1.1 1`] = `
 {
   "controls": [
-    "link ← Lesson 1.1.1 -> #/cpm/cc1/1.1.1",
+    "link ← Back -> #/cpm/cc1/1.1.1",
     "button Pause",
     "button Lesson beside",
     "button Read aloud",
     "button Scratch pad",
-    "button Worked example",
+    "button Bookmark question",
     "button Flag this question",
     "button Options",
     "button Zoom in",
     "input[text] Your answer",
     "button Keypad",
+    "button See a worked example",
     "button Nudge",
     "button I don’t know",
     "button Help with this one",
@@ -3069,7 +3075,7 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/cpm-
   "headings": [
     "1 Course 1 · 1.1.1 Visualizing Information",
   ],
-  "text": "2abc7fbb8f20319f (506 chars)",
+  "text": "871a9b06ec649139 (498 chars)",
   "title": "Lesson practice 1.1.1 · Procademy",
 }
 `;
@@ -3077,17 +3083,18 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/cpm-
 exports[`every page keeps its headings, controls and text (part 2 of 4) > #/cpm-practice/cc1/ch/1 1`] = `
 {
   "controls": [
-    "link ← Course 1 -> #/cpm/cc1",
+    "link ← Back -> #/cpm/cc1",
     "button Pause",
     "button Lesson beside",
     "button Read aloud",
     "button Scratch pad",
-    "button Worked example",
+    "button Bookmark question",
     "button Flag this question",
     "button Options",
     "button Zoom in",
     "input[text] Your answer",
     "button Keypad",
+    "button See a worked example",
     "button Nudge",
     "button I don’t know",
     "button Help with this one",
@@ -3097,7 +3104,7 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/cpm-
   "headings": [
     "1 Course 1 · Chapter 1: Introduction and Representation",
   ],
-  "text": "f2d33fd1aab24342 (410 chars)",
+  "text": "1d0ec65d9a66cfb0 (406 chars)",
   "title": "Chapter practice · Procademy",
 }
 `;
@@ -3551,16 +3558,17 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/prep
 exports[`every page keeps its headings, controls and text (part 2 of 4) > #/prep/cc2/3/prep 1`] = `
 {
   "controls": [
-    "link ← Test prep -> #/prep/cc2/3",
+    "link ← Back -> #/prep/cc2/3",
     "button Pause",
     "button Lesson beside",
     "button Read aloud",
     "button Scratch pad",
-    "button Worked example",
+    "button Bookmark question",
     "button Flag this question",
     "button Options",
     "input[text] Your answer",
     "button Keypad",
+    "button See a worked example",
     "button Nudge",
     "button I don’t know",
     "button Help with this one",
@@ -3570,7 +3578,7 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/prep
   "headings": [
     "1 Course 2 · Chapter 3 prep",
   ],
-  "text": "763d350051b39725 (408 chars)",
+  "text": "d92716057d13cc56 (403 chars)",
   "title": "Test prep · Procademy",
 }
 `;
@@ -4780,6 +4788,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/spee
     "button Lesson beside",
     "button Read aloud",
     "button Scratch pad",
+    "button Bookmark question",
     "button Flag this question",
     "button Options",
     "input[text] Your answer",
@@ -4793,7 +4802,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/spee
   "headings": [
     "1 Beat your best: Adding negative numbers",
   ],
-  "text": "2dc632051e374b0d (374 chars)",
+  "text": "95fa2a6efb3998bd (383 chars)",
   "title": "Beat your best · Procademy",
 }
 `;
@@ -4907,6 +4916,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/test
     "button Lesson beside",
     "button Read aloud",
     "button Scratch pad",
+    "button Bookmark question",
     "button Flag this question",
     "button Options",
     "button Zoom in",
@@ -4920,7 +4930,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/test
   "headings": [
     "1 Unit test: Counting and place value",
   ],
-  "text": "a432c0f393dea569 (345 chars)",
+  "text": "ee1b0a8726c5dfdc (354 chars)",
   "title": "Unit test: Counting and place value · Procademy",
 }
 `;
@@ -5191,16 +5201,17 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/unli
 exports[`every page keeps its headings, controls and text (part 3 of 4) > #/unlimited/all 1`] = `
 {
   "controls": [
-    "link ← Unlimited practice -> #/unlimited",
+    "link ← Back -> #/unlimited",
     "button End session",
     "button Lesson beside",
     "button Read aloud",
     "button Scratch pad",
-    "button Worked example",
+    "button Bookmark question",
     "button Flag this question",
     "button Options",
     "input[text] Your answer",
     "button Keypad",
+    "button See a worked example",
     "button Nudge",
     "button I don’t know",
     "button Help with this one",
@@ -5209,7 +5220,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/unli
   "headings": [
     "1 Unlimited · Everything",
   ],
-  "text": "1b092647eec87c62 (409 chars)",
+  "text": "aa9e8c9f9a3f5f15 (395 chars)",
   "title": "Unlimited practice · Procademy",
 }
 `;
@@ -5547,6 +5558,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/chal
     "button Lesson beside",
     "button Read aloud",
     "button Scratch pad",
+    "button Bookmark question",
     "button Flag this question",
     "button Options",
     "button 1 10 and 7",
@@ -5560,7 +5572,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/chal
   "headings": [
     "1 Course challenge: Kindergarten math",
   ],
-  "text": "6ee7579f5e410e43 (322 chars)",
+  "text": "cc89c070b03508b0 (331 chars)",
   "title": "Course challenge: Kindergarten math · Procademy",
 }
 `;
@@ -6052,6 +6064,10 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "link The tutor opens where you are -> #/",
     "link Find a course by grade -> #/courses",
     "link Preview a course -> #/course/math-7",
+    "link Pick up exactly where you stopped -> #/practice/math7.add-negatives",
+    "link Bookmark a question -> #/notes",
+    "link The lesson beside practice -> #/practice/math7.add-negatives",
+    "link Mistakes sorted by cause -> #/review",
     "link Tutor questions for your grade -> #/tutor",
     "link More functions on both classroom calculators -> #/calc",
     "link A more reliable tutor -> #/tutor",
@@ -6239,7 +6255,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "2 October 24, 2026",
     "2 October 23, 2026",
   ],
-  "text": "a7f85e0fc5e27aaa (23828 chars)",
+  "text": "00fa806c1c9d2860 (24413 chars)",
   "title": "Updates · Procademy",
 }
 `;
@@ -6360,6 +6376,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/revi
     "button Quick round: 5 mistakes",
     "input[checkbox] Relaxed mode No timer, the rule shown from the start, and big hints",
     "radio By skill",
+    "radio By cause",
     "radio Newest",
     "radio Oldest",
     "input[search] Search your mistakes",
@@ -6413,7 +6430,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/revi
     "2 Try a whole set again",
     "2 Spot the mistake",
   ],
-  "text": "35e22b437466a8ca (3402 chars)",
+  "text": "4be91a8f49613b74 (3411 chars)",
   "title": "Review · Procademy",
 }
 `;
@@ -6518,12 +6535,12 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/vs/e
 exports[`every page keeps its headings, controls and text (part 4 of 4) > #/warmup 1`] = `
 {
   "controls": [
-    "link ← Home -> #/",
+    "link ← Back -> #/",
     "button End session",
     "button Lesson beside",
     "button Read aloud",
     "button Scratch pad",
-    "button Worked example",
+    "button Bookmark question",
     "button Flag this question",
     "button Options",
     "input[text] Your answer",
@@ -6531,6 +6548,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/warm
     "button Use 28.80952381 from the calculator",
     "slider Number line: drag the marker to your answer",
     "button Hide the number line",
+    "button See a worked example",
     "button Nudge",
     "button I don’t know",
     "button Help with this one",
@@ -6539,7 +6557,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/warm
   "headings": [
     "1 Mental math warm-up",
   ],
-  "text": "b902ca461533231c (546 chars)",
+  "text": "dde8ddaed818382a (546 chars)",
   "title": "Mental math warm-up · Procademy",
 }
 `;

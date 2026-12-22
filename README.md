@@ -214,6 +214,15 @@ flowchart LR
 seven questions with step-by-step hints, checked on the page. Answers can be typed (numbers, fractions,
 words) or picked from choices whose wrong options are real mistakes.
 
+**While practicing.** An answer typed but not checked, a choice picked, the scratch pad's drawing and the steps
+written under "Show your work" stay with the question: leaving the page or reloading it keeps the set, and Home's
+**Resume** opens it where it was. **Bookmark** (beside Flag) saves the question with a note to *Saved questions* in
+My notes, where it opens again exactly. Before the first answer a set can be 5, 7 or 10 questions, or sized by
+**Time** (about 5, 10 or 15 minutes). After a nudge or a miss, *Quick refresher* checks the skill it builds on,
+then returns to the question. In a set with hints, a wide screen opens the lesson beside the questions (close it and
+it stays closed on that device) and highlights the part a hint uses; on a phone **Lesson** opens it as a sheet. A
+set with a miss offers *Try 3 more* of that skill. A coordinate answer needs both numbers.
+
 **Mastery levels.** Each skill is *Not started*, *Attempted*, *Familiar*, *Proficient* or *Mastered*,
 worth 0 / 0 / 50 / 80 / 100 mastery points:
 
@@ -234,7 +243,8 @@ and the skills one level from Mastered) and *Preview questions*: three sample qu
 last skill.
 
 **Review.** Every question missed anywhere is rebuilt from its seed and collected under Progress → Review.
-Get it right and it comes off the list. Nothing is stored but (skill, seed).
+Get it right and it comes off the list. Nothing is stored but (skill, seed). The list sorts by skill, by cause
+(the slip the mistake coach found), newest or oldest.
 
 ### Learning that sticks
 
@@ -333,7 +343,7 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed).
   not "34"). In Settings, **Read each practice question aloud** does it automatically, once per question.
 - **Worked examples** (every skill page): a fresh question of that skill solved one step at a time
   ("Show the first step", "Show the next step", or "Show it all"), the answer at the end, then "Now try
-  some yourself". Another example gives a new one.
+  some yourself". Another example gives a new one, and *Why this step?* under any step asks the tutor.
 - **Easier to read.** A Settings switch for a clearer typeface with more space between letters, words and
   lines (with the text sizes and dark mode). Right/wrong feedback is announced to screen readers.
 

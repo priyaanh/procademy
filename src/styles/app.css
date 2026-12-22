@@ -8277,6 +8277,12 @@ body.sorting-cards {
 .q-tools:empty {
   display: none;
 }
+/* Bookmark, Flag and Options: kept together, so a narrow row wraps them as one group, never one icon alone */
+.q-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .q-tools .chip {
   margin-right: auto;
 }
@@ -15384,6 +15390,64 @@ label.set-row {
   margin: 8px 0 0;
   white-space: pre-wrap;
 }
+/* My notes: questions bookmarked in practice, each opening to the question and its note */
+.saved-qs {
+  margin-bottom: 8px;
+}
+.saved-qs h2 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+.saved-q-list {
+  display: grid;
+  margin-top: 8px;
+}
+.saved-q + .saved-q {
+  border-top: 1px solid var(--line);
+}
+.saved-q > summary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  padding: 10px 0;
+  list-style: none;
+}
+.saved-q > summary::-webkit-details-marker {
+  display: none;
+}
+.saved-q > summary b::before {
+  content: '▸' / '';
+  color: var(--primary-ink);
+  display: inline-block;
+  margin-right: 8px;
+  transition: transform 0.15s;
+}
+.saved-q[open] > summary b::before {
+  transform: rotate(90deg);
+}
+.saved-q-body {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0 16px 18px;
+}
+.saved-q-body .question {
+  margin: 0;
+}
+.saved-q-choices {
+  margin: 0;
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 4px;
+}
+.saved-q-body .field {
+  margin: 0;
+  max-width: 520px;
+}
+.saved-q-body .btn-row {
+  margin: 0;
+}
 /* shown in index.html until the scripts arrive (a slow connection's first visit) */
 .boot-wait {
   display: flex;
@@ -16958,9 +17022,28 @@ html[data-motion='reduce'] .ex .verdict {
 }
 .len-pick {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   gap: 8px;
   margin-right: auto;
+}
+.len-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.len-time select {
+  min-height: 36px;
+  padding-top: 0.3rem;
+  padding-bottom: 0.3rem;
+  padding-left: 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background-color: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
 }
 .len-pick .seg button {
   min-width: 36px;
@@ -17107,9 +17190,13 @@ html.pc-focus main {
   .ex-head .back {
     order: 0;
   }
-  .ex-head .ex-acts {
+  .ex-head .ex-acts,
+  .ex-head #mobile-lesson {
     order: 1;
     margin-left: auto;
+  }
+  .ex-head #mobile-lesson + .ex-acts {
+    margin-left: 0;
   }
   main .ex-head h1,
   .ex-head h1 {
@@ -22215,19 +22302,22 @@ footer {
   color: var(--primary-ink);
 }
 @media (min-width: 900px) {
+  body.lesson-split {
+    --lesson-width: min(34vw, 480px);
+  }
   .lesson-dock {
     position: fixed;
     z-index: 15;
-    left: 0;
+    right: 0;
     top: calc(61px + env(safe-area-inset-top, 0px));
     bottom: 0;
-    width: min(40vw, 520px);
+    width: var(--lesson-width);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 18px 22px 28px max(22px, env(safe-area-inset-left, 0px));
+    padding: 18px max(22px, env(safe-area-inset-right, 0px)) 28px 22px;
     background: var(--surface);
-    border-right: 1px solid var(--line);
-    box-shadow: 8px 0 24px -16px rgba(15, 23, 42, 0.25);
+    border-left: 1px solid var(--line);
+    box-shadow: -8px 0 24px -16px rgba(15, 23, 42, 0.25);
   }
   .ld-head {
     display: flex;
@@ -22243,9 +22333,12 @@ footer {
     font-size: 1rem;
   }
   body.lesson-split main {
-    width: calc(100% - min(40vw, 520px));
+    width: calc(100% - var(--lesson-width));
     max-width: none;
-    margin: 0 0 0 min(40vw, 520px);
+    margin: 0 var(--lesson-width) 0 0;
+  }
+  body.lesson-split footer {
+    margin-right: var(--lesson-width);
   }
   body.lesson-split .ex {
     max-width: 760px;
@@ -26052,8 +26145,8 @@ body.tutor-resizing,
   html:not(.side-closed) .lesson-dock {
     top: 0;
   }
-  html:not(.side-closed):not(.side-right) .lesson-dock {
-    left: var(--side-w);
+  html.side-right:not(.side-closed):not(.pc-focus):not(.tool-full) .lesson-dock {
+    right: var(--side-w);
   }
   /* the menu down the right (Settings): the same panel, mirrored; what usually sits at the right edge moves in beside it */
   html.side-right:not(.side-closed):not(.pc-focus):not(.tool-full) body {
@@ -26703,4 +26796,42 @@ html select:not([multiple], [size]):not(.ai-pick select) {
   > :is(.tab:not(.on), [role='tab'][aria-selected='false']):hover {
   background: var(--tint);
   text-decoration: none;
+}
+
+.lesson-match {
+  background: var(--tint);
+  border-inline-start: 3px solid var(--primary);
+  padding-inline-start: 8px;
+}
+#practice-lesson-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  max-height: 72dvh;
+  overflow: auto;
+  color: var(--ink);
+  background: var(--surface);
+  padding: 18px 20px max(20px, env(safe-area-inset-bottom));
+  border: 1px solid var(--line);
+  border-radius: 16px 16px 0 0;
+}
+#practice-lesson-sheet .ld-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+#practice-lesson-sheet h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+#practice-lesson-sheet > a {
+  display: inline-block;
+  margin-top: 12px;
+}
+#practice-lesson-sheet::backdrop {
+  background: rgb(0 0 0 / 35%);
 }
