@@ -6044,6 +6044,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "link Home -> #/",
     "link Settings -> #/settings",
     "button Favorite",
+    "link The tutor opens where you are -> #/",
     "link Tutor questions for your grade -> #/tutor",
     "link More functions on both classroom calculators -> #/calc",
     "link A more reliable tutor -> #/tutor",
@@ -6206,6 +6207,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
   ],
   "headings": [
     "1 Updates",
+    "2 December 22, 2026",
     "2 December 21, 2026",
     "2 December 17, 2026",
     "2 December 7, 2026",
@@ -6230,7 +6232,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "2 October 24, 2026",
     "2 October 23, 2026",
   ],
-  "text": "6cb9b73bc4063fac (23348 chars)",
+  "text": "0c351dfb4ed6985b (23541 chars)",
   "title": "Updates · Procademy",
 }
 `;

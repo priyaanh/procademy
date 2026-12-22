@@ -4,7 +4,6 @@ import { ACADEMY } from '../core/content.ts';
 import { ENGINE } from '../core/engine.ts';
 import { STORE } from '../core/store.ts';
 import type { Course } from '../core/types.ts';
-import { TUTORPAGE } from '../tutor/tutor-page.ts';
 import { cx } from '../ui/button.tsx';
 import { Icon, Level } from '../ui/index.ts';
 import { ClassNow } from './cpm-home.tsx';
@@ -78,7 +77,7 @@ function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () =
                 return;
               }
               box.value = '';
-              TUTORPAGE.openNew(question);
+              TUTORUI.open({ ask: question });
             }}
           >
             <label className="visually-hidden" htmlFor="home-ask-q">

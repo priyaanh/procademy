@@ -4,7 +4,7 @@ import { main } from './index.ts';
 
 /** the links in the top card of a skill or CPM lesson page (where it offers its hands-on tools) */
 export const heroLinks = (): HTMLAnchorElement[] => [
-  ...(main().querySelector('.hero')?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? []),
+  ...(main().querySelector('.hero, .cpm-study-head')?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? []),
 ];
 /** does the top card offer a link to exactly this address? */
 export const offers = (href: string): boolean => heroLinks().some((a) => a.getAttribute('href') === href);

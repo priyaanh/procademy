@@ -7,6 +7,16 @@ export type Update = [date: string, items: [href: string, name: string, what: st
 /** [date, [link, name, what it is]...], newest first */
 export const UPDATES: Update[] = [
   [
+    '2026-12-22',
+    [
+      [
+        '#/',
+        'The tutor opens where you are',
+        'Tutor in the menu, and the question box on Home, now open the tutor over the page you are on. Your page stays put, so you never lose your place.',
+      ],
+    ],
+  ],
+  [
     '2026-12-21',
     [
       [

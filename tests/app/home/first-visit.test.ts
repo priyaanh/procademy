@@ -172,7 +172,7 @@ describe('the class lesson from its number', () => {
 });
 
 describe('homework help: straight to the tutor', () => {
-  test('welcome: homework help sends the question on the tutor page', async () => {
+  test('welcome: homework help sends the question in the floating tutor', async () => {
     S.reset();
     await fresh('#/');
     await openSetup();
@@ -186,11 +186,14 @@ describe('homework help: straight to the tutor', () => {
       await user.click(mode(/^Get homework help/));
       await typeInto(welcome().getByRole('textbox', { name: 'What’s the question?' }), 'How do I add -3 + 5?');
       await user.click(welcome().getByRole('button', { name: 'Ask the tutor' }));
-      await waitFor(() => expect(main().querySelector('.ai-msg.bot')).toHaveTextContent('Start at negative three.'));
-      expect(location.hash).toMatch(/^#\/tutor\//);
-      expect(main().querySelector('.ai-msg.user')).toHaveTextContent('How do I add -3 + 5?');
+      await waitFor(() =>
+        expect(document.querySelector('#tutor .tmsg.assistant')).toHaveTextContent('Start at negative three.'),
+      );
+      expect(location.hash).toBe('#/');
+      expect(document.querySelector('#tutor .tmsg.user')).toHaveTextContent('How do I add -3 + 5?');
       expect(S.get().profile.welcomed).toBeTruthy();
     } finally {
+      TUTORUI.close();
       fetch.mockRestore();
     }
   });

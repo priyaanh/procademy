@@ -128,6 +128,7 @@ describe('the welcome offers it first', () => {
 
   test('welcome: finding the starting point waits for “who is learning”', async () => {
     await go('#/');
+    await user.click(page().getByRole('button', { name: 'Set up Procademy' }));
     expect(page().getByRole('button', { name: 'Find my starting point' })).toBeDisabled();
   });
 

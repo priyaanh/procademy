@@ -5213,23 +5213,6 @@ body.tutor-open .tutor-fab {
 body:has(#ask-tutor) .tutor-fab {
   display: none;
 } /* a page with its own Ask the tutor button needs no second one */
-@media (min-width: 701px) {
-  body.tutor-open:not(.tutor-overlay) main {
-    width: auto;
-    max-width: none;
-    margin-right: calc(var(--tutor-w, 420px) + 30px);
-    margin-left: 0;
-    padding-left: 24px;
-  }
-  body.tutor-open:not(.tutor-overlay) footer {
-    margin-right: calc(var(--tutor-w, 420px) + 30px);
-  }
-  /* while the edge is dragged only the panel moves; the page settles once, when it is let go */
-  body.tutor-open.tutor-resizing:not(.tutor-overlay) main,
-  body.tutor-open.tutor-resizing:not(.tutor-overlay) footer {
-    margin-right: calc(var(--tutor-page-w, 420px) + 30px);
-  }
-}
 .tutor {
   position: fixed;
   right: 18px;

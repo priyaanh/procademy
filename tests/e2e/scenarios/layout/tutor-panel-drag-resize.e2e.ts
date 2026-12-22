@@ -1,5 +1,5 @@
-// Resizing the tutor panel smoothly on a computer: while its edge is dragged only the panel moves and the page waits;
-// letting go settles the page beside the wider panel; the size button steps through narrow, medium and wide.
+// Resizing the tutor panel smoothly on a computer: while its edge is dragged only the panel moves; it floats over the
+// page, so letting go leaves the page where it was; the size button steps through narrow, medium and wide.
 import { COMPUTER, expect, type PageHelper, test } from '../../utils/index.ts';
 
 /** the tutor's width as the page lays it out (its --tutor-w), in pixels */
@@ -28,7 +28,7 @@ test.describe('resizing the panel', { tag: COMPUTER }, () => {
     await mouse.move(x - 120, 300, { steps: 6 });
   }
 
-  test('resize: while dragging only the panel moves, smoothly; the page waits', async ({ pageHelper }) => {
+  test('resize: while dragging only the panel moves, smoothly', async ({ pageHelper }) => {
     await dragWider(pageHelper);
     await expect.poll(async () => Math.abs((await tutorWidth(pageHelper)) - 540)).toBeLessThan(2);
     expect(await marginRight(pageHelper)).toBe(before);
@@ -36,11 +36,12 @@ test.describe('resizing the panel', { tag: COMPUTER }, () => {
     await pageHelper.page.mouse.up();
   });
 
-  test('resize: letting go settles the page beside the wider panel', async ({ pageHelper }) => {
+  test('resize: letting go keeps the wider panel over the page, which stays where it was', async ({ pageHelper }) => {
     await dragWider(pageHelper);
     await pageHelper.page.mouse.up();
-    await expect.poll(() => marginRight(pageHelper)).not.toBe(before);
     await expect(pageHelper.page.locator('body')).not.toHaveClass(/\btutor-resizing\b/);
+    await expect.poll(async () => Math.abs((await tutorWidth(pageHelper)) - 540)).toBeLessThan(2);
+    expect(await marginRight(pageHelper)).toBe(before);
   });
 
   test('resize: ⇔ steps through narrow, medium and wide', async ({ pageHelper, tutorHelper }) => {

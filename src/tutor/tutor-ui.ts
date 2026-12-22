@@ -2161,6 +2161,16 @@ function build(): HTMLElement {
   return panel;
 }
 
+// A normal Tutor link opens help in place. Chat permalinks and the panel's full-page control have their own routes.
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+    return;
+  const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href="#/tutor"]');
+  if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+  event.preventDefault();
+  UI.open();
+});
+
 /* ---------- the keyboard: T opens or closes the tutor from anywhere (not while typing) ----------
    The list of shortcuts (the ? key, src/shell/keys.tsx) has a line for it. */
 const typingIn = (el: HTMLElement | null) =>
@@ -2291,17 +2301,13 @@ const edgeX = () => {
 const wMax = () => Math.max(W_MIN, Math.min(960, roomW() - 120));
 const curW = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tutor-w')) || W_DEFAULT;
 const phone = () => window.innerWidth <= 700;
-/** apply a width (computer) or top offset (phone), and decide whether the page can share the screen.
-    While dragging (live), only the panel moves; the page settles once, when the drag ends. */
+/** Apply the floating panel’s width on a computer or its top offset on a phone. */
 function applySize(w: number | null, top?: number | null, live?: boolean): void {
   const root = document.documentElement;
   if (w != null) root.style.setProperty('--tutor-w', Math.round(Math.max(W_MIN, Math.min(wMax(), w))) + 'px');
   if (top != null)
     root.style.setProperty('--tutor-top', Math.round(Math.max(56, Math.min(window.innerHeight - 200, top))) + 'px');
   if (live) return;
-  // a page narrower than this would be cramped beside the tutor, so the tutor floats over it instead
-  document.body.classList.toggle('tutor-overlay', roomW() - curW() - 30 < 520);
-  root.style.setProperty('--tutor-page-w', curW() + 'px');
   const b = panel && panel.querySelector<HTMLElement>('#tutor-size');
   if (b) {
     const k = nearestPreset(curW());
@@ -3068,7 +3074,7 @@ const UI = {
     return h;
   },
   applySize,
-  /** the page and the panel share the screen again (the menu moved) */
+  /** Refresh size controls when the sidebar moves. */
   fit(): void {
     applySize(null, null);
   },

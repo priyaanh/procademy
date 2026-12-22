@@ -1,6 +1,5 @@
 // Resizing the tutor on a computer: dragging its edge, the arrow keys and a double-click; the width is remembered,
-// the page moves aside by the tutor's width and stacks rather than squeezing, and when the page would be too
-// narrow the tutor floats over it instead.
+// and the tutor floats over the page at every width.
 import { COMPUTER, expect, type PageHelper, test } from '../../utils/index.ts';
 
 /** the tutor's width as the page lays it out (its --tutor-w), in pixels */
@@ -54,16 +53,16 @@ test.describe('resizing the tutor', { tag: COMPUTER }, () => {
     expect(Math.round(await tutorWidth(pageHelper))).toBe(420);
   });
 
-  test('resize: the page moves aside by the tutor’s width', async ({ pageHelper }) => {
-    await expect(pageHelper.getMain()).toHaveCSS('margin-right', '450px');
-    await expect(pageHelper.page.locator('body')).not.toHaveClass(/tutor-overlay/);
-  });
-
-  test('layout: beside the tutor, the unit page stacks instead of squeezing its columns', async ({ pageHelper }) => {
-    const twoCol = pageHelper.getMain().locator('.two-col');
-    await expect(twoCol).toHaveCount(1);
-    const columns = await twoCol.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
-    expect(columns).toBe(1);
+  test('opening Tutor from navigation keeps the current page and its layout', async ({ pageHelper }) => {
+    const page = pageHelper.page;
+    await page.locator('#tutor-close').click();
+    const before = (await pageHelper.getMain().boundingBox())!;
+    const url = page.url();
+    await page.locator('header a[href="#/tutor"]:visible').first().click();
+    await expect(page.locator('#tutor')).toBeVisible();
+    await expect(page.locator('#tutor')).toHaveCSS('position', 'fixed');
+    expect(page.url()).toBe(url);
+    expect(await pageHelper.getMain().boundingBox()).toMatchObject({ x: before.x, width: before.width });
   });
 
   test('layout: the header search keeps its size while the tutor is open', async ({ pageHelper }) => {
@@ -71,10 +70,9 @@ test.describe('resizing the tutor', { tag: COMPUTER }, () => {
     expect(box.width).toBeGreaterThan(240);
   });
 
-  test('resize: when the page would be too narrow, the tutor floats over it instead', async ({ pageHelper }) => {
-    await dragEdgeTo(pageHelper, 300); // as wide as it goes
-    await expect(pageHelper.page.locator('body')).toHaveClass(/tutor-overlay/);
-    const margin = await pageHelper.getMain().evaluate((el) => parseFloat(getComputedStyle(el).marginRight));
-    expect(margin).toBeLessThan(await tutorWidth(pageHelper));
+  test('resizing the floating tutor keeps the page in place', async ({ pageHelper }) => {
+    const before = (await pageHelper.getMain().boundingBox())!;
+    await dragEdgeTo(pageHelper, 300);
+    expect(await pageHelper.getMain().boundingBox()).toMatchObject({ x: before.x, width: before.width });
   });
 });

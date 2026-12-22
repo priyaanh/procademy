@@ -453,11 +453,11 @@ runs on this device is asked before a topic is sent to the cloud.
   photo is redrawn as a clean copy, which drops anything hidden in it and the camera's location. Nothing
   read from a file is ever run or shown as a page, and the AI is told it is the student's material, not
   instructions.
-- **Panel or page.** The ✦ Ask panel resizes by dragging its left edge (the handle lights up), by ⇔
-  (narrow, medium, wide), by the arrow keys, or on a phone by pulling its top (it rests short, half or
-  tall, and pulled right down it closes). Only the panel moves while dragging, so it stays smooth; the
-  page lays itself out beside it when let go, or the panel floats over a page too narrow to share. ⤢ opens the same
-  conversation on the tutor's own page (**✦ Tutor** in the top bar): saved chats (kept on the device,
+- **Panel or page.** The ✦ Ask panel floats over the page you are on, which stays where it was: **Tutor** in the
+  menus and the tab bar opens it there, and so do Home's question box and the welcome's homework help. It resizes by
+  dragging its left edge (the handle lights up), by ⇔ (narrow, medium, wide), by the arrow keys, or on a phone by
+  pulling its top (it rests short, half or tall, and pulled right down it closes); only the panel moves, so it stays
+  smooth. ⤢ opens the same conversation on the tutor's own page (`#/tutor`): saved chats (kept on the device,
   never in a backup), *Ask about* (any question, the class lesson, or a skill being practiced),
   *Explain for* (a grade level), a style (step by step, short, with an example, new to this, check my
   work), and under every answer Copy, follow-ups (simpler, another example, a practice question, why?),
