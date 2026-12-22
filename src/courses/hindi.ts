@@ -666,6 +666,7 @@ declare global {
   const COURSE = {
     id: 'hindi',
     title: 'Hindi for beginners',
+    area: 'languages',
     subject: 'Middle school',
     grade: 6,
     icon: 'अ',

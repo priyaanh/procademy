@@ -32,7 +32,22 @@ describe('the subject chips', () => {
     const ids = subjects()
       .getAllByRole('button')
       .map((b) => b.dataset.subject);
-    expect(ids.join()).toBe('all,math,prep,money,coding,science,music');
+    expect(ids.join()).toBe('all,math,prep,money,coding,science,music,languages');
+  });
+
+  test('courses: the algebra and integrated courses stay together, with Hindi in Languages', async () => {
+    const titles = shownCards().map((card) => text(card.querySelector('h3')));
+    const algebra = titles.indexOf('Algebra 1');
+    expect(titles.slice(algebra, algebra + 5)).toEqual([
+      'Algebra 1',
+      'Algebra 2',
+      'Integrated Math 1',
+      'Integrated Math 2',
+      'Integrated Math 3',
+    ]);
+    expect(within(shownCards()[algebra + 1]!).getByText('Grade 10')).toBeVisible();
+    await user.click(subject('Languages'));
+    expect(shownCards().map((card) => text(card.querySelector('h3')))).toEqual(['Hindi for beginners']);
   });
 
   test('courses: choosing a subject shows just its courses', async () => {
@@ -89,5 +104,63 @@ describe('what each card shows', () => {
     expect(subject('Coding and logic')).toHaveAttribute('aria-pressed', 'true');
     await user.click(subject('All subjects'));
     forget('procademy.ui.subject');
+  });
+});
+
+describe('finding and resuming courses', () => {
+  const search = () => page().getByRole('searchbox', { name: 'Find a course' });
+  const titles = () => shownCards().map((card) => text(card.querySelector('h3')));
+
+  test('exact grade uses the course grade and composes with subject and search', async () => {
+    await go('#/courses/High%20school');
+    const grade = page().getByRole('combobox', { name: 'Grade' });
+    await user.selectOptions(grade, '10');
+    expect(titles()).toContain('Algebra 2');
+    expect(titles()).not.toContain('Algebra 1');
+    await user.click(subject('Math'));
+    await user.type(search(), 'algebra');
+    expect(titles()).toContain('Algebra 2');
+    for (const card of shownCards()) expect(within(card).getByText('Grade 10')).toBeVisible();
+    await user.selectOptions(grade, '0');
+    expect(shownCards()).toHaveLength(0);
+    await user.click(subject('All subjects'));
+    await user.click(page().getByRole('button', { name: 'Show all grades' }));
+    expect(titles()).toContain('Algebra 1');
+  });
+
+  test('the classroom abbreviations return the same courses as the full name', async () => {
+    await go('#/courses/all');
+    for (const n of [1, 2, 3]) {
+      await user.clear(search());
+      await user.type(search(), `Integrated Math ${n}`);
+      const full = titles();
+      expect(full).toContain(`Integrated Math ${n}`);
+      for (const query of [`IM${n}`, `im ${n}`]) {
+        await user.clear(search());
+        await user.type(search(), query);
+        expect(titles()).toEqual(full);
+      }
+    }
+  });
+
+  test('a learner can broaden a subject search without retyping it', async () => {
+    await go('#/courses/math');
+    await user.type(search(), 'Hindi');
+    expect(shownCards()).toHaveLength(0);
+    await user.click(page().getByRole('button', { name: 'Search all subjects for “Hindi”' }));
+    expect(search()).toHaveValue('Hindi');
+    expect(titles()).toContain('Hindi for beginners');
+  });
+
+  test('Continue opens the next skill in the last practiced course ahead of a saved course', async () => {
+    const course = A.courseById('algebra-2')!;
+    const [first, second] = ENGINE.courseOrder(course);
+    STORE.setSkill(first!, { level: 3 });
+    STORE.get().log.unshift({ kind: 'practice', course: course.id, skill: first, t: Date.now(), total: 6, right: 6 });
+    await go('#/courses/all');
+    const rec = within(document.getElementById('rec-course')!);
+    expect(rec.getByRole('heading')).toHaveTextContent('Algebra 2');
+    expect(rec.getByText(/next:/)).toHaveTextContent(VIEWS._h.plain(A.skills[second!]!.title));
+    expect(rec.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', VIEWS._h.practiceHref(second!));
   });
 });

@@ -110,6 +110,10 @@ interface LegacyHelpers {
   /** a number with thousands separators: 1,250 */
   fmt(k: number): string;
   skillHref(sid: string): string;
+  /** what a course's or book's mastery percentage means, folded under its bar */
+  masteryHow(skillIds: string[]): string;
+  /** three sample questions from a course or book, folded until asked for */
+  samplePreview(skillIds: string[]): string;
   skillRow(sid: string, opts?: { where?: string }): string;
   testSoon(): { ids: Set<string>; when: string; name: string } | null;
   tutorCtx(c: Record<string, unknown> | null): void;

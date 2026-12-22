@@ -13,7 +13,7 @@ import {
 } from '../core/course-data.ts';
 import type { Course, CpmBook } from '../core/types.ts';
 import { advanceClassLesson, bookSaveId, bookSearchText } from '../cpm/book-data.ts';
-import { Button, ButtonLink, ButtonRow, Card, ChipButton, Level, SearchBox, Tabs } from '../ui/index.ts';
+import { Button, ButtonLink, ButtonRow, Card, ChipButton, Field, Level, SearchBox, Tabs } from '../ui/index.ts';
 import { CourseCard } from './course-card.tsx';
 import { CpmBookCard } from './cpm-book-card.tsx';
 
@@ -29,6 +29,7 @@ const SUBJECT_KEY = 'procademy.ui.subject';
 const tabHref = (id: string) => `#/courses${id === 'all' ? '' : '/' + encodeURIComponent(id)}`;
 
 interface CardFilter {
+  grade?: number;
   band: string;
   area: string;
   search: string;
@@ -36,7 +37,11 @@ interface CardFilter {
 }
 
 type CatalogCard = CardFilter & ({ course: Course } | { book: CpmBook });
-const catalogCourse = (course: Course): CatalogCard => ({ course, ...courseCatalogFields(course) });
+const catalogCourse = (course: Course): CatalogCard => ({
+  course,
+  grade: course.grade,
+  ...courseCatalogFields(course),
+});
 
 interface Section {
   id: string;
@@ -53,20 +58,48 @@ interface Rec {
   next: string | null;
 }
 
-/** the course to suggest first: a saved course, else the one for the learner's grade (null: no grade chosen) */
-function recommended(): Rec | null {
+/** Resume recent practice, then fall back to a saved course or a grade recommendation. */
+function recommended(savedOnly: boolean): Rec | null {
   const H = VIEWS._h,
     A = ACADEMY,
     p = STORE.get().profile;
   const saved = p.enrolled.map((id) => A.courseById(id)).filter((c) => c !== null)[0];
+  const learner = STORE.get();
+  const archived = new Set(archivedIds());
+  const eligible = (course: Course | null | undefined) =>
+    course && !archived.has(course.id) && (!savedOnly || p.enrolled.includes(course.id));
+  let recent: Course | null = null;
+  for (const entry of learner.log) {
+    const course = (entry.course && A.courseById(entry.course)) || (entry.skill && A.whereIs(entry.skill)?.course);
+    if (course && eligible(course)) {
+      recent = course;
+      break;
+    }
+  }
+  if (!recent) {
+    for (const skill of learner.recent) {
+      const course = A.whereIs(skill)?.course;
+      if (course && eligible(course)) {
+        recent = course;
+        break;
+      }
+    }
+  }
   const c =
+    recent ??
     saved ??
     (p.grade != null && !p.adult ? A.courseById(H.courseFor[p.grade] ?? '') : p.adult ? A.courseById('math-6') : null);
   if (!c) return null;
   const next = nextInCourse(c) || null;
   return {
     c,
-    why: saved ? 'your saved course' : p.adult ? 'a good place to start' : `for ${VIEWS.ordinal(p.grade ?? 0)}`,
+    why: recent
+      ? 'last practiced'
+      : saved
+        ? 'your saved course'
+        : p.adult
+          ? 'a good place to start'
+          : `for ${VIEWS.ordinal(p.grade ?? 0)}`,
     pct: ENGINE.mastery(A.courseSkills(c)).pct,
     next,
   };
@@ -92,11 +125,16 @@ function contents(asked: string) {
   }
   if (!TABS.some((t) => t[0] === tab)) tab = 'all';
   const books = A.cpm;
+  const algebraAndIntegrated = ['algebra-1', 'algebra-2', 'int-1', 'int-2', 'int-3'];
+  const mathCourses = [
+    ...algebraAndIntegrated.map((id) => A.courseById(id)).filter((c) => c !== null),
+    ...A.courses.filter((c) => areaOf(c) === 'math' && !algebraAndIntegrated.includes(c.id)),
+  ];
   const bands = A.subjects()
     .map((band) => ({
       id: band,
       label: band,
-      list: A.courses.filter((c) => c.subject === band && areaOf(c) === 'math'),
+      list: mathCourses.filter((c) => c.subject === band),
     }))
     .concat(
       areas
@@ -104,7 +142,7 @@ function contents(asked: string) {
         .map(([id, label]) => ({ id: 'area-' + id, label, list: A.courses.filter((c) => areaOf(c) === id) })),
     )
     .filter((x) => x.list.length);
-  const rec = (tab === 'all' || tab === 'saved') && subject === 'all' ? { course: recommended() } : null;
+  const rec = (tab === 'all' || tab === 'saved') && subject === 'all' ? { course: recommended(tab === 'saved') } : null;
   const later = H.laterIds();
   const sections: Section[] = bands.map(({ id, label, list }) => ({
     id,
@@ -118,6 +156,7 @@ function contents(asked: string) {
       aside: 'cpm',
       cards: books.map((book) => ({
         book,
+        grade: book.grade,
         band: 'cpm',
         area: 'math',
         search: bookSearchText(book),
@@ -202,8 +241,12 @@ export interface CoursesProps {
 export function CoursesScreen({ filter, remembered }: CoursesProps) {
   const [page] = useState(() => contents(filter ?? remembered()));
   const { tab, areas, rec, later } = page;
-  const [subject, setSubject] = useState(page.subject);
-  const [query, setQuery] = useState('');
+  const [restored] = useState(
+    () => history.state?.courseCatalog as { query: string; grade: string; subject: string; scroll: number } | undefined,
+  );
+  const [subject, setSubject] = useState(restored?.subject ?? page.subject);
+  const [query, setQuery] = useState(restored?.query ?? '');
+  const [grade, setGrade] = useState(restored?.grade ?? '');
   const [filtered, setFiltered] = useState(false);
   const enrolled = useSyncExternalStore(STORE.onChange, () => STORE.get().profile.enrolled);
   const archive = useSyncExternalStore(STORE.onChange, () => STORE.get().profile.archived);
@@ -231,22 +274,33 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
     const box = find.current!,
       cards = list.current!,
       typed = () => flushSync(() => setQuery(box.value));
+    box.value = restored?.query ?? '';
+    const scrollFrame = restored ? requestAnimationFrame(() => window.scrollTo(0, restored.scroll)) : 0;
     box.addEventListener('input', typed);
     // each grid's columns are first fitted to all its cards, as the old page did, then the filter hides some (in
     // the same commit, before the page is painted)
     fits.current = [...cards.querySelectorAll<HTMLElement>('.grid.balanced')].map((g) => VIEWS.balance(g, 250));
     setFiltered(true);
     return () => {
+      cancelAnimationFrame(scrollFrame);
       box.removeEventListener('input', typed);
     };
   }, []);
   useLayoutEffect(() => fits.current.forEach((f) => f()));
 
-  const words = ACADEMY.normText(query).split(' ').filter(Boolean);
-  const fitsFilter = ({ band, area, search, saveId }: CardFilter, archived: boolean) => {
+  const words = ACADEMY.normText(query)
+    .replace(/\bim\s*([1-3])\b/g, 'integrated math $1')
+    .split(' ')
+    .filter(Boolean);
+  const fitsFilter = ({ band, area, grade: cardGrade, search, saveId }: CardFilter, archived: boolean) => {
     const saved = enrolled.includes(saveId);
     const bandOk = archived ? tab === 'saved' && !saved : tab === 'all' || (tab === 'saved' ? saved : band === tab);
-    return bandOk && (subject === 'all' || area === subject) && words.every((word) => search.includes(word));
+    return (
+      bandOk &&
+      (!grade || grade === String(cardGrade)) &&
+      (subject === 'all' || area === subject) &&
+      words.every((word) => search.includes(word))
+    );
   };
   const shown = sections.map((s) => s.cards.map((card) => !filtered || fitsFilter(card, s.id === 'archived')));
   const count = shown.flat().filter(Boolean).length;
@@ -271,6 +325,20 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
           current={tabHref(tab)}
         />
         <SearchBox ref={find} id="course-find" label="Find a course" placeholder="Find a course or grade" />
+        <Field
+          kind="select"
+          id="course-grade"
+          label="Grade"
+          value={grade}
+          onChange={(event) => setGrade(event.target.value)}
+        >
+          <option value="">All grades</option>
+          {Array.from({ length: 13 }, (_, n) => (
+            <option key={n} value={n}>
+              {n === 0 ? 'Kindergarten' : `Grade ${n}`}
+            </option>
+          ))}
+        </Field>
         {areas.length > 1 ? (
           // biome-ignore lint/a11y/useSemanticElements: the row of chips app.css lays out (.subject-row), not a form's fieldset
           <div className="subject-row" role="group" aria-label="Subject">
@@ -283,9 +351,20 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
           </div>
         ) : null}
       </Card>
-      {rec ? <RecCard rec={rec.course} hidden={subject !== 'all'} /> : null}
+      {rec ? <RecCard rec={rec.course} hidden={subject !== 'all' || Boolean(grade) || words.length > 0} /> : null}
       <StudyLater ids={later} />
-      <div id="course-list" ref={list}>
+      <div
+        id="course-list"
+        ref={list}
+        onClickCapture={(event) => {
+          if (event.target instanceof Element && event.target.closest('a[href^="#/"]')) {
+            history.replaceState(
+              { ...history.state, courseCatalog: { query, grade, subject, scroll: window.scrollY } },
+              '',
+            );
+          }
+        }}
+      >
         {sections.map((s, i) => (
           <section key={s.id} className="band-section" data-band={s.id} hidden={!shown[i]!.some(Boolean)}>
             <div className="section-title">
@@ -313,7 +392,7 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
         ))}
       </div>
       <Card variant="empty" id="course-none" hidden={count > 0}>
-        {!count && tab === 'saved' && !words.length && subject === 'all' ? (
+        {!count && tab === 'saved' && !grade && !words.length && subject === 'all' ? (
           <>
             {'You haven’t saved any courses yet. Select '}
             <b>Save</b>
@@ -323,8 +402,13 @@ export function CoursesScreen({ filter, remembered }: CoursesProps) {
           <>
             {`No courses match in ${areas.find(([id]) => id === subject)?.[1]}. `}
             <ButtonLink data-subject="all" onClick={() => pickSubject('all')}>
-              Show all subjects
+              {words.length ? `Search all subjects for “${query.trim()}”` : 'Show all subjects'}
             </ButtonLink>
+          </>
+        ) : grade ? (
+          <>
+            {grade === '0' ? 'No courses match in Kindergarten. ' : `No courses match in Grade ${grade}. `}
+            <ButtonLink onClick={() => setGrade('')}>Show all grades</ButtonLink>
           </>
         ) : (
           'No courses match. Try a shorter word, such as “grade” or “algebra”.'

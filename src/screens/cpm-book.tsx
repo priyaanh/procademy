@@ -69,6 +69,11 @@ function BookHero({ book, lesson, onJump }: { book: CpmBook; lesson: string | nu
         </span>
       </div>
       <MasteryBar mastery={stats.m} skillCount={stats.ids.length} />
+      {/* shared with the course page, which views.js still draws */}
+      <div
+        className="course-hows"
+        dangerouslySetInnerHTML={{ __html: VIEWS._h.masteryHow(stats.ids) + VIEWS._h.samplePreview(stats.ids) }}
+      />
       <ButtonRow>
         {lesson ? (
           <Button id="jump" size="sm" variant="primary" onClick={onJump}>

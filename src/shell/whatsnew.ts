@@ -14,6 +14,16 @@ export const UPDATES: Update[] = [
         'The tutor opens where you are',
         'Tutor in the menu, and the question box on Home, now open the tutor over the page you are on. Your page stays put, so you never lose your place.',
       ],
+      [
+        '#/courses',
+        'Find a course by grade',
+        'Choose a grade on Courses to see just its courses. Search knows class names like IM2, and coming back to Courses keeps your grade and search.',
+      ],
+      [
+        '#/course/math-7',
+        'Preview a course',
+        'Open any course or CPM book to try three sample questions, and to see what its mastery percentage means.',
+      ],
     ],
   ],
   [

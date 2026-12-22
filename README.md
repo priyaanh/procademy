@@ -229,6 +229,10 @@ unit. A *mastery challenge* asks six questions on the skills you are Familiar or
 them higher. *Energy points* reward every right answer, finished set and level-up; a *streak* counts the
 days in a row with practice.
 
+A course's page and a CPM book's page show its mastery with *What the percentage means* (how it is worked out,
+and the skills one level from Mastered) and *Preview questions*: three sample questions, from its first, middle and
+last skill.
+
 **Review.** Every question missed anywhere is rebuilt from its seed and collected under Progress → Review.
 Get it right and it comes off the list. Nothing is stored but (skill, seed).
 
@@ -372,7 +376,10 @@ Continue button, then the lesson they are on in class, what they practiced last,
 this week's activity. A skill practiced last that is already Proficient or Mastered gives its place to the next
 skill in its course (or in a saved course, or the course for their grade), so *Pick up where you left off* and
 the Continue button always offer something still to learn. *Courses* is where everything is browsed: every grade and every CPM book, with tabs
-(All, Elementary, Middle school, High school, CPM books, Saved) and a search box. **☆ Save** on any card,
+(All, Elementary, Middle school, High school, CPM books, Saved), a Grade menu (Kindergarten to Grade 12), subject
+chips (Hindi is under Languages) and a search box that knows class names (IM2 finds Integrated Math 2). Coming back to
+Courses keeps the grade, the search and the place on the page, and the course suggested at the top is the one
+practiced last, else a saved one, else the one for the learner's grade. **☆ Save** on any card,
 course page or book page puts it on Home; pressing it again takes it off. My courses can be put in any
 order: drag a card (on a phone, press and hold it, or drag its ⠿), or focus ⠿ and use the arrow keys.
 On a computer the sidebar can be put in any order too: drag a page (Home, Courses, Practice…) or a course up or

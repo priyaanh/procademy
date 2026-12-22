@@ -3827,6 +3827,11 @@ html[data-motion='reduce'] .we-in {
   padding: 0.5rem 1rem;
   min-height: 44px;
 }
+.course-tools .field {
+  margin: 0;
+  flex-direction: row;
+  align-items: center;
+}
 .course-tools {
   display: flex;
   flex-wrap: wrap;
@@ -19385,6 +19390,45 @@ mark.key-hl {
 }
 .rv-how-sr p {
   margin: 6px 0;
+}
+/* a course's or book's page, under its mastery bar: what the percentage means, and sample questions */
+.course-hows {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+.course-hows .rv-how-sr {
+  margin-top: 8px;
+}
+.course-sample ol {
+  margin: 8px 0 0;
+  padding: 12px 14px 12px 2rem;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+  font-size: 0.95rem;
+  max-width: 720px;
+}
+.course-sample ol ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.course-sample ol ul li {
+  padding: 0.1rem 0.65rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.course-sample svg {
+  max-width: 100%;
+  height: auto;
+  max-height: 120px;
 }
 .rv-sets {
   list-style: none;

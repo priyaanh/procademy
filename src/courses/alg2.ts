@@ -228,7 +228,7 @@ type MulParams = { kind: string; a: number[]; b: number[]; k?: number };
     id: 'algebra-2',
     title: 'Algebra 2',
     subject: 'High school',
-    grade: 11,
+    grade: 10,
     icon: 'A2',
     hue: 310,
     blurb:

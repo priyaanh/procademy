@@ -257,6 +257,25 @@ import { previewing } from '../shell/preview.ts';
     const seg = (l) => (m.counts[l] ? `<span class="m${l}" style="width:${(m.counts[l] / total) * 100}%"></span>` : '');
     return `<div class="mbar${thin ? ' thin' : ''}" role="img" aria-label="${m.points} of ${m.possible} mastery points">${seg(4)}${seg(3)}${seg(2)}${seg(1)}</div>`;
   }
+  /** under a course's (or CPM book's) mastery bar: what the percentage means, and the skills one level from Mastered */
+  function masteryHow(skillIds) {
+    const mastered = skillIds.filter((id) => S.skill(id).level === 4).length,
+      close = skillIds.filter((id) => S.skill(id).level === 3).slice(0, 3);
+    return `<details class="rv-how-sr course-how"><summary>What the percentage means</summary><div class="small"><p>It averages your skill levels: a Mastered skill earns 100 points. ${mastered} of ${plural(skillIds.length, 'skill')} ${mastered === 1 ? 'is' : 'are'} Mastered.</p>${close.length ? `<p>One level from Mastered: ${close.map((id) => `<a href="${skillHref(id)}">${A.skills[id].title}</a>`).join(', ')}.</p>` : ''}</div></details>`;
+  }
+  /** three sample questions from a course or CPM book (its first, middle and last skill), folded until asked for */
+  function samplePreview(skillIds) {
+    const ids = [...new Set([skillIds[0], skillIds[Math.floor(skillIds.length / 2)], skillIds.at(-1)])].filter(
+      (id) => id && A.skills[id],
+    );
+    if (!ids.length) return '';
+    return `<details class="rv-how-sr course-how course-sample"><summary>Preview questions</summary><ol>${ids
+      .map((id) => {
+        const q = A.question(id, 'catalog-preview');
+        return `<li>${q.prompt}${q.choices ? `<ul>${q.choices.map((c) => `<li>${c}</li>`).join('')}</ul>` : ''}</li>`;
+      })
+      .join('')}</ol></details>`;
+  }
   /** every note the learner has written (and drawn), newest first, each with its skill; a search box finds words in
       them, and the skills saved to study later come first */
   function notes(root) {
@@ -1183,6 +1202,7 @@ import { previewing } from '../shell/preview.ts';
         <p style="margin-top:12px">${esc(c.blurb || '')}</p>
         <div class="row between"><b>Course mastery: ${m.pct}%</b><span class="muted small">${fmt(m.points)} of ${fmt(m.possible)} mastery points</span></div>
         ${mbar(ids)}
+        <div class="course-hows">${masteryHow(ids)}${samplePreview(ids)}</div>
         <p class="small muted course-time">${left ? `About ${timeText(left).replace(/^about /, '')} of practice left, ${paceText(left)}.` : 'Every skill is Proficient or better. The mastery challenge can take them to Mastered.'}</p>
         ${startChoice(c)}
         <div class="btn-row"><a class="btn" href="#/unlimited/course/${c.id}">${icon('unlimited', 18)} Practice the whole course, mixed</a><button type="button" class="btn ghost" id="print-outline">Print the course outline</button>${window.TROPHIES ? `<a class="btn ghost" href="#/map/${c.id}">${icon('flag', 18)} Treasure map</a>` : ''}${window.TROPHIES && TROPHIES.finished().some((f) => f.kind === 'course' && f.course === c) ? `<a class="btn ghost" href="#/certificate/course/${c.id}">Print a certificate</a>` : ''}</div>
@@ -10272,7 +10292,10 @@ import { previewing } from '../shell/preview.ts';
         .toLowerCase()
         .replace(/[?!.¿¡]+$/, '')
         .replace(/^[¿¡]+/, '')
-        .replace(ASKING, '');
+        .replace(ASKING, '')
+        .replace(/\bbox method\b/g, 'area model')
+        .replace(/\brise over run\b/g, 'slope')
+        .replace(/\bfoil(?: method)?\b/g, 'multiply binomials');
     const sp = fromSpanish(wordsOf(t));
     let ws = sp.ws.filter((w) => !DROP.has(w));
     if (!ws.length) ws = sp.ws;
@@ -10392,6 +10415,8 @@ import { previewing } from '../shell/preview.ts';
   function lessonNumber(q) {
     const t = String(q || '')
       .toLowerCase()
+      .replace(/\b(?:im|integrated math)\s*([1-3])\b/g, 'int$1')
+      .replace(/,/g, ' ')
       .replace(/\b(lesson|lesson number|les\.?|leccion)\b/g, ' ')
       .trim();
     const book = A.cpm.find((b) =>
@@ -10986,6 +11011,8 @@ import { previewing } from '../shell/preview.ts';
     courseGuess,
     lessonNumber,
     _h: {
+      masteryHow,
+      samplePreview,
       /* what the React player (src/practice/player) shares with the old one while both are here */
       player: {
         playerPref,
