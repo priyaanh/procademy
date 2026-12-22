@@ -21,6 +21,10 @@ commit as any change a learner can see, or a change to the commands, build, test
 Keep it newest first, add to the existing date if it is already listed, and link each item to the page where
 learners can try it. Describe what changed in plain language.
 
+**Docs live in the repo.** When asked to create, write or add a doc (a review, plan, report, notes), write it as a
+Markdown file in `docs/` (as `docs/react-refactor-review.md`), not as a Claude Doc, an Artifact or any other hosted
+document, unless the owner names one.
+
 ## Commands
 
 Bun for packages and scripts, Node 26 (`.node-version`).
