@@ -2,6 +2,19 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.11.0](https://github.com/priyaanh/procademy/compare/v1.10.0...v1.11.0) (2026-12-22)
+
+
+### Features
+
+* **courses:** find a course by grade, and preview it on its page ([0217feb](https://github.com/priyaanh/procademy/commit/0217feb79c616a043d21f5fe6a36a0a9d5029b00))
+* improve practice topic discovery and tabs ([1ea9cc6](https://github.com/priyaanh/procademy/commit/1ea9cc68ffc206533bef33edd95cbd5b60067fb6))
+* improve tutor and page experience ([9923a61](https://github.com/priyaanh/procademy/commit/9923a615bbe47bad3d5e3fd54bf426878188db71))
+* **practice:** keep your place in a question, bookmark it, and see the lesson beside it ([c9ecee8](https://github.com/priyaanh/procademy/commit/c9ecee81f4067282a6bd17db367e6f3570f2ba5c))
+* **prep:** plan test prep around the topics and days you choose ([6b4929b](https://github.com/priyaanh/procademy/commit/6b4929b907fc3bde5edca1bf3381ad31bfd67d9b))
+* **tutor:** open the tutor over the page you are on ([b533b01](https://github.com/priyaanh/procademy/commit/b533b0178775cc0b910ecef0e7295c97e402e777))
+* **tutor:** personalize subject suggestions and update tutor panels ([3b062b3](https://github.com/priyaanh/procademy/commit/3b062b36dc4b3a73c1f63af1dc9439f3080b325a))
+
 # [1.10.0](https://github.com/priyaanh/procademy/compare/v1.9.0...v1.10.0) (2026-12-19)
 
 
