@@ -12,18 +12,22 @@ test(
     await tutor.getByRole('textbox', { name: 'Your question' }).fill('How do I simplify 1/√2?');
     await tutor.getByRole('button', { name: 'Send' }).click();
     const answer = tutor.locator('.tmsg.assistant').last();
+    // the reply is written out in short beats into a copy, then swapped for the finished answer: read it once it is done
+    await expect(tutor.locator('.ai-writing, .ai-caret')).toHaveCount(0);
+    await expect(tutor.getByRole('button', { name: 'Send' })).toBeVisible();
     await expect(answer.locator('.frac .sqrt').filter({ visible: true })).toHaveCount(4);
     // how far each root's bar sits inside its part of the fraction, in pixels: below the top of the fraction (a root on
     // top), or below the fraction's own bar (a root on the bottom)
-    const roots = await answer.evaluate((el) =>
-      [...el.querySelectorAll('.frac .sqrt .rad')]
-        .filter((rad) => rad.checkVisibility())
-        .map((rad) => {
-          const part = rad.closest('.num, .den')!;
-          return { part: part.className, inside: rad.getBoundingClientRect().top - part.getBoundingClientRect().top };
-        }),
-    );
-    expect(roots.map((r) => r.part)).toEqual(['den', 'num', 'den', 'den']);
-    for (const r of roots) expect(r.inside).toBeGreaterThanOrEqual(1);
+    const roots = () =>
+      answer.evaluate((el) =>
+        [...el.querySelectorAll('.frac .sqrt .rad')]
+          .filter((rad) => rad.checkVisibility())
+          .map((rad) => {
+            const part = rad.closest('.num, .den')!;
+            return { part: part.className, inside: rad.getBoundingClientRect().top - part.getBoundingClientRect().top };
+          }),
+      );
+    await expect.poll(async () => (await roots()).map((r) => r.part)).toEqual(['den', 'num', 'den', 'den']);
+    for (const r of await roots()) expect(r.inside).toBeGreaterThanOrEqual(1);
   },
 );
