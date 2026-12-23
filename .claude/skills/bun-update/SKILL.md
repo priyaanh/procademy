@@ -1,6 +1,6 @@
 ---
 name: bun-update
-description: Routine dependency and security upkeep for Procademy. Bumps the npm packages in every package.json (with Bun) to their newest minor and patch releases, bumps the SHA-pinned GitHub Actions, fixes vulnerable packages and CodeQL code-scanning alerts so they close, keeps README.md's version badges in step, closes the open Dependabot pull requests, and ends with a list of the breaking (major) updates it left for the owner to weigh. Use it when the owner types /bun-update, or asks to update, bump or refresh packages, dependencies or GitHub Actions, to clear security, vulnerability, `bun audit` or code-scanning alerts, or to deal with Dependabot PRs, or to see which packages have breaking updates waiting, even if they ask for only one of these parts.
+description: Routine dependency and security upkeep for Procademy. Bumps the npm packages in every package.json (with Bun) to their newest minor and patch releases, bumps the SHA-pinned GitHub Actions, fixes vulnerable packages and CodeQL code-scanning alerts so they close, keeps README.md's version badges in step, closes the open Dependabot pull requests, and ends with a table of every `bun audit` finding and a list of the breaking (major) updates it left for the owner to weigh. Use it when the owner types /bun-update, or asks to update, bump or refresh packages, dependencies or GitHub Actions, to clear security, vulnerability, `bun audit` or code-scanning alerts, or to deal with Dependabot PRs, or to see which packages have breaking updates waiting, even if they ask for only one of these parts.
 ---
 
 # bun-update
@@ -20,6 +20,10 @@ The helper scripts in `scripts/` print a report on their own, and change files o
 - `node .claude/skills/bun-update/scripts/action-bumps.mts`: every `uses:` line under `.github/`
 - `node .claude/skills/bun-update/scripts/readme-badges.mts`: README.md's version badges (`node-26`, `bun-1.4`, and
   any badge named after a package), checked against `.node-version`, CI's `bun-version` and the package.json files
+- `node .claude/skills/bun-update/scripts/audit-table.mts`: `bun audit` in every folder with a bun.lock, as one
+  Markdown table, one row per advisory. It shows the version installed, which of the folder's own dependencies
+  brings the package in, and what would fix it. It never changes anything. `--save=<file>` keeps the findings and
+  `--since=<file>` adds the ones gone since then as "fixed this run"
 
 The first two hold back releases less than 3 days old, so a hijacked release has time to be found and pulled
 before it lands here. `--allow=<name>` skips that wait for one package or action (`owner/repo` for an action), and
@@ -38,7 +42,7 @@ git pull --rebase origin main
 node .claude/skills/bun-update/scripts/npm-bumps.mts
 node .claude/skills/bun-update/scripts/action-bumps.mts
 node .claude/skills/bun-update/scripts/readme-badges.mts
-for d in . relay tools/release; do echo "== $d"; bun audit --cwd "$d"; done
+node .claude/skills/bun-update/scripts/audit-table.mts --save="${TMPDIR:-/tmp}/bun-update-audit.json"
 gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open&per_page=100' --jq '.[] | {n: .number, pkg: .dependency.package.name, manifest: .dependency.manifest_path, sev: .security_advisory.severity, ghsa: .security_advisory.ghsa_id, fixed_in: .security_vulnerability.first_patched_version.identifier}'
 gh api --paginate 'repos/{owner}/{repo}/code-scanning/alerts?state=open&per_page=100' --jq '.[] | {n: .number, rule: .rule.id, sev: (.rule.security_severity_level // .rule.severity), path: .most_recent_instance.location.path, line: .most_recent_instance.location.start_line, msg: .most_recent_instance.message.text}'
 gh pr list --author app/dependabot --state open --json number,title,url
@@ -125,8 +129,8 @@ The goal is alerts that close because the problem is gone, not alerts dismissed 
 
 ### Vulnerable packages
 
-Work through each folder `bun audit` flags (CI's `bun audit` at the root fails the build, so the root must end
-clean):
+Work through the rows of the audit table from part 0. Its Fix column says which of the cases below each one is.
+CI's `bun audit` at the root fails the build, so the site must end clean:
 
 1. Run `bun audit fix --dry-run --cwd <dir>` first. Apply `bun audit fix --cwd <dir>` only if the dry run fixes
    something and lists no downgrade.
@@ -210,15 +214,20 @@ of Procademy.
 
 ## Hand-back
 
-Keep it short and in plain words:
+Keep the summary short and in plain words, then end with the two tables:
 
 - packages and actions moved (from -> to), and those held back by the 3-day wait;
 - README badges changed, if any;
-- vulnerabilities fixed, and any left, with the reason;
+- vulnerabilities fixed, with the commit (the **bun audit** table below has every finding);
 - code-scanning alerts fixed (they close after the push and CodeQL's run), and any dismissed, with why;
 - the Dependabot PRs closed, by number;
 - the commits not yet pushed (`git log --oneline origin/main..main`). Pushing is the owner's call: don't push, and
   don't press for one;
+- then, under the heading **bun audit**, the audit table as it stands after the run:
+  `node .claude/skills/bun-update/scripts/audit-table.mts --since="${TMPDIR:-/tmp}/bun-update-audit.json"`. Above
+  it, write one plain sentence on where things stand (which folders are clean, and why the rest can't be fixed
+  yet). Paste the script's table and its summary lines as they are, every row, since the owner asked for the
+  detail. If a part 5 major would clear some rows, say which;
 - last, under the heading **Breaking updates to think about**, part 5's list as a table, packages first, then
   actions. If there are none, say so in one line:
 
