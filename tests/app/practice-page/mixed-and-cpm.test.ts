@@ -3,7 +3,7 @@
 import { within } from '@testing-library/react';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { go, page, user } from '../helpers/index.ts';
-import { seventhGrader, session } from '../helpers/practice-page.ts';
+import { finishSet, seventhGrader, session } from '../helpers/practice-page.ts';
 
 const A = ACADEMY,
   S = STORE;
@@ -99,5 +99,31 @@ describe('practice like the test', () => {
     expect(page().getByRole('timer', { name: 'Time left' })).toBeInTheDocument();
     for (const it of s.items) expect(A.whereIs(it.skillId)!.unit.id).toBe(u0.id);
     expect(page().getByText(/Like the real test/)).toBeInTheDocument();
+  });
+
+  test('like the AMC 10: 25 questions from the whole contest in 75 minutes, scored as the AMC is', async () => {
+    await go('#/unlimited/exam/amc-10');
+    const s = session();
+    expect(s.kind).toBe('mix');
+    expect(s.items).toHaveLength(25);
+    expect(s.hints).toBeFalsy();
+    for (const it of s.items) expect(A.whereIs(it.skillId)!.course.id).toBe('amc-10');
+    expect(new Set(s.items.map((it) => A.whereIs(it.skillId)!.unit.id)).size).toBeGreaterThan(2);
+    const banner = page().getByText(/Like the real AMC 10/).parentElement!; // the bold label, in its banner
+    expect(banner).toHaveTextContent(/25 questions from the whole contest, 75 minutes and no hints/);
+    expect(banner).toHaveTextContent(/6 points for each right answer, 1\.5 for each question you leave blank/);
+    expect(page().getByRole('timer', { name: 'Time left' })).toBeInTheDocument();
+    const done = await finishSet();
+    expect(done.querySelector('.sum-exam')).toHaveTextContent(/AMC 10 score: 150 out of 150\./);
+  });
+
+  test('like the AMC 8: 40 minutes, a point for each right answer', async () => {
+    await go('#/unlimited/exam/amc-8');
+    expect(session().items).toHaveLength(25);
+    expect(page().getByText(/Like the real AMC 8/).parentElement!).toHaveTextContent(
+      /40 minutes and no hints\. .*a point for each/,
+    );
+    const done = await finishSet();
+    expect(done.querySelector('.sum-exam')).toHaveTextContent(/AMC 8 score: 25 out of 25\./);
   });
 });

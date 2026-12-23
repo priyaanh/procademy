@@ -10,6 +10,11 @@ export const UPDATES: Update[] = [
     '2026-12-22',
     [
       [
+        '#/course/amc-8',
+        'Practice for the AMC',
+        'New AMC 8, AMC 10 and AMC 12 courses, with problems written in the style of each contest. Practice like the test, on the Practice page, gives you a full-length AMC: 25 questions, the real time limit and the AMC’s own scoring.',
+      ],
+      [
         '#/courses',
         'Move the tutor and make it bigger',
         'On a computer, drag the tutor’s top bar to move it anywhere, and drag any edge or corner to make it wider or taller. Your page stays put underneath. Double-click the top bar to put it back on the right.',

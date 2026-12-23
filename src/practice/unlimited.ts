@@ -693,6 +693,31 @@ function play(root: UlRoot, kind: string, a?: string, b?: string) {
    (or the whole course, before any). It's practice, so levels only go up, as in any mixed set. ---------- */
 const EXAM_N = 12,
   EXAM_MIN = 20;
+/** a course whose test has a format of its own (`exam` on the course: the AMC contests): how many questions, how
+    long, and how it is scored. amc8: a point for each right answer; amc10 and amc12: 6 points for each right answer,
+    1.5 for each one left blank and none for a wrong one */
+type ExamSpec = { n: number; minutes: number; name: string; score?: 'amc8' | 'amc10' | 'amc12' };
+const examSpec = (c: Course | null | undefined): ExamSpec | null => {
+  const e = c && (c.exam as ExamSpec | undefined);
+  return e && e.n > 0 && e.minutes > 0 ? e : null;
+};
+const examN = (c: Course | null | undefined) => examSpec(c)?.n ?? EXAM_N;
+const examMin = (c: Course | null | undefined) => examSpec(c)?.minutes ?? EXAM_MIN;
+const blankCounts = (spec: ExamSpec) => spec.score === 'amc10' || spec.score === 'amc12';
+const examRule = (spec: ExamSpec) =>
+  blankCounts(spec)
+    ? 'Scored as the real one is: 6 points for each right answer, 1.5 for each question you leave blank (skip it, or run out of time), and none for a wrong one.'
+    : 'Scored as the real one is: a point for each right answer, and nothing taken off for a wrong one.';
+/** the contest's own score for a finished practice test: right on the first try, left blank (skipped to the end and
+    never answered, or not reached in time) or wrong */
+function examScore(s: Session, f: { right: number; total: number }, spec: ExamSpec): string {
+  const blank = s.items.filter((it, k) => !it.extra && !s.results[k]?.tries).length,
+    wrong = Math.max(0, f.total - f.right - blank),
+    six = blankCounts(spec),
+    score = six ? 6 * f.right + 1.5 * blank : f.right,
+    most = six ? 6 * f.total : f.total;
+  return `<p class="sum-exam"><b>${esc(spec.name)} score: ${String(score)} out of ${most}.</b> ${H.plural(f.right, 'right answer')}, ${H.plural(wrong, 'wrong answer')} and ${H.plural(blank, 'question')} left blank${six ? ' (6 points for each right answer and 1.5 for each blank)' : ''}.</p>`;
+}
 function examSkills(c: Course) {
   const units = c.units.filter((u) => u.skills.some((id) => inCourse(id) && S.skill(id).tries > 0));
   return {
@@ -702,7 +727,15 @@ function examSkills(c: Course) {
 }
 function exam(root: UlRoot, cid: string) {
   const c = A.courseById(cid),
-    x: { units?: number; ids: string[] } = c ? examSkills(c) : { ids: [] };
+    spec = examSpec(c),
+    // a contest's test draws on the whole contest, as the real one does; a course's, on the units practiced so far
+    x: { units?: number; ids: string[] } = c
+      ? spec
+        ? { ids: [...new Set(A.courseSkills(c).filter(inCourse))] }
+        : examSkills(c)
+      : { ids: [] };
+  const n = examN(c),
+    minutes = examMin(c);
   H.tutorCtx(null);
   if (!x.ids.length) {
     root.innerHTML =
@@ -710,20 +743,26 @@ function exam(root: UlRoot, cid: string) {
     return;
   }
   const start = () => {
-    const s = E.start('mix', { skills: x.ids, n: EXAM_N, title: `Practice like the test: ${c!.title}` });
+    const s = E.start('mix', {
+      skills: x.ids,
+      n,
+      title: spec ? `${spec.name} practice test` : `Practice like the test: ${c!.title}`,
+    });
     s.hints = false;
     const pace = pacer(root);
     H.exercise(root, s, {
       back: '#/unlimited/courses',
       backLabel: 'Unlimited practice',
-      minutes: EXAM_MIN,
+      minutes,
       again: start,
       againLabel: 'Another practice test',
-      summaryExtra: (sx) => {
+      summaryExtra: (sx, f) => {
         if (sx.timedOut) bell();
-        return pace.line(sx);
+        return (spec ? examScore(sx, f, spec) : '') + pace.line(sx);
       },
-      banner: `<b>Like the real test:</b> ${EXAM_N} questions from ${x.units ? `the ${H.plural(x.units, 'unit')} you’ve practiced` : 'the whole course'}, ${EXAM_MIN} minutes and no hints. It’s practice, so your levels can only go up.`,
+      banner: spec
+        ? `<b>Like the real ${esc(spec.name)}:</b> ${n} questions from the whole contest, ${minutes} minutes and no hints. ${examRule(spec)} It’s practice, so your levels can only go up.`
+        : `<b>Like the real test:</b> ${n} questions from ${x.units ? `the ${H.plural(x.units, 'unit')} you’ve practiced` : 'the whole course'}, ${minutes} minutes and no hints. It’s practice, so your levels can only go up.`,
     });
     pace.s = root.__session;
   };
@@ -1095,7 +1134,7 @@ function suggestions(len: string): Pick[] {
     exam: course && [
       '#/unlimited/exam/' + course.id,
       'Practice like the test',
-      `${course.title}: ${EXAM_N} questions in ${EXAM_MIN} minutes`,
+      `${course.title}: ${examN(course)} questions in ${examMin(course)} minutes`,
       'flag',
     ],
     mine: mine.length && ['#/unlimited/mine', 'Everything you’ve practiced', H.plural(mine.length, 'skill'), 'target'],
@@ -1265,7 +1304,7 @@ function coursesHtml() {
           (
             co,
           ) => `<details class="card tight ul-course" ${H.courseVar(co)}><summary>${H.mono(co.icon, 'mono-sm')} <b>${esc(co.title)}</b> <span class="muted small">${H.plural(A.courseSkills(co).length, 'skill')}</span></summary>
-        <div class="btn-row"><a class="btn sm primary" href="#/unlimited/course/${co.id}">Practice the whole course</a><a class="btn sm" href="#/unlimited/exam/${co.id}" title="${EXAM_N} questions, ${EXAM_MIN} minutes, no hints">Practice like the test</a></div>
+        <div class="btn-row"><a class="btn sm primary" href="#/unlimited/course/${co.id}">Practice the whole course</a><a class="btn sm" href="#/unlimited/exam/${co.id}" title="${examN(co)} questions, ${examMin(co)} minutes, no hints">Practice like the test</a></div>
         ${co.units.map((u) => `<div class="ul-unit"><div class="ul-unit-head"><h3>${esc(u.title)}</h3><a class="btn sm" href="#/unlimited/unit/${co.id}/${u.id}">Practice this unit</a></div><ul class="ul-skills">${u.skills.filter(inCourse).map(skillLink).join('')}</ul></div>`).join('')}</details>`,
         )
         .join('')}

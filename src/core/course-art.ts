@@ -1,5 +1,14 @@
 /* a small line drawing for each course (and CPM book), beside its badge: what the course is about at a glance */
 const AXES = '<path d="M8 34H58M12 38V4" opacity=".45"/>';
+/** a contest's answer sheet: rows of five bubbles (A to E), one filled in each row, in the column picks names */
+const bubbles = (picks: number[]) =>
+  picks
+    .map((k, r) =>
+      [0, 1, 2, 3, 4]
+        .map((c) => `<circle cx="${12 + c * 10}" cy="${10 + r * 10}" r="3.4"${c === k ? ' fill="currentColor"' : ''}/>`)
+        .join(''),
+    )
+    .join('');
 const ART: Record<string, string> = {
   'math-k':
     '<g fill="currentColor" stroke="none"><circle cx="12" cy="14" r="4"/><circle cx="24" cy="14" r="4"/><circle cx="36" cy="14" r="4"/><circle cx="18" cy="27" r="4"/><circle cx="30" cy="27" r="4"/></g><path d="M46 12v18M41 21h10"/>',
@@ -49,6 +58,10 @@ const ART: Record<string, string> = {
   // a trophy
   'competition-math':
     '<path d="M23 5h18v9a9 9 0 0 1-18 0z"/><path d="M23 8h-5a5 5 0 0 0 5.5 7M41 8h5a5 5 0 0 1-5.5 7"/><path d="M32 23v6M26 34h12M28 29h8"/>',
+  // the AMC contests: an answer sheet of five-choice questions
+  'amc-8': bubbles([1, 3, 0]),
+  'amc-10': bubbles([2, 0, 4]),
+  'amc-12': bubbles([4, 1, 3]),
   // a stack of coins, and savings that grow
   'personal-finance':
     '<ellipse cx="17" cy="32" rx="10" ry="3.5"/><path d="M7 32v-5M27 32v-5"/><ellipse cx="17" cy="27" rx="10" ry="3.5"/><path d="M7 27v-5M27 27v-5"/><ellipse cx="17" cy="22" rx="10" ry="3.5"/><path d="M34 31l8-8 6 4 11-14"/><path d="M53 13h6v6"/>',

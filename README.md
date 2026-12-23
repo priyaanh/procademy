@@ -45,7 +45,7 @@ mindmap
     Courses
       Kindergarten to 8th grade
       Algebra to Calculus
-      SAT, ACT and competition math
+      SAT, ACT, AMC and competition math
       Science, coding, music and Hindi
     CPM book companions
       All six Core Connections books
@@ -68,17 +68,17 @@ mindmap
       Math words
 ```
 
-Every course is split into units, and every unit into skills. Here's where the 703 skills are:
+Every course is split into units, and every unit into skills. Here's where the 766 skills are:
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"pie1": "#1458d6", "pie2": "#3b7cf4", "pie3": "#6ea0ff", "pie4": "#9fc0ff", "pie5": "#cfe0ff", "pieStrokeColor": "#ffffff", "pieOuterStrokeColor": "#1865f2", "pieSectionTextColor": "#0b1f44", "pieTitleTextColor": "#6b88b8", "pieLegendTextColor": "#6b88b8"}}}%%
 pie showData
-  title 703 skills in 27 courses
+  title 766 skills in 30 courses
   "High school math" : 315
+  "Test prep, competitions and finance" : 142
   "Kindergarten to 5th grade" : 111
   "Beyond math: science, coding, music, Hindi" : 101
   "6th to 8th grade" : 97
-  "Test prep, competition and finance" : 79
 ```
 
 ## How learning works here
@@ -363,9 +363,19 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed). The
 | 5th grade (`g5.ts`) | Middle school science (`science.ts`) | Trigonometry (`trig.ts`) |
 | | Music theory for piano (`music.ts`) | Statistics and probability (`stats.ts`) |
 | | Hindi for beginners (`hindi.ts`) | Integrated Math 1, 2, 3 (`int1.ts`, `int2.ts`, `int3.ts`) |
-| | | SAT and ACT style math (`sat.ts`), Personal finance math (`finance.ts`) |
+| | AMC 8 (`amc8.ts`) | SAT and ACT style math (`sat.ts`), Personal finance math (`finance.ts`) |
+| | | AMC 10 and AMC 12 (`amc10.ts`, `amc12.ts`) |
 
-27 courses and 703 skills in all.
+30 courses and 766 skills in all.
+
+**The AMC courses** (AMC 8, AMC 10 and AMC 12) are new problems in the style of each contest, written from
+scratch: number sense, counting and probability, number theory, algebra and geometry, and for the AMC 12 also
+logarithms, trigonometry and complex numbers. Every question has five choices, numbers listed from least to
+greatest as the AMC prints them, the wrong ones real mistakes, and the right one spread evenly over the five places.
+On the Practice page, *Practice like the test* for an AMC course is a full-length contest drawn from the whole
+course: 25 questions, 40 minutes for the AMC 8 and 75 for the AMC 10 and 12, no hints, and the contest's own score
+(a point for each right answer on the AMC 8; on the AMC 10 and 12, 6 for each right answer and 1.5 for each one left
+blank, out of 150). Every other course's practice test is 12 questions in 20 minutes from the units practiced.
 
 A new learner picks a grade on the home page; a course they add or start then stays on it. Adding a
 course means adding a file and a line in `src/app-modules.ts` (the build adds it to the offline copy); see [CONTENT.md](CONTENT.md).
@@ -532,7 +542,7 @@ username and a password with no email needed — progress is saved online and co
 ### Without the internet
 
 - **One file** (`public/procademy-offline.html`, Settings → *Download the offline file*): the whole site in a single
-  5.8 MB page that opens with a double-click, from a laptop or a USB stick, with no internet and no
+  6.2 MB page that opens with a double-click, from a laptop or a USB stick, with no internet and no
   server. Courses, practice, tests, CPM books, progress and drawings all work; the AI tutor, pictures and
   reading attached photos and PDFs work whenever there is a connection. Its progress is kept apart from
   the website's; *Save a copy* and *Load a copy* move it across. `tools/build-offline.mts` runs the app's
