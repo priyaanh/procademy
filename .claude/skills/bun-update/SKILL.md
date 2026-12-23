@@ -14,16 +14,17 @@ The repo's CLAUDE.md rules still apply throughout. The ones this skill hits most
 `bun run verify` before each commit, Conventional Commits with a scope and no Claude signature, never touching the
 order of `rng` calls in a skill's `make()`, and never pushing without the owner's word.
 
-The helper scripts in `scripts/` print a report on their own, and change files only with `--write`:
+The helper scripts print a report on their own, and change files only with `--write`:
 
 - `node .claude/skills/bun-update/scripts/npm-bumps.mts`: every package.json git tracks (`.`, `relay`, `tools/release`)
 - `node .claude/skills/bun-update/scripts/action-bumps.mts`: every `uses:` line under `.github/`
 - `node .claude/skills/bun-update/scripts/readme-badges.mts`: README.md's version badges (`node-26`, `bun-1.4`, and
   any badge named after a package), checked against `.node-version`, CI's `bun-version` and the package.json files
-- `node .claude/skills/bun-update/scripts/audit-table.mts`: `bun audit` in every folder with a bun.lock, as one
-  Markdown table, one row per advisory. It shows the version installed, which of the folder's own dependencies
-  brings the package in, and what would fix it. It never changes anything. `--save=<file>` keeps the findings and
-  `--since=<file>` adds the ones gone since then as "fixed this run"
+- `node tools/audit-table.mts` (in the repo's `tools/`, since CI writes the same table to each run's summary
+  page): `bun audit` in every folder with a bun.lock, as one Markdown table, one row per advisory. It shows the
+  version installed, which of the folder's own dependencies brings the package in, and what would fix it. It never
+  changes anything. `--save=<file>` keeps the findings and `--since=<file>` adds the ones gone since then as "fixed
+  this run"
 
 The first two hold back releases less than 3 days old, so a hijacked release has time to be found and pulled
 before it lands here. `--allow=<name>` skips that wait for one package or action (`owner/repo` for an action), and
@@ -42,7 +43,7 @@ git pull --rebase origin main
 node .claude/skills/bun-update/scripts/npm-bumps.mts
 node .claude/skills/bun-update/scripts/action-bumps.mts
 node .claude/skills/bun-update/scripts/readme-badges.mts
-node .claude/skills/bun-update/scripts/audit-table.mts --save="${TMPDIR:-/tmp}/bun-update-audit.json"
+node tools/audit-table.mts --save="${TMPDIR:-/tmp}/bun-update-audit.json"
 gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open&per_page=100' --jq '.[] | {n: .number, pkg: .dependency.package.name, manifest: .dependency.manifest_path, sev: .security_advisory.severity, ghsa: .security_advisory.ghsa_id, fixed_in: .security_vulnerability.first_patched_version.identifier}'
 gh api --paginate 'repos/{owner}/{repo}/code-scanning/alerts?state=open&per_page=100' --jq '.[] | {n: .number, rule: .rule.id, sev: (.rule.security_severity_level // .rule.severity), path: .most_recent_instance.location.path, line: .most_recent_instance.location.start_line, msg: .most_recent_instance.message.text}'
 gh pr list --author app/dependabot --state open --json number,title,url
@@ -224,7 +225,7 @@ Keep the summary short and in plain words, then end with the two tables:
 - the commits not yet pushed (`git log --oneline origin/main..main`). Pushing is the owner's call: don't push, and
   don't press for one;
 - then, under the heading **bun audit**, the audit table as it stands after the run:
-  `node .claude/skills/bun-update/scripts/audit-table.mts --since="${TMPDIR:-/tmp}/bun-update-audit.json"`. Above
+  `node tools/audit-table.mts --since="${TMPDIR:-/tmp}/bun-update-audit.json"`. Above
   it, write one plain sentence on where things stand (which folders are clean, and why the rest can't be fixed
   yet). Paste the script's table and its summary lines as they are, every row, since the owner asked for the
   detail. If a part 5 major would clear some rows, say which;

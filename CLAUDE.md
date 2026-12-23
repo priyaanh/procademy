@@ -201,7 +201,7 @@ any leftover that the run started (not the owner's own browser or editor).
   Playwright's full Chromium (its headless shell has no WebGPU). By hand only (`bun run test:live-tutor` or
   `./tests/run.sh --live-tutor`), never in CI. `tests/live/smoke.spec.ts` is separate: CI's check of the published
   site after a deploy (`playwright.live.config.ts`).
-- **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit`, Prettier format check, Biome lint, typecheck, Vitest, the
+- **CI** (`.github/workflows/ci.yml`), one pipeline: `build` (Bun cache, `bun audit` with its findings as a table on the run's summary page (`tools/audit-table.mts`), Prettier format check, Biome lint, typecheck, Vitest, the
   no-emoji rule, the site build, handed on as an artifact), then `browser` (`tests/run.sh` with
   `CHECKS`: the page snapshot, both builds and the offline checks) and `e2e` (Playwright, Chrome only, Chromium cached, against
   that artifact: the journeys and the sweep), all side by side, then `deploy` to Pages, `verify-live` (`tests/live`

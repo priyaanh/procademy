@@ -3,8 +3,8 @@
 #   build ──┬── browser ──┬── deploy (main) ── verify-live ──┬── release (verified)
 #           └── e2e ──────┘                                 └── rollback (live check failed)
 #
-# - build: installs once (Bun's cache), checks the packages for known vulnerabilities (bun audit), checks formatting and lint
-#   (Biome), typechecks, runs the content rules and the no-emoji rule, builds the site and hands dist/ on as an artifact.
+# - build: installs once (Bun's cache), checks the packages for known vulnerabilities (bun audit; every lockfile's
+#   findings go in a table on the run's summary page, tools/audit-table.mts), checks formatting and lint (Biome), typechecks, runs the content rules and the no-emoji rule, builds the site and hands dist/ on as an artifact.
 # - dependencies (pull requests): a new package with a known vulnerability fails the pull request.
 # - browser: tests/run.sh in Chrome (the page snapshot, both builds, the offline file).
 # - e2e: Playwright in Chrome against that same dist/ (only Chromium installed, cached): the journeys on a computer
@@ -59,6 +59,14 @@ jobs:
           restore-keys: bun-${{ runner.os }}-
       - name: Install (exactly the lockfile)
         run: bun install --frozen-lockfile
+      - name: Known vulnerabilities, as a table on the run's summary page (every lockfile)
+        continue-on-error: true # a report only: the next step is the check that fails the build
+        run: |
+          {
+            echo "## Known vulnerabilities (bun audit)"
+            echo
+            node tools/audit-table.mts
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: No known vulnerabilities in the site's packages (bun audit)
         run: bun audit
       - name: Format (Prettier)

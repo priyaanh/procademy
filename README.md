@@ -711,7 +711,9 @@ bun run inventory    # rewrite docs/FEATURES.md
   [CHANGELOG.md](CHANGELOG.md), sets the version in package.json, tags `vX.Y.Z` and publishes a GitHub release.
   The first release is 1.0.0.
 - **CI and publishing** (`.github/workflows/ci.yml`): one pipeline. `build` installs once (Bun's cache), runs
-  `bun audit`, Prettier (format), Biome (lint), the typecheck, Vitest and the no-emoji rule, builds the site and hands `dist/` on; `browser`
+  `bun audit` (every lockfile's findings go in a table on the run's summary page: `node tools/audit-table.mts`
+  prints the same table locally), Prettier (format), Biome (lint), the typecheck, Vitest and the no-emoji rule,
+  builds the site and hands `dist/` on; `browser`
   (`tests/run.sh`) and `e2e` (Playwright, its browsers cached, against that same `dist/`) run in parallel; then,
   on `main` and only when all of them passed, `deploy` publishes that `dist/` to GitHub Pages and `verify-live`
   checks the real site (`tests/live`: it serves this build, starts, renders its main pages, has its icons and

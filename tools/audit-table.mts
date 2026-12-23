@@ -1,14 +1,17 @@
+#!/usr/bin/env node
 /**
- * `bun audit` for every folder with a bun.lock, as one Markdown table (the bun-update skill). Changes nothing.
+ * `bun audit` for every folder with a bun.lock, as one Markdown table. Changes nothing. CI's build job writes it to
+ * the run's summary page; the bun-update skill (.claude/skills/bun-update) ends its report with it.
  *
- *   node .claude/skills/bun-update/scripts/audit-table.mts                  the table
- *   node .claude/skills/bun-update/scripts/audit-table.mts --save=<file>    also keep these findings, to compare later
- *   node .claude/skills/bun-update/scripts/audit-table.mts --since=<file>   add the findings gone since <file> was saved
+ *   node tools/audit-table.mts                  the table
+ *   node tools/audit-table.mts --save=<file>    also keep these findings, to compare later
+ *   node tools/audit-table.mts --since=<file>   add the findings gone since <file> was saved
  *
  * One row per advisory: the folder, the package and the version installed, the severity, the advisory, what it is,
  * which of the folder's own dependencies bring it in (`bun why`, leaving out peer links), and what would fix it
  * (`bun audit fix --dry-run`): a fix bun can make now, the version it needs and what holds it back (a dependent's
- * range, or a copy bundled inside another package), or no fixed release at all.
+ * range, or a copy bundled inside another package), or no fixed release at all. A folder bun audit could not check
+ * (no network, the advisory service down) says so, rather than passing as clean.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -100,7 +103,12 @@ const rows: Row[] = [];
 const clean: string[] = [];
 for (const dir of folders) {
   const checked = /checked (\d+)/.exec(run(dir, 'audit'))?.[1];
-  const found = json<Record<string, Advisory[]>>(run(dir, 'audit', '--json'));
+  const raw = run(dir, 'audit', '--json');
+  if (!raw.includes('{')) {
+    clean.push(`${label(dir)}: **could not be checked**: ${cell(raw.split('\n').find(Boolean) ?? 'bun audit failed')}`);
+    continue;
+  }
+  const found = json<Record<string, Advisory[]>>(raw);
   if (!Object.keys(found).length) {
     clean.push(`${label(dir)}: no known vulnerabilities${checked ? ` (${checked} packages checked)` : ''}`);
     continue;
