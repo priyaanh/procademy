@@ -1,27 +1,31 @@
 ---
 name: bun-update
-description: Routine dependency and security upkeep for Procademy. Bumps the npm packages in every package.json (with Bun) to their newest minor and patch releases, bumps the SHA-pinned GitHub Actions, fixes vulnerable packages and CodeQL code-scanning alerts so they close, and closes the open Dependabot pull requests. Use it when the owner types /bun-update, or asks to update, bump or refresh packages, dependencies or GitHub Actions, to clear security, vulnerability, `bun audit` or code-scanning alerts, or to deal with Dependabot PRs, even if they ask for only one of these parts.
+description: Routine dependency and security upkeep for Procademy. Bumps the npm packages in every package.json (with Bun) to their newest minor and patch releases, bumps the SHA-pinned GitHub Actions, fixes vulnerable packages and CodeQL code-scanning alerts so they close, keeps README.md's version badges in step, closes the open Dependabot pull requests, and ends with a list of the breaking (major) updates it left for the owner to weigh. Use it when the owner types /bun-update, or asks to update, bump or refresh packages, dependencies or GitHub Actions, to clear security, vulnerability, `bun audit` or code-scanning alerts, or to deal with Dependabot PRs, or to see which packages have breaking updates waiting, even if they ask for only one of these parts.
 ---
 
 # bun-update
 
-One pass of upkeep in four parts: packages, GitHub Actions, vulnerabilities and code scanning, then Dependabot's
-pull requests. Do all four unless the request names fewer. Each finished part becomes its own commit on `main`.
-Nothing is pushed: the owner pushes when they choose.
+One pass of upkeep in five parts: packages, GitHub Actions, vulnerabilities and code scanning, Dependabot's pull
+requests, then a list of the breaking updates left for the owner. Do them all unless the request names fewer.
+README.md's version badges follow whatever changed. Each finished part becomes its own commit on `main`. Nothing
+is pushed: the owner pushes when they choose.
 
 The repo's CLAUDE.md rules still apply throughout. The ones this skill hits most: pull before committing, a full
 `bun run verify` before each commit, Conventional Commits with a scope and no Claude signature, never touching the
 order of `rng` calls in a skill's `make()`, and never pushing without the owner's word.
 
-The two helper scripts in `scripts/` print a report on their own, and change files only with `--write`:
+The helper scripts in `scripts/` print a report on their own, and change files only with `--write`:
 
 - `node .claude/skills/bun-update/scripts/npm-bumps.mts`: every package.json git tracks (`.`, `relay`, `tools/release`)
 - `node .claude/skills/bun-update/scripts/action-bumps.mts`: every `uses:` line under `.github/`
+- `node .claude/skills/bun-update/scripts/readme-badges.mts`: README.md's version badges (`node-26`, `bun-1.4`, and
+  any badge named after a package), checked against `.node-version`, CI's `bun-version` and the package.json files
 
-Both hold back releases less than 3 days old, so a hijacked release has time to be found and pulled before it
-lands here. `--allow=<name>` skips that wait for one package or action (`owner/repo` for an action), and
-`--min-age-days=N` changes it. Use `--allow` when a held-back release fixes a security problem. Both report majors
-and leave them alone. For a 0.x package a minor counts as a major, since semver treats it as breaking.
+The first two hold back releases less than 3 days old, so a hijacked release has time to be found and pulled
+before it lands here. `--allow=<name>` skips that wait for one package or action (`owner/repo` for an action), and
+`--min-age-days=N` changes it. Use `--allow` when a held-back release fixes a security problem. Neither takes a
+major. For a 0.x package a minor counts as a major, since semver treats it as breaking. Each report ends with a
+"Breaking updates not taken" section, which part 5 turns into the owner's list.
 
 ## 0. Take stock first
 
@@ -33,6 +37,7 @@ git status --short                 # anything listed that isn't yours: see the f
 git pull --rebase origin main
 node .claude/skills/bun-update/scripts/npm-bumps.mts
 node .claude/skills/bun-update/scripts/action-bumps.mts
+node .claude/skills/bun-update/scripts/readme-badges.mts
 for d in . relay tools/release; do echo "== $d"; bun audit --cwd "$d"; done
 gh api 'repos/{owner}/{repo}/dependabot/alerts?state=open&per_page=100' --jq '.[] | {n: .number, pkg: .dependency.package.name, manifest: .dependency.manifest_path, sev: .security_advisory.severity, ghsa: .security_advisory.ghsa_id, fixed_in: .security_vulnerability.first_patched_version.identifier}'
 gh api --paginate 'repos/{owner}/{repo}/code-scanning/alerts?state=open&per_page=100' --jq '.[] | {n: .number, rule: .rule.id, sev: (.rule.security_severity_level // .rule.severity), path: .most_recent_instance.location.path, line: .most_recent_instance.location.start_line, msg: .most_recent_instance.message.text}'
@@ -45,10 +50,12 @@ gh pr list --author app/dependabot --state open --json number,title,url
   files, and stage your own files by path, never with `git add -A`.
 - **Dependabot alerts answering 403 "disabled"**: the repository has them turned off. `bun audit` is then the
   source for vulnerable packages. Say so once in the hand-back; don't change repository settings.
-- **Questions for the owner**, asked together in one AskUserQuestion: each major that is available (what it would
-  fix, especially vulnerabilities, and whether a Dependabot PR proposes it), each vulnerability whose only fix is a
-  major or that has no fix, and each code-scanning alert you believe is a false positive. Carry on with everything
-  else while they decide.
+- **A badge that is already wrong** before you change anything: fix it on its own with
+  `readme-badges.mts --write`, committed as `docs(readme): match the version badges to the versions in use`.
+- **Questions for the owner**, asked together in one AskUserQuestion: each vulnerability that has no fix (whether
+  to ignore it in `bun audit`), and each code-scanning alert you believe is a false positive. Carry on with
+  everything else while they decide. Majors are not a question here: they go in the list at the end (part 5), so
+  the owner can weigh them all at once.
 
 ## 1. Packages: minor and patch
 
@@ -104,6 +111,14 @@ ci(deps): bump GitHub Actions to their latest minor and patch releases
 - actions/upload-pages-artifact v5.0.0 -> v5.0.1
 ```
 
+## README.md's version badges, with every commit that moves a version
+
+Before each commit in parts 1 to 3, run `node .claude/skills/bun-update/scripts/readme-badges.mts --write`. If it
+changed README.md, check `git diff README.md` and put it in that same commit, as CLAUDE.md asks for README
+numbers. It fixes the badge and the same version written in the text after the badge's name ("Node 26 and Bun
+1.4"). Badges whose value moves by itself (CI, CodeQL, the release, the site) need nothing. It says "no source
+found" for a version badge it can't match to anything. Check that one by hand.
+
 ## 3. Vulnerabilities and code scanning
 
 The goal is alerts that close because the problem is gone, not alerts dismissed to bring a number down.
@@ -121,8 +136,8 @@ clean):
    same major, under `"overrides"` in that folder's package.json. Then `bun install` and run `bun audit` again.
 4. Some can't be fixed this way: a package bundled inside another one (like `tar` inside the `npm` that
    semantic-release brings), a fix that only exists in a new major, or no fix published at all. Leave these as they
-   are, with what would fix them, and put them in the owner's questions. `bun audit --ignore <GHSA>` needs the
-   owner's yes.
+   are. When a major would fix one, note the advisories against that major for part 5's list. When there is no fix,
+   it goes in the owner's questions: `bun audit --ignore <GHSA>` needs their yes.
 
 Commit as `fix(deps): ...` with the advisory IDs in the body, so the release notes record the fix. If Dependabot
 alerts are on, they close by themselves once `main`'s lockfile no longer holds the vulnerable version, which
@@ -168,24 +183,48 @@ gh pr close <n> --comment "<comment>"
 - **Its updates were taken** (or newer ones were): "Superseded by `<short sha>` (bun-update): vite 8.4.2 -> 8.4.4,
   .... It reaches main with the next push." If one of its versions was held back by the 3-day wait, say so. A
   later run or a later Dependabot PR brings it.
-- **A major the owner said to take**: make it its own commit (`chore(release): bump semantic-release to 26.0.3`),
-  verify, then close the PR as superseded. A major of a tool is not a breaking change for the site, so the
-  message gets no `!` and no `BREAKING CHANGE:` footer: those would cut a major release of Procademy.
-- **A major the owner didn't take, or that is still undecided**: close it with "Major update, not taken by
-  bun-update: <reason>." Dependabot won't offer that version again, but it will offer the next one, so list it in
-  the hand-back.
+- **A major**: close it with "Major update, not taken by bun-update; it is in the list of breaking updates for the
+  owner to weigh." Dependabot won't offer that version again, but it will offer the next one. Note the PR's number
+  against its row in part 5's list, so the owner can reopen it.
+
+## 5. Breaking updates for the owner
+
+Once everything above is committed, run the two version scripts again in report mode. Their "Breaking updates not
+taken" sections now list exactly what is left: majors, and minors of 0.x packages, for packages and actions. Turn
+them into one list the owner can think through. For each row:
+
+- **What breaks**: read the release notes or changelog for every major it crosses, not only the newest
+  (`gh release view v26.0.0 -R semantic-release/semantic-release`, or the repo's CHANGELOG.md through
+  `gh api repos/<owner>/<repo>/contents/CHANGELOG.md --jq .content | base64 -d`). Keep only what matters here:
+  a newer Node or Bun required, and options, APIs or defaults that changed. Search this repo for each one
+  (`grep -rn`), so the row says whether Procademy uses it.
+- **Why take it**: vulnerabilities it would fix (from part 3), anything this repo is waiting on, or "nothing
+  pressing".
+- **Effort**: "drop-in" (nothing here uses what changed), "small" (name the files to touch), or "real work"
+  (say why).
+
+Change nothing in this part: the owner decides. If they later pick one, make it its own commit
+(`chore(release): bump semantic-release to 26.0.3`) after a full verify. A major of a tool is not a breaking
+change for the site, so the message gets no `!` and no `BREAKING CHANGE:` footer: those would cut a major release
+of Procademy.
 
 ## Hand-back
 
 Keep it short and in plain words:
 
 - packages and actions moved (from -> to), and those held back by the 3-day wait;
-- majors available and not taken, with what each would fix;
+- README badges changed, if any;
 - vulnerabilities fixed, and any left, with the reason;
 - code-scanning alerts fixed (they close after the push and CodeQL's run), and any dismissed, with why;
 - the Dependabot PRs closed, by number;
 - the commits not yet pushed (`git log --oneline origin/main..main`). Pushing is the owner's call: don't push, and
-  don't press for one.
+  don't press for one;
+- last, under the heading **Breaking updates to think about**, part 5's list as a table, packages first, then
+  actions. If there are none, say so in one line:
+
+| Package | Where | Now -> newest | What breaks | Why take it | Effort |
+| --- | --- | --- | --- | --- | --- |
+| semantic-release | tools/release | 25.0.9 -> 26.0.3 | (the changes this repo would feel) | (advisories it fixes); was PR #16 | drop-in, small: (files), or real work: (why) |
 
 Then stop whatever the checks left running: `ps -Ao pid,etime,command | grep -iE 'headless|remote-debugging|vite|vitest|playwright' | grep -v grep`.
 End only what this run started. Leave the always-on dev server (launchd `com.procademy.dev`, port 43127) and the

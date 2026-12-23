@@ -10,6 +10,9 @@
  * Every action is pinned as `uses: owner/repo[/path]@<40-hex sha> # vX.Y.Z`. Each moves to the newest stable release
  * in its own major, pinned to the commit that release's tag points at (looked up through `gh`, so it is the action's
  * own commit, never a fork's). Majors and actions not pinned that way are reported, never changed.
+ *
+ * The report ends with every major not taken: the action, the workflows that use it, its version now and the newest,
+ * the majors in between, when the newest came out, and its releases page.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -85,6 +88,8 @@ type Plan = {
   sha: string | null;
   held: string | null;
   major: string | null;
+  crossed: string;
+  out: string;
 };
 const plans = new Map<string, Plan>();
 for (const u of uses) {
@@ -99,9 +104,13 @@ for (const u of uses) {
     allow.has(u.repo) || (Date.now() - Date.parse(r.published_at ?? '')) / 86_400_000 >= minAgeDays;
   const ripe = inMajor.find(old) ?? null;
   const held = inMajor[0] && inMajor[0] !== ripe ? inMajor[0].tag_name : null;
-  const major = newer.filter((r) => parse(r.tag_name)![0] > cur[0]).sort(byVersion)[0]?.tag_name ?? null;
+  const majors = newer.filter((r) => parse(r.tag_name)![0] > cur[0]).sort(byVersion);
+  const major = majors[0]?.tag_name ?? null;
+  const crossed = [...new Set(majors.map((r) => parse(r.tag_name)![0]))].sort((a, b) => a - b).join(', ');
+  const out = (majors[0]?.published_at ?? '').slice(0, 10);
   const to = ripe ? ripe.tag_name : null;
-  plans.set(key, { repo: u.repo, from: u.tag, to, sha: to ? commitOf(u.repo, to) : null, held, major });
+  const sha = to ? commitOf(u.repo, to) : null;
+  plans.set(key, { repo: u.repo, from: u.tag, to, sha, held, major, crossed, out });
 }
 
 let toUpdate = 0;
@@ -136,4 +145,24 @@ if (write) {
     }
   }
 }
+console.log('\nBreaking updates not taken (majors):');
+const breaking = [...plans.values()]
+  .filter((p) => p.major)
+  .map((p) => {
+    const where = [
+      ...new Set(uses.filter((u) => u.repo === p.repo && u.tag === p.from).map((u) => path.basename(u.file))),
+    ].join(', ');
+    return [
+      p.repo,
+      where,
+      `${p.from} -> ${p.major}`,
+      `crosses ${p.crossed}`,
+      p.out,
+      `https://github.com/${p.repo}/releases`,
+    ];
+  });
+if (!breaking.length) console.log('  none');
+const widths = breaking.reduce((w, row) => row.map((c, i) => Math.max(c.length, w[i] ?? 0)), [] as number[]);
+for (const row of breaking) console.log(`  ${row.map((c, i) => c.padEnd(widths[i]!)).join('  ')}`.trimEnd());
+
 console.log(`\n${toUpdate} action(s) to update across ${files.length} workflow file(s).`);

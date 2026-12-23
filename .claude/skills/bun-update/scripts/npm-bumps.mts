@@ -11,6 +11,9 @@
  * A version moves to the newest stable release in its own line: the same major, and for 0.x the same minor, since
  * semver treats a 0.x minor as breaking. The pin style stays as it was ("1.2.3", "^1.2.3", "~1.2.3"). Majors,
  * deprecated releases and prereleases are reported, never taken. Afterwards, run `bun install` in each changed folder.
+ *
+ * The report ends with every breaking update not taken (majors, and minors of 0.x packages): where the package is
+ * used, its version now and the newest, the majors in between, when the newest came out, and where to read about it.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -20,6 +23,8 @@ type Doc = {
   'dist-tags'?: { latest?: string };
   versions?: Record<string, { deprecated?: string }>;
   time?: Record<string, string>;
+  repository?: string | { url?: string };
+  homepage?: string;
 };
 type Ver = [number, number, number];
 
@@ -46,6 +51,21 @@ const daysOld = (iso: string | undefined) => (iso ? (Date.now() - Date.parse(iso
 const newest = (vs: string[]) =>
   vs.reduce<string | null>((best, v) => (!best || cmp(parse(v)!, parse(best)!) > 0 ? v : best), null);
 
+/** the package's source as a web address, for reading its release notes */
+const sourceOf = (doc: Doc) => {
+  const r = typeof doc.repository === 'string' ? doc.repository : doc.repository?.url;
+  if (!r) return doc.homepage ?? '';
+  const u = r
+    .replace(/^git\+/, '')
+    .replace(/^(git|ssh):\/\/(git@)?/, 'https://')
+    .replace(/^git@github\.com:/, 'https://github.com/')
+    .replace(/^github:/, 'https://github.com/')
+    .replace(/\.git$/, '');
+  return /^[\w.-]+\/[\w.-]+$/.test(u) ? `https://github.com/${u}` : u;
+};
+/** the release line a version belongs to: its major, or 0.minor for 0.x */
+const lineOf = (v: Ver) => (v[0] === 0 ? `0.${v[1]}` : `${v[0]}`);
+
 const docs = new Map<string, Promise<Doc>>();
 const fetchDoc = (name: string) => {
   if (!docs.has(name)) {
@@ -65,6 +85,7 @@ const SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies'];
 let toUpdate = 0;
 let notes = 0;
 const changedDirs: string[] = [];
+const breaking: string[][] = [];
 
 for (const file of files) {
   const full = path.join(root, file);
@@ -88,8 +109,22 @@ for (const file of files) {
       });
       const best = newest(inLine);
       const ripe = newest(inLine.filter((v) => allow.has(name) || daysOld(doc.time?.[v]) >= minAgeDays));
-      const beyond = newest(stable.filter((v) => cmp(parse(v)!, cur) > 0 && !sameLine(parse(v)!, cur)));
-      return { name, spec, prefix, current, best, ripe, beyond, bestAge: best ? daysOld(doc.time?.[best]) : 0 };
+      const ahead = stable.filter((v) => {
+        const p = parse(v)!;
+        return cmp(p, cur) > 0 && !sameLine(p, cur) && (!latest || cmp(p, latest) <= 0);
+      });
+      const beyond = newest(ahead);
+      const crossed = [
+        ...new Set(
+          ahead
+            .map((v) => parse(v)!)
+            .sort(cmp)
+            .map(lineOf),
+        ),
+      ].join(', ');
+      const out = beyond ? (doc.time?.[beyond] ?? '').slice(0, 10) : '';
+      const bestAge = best ? daysOld(doc.time?.[best]) : 0;
+      return { name, spec, prefix, current, best, ripe, beyond, bestAge, crossed, out, source: sourceOf(doc) };
     }),
   );
 
@@ -118,6 +153,7 @@ for (const file of files) {
       const kind = parse(r.current)![0] === 0 && parse(r.beyond)![0] === 0 ? 'a breaking 0.x update' : 'a major';
       said.push(`(${r.beyond} is ${kind}: not taken)`);
       notes++;
+      breaking.push([file, r.name, `${r.current} -> ${r.beyond}`, `crosses ${r.crossed}`, r.out, r.source]);
     }
     if (said.length) lines.push(`  ${r.name.padEnd(32)} ${said.join('  ')}`);
   }
@@ -129,6 +165,11 @@ for (const file of files) {
     changedDirs.push(path.dirname(file));
   }
 }
+
+console.log('\nBreaking updates not taken (majors, and minors of 0.x packages):');
+if (!breaking.length) console.log('  none');
+const widths = breaking.reduce((w, row) => row.map((c, i) => Math.max(c.length, w[i] ?? 0)), [] as number[]);
+for (const row of breaking) console.log(`  ${row.map((c, i) => c.padEnd(widths[i]!)).join('  ')}`.trimEnd());
 
 console.log(
   `\n${toUpdate} to update, ${notes} note(s).` +
