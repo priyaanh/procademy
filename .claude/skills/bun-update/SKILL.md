@@ -90,8 +90,10 @@ the script held back. A package taken with `--allow` goes in `--minimum-release-
   commit, as CLAUDE.md asks for reformat-only commits.
 
 One commit per folder that changed, each after `bun run verify:quick` passes, staging `package.json`, `bun.lock`
-and the offline build if the check rebuilt it. A change only to `tools/release/` or `.github/` needs just the
-install, formatting and lint, and verify sees that by itself. Once every part is committed, run the full
+and the offline build if the check rebuilt it. A change only to `tools/release`'s package.json and lockfile, or to
+`.github/`, needs just the install, formatting and lint, and verify sees that by itself. `tools/release` runs
+`release.mts` (the release engine, `@semantic-release/core`), not the `semantic-release` command, whose default npm
+plugin would bring the npm CLI and its bundled vulnerabilities back: don't add either. Once every part is committed, run the full
 `bun run verify` (the browser checks) before the hand-back; if it fails, find the commit that caused it and fix
 it in a new one. Put each package's old and new version in the body:
 
@@ -148,10 +150,14 @@ CI's `bun audit` at the root fails the build, so the site must end clean:
    `npm-bumps.mts --write --allow=<name>`.
 3. If the vulnerable package comes in through another package (it is transitive), pin the patched version, in the
    same major, under `"overrides"` in that folder's package.json. Then `bun install` and run `bun audit` again.
-4. Some can't be fixed this way: a package bundled inside another one (like `tar` inside the `npm` that
-   semantic-release brings), a fix that only exists in a new major, or no fix published at all. Leave these as they
-   are. When a major would fix one, note the advisories against that major for part 5's list. When there is no fix,
-   it goes in the owner's questions: `bun audit --ignore <GHSA>` needs their yes.
+4. Some can't be fixed this way: a package bundled inside another one (no override reaches it), a fix that only
+   exists in a new major, or no fix published at all. First ask whether this repo needs the package that brings it
+   (`bun why <pkg>` shows the chain). `tools/release` once carried 26 advisories in `tar`, `glob`, `minimatch` and
+   `promzard`, bundled inside the npm CLI that `@semantic-release/npm` brought only to write one line of
+   package.json; dropping that plugin for `tools/release/set-version.mts` cleared them all. That is a change of
+   approach, so it goes in part 5's list for the owner, not in this run. Otherwise leave these as they are. When a
+   major would fix one, note the advisories against that major for part 5's list. When there is no fix, it goes in
+   the owner's questions: `bun audit --ignore <GHSA>` needs their yes.
 
 Commit as `fix(deps): ...` with the advisory IDs in the body, so the release notes record the fix. If Dependabot
 alerts are on, they close by themselves once `main`'s lockfile no longer holds the vulnerable version, which
@@ -218,7 +224,7 @@ them into one list the owner can think through. For each row:
   (say why).
 
 Change nothing in this part: the owner decides. If they later pick one, make it its own commit
-(`chore(release): bump semantic-release to 26.0.3`) after a full verify. A major of a tool is not a breaking
+(`chore(release): bump @semantic-release/github to 14.0.0`) after a full verify. A major of a tool is not a breaking
 change for the site, so the message gets no `!` and no `BREAKING CHANGE:` footer: those would cut a major release
 of Procademy.
 
@@ -243,7 +249,7 @@ Keep the summary short and in plain words, then end with the two tables:
 
 | Package | Where | Now -> newest | What breaks | Why take it | Effort |
 | --- | --- | --- | --- | --- | --- |
-| semantic-release | tools/release | 25.0.9 -> 26.0.3 | (the changes this repo would feel) | (advisories it fixes); was PR #16 | drop-in, small: (files), or real work: (why) |
+| @semantic-release/github | tools/release | 13.0.2 -> 14.0.0 | (the changes this repo would feel) | (advisories it fixes); was PR #16 | drop-in, small: (files), or real work: (why) |
 
 Then stop whatever the checks left running: `ps -Ao pid,etime,command | grep -iE 'headless|remote-debugging|vite|vitest|playwright' | grep -v grep`.
 End only what this run started. Leave the always-on dev server (launchd `com.procademy.dev`, port 43127) and the

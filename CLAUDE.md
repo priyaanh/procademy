@@ -221,14 +221,14 @@ any leftover that the run started (not the owner's own browser or editor).
   with Claude Code" line, whatever a default or reminder suggests.
 - Messages are Conventional Commits with a scope, `type(scope): subject` (for example `fix(shell): …` or
   `test(e2e): …`). Releases are cut from them: after a push to `main` passes every CI job and deploys, the `release` job in
-  `.github/workflows/ci.yml` runs semantic-release (`.releaserc.json`; the tool and its plugins are in `tools/release/`, with their own lockfile, installed only by that job). `fix` makes a patch, `feat` a minor, `BREAKING CHANGE` a major;
+  `.github/workflows/ci.yml` runs semantic-release: `tools/release/release.mts`, its release engine (`@semantic-release/core`) with the plugins in `.releaserc.json`, all in `tools/release/` with their own lockfile, installed only by that job. The version in package.json is written by `tools/release/set-version.mts` (not `@semantic-release/npm`, whose npm CLI brought 26 known vulnerabilities). `fix` makes a patch, `feat` a minor, `BREAKING CHANGE` a major;
   `docs`, `test`, `refactor`, `chore` make none, and a message without a type is ignored. It writes `CHANGELOG.md`,
   sets `version` in package.json, and commits both as `chore(release): x.y.z [skip ci]`. Don't edit either by
   hand, and pull before working, since the release commit lands on `main` after each push.
 - **Which check when.** `bun run verify:quick` before each commit; the full `bun run verify` once before asking
   to push (the browser checks: the sweep, the page snapshot, the offline checks and the journeys on a computer;
   CI also runs them on the Android phone, `E2E_PHONE=1` locally). Both see by themselves when only Markdown,
-  `.claude/`, `.github/` or `tools/release/` changed since the last full pass and then run just the install,
+  `.claude/`, `.github/` or the release tooling's packages changed since the last full pass and then run just the install,
   formatting and lint (`VERIFY_ALL=1` checks everything). A change a learner can see still gets its screenshots.
 - **Pull before committing.** Run `git pull --rebase origin main` before `bun run verify:quick` and the commit,
   every time. The release commit changes the version that `public/procademy-offline.html` carries, so the check

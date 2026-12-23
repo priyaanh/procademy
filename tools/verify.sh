@@ -9,7 +9,7 @@
 #                           tests, the no-emoji rule and both builds (the offline file is rebuilt for the commit)
 #   VERIFY_ALL=1 bun run verify   check everything even when little changed (below)
 # When the only files changed since the last full pass never reach the site or its checks (Markdown, .claude/,
-# .github/, tools/release/), either one runs just the install, formatting and lint: the rest would check the same
+# .github/, the release tooling's package.json and lockfile), either one runs just the install, formatting and lint: the rest would check the same
 # files again.
 
 cd "$(dirname "$0")/.." || exit 1
@@ -85,7 +85,7 @@ if [ -z "${VERIFY_ALL:-}" ] && [ -n "$last" ] && git cat-file -e "$last^{tree}" 
     printf "${GREEN}Nothing changed since the last full pass: already verified.${NC}\n"
     exit 0
   fi
-  if ! printf '%s\n' "$changed" | grep -qvE '\.md$|^\.claude/|^\.github/|^tools/release/'; then
+  if ! printf '%s\n' "$changed" | grep -qvE '\.md$|^\.claude/|^\.github/|^tools/release/(package\.json|bun\.lock)$'; then
     SITE_SAFE=1
     STEPS='install format lint'
     printf "${DIM}Only files that never reach the site changed since the last full pass (VERIFY_ALL=1 checks everything):${NC}\n"

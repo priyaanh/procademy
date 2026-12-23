@@ -18,7 +18,8 @@
   "include": [
     "vite.config.mts",
     "src/**/*",
-    "tools/**/*.mts",
+    "tools/*.mts",
+    "tools/release/set-version.mts",
     "tests/lib/**/*.mts",
     "tests/setup/**/*.ts",
     "tests/app/**/*.ts",

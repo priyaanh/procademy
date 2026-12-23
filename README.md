@@ -691,7 +691,7 @@ bun run inventory    # rewrite docs/FEATURES.md
 - **Checking before a commit and a push.** `bun run verify:quick` (about a minute and a half) is the check before
   each commit; `bun run verify` (about five minutes) adds the browser checks, once, before a push. Both skip what
   can't have changed: when only files that never reach the site changed since the last full pass (Markdown,
-  `.claude/`, `.github/`, `tools/release/`), they run just the install, formatting and lint, and a second run on
+  `.claude/`, `.github/`, the release tooling's packages), they run just the install, formatting and lint, and a second run on
   the same files stops at once (`VERIFY_ALL=1` checks everything anyway). On this computer the journeys run on a
   computer screen only; CI runs them on the Android phone too (`E2E_PHONE=1` adds it here).
 
@@ -714,7 +714,7 @@ bun run inventory    # rewrite docs/FEATURES.md
   tests load `tests/setup/app-entry.ts` (the app with every tool, and the store in memory) in jsdom. The content and CPM checks run in Node 26, which reads the TypeScript
   core directly.
 - **Releases.** Commit messages are Conventional Commits (`fix(shell): …`, `feat(tools): …`). After a push to
-  `main` passes every CI job and is published, the `release` job in `.github/workflows/ci.yml` runs semantic-release (`.releaserc.json`; the tooling is in `tools/release/`, kept apart from the site's dependencies): `fix` makes a
+  `main` passes every CI job and is published, the `release` job in `.github/workflows/ci.yml` runs semantic-release (`tools/release/release.mts`: its release engine, `@semantic-release/core`, with the plugins in `.releaserc.json`, kept apart from the site's dependencies in `tools/release/`): `fix` makes a
   patch, `feat` a minor, a `BREAKING CHANGE` a major (docs, tests and refactors make none). It writes
   [CHANGELOG.md](CHANGELOG.md), sets the version in package.json, tags `vX.Y.Z` and publishes a GitHub release.
   The first release is 1.0.0.

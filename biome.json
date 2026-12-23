@@ -15,7 +15,7 @@
       "!public/procademy-offline.html",
       "!tests/parity/__snapshots__",
       "!tests/fixtures",
-      "!tools/release",
+      "!tools/release/node_modules",
       "!**/bun.lock"
     ]
   },

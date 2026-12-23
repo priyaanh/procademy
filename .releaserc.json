@@ -2,8 +2,8 @@
   "branches": ["main"],
   "tagFormat": "v${version}",
   "plugins": [
-    "@semantic-release/commit-analyzer",
-    "@semantic-release/release-notes-generator",
+    ["@semantic-release/commit-analyzer", { "preset": "angular" }],
+    ["@semantic-release/release-notes-generator", { "preset": "angular" }],
     [
       "@semantic-release/changelog",
       {
@@ -11,7 +11,7 @@
         "changelogTitle": "# Changelog\n\nEvery release of Procademy, written by semantic-release from the commit messages (Conventional Commits)."
       }
     ],
-    ["@semantic-release/npm", { "npmPublish": false }],
+    "./tools/release/set-version.mts",
     [
       "@semantic-release/git",
       {
