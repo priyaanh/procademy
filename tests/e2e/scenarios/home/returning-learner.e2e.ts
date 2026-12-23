@@ -42,7 +42,6 @@ test('Progress shows the skills Sam has worked on, up to Mastered', async ({ pag
 test('a missed question put right in Review leaves the list', async ({ pageHelper, practiceHelper }) => {
   await pageHelper.goto('#/review');
   await pageHelper.dismissWhatsNew();
-  // biome-ignore lint/performance/useDomNodeTextContent: Playwright's innerText, the words a person sees
   const before = await pageHelper.page.locator('main').innerText();
   const count = Number((/(\d+)\s+(?:questions?|mistakes?)/i.exec(before) || [])[1] || 0);
   expect(count).toBeGreaterThan(0);
