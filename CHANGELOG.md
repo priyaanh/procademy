@@ -2,6 +2,12 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.12.1](https://github.com/priyaanh/procademy/compare/v1.12.0...v1.12.1) (2026-12-23)
+
+### Bug Fixes
+
+* **release:** release without the npm CLI, clearing its 26 bundled vulnerabilities ([535a053](https://github.com/priyaanh/procademy/commit/535a053b13cf358f80b2437e8c54d9e4e1867b42))
+
 # [1.12.0](https://github.com/priyaanh/procademy/compare/v1.11.0...v1.12.0) (2026-12-23)
 
 
