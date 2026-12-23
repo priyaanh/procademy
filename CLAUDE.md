@@ -45,7 +45,8 @@ bun run test:e2e         # Playwright journeys in Chrome only: computer and Andr
 bun run test:sweep       # Playwright: every page at phone width (script errors, leaked text, sideways scrolling)
 bun run test:live-tutor  # Playwright, by hand only: the tutor, files and pictures against the real free services
 bun run test:all         # tests/run.sh: everything, as CI runs it (~2 min)
-bun run verify           # tools/verify.sh: install, format, lint, types, then tests/run.sh, with a summary (pre-push)
+bun run verify           # tools/verify.sh: install, format, lint, types, then tests/run.sh, with a summary (pre-push, ~5 min)
+bun run verify:quick     # before each commit: install, format, lint, types, Vitest, no-emoji and both builds (~1.5 min)
 ```
 
 Single tests:
@@ -224,16 +225,22 @@ any leftover that the run started (not the owner's own browser or editor).
   `docs`, `test`, `refactor`, `chore` make none, and a message without a type is ignored. It writes `CHANGELOG.md`,
   sets `version` in package.json, and commits both as `chore(release): x.y.z [skip ci]`. Don't edit either by
   hand, and pull before working, since the release commit lands on `main` after each push.
-- **Pull before committing.** Run `git pull --rebase origin main` before `bun run verify` and the commit, every
-  time. The release commit changes the version that `public/procademy-offline.html` carries, so verify then
-  rebuilds that file from the latest `main` and the fix goes into the same commit. Committing on an older base
+- **Which check when.** `bun run verify:quick` before each commit; the full `bun run verify` once before asking
+  to push (the browser checks: the sweep, the page snapshot, the offline checks and the journeys on a computer;
+  CI also runs them on the Android phone, `E2E_PHONE=1` locally). Both see by themselves when only Markdown,
+  `.claude/`, `.github/` or `tools/release/` changed since the last full pass and then run just the install,
+  formatting and lint (`VERIFY_ALL=1` checks everything). A change a learner can see still gets its screenshots.
+- **Pull before committing.** Run `git pull --rebase origin main` before `bun run verify:quick` and the commit,
+  every time. The release commit changes the version that `public/procademy-offline.html` carries, so the check
+  then rebuilds that file from the latest `main` and the fix goes into the same commit. Committing on an older base
   leaves the push rejected, and the offline file conflicts in the rebase. If it does conflict, don't merge it by
   hand: take either side and run `bun run build:offline` (it is generated).
 - **Always ask before pushing.** Before every `git push` (any branch, `main` included), say which commits would go
   out and wait for an explicit yes for that push. A yes covers only that one push: an earlier "commit and push",
   a skill or workflow that ends in a push, or a two-step push for a `[skip ci]` commit each need their own yes.
 - Work done in steps (a series of UI fixes, one shared component at a time): commit each step as soon as its full
-  `bun run verify` passes, one commit per step, without waiting for a separate OK. Design choices still get
+  `bun run verify:quick` passes, one commit per step, without waiting for a separate OK, and run the full
+  `bun run verify` once when the steps are done. Design choices still get
   pictures and the owner's pick first, and nothing is pushed without an explicit yes for that push.
 - Commit progressively, as you go: each verified step lands on the working branch (`main`) right away, so it shows
   in `git log` while the rest is still in progress. Don't hold finished steps in a side worktree, stash or branch to

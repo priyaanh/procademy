@@ -11,7 +11,7 @@ README.md's version badges follow whatever changed. Each finished part becomes i
 is pushed: the owner pushes when they choose.
 
 The repo's CLAUDE.md rules still apply throughout. The ones this skill hits most: pull before committing, a full
-`bun run verify` before each commit, Conventional Commits with a scope and no Claude signature, never touching the
+`bun run verify:quick` before each commit (and a full `bun run verify` before the hand-back), Conventional Commits with a scope and no Claude signature, never touching the
 order of `rng` calls in a skill's `make()`, and never pushing without the owner's word.
 
 The helper scripts print a report on their own, and change files only with `--write`:
@@ -89,11 +89,11 @@ the script held back. A package taken with `--allow` goes in `--minimum-release-
   `style(format): reformat for prettier x.y.z`, then add that commit's hash to `.git-blame-ignore-revs` in the next
   commit, as CLAUDE.md asks for reformat-only commits.
 
-One commit per folder that changed, each after `bun run verify` passes, staging `package.json`, `bun.lock` and
-the offline build if verify rebuilt it. Changes that don't alter what the app runs (`relay`, `tools/release`, the
-workflows in part 2) can share one verify with the site's packages, each still in its own commit. Batch fixes to
-`src/` the same way only if each commit gets the offline file built from its own source: run
-`node tools/build-offline.mts` (seconds) and stage it with that commit's files before adding the next change. Put each package's old and new version in the body:
+One commit per folder that changed, each after `bun run verify:quick` passes, staging `package.json`, `bun.lock`
+and the offline build if the check rebuilt it. A change only to `tools/release/` or `.github/` needs just the
+install, formatting and lint, and verify sees that by itself. Once every part is committed, run the full
+`bun run verify` (the browser checks) before the hand-back; if it fails, find the commit that caused it and fix
+it in a new one. Put each package's old and new version in the body:
 
 ```
 chore(deps): bump the site's packages to their latest minor and patch releases
@@ -116,7 +116,7 @@ Each action moves to the newest release in its own major, pinned to the commit i
 `# vX.Y.Z` comment updated to match. The script reads that commit through `gh`, so it comes from the action's own
 repository and never from a fork. Nothing local can run a workflow, so read each updated action's release notes
 (`gh release view <tag> -R <owner/repo>`) for removed inputs or runtime changes before committing. The push's CI run
-is the real test. After verify passes:
+is the real test. After `bun run verify:quick` passes (for workflows alone it runs only install, format and lint):
 
 ```
 ci(deps): bump GitHub Actions to their latest minor and patch releases

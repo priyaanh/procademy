@@ -1,14 +1,15 @@
 #!/bin/bash
 # Runs every check: the page loads without console errors, the Vitest tests pass (content, components, the app), no emojis,
 # it rebuilds public/procademy-offline.html (the one-file build), builds the website (dist/), checks both with no
-# internet, compares every page with the snapshot, visits every page at phone width and runs a learner's journeys
-# (both Playwright, against the built site).
+# internet, compares every page with the snapshot, visits every page at phone width and runs a learner's journeys on
+# a computer (both Playwright, against the built site; CI's e2e job runs the journeys on an Android phone as well).
 # The pages are ES modules, so the browser checks run over http on the Vite dev server this script starts.
 # Checks run at the same time, each as soon as what it needs is ready (the built-site checks need the builds); each
 # writes its own log, prints how long it took, and the results are printed in a fixed order.
 #   ./tests/run.sh            everything
 #   SEEDS=1500 ./tests/run.sh more seeds per skill in the content check
 #   SKIP_E2E=1 ./tests/run.sh without the Playwright journeys (CI runs them in their own job)
+#   E2E_PHONE=1 ./tests/run.sh the journeys on the Android phone too, as CI's e2e job runs them (about 100 s more)
 #   E2E_WORKERS=4 ./tests/run.sh  Playwright browsers at a time (default 4, or 2 under 16 GB of memory)
 #   CHECKS="sweep" ./tests/run.sh   only the named checks (CI splits them over parallel jobs); the built-site
 #                             checks need builds among them
@@ -128,9 +129,11 @@ pages() {
 }
 
 e2e() {
-  echo "▶ a learner's journeys in Chrome, computer and Android phone (Playwright: tests/e2e)"
+  local projects=(--project chromium) on='computer'
+  [ -n "${E2E_PHONE:-}" ] && projects+=(--project android) && on='computer and Android phone'
+  echo "▶ a learner's journeys in Chrome, $on (Playwright: tests/e2e)"
   if [ -n "${SKIP_E2E:-}" ]; then echo "  - skipped (SKIP_E2E): CI runs them in their own job"; return 0; fi
-  if E2E_PREBUILT=1 node_modules/.bin/playwright test --project chromium --project android --reporter=line --workers="$E2E_WORKERS" >"$TMP/e2e.out" 2>&1; then echo "  ✓ $(grep -oE '[0-9]+ passed' "$TMP/e2e.out" | tail -1) (tests/e2e/scenarios, computer and phone)"
+  if E2E_PREBUILT=1 node_modules/.bin/playwright test "${projects[@]}" --reporter=line --workers="$E2E_WORKERS" >"$TMP/e2e.out" 2>&1; then echo "  ✓ $(grep -oE '[0-9]+ passed' "$TMP/e2e.out" | tail -1) (tests/e2e/scenarios, $on)"
   else failed e2e; grep -E "✘|Error:|failed" "$TMP/e2e.out" | grep -v CVDisplayLink | head -15 | sed 's/^/    /'; echo "    see .playwright/report (bunx playwright show-report .playwright/report)"; fi
 }
 

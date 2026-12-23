@@ -23,6 +23,7 @@
     "test:parity": "vitest run --project parity",
     "test:all": "./tests/run.sh",
     "verify": "sh tools/verify.sh",
+    "verify:quick": "sh tools/verify.sh --quick",
     "inventory": "node tests/parity/inventory.mts",
     "test:e2e": "playwright test --project chromium --project android",
     "test:sweep": "playwright test --project sweep",

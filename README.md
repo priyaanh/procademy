@@ -677,7 +677,8 @@ bun run test:parity  # the page snapshot
 bun run test:e2e     # Playwright journeys in Chrome (computer and Android phone)
 bun run test:sweep   # Playwright: every page at phone width
 bun run test:all     # everything, as CI runs it (tests/run.sh)
-bun run verify       # install, format, lint, types, then everything, with a summary table (runs before each push)
+bun run verify       # before a push: install, format, lint, types, then everything, with a summary table
+bun run verify:quick # before a commit: install, format, lint, types, the Vitest tests and both builds
 bun run inventory    # rewrite docs/FEATURES.md
 ```
 
@@ -686,6 +687,13 @@ bun run inventory    # rewrite docs/FEATURES.md
   with a scope (`fix(shell): …`), `pre-commit` runs Prettier and Biome lint on the staged files, the typecheck and, when a course or
   book changes, the content rules, and `pre-push` runs `bun run verify`. `git commit --no-verify` and
   `git push --no-verify` skip them.
+
+- **Checking before a commit and a push.** `bun run verify:quick` (about a minute and a half) is the check before
+  each commit; `bun run verify` (about five minutes) adds the browser checks, once, before a push. Both skip what
+  can't have changed: when only files that never reach the site changed since the last full pass (Markdown,
+  `.claude/`, `.github/`, `tools/release/`), they run just the install, formatting and lint, and a second run on
+  the same files stops at once (`VERIFY_ALL=1` checks everything anyway). On this computer the journeys run on a
+  computer screen only; CI runs them on the Android phone too (`E2E_PHONE=1` adds it here).
 
 - **The loading screen.** Until the app has drawn its first page, `index.html` shows only the app icon in the
   middle of the page, styled by a few rules of its own (the stylesheet comes with the app code). `boot.js` marks
@@ -755,7 +763,7 @@ the Vitest tests (content, components and the app); the sweep (`tests/e2e/sweep`
 text and anything wider than the screen; the content rules
 (`tests/lib/checks.mts`, through Vitest); the one-file build and the website build; `tests/offline.mts` (the one-file
 build from disk with the network cut off, and the website after its server stops); the page snapshot; and the
-journeys.
+journeys on a computer (`E2E_PHONE=1` adds the Android phone, as CI's e2e job runs them).
 `SEEDS=1500 bun run test` checks more seeds. `bun run test:live-tutor` (or `./tests/run.sh --live-tutor`, after
 everything else) runs the live checks in `tests/live/*.live.ts`, by hand only, never in CI: in the built site with its
 security policy on, the real free cloud tutor explains, hints and keeps up with questions in a row, unlimited mode
