@@ -201,15 +201,16 @@ type Choice = { type: 'choice'; answer: string; choices: string[]; keepOrder: tr
       first and nearby values from fill() only when it runs out, and a spot with no room moves to the nearest one
       that has room */
   function five(ans: Cand, wrongs: (Cand | null)[], fill: (k: number) => Cand | null): Choice {
-    const seen = [ans];
+    // each choice's key is worked out once: fill() can offer hundreds of values, and comparing every new one with
+    // all the earlier ones' keys made a question take tens of milliseconds
+    const seen = [ans.v],
+      keys = new Set([key(ans.h)]);
     const fresh = (c: Cand | null): c is Cand => {
-      if (
-        !c ||
-        !isFinite(c.v) ||
-        !seen.every((o) => Math.abs(o.v - c.v) > 1e-4 * Math.max(1, Math.abs(c.v)) && key(o.h) !== key(c.h))
-      )
-        return false;
-      seen.push(c);
+      if (!c || !isFinite(c.v)) return false;
+      const k = key(c.h);
+      if (keys.has(k) || !seen.every((v) => Math.abs(v - c.v) > 1e-4 * Math.max(1, Math.abs(c.v)))) return false;
+      seen.push(c.v);
+      keys.add(k);
       return true;
     };
     const below: Cand[] = [],
