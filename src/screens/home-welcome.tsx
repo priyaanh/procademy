@@ -13,6 +13,7 @@ import {
 } from '../core/welcome.ts';
 import type { CpmBook, CpmLesson } from '../core/types.ts';
 import { numberedLessons } from '../cpm/book-data.ts';
+import { TUTORPAGE } from '../tutor/tutor-page.ts';
 import { cx } from '../ui/button.tsx';
 import { Button, ButtonRow, Icon, toast } from '../ui/index.ts';
 import { WelcomePractice, type WelcomePracticeAction } from './welcome-practice.tsx';
@@ -249,7 +250,7 @@ export function HomeWelcome({ onFinished }: { onFinished(): void }) {
             onClick={() => {
               const question = tutorInput.current?.value ?? '';
               finish(choices);
-              TUTORUI.open({ ask: question });
+              TUTORPAGE.openNew(question);
             }}
           >
             {t('Ask the tutor')}

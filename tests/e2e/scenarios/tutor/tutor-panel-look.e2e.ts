@@ -1,6 +1,6 @@
 // How the tutor looks in a real browser: an answer copied as a picture (drawn on a canvas), larger text in the
 // panel, and the tutor's own page, where the floating button steps aside.
-import { COMPUTER, expect, PHONE, test } from '../../utils/index.ts';
+import { COMPUTER, expect, test } from '../../utils/index.ts';
 
 test('tutor (191): an answer copies as clean text, or as a picture with its drawing', async ({ pageHelper }) => {
   await pageHelper.goto('#/courses');
@@ -39,21 +39,12 @@ test('tutor (207): larger text in the tutor', { tag: COMPUTER }, async ({ pageHe
     TUTORUI.applyTextSize();
   });
   await expect(tutor).toHaveClass(/tutor-fs-2/);
-  const size = await answer.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  expect(size).toBeGreaterThan(18);
+  // read again until the reply has finished writing: the message is redrawn once it has, so an early read can miss it
+  await expect.poll(() => answer.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(18);
 });
 
 test('tutor page: it has its own page, and the floating button hides there', async ({ pageHelper }) => {
   await pageHelper.goto('#/tutor');
   await expect(pageHelper.page.locator('[data-nav="tutor"]').first()).toHaveClass(/\bactive\b/);
   await expect(pageHelper.page.locator('#tutor-fab')).toBeHidden();
-});
-
-test('the phone Tutor tab opens a floating panel over Courses', { tag: PHONE }, async ({ pageHelper }) => {
-  await pageHelper.goto('#/courses');
-  const page = pageHelper.page;
-  await page.locator('.tabbar a[href="#/tutor"]').click();
-  await expect(page.locator('#tutor')).toBeVisible();
-  await expect(page.locator('#tutor')).toHaveCSS('position', 'fixed');
-  await expect(page).toHaveURL(/#\/courses$/);
 });

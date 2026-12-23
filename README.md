@@ -472,12 +472,15 @@ runs on this device is asked before a topic is sent to the cloud.
   photo is redrawn as a clean copy, which drops anything hidden in it and the camera's location. Nothing
   read from a file is ever run or shown as a page, and the AI is told it is the student's material, not
   instructions.
-- **Panel or page.** The ✦ Ask panel floats over the page you are on, which stays where it was: **Tutor** in the
-  menus and the tab bar opens it there, and so do Home's question box and the welcome's homework help. It resizes by
-  dragging its left edge (the handle lights up), by ⇔ (narrow, medium, wide), by the arrow keys, or on a phone by
-  pulling its top (it rests short, half or tall, and pulled right down it closes); only the panel moves, so it stays
-  smooth. ⤢ opens the same conversation on the tutor's own page (`#/tutor`): saved chats (kept on the device,
-  never in a backup), *Ask about* (any question, the class lesson, or a skill being practiced),
+- **Panel or page.** The ✦ Ask button (bottom right) opens a panel that floats over the page you are on, which
+  stays where it was. On a computer it opens down the right side: drag its top bar to move it anywhere, and drag any
+  edge or corner to make it wider, narrower, taller or shorter (the left and bottom handles light up; their arrow keys
+  work too). It stays inside the window, and a double-click on the top bar puts it back on the right. ⇔ steps
+  through narrow, medium and wide. On a phone it is a sheet pulled up or down by its top (it rests short, half or
+  tall, and pulled right down it closes). Its size and place are remembered on the device, and only the panel moves
+  while dragging, so it stays smooth. **Tutor** in the menus and the tab bar, Home's question box and the welcome's
+  homework help open the tutor's own page (`#/tutor`), and ⤢ carries the panel's conversation there: saved chats
+  (kept on the device, never in a backup), *Ask about* (any question, the class lesson, or a skill being practiced),
   *Explain for* (a grade level), a style (step by step, short, with an example, new to this, check my
   work), and under every answer Copy, follow-ups (simpler, another example, a practice question, why?),
   where it came from and how long it took, and links to the Procademy skills that match.

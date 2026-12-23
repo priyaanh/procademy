@@ -10,9 +10,9 @@ export const UPDATES: Update[] = [
     '2026-12-22',
     [
       [
-        '#/',
-        'The tutor opens where you are',
-        'Tutor in the menu, and the question box on Home, now open the tutor over the page you are on. Your page stays put, so you never lose your place.',
+        '#/courses',
+        'Move the tutor and make it bigger',
+        'On a computer, drag the tutor’s top bar to move it anywhere, and drag any edge or corner to make it wider or taller. Your page stays put underneath. Double-click the top bar to put it back on the right.',
       ],
       [
         '#/courses',

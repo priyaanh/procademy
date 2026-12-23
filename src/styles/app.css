@@ -5264,7 +5264,7 @@ body:has(#ask-tutor) .tutor-fab {
 }
 .tutor-resize:hover::after,
 .tutor-resize:focus-visible::after,
-body.tutor-resizing .tutor-resize::after {
+.tutor-resize.dragging::after {
   opacity: 1;
   background: var(--primary);
   height: 96px;
@@ -5281,14 +5281,108 @@ body.tutor-resizing .tutor {
 .tutor.tutor-snapping {
   transition:
     width 0.2s ease,
-    top 0.2s ease;
+    top 0.2s ease,
+    left 0.2s ease;
 }
 .tutor-grip {
   display: none;
 }
 body.tutor-resizing {
   user-select: none;
+  cursor: var(--tutor-cursor, ew-resize);
+}
+/* on a computer the header moves the panel, and every edge and corner resizes it. The handles sit across the
+   border, half outside, so the panel shows them (it has nothing that needs clipping to its corners) */
+@media (min-width: 701px) {
+  .tutor {
+    overflow: visible;
+  }
+  .tutor-head {
+    cursor: move;
+    touch-action: none;
+  }
+}
+.tutor-edge {
+  position: absolute;
+  z-index: 3;
+  touch-action: none;
+}
+.tutor-edge[data-dir='n'],
+.tutor-edge[data-dir='s'] {
+  left: 18px;
+  right: 18px;
+  height: 12px;
+  cursor: ns-resize;
+}
+.tutor-edge[data-dir='n'] {
+  top: -6px;
+}
+.tutor-edge[data-dir='s'] {
+  bottom: -6px;
+}
+.tutor-edge[data-dir='e'] {
+  right: -6px;
+  top: 18px;
+  bottom: 18px;
+  width: 12px;
   cursor: ew-resize;
+}
+.tutor-edge[data-dir='nw'],
+.tutor-edge[data-dir='ne'],
+.tutor-edge[data-dir='sw'],
+.tutor-edge[data-dir='se'] {
+  width: 22px;
+  height: 22px;
+  z-index: 4;
+}
+.tutor-edge[data-dir='nw'] {
+  top: -6px;
+  left: -8px;
+  cursor: nwse-resize;
+}
+.tutor-edge[data-dir='ne'] {
+  top: -6px;
+  right: -6px;
+  cursor: nesw-resize;
+}
+.tutor-edge[data-dir='sw'] {
+  bottom: -6px;
+  left: -8px;
+  cursor: nesw-resize;
+}
+.tutor-edge[data-dir='se'] {
+  bottom: -6px;
+  right: -6px;
+  cursor: nwse-resize;
+}
+/* the bottom edge shows a handle like the left one: the panel grows taller or shorter from there */
+.tutor-edge[data-dir='s']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 56px;
+  height: 4px;
+  margin-left: -28px;
+  border-radius: 4px;
+  background: var(--line-strong);
+  opacity: 0.7;
+  transition:
+    opacity 0.15s,
+    background-color 0.15s,
+    width 0.15s,
+    margin-left 0.15s;
+}
+.tutor-edge[data-dir='s']:hover::after,
+.tutor-edge[data-dir='s']:focus-visible::after,
+.tutor-edge[data-dir='s'].dragging::after {
+  opacity: 1;
+  background: var(--primary);
+  width: 96px;
+  margin-left: -48px;
+}
+.tutor-edge:focus-visible {
+  outline: none;
 }
 body.tutor-resizing iframe {
   pointer-events: none;
@@ -5863,7 +5957,8 @@ details.ai-verify > p.tiny {
     right: 12px;
     bottom: 12px;
   }
-  .tutor-resize {
+  .tutor-resize,
+  .tutor-edge {
     display: none;
   }
   .tutor-grip {

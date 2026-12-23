@@ -7,19 +7,27 @@ for (const surface of ['page', 'panel'] as const) {
   test(`the tutor ${surface} writes a reply delivered all at once`, async ({ pageHelper, tutorHelper }) => {
     const { page } = pageHelper;
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await pageHelper.goto(surface === 'page' ? '#/tutor' : '#/courses');
+    await pageHelper.goto(surface === 'page' ? '#/' : '#/courses');
     await page.evaluate((content) => {
       TUTOR.fetch = async () => Response.json({ choices: [{ message: { content } }] });
     }, answer);
-    if (surface === 'page')
+    if (surface === 'page') {
+      const homeQuestion = page.getByRole('textbox', { name: 'Ask the tutor' });
+      await homeQuestion.fill('How do I add two fractions?');
+      await homeQuestion.press('Enter');
+      await expect(page).toHaveURL(/#\/tutor\//);
       await expect(page.getByRole('button', { name: 'History', exact: true })).toHaveAttribute(
         'aria-expanded',
         'false',
       );
+      await expect(page.getByRole('navigation', { name: 'Your chats' })).toBeHidden();
+    }
     const chat = surface === 'page' ? page.locator('.ai-main') : await tutorHelper.open();
     const composer = chat.getByRole('textbox', { name: 'Your question' });
-    await composer.fill('How do I add two fractions?');
-    await chat.getByRole('button', { name: 'Send' }).click();
+    if (surface === 'panel') {
+      await composer.fill('How do I add two fractions?');
+      await chat.getByRole('button', { name: 'Send' }).click();
+    }
 
     const reply = chat.locator(surface === 'page' ? '.ai-msg.bot .bubble' : '.tmsg.assistant').last();
     await expect(reply.locator('[inert] .ai-caret')).toBeVisible();
@@ -61,7 +69,7 @@ for (const surface of ['page', 'panel'] as const) {
   });
 }
 
-test('the optional setup form sends its question to the floating tutor', async ({ pageHelper }) => {
+test('the optional setup form sends its question to the tutor page', async ({ pageHelper }) => {
   await pageHelper.goto('#/');
   const { page } = pageHelper;
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -72,10 +80,11 @@ test('the optional setup form sends its question to the floating tutor', async (
   await page.getByRole('radio', { name: /Get homework help/ }).click();
   await page.locator('#wl-ask').fill('How do I compare two fractions?');
   await page.getByRole('button', { name: 'Ask the tutor', exact: true }).click();
-  const panel = page.locator('#tutor');
-  await expect(panel.locator('.tmsg.user')).toContainText('How do I compare two fractions?');
-  await expect(panel.locator('.tmsg.assistant')).toContainText('Find a common denominator.');
-  await expect(page).toHaveURL(/#\/$/);
+  await expect(page).toHaveURL(/#\/tutor\/[^/]+$/);
+  const thread = page.locator('#ai-thread');
+  await expect(thread.getByText('How do I compare two fractions?')).toBeVisible();
+  await expect(thread.getByText('Find a common denominator.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'History', exact: true })).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('closing History restores the right sidebar to its previous width @computer', async ({ pageHelper }) => {

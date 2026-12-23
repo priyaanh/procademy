@@ -6078,7 +6078,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "link Home -> #/",
     "link Settings -> #/settings",
     "button Favorite",
-    "link The tutor opens where you are -> #/",
+    "link Move the tutor and make it bigger -> #/courses",
     "link Find a course by grade -> #/courses",
     "link Preview a course -> #/course/math-7",
     "link Pick up exactly where you stopped -> #/practice/math7.add-negatives",
@@ -6273,7 +6273,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "2 October 24, 2026",
     "2 October 23, 2026",
   ],
-  "text": "ff041a84e41b3c3d (24554 chars)",
+  "text": "4403ef8331dfca8b (24616 chars)",
   "title": "Updates · Procademy",
 }
 `;

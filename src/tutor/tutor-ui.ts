@@ -2064,8 +2064,10 @@ function build(): HTMLElement {
   panel.setAttribute('aria-label', 'Procademy tutor');
   panel.innerHTML = `<div class="tutor-resize" id="tutor-resize" role="separator" aria-orientation="vertical" aria-label="Resize the tutor (arrow keys; double-click to reset)" tabindex="0"></div>
       <div class="tutor-grip" id="tutor-grip" role="separator" aria-orientation="horizontal" aria-label="Resize the tutor" tabindex="0"></div>
-      <div class="tutor-head"><div><b>Procademy tutor</b><div class="tutor-status small muted" id="tutor-status"></div></div>
-        <div class="row" style="gap:2px"><button class="iconbtn" id="tutor-clear" type="button" aria-label="Clear this chat" title="Clear this chat (you can undo it)" hidden>${tsvg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7"/>', 18)}</button><button class="iconbtn" id="tutor-size" aria-label="Change the tutor’s size" title="Size: narrow, medium or wide (or drag the left edge)">⇔</button><button class="iconbtn" id="tutor-expand" aria-label="Open the tutor as a full page" title="Open as a full page">⤢</button>
+      <div class="tutor-edge" id="tutor-height" data-dir="s" role="separator" aria-orientation="horizontal" aria-label="Make the tutor taller or shorter (arrow keys; double-click for full height)" tabindex="0"></div>
+      ${['n', 'e', 'nw', 'ne', 'sw', 'se'].map((d) => `<div class="tutor-edge" data-dir="${d}" aria-hidden="true"></div>`).join('')}
+      <div class="tutor-head"><div title="Drag to move the tutor. Double-click to put it back."><b>Procademy tutor</b><div class="tutor-status small muted" id="tutor-status"></div></div>
+        <div class="row" style="gap:2px"><button class="iconbtn" id="tutor-clear" type="button" aria-label="Clear this chat" title="Clear this chat (you can undo it)" hidden>${tsvg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V7"/>', 18)}</button><button class="iconbtn" id="tutor-size" aria-label="Change the tutor’s size" title="Size: narrow, medium or wide (or drag an edge)">⇔</button><button class="iconbtn" id="tutor-expand" aria-label="Open the tutor as a full page" title="Open as a full page">⤢</button>
         <button class="iconbtn" id="tutor-settings" aria-label="Tutor settings" title="Tutor settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
         <button class="iconbtn sm" id="tutor-close" aria-label="Close the tutor">${ICONS.svg('close', 18)}</button></div></div>
       <div class="tutor-about" id="tutor-about"></div>
@@ -2161,16 +2163,6 @@ function build(): HTMLElement {
   return panel;
 }
 
-// A normal Tutor link opens help in place. Chat permalinks and the panel's full-page control have their own routes.
-document.addEventListener('click', (event) => {
-  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-    return;
-  const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[href="#/tutor"]');
-  if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
-  event.preventDefault();
-  UI.open();
-});
-
 /* ---------- the keyboard: T opens or closes the tutor from anywhere (not while typing) ----------
    The list of shortcuts (the ? key, src/shell/keys.tsx) has a line for it. */
 const typingIn = (el: HTMLElement | null) =>
@@ -2263,23 +2255,32 @@ function keepClear(btn: HTMLElement): void {
   (UI as typeof UI & { placeFab?: () => void }).placeFab = place; // for the test suite
 }
 
-/* ---------- size: drag the edge (or the ⇔ button), remembered on this device ---------- */
+/* ---------- size and place, remembered on this device ----------
+   On a computer the panel opens down the right side. Dragging its left edge (or pressing ⇔) makes it wider or
+   narrower and keeps it there. Dragging its header moves it, and dragging any other edge or a corner resizes it;
+   from then on it floats where it was put, until a double-click on the header puts it back. On a phone it is a
+   sheet, pulled taller or shorter by its top. */
 const SIZE_KEY = 'procademy.ui.v1';
 const W_MIN = 320,
-  W_DEFAULT = 420;
+  W_DEFAULT = 420,
+  H_MIN = 320,
+  GAP = 8; // a floating panel stays this far inside the window
 const PRESETS: [number, string][] = [
   [360, 'narrow'],
   [460, 'medium'],
   [640, 'wide'],
 ];
-function sizes(): { w?: number; top?: number } {
+/** where a floating panel sits (its left and top) and how tall it is; its width is --tutor-w, docked or not */
+type Place = { x: number; y: number; h: number };
+type Sizes = { w?: number; top?: number; place?: Place | null };
+function sizes(): Sizes {
   try {
     return JSON.parse(localStorage.getItem(SIZE_KEY) || '{}') || {};
   } catch {
     return {};
   }
 }
-function saveSizes(o: { w?: number; top?: number }): void {
+function saveSizes(o: Sizes): void {
   try {
     localStorage.setItem(SIZE_KEY, JSON.stringify(Object.assign(sizes(), o)));
   } catch {
@@ -2299,20 +2300,62 @@ const edgeX = () => {
   return window.innerWidth - (b.right ? b.w : 0);
 }; // the panel's right side lines up with this
 const wMax = () => Math.max(W_MIN, Math.min(960, roomW() - 120));
-const curW = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tutor-w')) || W_DEFAULT;
+const rootPx = (name: string) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+const curW = () => rootPx('--tutor-w') || W_DEFAULT;
 const phone = () => window.innerWidth <= 700;
-/** Apply the floating panel’s width on a computer or its top offset on a phone. */
+const viewW = () => document.documentElement.clientWidth || window.innerWidth;
+const viewH = () => document.documentElement.clientHeight || window.innerHeight;
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const px = (n: number) => Math.round(n) + 'px';
+let place: Place | null = null; // null: docked down the right side
+const floating = () => !!place && !phone();
+/** the widest the panel may be: floating, nearly the whole window; docked, leaving room for the page */
+const widest = () => (floating() ? Math.max(W_MIN, viewW() - 2 * GAP) : wMax());
+/** Lay a floating panel out where it was put, whole inside the window; a docked one is left to app.css. */
+function applyPlace(): void {
+  if (!panel) return;
+  const on = floating(),
+    s = panel.style;
+  panel.classList.toggle('tutor-free', on);
+  if (!on) {
+    for (const k of ['left', 'top', 'right', 'bottom', 'width', 'height']) s.removeProperty(k);
+    return;
+  }
+  const w = clamp(curW(), W_MIN, viewW() - 2 * GAP),
+    h = clamp(place!.h, H_MIN, viewH() - 2 * GAP);
+  s.left = px(clamp(place!.x, GAP, viewW() - GAP - w));
+  s.top = px(clamp(place!.y, GAP, viewH() - GAP - h));
+  s.width = px(w);
+  s.height = px(h);
+  s.right = s.bottom = 'auto';
+}
+/** where the panel would sit docked (measured with its floating place set aside for a moment, before any paint) */
+function dockedRect(): DOMRect {
+  const kept = place;
+  place = null;
+  applyPlace();
+  const r = panel!.getBoundingClientRect();
+  place = kept;
+  applyPlace();
+  return r;
+}
+/** Apply a width (computer) or the sheet's top (phone). While dragging (live) the controls' hints wait. */
 function applySize(w: number | null, top?: number | null, live?: boolean): void {
   const root = document.documentElement;
-  if (w != null) root.style.setProperty('--tutor-w', Math.round(Math.max(W_MIN, Math.min(wMax(), w))) + 'px');
-  if (top != null)
-    root.style.setProperty('--tutor-top', Math.round(Math.max(56, Math.min(window.innerHeight - 200, top))) + 'px');
+  if (w != null) root.style.setProperty('--tutor-w', px(clamp(w, W_MIN, widest())));
+  if (top != null) root.style.setProperty('--tutor-top', px(clamp(top, 56, window.innerHeight - 200)));
+  applyPlace();
   if (live) return;
   const b = panel && panel.querySelector<HTMLElement>('#tutor-size');
   if (b) {
     const k = nearestPreset(curW());
-    b.title = `Size: ${PRESETS[k]![1]}. Press for ${PRESETS[(k + 1) % PRESETS.length]![1]}, or drag the left edge`;
+    b.title = `Size: ${PRESETS[k]![1]}. Press for ${PRESETS[(k + 1) % PRESETS.length]![1]}, or drag an edge`;
   }
+}
+/** a new width; a floating panel keeps its right side where it is, as a docked one does */
+function setWidth(w: number, live?: boolean): void {
+  if (floating() && panel) place = { ...place!, x: panel.getBoundingClientRect().right - clamp(w, W_MIN, widest()) };
+  applySize(w, null, live);
 }
 const nearestPreset = (w: number) =>
   PRESETS.reduce((best, p, k) => (Math.abs(p[0] - w) < Math.abs(PRESETS[best]![0] - w) ? k : best), 0);
@@ -2323,123 +2366,222 @@ function snapTop(top: number): number | null {
   if (top > h * 0.8) return null;
   return stops.reduce((a, b) => (Math.abs(b - top) < Math.abs(a - top) ? b : a));
 }
+type Edge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+const CURSORS: Record<Edge | 'move', string> = {
+  n: 'ns-resize',
+  s: 'ns-resize',
+  e: 'ew-resize',
+  w: 'ew-resize',
+  ne: 'nesw-resize',
+  sw: 'nesw-resize',
+  nw: 'nwse-resize',
+  se: 'nwse-resize',
+  move: 'move',
+};
 function wireResize() {
   const s0 = sizes();
+  place = s0.place || null;
   applySize(s0.w || W_DEFAULT, s0.top);
   const edge = panel!.querySelector<HTMLElement>('#tutor-resize')!,
-    grip = panel!.querySelector<HTMLElement>('#tutor-grip')!;
-  const drag = (el: HTMLElement, axis: 'x' | 'y', when?: (ev: PointerEvent) => boolean) => {
-    el.addEventListener('pointerdown', (ev) => {
-      if (ev.button > 0 || (when && !when(ev))) return;
-      ev.preventDefault();
-      try {
-        el.setPointerCapture(ev.pointerId);
-      } catch {
-        /* not a live pointer */
-      }
-      document.body.classList.add('tutor-resizing');
-      let frame = 0,
-        last = ev,
-        moved = false;
-      const move = (e: PointerEvent) => {
-        last = e;
-        moved = moved || Math.abs(e.clientX - ev.clientX) + Math.abs(e.clientY - ev.clientY) > 2;
-        if (frame) return;
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          if (axis === 'x') applySize(edgeX() - last.clientX - 18, null, true);
-          else applySize(null, last.clientY - 8, true);
-        });
-      };
-      const up = () => {
-        cancelAnimationFrame(frame);
-        el.removeEventListener('pointermove', move);
-        el.removeEventListener('pointerup', up);
-        el.removeEventListener('pointercancel', up);
-        document.body.classList.remove('tutor-resizing');
-        if (axis === 'x') {
-          if (moved) applySize(edgeX() - last.clientX - 18, null);
-          else applySize(null, null);
-          saveSizes({ w: curW() });
-        } else {
-          const t = snapTop(
-            moved
-              ? last.clientY - 8
-              : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tutor-top')) || 0,
-          );
-          if (t === null) {
-            UI.close();
-            return;
-          }
-          panel!.classList.add('tutor-snapping');
-          applySize(null, t);
-          setTimeout(() => panel!.classList.remove('tutor-snapping'), 220);
-          saveSizes({ top: t });
-        }
-      };
-      el.addEventListener('pointermove', move);
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
-    });
+    grip = panel!.querySelector<HTMLElement>('#tutor-grip')!,
+    bottom = panel!.querySelector<HTMLElement>('#tutor-height')!,
+    head = panel!.querySelector<HTMLElement>('.tutor-head')!;
+  const snap = (fn: () => void) => {
+    panel!.classList.add('tutor-snapping');
+    fn();
+    setTimeout(() => panel!.classList.remove('tutor-snapping'), 220);
   };
-  drag(edge, 'x');
-  drag(grip, 'y');
-  drag(
-    panel!.querySelector<HTMLElement>('.tutor-head')!,
-    'y',
-    (ev) => phone() && !(ev.target as HTMLElement).closest('button, a, input'),
-  ); // on a phone the header pulls too
-  edge.addEventListener('keydown', (ev) => {
-    const w = curW(),
-      step = ev.shiftKey ? 80 : 24;
-    if (ev.key === 'ArrowLeft') {
-      ev.preventDefault();
-      applySize(w + step, null);
-      saveSizes({ w: curW() });
+  /** follow one press on el until it is let go: step runs once a frame while it moves, done when it ends */
+  const follow = (
+    el: HTMLElement,
+    ev: PointerEvent,
+    cursor: string,
+    step: (e: PointerEvent) => void,
+    done: (e: PointerEvent, moved: boolean) => void,
+  ) => {
+    ev.preventDefault();
+    try {
+      el.setPointerCapture(ev.pointerId);
+    } catch {
+      /* not a live pointer */
     }
-    if (ev.key === 'ArrowRight') {
-      ev.preventDefault();
-      applySize(w - step, null);
-      saveSizes({ w: curW() });
-    }
+    let frame = 0,
+      last = ev,
+      moved = false;
+    const move = (e: PointerEvent) => {
+      last = e;
+      if (!moved && Math.abs(e.clientX - ev.clientX) + Math.abs(e.clientY - ev.clientY) > 2) {
+        moved = true;
+        el.classList.add('dragging');
+        document.body.classList.add('tutor-resizing');
+        document.body.style.setProperty('--tutor-cursor', cursor);
+      }
+      if (!moved || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        step(last);
+      });
+    };
+    const up = () => {
+      if (frame) step(last); // let go before the frame came: the panel still ends up under the pointer
+      cancelAnimationFrame(frame);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      el.classList.remove('dragging');
+      document.body.classList.remove('tutor-resizing');
+      document.body.style.removeProperty('--tutor-cursor');
+      done(last, moved);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  };
+  const press = (el: HTMLElement, when: (ev: PointerEvent) => boolean, go: (ev: PointerEvent) => void) =>
+    el.addEventListener('pointerdown', (ev) => {
+      if (ev.button <= 0 && when(ev)) go(ev);
+    });
+  const onControl = (ev: Event) => !!(ev.target as HTMLElement).closest('button, a, input, select, textarea');
+  /** a phone's sheet: pulled by its grip or its header, it settles at the nearest height, or closes */
+  const pullSheet = (el: HTMLElement, ev: PointerEvent) =>
+    follow(
+      el,
+      ev,
+      'ns-resize',
+      (e) => applySize(null, e.clientY - 8, true),
+      (e, moved) => {
+        const t = snapTop(moved ? e.clientY - 8 : rootPx('--tutor-top'));
+        if (t === null) {
+          UI.close();
+          return;
+        }
+        snap(() => applySize(null, t));
+        saveSizes({ top: t });
+      },
+    );
+  /** the left edge of a docked panel: wider or narrower, still down the right side */
+  const dockedEdge = (ev: PointerEvent) =>
+    follow(
+      edge,
+      ev,
+      'ew-resize',
+      (e) => applySize(edgeX() - e.clientX - 18, null, true),
+      (e, moved) => {
+        if (moved) applySize(edgeX() - e.clientX - 18, null);
+        else applySize(null, null);
+        saveSizes({ w: curW() });
+      },
+    );
+  /** move the panel by its header, or resize it from an edge or a corner; a docked panel starts floating where it is */
+  const reshape = (el: HTMLElement, ev: PointerEvent, dir: Edge | 'move') => {
+    const r0 = panel!.getBoundingClientRect();
+    follow(
+      el,
+      ev,
+      CURSORS[dir],
+      (e) => {
+        const dx = e.clientX - ev.clientX,
+          dy = e.clientY - ev.clientY,
+          vw = viewW(),
+          vh = viewH();
+        let { left, top, right, bottom } = r0;
+        if (dir === 'move') {
+          left = clamp(r0.left + dx, GAP, vw - GAP - r0.width);
+          top = clamp(r0.top + dy, GAP, vh - GAP - r0.height);
+          right = left + r0.width;
+          bottom = top + r0.height;
+        } else {
+          if (dir.includes('w')) left = clamp(r0.left + dx, GAP, r0.right - W_MIN);
+          if (dir.includes('e')) right = clamp(r0.right + dx, r0.left + W_MIN, vw - GAP);
+          if (dir.includes('n')) top = clamp(r0.top + dy, GAP, r0.bottom - H_MIN);
+          if (dir.includes('s')) bottom = clamp(r0.bottom + dy, r0.top + H_MIN, vh - GAP);
+        }
+        place = { x: left, y: top, h: bottom - top };
+        applySize(right - left, null, true);
+      },
+      (_e, moved) => {
+        if (!moved) return;
+        applySize(null, null);
+        saveSizes({ w: curW(), place });
+      },
+    );
+  };
+  press(
+    edge,
+    () => !phone(),
+    (ev) => (floating() ? reshape(edge, ev, 'w') : dockedEdge(ev)),
+  );
+  press(
+    grip,
+    () => phone(),
+    (ev) => pullSheet(grip, ev),
+  );
+  press(
+    head,
+    (ev) => !onControl(ev),
+    (ev) => (phone() ? pullSheet(head, ev) : reshape(head, ev, 'move')),
+  );
+  panel!.querySelectorAll<HTMLElement>('.tutor-edge').forEach((el) =>
+    press(
+      el,
+      () => !phone(),
+      (ev) => reshape(el, ev, el.dataset.dir as Edge),
+    ),
+  );
+  // a double-click on the header puts a floating panel back down the right side
+  head.addEventListener('dblclick', (ev) => {
+    if (!floating() || onControl(ev)) return;
+    place = null;
+    applySize(curW(), null);
+    saveSizes({ w: curW(), place: null });
   });
-  grip.addEventListener('keydown', (ev) => {
-    const t =
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tutor-top')) ||
-      window.innerHeight * 0.38;
-    if (ev.key === 'ArrowUp') {
-      ev.preventDefault();
-      applySize(null, t - 60);
-      saveSizes({ top: t - 60 });
-    }
-    if (ev.key === 'ArrowDown') {
-      ev.preventDefault();
-      applySize(null, t + 60);
-      saveSizes({ top: t + 60 });
-    }
+  edge.addEventListener('keydown', (ev) => {
+    const step = ev.shiftKey ? 80 : 24,
+      by = ev.key === 'ArrowLeft' ? step : ev.key === 'ArrowRight' ? -step : 0;
+    if (!by) return;
+    ev.preventDefault();
+    setWidth(curW() + by);
+    saveSizes({ w: curW(), place });
   });
   edge.addEventListener('dblclick', () => {
-    applySize(W_DEFAULT, null);
-    saveSizes({ w: W_DEFAULT });
+    setWidth(W_DEFAULT);
+    saveSizes({ w: curW(), place });
+  });
+  // the bottom edge from the keyboard: taller or shorter (a docked panel starts floating where it is)
+  bottom.addEventListener('keydown', (ev) => {
+    const step = ev.shiftKey ? 120 : 40,
+      by = ev.key === 'ArrowDown' ? step : ev.key === 'ArrowUp' ? -step : 0;
+    if (!by || phone()) return;
+    ev.preventDefault();
+    const r = panel!.getBoundingClientRect();
+    place = { x: r.left, y: r.top, h: clamp(r.height + by, H_MIN, viewH() - GAP - r.top) };
+    applySize(r.width, null);
+    saveSizes({ w: curW(), place });
+  });
+  // and a double-click makes it as tall as it is docked
+  bottom.addEventListener('dblclick', () => {
+    if (!floating()) return;
+    const d = dockedRect();
+    place = { ...place!, y: d.top, h: d.height };
+    applyPlace();
+    saveSizes({ place });
   });
   // ⇔ steps through narrow, medium and wide (on a phone: short, half and tall)
   panel!.querySelector('#tutor-size')!.addEventListener('click', () => {
-    panel!.classList.add('tutor-snapping');
-    setTimeout(() => panel!.classList.remove('tutor-snapping'), 220);
     if (phone()) {
       const h = window.innerHeight,
         stops = [Math.round(h * 0.6), Math.round(h * 0.38), 56];
-      const t = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tutor-top')) || stops[1]!;
+      const t = rootPx('--tutor-top') || stops[1]!;
       const k = stops.reduce((best, v, i) => (Math.abs(v - t) < Math.abs(stops[best]! - t) ? i : best), 0);
       const next = stops[(k + 1) % stops.length]!;
-      applySize(null, next);
+      snap(() => applySize(null, next));
       saveSizes({ top: next });
     } else {
-      const fits = PRESETS.filter((p) => p[0] <= wMax());
+      const fits = PRESETS.filter((p) => p[0] <= widest());
       const k = nearestPreset(curW()),
         next = (fits[(fits.indexOf(PRESETS[k]!) + 1) % fits.length] || PRESETS[0]!)[0];
-      applySize(next, null);
-      saveSizes({ w: curW() });
+      snap(() => setWidth(next));
+      saveSizes({ w: curW(), place });
     }
   });
   window.addEventListener('resize', () => applySize(null, null));

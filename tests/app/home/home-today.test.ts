@@ -219,7 +219,7 @@ describe('new skills, badges, good days and the tutor box', () => {
     expect(main().querySelector('.home-hello')).toHaveTextContent(/on a roll: three good days in a row/);
   });
 
-  test('home: submitting the tutor box answers in the floating panel on Home', async () => {
+  test('home: submitting the tutor box opens a new conversation on the tutor page', async () => {
     free();
     const fetch = vi
       .spyOn(TUTOR, 'fetch')
@@ -230,14 +230,12 @@ describe('new skills, badges, good days and the tutor box', () => {
       await typeInto(box, 'What is a ratio?');
       await user.click(form.getByRole('button', { name: 'Ask the tutor' }));
       await waitFor(() => {
-        expect(location.hash).toBe('#/');
-        const panel = document.getElementById('tutor')!;
-        expect(panel).toBeVisible();
-        expect(panel.querySelector('.tmsg.user')).toHaveTextContent('What is a ratio?');
-        expect(panel.querySelector('.tmsg.assistant')).toHaveTextContent('A ratio compares two quantities.');
+        expect(location.hash).toMatch(/^#\/tutor\//);
+        expect(main().querySelector('.ai-msg.user')).toHaveTextContent('What is a ratio?');
+        expect(main().querySelector('.ai-msg.bot')).toHaveTextContent('A ratio compares two quantities.');
+        expect(page().getByRole('button', { name: 'History' })).toHaveAttribute('aria-expanded', 'false');
       });
     } finally {
-      TUTORUI.close();
       fetch.mockRestore();
     }
   });

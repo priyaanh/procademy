@@ -53,16 +53,12 @@ test.describe('resizing the tutor', { tag: COMPUTER }, () => {
     expect(Math.round(await tutorWidth(pageHelper))).toBe(420);
   });
 
-  test('opening Tutor from navigation keeps the current page and its layout', async ({ pageHelper }) => {
+  test('Tutor in the menu opens the tutor’s own page', async ({ pageHelper }) => {
     const page = pageHelper.page;
     await page.locator('#tutor-close').click();
-    const before = (await pageHelper.getMain().boundingBox())!;
-    const url = page.url();
     await page.locator('header a[href="#/tutor"]:visible').first().click();
-    await expect(page.locator('#tutor')).toBeVisible();
-    await expect(page.locator('#tutor')).toHaveCSS('position', 'fixed');
-    expect(page.url()).toBe(url);
-    expect(await pageHelper.getMain().boundingBox()).toMatchObject({ x: before.x, width: before.width });
+    await expect(page).toHaveURL(/#\/tutor/);
+    await expect(page.locator('.ai-main')).toBeVisible();
   });
 
   test('layout: the header search keeps its size while the tutor is open', async ({ pageHelper }) => {
@@ -74,5 +70,65 @@ test.describe('resizing the tutor', { tag: COMPUTER }, () => {
     const before = (await pageHelper.getMain().boundingBox())!;
     await dragEdgeTo(pageHelper, 300);
     expect(await pageHelper.getMain().boundingBox()).toMatchObject({ x: before.x, width: before.width });
+  });
+});
+
+/** where the tutor panel is on screen, rounded to whole pixels */
+const boxOf = async (pageHelper: PageHelper) => {
+  const b = (await pageHelper.page.locator('#tutor').boundingBox())!;
+  return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
+};
+/** press at one point, drag to another and let go */
+async function dragFromTo(pageHelper: PageHelper, from: [number, number], to: [number, number]) {
+  const { mouse } = pageHelper.page;
+  await mouse.move(...from);
+  await mouse.down();
+  await mouse.move(...to, { steps: 6 });
+  await mouse.up();
+}
+
+test.describe('moving the tutor and resizing it both ways', { tag: COMPUTER }, () => {
+  test.beforeEach(async ({ pageHelper, tutorHelper }) => {
+    await pageHelper.goto('#/course/math-7');
+    await tutorHelper.open();
+  });
+
+  test('move: dragging the top bar moves the panel, and it stays where it was put after a reload', async ({
+    pageHelper,
+    tutorHelper,
+  }) => {
+    const before = await boxOf(pageHelper);
+    const title = (await tutorHelper.panel.getByText('Procademy tutor', { exact: true }).boundingBox())!;
+    await dragFromTo(pageHelper, [title.x + 10, title.y + 5], [title.x - 290, title.y + 5]);
+    const moved = await boxOf(pageHelper);
+    expect(Math.abs(moved.x - (before.x - 300))).toBeLessThan(3);
+    expect(moved.w).toBe(before.w);
+    await pageHelper.reload();
+    await tutorHelper.open();
+    expect(await boxOf(pageHelper)).toEqual(moved);
+  });
+
+  test('resize: a corner makes the panel wider and shorter at once, and the bottom edge taller again', async ({
+    pageHelper,
+  }) => {
+    const before = await boxOf(pageHelper);
+    await dragFromTo(pageHelper, [before.x + 3, before.y + before.h - 3], [before.x - 97, before.y + before.h - 203]);
+    const after = await boxOf(pageHelper);
+    expect(Math.abs(after.w - (before.w + 100))).toBeLessThan(3);
+    expect(Math.abs(after.h - (before.h - 200))).toBeLessThan(3);
+    const bottom = (await pageHelper.page.getByRole('separator', { name: /^Make the tutor taller/ }).boundingBox())!;
+    const x = bottom.x + bottom.width / 2,
+      y = bottom.y + bottom.height / 2;
+    await dragFromTo(pageHelper, [x, y], [x, y + 80]);
+    expect(Math.abs((await boxOf(pageHelper)).h - (after.h + 80))).toBeLessThan(3);
+  });
+
+  test('a double-click on the top bar puts the panel back on the right', async ({ pageHelper, tutorHelper }) => {
+    const docked = await boxOf(pageHelper);
+    const title = (await tutorHelper.panel.getByText('Procademy tutor', { exact: true }).boundingBox())!;
+    await dragFromTo(pageHelper, [title.x + 10, title.y + 5], [title.x - 400, title.y + 60]);
+    expect((await boxOf(pageHelper)).x).toBeLessThan(docked.x - 300);
+    await tutorHelper.panel.getByText('Procademy tutor', { exact: true }).dblclick();
+    expect(await boxOf(pageHelper)).toEqual(docked);
   });
 });
