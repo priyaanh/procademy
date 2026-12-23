@@ -447,8 +447,7 @@ type Said = { answer: unknown };
   function pctSuccessive(rng: Rng): Question<PctP> {
     const item = rng.pick(ITEMS);
     if (rng.bool()) {
-      let p = 10,
-        q = 10;
+      let p: number, q: number;
       do {
         p = rng.pick([10, 20, 25, 30, 40, 50]);
         q = rng.pick([10, 15, 20, 25, 30, 40, 50]);
@@ -570,9 +569,9 @@ type Said = { answer: unknown };
     };
   }
   function pctBox(rng: Rng): Question<PctP> {
-    let p = 10,
-      q = 10,
-      r = 10,
+    let p: number,
+      q: number,
+      r: number,
       R = 0;
     do {
       p = rng.pick([10, 20, 25, 50]);
@@ -688,8 +687,7 @@ type Said = { answer: unknown };
     };
   }
   function rateDrain(rng: Rng): Question<RateP> {
-    let a = 4,
-      b = 6;
+    let a: number, b: number;
     do {
       a = rng.int(3, 20);
       b = rng.int(a + 1, 3 * a);
@@ -709,8 +707,7 @@ type Said = { answer: unknown };
   }
   function rateTrip(rng: Rng): Question<RateP> {
     const bike = rng.bool();
-    let u = 10,
-      v = 15;
+    let u: number, v: number;
     do {
       u = bike ? rng.int(4, 15) : rng.int(20, 45);
       v = rng.int(u + 2, 2 * u + 4);
@@ -731,9 +728,7 @@ type Said = { answer: unknown };
     };
   }
   function rateMix(rng: Rng): Question<RateP> {
-    let p = 2,
-      q = 3,
-      r = 4;
+    let p: number, q: number, r: number;
     do {
       p = rng.int(2, 7);
       q = rng.int(1, 6);
@@ -755,10 +750,7 @@ type Said = { answer: unknown };
     };
   }
   function rateChain(rng: Rng): Question<RateP> {
-    let p = 2,
-      q = 3,
-      r = 4,
-      s = 5;
+    let p: number, q: number, r: number, s: number;
     do {
       p = rng.int(1, 7);
       q = rng.int(2, 7);
@@ -794,9 +786,7 @@ type Said = { answer: unknown };
     };
   }
   function rateCatch(rng: Rng): Question<RateP> {
-    let u = 3,
-      v = 9,
-      dl = 20;
+    let u: number, v: number, dl: number;
     do {
       u = rng.int(2, 5);
       v = rng.int(8, 16);
@@ -894,9 +884,9 @@ type Said = { answer: unknown };
     ask?: string;
   };
   function avgNext(rng: Rng): Question<AvgP> {
-    let n = 4,
-      m = 80,
-      m2 = 82,
+    let n: number,
+      m: number,
+      m2: number,
       s = 0;
     do {
       n = rng.int(3, 9);
@@ -920,10 +910,10 @@ type Said = { answer: unknown };
     };
   }
   function avgGroups(rng: Rng): Question<AvgP> {
-    let n1 = 10,
-      n2 = 10,
-      a1 = 85,
-      a2 = 70,
+    let n1: number,
+      n2: number,
+      a1: number,
+      a2: number,
       c = 0;
     do {
       a1 = rng.int(80, 96);
@@ -945,9 +935,9 @@ type Said = { answer: unknown };
     };
   }
   function avgModeMedian(rng: Rng, hard: boolean): Question<AvgP> {
-    let mo = 3,
-      md = 6,
-      mn = 9,
+    let mo: number,
+      md: number,
+      mn: number,
       e = 0;
     do {
       mo = rng.int(2, hard ? 15 : 8);
@@ -973,10 +963,7 @@ type Said = { answer: unknown };
     };
   }
   function avgRemove(rng: Rng): Question<AvgP> {
-    let n = 8,
-      m = 40,
-      x = 2,
-      y = 2;
+    let n: number, m: number, x: number, y: number;
     do {
       n = rng.int(6, 14);
       m = rng.int(20, 60);
@@ -1001,9 +988,9 @@ type Said = { answer: unknown };
     };
   }
   function avgTwoMore(rng: Rng): Question<AvgP> {
-    let n = 5,
-      m = 80,
-      m2 = 83,
+    let n: number,
+      m: number,
+      m2: number,
       s = 0;
     do {
       n = rng.int(3, 10);
@@ -1697,11 +1684,7 @@ type Said = { answer: unknown };
     };
   }
   function vennPercent(rng: Rng): Question<VennP> {
-    let T = 40,
-      pA = 50,
-      pB = 40,
-      pAB = 20,
-      nn = 30;
+    let T: number, pA: number, pB: number, pAB: number, nn: number;
     do {
       T = rng.pick([20, 25, 40, 50, 60, 75, 80, 100, 120, 125, 150, 200]);
       pA = 5 * rng.int(6, 16);
@@ -2137,7 +2120,7 @@ type Said = { answer: unknown };
   const factorText = (f: Q2[]) => f.map(([pr, e]) => (e === 1 ? String(pr) : M.sup(pr, e))).join(' × ');
   /** a number with a known prime factorization */
   function factored(rng: Rng, needSquare = false, needTwo = false): { n: number; f: Q2[] } {
-    let n = 1,
+    let n: number,
       f: Q2[] = [];
     do {
       const ps = rng.sample(SMALL_PRIMES, rng.int(2, 3)).sort((x, y) => x - y);
@@ -2243,8 +2226,7 @@ type Said = { answer: unknown };
     };
   }
   function facBigPrime(rng: Rng): Question<FacP> {
-    let a = 50,
-      b = 3;
+    let a: number, b: number;
     do {
       a = rng.int(20, 160);
       b = rng.int(1, 15);
@@ -2389,8 +2371,7 @@ type Said = { answer: unknown };
   };
   function remCrt(rng: Rng): Question<RemP> {
     if (rng.bool()) {
-      let m1 = 3,
-        m2 = 4;
+      let m1: number, m2: number;
       do {
         [m1, m2] = rng.sample([3, 4, 5, 6, 7, 8, 9], 2) as Q2;
       } while (gcd(m1, m2) !== 1);
@@ -2469,8 +2450,8 @@ type Said = { answer: unknown };
   }
   const SPLIT: Record<number, [number, number]> = { 12: [4, 3], 18: [2, 9], 36: [4, 9], 45: [5, 9], 72: [8, 9] };
   function remDigits(rng: Rng): Question<RemP> {
-    let k = 36,
-      d1 = 1,
+    let k: number,
+      d1: number,
       d3 = 0,
       d4 = 0,
       sols: Q2[] = [];
@@ -2579,8 +2560,7 @@ type Said = { answer: unknown };
     };
   }
   function remPower(rng: Rng): Question<RemP> {
-    let a = 2,
-      m = 7;
+    let a: number, m: number;
     do {
       a = rng.int(2, 12);
       m = rng.pick([7, 9, 11, 13]);
@@ -2675,8 +2655,7 @@ type Said = { answer: unknown };
     return c[(m - 1) % c.length]!;
   };
   function unitPower(rng: Rng): Question<UnitP> {
-    let a = 2,
-      b = 3;
+    let a: number, b: number;
     do {
       [a, b] = rng.sample(range(2, 29), 2) as Q2;
     } while (a % 10 === 0 || b % 10 === 0 || a % 10 === b % 10 || a % 10 === 1 || a % 10 === 5);
@@ -2845,11 +2824,11 @@ type Said = { answer: unknown };
     ask?: string;
   };
   function gcfFlash(rng: Rng): Question<GcfP> {
-    let a = 2,
-      b = 3,
-      c = 4,
-      T = 5,
-      L = 12,
+    let a: number,
+      b: number,
+      c: number,
+      T: number,
+      L: number,
       right = 0;
     do {
       [a, b, c] = rng.sample(range(2, 15), 3) as [number, number, number];
@@ -2880,10 +2859,7 @@ type Said = { answer: unknown };
     };
   }
   function gcfBags(rng: Rng): Question<GcfP> {
-    let g = 2,
-      x = 2,
-      y = 3,
-      z = 4;
+    let g: number, x: number, y: number, z: number;
     do {
       g = rng.int(2, 15);
       x = rng.int(2, 9);
@@ -2917,9 +2893,7 @@ type Said = { answer: unknown };
     };
   }
   function gcfPartner(rng: Rng): Question<GcfP> {
-    let g = 2,
-      m = 2,
-      n = 3;
+    let g: number, m: number, n: number;
     do {
       g = rng.int(2, 12);
       m = rng.int(2, 12);
@@ -2943,7 +2917,7 @@ type Said = { answer: unknown };
   function gcfPairs(rng: Rng): Question<GcfP> {
     let g = 1,
       f: Q2[] = [],
-      L = 1;
+      L: number;
     do {
       g = rng.int(1, 12);
       f = rng
@@ -2975,8 +2949,7 @@ type Said = { answer: unknown };
     };
   }
   function gcfTiles(rng: Rng): Question<GcfP> {
-    let a = 4,
-      b = 6;
+    let a: number, b: number;
     do {
       [a, b] = rng.sample(range(2, 15), 2) as Q2;
     } while (gcd(a, b) === 1 || a % b === 0 || b % a === 0);
@@ -3118,9 +3091,7 @@ type Said = { answer: unknown };
     };
   }
   function eqMeet(rng: Rng): Question<EqP> {
-    let u = 10,
-      v = 12,
-      t2 = 2;
+    let u: number, v: number, t2: number;
     do {
       u = rng.int(8, 30);
       v = rng.int(8, 30);
@@ -3179,9 +3150,9 @@ type Said = { answer: unknown };
     };
   }
   function eqTrade(rng: Rng): Question<EqP> {
-    let m = 3,
-      r = 1,
-      k = 6,
+    let m: number,
+      r: number,
+      k: number,
       B = 0;
     do {
       m = rng.int(2, 6);
@@ -3349,11 +3320,11 @@ type Said = { answer: unknown };
     };
   }
   function seqCommon(rng: Rng): Question<SeqP> {
-    let a1 = 1,
+    let a1: number,
       d1 = 3,
-      b1 = 2,
+      b1: number,
       d2 = 5,
-      cap = 100,
+      cap: number,
       f = 0,
       right = 0;
     const Lc = () => lcm(d1, d2);
@@ -3509,9 +3480,9 @@ type Said = { answer: unknown };
     };
   }
   function puzAges(rng: Rng): Question<PuzP> {
-    let m = 4,
-      k = 2,
-      t = 6,
+    let m: number,
+      k: number,
+      t: number,
       B = 0;
     do {
       m = rng.int(3, 6);
@@ -4219,9 +4190,7 @@ type Said = { answer: unknown };
     );
   }
   function areaTriangle(rng: Rng, hard: boolean): Question<AreaP> {
-    let s = 8,
-      e = 2,
-      f = 3;
+    let s: number, e: number, f: number;
     do {
       s = rng.int(hard ? 12 : 6, hard ? 24 : 14);
       // keep E and F away from the corners, so the labels have room
@@ -4328,10 +4297,7 @@ type Said = { answer: unknown };
     );
   }
   function areaFour(rng: Rng): Question<AreaP> {
-    let x1 = 2,
-      x2 = 3,
-      y1 = 4,
-      y2 = 5;
+    let x1: number, x2: number, y1: number, y2: number;
     do {
       x1 = rng.int(2, 12);
       x2 = rng.int(2, 12);
@@ -4914,12 +4880,7 @@ type Said = { answer: unknown };
     };
   }
   function solPour(rng: Rng): Question<SolP> {
-    let l1 = 10,
-      w1 = 10,
-      l2 = 20,
-      w2 = 10,
-      h2 = 5,
-      h1 = 10;
+    let l1: number, w1: number, l2: number, w2: number, h2: number, h1: number;
     do {
       l1 = rng.int(4, 30);
       w1 = rng.int(4, 30);
