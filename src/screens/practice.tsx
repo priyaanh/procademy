@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { ACADEMY } from '../core/content.ts';
 import { ENGINE, type Finished, type Hands, type PackedSession, type Session } from '../core/engine.ts';
+import { untag } from '../core/math.ts';
 import { STORE, type FlaggedQuestion } from '../core/store.ts';
 import type { Question } from '../core/types.ts';
 
@@ -295,7 +296,7 @@ function PracticeQuestion({
     if (question.type === 'number' && typeof value === 'string') {
       const parsed = ENGINE.readAnswer(question, value);
       if (parsed.stop) {
-        setNotice(parsed.stop.replace(/<[^>]*>/g, ''));
+        setNotice(untag(parsed.stop));
         return;
       }
       value = parsed.input ?? value;

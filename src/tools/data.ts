@@ -6,6 +6,7 @@
    Two sets are compared the CPM Course 2 way: by their centres, their spreads, and how many MADs apart
    their means are. Pairs (x, y) take the two lists as matching x and y values: a scatter plot, the least squares
    line (src/tools/fit.ts), r and R². The link (#/data/…) carries the lists, so a set can be shared. */
+import { untag } from '../core/math.ts';
 import { bestFit, type Fit, strength } from './fit.ts';
 
 /** what is entered: one list, two to compare, or pairs (k: 'pairs': a is x, b is y) */
@@ -475,7 +476,7 @@ function scatter(xs: number[], ys: number[], f: Fit, names: string[]) {
     g += dot(X(x), Y(py[k]!), `(${tick(x)}, ${tick(py[k]!)})`);
   });
   const far = Math.max(...px.map(Math.abs));
-  return `<svg class="dt-plot" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Scatter plot of ${esc(names[1])} against ${esc(names[0])}: ${H.plural(f.n, 'point')}, with the line of best fit ${equation(f, far).replace(/<[^>]+>/g, '')}">${g}</svg>`;
+  return `<svg class="dt-plot" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Scatter plot of ${esc(names[1])} against ${esc(names[0])}: ${H.plural(f.n, 'point')}, with the line of best fit ${esc(untag(equation(f, far), /<[^>]+>/g))}">${g}</svg>`;
 }
 /** each point's residual above its x-value, around the line at 0 that stands for the model */
 function residualPlot(xs: number[], f: Fit, names: string[]) {

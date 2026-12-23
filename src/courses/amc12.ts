@@ -242,14 +242,15 @@ type Choice = { type: 'choice'; answer: string; choices: string[]; keepOrder: tr
   /* ---------- reading choices ---------- */
   /** the value of a choice as the learner reads it: numbers, stacked fractions, square roots, π, powers, brackets */
   function val(html: string): number {
-    const s = String(html)
-      .replace(/<span class="frac"><span class="num">/g, '((')
-      .replace(/<\/span><span class="den">/g, ')/(')
-      .replace(/<span class="sqrt">√<span class="rad">/g, 'r((')
-      .replace(/<\/span><\/span>/g, '))')
-      .replace(/<sup>/g, '^(')
-      .replace(/<\/sup>/g, ')')
-      .replace(/<[^>]*>/g, '')
+    const s = M.untag(
+      String(html)
+        .replace(/<span class="frac"><span class="num">/g, '((')
+        .replace(/<\/span><span class="den">/g, ')/(')
+        .replace(/<span class="sqrt">√<span class="rad">/g, 'r((')
+        .replace(/<\/span><\/span>/g, '))')
+        .replace(/<sup>/g, '^(')
+        .replace(/<\/sup>/g, ')'),
+    )
       .replace(/−/g, '-')
       .replace(/(\d),(?=\d{3})/g, '$1')
       .replace(/×/g, '*')
