@@ -66,25 +66,34 @@ gh pr list --author app/dependabot --state open --json number,title,url
 
 ```sh
 node .claude/skills/bun-update/scripts/npm-bumps.mts --write
-bun install                                          # the site
-bun install --cwd relay                              # the tutor relay, if its package.json changed
-bun install --cwd tools/release --ignore-scripts     # the release tooling, if it changed (as CI installs it)
+AGE=--minimum-release-age=259200                                  # 3 days, as the scripts hold back
+bun install $AGE                                                  # the site
+bun install $AGE --cwd relay                                      # the tutor relay, if its package.json changed
+bun install $AGE --cwd tools/release --ignore-scripts             # the release tooling, if it changed (as CI installs it)
 ```
 
-Exact pins stay exact and `^` ranges keep their `^`: the script only rewrites the version.
+Exact pins stay exact and `^` ranges keep their `^`: the script only rewrites the version. The
+`--minimum-release-age` matters: a `^` range (as in `relay`) resolves to the newest release in range, and the
+packages that come in through an updated one are resolved afresh, so without it `bun install` would take releases
+the script held back. A package taken with `--allow` goes in `--minimum-release-age-excludes=<name>` as well.
 
 - When `@playwright/test` moved, run `bunx playwright install chromium` before verify, or the browser tests run
   against a browser the new version doesn't know.
 - When `verify` fails after the bumps, find the package that caused it by putting half of them back at a time.
-  Keep the rest, and report the one held back with the error it gave. A small, clearly correct fix to the code is
-  fine, such as a real problem a newer Biome or TypeScript catches. Don't bend the code around a package for a
-  routine bump.
+  Keep the rest, and report the one held back with the error it gave. An offline check failing with a Content
+  Security Policy hash error comes from the bundle: `tools/build-offline.mts` inlines it under a SHA-256 hash, and
+  the HTML parser rewrites some characters before hashing (a NUL becomes U+FFFD), so look for those first. A
+  small, clearly correct fix to the code is fine, such as a real problem a newer Biome or TypeScript catches.
+  Don't bend the code around a package for a routine bump.
 - When a Prettier bump changes formatting: run `bun run format`, commit the result on its own as
   `style(format): reformat for prettier x.y.z`, then add that commit's hash to `.git-blame-ignore-revs` in the next
   commit, as CLAUDE.md asks for reformat-only commits.
 
 One commit per folder that changed, each after `bun run verify` passes, staging `package.json`, `bun.lock` and
-the offline build if verify rebuilt it. Put each package's old and new version in the body:
+the offline build if verify rebuilt it. Changes that don't alter what the app runs (`relay`, `tools/release`, the
+workflows in part 2) can share one verify with the site's packages, each still in its own commit. Batch fixes to
+`src/` the same way only if each commit gets the offline file built from its own source: run
+`node tools/build-offline.mts` (seconds) and stage it with that commit's files before adding the next change. Put each package's old and new version in the body:
 
 ```
 chore(deps): bump the site's packages to their latest minor and patch releases
