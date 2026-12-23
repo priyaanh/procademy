@@ -2,6 +2,21 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.12.0](https://github.com/priyaanh/procademy/compare/v1.11.0...v1.12.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **courses:** build AMC 12 choices without re-reading every earlier one ([1d21393](https://github.com/priyaanh/procademy/commit/1d21393b0bcbb6b5ee099039e4072c3fd37b7496))
+* **courses:** drop AMC 8's starting values that are always overwritten (code scanning: js/useless-assignment-to-local) ([083ccef](https://github.com/priyaanh/procademy/commit/083ccef7f4875b5d29bb66899ef8efadc43f58b9))
+* **security:** strip HTML tags until none are left (code scanning: js/incomplete-multi-character-sanitization) ([711c21f](https://github.com/priyaanh/procademy/commit/711c21fef1d4db60322bfd5c26512b205668472b))
+
+
+### Features
+
+* **courses:** AMC 8, AMC 10 and AMC 12 courses with real-format practice tests ([ce74cf3](https://github.com/priyaanh/procademy/commit/ce74cf338c6734f2f18fc4232ae49e33c0dafcde))
+* **tutor:** move the tutor panel and resize it both ways, and open the tutor page again ([09ec1d9](https://github.com/priyaanh/procademy/commit/09ec1d9af15c6e9d6b6c73d88f56b66805ce305d))
+
 # [1.11.0](https://github.com/priyaanh/procademy/compare/v1.10.0...v1.11.0) (2026-12-22)
 
 
