@@ -185,6 +185,9 @@ export function HomeWelcome({ onFinished }: { onFinished(): void }) {
       <h2 id="wl-h" tabIndex={-1} lang={window.LANG?.tr(heading) ? LANG.get() : undefined}>
         {t(heading)}
       </h2>
+      <p>
+        <strong>{t('Practice with Purpose. Perfect Practice Makes Perfect.')}</strong>
+      </p>
       <p className="muted wl-intro">{t(introduction)}</p>
       {offer && language ? (
         <div className="wl-lang" id="wl-lang" lang={language}>

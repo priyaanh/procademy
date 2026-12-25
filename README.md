@@ -1,5 +1,7 @@
 # Procademy
 
+**Practice with Purpose. Perfect Practice Makes Perfect.**
+
 [![CI status](https://img.shields.io/github/actions/workflow/status/priyaanh/procademy/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/priyaanh/procademy/actions/workflows/ci.yml)
 [![CodeQL status](https://img.shields.io/github/actions/workflow/status/priyaanh/procademy/codeql.yml?branch=main&label=CodeQL&logo=github&logoColor=white)](https://github.com/priyaanh/procademy/actions/workflows/codeql.yml)
 [![Latest release](https://img.shields.io/github/v/release/priyaanh/procademy?label=release&color=1865f2)](https://github.com/priyaanh/procademy/releases)
