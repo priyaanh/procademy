@@ -141,11 +141,12 @@ describe('print or save a chat (194)', () => {
 describe('deleting a chat (209)', () => {
   let id = '';
 
-  test('tutor page (209): a chat is deleted at once, with Undo', async () => {
+  test('tutor page (209): a confirmed deletion can be undone', async () => {
     id = PG.load().chats[0]!.id;
     const del = main().querySelector<HTMLElement>(`.ai-del[data-del="${id}"]`)!;
     expect(del).toHaveAccessibleName('Delete this chat');
     await user.click(del);
+    await user.click(page().getByRole('button', { name: 'Delete chat' }));
     await tick(40);
     expect(PG.load().chats.some((c) => c.id === id)).toBe(false);
     expect(document.querySelector('.undo-toast')).toBeInTheDocument();

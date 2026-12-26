@@ -6014,8 +6014,8 @@ main:has(> .ai-page) {
 }
 .ai-page {
   --ai-history-gradient:
-    radial-gradient(ellipse at 90% -60%, #6382c5 0%, transparent 65%),
-    linear-gradient(115deg, #172b51, #354574 70%, #514d82);
+    radial-gradient(ellipse at 90% -60%, color-mix(in srgb, var(--primary) 24%, transparent), transparent 65%),
+    linear-gradient(115deg, var(--tint), var(--surface) 72%);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
@@ -6038,9 +6038,6 @@ main:has(> .ai-page) {
   border-radius: 0;
   box-shadow: none;
 }
-.ai-page:has(.ai-empty) .ai-bar {
-  border-bottom-color: transparent;
-}
 .ai-page:has(.ai-empty) .ai-thread {
   flex: 0 0 clamp(250px, 38vh, 380px);
   justify-content: flex-end;
@@ -6052,8 +6049,35 @@ main:has(> .ai-page) {
   padding-top: 0;
   padding-bottom: clamp(24px, 7vh, 76px);
 }
+.ai-page.composer-down .ai-compose {
+  animation: ai-compose-settle-down 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ai-compose-settle-down {
+  from {
+    transform: translateY(-28vh);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.ai-page.composer-up .ai-compose {
+  animation: ai-compose-settle-up 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ai-compose-settle-up {
+  from {
+    transform: translateY(28vh);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-page:is(.composer-down, .composer-up) .ai-compose {
+    animation: none;
+  }
+}
 .ai-page.show-chats {
-  grid-template-columns: minmax(0, 1fr) clamp(300px, 28%, 380px);
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 32%, 460px);
 }
 .ai-side {
   order: 1;
@@ -6100,15 +6124,15 @@ main:has(> .ai-page) {
   padding: 20px 16px;
   border-radius: 17px 17px 0 0;
   background: var(--ai-history-gradient);
-  color: white;
+  color: var(--ink);
 }
 .ai-hist-head .ai-count,
 .ai-hist-head .iconbtn {
-  background: rgb(255 255 255 / 0.16);
-  color: white;
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  color: var(--primary-ink);
 }
 .ai-hist-head .iconbtn:hover {
-  background: rgb(255 255 255 / 0.28);
+  background: color-mix(in srgb, var(--primary) 18%, var(--surface));
 }
 .ai-hist-head h2 {
   margin: 0;
@@ -6250,20 +6274,21 @@ main:has(> .ai-page) {
 }
 .ai-chat-menu {
   position: fixed;
-  inset: auto 24px auto auto;
+  inset: auto;
+  position-area: block-end span-inline-end;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
   z-index: 30;
   width: min(260px, calc(100vw - 32px));
-  margin: 0;
+  margin: 6px 0;
   padding: 8px;
   border: 1px solid var(--card-line);
   border-radius: 22px;
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 18px 48px rgb(20 38 70 / 0.16);
-}
-.ai-chat-menu:popover-open {
-  top: auto;
-  bottom: auto;
 }
 .ai-chat-menu-item {
   display: flex;
@@ -6299,6 +6324,17 @@ main:has(> .ai-page) {
 }
 .ai-pin-mark svg {
   fill: currentColor;
+}
+.ai-chat .ai-unread-mark {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 7px 2px 0;
+  border-radius: 50%;
+  background: var(--primary-ink);
+}
+.ai-chat.unread .t {
+  font-weight: 700;
 }
 .ai-search-dialog {
   position: fixed;
@@ -6441,11 +6477,12 @@ main:has(> .ai-page) {
 @supports (position-area: block-end span-inline-start) {
   .ai-status {
     inset: auto;
-    position-area: block-end span-inline-start;
+    top: anchor(bottom);
+    right: anchor(right);
+    bottom: auto;
+    left: auto;
     position-try-fallbacks: flip-block;
-    align-self: start;
-    justify-self: end;
-    margin-block: 8px;
+    margin: 4px 0 0;
   }
 }
 .ai-status-head {
@@ -6501,7 +6538,7 @@ main:has(> .ai-page) {
 .ai-settings-body {
   display: grid;
   gap: 20px;
-  padding: 20px;
+  padding: 20px 20px 10px;
 }
 .ai-settings-section-heading {
   margin-bottom: 10px;
@@ -6643,7 +6680,7 @@ main:has(> .ai-page) {
     padding: 16px;
   }
   .ai-settings-body {
-    padding: 16px;
+    padding: 16px 16px 8px;
   }
   .ai-settings-choices .ai-settings-row {
     grid-template-columns: 1fr;
@@ -6732,18 +6769,26 @@ main:has(> .ai-page) {
   min-height: 0;
   padding: 0;
 }
-.ai-bar-end .ai-settings-btn {
+.ai-chat-controls .ai-settings-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
   width: auto;
   padding-inline: 8px;
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--line));
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  color: var(--primary-ink);
   font-size: 0.8rem;
   font-weight: 650;
 }
+.ai-chat-controls .ai-settings-btn:hover,
+.ai-chat-controls .ai-settings-btn:focus-visible {
+  background: color-mix(in srgb, var(--primary) 20%, var(--surface));
+  color: var(--primary-ink);
+}
 @container tutor-bar (max-width: 380px) {
-  .ai-bar-end .ai-settings-btn {
+  .ai-chat-controls .ai-settings-btn {
     width: var(--ai-tool-width);
     padding: 0;
   }
@@ -6987,7 +7032,32 @@ main:has(> .ai-page) {
   line-height: 1.65;
 }
 .ai-page .ai-msg.user + .ai-msg.bot {
-  margin-top: clamp(44px, 8vh, 112px);
+  margin-top: 18px;
+}
+.ai-page .thinking-row {
+  gap: 0;
+}
+.ai-page .thinking .ai-caret {
+  display: none;
+}
+.ai-page .thinking-label {
+  font-size: 0.9rem;
+}
+.ai-page .ai-msg.bot .bubble.ai-streaming {
+  animation: ai-stream-in 200ms ease-out both;
+}
+@keyframes ai-stream-in {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-page .ai-msg.bot .bubble.ai-streaming {
+    animation: none;
+  }
 }
 .ai-msg .bubble {
   padding: 12px 16px;
@@ -7023,6 +7093,10 @@ main:has(> .ai-page) {
   gap: 6px;
   align-items: center;
   margin-top: 8px;
+}
+.ai-page .ai-thread > .ai-msg.bot > .ai-actions,
+.ai-page .ai-thread > .ai-msg.bot > .ai-related {
+  display: none;
 }
 /* older answers keep More, their tool links and the rating; the suggestions and practice links sit under the latest answer */
 .ai-thread > .ai-msg.bot:has(~ .ai-msg.bot) .ai-actions > .chip-btn:not(.ai-more-btn):not(.ai-tool),
@@ -7132,6 +7206,7 @@ main:has(> .ai-page) {
   letter-spacing: -0.045em;
 }
 .ai-page .ai-compose {
+  flex: 0 0 auto;
   padding-inline: clamp(18px, 5vw, 72px);
 }
 .ai-page .ai-box {
@@ -7153,6 +7228,55 @@ main:has(> .ai-page) {
 .ai-page .ai-box textarea::placeholder {
   color: var(--muted);
 }
+.ai-page .ai-box :is(.ai-clip, .ai-mic) {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.ai-page .ai-box :is(.ai-clip, .ai-mic):hover,
+.ai-page .ai-box :is(.ai-clip, .ai-mic):focus-visible {
+  background: var(--tint);
+  color: var(--primary-ink);
+}
+.ai-page .ai-box .ai-mic.on {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ai-page .ai-box .ai-mic {
+  margin-left: 6px;
+}
+.ai-page .ai-box .file-tray:not([hidden]) {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  width: min(42%, 18rem);
+  max-height: 54px;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.ai-page .ai-box .tray-item {
+  flex: none;
+  max-width: 15rem;
+  padding: 3px 6px;
+  border-radius: 12px;
+}
+.ai-page .ai-box .tray-item .file-chip img {
+  width: 28px;
+  height: 28px;
+}
+.ai-page .ai-box .tray-item .tray-text,
+.ai-page .ai-box .tray-item .tray-err {
+  display: none;
+}
+.ai-page .ai-box .tray-item .tray-state {
+  display: none;
+}
 .ai-page .ai-send {
   width: 50px;
   height: 50px;
@@ -7162,6 +7286,7 @@ main:has(> .ai-page) {
   position: fixed;
   position-anchor: --ai-add-anchor;
   top: anchor(bottom);
+  position-try-fallbacks: --ai-add-above;
   right: auto;
   bottom: auto;
   left: anchor(left);
@@ -7176,6 +7301,11 @@ main:has(> .ai-page) {
   color: var(--ink);
   box-shadow: 0 16px 48px rgb(20 38 70 / 0.18);
 }
+@position-try --ai-add-above {
+  top: auto;
+  bottom: anchor(top);
+  margin-block: 0 8px;
+}
 .ai-add-menu hr {
   height: 1px;
   margin: 5px 8px;
@@ -7184,6 +7314,12 @@ main:has(> .ai-page) {
 }
 #ai-attach {
   anchor-name: --ai-add-anchor;
+}
+#ai-attach svg {
+  transition: transform 0.24s ease;
+}
+#ai-attach[aria-expanded='true'] svg {
+  transform: rotate(135deg);
 }
 .ai-add-option {
   display: flex;
@@ -7525,8 +7661,9 @@ main:has(> .ai-page) {
   filter: brightness(1.08);
 }
 .ai-page #ai-chats-btn[aria-expanded='true'] {
-  background: var(--ai-history-gradient);
-  color: white;
+  background: color-mix(in srgb, var(--primary) 18%, var(--surface));
+  color: var(--primary-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 42%, transparent);
 }
 .ai-bar-end .iconbtn.ai-round:where(:not(.on)) {
   background: var(--tint-2);

@@ -3,7 +3,7 @@
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { TutorMsg } from '../../../src/tutor/tutor-ui.ts';
-import { go, main, page, returningLearner, text, typeInto, user } from '../helpers/index.ts';
+import { go, main, page, returningLearner, typeInto, user } from '../helpers/index.ts';
 
 const S = STORE,
   TU = TUTOR,
@@ -121,7 +121,7 @@ describe('the tutor page: pin, rename, search, homework help', () => {
   });
   afterAll(() => localStorage.removeItem('procademy.chats.v1'));
 
-  test('tutor page: History starts closed even with saved chats, and opens the chat search', async () => {
+  test('tutor page: History starts closed and shows a search button when opened', async () => {
     await go('#/tutor');
     const history = page().getByRole('button', { name: 'History' });
     expect(history).toHaveAttribute('aria-expanded', 'false');
@@ -129,7 +129,8 @@ describe('the tutor page: pin, rename, search, homework help', () => {
     expect(main().querySelectorAll('.ai-msg')).toHaveLength(0);
     await user.click(history);
     expect(history).toHaveAttribute('aria-expanded', 'true');
-    expect(page().getByRole('searchbox', { name: 'Search your chats' })).toBeInTheDocument();
+    expect(page().getByRole('button', { name: 'Search chats' })).toBeInTheDocument();
+    expect(page().queryByRole('searchbox', { name: 'Search your chats' })).not.toBeInTheDocument();
     const style = page().getByRole('combobox', { name: 'How to explain' });
     expect(within(style).getByRole('option', { name: 'Homework help: hints only' })).toHaveValue('homework');
   });
@@ -149,11 +150,25 @@ describe('the tutor page: pin, rename, search, homework help', () => {
     expect(TUTORPAGE.load().chats.find((c) => c.id === 'z1')!.title).toBe('Circle areas');
   });
 
-  test('tutor page: the search finds chats by what was said', async () => {
-    const find = page().getByRole('searchbox', { name: 'Search your chats' });
-    await typeInto(find, 'percent');
-    expect(chats()).toHaveLength(1);
-    expect(text(chats()[0])).toMatch(/Percents/);
-    await typeInto(find, '');
+  test('tutor page: search shows recent chats and finds titles and messages', async () => {
+    const search = page().getByRole('button', { name: 'Search chats' });
+    await user.click(search);
+    const dialog = page().getByRole('dialog', { name: 'Search chats' });
+    const find = within(dialog).getByRole('searchbox', { name: 'Search your chats' });
+    expect(find).toHaveFocus();
+    expect(within(dialog).getByRole('heading', { name: 'Recent chats' })).toBeInTheDocument();
+    expect(within(dialog).getAllByRole('link')[0]).toHaveTextContent('Slope');
+    await typeInto(find, 'circle areas');
+    expect(within(dialog).getByRole('link', { name: /Circle areas/ })).toHaveAttribute('href', '#/tutor/z1');
+    await typeInto(find, 'about percents');
+    expect(within(dialog).getAllByRole('link')).toHaveLength(1);
+    expect(within(dialog).getByRole('link', { name: /Percents/ })).toHaveAttribute('href', '#/tutor/z3');
+    expect(chats()).toHaveLength(4);
+    await typeInto(find, 'no such chat');
+    expect(within(dialog).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(dialog).getByText('No matching chats.')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Close chat search' }));
+    expect(dialog).not.toHaveAttribute('open');
+    expect(search).toHaveFocus();
   });
 });

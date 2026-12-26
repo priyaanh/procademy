@@ -29,6 +29,7 @@ export const PAGES = {
   profile: ['#/profile', 'Profile', 'person', 'Your account, and who is learning'],
   settings: ['#/settings', 'Settings', 'settings', 'Theme, text size and more'],
   help: ['#/help', 'Help', 'info', 'Short how-tos for every part'],
+  feedback: ['#/feedback', 'Send feedback', 'chat', 'Tell us about a bug or suggest an improvement'],
   sitemap: ['#/sitemap', 'All pages', 'globe', 'Everything in Procademy, in one place'],
 } as const satisfies Record<string, readonly [string, string, string, string]>;
 export type PageKey = keyof typeof PAGES;

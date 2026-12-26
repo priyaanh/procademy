@@ -119,7 +119,7 @@ test('tutor panel: the learner’s question and the answer show their math as ma
   expect(answer.textContent).not.toMatch(/sqrt/);
 });
 
-test('tutor page: a new chat is named after its question, its LaTeX as plain math, not \\[...\\]', async () => {
+test('tutor page: an equation gets a topic title when the AI title is unavailable', async () => {
   await go('#/tutor/new');
   const box = main().querySelector<HTMLTextAreaElement>('#ai-text')!;
   box.value = 'Find the solutions of \\[-3x^2+4x+1=0\\]';
@@ -127,7 +127,8 @@ test('tutor page: a new chat is named after its question, its LaTeX as plain mat
   main().querySelector<HTMLFormElement>('#ai-form')!.requestSubmit();
   await settled();
   const row = main().querySelector<HTMLElement>('.ai-chat.on .t')!;
-  expect(row.textContent).toBe('Find the solutions of -3x^2+4x+1=0');
+  expect(row.textContent).toMatch(/equation/i);
+  expect(row.textContent).not.toContain('-3x');
 });
 
 test('tutor math: an answer copied as a picture writes its fractions and roots on one line without changing them', () => {

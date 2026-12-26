@@ -17,7 +17,17 @@ export type RouteMatch = RegExpMatchArray;
 /** the pages drawn by React (src/screens/, listed in router.tsx), by name: the table stays free of components so
     the checks that read it in Node (tests/parity) need no DOM */
 export type ScreenName =
-  'home' | 'courses' | 'help' | 'sitemap' | 'tools' | 'updates' | 'cpmHome' | 'cpmBook' | 'cpmLesson' | 'practice';
+  | 'home'
+  | 'courses'
+  | 'feedback'
+  | 'help'
+  | 'sitemap'
+  | 'tools'
+  | 'updates'
+  | 'cpmHome'
+  | 'cpmBook'
+  | 'cpmLesson'
+  | 'practice';
 
 export interface LegacyRoute {
   /** react-router patterns (several where the expression has a choice of words) */
@@ -380,6 +390,7 @@ export function legacyRoutes(): LegacyRoute[] {
     route('/mastered', /^\/mastered\/?$/, (_m, main) => V.mastered(main), 'Mastered skills'),
     screen('/sitemap', /^\/sitemap\/?$/, 'sitemap', 'All pages'),
     // help: short how-to articles (src/shell/help.ts)
+    screen('/feedback', /^\/feedback\/?$/, 'feedback', 'Send feedback'),
     screen('/help', /^\/help\/?$/, 'help', 'Help'),
     screen('/help/:article', /^\/help\/([a-z-]+)$/, 'help', (m) => {
       const a = HELP.ARTICLES.find((x) => x[0] === m[1]);

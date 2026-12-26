@@ -15,6 +15,7 @@ export const SECTION_HOME = {
   profile: ['#/profile', 'Profile'],
   settings: ['#/settings', 'Settings'],
   help: ['#/help', 'Help'],
+  feedback: ['#/feedback', 'Send feedback'],
   sitemap: ['#/sitemap', 'All pages'],
 } as const satisfies Record<string, readonly [string, string]>;
 
@@ -38,6 +39,7 @@ export function sectionOf(path: string): Section | null {
   if (/^\/(profile|move)(\/|$)/.test(path)) return 'profile';
   if (/^\/(settings|new)(\/|$)/.test(path)) return 'settings';
   if (/^\/help(\/|$)/.test(path)) return 'help';
+  if (/^\/feedback\/?$/.test(path)) return 'help';
   if (/^\/sitemap\/?$/.test(path)) return 'sitemap';
   return null;
 }

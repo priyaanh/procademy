@@ -83,6 +83,7 @@ interface FbStoreSdk {
   getFirestore(app: unknown): unknown;
   doc(db: unknown, collection: string, id: string): unknown;
   getDoc(ref: unknown): Promise<{ exists(): boolean; data(): AccountDoc }>;
+  setDoc(ref: unknown, data: Record<string, unknown>): Promise<void>;
   setDoc(ref: unknown, data: AccountDoc): Promise<void>;
   deleteDoc(ref: unknown): Promise<void>;
 }
@@ -158,6 +159,7 @@ interface AccountCore {
   merge: typeof merge;
   mergeSprints: typeof mergeSprints;
   useBackend(b: Backend | null): void;
+  sendFeedback(input: { kind: string; subject: string; message: string }): Promise<void>;
   start?: () => Promise<void>;
   /** the last reminder file made, for the tests */
   _lastIcs?: string;
@@ -255,6 +257,7 @@ function firebaseBackend(cfg: FirebaseConfig) {
     },
   );
   const ref = (uid: string) => F.doc(db, 'users', uid);
+  const feedbackRef = (uid: string, id: string) => F.doc(db, 'feedback', uid + '_' + id);
   /** which sign-in button an account uses ('google', 'github', 'facebook'), or null for a password */
   const via = (u: FbUser) => {
     const d = (u.providerData || []).find((x) => Object.keys(SOCIAL).some((n) => SOCIAL[n]!.id === x.providerId));
@@ -274,6 +277,21 @@ function firebaseBackend(cfg: FirebaseConfig) {
   return {
     ready,
     status: () => status,
+    async sendFeedback(input: { kind: string; subject: string; message: string }) {
+      await ready;
+      if (!auth.currentUser) throw new Error('Sign in to Procademy to send feedback.');
+      const u = auth.currentUser;
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      await F.setDoc(feedbackRef(u.uid, id), {
+        uid: u.uid,
+        username: u.displayName || '',
+        kind: input.kind,
+        subject: input.subject,
+        message: input.message,
+        created: Date.now(),
+        status: 'new',
+      });
+    },
     providers: (cfg.signIn || ['google']).filter((n) => SOCIAL[n]),
     /** sign-in with a link sent by email: only once the owner has switched it on (see the top of this file) */
     linkOn: (cfg.signIn || []).includes('emailLink') && /^https?:$/.test(location.protocol),
@@ -624,6 +642,12 @@ const ACCOUNT: AccountCore = {
   merge,
   mergeSprints,
   /** tests: a stand-in backend with the same interface */
+  async sendFeedback(input: { kind: string; subject: string; message: string }) {
+    const b = getBackend();
+    if (!b) throw new Error('Feedback needs an online Procademy account.');
+    if (!me) throw new Error('Sign in to Procademy to send feedback.');
+    await b.sendFeedback(input);
+  },
   useBackend(b: Backend | null) {
     backend = b;
     me = null;

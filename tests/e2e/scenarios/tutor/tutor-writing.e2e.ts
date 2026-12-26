@@ -184,10 +184,6 @@ test('Tutor plus button opens usable actions below the composer button', async (
     await expect(menu.getByRole('button', { name })).toBeVisible();
   }
   await expect(menu.getByRole('button')).toHaveCount(4);
-  await expect(menu.getByRole('link', { name: 'Search Google' })).toHaveAttribute(
-    'href',
-    'https://www.google.com/search?q=fractions%20for%20beginners',
-  );
   const menuBox = (await menu.boundingBox())!;
   const plusBox = (await plus.boundingBox())!;
   expect(menuBox.y).toBeGreaterThanOrEqual(plusBox.y + plusBox.height);

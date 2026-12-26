@@ -290,6 +290,7 @@ declare global {
             .join('')}</div>`,
       )
       .join('');
+    panel.scrollTop = 0;
     setActive(-1);
   }
   function setActive(i: number) {

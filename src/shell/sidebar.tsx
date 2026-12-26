@@ -300,10 +300,12 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
     save({ sideRail: on, sideTop: false });
   }
   function foldForHistory(open: boolean) {
-    if (open && wide() && !rail()) {
+    // The inline history needs over 820px beside the 280px sidebar and page gutters.
+    const shouldFold = open && wide() && matchMedia('(max-width: 1132px)').matches;
+    if (shouldFold && !rail()) {
       foldedForHistory = true;
       setRail(true);
-    } else if (!open && foldedForHistory) {
+    } else if (!shouldFold && foldedForHistory) {
       foldedForHistory = false;
       setRail(false);
     }

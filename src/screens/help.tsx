@@ -9,7 +9,8 @@ function HelpIndex() {
     <>
       <h1>Help</h1>
       <p className="muted">
-        Short how-tos for every part of Procademy. For a math question, <a href="#/tutor">ask the tutor</a>.
+        Short how-tos for every part of Procademy. <a href="#/feedback">Send feedback</a> about a bug or an idea. For a
+        math question, <a href="#/tutor">ask the tutor</a>.
       </p>
       <div className="help-grid">
         {ARTICLES.map(([id, title, line, icon]) => (

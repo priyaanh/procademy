@@ -55,6 +55,7 @@ export interface Chat {
   messages: ChatMsg[];
   carried?: TutorCtx;
   pinned?: boolean;
+  unread?: boolean;
   autoTitlePending?: boolean;
   buddyRun?: { skills: string[]; title: string; right: number };
 }
@@ -173,8 +174,8 @@ function whenLabel(t: number, group: string) {
 }
 const chatRow = (c: Chat, on: boolean, group: string) => {
   const n = c.messages.filter((m) => m.role === 'user').length;
-  return `<div class="ai-chat${on ? ' on' : ''}${c.pinned ? ' pinned' : ''}" data-chat="${c.id}"><a href="#/tutor/${c.id}" title="${esc(c.title)}"${on ? ' aria-current="page"' : ''}><span class="t">${esc(c.title)}</span><span class="w">${c.pinned ? `<span class="ai-pin-mark" aria-label="Pinned">${ICON('star', 12)}</span>` : ''}${whenLabel(c.updated, group)} · ${n} ${n === 1 ? 'question' : 'questions'}</span></a>
-    <button type="button" class="iconbtn sm ai-chat-menu-trigger" popovertarget="ai-chat-menu-${c.id}" aria-label="More options for ${esc(c.title)}" title="More options">${ICON('more', 18)}</button><div class="ai-chat-menu" id="ai-chat-menu-${c.id}" popover role="menu" aria-label="Options for ${esc(c.title)}"><button type="button" role="menuitem" class="ai-chat-menu-item" data-pin="${c.id}">${ICON('bookmark', 18)}<span>${c.pinned ? 'Unpin' : 'Pin'}</span></button><button type="button" role="menuitem" class="ai-chat-menu-item" data-ren="${c.id}">${ICON('pencil', 18)}<span>Rename</span></button><button type="button" role="menuitem" class="ai-chat-menu-item danger" data-del="${c.id}">${ICON('cross', 18)}<span>Delete</span></button></div></div>`;
+  return `<div class="ai-chat${on ? ' on' : ''}${c.pinned ? ' pinned' : ''}${c.unread ? ' unread' : ''}" data-chat="${c.id}"><a href="#/tutor/${c.id}" title="${esc(c.title)}"${on ? ' aria-current="page"' : ''}><span class="t">${c.unread ? '<span class="ai-unread-mark" aria-label="Unread"></span>' : ''}${esc(c.title)}</span><span class="w">${c.pinned ? `<span class="ai-pin-mark" aria-label="Pinned">${ICON('star', 12)}</span>` : ''}${whenLabel(c.updated, group)} · ${n} ${n === 1 ? 'question' : 'questions'}</span></a>
+    <button type="button" class="iconbtn sm ai-chat-menu-trigger" popovertarget="ai-chat-menu-${c.id}" aria-label="More options for ${esc(c.title)}" title="More options">${ICON('moreVertical', 18)}</button><div class="ai-chat-menu" id="ai-chat-menu-${c.id}" popover role="menu" aria-label="Options for ${esc(c.title)}"><button type="button" role="menuitem" class="ai-chat-menu-item" data-unread="${c.id}">${ICON('bookmark', 18)}<span>${c.unread ? 'Mark as read' : 'Mark as unread'}</span></button>${window.MOVE && c.messages.length ? `<button type="button" role="menuitem" class="ai-chat-menu-item" data-share="${c.id}">${ICON('globe', 18)}<span>Share public link</span></button>` : ''}<button type="button" role="menuitem" class="ai-chat-menu-item" data-pin="${c.id}">${ICON('bookmark', 18)}<span>${c.pinned ? 'Unpin' : 'Pin'}</span></button><button type="button" role="menuitem" class="ai-chat-menu-item" data-ren="${c.id}">${ICON('pencil', 18)}<span>Rename</span></button><button type="button" role="menuitem" class="ai-chat-menu-item danger" data-del="${c.id}">${ICON('cross', 18)}<span>Delete</span></button></div></div>`;
 };
 const blankChat = (): Chat => ({
   id: newId(),
@@ -414,6 +415,7 @@ let current: Chat = null!,
   pasteWired = false;
 
 let questionForNewChat: string | null = null;
+let animateComposerOnDraw: 'down' | 'up' | false = false;
 let historyResize: ResizeObserver | undefined;
 let pendingDelete: { id: string; at: number; chat: Chat; wasOpen: boolean } | null = null;
 
@@ -463,6 +465,10 @@ function tutorPage(el: HTMLElement, id: string | null): void {
     }
   } else if (id) chat = getChat(id);
   if (!chat) chat = blankChat();
+  if (chat.unread) {
+    chat.unread = false;
+    editChat(chat.id, { unread: false });
+  }
   current = chat;
   if (id !== chat.id && chat.messages.length) history.replaceState(null, '', '#/tutor/' + chat.id);
   draw();
@@ -550,7 +556,7 @@ function draw() {
   const abouts = aboutOptions();
   if (chat.about === 'carried') abouts.unshift({ id: 'carried', label: 'The question I was working on' });
   root.innerHTML = `
-      <div class="ai-page${historyOpen ? ' show-chats' : ''}">
+      <div class="ai-page${historyOpen ? ' show-chats' : ''}${animateComposerOnDraw ? ` composer-${animateComposerOnDraw}` : ''}">
         <dialog class="ai-side" id="ai-side" aria-labelledby="ai-hist-h">
           <section class="ai-hist" aria-labelledby="ai-hist-h">
             <div class="ai-hist-head"><h2 id="ai-hist-h">Your chats</h2>${chats.length ? `<span class="ai-count" aria-label="${chats.length} ${chats.length === 1 ? 'chat' : 'chats'}">${chats.length}</span>` : ''}<div class="ai-hist-actions"><button type="button" class="iconbtn sm ai-history-filter${chatFilter !== 'all' ? ' active' : ''}" id="ai-history-filter" popovertarget="ai-history-filter-menu" aria-label="Filter chats" title="Filter chats">${ICON('filter', 18)}</button><button type="button" class="iconbtn sm ai-history-search" id="ai-search-trigger" aria-label="Search chats" title="Search chats" aria-haspopup="dialog" aria-controls="ai-search-dialog">${ICON('search', 18)}</button><button type="button" class="iconbtn sm ai-history-close" aria-label="Close history" title="Close history" autofocus>${ICON('close', 18)}</button></div></div>
@@ -596,8 +602,6 @@ function draw() {
               <div class="ai-chat-controls">
                 <button type="button" class="chip-btn" id="ai-new" aria-label="New chat" title="New chat">${ICON('plus', 16)} <span>New chat</span></button>
                 <button type="button" class="chip-btn" id="ai-chats-btn" aria-expanded="${historyOpen}" aria-controls="ai-side" aria-label="History" title="History">${ICON('chat', 16)} <span>History</span></button>
-              </div>
-              <div class="ai-bar-end">
                 <button type="button" class="iconbtn ai-round ai-settings-btn" id="ai-details" popovertarget="ai-status" aria-haspopup="dialog" aria-label="Tutor settings" title="Tutor settings">${ICON('settings', 18)} <span>Settings</span></button>
               </div>
             </div>
@@ -629,7 +633,6 @@ function draw() {
           <div id="ai-share" hidden></div>
           <div class="ai-thread" id="ai-thread" aria-live="polite">${thread()}</div>
           <form class="ai-compose" id="ai-form">
-            <div class="file-tray" id="ai-tray" hidden></div>
             <div class="ai-box">${
               FILES
                 ? `<button class="iconbtn ai-clip attach-btn" id="ai-attach" type="button" aria-label="Add to your question" title="Add to your question" popovertarget="ai-add-menu" aria-controls="ai-add-menu" aria-expanded="false">${ICON('plus', 24)}</button>
@@ -638,7 +641,6 @@ function draw() {
                   <button type="button" class="ai-add-option" id="ai-upload-option">${ICON('clip', 24)}<span>Upload files</span></button>
                   <button type="button" class="ai-add-option" id="ai-photo-upload">${ICON('image', 24)}<span>Take a photo</span></button>
                   <hr>
-                  <a class="ai-add-option" id="ai-google-option" href="https://www.google.com/" target="_blank" rel="noopener noreferrer">${ICON('search', 24)}<span>Search Google</span></a>
                   <button type="button" class="ai-add-option" id="ai-canvas-option">${ICON('canvas', 24)}<span>Canvas</span></button>
                   <button type="button" class="ai-add-option" id="ai-guided-option">${ICON('book', 24)}<span>Guided learning</span></button>
                 </div>
@@ -647,6 +649,7 @@ function draw() {
               <input type="file" id="ai-photo-file" accept="image/*" capture="environment" hidden>`
                 : ''
             }
+              <div class="file-tray" id="ai-tray" hidden></div>
               <textarea id="ai-text" rows="1" placeholder="${placeholder(chat.style)}" aria-label="Your question"></textarea>${UI.micHtml('ai-mic', 'ai-mic')}
               <button class="ai-send${activeChat ? ' stop' : ''}" id="ai-send" type="submit" aria-label="${activeChat ? 'Stop' : 'Send'}">${activeChat ? ICON('stop', 18) : ICON('send', 20)}</button></div>
             <p class="tiny muted ai-hint" id="ai-hint"></p>
@@ -654,6 +657,7 @@ function draw() {
           ${FILES ? `<dialog class="ai-canvas-dialog" id="ai-canvas-dialog" aria-labelledby="ai-canvas-title"><div class="ai-canvas-head"><h2 id="ai-canvas-title">Canvas</h2><button type="button" class="iconbtn" id="ai-canvas-close" aria-label="Close canvas">${ICON('close', 20)}</button></div><p>Draw something for your tutor to look at.</p><canvas id="ai-drawing" width="720" height="420" aria-label="Drawing area"></canvas><div class="ai-canvas-actions"><button type="button" id="ai-canvas-clear">Clear</button><button type="button" id="ai-canvas-add">Add drawing</button></div></dialog>` : ''}
         </section>
       </div>`;
+  animateComposerOnDraw = false;
   bind();
   drawStatus();
   scrollDown();
@@ -793,7 +797,7 @@ function actions(m: ChatMsg, i: number) {
       ${UI.toolsHtml(um.content || '', m)}
       <span class="ai-end">${via ? `<span class="tiny muted ai-meta">${esc(via)}${m.ms ? ' · ' + (m.ms / 1000).toFixed(1) + ' s' : ''}</span>` : ''}${UI.rateHtml(m, i)}</span>
     </div>${UI.whyHtml(m, i)}
-    ${rel.length ? `<div class="ai-related"><span class="tiny muted">Practice on Procademy:</span>${rel.map((id) => `<a class="chip-btn" href="#/practice/${encodeURIComponent(id)}">${H.lvl(S.skill(id).level)} ${A.skills[id]!.title}</a>`).join('')}</div>` : ''}`;
+    ${rel.length && current.messages.findIndex((item) => item.role === 'assistant' && !item.failed) === i ? `<div class="ai-related"><span class="tiny muted">Practice on Procademy:</span>${rel.map((id) => `<a class="chip-btn" href="#/practice/${encodeURIComponent(id)}">${H.lvl(S.skill(id).level)} ${A.skills[id]!.title}</a>`).join('')}</div>` : ''}`;
 }
 let subject = 'math';
 /** the empty chat: starter cards (the class lesson, Quiz me, homework help, Teach it back…), then questions to
@@ -955,7 +959,8 @@ function drawStatus() {
             : !T.online()
               ? 'you’re offline, and the free tutor needs the internet'
               : 'questions go to a free AI service, never your name or progress'
-          : 'runs on this device');
+          : 'runs on this device') +
+      ' · AI isn’t human and can make mistakes; double-check its answers.';
   const box = root && root.querySelector<HTMLElement>('#ai-status');
   if (!box) return;
   const L = T.local,
@@ -1274,6 +1279,33 @@ function bind() {
   const chat = current;
   bindPickMenus();
   bindHistory();
+  const page = root.querySelector<HTMLElement>('.ai-page')!;
+  const settings = root.querySelector<HTMLElement>('#ai-status')!;
+  const settingsHead = settings.querySelector<HTMLElement>('.ai-status-head')!;
+  let drag: { x: number; y: number; left: number; top: number } | null = null;
+  settingsHead.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || (event.target as HTMLElement).closest('button')) return;
+    const box = settings.getBoundingClientRect();
+    drag = { x: event.clientX, y: event.clientY, left: box.left, top: box.top };
+    settingsHead.setPointerCapture(event.pointerId);
+  });
+  settingsHead.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    const left = Math.max(
+      8,
+      Math.min(window.innerWidth - settings.offsetWidth - 8, drag.left + event.clientX - drag.x),
+    );
+    const top = Math.max(8, Math.min(window.innerHeight - 100, drag.top + event.clientY - drag.y));
+    settings.style.position = 'fixed';
+    settings.style.inset = 'auto';
+    settings.style.left = `${left}px`;
+    settings.style.top = `${top}px`;
+  });
+  const stopDrag = () => {
+    drag = null;
+  };
+  settingsHead.addEventListener('pointerup', stopDrag);
+  settingsHead.addEventListener('pointercancel', stopDrag);
   root.querySelector('.ai-toolbar')!.addEventListener('focusin', (ev) => {
     const control = ev.target;
     if (control instanceof HTMLElement && control.matches(':focus-visible')) {
@@ -1281,6 +1313,7 @@ function bind() {
     }
   });
   root.querySelector('#ai-new')!.addEventListener('click', () => {
+    animateComposerOnDraw = 'up';
     location.hash = '#/tutor/new';
   });
   const deleteDialog = root.querySelector<HTMLDialogElement>('#ai-delete-dialog')!;
@@ -1371,7 +1404,28 @@ function bind() {
     });
   root.querySelector('#ai-chats')!.addEventListener('click', (ev) => {
     const pin = (ev.target as HTMLElement).closest<HTMLElement>('[data-pin]'),
-      ren = (ev.target as HTMLElement).closest<HTMLElement>('[data-ren]');
+      ren = (ev.target as HTMLElement).closest<HTMLElement>('[data-ren]'),
+      unread = (ev.target as HTMLElement).closest<HTMLElement>('[data-unread]'),
+      share = (ev.target as HTMLElement).closest<HTMLElement>('[data-share]');
+    if (unread) {
+      ev.preventDefault();
+      unread.closest<HTMLElement>('.ai-chat-menu')?.hidePopover();
+      const c = getChat(unread.dataset.unread!);
+      if (c) {
+        const value = !c.unread;
+        editChat(c.id, { unread: value });
+        if (c.id === current.id) current.unread = value;
+        root.querySelector('#ai-chats')!.innerHTML = chatsHtml(load().chats, current);
+      }
+      return;
+    }
+    if (share) {
+      ev.preventDefault();
+      share.closest<HTMLElement>('.ai-chat-menu')?.hidePopover();
+      const c = getChat(share.dataset.share!);
+      if (c) void shareChat(c);
+      return;
+    }
     if (pin) {
       ev.preventDefault();
       const c = getChat(pin.dataset.pin!);
@@ -1423,6 +1477,7 @@ function bind() {
       T.stop();
       return;
     }
+    if (!current.messages.length) animateComposerOnDraw = 'down';
     send(text.value);
   });
   text.addEventListener('keydown', (ev) => {
@@ -1443,17 +1498,9 @@ function bind() {
     else tray.mount(root.querySelector<HTMLElement>('#ai-tray')!);
     const input = root.querySelector<HTMLInputElement>('#ai-file')!;
     const addMenu = root.querySelector<HTMLElement>('#ai-add-menu')!;
-    const google = root.querySelector<HTMLAnchorElement>('#ai-google-option')!;
-    const updateGoogle = () => {
-      const query = text.value.trim();
-      google.href = query ? `https://www.google.com/search?q=${encodeURIComponent(query)}` : 'https://www.google.com/';
-    };
-    updateGoogle();
-    text.addEventListener('input', updateGoogle);
     addMenu.addEventListener('toggle', (ev) => {
       const open = (ev as ToggleEvent).newState === 'open';
       root.querySelector('#ai-attach')?.setAttribute('aria-expanded', String(open));
-      if (open) updateGoogle();
     });
     root.querySelector('#ai-upload-option')?.addEventListener('click', () => {
       addMenu.hidePopover();
@@ -1472,7 +1519,6 @@ function bind() {
       tray!.add(photo.files);
       photo.value = '';
     });
-    google.addEventListener('click', () => addMenu.hidePopover());
     root.querySelector('#ai-guided-option')?.addEventListener('click', () => {
       addMenu.hidePopover();
       const style = root.querySelector<HTMLSelectElement>('#ai-style');
@@ -1592,7 +1638,6 @@ function bindThread(th = root.querySelector<HTMLElement>('#ai-thread')!) {
     const m = current.messages[Number(el.dataset.i)],
       b = el.querySelector<HTMLElement>('.bubble');
     if (m && !m.pending && !m.quiz && !m.hwplan && !m.failed && !m.local) UI.glossaryLinks(b, 4);
-    UI.pace(b, m);
   });
   th.querySelectorAll<HTMLElement>('[data-short]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -1827,19 +1872,64 @@ async function send(
   activeChat = chat;
   draw();
   const t0 = performance.now();
+  // Provider chunks arrive in uneven bursts. Keep their cumulative text and reveal it on a steady
+  // frame clock; only this reply's bubble is touched while it is being written.
+  let incoming = '';
+  let shown = 0;
+  let lastSafeLength = 0;
+  let startedAt = 0;
+  let frame = 0;
+  let followReply = true;
+  const safeStreamingText = (value: string): string => {
+    // Keep unfinished formatting tokens out of view until their closing token arrives.
+    let end = value.length;
+    const pairs: Array<[string, string]> = [
+      ['```', '```'],
+      ['$$', '$$'],
+      ['**', '**'],
+      ['__', '__'],
+      ['`', '`'],
+      ['$', '$'],
+    ];
+    for (const [open, close] of pairs) {
+      let at = value.lastIndexOf(open);
+      if (at < 0) continue;
+      if (open === '```' && at > 0 && value[at - 1] !== '\n') continue;
+      if (value.indexOf(close, at + open.length) < 0) end = Math.min(end, at);
+    }
+    return value.slice(0, end);
+  };
+  const pumpReply = (now: number) => {
+    if (!startedAt) startedAt = now;
+    const pace = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 260 : 145;
+    const target = Math.min(incoming.length, Math.max(shown + 1, Math.floor(((now - startedAt) * pace) / 1000)));
+    const safe = safeStreamingText(incoming.slice(0, target));
+    const thread = liveThread();
+    const message = liveMessage(thread);
+    const bubble = message?.querySelector<HTMLElement>('.bubble');
+    if (safe.length > lastSafeLength && bubble && thread) {
+      // Render through the existing markdown/math renderer, but never expose an unfinished token.
+      bubble.innerHTML = T.render(safe, reply);
+      bubble.classList.add('ai-streaming');
+      lastSafeLength = safe.length;
+      if (followReply) thread.scrollTop = thread.scrollHeight;
+    }
+    shown = target;
+    if (shown < incoming.length) frame = requestAnimationFrame(pumpReply);
+    else frame = 0;
+  };
   try {
     const full = await T.ask(
       UI.forModel(modelView(chat.messages.slice(0, -1))),
       plan.ctx,
       (partial: string) => {
         reply.content = partial;
+        if (!partial) return;
+        if (partial.startsWith(incoming)) incoming = partial;
+        else incoming += partial.slice(incoming.length);
         const thread = liveThread();
-        const bubble = liveMessage(thread)?.querySelector('.bubble');
-        if (thread && bubble && partial) {
-          const follow = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 64;
-          bubble.innerHTML = T.render(partial, reply);
-          if (follow) thread.scrollTop = thread.scrollHeight;
-        }
+        if (thread && thread.scrollHeight - thread.scrollTop - thread.clientHeight > 64) followReply = false;
+        if (!frame) frame = requestAnimationFrame(pumpReply);
       },
       (w: { seconds: number } | null) => {
         const last = liveMessage(liveThread())?.querySelector('.bubble');
@@ -1855,6 +1945,8 @@ async function send(
     reply.content =
       full || reply.content || (reply.viz ? '' : 'Sorry, I couldn’t think of an answer. Try asking another way.');
     reply.via = T.lastProvider;
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
     reply.ms ??= Math.round(performance.now() - t0);
     sessionTimes.push(reply.ms);
     UI.noteTime(reply.ms);
@@ -1863,6 +1955,8 @@ async function send(
     UI.speak(reply);
     if (window.BADGES) BADGES.flag('tutor');
   } catch (e) {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
     reply.content = e && (e as AskError).message ? (e as AskError).message! : 'Sorry, something went wrong.';
     // the tutor couldn't answer: say so at once, with Procademy's own help and Try again (never a wait)
     reply.failed = {
@@ -2316,9 +2410,8 @@ interface SlimMsg {
   f?: string[];
   p?: [number, string, number][];
 }
-async function shareChat() {
-  const chat = current,
-    box = root.querySelector<HTMLElement>('#ai-share');
+async function shareChat(chat: Chat = current) {
+  const box = root.querySelector<HTMLElement>('#ai-share');
   if (!chat.messages.length || !window.MOVE || !box) return;
   const slim = (m: ChatMsg) => {
     const o: SlimMsg = { r: m.role === 'user' ? 'u' : 'a' };

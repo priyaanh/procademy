@@ -198,6 +198,32 @@ test.describe('the sidebar in Settings', { tag: COMPUTER }, () => {
     expect((await kept(page)).side).toBe('right');
   });
 
+  test('sidebar: search results scroll independently from the search field and page', async ({ pageHelper }) => {
+    const { page } = pageHelper;
+    await page.setViewportSize({ width: 1100, height: 600 });
+    await sideChoice(page, 'Right').click();
+    await foldAndSettle(page);
+    await header(page).getByRole('button', { name: 'Search', exact: true }).click();
+
+    const field = header(page).getByRole('combobox', { name: 'Search skills, courses and tools' });
+    const results = header(page).getByRole('listbox', { name: 'Search results' });
+    await field.fill('fr');
+    expect(await results.evaluate((el) => el.scrollHeight)).toBeGreaterThan(
+      await results.evaluate((el) => el.clientHeight),
+    );
+
+    const fieldBefore = await field.boundingBox();
+    const pageBefore = await page.evaluate(() => window.scrollY);
+    await results.hover();
+    await page.mouse.wheel(0, 420);
+    await expect.poll(() => results.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await field.boundingBox()).toEqual(fieldBefore);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageBefore);
+
+    await field.fill('fra');
+    expect(await results.evaluate((el) => el.scrollTop)).toBe(0);
+  });
+
   test('sidebar: on the right, the Ask button moves in beside it', async ({ pageHelper }) => {
     const { page } = pageHelper;
     await sideChoice(page, 'Right').click();

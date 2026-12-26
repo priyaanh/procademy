@@ -3,7 +3,7 @@
 // New chat and saved chats, deleting, and the panel's ⤢ carrying its conversation to the page. (Its own place in the
 // menu, with the floating button hidden, is CSS: tests/e2e/scenarios/tutor/tutor-panel-look.e2e.ts.)
 import { within } from '@testing-library/react';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { go, main, page, text, tick, typeInto, user } from '../helpers/index.ts';
 import { free, settled, answerWith } from '../helpers/stand-ins/tutor.ts';
 
@@ -24,6 +24,23 @@ afterAll(() => {
   UI.close();
   localStorage.removeItem('procademy.chats.v1');
   S.setProfile({ tutor: undefined, cpm: null });
+});
+
+test('tutor plus button offers uploads, canvas, and guided learning', async () => {
+  const m = await go('#/tutor');
+  const plus = m.querySelector('#ai-attach');
+  const menu = m.querySelector('#ai-add-menu');
+  expect(plus).toHaveAttribute('popovertarget', 'ai-add-menu');
+  expect(menu).toHaveAttribute('popover');
+  expect([...menu!.querySelectorAll('.ai-add-main > .ai-add-option')].map((item) => item.textContent?.trim())).toEqual([
+    'Upload files',
+    'Take a photo',
+    'Canvas',
+    'Guided learning',
+  ]);
+  expect(menu?.querySelectorAll('.ai-add-option:disabled')).toHaveLength(0);
+  expect(menu?.querySelector('#ai-google-option')).toBeNull();
+  expect(m.querySelector('#ai-canvas-dialog')).toBeInTheDocument();
 });
 
 describe('a starter asks its question', () => {
@@ -69,20 +86,30 @@ describe('a starter asks its question', () => {
     expect(location.hash).toBe('#/tutor/' + saved[0]!.id);
   });
 
-  test('tutor page: details open from the toolbar', () => {
+  test('tutor page: settings open from the toolbar', async () => {
+    if (!main().querySelector('.ai-bar')) await go('#/tutor');
     const toolbar = within(main().querySelector<HTMLElement>('.ai-bar')!);
-    expect(toolbar.getByRole('button', { name: 'Tutor details' })).toHaveAttribute('popovertarget', 'ai-status');
+    expect(toolbar.getByRole('button', { name: 'Tutor settings' })).toHaveAttribute('popovertarget', 'ai-status');
+    expect(main().querySelector('.ai-bar-end')?.children).toHaveLength(1);
     const details = main().querySelector('.ai-bar #ai-status');
     expect(details).toHaveAttribute('popover');
-    expect(details).toHaveTextContent(/Tutor details/);
+    expect(details).toHaveTextContent(/Tutor settings/);
+    for (const id of ['ai-about', 'ai-level', 'ai-style', 'ai-lang']) {
+      expect(details?.querySelector(`#${id}`)).toBeInTheDocument();
+    }
+    expect(details?.querySelector('#ai-size')).toBeInTheDocument();
     expect(details).toHaveTextContent(/How it runs/);
   });
 });
 
 describe('style and subject reach the model', () => {
   beforeAll(async () => {
-    await user.selectOptions(page().getByRole('combobox', { name: 'How to explain' }), 'short');
-    await user.selectOptions(page().getByRole('combobox', { name: 'Ask about' }), 'lesson');
+    const style = main().querySelector<HTMLSelectElement>('#ai-style')!;
+    style.value = 'short';
+    style.dispatchEvent(new Event('change', { bubbles: true }));
+    const about = main().querySelector<HTMLSelectElement>('#ai-about')!;
+    about.value = 'lesson';
+    about.dispatchEvent(new Event('change', { bubbles: true }));
     await user.click(page().getByRole('button', { name: 'More' }));
     await user.click(page().getByRole('button', { name: 'Simpler' }));
     await settled(80);
@@ -117,10 +144,20 @@ describe('a second chat, then back to the first', () => {
     expect(main().querySelectorAll('.ai-msg')).toHaveLength(4);
   });
 
-  test('tutor page: a chat can be deleted', async () => {
+  test('tutor page: a chat can be deleted after an in-app confirmation', async () => {
+    const del = page().getByRole('button', { name: 'Delete this chat' });
+    await user.click(del);
+    expect(PG.load().chats).toHaveLength(1);
+    const dialog = page().getByRole('dialog', { name: 'Delete this chat?' });
+    expect(dialog).toBeVisible();
+    expect(dialog).toHaveTextContent(/permanently deleted from this device/i);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(PG.load().chats).toHaveLength(1);
     await user.click(page().getByRole('button', { name: 'Delete this chat' }));
+    await user.click(page().getByRole('button', { name: 'Delete chat' }));
     await tick(40);
     expect(PG.load().chats).toHaveLength(0);
+    expect(page().getByRole('button', { name: 'History' })).toHaveAttribute('aria-expanded', 'true');
   });
 });
 
@@ -143,4 +180,57 @@ test('tutor page: ⤢ in the panel opens the conversation, and what it was about
   expect(carried!.messages[0]!.content).toBe('What is a radius?');
   expect(carried!.about).toBe('carried');
   expect(JSON.stringify(carried!.carried)).toMatch(/circumference/i);
+});
+
+test('a pasted equation gets a topic title and its first reply appears while the request is open', async () => {
+  await go('#/tutor/new');
+  let finish!: (answer: string) => void;
+  const request = new Promise<string>((resolve) => {
+    finish = resolve;
+  });
+  const ask = vi.spyOn(TUTOR, 'ask').mockImplementationOnce(async (_messages, _context, onDelta) => {
+    onDelta?.('Subtract five from both sides.');
+    return request;
+  });
+  const name = vi.spyOn(TUTOR, 'complete').mockResolvedValueOnce('{"title":"Solving linear equations"}');
+  try {
+    await typeInto(page().getByRole('textbox', { name: 'Your question' }), '3x + 5 = 20');
+    await user.click(page().getByRole('button', { name: 'Send' }));
+    await page().findByText('Subtract five from both sides.');
+    expect(page().getByRole('button', { name: 'Stop' })).toBeVisible();
+    expect(PG.load().chats[0]!.title).not.toContain('3x');
+    finish('Subtract five from both sides. Then divide by three.');
+    await expect.poll(() => PG.load().chats[0]!.title).toBe('Solving linear equations');
+  } finally {
+    finish('Done.');
+    ask.mockRestore();
+    name.mockRestore();
+  }
+});
+
+test('history folds a crowded desktop sidebar and restores it when more space becomes available', async () => {
+  await go('#/tutor');
+  const original = window.matchMedia;
+  let width = 1440;
+  const media = vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+    const result = original(query);
+    const min = /min-width: (\d+)px/.exec(query);
+    const max = /max-width: (\d+)px/.exec(query);
+    return min || max
+      ? { ...result, matches: (!min || width >= Number(min[1])) && (!max || width <= Number(max[1])) }
+      : result;
+  });
+  try {
+    APP.railSide!(false);
+    await user.click(page().getByRole('button', { name: 'History' }));
+    expect(document.documentElement.classList.contains('side-rail')).toBe(false);
+    width = 1050;
+    APP.foldForHistory!(true);
+    expect(document.documentElement.classList.contains('side-rail')).toBe(true);
+    width = 1440;
+    APP.foldForHistory!(true);
+    expect(document.documentElement.classList.contains('side-rail')).toBe(false);
+  } finally {
+    media.mockRestore();
+  }
 });

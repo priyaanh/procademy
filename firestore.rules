@@ -14,6 +14,18 @@ service cloud.firestore {
         && request.resource.data.created is number && request.resource.data.updated is number;
       allow list: if false;
     }
+    match /feedback/{feedbackId} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'kind', 'subject', 'message', 'created', 'status'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username is string && request.resource.data.username.size() <= 64
+        && request.resource.data.kind in ['Bug report', 'Suggestion', 'Question', 'Other']
+        && request.resource.data.subject is string && request.resource.data.subject.size() > 0 && request.resource.data.subject.size() <= 120
+        && request.resource.data.message is string && request.resource.data.message.size() >= 10 && request.resource.data.message.size() <= 5000
+        && request.resource.data.created is number
+        && request.resource.data.status == 'new';
+      allow read, update, delete: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }
