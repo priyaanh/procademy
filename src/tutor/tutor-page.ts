@@ -1130,7 +1130,7 @@ function addMenuHtml(p: string) {
 
 /** the Canvas the add menu opens: a drawing for the tutor to look at */
 function canvasHtml(p: string) {
-  return `<dialog class="ai-canvas-dialog" id="${p}-canvas-dialog" aria-labelledby="${p}-canvas-title"><div class="ai-canvas-head"><h2 id="${p}-canvas-title">Canvas</h2><button type="button" class="iconbtn" id="${p}-canvas-close" aria-label="Close canvas">${ICON('close', 20)}</button></div><p>Draw something for your tutor to look at.</p><canvas id="${p}-drawing" width="720" height="420" aria-label="Drawing area"></canvas><div class="ai-canvas-actions"><button type="button" id="${p}-canvas-clear">Clear</button><button type="button" class="ai-canvas-add" id="${p}-canvas-add">Add drawing</button></div></dialog>`;
+  return `<dialog class="ai-canvas-dialog" id="${p}-canvas-dialog" aria-labelledby="${p}-canvas-title"><div class="ai-canvas-head"><h2 id="${p}-canvas-title">Canvas</h2><button type="button" class="iconbtn" id="${p}-canvas-close" aria-label="Close canvas">${ICON('close', 20)}</button></div><p>Draw something for your tutor to look at.</p><canvas id="${p}-drawing" width="720" height="420" aria-label="Drawing area"></canvas><div class="ai-canvas-actions"><button type="button" class="btn" id="${p}-canvas-clear">Clear</button><button type="button" class="btn primary" id="${p}-canvas-add">Add drawing</button></div></dialog>`;
 }
 
 /** wire a box's + menu, its tray (#p-tray) and a picture pasted into its question; Guided learning picks the
