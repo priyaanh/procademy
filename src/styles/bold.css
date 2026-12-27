@@ -23,6 +23,25 @@
     0 1px 2px color-mix(in srgb, #18346e 5%, transparent),
     0 30px 60px -44px color-mix(in srgb, #18346e 38%, transparent);
   --lift-shadow: 0 24px 44px -24px color-mix(in srgb, var(--primary) 65%, transparent);
+  /* Home's top: the Tutor page's sky blue behind the greeting and the question box, glowing most behind the box so
+     its white stands out, and fading to the sheet's white before the cards */
+  --home-glow-w: 62%;
+  --home-glow-h: 260px;
+  --home-glow-y: 210px;
+  --home-fade-mid: 250px;
+  --home-fade-end: 470px;
+  --home-wash:
+    radial-gradient(
+      ellipse var(--home-glow-w) var(--home-glow-h) at 50% var(--home-glow-y),
+      color-mix(in srgb, #83c9ff 40%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, #d4eaff 88%, var(--surface)),
+      color-mix(in srgb, #e4f1ff 70%, var(--surface)) var(--home-fade-mid),
+      var(--surface) var(--home-fade-end)
+    );
   /* the side menu: the page's own sky blues, a shade deeper, glowing at the top and the bottom */
   --side-bar:
     radial-gradient(140% 48% at 0% 0%, color-mix(in srgb, #83c9ff 40%, transparent), transparent 72%),
@@ -47,6 +66,17 @@
     --on-card-2: color-mix(in srgb, var(--primary) 20%, var(--surface));
     --sheet-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 30px 60px -40px rgb(0 0 0 / 0.7);
     --lift-shadow: 0 24px 44px -22px rgb(0 0 0 / 0.85);
+    --home-wash:
+      radial-gradient(
+        ellipse var(--home-glow-w) var(--home-glow-h) at 50% var(--home-glow-y),
+        color-mix(in srgb, var(--primary) 22%, transparent),
+        transparent 72%
+      ),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--primary) 12%, var(--surface)),
+        var(--surface) var(--home-fade-end)
+      );
     --side-bar:
       radial-gradient(140% 48% at 0% 0%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 72%),
       radial-gradient(140% 48% at 100% 100%, color-mix(in srgb, var(--primary) 13%, transparent), transparent 72%),
@@ -67,6 +97,13 @@
   --on-card-2: color-mix(in srgb, var(--primary) 20%, var(--surface));
   --sheet-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 30px 60px -40px rgb(0 0 0 / 0.7);
   --lift-shadow: 0 24px 44px -22px rgb(0 0 0 / 0.85);
+  --home-wash:
+    radial-gradient(
+      ellipse var(--home-glow-w) var(--home-glow-h) at 50% var(--home-glow-y),
+      color-mix(in srgb, var(--primary) 22%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(180deg, color-mix(in srgb, var(--primary) 12%, var(--surface)), var(--surface) var(--home-fade-end));
   --side-bar:
     radial-gradient(140% 48% at 0% 0%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 72%),
     radial-gradient(140% 48% at 100% 100%, color-mix(in srgb, var(--primary) 13%, transparent), transparent 72%),
@@ -322,6 +359,24 @@
     :is(.btn, .chip-btn, .seg button):not([disabled], [aria-disabled='true']):active {
     transform: scale(0.93);
     transition-duration: 0.08s;
+  }
+}
+
+/* ---------- Home: the Tutor page's blue behind its question box ---------- */
+/* Home's sheet keeps its white below, and only its top washes blue (--home-wash), so the white question box stands
+   out there as it does on the Tutor page. Not in high contrast, where the sheet stays plain. */
+:root:not([data-contrast='high']) body main:has(> .home-head) {
+  background-image: var(--home-wash);
+  background-repeat: no-repeat;
+}
+/* on a phone the box is higher and wider: the glow follows it, and the blue ends just under it */
+@media (max-width: 700px) {
+  :root {
+    --home-glow-w: 75%;
+    --home-glow-h: 125px;
+    --home-glow-y: 165px;
+    --home-fade-mid: 190px;
+    --home-fade-end: 330px;
   }
 }
 
