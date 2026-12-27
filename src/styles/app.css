@@ -7230,17 +7230,21 @@ main:has(> .ai-page) {
   flex: 0 0 auto;
   padding-inline: clamp(18px, 5vw, 72px);
 }
-/* the composer: one white pill lifted off the blue wash by a soft shadow, with no outline */
+/* the composer: one white pill lifted off the blue wash by a soft shadow, with no outline; in dark it is filled a
+   shade lighter than the page, so it stands out without a line */
 .ai-page {
   --ai-lift: 24 52 110;
+  --ai-box-fill: var(--surface);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .ai-page {
     --ai-lift: 0 0 0;
+    --ai-box-fill: var(--surface-2);
   }
 }
 :root[data-theme='dark'] .ai-page {
   --ai-lift: 0 0 0;
+  --ai-box-fill: var(--surface-2);
 }
 .ai-page .ai-box {
   min-height: 68px;
@@ -7249,8 +7253,8 @@ main:has(> .ai-page) {
   padding: 8px 10px;
   border: 0;
   border-radius: 999px;
+  background: var(--ai-box-fill);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--card-line) 60%, transparent),
     0 1px 3px rgb(var(--ai-lift) / 0.06),
     0 18px 44px -18px rgb(var(--ai-lift) / 0.22);
 }
@@ -7263,11 +7267,12 @@ main:has(> .ai-page) {
 .ai-page .ai-hint {
   text-wrap: balance;
 }
+/* no outline or ring at all, resting or while typing: the caret shows where you type */
 .ai-page .ai-box:focus-within {
+  border-color: transparent;
   box-shadow:
-    0 0 0 1.5px color-mix(in srgb, var(--primary) 50%, transparent),
     0 1px 3px rgb(var(--ai-lift) / 0.06),
-    0 20px 48px -18px rgb(var(--ai-lift) / 0.3);
+    0 18px 44px -18px rgb(var(--ai-lift) / 0.22);
 }
 .ai-page .ai-box textarea {
   min-height: 48px;
