@@ -9108,7 +9108,37 @@ import { previewing } from '../shell/preview.ts';
       if (!card.contains(ev.relatedTarget)) show(currentLook());
     });
     card.addEventListener('click', () => setTimeout(() => show(currentLook()), 0));
-    show(currentLook());
+    /* the preview keeps the height of its tallest look (the largest text, easier to read), and its caption the room
+       of its longest words, so pointing at a choice never moves the choices under the pointer */
+    const note = box.parentNode.querySelector('.pv-note');
+    const reserve = () => {
+      box.style.minHeight = note.style.minHeight = '';
+      // on a touch screen there is nothing to point at: a tap chooses, so the preview keeps its own height
+      if (!(window.matchMedia && matchMedia('(hover: hover)').matches)) return show(currentLook());
+      let tall = 0,
+        long = 0;
+      for (const font of ['clear', 'dyslexic']) {
+        paintPreview(box, { ...currentLook(), contrast: true, size: 'xxlarge', easy: true, font });
+        tall = Math.max(tall, box.offsetHeight);
+        long = Math.max(long, note.offsetHeight);
+      }
+      box.style.minHeight = tall + 'px';
+      note.style.minHeight = long + 'px';
+      shown = '';
+      show(currentLook());
+    };
+    reserve();
+    // again when the column's width changes (the words wrap differently) or a font arrives
+    let width = box.offsetWidth;
+    const ro = new ResizeObserver(() => {
+      if (!box.isConnected) return ro.disconnect();
+      if (box.offsetWidth !== width) {
+        width = box.offsetWidth;
+        reserve();
+      }
+    });
+    ro.observe(box);
+    if (document.fonts) document.fonts.ready.then(() => box.isConnected && reserve());
   }
 
   /* ---------- the settings search: rows (and blocks marked data-find) that don't match are hidden ---------- */
