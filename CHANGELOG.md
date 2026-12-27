@@ -2,6 +2,48 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.13.0](https://github.com/priyaanh/procademy/compare/v1.12.1...v1.13.0) (2026-12-27)
+
+### Bug Fixes
+
+* **settings:** pointing at a text size no longer makes the Look card jump ([48414de](https://github.com/priyaanh/procademy/commit/48414def707fec67b659e9174f205be64a832437))
+* **shell:** a long message at the bottom stays a rounded box on a phone, not a circle ([b168b91](https://github.com/priyaanh/procademy/commit/b168b91a97af1ae9e6ed0c911ea939f5e254fa0d))
+* **shell:** keep the page background dark in dark mode ([75462b8](https://github.com/priyaanh/procademy/commit/75462b85a1aa491e5e4f199ca8d6125c0c36d007))
+* **shell:** keep the side menu apart from the page beside it ([085a298](https://github.com/priyaanh/procademy/commit/085a2987d11ea0f868893e04830a7e027c02b300))
+* **shell:** take the / key hint off the side menu's search bar ([c414fe6](https://github.com/priyaanh/procademy/commit/c414fe6a01c6058dce664b170467c08efe909869))
+* **shell:** the open search box stays inside the window, over everything ([1db6242](https://github.com/priyaanh/procademy/commit/1db62425a502d3b99448af6d3c27375fd0ee47fa))
+* **tutor:** leave the ready dot out of the question box ([17953ec](https://github.com/priyaanh/procademy/commit/17953ec1fce45ea416beae852039700932d64e6a))
+* **tutor:** no outline on the question box, resting or while typing ([aeb23bb](https://github.com/priyaanh/procademy/commit/aeb23bb1209ff47f0e40c1a099be55fabcdc9c71))
+* **tutor:** separate settings icons from labels ([2edeabb](https://github.com/priyaanh/procademy/commit/2edeabb030ea13723d756cfc3522a107b5376cf5))
+* **tutor:** stop the AI inventing chat names for messages with no topic ([f3e35cd](https://github.com/priyaanh/procademy/commit/f3e35cd773cc8c45d550c4bde03ccf29184f669c))
+* **tutor:** the Canvas's Clear and Add drawing are the app's own blue buttons ([6bcfce4](https://github.com/priyaanh/procademy/commit/6bcfce4eb6d0ad45e368e143e92d8241a46e7bcf))
+* **tutor:** Tutor settings opens under its button, and fits a phone ([d6977f6](https://github.com/priyaanh/procademy/commit/d6977f6e93246eeec9673ed03af3d0a8ec6a9d98))
+* **tutor:** write replies at a calmer pace, and show them whole with reduced motion ([d0c621c](https://github.com/priyaanh/procademy/commit/d0c621c90d9b84f31b035afd1128a87dcbe964fb))
+
+### Features
+
+* **courses:** AMC practice tests as long, timed and mixed as the real contests ([6b336c9](https://github.com/priyaanh/procademy/commit/6b336c9d32260d46dd034deb0a11705dcf7df731))
+* **courses:** seven new AMC 10 skills, and AMC 10 and 12 tests in the real contests' order ([336c9b0](https://github.com/priyaanh/procademy/commit/336c9b0ab17472edb92b289442a0e9518f2d52db))
+* **courses:** six new AMC 8 skills for the topics past contests ask ([0b497d0](https://github.com/priyaanh/procademy/commit/0b497d0115c0eddce7912d8b15e6b84f7e846464))
+* **home:** + in Home's question box opens the Tutor's add menu right there ([aa55807](https://github.com/priyaanh/procademy/commit/aa558076c746be63f8d39737f079ee1e05c0e7c4))
+* **home:** a blue glow behind Home's question box, so it stands out ([e365450](https://github.com/priyaanh/procademy/commit/e3654508fba68bf99473fc5d04a5b296a9bf977b))
+* **home:** Home's question box as wide as the Tutor's, with its words and the line under it ([22b85ce](https://github.com/priyaanh/procademy/commit/22b85ce7b0cea08a8f60b5ff4ad76e1eccc58a7c))
+* **home:** Home's question box glides down into the Tutor page ([760eaed](https://github.com/priyaanh/procademy/commit/760eaedcec7984c4ba9935c43b92b8da24d6362f))
+* **home:** make Home's question box the Tutor page's own ([c43880b](https://github.com/priyaanh/procademy/commit/c43880b51e8e241b49fd157f48d5c981ea0738ab))
+* **shell:** Back and Forward at the top of the side menu ([4e33b7a](https://github.com/priyaanh/procademy/commit/4e33b7a4ef03b076155c6c3e143232c643fcdc1a))
+* **shell:** carry the tutor page's look through every page ([2396698](https://github.com/priyaanh/procademy/commit/2396698841d5ade51f166a00335b47e1a139c06b))
+* **shell:** give every page the Tutor page's bold look ([125ad1b](https://github.com/priyaanh/procademy/commit/125ad1b15aa9f2fd464ed846cc147734cc997758))
+* **shell:** give the side menu a sky-blue gradient and one frosted toolbar, and Home a light greeting ([05e2408](https://github.com/priyaanh/procademy/commit/05e2408db475de19bdb093e544ed0df73a1928ea))
+* **shell:** lighter button labels, closer to the Tutor page's calm type ([b8a0762](https://github.com/priyaanh/procademy/commit/b8a0762274eaed24b38ae704e5502b4081a288d7))
+* **shell:** make the bold look's motion easier to see ([98312eb](https://github.com/priyaanh/procademy/commit/98312ebf84b36338665704c3f10b47e247f2555a))
+* **shell:** make the cards' pop on arrival bigger ([4b77e61](https://github.com/priyaanh/procademy/commit/4b77e61bc6324a7f872e11857636c172e100c8a1))
+* **shell:** take the Updates bell off the side menu ([ebaa470](https://github.com/priyaanh/procademy/commit/ebaa4700859549c9dbc9451f1c20d19cb466443d))
+* **shell:** tidy the side menu's top: the arrows by the logo, a search bar under it ([7969eb5](https://github.com/priyaanh/procademy/commit/7969eb5109ec9441868714c8dba3e867210d24fc))
+* **tutor:** improve settings and add menu ([40183a9](https://github.com/priyaanh/procademy/commit/40183a9ff6275730fc7b04cd366df0249c46f3da))
+* **tutor:** open a new chat on one light question above a pill question box ([a9b7d28](https://github.com/priyaanh/procademy/commit/a9b7d282eb55fd9fab07364b22c805a4e2b29193))
+* **tutor:** polish tutor page interactions ([8f52355](https://github.com/priyaanh/procademy/commit/8f523553ce51236dbda664a2a0c8060ea5217c0a))
+* **tutor:** start a new chat on a plain Explain, with a lighter question and picker ([77a1c92](https://github.com/priyaanh/procademy/commit/77a1c922684f14e3675c7a6771c5cb5a9e174ff1))
+
 ## [1.12.1](https://github.com/priyaanh/procademy/compare/v1.12.0...v1.12.1) (2026-12-23)
 
 ### Bug Fixes
