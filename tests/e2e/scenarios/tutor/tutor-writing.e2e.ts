@@ -166,7 +166,13 @@ test('Tutor settings opens below its toolbar button and closes with the X', asyn
   const button = (await trigger.boundingBox())!;
   await expect.poll(async () => (await details.boundingBox())!.y).toBeGreaterThanOrEqual(button.y + button.height);
   const popup = (await details.boundingBox())!;
-  expect(Math.abs(popup.x + popup.width - button.x - button.width)).toBeLessThanOrEqual(1);
+  const screenWidth = page.viewportSize()!.width;
+  if (screenWidth > 560) expect(Math.abs(popup.x + popup.width - button.x - button.width)).toBeLessThanOrEqual(1);
+  else {
+    // a phone: across the screen under the button, 10 px in from each side
+    expect(popup.x).toBe(10);
+    expect(popup.x + popup.width).toBe(screenWidth - 10);
+  }
   await details.getByRole('button', { name: 'Close tutor settings' }).click();
   await expect(details).toBeHidden();
   await expect(trigger).toBeFocused();
