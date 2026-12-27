@@ -201,9 +201,11 @@ function installSpeed(): () => string {
     const v = speedGet(),
       secs = (ms: number) =>
         (ms / 1000).toFixed(1).replace(/\.0$/, '') + (Math.round(ms / 100) === 10 ? ' second' : ' seconds');
-    const now = startMs || v.starts[0]!,
+    const now = startMs || v.starts[0],
       usual = median(v.starts.slice(1)),
       page = median(v.pages);
+    // this visit's start is timed just after the first paint: a page drawn before then, on a first visit, has no time yet
+    if (!now) return 'Timed the next time Procademy opens.';
     return `Ready ${secs(now)} after opening this time${v.starts.length > 2 ? `; usually ${secs(usual)}` : ''}.${page ? ` A page opens in about ${Math.max(10, Math.round(page / 10) * 10)} ms.` : ''}`;
   }
   APP.speedText = speedText;
