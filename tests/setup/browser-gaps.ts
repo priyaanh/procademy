@@ -62,3 +62,7 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   this.removeAttribute('open');
   this.dispatchEvent(new Event('close'));
 };
+
+// jsdom hides a [popover] and never opens one (it has no showPopover, so the app's own menus leave it alone): hiding a
+// popover that is closed does nothing, as in a browser
+HTMLElement.prototype.hidePopover ??= () => {};

@@ -1,4 +1,4 @@
-// The tutor's page: its starters, warming up the free services, Teach it back, a quiz buddy on the class lesson (a
+// The tutor's page: warming up the free services, Teach it back, a quiz buddy on the class lesson (a
 // miss saved for Review, a score at the end), the checked steps on a whiteboard, a chat shared by link (read-only,
 // a copy can be kept), and a practice question made and checked by Procademy.
 import { fireEvent, screen, within } from '@testing-library/react';
@@ -11,10 +11,6 @@ const PG = TUTORPAGE,
   S = STORE;
 const net = answerWith(['A clear answer about ', 'slope and lines.']);
 
-/** the six starters at the top of a new chat (the questions to try by subject are below them) */
-const starters = () => within(main().querySelector<HTMLElement>('.ai-starters')!).getAllByRole('button');
-const starter = (name: RegExp) =>
-  within(main().querySelector<HTMLElement>('.ai-starters')!).getByRole('button', { name });
 /** the question of the quiz buddy's latest card, rebuilt from its skill and seed */
 const lastQuiz = () => {
   const z = [...PG.load().chats[0]!.messages].reverse().find((x) => x.quiz)!.quiz!;
@@ -53,10 +49,11 @@ afterAll(() => {
 });
 
 describe('a new chat', () => {
-  test('tutor page: six starters, with Quiz me, Check my homework and Teach it back', async () => {
+  test('tutor page: a new chat starts on Explain, with Check my work and Teach it back to choose', async () => {
     await go('#/tutor/new');
-    expect(starters()).toHaveLength(6);
-    for (const name of [/^Quiz me/, /^Check my homework/, /^Teach it back/]) expect(starter(name)).toBeInTheDocument();
+    const how = page().getByRole('combobox', { name: 'How the tutor explains' });
+    expect(how).toHaveValue('explain');
+    for (const v of ['check', 'teach']) expect(how.querySelector(`option[value="${v}"]`)).toBeInTheDocument();
   });
 
   test('tutor: opening it opens connections to the free services ahead of time (no question is sent)', () => {
@@ -65,12 +62,13 @@ describe('a new chat', () => {
     expect(document.querySelector('link[rel="preconnect"][href="https://text.pollinations.ai"]')).toBeInTheDocument();
   });
 
-  test('tutor page: Teach it back starts the explanation for you to finish', async () => {
-    await user.click(starter(/^Teach it back/));
+  test('tutor page: Teach it back asks for your explanation, in both pickers', async () => {
+    await user.selectOptions(page().getByRole('combobox', { name: 'How the tutor explains' }), 'teach');
     await tick(20);
-    expect(page().getByRole('combobox', { name: 'How to explain' })).toHaveValue('teach');
-    expect((page().getByRole('textbox', { name: 'Your question' }) as HTMLTextAreaElement).value).toMatch(
-      /explain 3\.1\.2/,
+    expect(page().getByRole('combobox', { name: 'How to explain', hidden: true })).toHaveValue('teach');
+    expect(page().getByRole('textbox', { name: 'Your question' })).toHaveAttribute(
+      'placeholder',
+      'Explain it in your own words',
     );
   });
 });
@@ -82,7 +80,7 @@ describe('the quiz buddy', () => {
   beforeAll(async () => {
     await go('#/tutor/new');
     q0 = todayCount();
-    await user.click(starter(/^Quiz me/));
+    PG.quizMe();
     await tick(30);
     quiz1 = PG.load().chats[0]!.messages.find((x) => x.quiz)!;
   });
@@ -144,7 +142,8 @@ describe('sharing the chat by link, read-only', () => {
 
   test('share: the chat goes into a link (nothing stored online)', async () => {
     const m = main() as HTMLElement & { __share?: string };
-    await user.click(page().getByRole('button', { name: 'Share, print or save this chat' }));
+    // in Tutor settings, a popover jsdom never opens
+    await user.click(page().getByRole('button', { name: 'Share, print or save this chat', hidden: true }));
     await expect.poll(() => m.__share).toBeTruthy();
     shareUrl = m.__share!;
     expect(shareUrl).toMatch(/#\/tutor\/shared\/[zj][A-Za-z0-9_-]+$/);

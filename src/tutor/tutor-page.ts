@@ -2699,6 +2699,12 @@ export const TUTORPAGE = {
   checkWork,
   modelView,
   buddyPlan,
+  /** Quiz me: five of Procademy's questions on the class lesson or the skills practiced lately. A new chat no longer
+      shows its starter card; "Another 5 questions" at the end of a run starts one again */
+  quizMe: () => {
+    const pl = buddyPlan();
+    if (pl) startBuddy(pl.skills, pl.title);
+  },
   planItems,
   chatText,
   _setCurrent: (c: Chat) => {

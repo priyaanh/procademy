@@ -98,6 +98,11 @@ describe('read answers aloud', () => {
 
 describe('the tutor page: pin, rename, search, homework help', () => {
   const chats = () => [...document.querySelectorAll<HTMLElement>('#main .ai-chat')];
+  /** a chat's own menu (⋮ beside it in History), opened, and one of its items */
+  const fromMenu = async (row: HTMLElement, item: string) => {
+    await user.click(within(row).getByRole('button', { name: /^More options for / }));
+    await user.click(within(row).getByRole('menuitem', { name: item, hidden: true }));
+  };
 
   beforeAll(() => {
     localStorage.setItem(
@@ -131,20 +136,24 @@ describe('the tutor page: pin, rename, search, homework help', () => {
     expect(history).toHaveAttribute('aria-expanded', 'true');
     expect(page().getByRole('button', { name: 'Search chats' })).toBeInTheDocument();
     expect(page().queryByRole('searchbox', { name: 'Search your chats' })).not.toBeInTheDocument();
-    const style = page().getByRole('combobox', { name: 'How to explain' });
-    expect(within(style).getByRole('option', { name: 'Homework help: hints only' })).toHaveValue('homework');
+    await user.click(page().getByRole('button', { name: 'Tutor settings' }));
+    const style = page().getByRole('combobox', { name: 'How to explain', hidden: true });
+    expect(within(style).getByRole('option', { name: 'Homework help: hints only', hidden: true })).toHaveValue(
+      'homework',
+    );
+    await user.click(page().getByRole('button', { name: 'Close tutor settings', hidden: true }));
   });
 
   test('tutor page: a pinned chat goes to the top', async () => {
     const fractions = chats().find((c) => c.dataset.chat === 'z2')!;
-    await user.click(within(fractions).getByRole('button', { name: 'Pin this chat' }));
+    await fromMenu(fractions, 'Pin');
     expect(TUTORPAGE.load().chats.find((c) => c.id === 'z2')!.pinned).toBe(true);
     expect(chats()[0]!.dataset.chat).toBe('z2');
   });
 
   test('tutor page: a chat can be renamed', async () => {
     const circles = chats().find((c) => c.dataset.chat === 'z1')!;
-    await user.click(within(circles).getByRole('button', { name: 'Rename this chat' }));
+    await fromMenu(circles, 'Rename');
     await typeInto(page().getByRole('textbox', { name: 'Chat name' }), 'Circle areas');
     await user.click(page().getByRole('button', { name: 'Save' }));
     expect(TUTORPAGE.load().chats.find((c) => c.id === 'z1')!.title).toBe('Circle areas');

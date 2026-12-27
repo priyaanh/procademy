@@ -1,4 +1,4 @@
-// The tutor's page: questions to try in each subject, a homework plan made at once from a worksheet (ticked off,
+// The tutor: questions to try in each subject (the panel's suggestions), a homework plan made at once from a worksheet (ticked off,
 // worked on a problem at a time), printing or saving a chat, and deleting one with Undo.
 import { within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
@@ -9,9 +9,6 @@ const UI = TUTORUI,
   S = STORE,
   PG = TUTORPAGE;
 const net = answerWith();
-
-const subjects = () => within(page().getByRole('group', { name: 'Questions to try, by subject' }));
-const examples = () => [...main().querySelectorAll<HTMLElement>('#ai-examples .ai-ex')];
 
 beforeAll(() => {
   localStorage.removeItem('procademy.chats.v1');
@@ -27,22 +24,6 @@ afterAll(() => {
 });
 
 describe('questions to try, by subject (195)', () => {
-  test('tutor page (195): questions to try in each subject, under the six starters', async () => {
-    await go('#/settings');
-    await go('#/tutor/new');
-    expect(subjects().getAllByRole('button')).toHaveLength(6);
-    expect(subjects().getByRole('button', { pressed: true })).toHaveTextContent('Math');
-    expect(examples().some((b) => b.textContent === 'Slope')).toBe(true);
-    expect(within(main().querySelector<HTMLElement>('.ai-starters')!).getAllByRole('button')).toHaveLength(6);
-  });
-
-  test('tutor page (195): choosing Science shows science questions', async () => {
-    await user.click(subjects().getByRole('button', { name: 'Science' }));
-    await tick(10);
-    expect(examples().some((b) => /photosynthesis/i.test(b.title))).toBe(true);
-    await user.click(subjects().getByRole('button', { name: 'Math' }));
-  });
-
   test('each subject leads with a distinct topic for every saved grade', () => {
     try {
       for (const [id] of UI.SUBJECTS) {
@@ -121,7 +102,8 @@ describe('print or save a chat (194)', () => {
 
   test('tutor page (194): a chat prints (or saves as a PDF), or saves as a text file', async () => {
     const m = main() as HTMLElement & { __printed?: number };
-    await user.click(page().getByRole('button', { name: 'Share, print or save this chat' }));
+    // in Tutor settings, a popover jsdom never opens
+    await user.click(page().getByRole('button', { name: 'Share, print or save this chat', hidden: true }));
     await user.click(await page().findByRole('button', { name: 'Print or save as PDF' }));
     await tick(20);
     const chatText = PG.chatText(PG.load().chats[0]!);
@@ -143,8 +125,9 @@ describe('deleting a chat (209)', () => {
 
   test('tutor page (209): a confirmed deletion can be undone', async () => {
     id = PG.load().chats[0]!.id;
-    const del = main().querySelector<HTMLElement>(`.ai-del[data-del="${id}"]`)!;
-    expect(del).toHaveAccessibleName('Delete this chat');
+    // Delete, in the chat's own menu (⋮ beside it in History)
+    const del = main().querySelector<HTMLElement>(`.ai-chat-menu-item[data-del="${id}"]`)!;
+    expect(del).toHaveAccessibleName('Delete');
     await user.click(del);
     await user.click(page().getByRole('button', { name: 'Delete chat' }));
     await tick(40);

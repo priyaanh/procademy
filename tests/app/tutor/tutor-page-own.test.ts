@@ -1,4 +1,4 @@
-// The tutor's own page: starters with the class lesson, an answer streamed in with Copy, follow-ups and matching
+// The tutor's own page: a new chat on one question above the box, an answer streamed in with Copy, follow-ups and matching
 // practice, where it came from, the chat saved and named in the address, the style and lesson sent with a question,
 // New chat and saved chats, deleting, and the panel's ⤢ carrying its conversation to the page. (Its own place in the
 // menu, with the floating button hidden, is CSS: tests/e2e/scenarios/tutor/tutor-panel-look.e2e.ts.)
@@ -43,15 +43,17 @@ test('tutor plus button offers uploads, canvas, and guided learning', async () =
   expect(m.querySelector('#ai-canvas-dialog')).toBeInTheDocument();
 });
 
-describe('a starter asks its question', () => {
-  test('tutor page: it opens with starters, including the class lesson', async () => {
+describe('a question is asked and answered', () => {
+  test('tutor page: a new chat opens on one question above the box, with no starter cards', async () => {
     const m = await go('#/tutor');
-    expect(m.querySelectorAll('.ai-starter').length).toBeGreaterThanOrEqual(6);
-    expect(page().getByRole('button', { name: /Explain my class lesson/ })).toBeInTheDocument();
+    expect(m.querySelector('.ai-empty')).toContainElement(page().getByRole('heading', { level: 2 }));
+    expect(m.querySelectorAll('.ai-starter')).toHaveLength(0);
+    expect(page().getByRole('textbox', { name: 'Your question' })).toBeInTheDocument();
   });
 
-  test('tutor page: a starter asks its question and the answer streams in', async () => {
-    await user.click(page().getByRole('button', { name: 'Slope' }));
+  test('tutor page: a question is sent and the answer streams in', async () => {
+    await typeInto(page().getByRole('textbox', { name: 'Your question' }), 'What is slope?');
+    await user.click(page().getByRole('button', { name: 'Send' }));
     await page().findByRole('button', { name: 'Practice question' }, { timeout: 3000 });
     expect(main().querySelectorAll('.ai-msg.user')).toHaveLength(1);
     expect(text(main().querySelector('.ai-msg.bot'))).toMatch(/slope and lines/);
@@ -90,7 +92,9 @@ describe('a starter asks its question', () => {
     if (!main().querySelector('.ai-bar')) await go('#/tutor');
     const toolbar = within(main().querySelector<HTMLElement>('.ai-bar')!);
     expect(toolbar.getByRole('button', { name: 'Tutor settings' })).toHaveAttribute('popovertarget', 'ai-status');
-    expect(main().querySelector('.ai-bar-end')?.children).toHaveLength(1);
+    expect(toolbar.getByRole('group', { name: 'Tutor controls' })).toContainElement(
+      toolbar.getByRole('button', { name: 'Tutor settings' }),
+    );
     const details = main().querySelector('.ai-bar #ai-status');
     expect(details).toHaveAttribute('popover');
     expect(details).toHaveTextContent(/Tutor settings/);
@@ -145,15 +149,20 @@ describe('a second chat, then back to the first', () => {
   });
 
   test('tutor page: a chat can be deleted after an in-app confirmation', async () => {
-    const del = page().getByRole('button', { name: 'Delete this chat' });
-    await user.click(del);
+    /** Delete, from the chat's own menu (⋮ beside it in History) */
+    const del = async () => {
+      const row = main().querySelector<HTMLElement>('.ai-chat')!;
+      await user.click(within(row).getByRole('button', { name: /^More options for / }));
+      await user.click(within(row).getByRole('menuitem', { name: 'Delete', hidden: true }));
+    };
+    await del();
     expect(PG.load().chats).toHaveLength(1);
     const dialog = page().getByRole('dialog', { name: 'Delete this chat?' });
     expect(dialog).toBeVisible();
     expect(dialog).toHaveTextContent(/permanently deleted from this device/i);
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(PG.load().chats).toHaveLength(1);
-    await user.click(page().getByRole('button', { name: 'Delete this chat' }));
+    await del();
     await user.click(page().getByRole('button', { name: 'Delete chat' }));
     await tick(40);
     expect(PG.load().chats).toHaveLength(0);
