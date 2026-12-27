@@ -6,3 +6,5 @@ dist/
 .playwright/
 .claude/worktrees/
 .wrangler/
+# built copies of the site (the Chrome extension), kept on this computer only
+downloads/
