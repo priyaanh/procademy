@@ -1,0 +1,246 @@
+<!doctype html>
+<!-- The dev site in a device-sized frame: tools/device-views.mts serves this page on the phone's and the iPad's own
+     localhost ports, filling in the device's name, size and port. Dev only; never part of a build. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Procademy · {{NAME}}</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --primary: #1865f2;
+        --primary-ink: #1458d6;
+        --on-primary: #ffffff;
+        --ink: #1c2333;
+        --muted: #5d677c;
+        --surface: #ffffff;
+        --tint: color-mix(in srgb, var(--primary) 10%, var(--surface));
+        --tint-2: color-mix(in srgb, var(--primary) 18%, var(--surface));
+        --wash: radial-gradient(
+            ellipse 90% 70% at 50% 0%,
+            color-mix(in srgb, var(--primary) 18%, transparent),
+            transparent 72%
+          ),
+          linear-gradient(180deg, color-mix(in srgb, var(--primary) 10%, var(--surface)), var(--surface));
+        --bezel: #111827;
+        --lift: 24 52 110;
+        --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --primary: #6ea0ff;
+          --primary-ink: #8db3ff;
+          --on-primary: #0c1324;
+          --ink: #e6eaf2;
+          --muted: #9ea8ba;
+          --surface: #10141c;
+          --tint: color-mix(in srgb, var(--primary) 14%, var(--surface));
+          --tint-2: color-mix(in srgb, var(--primary) 24%, var(--surface));
+          --bezel: #04060a;
+          --lift: 0 0 0;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        background: var(--wash);
+        background-attachment: fixed;
+        color: var(--ink);
+        font: 15px/1.4 var(--font);
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 20px;
+        padding: 16px 24px;
+      }
+      .name {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .name span {
+        margin-left: 6px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .views {
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 999px;
+        background: var(--tint);
+      }
+      .views a,
+      .turn {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--primary-ink);
+        font: inherit;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .views a:hover {
+        background: var(--tint-2);
+      }
+      .views a[aria-current='page'] {
+        background: var(--primary);
+        color: var(--on-primary);
+      }
+      .turn {
+        background: var(--tint);
+      }
+      .turn:hover {
+        background: var(--tint-2);
+      }
+      :is(.views a, .turn):focus-visible {
+        outline: 2px solid var(--primary-ink);
+        outline-offset: 2px;
+      }
+      .stage {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 0;
+        padding: 8px 24px 24px;
+      }
+      .fit {
+        flex: none;
+      }
+      .device {
+        width: calc(var(--w) * 1px);
+        height: calc(var(--h) * 1px);
+        box-sizing: content-box;
+        overflow: hidden;
+        border: var(--bezel-width) solid var(--bezel);
+        border-radius: var(--radius);
+        background: #fff;
+        box-shadow:
+          0 1px 3px rgb(var(--lift) / 0.1),
+          0 30px 80px -30px rgb(var(--lift) / 0.45);
+        transform-origin: top left;
+      }
+      .device iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      .scale {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body
+    data-name="{{NAME}}"
+    data-width="{{WIDTH}}"
+    data-height="{{HEIGHT}}"
+    data-bezel="{{BEZEL}}"
+    data-radius="{{RADIUS}}"
+    data-app-port="{{APP_PORT}}"
+  >
+    <header class="bar">
+      <h1 class="name">Procademy <span id="size"></span></h1>
+      <nav class="views" aria-label="Screen size">
+        <a data-port="{{APP_PORT}}">Computer</a>
+        <a data-port="{{PHONE_PORT}}">Phone</a>
+        <a data-port="{{IPAD_PORT}}">iPad</a>
+      </nav>
+      <button type="button" class="turn" id="turn" aria-pressed="false">Turn sideways</button>
+    </header>
+    <main class="stage">
+      <div class="fit" id="fit">
+        <div class="device" id="device">
+          <iframe
+            id="frame"
+            title="Procademy at {{NAME}} size"
+            allow="clipboard-read; clipboard-write; microphone; camera; fullscreen; web-share; autoplay"
+          ></iframe>
+        </div>
+      </div>
+      <p class="scale" id="scale" hidden></p>
+    </main>
+    <script>
+      const d = document.body.dataset;
+      const DEVICE = { name: d.name, width: +d.width, height: +d.height, bezel: +d.bezel, radius: +d.radius };
+      const host = location.hostname.includes(':') ? `[${location.hostname}]` : location.hostname;
+      const at = (port) => `${location.protocol}//${host}:${port}/`;
+      for (const link of document.querySelectorAll('.views a')) {
+        link.href = at(link.dataset.port);
+        if (link.dataset.port === location.port) link.setAttribute('aria-current', 'page');
+      }
+      const icon = document.createElement('link');
+      icon.rel = 'icon';
+      icon.href = at(d.appPort) + 'icon.svg';
+      document.head.append(icon);
+      // the site opens at the page this address names (the phone's localhost/#/tutor opens the Tutor)
+      const frame = document.getElementById('frame');
+      frame.src = at(d.appPort) + location.hash;
+
+      const device = document.getElementById('device');
+      const fit = document.getElementById('fit');
+      const stage = document.querySelector('.stage');
+      const bar = document.querySelector('.bar');
+      const turn = document.getElementById('turn');
+      const scaleNote = document.getElementById('scale');
+      const sizeNote = document.getElementById('size');
+      const KEY = 'procademy.device-view.sideways';
+      let sideways = localStorage.getItem(KEY) === '1';
+
+      // the device at its real size in CSS pixels, scaled down (never up) to fit the window
+      function layout() {
+        const w = sideways ? DEVICE.height : DEVICE.width;
+        const h = sideways ? DEVICE.width : DEVICE.height;
+        device.style.setProperty('--w', w);
+        device.style.setProperty('--h', h);
+        device.style.setProperty('--bezel-width', DEVICE.bezel + 'px');
+        device.style.setProperty('--radius', DEVICE.radius + 'px');
+        const outerW = w + 2 * DEVICE.bezel;
+        const outerH = h + 2 * DEVICE.bezel;
+        const style = getComputedStyle(stage);
+        const roomW = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const roomH =
+          window.innerHeight - bar.offsetHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - 30;
+        const scale = Math.min(1, roomW / outerW, roomH / outerH);
+        device.style.transform = scale < 1 ? `scale(${scale})` : '';
+        fit.style.width = outerW * scale + 'px';
+        fit.style.height = outerH * scale + 'px';
+        sizeNote.textContent = `${DEVICE.name} · ${w} × ${h}`;
+        scaleNote.hidden = scale >= 1;
+        scaleNote.textContent = `Shown at ${Math.round(scale * 100)}% to fit this window. The site inside is ${w} × ${h}.`;
+        turn.textContent = sideways ? 'Turn upright' : 'Turn sideways';
+        turn.setAttribute('aria-pressed', String(sideways));
+      }
+      turn.addEventListener('click', () => {
+        sideways = !sideways;
+        localStorage.setItem(KEY, sideways ? '1' : '0');
+        layout();
+      });
+      window.addEventListener('resize', layout);
+      layout();
+    </script>
+  </body>
+</html>

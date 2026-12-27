@@ -3,6 +3,7 @@ import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, type Plugin } from 'vite';
+import { APP_PORT, deviceViews } from './tools/device-views.mts';
 
 /*
  * Layout: index.html is the entry; public/ is served at the site root as it is (sw.js, the manifest, icons,
@@ -124,7 +125,7 @@ export default defineConfig(({ mode }) => {
     // React's automatic JSX runtime, compiled by Vite's own oxc: no @vitejs/plugin-react, whose Fast Refresh
     // preamble is an inline script the security policy (index.html) refuses
     oxc: { jsx: { runtime: 'automatic', importSource: 'react' } },
-    plugins: [tailwindcss(), plainFiles(), tidyIgnoredTags(), ...(offline ? [] : [offlineShell()])],
+    plugins: [tailwindcss(), plainFiles(), tidyIgnoredTags(), deviceViews(), ...(offline ? [] : [offlineShell()])],
     build: {
       outDir: offline ? OFFLINE_OUT : 'dist',
       emptyOutDir: true,
@@ -143,6 +144,7 @@ export default defineConfig(({ mode }) => {
     },
     // index.html is the only entry; without this the dependency scan also crawls the test pages
     optimizeDeps: { entries: ['index.html'] },
-    server: { port: 43127, strictPort: true },
+    // the dev site, always on (launchd), with its phone and iPad views beside it (tools/device-views.mts)
+    server: { port: APP_PORT, strictPort: true },
   };
 });
