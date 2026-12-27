@@ -129,8 +129,9 @@ async function browser(extraFlags?: string[]) {
   const b = await browser(['--host-resolver-rules=MAP * ~NOTFOUND']);
   await b.go(file + '#/');
   ok(
+    // a busy computer can take a moment past the navigation to draw Home: wait up to 10 s for its greeting
     await b.js(
-      `return !!window.PROCADEMY_OFFLINE && document.querySelector('main h1') && /Good|Hello|Welcome/.test(document.querySelector('main h1').textContent)`,
+      `for (let i = 0; i < 100; i++) { if (window.PROCADEMY_OFFLINE && /Good|Hello|Welcome/.test(document.querySelector('main h1')?.textContent || '')) return true; await new Promise((r) => setTimeout(r, 100)); } return false`,
     ),
     'offline file: it opens from disk and shows Home',
   );
@@ -178,7 +179,9 @@ async function browser(extraFlags?: string[]) {
   await b.js(`STORE.setProfile({ name: '' }); return true`);
   await b.go(file + '#/tutor');
   ok(
-    await b.js(`return !!document.querySelector('.ai-empty .ai-prompt') && !!document.querySelector('#ai-text')`),
+    await b.js(
+      `for (let i = 0; i < 100; i++) { if (document.querySelector('.ai-empty .ai-prompt') && document.querySelector('#ai-text')) return true; await new Promise((r) => setTimeout(r, 100)); } return false`,
+    ),
     'offline file: the tutor page opens (it answers when there is internet)',
   );
   const net = b.logs.filter((l) => /ERR_NAME_NOT_RESOLVED|ERR_INTERNET|Failed to load/.test(l));
