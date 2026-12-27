@@ -19,6 +19,11 @@ export const UPDATES: Update[] = [
         'A calmer tutor page',
         'A new chat opens on one simple question above a clean, rounded question box. Pick how the tutor explains right in the box: a new chat starts with a plain explanation.',
       ],
+      [
+        '#/courses',
+        'Back and Forward in the side menu',
+        'On a computer, the arrows at the top of the side menu go back to the last page and forward again, like a browser’s. They help most in the installed app, which has no browser buttons.',
+      ],
     ],
   ],
   [

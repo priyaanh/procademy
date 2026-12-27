@@ -294,3 +294,67 @@
     transition-duration: 0.08s;
   }
 }
+
+/* ---------- the side menu: Back and Forward (history-nav.tsx) ---------- */
+/* Only in the side menu, open or folded. Open, they lead a row of their own under the logo, with Search and Updates
+   at its other end, so the logo's row keeps just the name and the button that folds the menu. Folded, they stack
+   under that button. */
+.side-history {
+  display: none;
+}
+@media screen and (min-width: 1000px) and (min-height: 560px) {
+  html:not(.side-closed) .top .side-history {
+    grid-area: history;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  html:not(.side-closed) .top .side-history .iconbtn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink);
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+  html:not(.side-closed) .top .side-history .iconbtn:not(:disabled):hover {
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--primary-ink);
+  }
+  html:not(.side-closed) .top .side-history .iconbtn:disabled {
+    color: color-mix(in srgb, var(--muted) 55%, transparent);
+    cursor: default;
+  }
+  html:not(.side-closed):not(.side-rail) .top .bar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: 'brand brand toggle' 'history search-btn bell' 'search search search' 'nav nav nav' 'extra extra extra' 'timer timer timer' 'stats stats stats' 'me me gear';
+  }
+  html:not(.side-closed):not(.side-rail) .top .side-history,
+  html:not(.side-closed):not(.side-rail) .top :is(.search-open, .side-bell) {
+    margin: 4px 0 6px;
+  }
+  html:not(.side-closed):not(.side-rail) .top .search-open {
+    width: 32px;
+    height: 32px;
+  }
+  html.side-rail:not(.side-closed) .top .bar {
+    grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto auto auto auto;
+    grid-template-areas: 'brand' 'toggle' 'history' 'search' 'nav' 'extra' 'timer' 'bell' 'more' 'gear' 'me';
+  }
+  html.side-rail:not(.side-closed) .top .side-history {
+    flex-direction: column;
+    margin-top: 2px;
+  }
+  html.side-rail:not(.side-closed) .top .side-history .iconbtn {
+    width: 40px;
+    height: 36px;
+    border-radius: 10px;
+  }
+}

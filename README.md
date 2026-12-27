@@ -410,6 +410,8 @@ order: drag a card (on a phone, press and hold it, or drag its ⠿), or focus �
 On a computer the sidebar can be put in any order too: drag a page (Home, Courses, Practice…) or a course up or
 down it, or focus one and press Alt + Up or Alt + Down. The pages' order is kept on the device, My courses follows
 the same order as Home, and *Reset to defaults* in Settings puts the pages back.
+*Back* and *Forward* at the top of the sidebar step through the pages opened in this tab, as a browser's own
+buttons do (handy in the installed app, which has none); each is dimmed when there is nowhere to go.
 Every page keeps your place: going back to it, or coming back to the tab after a while (even if the browser
 reloaded it meanwhile), opens it where you were scrolled to.
 

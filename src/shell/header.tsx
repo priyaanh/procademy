@@ -11,6 +11,7 @@ import { type FormEvent, useEffect, useRef, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { Icon } from '../ui/icon.tsx';
+import { HistoryNav } from './history-nav.tsx';
 import { sectionOf } from './sections.ts';
 import { bindSideOrder, inOrder } from './side-order.ts';
 import { deviceSaved, NavLabel, navTitle, SIDE_DEV } from './sidebar.tsx';
@@ -154,6 +155,8 @@ export function HeaderBar({
       <button type="button" className="iconbtn side-toggle" id="side-toggle">
         <Icon name="panel" size={19} />
       </button>
+      {/* Back and Forward: shown in the side menu only (bold.css) */}
+      <HistoryNav />
       <nav className="nav" aria-label="Main" ref={nav} key={menu.map(([key]) => key).join()}>
         {menu.map(([nav, href, name]) => (
           <a
