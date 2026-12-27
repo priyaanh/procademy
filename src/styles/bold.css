@@ -249,7 +249,7 @@
   }
 }
 
-/* ---------- buttons and chips: bold labels, a press you can feel ---------- */
+/* ---------- buttons and chips: calm labels (600, not app.css's 700), a press you can feel ---------- */
 :root:not([data-contrast='high']) {
   & :is(.btn, .chip-btn, .seg button) {
     transition:
@@ -259,7 +259,11 @@
       transform 0.18s var(--ease-out),
       filter 0.18s ease;
   }
-  & .chip-btn {
+  & :is(.btn, .chip-btn) {
+    font-weight: 600;
+  }
+  /* a button's bold title (Home's Continue, Start today's practice): just above its label, not the browser's bolder 900 */
+  & .btn b {
     font-weight: 650;
   }
 }
