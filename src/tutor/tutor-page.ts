@@ -440,6 +440,11 @@ export interface NewChatStart {
 }
 let startForNewChat: NewChatStart = {};
 let animateComposerOnDraw: 'down' | 'up' | false = false;
+/** the empty chat's question box slides down to its place as the first question draws, as on the Tutor's own Send
+    (Home's question box asks for this when the Tutor was too slow to draw the question during its glide over) */
+function settleDown() {
+  if (current && !current.messages.length) animateComposerOnDraw = 'down';
+}
 let historyResize: ResizeObserver | undefined;
 let pendingDelete: { id: string; at: number; chat: Chat; wasOpen: boolean } | null = null;
 
@@ -2596,6 +2601,7 @@ function ago(t: number) {
 export const TUTORPAGE = {
   tutorPage,
   openNew,
+  settleDown,
   bindPickMenus,
   /** whether a question can take a photo or a file (the + in the question box) */
   canAttach: !!FILES,

@@ -6,6 +6,7 @@ import { STORE } from '../core/store.ts';
 import type { Course } from '../core/types.ts';
 import { TUTORPAGE } from '../tutor/tutor-page.ts';
 import { TUTORUI } from '../tutor/tutor-ui.ts';
+import { fly } from '../shell/view-flight.ts';
 import { cx } from '../ui/button.tsx';
 import { Icon, Level } from '../ui/index.ts';
 import { ClassNow } from './cpm-home.tsx';
@@ -20,6 +21,10 @@ import { HomeParentNote, HomeTiles } from './home-widgets.tsx';
 /** how the tutor should explain, as picked in Home's question box */
 const homeAskStyle = (form: HTMLFormElement | null | undefined) =>
   form?.querySelector<HTMLSelectElement>('#home-ask-mode')?.value;
+
+/** the Tutor page is drawn with the question asked from Home (or, for +, with its question box) */
+const questionShown = () => !!document.querySelector('main .ai-page .ai-msg.user');
+const tutorBoxShown = () => !!document.querySelector('main .ai-page #ai-text');
 
 /** once per drawing of Home's question box: the Tutor's own pop-up menu for how it explains, and the mic */
 function wireHomeAsk(form: HTMLFormElement | null) {
@@ -122,8 +127,15 @@ function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () =
                 box?.focus();
                 return;
               }
-              box.value = '';
-              TUTORPAGE.openNew(question, { style: homeAskStyle(ev.currentTarget) });
+              const style = homeAskStyle(ev.currentTarget);
+              // the box glides down to its place on the Tutor page as the question opens there (app.css)
+              fly(
+                () => {
+                  box.value = '';
+                  TUTORPAGE.openNew(question, { style });
+                },
+                { className: 'ask-flight', landed: questionShown, onLate: TUTORPAGE.settleDown },
+              );
             }}
           >
             {/* the Tutor's own question box (its classes and look, app.css): +, the question, how the tutor explains,
@@ -136,10 +148,11 @@ function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () =
                   aria-label="Add to your question"
                   title="Add to your question"
                   onClick={(ev) => {
-                    const box = ask.current;
-                    TUTORPAGE.openNew(box?.value ?? '', {
-                      style: homeAskStyle(ev.currentTarget.form),
-                      attach: true,
+                    const question = ask.current?.value ?? '';
+                    const style = homeAskStyle(ev.currentTarget.form);
+                    fly(() => TUTORPAGE.openNew(question, { style, attach: true }), {
+                      className: 'ask-flight',
+                      landed: tutorBoxShown,
                     });
                   }}
                 >

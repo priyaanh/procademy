@@ -6094,6 +6094,28 @@ main:has(> .ai-page) {
     animation: none;
   }
 }
+/* Home to the Tutor: Home's question box glides down to its place on the Tutor page as the question opens there, at
+   the pace of the empty chat's own settle above, while the rest of the page crossfades (view-flight.ts, which puts
+   html.ask-flight on only while it runs, and skips it all with less motion) */
+html.ask-flight :is(#home-ask, .ai-page) .ai-box {
+  view-transition-name: ask-box;
+}
+html.ask-flight main.page-in {
+  animation: none;
+}
+html.ask-flight::view-transition-group(ask-box) {
+  animation-duration: 700ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+html.ask-flight::view-transition-old(ask-box),
+html.ask-flight::view-transition-new(ask-box) {
+  animation-duration: 350ms;
+}
+html.ask-flight::view-transition-old(root),
+html.ask-flight::view-transition-new(root) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
 .ai-page.show-chats {
   grid-template-columns: minmax(0, 1fr) clamp(340px, 32%, 460px);
 }
