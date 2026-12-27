@@ -133,6 +133,8 @@ export interface StartOpts {
   chapter?: number | string;
   lessons?: string[];
   items?: { skill: string; seed: Seed }[];
+  /** a mix that is a contest's practice test: the course id whose exam blueprint picks the questions */
+  contest?: string;
 }
 
 type Point = [number, number];
@@ -305,6 +307,29 @@ function challengeItem(skillId: string, seed: Seed, seen?: Set<string>): Item {
   }
   known.add(pick!.key);
   return { skillId, seed: pick!.seed, q: pick!.q };
+}
+
+/** a contest's practice test (a course with an exam blueprint: the AMC contests): one question for each entry of the
+    blueprint, in its order, so the test has the real contest's mix of topics, easiest first. An entry naming several
+    skills takes one of them, a different one from test to test. Questions in the first band are the easiest-looking
+    of a few, in the middle band as they come, and in the last band challenge questions. Null without a blueprint. */
+function contestItems(course: Course, sessionSeed: Seed, rng: Rng): Item[] | null {
+  const ex = course.exam,
+    slots = (ex?.blueprint || [])
+      .map((x) => (Array.isArray(x) ? x : [x]).filter((id) => A.skills[id]))
+      .filter((ids) => ids.length);
+  if (!ex || !slots.length) return null;
+  const [easy, middle] = ex.bands || [Math.round(slots.length / 3), Math.round((slots.length * 2) / 3)],
+    seen = new Set<string>();
+  return slots.map((ids, k) => {
+    const sid = rng.pick(ids),
+      seed = `${sessionSeed}-${k}`;
+    return k < easy
+      ? itemAt(sid, seed, seen, 0)
+      : k < middle
+        ? itemAt(sid, seed, seen, 1)
+        : challengeItem(sid, seed, seen);
+  });
 }
 
 /** the same skill never twice in a row while another can go between: the skill with the most left goes next */
@@ -1438,10 +1463,18 @@ function start(kind: string, given?: StartOpts): Session {
   } else if (kind === 'course-challenge') {
     const course = A.courseById(opts.courseId ?? '');
     if (!course) throw new Error('no course');
-    s.title = 'Course challenge: ' + course.title;
-    spreadAcrossUnits(course, opts.n || CHALLENGE_N, rng).forEach((sid, k) => {
-      s.items.push({ skillId: sid, seed: `${sessionSeed}-${k}`, q: A.question(sid, `${sessionSeed}-${k}`) });
-    });
+    // a contest's course challenge is its practice test: the real one's length, clock and mix of topics
+    const contest = contestItems(course, sessionSeed, rng);
+    if (contest && course.exam) {
+      s.title = `${course.exam.name} practice test`;
+      s.items = contest;
+      s.minutes = opts.minutes || course.exam.minutes;
+    } else {
+      s.title = 'Course challenge: ' + course.title;
+      spreadAcrossUnits(course, opts.n || CHALLENGE_N, rng).forEach((sid, k) => {
+        s.items.push({ skillId: sid, seed: `${sessionSeed}-${k}`, q: A.question(sid, `${sessionSeed}-${k}`) });
+      });
+    }
   } else if (kind === 'placement') {
     // find your starting point: one question from the end of each unit, in order, no hints
     const course = A.courseById(opts.courseId ?? '');
@@ -1472,12 +1505,17 @@ function start(kind: string, given?: StartOpts): Session {
     s.skills = ids;
     s.cpm = opts.cpm || null;
     s.hints = true;
-    const n = opts.n || PRACTICE_N,
-      order = rng.shuffle(ids),
-      seen = new Set<string>();
-    for (let k = 0; k < n; k++) {
-      const sid = order[k % order.length]!;
-      s.items.push(distinctItems(sid, `${sessionSeed}-${k}`, 1, seen)[0]!);
+    const contestCourse = opts.contest ? A.courseById(opts.contest) : null,
+      contest = contestCourse && contestItems(contestCourse, sessionSeed, rng);
+    if (contest) s.items = contest;
+    else {
+      const n = opts.n || PRACTICE_N,
+        order = rng.shuffle(ids),
+        seen = new Set<string>();
+      for (let k = 0; k < n; k++) {
+        const sid = order[k % order.length]!;
+        s.items.push(distinctItems(sid, `${sessionSeed}-${k}`, 1, seen)[0]!);
+      }
     }
   } else if (kind === 'daily') {
     // a mix: one question for each skill due, the exact questions missed, then new skills; interleaved

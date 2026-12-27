@@ -57,6 +57,21 @@ export interface Unit {
   [extra: string]: unknown;
 }
 
+/** a course whose test has a format of its own (the AMC contests): how many questions, how long, how it is scored,
+    and the contest's blueprint, so a practice test has the real one's mix of topics in its order */
+export interface CourseExam {
+  n: number;
+  minutes: number;
+  name: string;
+  /** amc8: a point for each right answer; amc10 and amc12: 6 for each right answer and 1.5 for each blank */
+  score?: 'amc8' | 'amc10' | 'amc12';
+  /** one entry per question, easiest first: a skill, or several that take turns from test to test */
+  blueprint?: (string | string[])[];
+  /** where the easy questions end and the hard ones begin, counted in questions: [8, 17] puts 1–8 easy, 9–17 in
+      the middle and 18–25 hard */
+  bands?: [number, number];
+}
+
 export interface Course {
   id: string;
   title: string;
@@ -68,6 +83,7 @@ export interface Course {
   hue?: number;
   blurb?: string;
   units: Unit[];
+  exam?: CourseExam;
   [extra: string]: unknown;
 }
 

@@ -25,6 +25,11 @@ export const UPDATES: Update[] = [
         'The question box on Home is now the Tutor page’s own, as wide and with the same line under it: pick how the tutor explains, speak your question, or press + to add a photo or a file.',
       ],
       [
+        '#/course/amc-8',
+        'AMC practice tests like the real contest',
+        'Each AMC course page now has a full practice test in place of the course challenge: 25 questions with the real clock (40 minutes for the AMC 8, 75 for the AMC 10 and 12), no hints, and the contest’s own score. The topics follow past contests, in the same mix and order, easiest first.',
+      ],
+      [
         '#/courses',
         'Back and Forward in the side menu',
         'On a computer, the arrows at the top of the side menu go back to the last page and forward again, like a browser’s. They help most in the installed app, which has no browser buttons.',

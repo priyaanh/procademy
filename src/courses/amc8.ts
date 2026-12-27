@@ -7,7 +7,7 @@
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
 import type { Rng } from '../core/rng.ts';
-import type { Question } from '../core/types.ts';
+import type { Course, Question } from '../core/types.ts';
 
 type Q2 = [number, number];
 type Item = { v: number; s: string };
@@ -204,7 +204,7 @@ type Said = { answer: unknown };
   const shape = (pts: Q2[], shade = false) =>
     `<polygon points="${pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}" fill="${shade ? 'var(--primary)' : 'none'}"${shade ? ' fill-opacity="0.22"' : ''} stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>`;
 
-  const COURSE = {
+  const COURSE: Course = {
     id: 'amc-8',
     title: 'AMC 8',
     subject: 'Middle school',
@@ -215,7 +215,44 @@ type Said = { answer: unknown };
     hue: 255,
     blurb:
       'New practice problems in the style of the AMC 8, the 25-question, 40-minute multiple-choice contest for grade 8 and below, taken at schools across California and the country. Every problem is written from scratch.',
-    exam: { n: 25, minutes: 40, name: 'AMC 8', score: 'amc8' },
+    exam: {
+      n: 25,
+      minutes: 40,
+      name: 'AMC 8',
+      score: 'amc8',
+      /* the real contest's mix, from every AMC 8 of 2015–2025 (250 problems): about 6 on arithmetic and rates, 6 on
+         geometry, 4 on counting and probability, 4 on algebra and patterns, 3 on number theory and 2 on statistics.
+         Each topic sits where it usually does, easiest first; a list takes turns from test to test, so the rarer
+         topics come up about as often as they do on the real test. */
+      blueprint: [
+        'amc8.clever-arithmetic',
+        'amc8.percents',
+        'amc8.composite-area',
+        'amc8.clever-arithmetic',
+        'amc8.averages',
+        'amc8.solids',
+        'amc8.ratios-rates',
+        ['amc8.averages', 'amc8.percents'],
+        ['amc8.sequences', 'amc8.operations'],
+        'amc8.pythagorean',
+        'amc8.units-digits',
+        'amc8.ratios-rates',
+        ['amc8.divisibility-remainders', 'amc8.gcf-lcm'],
+        'amc8.percents',
+        ['amc8.number-puzzles', 'amc8.operations'],
+        'amc8.overlapping-groups',
+        'amc8.counting-cases',
+        ['amc8.counting-cases', 'amc8.number-puzzles'],
+        'amc8.arrangements',
+        'amc8.word-equations',
+        ['amc8.primes-factors', 'amc8.gcf-lcm'],
+        'amc8.circles',
+        'amc8.composite-area',
+        ['amc8.angles-polygons', 'amc8.pythagorean', 'amc8.solids'],
+        'amc8.probability',
+      ],
+      bands: [8, 17],
+    },
     units: [
       {
         id: 'number-sense',

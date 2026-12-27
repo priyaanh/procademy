@@ -8,7 +8,7 @@
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
 import type { Rng } from '../core/rng.ts';
-import type { Question } from '../core/types.ts';
+import type { Course, Question } from '../core/types.ts';
 
 /** a choice: its value and how it is written */
 type Cand = { v: number; h: string };
@@ -338,7 +338,7 @@ type Choice = { type: 'choice'; answer: string; choices: string[]; keepOrder: tr
     return f((a + b) / 2);
   }
 
-  const COURSE = {
+  const COURSE: Course = {
     id: 'amc-12',
     title: 'AMC 12',
     subject: 'High school',
@@ -349,7 +349,44 @@ type Choice = { type: 'choice'; answer: string; choices: string[]; keepOrder: tr
     hue: 215,
     blurb:
       'New practice problems in the style of the AMC 12, the 25-question, 75-minute multiple-choice contest for students in grade 12 and below that students take at schools across California and the country. Every problem is written here from scratch.',
-    exam: { n: 25, minutes: 75, name: 'AMC 12', score: 'amc12' },
+    exam: {
+      n: 25,
+      minutes: 75,
+      name: 'AMC 12',
+      score: 'amc12',
+      /* the real contest's mix, from the AMC 12A and 12B of 2022–2025 (200 problems): trigonometry, complex numbers,
+         logarithms and polynomials in the middle, solids, roots of unity and functions late. The AMC 12 shares 10 to
+         13 problems with the same year's AMC 10, mostly early ones, so those entries are AMC 10 skills, as on the
+         real test. A list takes turns from test to test. */
+      blueprint: [
+        'amc10.word-equations',
+        ['amc10.word-equations', 'amc10.rates-work'],
+        ['amc10.divisors', 'amc12.divisor-functions'],
+        'amc10.exponents',
+        'amc10.complements-overlaps',
+        'amc12.logarithms',
+        ['amc12.coordinate-geometry', 'amc12.conics'],
+        ['amc10.arrangements', 'amc12.stars-bars'],
+        ['amc10.arithmetic-geometric', 'amc12.recursive-sequences', 'amc12.series'],
+        'amc12.modular-powers',
+        'amc12.optimization',
+        'amc10.circles',
+        'amc12.complex',
+        'amc12.vieta',
+        'amc12.trig-identities',
+        ['amc10.diophantine', 'amc12.digits-floor', 'amc10.bases'],
+        ['amc10.probability', 'amc12.conditional-probability', 'amc12.expected-value'],
+        'amc10.triangles',
+        'amc12.triangle-laws',
+        'amc12.solids',
+        'amc12.triangle-radii',
+        'amc12.roots-of-unity',
+        'amc10.geometric-probability',
+        ['amc10.arrangements', 'amc12.inclusion-exclusion'],
+        'amc12.functions',
+      ],
+      bands: [10, 20],
+    },
     units: [
       {
         id: 'algebra',

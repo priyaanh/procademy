@@ -110,7 +110,7 @@ describe('practice like the test', () => {
     for (const it of s.items) expect(A.whereIs(it.skillId)!.course.id).toBe('amc-10');
     expect(new Set(s.items.map((it) => A.whereIs(it.skillId)!.unit.id)).size).toBeGreaterThan(2);
     const banner = page().getByText(/Like the real AMC 10/).parentElement!; // the bold label, in its banner
-    expect(banner).toHaveTextContent(/25 questions from the whole contest, 75 minutes and no hints/);
+    expect(banner).toHaveTextContent(/25 questions from the whole contest, easiest first, 75 minutes and no hints/);
     expect(banner).toHaveTextContent(/6 points for each right answer, 1\.5 for each question you leave blank/);
     expect(page().getByRole('timer', { name: 'Time left' })).toBeInTheDocument();
     const done = await finishSet();
@@ -119,7 +119,13 @@ describe('practice like the test', () => {
 
   test('like the AMC 8: 40 minutes, a point for each right answer', async () => {
     await go('#/unlimited/exam/amc-8');
+    const bp = A.courseById('amc-8')!.exam!.blueprint!;
     expect(session().items).toHaveLength(25);
+    // the real contest's mix of topics, in its order
+    session().items.forEach((it, k) => {
+      const entry = bp[k]!;
+      expect(Array.isArray(entry) ? entry : [entry]).toContain(it.skillId);
+    });
     expect(page().getByText(/Like the real AMC 8/).parentElement!).toHaveTextContent(
       /40 minutes and no hints\. .*a point for each/,
     );

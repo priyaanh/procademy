@@ -6,6 +6,7 @@
 import { ACADEMY as A } from '../core/content.ts';
 import { M } from '../core/math.ts';
 import type { Rng } from '../core/rng.ts';
+import type { Course } from '../core/types.ts';
 
 type Frac = [number, number];
 /** a√b with b square-free */
@@ -231,7 +232,7 @@ type Picked<T> = { choices: string[]; answer: string; shown: string[]; vals: T[]
   const same = (q: { answer: unknown }, html: string) =>
     q.answer === html || `expected ${A.stripTags(html).replace(/\s+/g, ' ').trim()}`;
 
-  const COURSE = {
+  const COURSE: Course = {
     id: 'amc-10',
     title: 'AMC 10',
     subject: 'High school',
@@ -242,7 +243,44 @@ type Picked<T> = { choices: string[]; answer: string; shown: string[]; vals: T[]
     hue: 235,
     blurb:
       'New practice problems in the style of the AMC 10, the 25-question, 75-minute multiple-choice contest for students in grade 10 and below that students take at schools across California and the country. Every problem here is written from scratch.',
-    exam: { n: 25, minutes: 75, name: 'AMC 10', score: 'amc10' },
+    exam: {
+      n: 25,
+      minutes: 75,
+      name: 'AMC 10',
+      score: 'amc10',
+      /* the real contest's mix, from the AMC 10A and 10B of 2022–2025 (200 problems): about 6 on geometry, 5 on
+         number theory, 5 on counting and probability, 3 word problems, 2 on algebra, 2 on sequences, and statistics
+         and logic. Each topic sits where it usually does, easiest first; a list takes turns from test to test, so the
+         rarer topics come up about as often as they do on the real test. */
+      blueprint: [
+        'amc10.word-equations',
+        'amc10.rates-work',
+        'amc10.exponents',
+        'amc10.divisors',
+        'amc10.word-equations',
+        ['amc10.functions', 'amc10.exponents'],
+        'amc10.remainders',
+        'amc10.triangles',
+        'amc10.arrangements',
+        ['amc10.recursive', 'amc10.telescoping'],
+        ['amc10.diophantine', 'amc10.bases'],
+        'amc10.complements-overlaps',
+        'amc10.probability',
+        'amc10.quadratics',
+        'amc10.similar-triangles',
+        'amc10.arithmetic-geometric',
+        'amc10.circles',
+        'amc10.coordinates',
+        'amc10.triangles',
+        ['amc10.arrangements', 'amc10.complements-overlaps'],
+        'amc10.divisors',
+        'amc10.circles',
+        'amc10.remainders',
+        ['amc10.probability', 'amc10.expected-value'],
+        'amc10.geometric-probability',
+      ],
+      bands: [10, 20],
+    },
     units: [
       {
         id: 'algebra',

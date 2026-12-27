@@ -1174,6 +1174,13 @@ import { previewing } from '../shell/preview.ts';
       <div class="btn-row" style="margin:0"><a class="btn sm primary" href="#/unlimited/test">Practice for the test</a><a class="btn sm" href="#/prep/${encodeURIComponent(pp.book)}/${pp.ch}">Test prep</a></div></div>
       <div class="sl-chips">${ids.map((id) => `<a class="chip-btn" href="${skillHref(id)}">${lvl(S.skill(id).level)} ${A.skills[id].title}</a>`).join('')}</div></div>`;
   }
+  /** the course challenge; a contest's (the AMC courses) is its practice test, as long and timed as the real one */
+  function courseChallengeCard(c, ids) {
+    const ex = window.UNLIMITED && UNLIMITED.examSpec(c);
+    if (ex && ex.blueprint)
+      return `<div class="card tight"><h3>${esc(ex.name)} practice test</h3><p class="muted small">${ex.n} questions in ${ex.minutes} minutes, with no hints, like the real ${esc(ex.name)}: the same mix of topics as past contests, easiest first. Correct answers raise skill levels; incorrect answers lower them.</p><a class="btn primary sm" href="#/challenge/${c.id}">Start the practice test</a></div>`;
+    return `<div class="card tight"><h3>Course challenge</h3><p class="muted small">${Math.min(E.CHALLENGE_N, ids.length)} questions drawn from every unit. Correct answers raise skill levels; incorrect answers lower them.</p><a class="btn primary sm" href="#/challenge/${c.id}">Start course challenge</a></div>`;
+  }
   /** where to start: at the beginning, or where you're ready (the placement check); after a check, its result */
   function startChoice(c) {
     if (!window.PLACEMENT) return '';
@@ -1246,7 +1253,7 @@ import { previewing } from '../shell/preview.ts';
       ${courseTest(c)}
       ${skillMap(c)}
       <div class="grid fit" style="margin-top:16px">
-        <div class="card tight"><h3>Course challenge</h3><p class="muted small">${Math.min(E.CHALLENGE_N, ids.length)} questions drawn from every unit. Correct answers raise skill levels; incorrect answers lower them.</p><a class="btn primary sm" href="#/challenge/${c.id}">Start course challenge</a></div>
+        ${courseChallengeCard(c, ids)}
         <div class="card tight"><h3>Mastery challenge</h3><p class="muted small">${pool.length ? `${E.MASTERY_N} questions on the ${plural(pool.length, 'skill')} you are Familiar or Proficient in, to raise them further.` : 'Practice a few skills to Familiar or Proficient first; this challenge can then raise them to Mastered.'}</p>${pool.length ? `<a class="btn primary sm" href="#/mastery/${c.id}">Start mastery challenge</a>` : `<button class="btn sm" disabled>Not available yet</button>`}</div>
       </div>
       <div class="card course-progress" style="margin-top:16px"><div class="cp-grid"><div><h2>Your progress over time</h2>${courseTrend(c)}</div><div><h2>Recent activity</h2>${courseActivity(c)}</div></div></div>
@@ -5903,12 +5910,21 @@ import { previewing } from '../shell/preview.ts';
   function challenge(root, cid) {
     const c = A.courseById(cid);
     if (!c) return notFound(root);
+    // a contest's course challenge is its practice test: the line above it says so, and the summary gives its score
+    const ex = window.UNLIMITED && UNLIMITED.examSpec(c),
+      contest = ex && ex.blueprint ? ex : null;
     const start = () =>
       exercise(root, E.start('course-challenge', { courseId: cid }), {
         back: courseHref(c),
         backLabel: c.title,
         again: start,
-        againLabel: 'Retake the challenge',
+        againLabel: contest ? 'Another practice test' : 'Retake the challenge',
+        ...(contest
+          ? {
+              banner: UNLIMITED.examBanner(contest, 'Right answers raise your skill levels and wrong ones lower them.'),
+              summaryExtra: (sx, f) => UNLIMITED.examScore(sx, f, contest),
+            }
+          : {}),
       });
     start();
   }

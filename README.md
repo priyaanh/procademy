@@ -375,10 +375,16 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed). The
 scratch: number sense, counting and probability, number theory, algebra and geometry, and for the AMC 12 also
 logarithms, trigonometry and complex numbers. Every question has five choices, numbers listed from least to
 greatest as the AMC prints them, the wrong ones real mistakes, and the right one spread evenly over the five places.
-On the Practice page, *Practice like the test* for an AMC course is a full-length contest drawn from the whole
-course: 25 questions, 40 minutes for the AMC 8 and 75 for the AMC 10 and 12, no hints, and the contest's own score
-(a point for each right answer on the AMC 8; on the AMC 10 and 12, 6 for each right answer and 1.5 for each one left
-blank, out of 150). Every other course's practice test is 12 questions in 20 minutes from the units practiced.
+An AMC course's page has its practice test in place of the course challenge, and on the Practice page *Practice
+like the test* gives the same one: a full-length contest of 25 questions, 40 minutes for the AMC 8 and 75 for the
+AMC 10 and 12, no hints, and the contest's own score (a point for each right answer on the AMC 8; on the AMC 10 and
+12, 6 for each right answer and 1.5 for each one left blank, out of 150). Each test follows its contest's blueprint
+(`exam.blueprint` in the course file): one topic per question, easiest first, in the mix and order of the real
+contests (every AMC 8 of 2015–2025, and the AMC 10 and 12 A and B of 2022–2025), the first questions the
+easiest-looking of a few and the last ones challenge questions. Where a topic takes turns with others, the rarer
+topics come up about as often as on the real test, and the AMC 12's early questions are AMC 10 skills, as the two
+contests share most of their easier problems. Every other course's practice test is 12 questions in 20 minutes
+from the units practiced.
 
 A new learner picks a grade on the home page; a course they add or start then stays on it. Adding a
 course means adding a file and a line in `src/app-modules.ts` (the build adds it to the offline copy); see [CONTENT.md](CONTENT.md).

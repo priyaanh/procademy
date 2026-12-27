@@ -6,7 +6,7 @@
 
 import type { Session } from '../core/engine.ts';
 import type { DayLog, SessionLeft as Left, SavedSet as MySet, PracticeStop as Stop } from '../core/store.ts';
-import type { CpmBook, CpmChapter, CpmLesson, Course } from '../core/types.ts';
+import type { CourseExam, CpmBook, CpmChapter, CpmLesson, Course } from '../core/types.ts';
 
 interface Limit {
   questions?: number;
@@ -696,9 +696,9 @@ const EXAM_N = 12,
 /** a course whose test has a format of its own (`exam` on the course: the AMC contests): how many questions, how
     long, and how it is scored. amc8: a point for each right answer; amc10 and amc12: 6 points for each right answer,
     1.5 for each one left blank and none for a wrong one */
-type ExamSpec = { n: number; minutes: number; name: string; score?: 'amc8' | 'amc10' | 'amc12' };
+type ExamSpec = CourseExam;
 const examSpec = (c: Course | null | undefined): ExamSpec | null => {
-  const e = c && (c.exam as ExamSpec | undefined);
+  const e = c && c.exam;
   return e && e.n > 0 && e.minutes > 0 ? e : null;
 };
 const examN = (c: Course | null | undefined) => examSpec(c)?.n ?? EXAM_N;
@@ -708,6 +708,10 @@ const examRule = (spec: ExamSpec) =>
   blankCounts(spec)
     ? 'Scored as the real one is: 6 points for each right answer, 1.5 for each question you leave blank (skip it, or run out of time), and none for a wrong one.'
     : 'Scored as the real one is: a point for each right answer, and nothing taken off for a wrong one.';
+/** the line above a contest's practice test: its length, clock and order, then how it is scored. `after` says what
+    happens to skill levels (practice: they only go up; the course page's test: up and down) */
+const examBanner = (spec: ExamSpec, after: string) =>
+  `<b>Like the real ${esc(spec.name)}:</b> ${spec.n} questions from the whole contest, easiest first, ${spec.minutes} minutes and no hints. ${examRule(spec)} ${after}`;
 /** the contest's own score for a finished practice test: right on the first try, left blank (skipped to the end and
     never answered, or not reached in time) or wrong */
 function examScore(s: Session, f: { right: number; total: number }, spec: ExamSpec): string {
@@ -747,6 +751,8 @@ function exam(root: UlRoot, cid: string) {
       skills: x.ids,
       n,
       title: spec ? `${spec.name} practice test` : `Practice like the test: ${c!.title}`,
+      // a contest's test follows its blueprint: the real one's mix of topics, easiest first
+      contest: spec ? cid : undefined,
     });
     s.hints = false;
     const pace = pacer(root);
@@ -761,7 +767,7 @@ function exam(root: UlRoot, cid: string) {
         return (spec ? examScore(sx, f, spec) : '') + pace.line(sx);
       },
       banner: spec
-        ? `<b>Like the real ${esc(spec.name)}:</b> ${n} questions from the whole contest, ${minutes} minutes and no hints. ${examRule(spec)} It’s practice, so your levels can only go up.`
+        ? examBanner(spec, 'It’s practice, so your levels can only go up.')
         : `<b>Like the real test:</b> ${n} questions from ${x.units ? `the ${H.plural(x.units, 'unit')} you’ve practiced` : 'the whole course'}, ${minutes} minutes and no hints. It’s practice, so your levels can only go up.`,
     });
     pace.s = root.__session;
@@ -2067,6 +2073,10 @@ const U = {
   mySets,
   keepSet,
   readVs,
+  /** a contest's practice test on its course page (views.js): its format, the line above it, and its score */
+  examSpec,
+  examBanner,
+  examScore,
   _bell: null as (() => void) | null,
   _lastVs: null as string | null,
 };
