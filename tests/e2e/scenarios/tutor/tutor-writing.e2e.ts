@@ -74,7 +74,7 @@ for (const surface of ['page', 'panel'] as const) {
       const field = dialog.getByRole('searchbox', { name: 'Search your chats' });
       await expect(field).toBeFocused();
       await expect(dialog.getByRole('link', { name: /Adding fractions/ })).toBeVisible();
-      await field.fill('common denominator');
+      await field.fill('same denominator'); // words in the reply, not the title
       await expect(dialog.getByRole('link', { name: /Adding fractions/ })).toBeVisible();
       await field.clear();
       await field.press('Escape');
@@ -162,7 +162,7 @@ test('Tutor settings opens below its toolbar button and closes with the X', asyn
     expect(icon!.x + icon!.width).toBeLessThanOrEqual(value!.x);
   }
   await expect(details.getByRole('button', { name: /Text size:/ })).toBeVisible();
-  await expect(page.locator('.ai-bar-end').locator('button')).toHaveCount(1);
+  await expect(page.getByRole('group', { name: 'Tutor controls' })).toContainText('Settings');
   const button = (await trigger.boundingBox())!;
   await expect.poll(async () => (await details.boundingBox())!.y).toBeGreaterThanOrEqual(button.y + button.height);
   const popup = (await details.boundingBox())!;

@@ -103,8 +103,12 @@ test('saved: a saved course’s button has a check and looks different from Save
     .filter({ visible: true })
     .first();
   expect(await saved.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('""');
-  const background = (el: Element) => getComputedStyle(el).backgroundColor;
-  expect(await saved.evaluate(background)).not.toBe(await save.evaluate(background));
+  // its fill, outline or shadow: the bold look draws Saved as a blue outline on white
+  const look = (el: Element) => {
+    const s = getComputedStyle(el);
+    return [s.backgroundColor, s.borderTopColor, s.boxShadow].join(' | ');
+  };
+  expect(await saved.evaluate(look)).not.toBe(await save.evaluate(look));
 });
 
 test.describe('the skill map', () => {

@@ -62,7 +62,11 @@ test.describe('resizing the tutor', { tag: COMPUTER }, () => {
   });
 
   test('layout: the header search keeps its size while the tutor is open', async ({ pageHelper }) => {
-    const box = (await pageHelper.page.locator('header.top .search').boundingBox())!;
+    // the side menu's Search bar, which opens the search box
+    const box = (await pageHelper.page
+      .locator('header.top')
+      .getByRole('button', { name: 'Search', exact: true })
+      .boundingBox())!;
     expect(box.width).toBeGreaterThan(240);
   });
 

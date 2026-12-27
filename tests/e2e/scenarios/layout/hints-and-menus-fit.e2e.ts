@@ -89,6 +89,7 @@ test.describe('long choices in menus', { tag: COMPUTER }, () => {
       expect(await cutChoices(share.getByRole('combobox', { name: 'Unit' }))).toEqual([]);
       expect(await cutChoices(share.getByRole('combobox', { name: 'Skill' }))).toEqual([]);
       await pageHelper.goto('#/tutor');
+      await page.getByRole('button', { name: 'Tutor settings', exact: true }).click(); // where Ask about is
       const about = page.getByRole('button', { name: 'Ask about' });
       await about.press('ArrowDown');
       const lesson = page.getByRole('menuitemradio', { name: /^My class lesson/ });
@@ -97,7 +98,8 @@ test.describe('long choices in menus', { tag: COMPUTER }, () => {
       await lesson.focus();
       await lesson.press('Enter');
       await expect(about).toBeFocused();
-      await expect(about).toHaveText(/My class lesson/);
+      // the choice shows beside the button, and the button says it
+      await expect(about).toHaveAttribute('aria-description', /^My class lesson/);
     });
   }
 });
