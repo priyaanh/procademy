@@ -1901,8 +1901,11 @@ async function send(
   };
   const pumpReply = (now: number) => {
     if (!startedAt) startedAt = now;
-    const pace = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 260 : 145;
-    const target = Math.min(incoming.length, Math.max(shown + 1, Math.floor(((now - startedAt) * pace) / 1000)));
+    // Reduced motion: no typing effect, each part shows whole as it arrives.
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const target = still
+      ? incoming.length
+      : Math.min(incoming.length, Math.max(shown + 1, Math.floor(((now - startedAt) * 72) / 1000)));
     const safe = safeStreamingText(incoming.slice(0, target));
     const thread = liveThread();
     const message = liveMessage(thread);
