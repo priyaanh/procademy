@@ -603,7 +603,7 @@ flowchart LR
 | File | What it does |
 | --- | --- |
 | `index.html`, `src/styles/app.css` | the page (with its loading screen) and the stylesheet; light and dark from tokens at the top |
-| `src/styles/bold.css` | the bold look on top of app.css: each page on one sheet, tinted cards, heavier headings, motion on arrival |
+| `src/styles/bold.css` | the bold look on top of app.css: each page on one sheet, tinted cards, heavier headings (Home's greeting stays light), motion on arrival, and the side menu's sky-blue gradient with its frosted toolbar (Back and Forward, Search, Updates) |
 | `src/main.ts`, `src/app-modules.ts` | the entry: the stylesheet, then every part of the app in the order it runs, then the router |
 | `src/core/rng.ts` | seeded random numbers: a question is a pure function of (skill id, seed) |
 | `src/core/math.ts` | `M.*` helpers that turn numbers into HTML: fractions, powers, roots, polynomials |
