@@ -5,6 +5,33 @@
   inherits: true;
   initial-value: 280px;
 }
+/* the fades at the ends of the menu's scrolling part (.side-extra): none while it fits, so its timeline is inactive */
+@property --side-fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --side-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes side-extra-fade {
+  0% {
+    --side-fade-top: 0px;
+    --side-fade-end: 24px;
+  }
+  10% {
+    --side-fade-top: 18px;
+  }
+  90% {
+    --side-fade-end: 24px;
+  }
+  100% {
+    --side-fade-top: 18px;
+    --side-fade-end: 0px;
+  }
+}
 :root {
   --bg: #f6f8fd;
   --surface: #ffffff;
@@ -26831,7 +26858,8 @@ body.tutor-resizing,
   html:not(.side-closed) .top .nav a.active .nav-ic {
     color: var(--primary);
   }
-  /* My courses and Recent, under the pages; this part scrolls when the window is short */
+  /* My courses and Recent, under the pages; this part scrolls when the window is short, with no scrollbar: a wheel,
+     a trackpad or the keys scroll it, and an edge with more past it fades out */
   html:not(.side-closed) .top .side-extra {
     grid-area: extra;
     display: block;
@@ -26841,7 +26869,23 @@ body.tutor-resizing,
     overscroll-behavior: contain;
     margin: 18px -6px 0;
     padding: 0 6px 12px;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+  }
+  html:not(.side-closed) .top .side-extra::-webkit-scrollbar {
+    display: none;
+  }
+  @supports (animation-timeline: scroll()) {
+    html:not(.side-closed) .top .side-extra {
+      mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 var(--side-fade-top),
+        #000 calc(100% - var(--side-fade-end)),
+        transparent
+      );
+      animation: side-extra-fade linear both;
+      animation-timeline: scroll(self);
+    }
   }
   .sb-sec + .sb-sec {
     margin-top: 18px;
