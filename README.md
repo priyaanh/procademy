@@ -502,8 +502,9 @@ runs on this device is asked before a topic is sent to the cloud.
   one light question above a white, rounded question box: + adds a file, a photo or a drawing, the style can be
   picked right in the box (Tutor settings shows the same choice), and the mic and Send sit at the end. Send stays
   a pale blue until there is something to send. On a phone the buttons sit on a row under the question.
-  Home's question box is that same box: the style picked there starts the new chat, Enter asks, and + opens the
-  tutor with the question waiting in its box and the add menu open.
+  Home's question box is that same box, as wide, with the same words in it and the same line under it: the style
+  picked there starts the new chat, Enter asks, and + opens the tutor with the question waiting in its box and the
+  add menu open.
 - **Security.** The site sends a Content-Security-Policy: scripts only from the site itself and the pinned
   libraries on jsDelivr (WebLLM, Tesseract.js, PDF.js), never inline scripts, inline event handlers or
   `eval`; no plug-ins, and frames only from the account project's own sign-in address. Everything the AI or a file supplies is escaped before it is shown.

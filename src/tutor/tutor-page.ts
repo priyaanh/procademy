@@ -981,21 +981,27 @@ function makePlan(text: string, files: ChatFile[], begin: () => void) {
   return true;
 }
 
+/** the line under the question box, the Tutor page's and Home's: how to send, where answers come from, and that AI
+    can be wrong. Before the tutor has started (Home), it tells of the engine it will start with. */
+function hintText() {
+  const cloud = T.state === 'off' ? (UI.pref().engine || 'cloud') === 'cloud' : T.isCloud();
+  return (
+    'Enter sends · Shift+Enter for a new line · ' +
+    (T.state !== 'ready' && T.state !== 'off'
+      ? 'starting…'
+      : cloud
+        ? T.localReady()
+          ? 'answers come from the cloud, or this device when it is busy'
+          : !T.online()
+            ? 'you’re offline, and the free tutor needs the internet'
+            : 'questions go to a free AI service, never your name or progress'
+        : 'runs on this device') +
+    ' · AI isn’t human and can make mistakes; double-check its answers.'
+  );
+}
 function drawStatus() {
   const hint = root && root.querySelector('#ai-hint');
-  if (hint)
-    hint.textContent =
-      'Enter sends · Shift+Enter for a new line · ' +
-      (T.state !== 'ready'
-        ? 'starting…'
-        : T.isCloud()
-          ? T.localReady()
-            ? 'answers come from the cloud, or this device when it is busy'
-            : !T.online()
-              ? 'you’re offline, and the free tutor needs the internet'
-              : 'questions go to a free AI service, never your name or progress'
-          : 'runs on this device') +
-      ' · AI isn’t human and can make mistakes; double-check its answers.';
+  if (hint) hint.textContent = hintText();
   const box = root && root.querySelector<HTMLElement>('#ai-status');
   if (!box) return;
   const L = T.local,
@@ -2595,6 +2601,9 @@ export const TUTORPAGE = {
   canAttach: !!FILES,
   /** how the tutor can explain: [value, name, what the tutor is told], the first one where a new chat starts */
   styles: STYLES.map(([value, name, told]) => [value!, name!, told!] as const),
+  /** the question box's placeholder for a style, and the line under the box: Home's box shows the Tutor's own */
+  placeholder,
+  hintText,
   shared: sharedPage,
   related,
   load,

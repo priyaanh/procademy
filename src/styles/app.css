@@ -7260,12 +7260,12 @@ main:has(> .ai-page) {
     0 18px 44px -18px rgb(var(--ai-lift) / 0.22);
 }
 /* the pill keeps one width, under the empty chat's question and below a chat, so it never jumps when a chat starts */
-.ai-page :is(.ai-box, .ai-hint) {
+:is(.ai-page, .home-ask) :is(.ai-box, .ai-hint) {
   width: 100%;
   max-width: 800px;
   margin-inline: auto;
 }
-.ai-page .ai-hint {
+:is(.ai-page, .home-ask) .ai-hint {
   text-wrap: balance;
 }
 /* no outline or ring at all, resting or while typing: the caret shows where you type */
@@ -27292,9 +27292,13 @@ body.tutor-resizing,
   letter-spacing: 0;
   vertical-align: middle;
 }
+/* Home's box is the Tutor page's own, as wide, with the same line under it the same way */
 .home-ask {
   position: relative;
-  width: min(100%, 720px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(100%, 800px);
 }
 .home-head .home-acts {
   justify-content: center;

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { ACADEMY } from '../core/content.ts';
 import { ENGINE } from '../core/engine.ts';
@@ -30,6 +30,33 @@ function wireHomeAsk(form: HTMLFormElement | null) {
     form.querySelector('#home-ask-mic'),
     form.querySelector('#home-ask-q'),
     () => TUTORUI.pref().lang || 'en',
+  );
+  // the placeholder follows the style picked, as the Tutor page's does ("Paste your working…" to check work)
+  const mode = form.querySelector<HTMLSelectElement>('#home-ask-mode');
+  const box = form.querySelector<HTMLTextAreaElement>('#home-ask-q');
+  mode?.addEventListener('change', () => {
+    if (box) box.placeholder = TUTORPAGE.placeholder(mode.value);
+  });
+}
+
+/** the Tutor's own line under Home's question box, kept current as the tutor starts and the connection comes and goes */
+function HomeAskHint() {
+  const [text, setText] = useState(() => TUTORPAGE.hintText());
+  useEffect(() => {
+    const update = () => setText(TUTORPAGE.hintText());
+    const stop = TUTOR.on(update);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      stop();
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  return (
+    <p className="tiny muted ai-hint" id="home-ask-hint">
+      {text}
+    </p>
   );
 }
 
@@ -128,7 +155,7 @@ function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () =
                 rows={1}
                 autoComplete="off"
                 enterKeyHint="send"
-                placeholder="Ask the tutor anything"
+                placeholder={TUTORPAGE.placeholder(TUTORPAGE.styles[0]![0])}
                 onKeyDown={(ev) => {
                   if (ev.key === 'Enter' && !ev.shiftKey && !ev.nativeEvent.isComposing) {
                     ev.preventDefault();
@@ -168,6 +195,7 @@ function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () =
                 <Icon name="send" size={20} />
               </button>
             </div>
+            <HomeAskHint />
           </form>
         ) : null}
         {setupOpen ? null : (
