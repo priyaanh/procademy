@@ -598,6 +598,7 @@ flowchart LR
 | File | What it does |
 | --- | --- |
 | `index.html`, `src/styles/app.css` | the page (with its loading screen) and the stylesheet; light and dark from tokens at the top |
+| `src/styles/bold.css` | the bold look on top of app.css: each page on one sheet, tinted cards, heavier headings, motion on arrival |
 | `src/main.ts`, `src/app-modules.ts` | the entry: the stylesheet, then every part of the app in the order it runs, then the router |
 | `src/core/rng.ts` | seeded random numbers: a question is a pure function of (skill id, seed) |
 | `src/core/math.ts` | `M.*` helpers that turn numbers into HTML: fractions, powers, roots, polynomials |
@@ -648,7 +649,7 @@ feature and the shared work left in the app shell.
 index.html          the page: boot.js in <head>, then the one module entry, src/main.ts
 public/             served at the site root as it is: sw.js, manifest, icons, privacy.html, the offline file
 src/
-  main.ts           the entry: app.css, the account settings, app-modules.ts, then the frame and router (shell/shell.ts)
+  main.ts           the entry: app.css and bold.css, the account settings, app-modules.ts, then the frame and router (shell/shell.ts)
   app-modules.ts    every part of the app, in load order
   core/             questions and rules: rng, math, content (the registry) and types in TypeScript;
                     store, engine, prereq, draw
@@ -660,7 +661,7 @@ src/
   tools/            the Tools page: calculator, tiles, probability, geometry, puzzles, piano, lab…
   courses/          one file per course (k.js … int3.js)
   cpm/              one file per CPM book
-  styles/           app.css (and its fonts), tailwind.css for the new screens
+  styles/           app.css (and its fonts), bold.css (the bold look on top), tailwind.css for the new screens
 relay/              Procademy's own tutor service, a Cloudflare Worker (its own package and README)
 tests/, tools/      checks and build helpers
 ```

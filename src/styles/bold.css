@@ -1,0 +1,269 @@
+/*
+ * The bold look: the Tutor page's look carried through every page.
+ * Loaded after app.css (src/main.ts), so it only restyles: no page's layout or markup depends on it.
+ *  - each page sits on one white sheet, as the Tutor's chat does, framed by the blue wash and the menu;
+ *  - cards on the sheet are blue-tinted with no outline, as the Tutor's starter cards are, and what sits on a
+ *    tinted card (icon tiles, chips, quiet buttons) turns white, as the starters' icons do;
+ *  - headings are heavier and tighter, labels bold, in the one blue;
+ *  - pages, cards and buttons move: content rises in on arrival, cards lift under the pointer, buttons give
+ *    under a press. None of it runs with reduced motion.
+ * High contrast keeps app.css's own outlined look throughout.
+ */
+
+:root {
+  --tint-base: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  --tint-2-base: color-mix(in srgb, var(--primary) 18%, var(--surface));
+  --card-fill: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  --card-fill-hover: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  /* what sits on a tinted card: white, and a pale blue under the pointer */
+  --on-card: var(--surface);
+  --on-card-2: color-mix(in srgb, var(--primary) 4%, var(--surface));
+  --sheet-line: color-mix(in srgb, var(--primary) 9%, var(--card-line));
+  --sheet-shadow:
+    0 1px 2px color-mix(in srgb, #18346e 5%, transparent),
+    0 30px 60px -44px color-mix(in srgb, #18346e 38%, transparent);
+  --lift-shadow: 0 18px 38px -24px color-mix(in srgb, var(--primary) 55%, transparent);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --card-fill: color-mix(in srgb, var(--primary) 9%, var(--surface));
+    --card-fill-hover: color-mix(in srgb, var(--primary) 15%, var(--surface));
+    --on-card: color-mix(in srgb, var(--primary) 4%, var(--surface));
+    --on-card-2: color-mix(in srgb, var(--primary) 20%, var(--surface));
+    --sheet-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 30px 60px -40px rgb(0 0 0 / 0.7);
+    --lift-shadow: 0 18px 38px -24px rgb(0 0 0 / 0.8);
+  }
+}
+:root[data-theme='dark'] {
+  --card-fill: color-mix(in srgb, var(--primary) 9%, var(--surface));
+  --card-fill-hover: color-mix(in srgb, var(--primary) 15%, var(--surface));
+  --on-card: color-mix(in srgb, var(--primary) 4%, var(--surface));
+  --on-card-2: color-mix(in srgb, var(--primary) 20%, var(--surface));
+  --sheet-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 30px 60px -40px rgb(0 0 0 / 0.7);
+  --lift-shadow: 0 18px 38px -24px rgb(0 0 0 / 0.8);
+}
+
+/* ---------- type: heavier, tighter headings, as the Tutor's ---------- */
+/* The Tutor's own page and panel keep their own headings (the light question over an empty chat). */
+:root:not([data-contrast='high']) main:not(:has(> .ai-page)) {
+  & h1 {
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+  & h2 {
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  & h3 {
+    font-weight: 750;
+    letter-spacing: -0.015em;
+  }
+  & .page-heading h1 {
+    font-size: clamp(2rem, 4.2cqi, 2.6rem);
+    line-height: 1.08;
+  }
+}
+
+/* ---------- the sheet: each page on one white panel, as the Tutor's chat ---------- */
+/* A full-screen tool (html.tool-full) keeps the whole window, with no sheet. */
+@media (min-width: 701px) {
+  :root:not([data-contrast='high'], .tool-full) {
+    & main:not(:has(> .ai-page)) {
+      padding-top: 26px;
+      padding-inline: 30px;
+      padding-bottom: 44px;
+      background: var(--surface);
+      border: 1px solid var(--sheet-line);
+      border-radius: 28px;
+      box-shadow: var(--sheet-shadow);
+    }
+    & body:not(.lesson-split) > main:not(:has(> .ai-page)) {
+      width: calc(100% - 48px);
+      max-width: 1440px;
+      margin: 24px auto 20px;
+    }
+    /* the calculator's keypad sheet still has its room below the page */
+    & body.calc-kp-open > main {
+      padding-bottom: 270px;
+    }
+    & body > footer {
+      border-top: 0;
+    }
+  }
+}
+/* the lesson beside practice keeps its column at the right, and the sheet sits in what is left */
+@media (min-width: 900px) {
+  :root:not([data-contrast='high'], .tool-full) body.lesson-split > main {
+    width: auto;
+    max-width: none;
+    margin: 24px calc(var(--lesson-width) + 24px) 20px 24px;
+  }
+}
+/* with the menu at the side, the menu and the margin around the sheet are one wash, fixed to the window */
+@media screen and (min-width: 1000px) and (min-height: 560px) {
+  :root:not([data-contrast='high']) {
+    & body,
+    &:not(.side-closed) .top {
+      background-attachment: fixed;
+    }
+    &:not(.side-closed) .top {
+      border-right-color: transparent;
+    }
+  }
+}
+/* on a phone the sheet runs edge to edge under the header, its top corners rounded, down past the footer */
+@media (max-width: 700px) {
+  :root:not([data-contrast='high'], .tool-full) body:not(.on-ai-page) {
+    & > main {
+      background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      box-shadow: 0 -1px 0 var(--sheet-line);
+      margin-top: 6px;
+    }
+    & > footer {
+      background: var(--surface);
+      border-top: 0;
+    }
+  }
+}
+
+/* ---------- cards: blue-tinted, no outline, as the Tutor's starters ---------- */
+:root:not([data-contrast='high']) main:not(:has(> .ai-page)) {
+  & :is(.card, .tile, .today-list li) {
+    --tint: var(--on-card);
+    --tint-2: var(--on-card-2);
+    background: var(--card-fill);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  /* a card inside a card is white again, and what sits on it is tinted again */
+  & :is(.card, .tile, .today-list li) :is(.card, .tile, .today-list li) {
+    --tint: var(--tint-base);
+    --tint-2: var(--tint-2-base);
+    background: var(--surface);
+  }
+  & .hero {
+    --tint: var(--on-card);
+    --tint-2: var(--on-card-2);
+    background:
+      radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 60%),
+      var(--card-fill);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  & .course-card {
+    background: var(--card-fill);
+  }
+  /* a card you can open lifts and deepens under the pointer */
+  & :is(a.card, a.tile, button.tile, .course-card, .tool-card, .pz-card, .today-list li) {
+    transition:
+      background-color 0.22s ease,
+      box-shadow 0.22s ease,
+      transform 0.22s var(--ease-out);
+  }
+  & :is(a.card, a.tile, button.tile, .course-card, .tool-card, .pz-card):hover {
+    background: var(--card-fill-hover);
+    border-color: transparent;
+    box-shadow: var(--lift-shadow);
+  }
+}
+
+/* ---------- buttons and chips: bold labels, a press you can feel ---------- */
+:root:not([data-contrast='high']) {
+  & :is(.btn, .chip-btn, .seg button) {
+    transition:
+      background-color 0.18s ease,
+      box-shadow 0.18s ease,
+      color 0.18s ease,
+      transform 0.18s var(--ease-out),
+      filter 0.18s ease;
+  }
+  & .chip-btn {
+    font-weight: 650;
+  }
+}
+
+/* ---------- motion ---------- */
+@keyframes bold-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes bold-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduce'], [data-contrast='high']) {
+    /* page-flow.ts marks a page .arriving for its first second: its parts rise in one after another, then the
+       cards of each grid follow, one by one. A later redraw (a filter, a search) changes in place, without it. */
+    & main.page-in:not(:has(> .ai-page)) {
+      animation: none;
+    }
+    & main.arriving:not(:has(> .ai-page)) > * {
+      animation: bold-rise 0.45s var(--ease-out) both;
+      animation-delay: calc(var(--n, 0) * 35ms);
+    }
+    & main.arriving > :nth-child(2) {
+      --n: 1;
+    }
+    & main.arriving > :nth-child(3) {
+      --n: 2;
+    }
+    & main.arriving > :nth-child(4) {
+      --n: 3;
+    }
+    & main.arriving > :nth-child(n + 5) {
+      --n: 4;
+    }
+    & main.arriving .section-title h2::after {
+      transform-origin: left;
+      animation: bold-grow 0.6s var(--ease-out) 0.15s both;
+    }
+    & main.arriving:not(:has(> .ai-page)) :is(.grid, .tiles, .today-list) > * {
+      animation: bold-rise 0.5s var(--ease-out) both;
+      animation-delay: calc(90ms + var(--i, 0) * 40ms);
+    }
+    & main.arriving :is(.grid, .tiles, .today-list) > :nth-child(2) {
+      --i: 1;
+    }
+    & main.arriving :is(.grid, .tiles, .today-list) > :nth-child(3) {
+      --i: 2;
+    }
+    & main.arriving :is(.grid, .tiles, .today-list) > :nth-child(4) {
+      --i: 3;
+    }
+    & main.arriving :is(.grid, .tiles, .today-list) > :nth-child(5) {
+      --i: 4;
+    }
+    & main.arriving :is(.grid, .tiles, .today-list) > :nth-child(n + 6) {
+      --i: 5;
+    }
+  }
+  @media (hover: hover) {
+    :root:not([data-motion='reduce'], [data-contrast='high']) main {
+      & :is(a.card, a.tile, button.tile, .course-card, .tool-card, .pz-card):hover {
+        transform: translateY(-3px);
+      }
+      /* and its icon tile gives a small hop */
+      & :is(.tool-ic, .today-ic) {
+        transition: transform 0.35s var(--ease-spring);
+      }
+      & :is(.tool-card, .pz-card, .today-list li):hover :is(.tool-ic, .today-ic) {
+        transform: translateY(-2px) rotate(-6deg) scale(1.06);
+      }
+      & :is(.btn, .chip-btn):not([disabled], [aria-disabled='true']):hover {
+        transform: translateY(-1px);
+      }
+    }
+  }
+  :root:not([data-motion='reduce'], [data-contrast='high'])
+    :is(.btn, .chip-btn, .seg button):not([disabled], [aria-disabled='true']):active {
+    transform: scale(0.96);
+    transition-duration: 0.08s;
+  }
+}
