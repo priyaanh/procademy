@@ -301,7 +301,7 @@ export function showPage(main: HTMLElement, raw: string, path: string, picked: P
         // the page's parts rise in on arrival (bold.css), not again when the page redraws part of itself later
         main.classList.add('arriving');
         clearTimeout(arriveTimer);
-        arriveTimer = window.setTimeout(() => main.classList.remove('arriving'), 1000);
+        arriveTimer = window.setTimeout(() => main.classList.remove('arriving'), 1800);
       } catch (e) {
         console.error(e);
         main.innerHTML = `<div class="card empty"><h1>Something went wrong</h1><p class="muted">${M.esc((e as Error).message)}</p><div class="btn-row" style="justify-content:center"><a class="btn primary" href="#/">Home</a></div></div>`;
