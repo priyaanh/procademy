@@ -8,7 +8,7 @@ import { TUTORPAGE } from '../tutor/tutor-page.ts';
 import { TUTORUI } from '../tutor/tutor-ui.ts';
 import { fly } from '../shell/view-flight.ts';
 import { cx } from '../ui/button.tsx';
-import { Icon, Level } from '../ui/index.ts';
+import { Icon, Level, toast } from '../ui/index.ts';
 import { ClassNow } from './cpm-home.tsx';
 import { ArrangeHome, type HomeLayout, type HomeSection, readHomeLayout } from './home-arrange.tsx';
 import { HomeCourses } from './home-courses.tsx';
@@ -22,11 +22,11 @@ import { HomeParentNote, HomeTiles } from './home-widgets.tsx';
 const homeAskStyle = (form: HTMLFormElement | null | undefined) =>
   form?.querySelector<HTMLSelectElement>('#home-ask-mode')?.value;
 
-/** the Tutor page is drawn with the question asked from Home (or, for +, with its question box) */
+/** the Tutor page is drawn with the question asked from Home */
 const questionShown = () => !!document.querySelector('main .ai-page .ai-msg.user');
-const tutorBoxShown = () => !!document.querySelector('main .ai-page #ai-text');
 
-/** once per drawing of Home's question box: the Tutor's own pop-up menu for how it explains, and the mic */
+/** once per drawing of Home's question box: the Tutor's own pop-up menu for how it explains, its + menu (a file, a
+    photo, a drawing, or guided learning, added right here) and the mic */
 function wireHomeAsk(form: HTMLFormElement | null) {
   if (!form || form.dataset.wired) return;
   form.dataset.wired = '1';
@@ -37,11 +37,16 @@ function wireHomeAsk(form: HTMLFormElement | null) {
     () => TUTORUI.pref().lang || 'en',
   );
   // the placeholder follows the style picked, as the Tutor page's does ("Paste your working…" to check work)
-  const mode = form.querySelector<HTMLSelectElement>('#home-ask-mode');
-  const box = form.querySelector<HTMLTextAreaElement>('#home-ask-q');
-  mode?.addEventListener('change', () => {
-    if (box) box.placeholder = TUTORPAGE.placeholder(mode.value);
+  const mode = form.querySelector<HTMLSelectElement>('#home-ask-mode')!;
+  const box = form.querySelector<HTMLTextAreaElement>('#home-ask-q')!;
+  mode.addEventListener('change', () => {
+    box.placeholder = TUTORPAGE.placeholder(mode.value);
   });
+  if (TUTORPAGE.canAttach)
+    TUTORPAGE.bindAddMenu(form, 'home-ask', box, () => {
+      mode.value = 'socratic';
+      mode.dispatchEvent(new Event('change', { bubbles: true }));
+    });
 }
 
 /** the Tutor's own line under Home's question box, kept current as the tutor starts and the connection comes and goes */
@@ -71,6 +76,8 @@ function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () =
   const [index, setIndex] = useState(0);
   const ask = useRef<HTMLTextAreaElement>(null);
   const other = useRef<HTMLButtonElement>(null);
+  // the + menu and its Canvas, the Tutor's own markup, drawn once (wireHomeAsk wires them)
+  const [addMenu] = useState(() => (TUTORPAGE.canAttach ? TUTORPAGE.addMenuHtml('home-ask') : ''));
   const name = STORE.get().profile.name.trim();
   const streak = STORE.streak();
   const roll = setupOpen ? 0 : H.goodRun();
@@ -122,8 +129,13 @@ function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () =
             onSubmit={(ev) => {
               ev.preventDefault();
               const box = ask.current;
-              const question = box?.value.trim();
-              if (!box || !question) {
+              const question = box?.value.trim() ?? '';
+              const files = TUTORPAGE.waitingFiles();
+              if (files.reading) {
+                toast('Still reading your file…');
+                return;
+              }
+              if (!box || (!question && !files.ready)) {
                 box?.focus();
                 return;
               }
@@ -138,26 +150,25 @@ function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () =
               );
             }}
           >
-            {/* the Tutor's own question box (its classes and look, app.css): +, the question, how the tutor explains,
-                the mic and Send */}
+            {/* the Tutor's own question box (its classes and look, app.css): +, the files it added, the question, how
+                the tutor explains, the mic and Send */}
             <div className="ai-box">
-              {TUTORPAGE.canAttach ? (
-                <button
-                  type="button"
-                  className="iconbtn ai-clip attach-btn"
-                  aria-label="Add to your question"
-                  title="Add to your question"
-                  onClick={(ev) => {
-                    const question = ask.current?.value ?? '';
-                    const style = homeAskStyle(ev.currentTarget.form);
-                    fly(() => TUTORPAGE.openNew(question, { style, attach: true }), {
-                      className: 'ask-flight',
-                      landed: tutorBoxShown,
-                    });
-                  }}
-                >
-                  <Icon name="plus" size={24} />
-                </button>
+              {addMenu ? (
+                <>
+                  <button
+                    type="button"
+                    className="iconbtn ai-clip attach-btn"
+                    id="home-ask-attach"
+                    aria-label="Add to your question"
+                    title="Add to your question"
+                    popoverTarget="home-ask-add-menu"
+                    aria-controls="home-ask-add-menu"
+                    aria-expanded="false"
+                  >
+                    <Icon name="plus" size={24} />
+                  </button>
+                  <div className="file-tray" id="home-ask-tray" hidden />
+                </>
               ) : null}
               <label className="visually-hidden" htmlFor="home-ask-q">
                 Ask the tutor
@@ -208,6 +219,7 @@ function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () =
                 <Icon name="send" size={20} />
               </button>
             </div>
+            {addMenu ? <div className="home-ask-add" dangerouslySetInnerHTML={{ __html: addMenu }} /> : null}
             <HomeAskHint />
           </form>
         ) : null}

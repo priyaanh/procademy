@@ -22,7 +22,7 @@ export const UPDATES: Update[] = [
       [
         '#/',
         'Ask from Home like on the Tutor page',
-        'The question box on Home is now the Tutor page’s own, as wide and with the same line under it: pick how the tutor explains, speak your question, or press + to add a photo or a file.',
+        'The question box on Home is now the Tutor page’s own, as wide and with the same line under it: pick how the tutor explains, speak your question, or press + for the Tutor’s own menu right on Home, to add a file, a photo or a drawing that goes with your question.',
       ],
       [
         '#/course/amc-8',

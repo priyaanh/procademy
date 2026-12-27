@@ -264,7 +264,7 @@ describe('new skills, badges, good days and the tutor box', () => {
     }
   });
 
-  test('home: + in the tutor box opens the tutor with the question waiting in its box, not sent', async () => {
+  test('home: + in the tutor box opens the Tutor’s own add menu right on Home', async () => {
     free();
     const fetch = vi.spyOn(TUTOR, 'fetch');
     try {
@@ -272,11 +272,79 @@ describe('new skills, badges, good days and the tutor box', () => {
       const box = page().getByRole('textbox', { name: 'Ask the tutor' });
       const form = within(box.closest('form')!);
       await typeInto(box, 'Is my answer right?');
-      await user.click(form.getByRole('button', { name: 'Add to your question' }));
-      await waitFor(() => expect(location.hash).toBe('#/tutor/new'));
-      await waitFor(() => expect(main().querySelector('#ai-text')).toHaveValue('Is my answer right?'));
-      expect(main().querySelector('.ai-msg.user')).toBeNull();
+      const plus = form.getByRole('button', { name: 'Add to your question' });
+      expect(plus).toHaveAttribute('popovertarget', 'home-ask-add-menu');
+      expect(plus).toHaveAttribute('aria-expanded', 'false');
+      const menu = main().querySelector<HTMLElement>('#home-ask-add-menu')!;
+      expect(menu).toHaveAttribute('popover');
+      expect([...menu.querySelectorAll('.ai-add-option')].map((item) => item.textContent?.trim())).toEqual([
+        'Upload files',
+        'Take a photo',
+        'Canvas',
+        'Guided learning',
+      ]);
+      expect(main().querySelector('#home-ask-canvas-dialog')).toBeInTheDocument();
+      await user.click(plus);
+      expect(location.hash).toBe('#/');
+      expect(box).toHaveValue('Is my answer right?');
       expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
+  /** add a file in Home's tutor box, and wait until it has been read */
+  const addOnHome = async (file: File) => {
+    await user.upload(main().querySelector<HTMLInputElement>('#home-ask-file')!, file);
+    const tray = main().querySelector<HTMLElement>('#home-ask-tray')!;
+    await waitFor(() => expect(tray.querySelector('.tray-item')).toBeInTheDocument());
+    await expect
+      .poll(() => [...tray.querySelectorAll('.tray-state')].some((s) => s.textContent!.trim()), { timeout: 3000 })
+      .toBe(false);
+    return tray;
+  };
+
+  test('home: a file added with + waits in the box, then goes with the question to the tutor page', async () => {
+    free();
+    const fetch = vi
+      .spyOn(TUTOR, 'fetch')
+      .mockResolvedValue(Response.json({ choices: [{ message: { content: 'Apples are the most popular.' } }] }));
+    try {
+      await go('#/');
+      const tray = await addOnHome(new File(['fruit,count\nApples,5\nBananas,3'], 'fruit.csv', { type: 'text/csv' }));
+      expect(tray).toBeVisible();
+      expect(tray).toHaveTextContent('fruit.csv');
+      expect(location.hash).toBe('#/');
+      const box = page().getByRole('textbox', { name: 'Ask the tutor' });
+      await typeInto(box, 'Which fruit is the favorite?');
+      await user.click(within(box.closest('form')!).getByRole('button', { name: 'Ask the tutor' }));
+      await waitFor(() => {
+        expect(location.hash).toMatch(/^#\/tutor\//);
+        expect(main().querySelector('.ai-msg.user')).toHaveTextContent('Which fruit is the favorite?');
+        expect(main().querySelector('.ai-msg.user')).toHaveTextContent('fruit.csv');
+        expect(main().querySelector('.ai-msg.bot')).toHaveTextContent('Apples are the most popular.');
+      });
+      expect(fetch.mock.calls.some(([, init]) => String(init?.body).includes('Bananas'))).toBe(true);
+      expect(main().querySelector('#ai-tray')).not.toBeVisible();
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
+  test('home: a file alone can be asked about from Home', async () => {
+    free();
+    const fetch = vi
+      .spyOn(TUTOR, 'fetch')
+      .mockResolvedValue(Response.json({ choices: [{ message: { content: 'This is a list of fruit.' } }] }));
+    try {
+      await go('#/');
+      await addOnHome(new File(['Apples\nBananas'], 'list.txt', { type: 'text/plain' }));
+      await user.click(page().getByRole('button', { name: 'Ask the tutor' }));
+      await waitFor(() => {
+        expect(location.hash).toMatch(/^#\/tutor\//);
+        expect(main().querySelector('.ai-msg.user')).toHaveTextContent('list.txt');
+        expect(main().querySelector('.ai-msg.bot')).toHaveTextContent('This is a list of fruit.');
+      });
     } finally {
       fetch.mockRestore();
     }

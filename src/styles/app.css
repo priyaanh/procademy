@@ -7375,7 +7375,7 @@ html.ask-flight::view-transition-new(root) {
   outline: 2px solid var(--primary-ink);
   outline-offset: 2px;
 }
-.ai-page .ai-box .file-tray:not([hidden]) {
+:is(.ai-page, .home-ask) .ai-box .file-tray:not([hidden]) {
   flex: none;
   flex-direction: row;
   align-items: center;
@@ -7385,21 +7385,21 @@ html.ask-flight::view-transition-new(root) {
   overflow-x: auto;
   overflow-y: hidden;
 }
-.ai-page .ai-box .tray-item {
+:is(.ai-page, .home-ask) .ai-box .tray-item {
   flex: none;
   max-width: 15rem;
   padding: 3px 6px;
   border-radius: 12px;
 }
-.ai-page .ai-box .tray-item .file-chip img {
+:is(.ai-page, .home-ask) .ai-box .tray-item .file-chip img {
   width: 28px;
   height: 28px;
 }
-.ai-page .ai-box .tray-item .tray-text,
-.ai-page .ai-box .tray-item .tray-err {
+:is(.ai-page, .home-ask) .ai-box .tray-item .tray-text,
+:is(.ai-page, .home-ask) .ai-box .tray-item .tray-err {
   display: none;
 }
-.ai-page .ai-box .tray-item .tray-state {
+:is(.ai-page, .home-ask) .ai-box .tray-item .tray-state {
   display: none;
 }
 :is(.ai-page, .home-ask) .ai-send {
@@ -7433,7 +7433,7 @@ html.ask-flight::view-transition-new(root) {
     padding: 4px 8px 8px;
     border-radius: 28px;
   }
-  .ai-page .ai-box > .file-tray:not([hidden]) {
+  :is(.ai-page, .home-ask) .ai-box > .file-tray:not([hidden]) {
     grid-area: tray;
     width: auto;
     padding-top: 6px;
@@ -7489,13 +7489,13 @@ html.ask-flight::view-transition-new(root) {
   border: 0;
   background: var(--card-line);
 }
-#ai-attach {
+:is(#ai-attach, #home-ask-attach) {
   anchor-name: --ai-add-anchor;
 }
-#ai-attach svg {
+:is(#ai-attach, #home-ask-attach) svg {
   transition: transform 0.24s ease;
 }
-#ai-attach[aria-expanded='true'] svg {
+:is(#ai-attach, #home-ask-attach)[aria-expanded='true'] svg {
   transform: rotate(135deg);
 }
 .ai-add-option {
@@ -7524,6 +7524,7 @@ html.ask-flight::view-transition-new(root) {
 }
 .ai-canvas-dialog {
   width: min(780px, calc(100vw - 24px));
+  text-align: start;
   max-height: calc(100dvh - 24px);
   padding: 20px;
   border: 1px solid var(--card-line);
@@ -7572,7 +7573,7 @@ html.ask-flight::view-transition-new(root) {
   font: inherit;
   cursor: pointer;
 }
-.ai-canvas-actions #ai-canvas-add {
+.ai-canvas-actions .ai-canvas-add {
   background: var(--ink);
   color: var(--surface);
 }
@@ -27316,6 +27317,10 @@ body.tutor-resizing,
   flex-direction: column;
   gap: 6px;
   width: min(100%, 800px);
+}
+/* its + menu, file pickers and Canvas take no room: each is hidden or in the top layer */
+.home-ask-add {
+  display: contents;
 }
 .home-head .home-acts {
   justify-content: center;

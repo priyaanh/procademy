@@ -132,6 +132,11 @@
     font-weight: 750;
     letter-spacing: -0.015em;
   }
+  /* the Tutor's Canvas keeps the Tutor's heading wherever it opens (Home's + opens it too) */
+  & .ai-canvas-dialog h2 {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
   & .page-heading h1 {
     font-size: clamp(2rem, 4.2cqi, 2.6rem);
     line-height: 1.08;

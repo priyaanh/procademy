@@ -432,11 +432,9 @@ let current: Chat = null!,
   pasteWired = false;
 
 let questionForNewChat: string | null = null;
-/** how a chat opened from elsewhere (Home's question box) starts: its explain style, and whether to open the add menu
-    (a photo or file to go with the question) instead of sending the question straight away */
+/** how a chat opened from elsewhere (Home's question box) starts: its explain style */
 export interface NewChatStart {
   style?: string;
-  attach?: boolean;
 }
 let startForNewChat: NewChatStart = {};
 let animateComposerOnDraw: 'down' | 'up' | false = false;
@@ -448,7 +446,7 @@ function settleDown() {
 let historyResize: ResizeObserver | undefined;
 let pendingDelete: { id: string; at: number; chat: Chat; wasOpen: boolean } | null = null;
 
-/** Open a blank chat and send the question submitted on Home. */
+/** Open a blank chat and send the question submitted on Home, with any files added there (its tray is this page's). */
 function openNew(question: string, start: NewChatStart = {}) {
   questionForNewChat = question.trim();
   startForNewChat = start;
@@ -506,16 +504,10 @@ function tutorPage(el: HTMLElement, id: string | null): void {
   if (id !== chat.id && chat.messages.length) history.replaceState(null, '', '#/tutor/' + chat.id);
   draw();
   const input = root.querySelector<HTMLTextAreaElement>('#ai-text');
-  if (input && question) {
+  if (input && question !== null && (question || waitingFiles().ready)) {
     input.value = question;
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    if (!start.attach) void send(question);
-  }
-  // Home's +: the question waits in the box while the add menu offers a photo or a file to go with it
-  if (start.attach) {
-    const add = root.querySelector<HTMLButtonElement>('#ai-attach');
-    if (add) add.click();
-    else input?.focus();
+    void send(question);
   }
   UI.warm();
   UI.ensureReady().then(() => drawStatus());
@@ -672,29 +664,14 @@ function draw() {
           <div id="ai-share" hidden></div>
           <div class="ai-thread" id="ai-thread" aria-live="polite">${thread()}</div>
           <form class="ai-compose" id="ai-form">
-            <div class="ai-box">${
-              FILES
-                ? `<button class="iconbtn ai-clip attach-btn" id="ai-attach" type="button" aria-label="Add to your question" title="Add to your question" popovertarget="ai-add-menu" aria-controls="ai-add-menu" aria-expanded="false">${ICON('plus', 24)}</button>
-              <div class="ai-add-menu" id="ai-add-menu" popover aria-label="Add to your question">
-                <div class="ai-add-main">
-                  <button type="button" class="ai-add-option" id="ai-upload-option">${ICON('clip', 24)}<span>Upload files</span></button>
-                  <button type="button" class="ai-add-option" id="ai-photo-upload">${ICON('image', 24)}<span>Take a photo</span></button>
-                  <hr>
-                  <button type="button" class="ai-add-option" id="ai-canvas-option">${ICON('canvas', 24)}<span>Canvas</span></button>
-                  <button type="button" class="ai-add-option" id="ai-guided-option">${ICON('book', 24)}<span>Guided learning</span></button>
-                </div>
-              </div>
-              <input type="file" id="ai-file" accept="${FILES.ACCEPT}" multiple hidden>
-              <input type="file" id="ai-photo-file" accept="image/*" capture="environment" hidden>`
-                : ''
-            }
+            <div class="ai-box">${FILES ? addButtonHtml('ai') + addMenuHtml('ai') : ''}
               <div class="file-tray" id="ai-tray" hidden></div>
               <textarea id="ai-text" rows="1" placeholder="${placeholder(chat.style)}" aria-label="Your question"></textarea>
               <div class="ai-mode"><div class="ai-pick ai-mode-pick"><span class="ai-pick-current"></span><select id="ai-mode" aria-label="How the tutor explains">${STYLES.map(([v, l]) => `<option value="${v}" ${v === chat.style ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div></div>${UI.micHtml('ai-mic', 'ai-mic')}
               <button class="ai-send${activeChat ? ' stop' : ''}" id="ai-send" type="submit" aria-label="${activeChat ? 'Stop' : 'Send'}">${activeChat ? ICON('stop', 18) : ICON('send', 20)}</button></div>
             <p class="tiny muted ai-hint" id="ai-hint"></p>
           </form>
-          ${FILES ? `<dialog class="ai-canvas-dialog" id="ai-canvas-dialog" aria-labelledby="ai-canvas-title"><div class="ai-canvas-head"><h2 id="ai-canvas-title">Canvas</h2><button type="button" class="iconbtn" id="ai-canvas-close" aria-label="Close canvas">${ICON('close', 20)}</button></div><p>Draw something for your tutor to look at.</p><canvas id="ai-drawing" width="720" height="420" aria-label="Drawing area"></canvas><div class="ai-canvas-actions"><button type="button" id="ai-canvas-clear">Clear</button><button type="button" id="ai-canvas-add">Add drawing</button></div></dialog>` : ''}
+          ${FILES ? canvasHtml('ai') : ''}
         </section>
       </div>`;
   animateComposerOnDraw = false;
@@ -1082,6 +1059,142 @@ function drawStatus() {
     box.hidePopover();
     UI.showSettings();
   });
+}
+
+/* The + in a question box and the add menu it opens: the Tutor page's box (its parts' ids start 'ai') and Home's
+   (they start 'home-ask') draw and wire the same menu. What it adds waits in the box's tray: one tray, shown in
+   whichever box is on the page, so what Home's box holds goes with its question to the Tutor page. */
+
+/** the + in a question box, which opens its add menu */
+function addButtonHtml(p: string) {
+  return `<button class="iconbtn ai-clip attach-btn" id="${p}-attach" type="button" aria-label="Add to your question" title="Add to your question" popovertarget="${p}-add-menu" aria-controls="${p}-add-menu" aria-expanded="false">${ICON('plus', 24)}</button>`;
+}
+
+/** the add menu (a file, a photo, a drawing, or guided learning), and the hidden pickers it opens */
+function addMenuHtml(p: string) {
+  return `<div class="ai-add-menu" id="${p}-add-menu" popover aria-label="Add to your question">
+                <div class="ai-add-main">
+                  <button type="button" class="ai-add-option" id="${p}-upload-option">${ICON('clip', 24)}<span>Upload files</span></button>
+                  <button type="button" class="ai-add-option" id="${p}-photo-upload">${ICON('image', 24)}<span>Take a photo</span></button>
+                  <hr>
+                  <button type="button" class="ai-add-option" id="${p}-canvas-option">${ICON('canvas', 24)}<span>Canvas</span></button>
+                  <button type="button" class="ai-add-option" id="${p}-guided-option">${ICON('book', 24)}<span>Guided learning</span></button>
+                </div>
+              </div>
+              <input type="file" id="${p}-file" accept="${FILES.ACCEPT}" multiple hidden>
+              <input type="file" id="${p}-photo-file" accept="image/*" capture="environment" hidden>`;
+}
+
+/** the Canvas the add menu opens: a drawing for the tutor to look at */
+function canvasHtml(p: string) {
+  return `<dialog class="ai-canvas-dialog" id="${p}-canvas-dialog" aria-labelledby="${p}-canvas-title"><div class="ai-canvas-head"><h2 id="${p}-canvas-title">Canvas</h2><button type="button" class="iconbtn" id="${p}-canvas-close" aria-label="Close canvas">${ICON('close', 20)}</button></div><p>Draw something for your tutor to look at.</p><canvas id="${p}-drawing" width="720" height="420" aria-label="Drawing area"></canvas><div class="ai-canvas-actions"><button type="button" id="${p}-canvas-clear">Clear</button><button type="button" class="ai-canvas-add" id="${p}-canvas-add">Add drawing</button></div></dialog>`;
+}
+
+/** wire a box's + menu, its tray (#p-tray) and a picture pasted into its question; Guided learning picks the
+    guided style in that box (guided) */
+function bindAddMenu(scope: ParentNode, p: string, text: HTMLTextAreaElement, guided: () => void): void {
+  if (!FILES) return;
+  const part = <E extends Element>(name: string) => scope.querySelector<E>(`#${p}-${name}`)!;
+  const trayEl = part<HTMLElement>('tray');
+  if (!tray) tray = FILES.tray(trayEl, () => drawStatus());
+  else tray.mount(trayEl);
+  const files = tray;
+  const input = part<HTMLInputElement>('file');
+  const addMenu = part<HTMLElement>('add-menu');
+  addMenu.addEventListener('toggle', (ev) => {
+    part('attach').setAttribute('aria-expanded', String((ev as ToggleEvent).newState === 'open'));
+  });
+  part('upload-option').addEventListener('click', () => {
+    addMenu.hidePopover();
+    input.click();
+  });
+  input.addEventListener('change', () => {
+    files.add(input.files);
+    input.value = '';
+  });
+  const photo = part<HTMLInputElement>('photo-file');
+  part('photo-upload').addEventListener('click', () => {
+    addMenu.hidePopover();
+    photo.click();
+  });
+  photo.addEventListener('change', () => {
+    files.add(photo.files);
+    photo.value = '';
+  });
+  part('guided-option').addEventListener('click', () => {
+    addMenu.hidePopover();
+    guided();
+    text.focus();
+  });
+  const drawingDialog = part<HTMLDialogElement>('canvas-dialog');
+  const drawing = part<HTMLCanvasElement>('drawing');
+  let ink: CanvasRenderingContext2D | null = null;
+  const clearDrawing = () => {
+    ink = drawing.getContext('2d');
+    if (!ink) return;
+    ink.fillStyle = '#fff';
+    ink.fillRect(0, 0, drawing.width, drawing.height);
+    ink.strokeStyle = '#172033';
+    ink.lineWidth = 4;
+    ink.lineCap = 'round';
+    ink.lineJoin = 'round';
+  };
+  part('canvas-option').addEventListener('click', () => {
+    addMenu.hidePopover();
+    clearDrawing();
+    drawingDialog.showModal();
+  });
+  part('canvas-close').addEventListener('click', () => drawingDialog.close());
+  part('canvas-clear').addEventListener('click', clearDrawing);
+  part('canvas-add').addEventListener('click', () => {
+    drawing.toBlob((blob) => {
+      if (blob) files.add([new File([blob], 'drawing.png', { type: 'image/png' })]);
+      drawingDialog.close();
+    }, 'image/png');
+  });
+  let drawingNow = false;
+  const point = (ev: PointerEvent) => {
+    const box = drawing.getBoundingClientRect();
+    return {
+      x: ((ev.clientX - box.left) * drawing.width) / box.width,
+      y: ((ev.clientY - box.top) * drawing.height) / box.height,
+    };
+  };
+  drawing.addEventListener('pointerdown', (ev) => {
+    if (!ink) return;
+    drawingNow = true;
+    drawing.setPointerCapture(ev.pointerId);
+    const { x, y } = point(ev);
+    ink.beginPath();
+    ink.moveTo(x, y);
+    ink.lineTo(x, y);
+    ink.stroke();
+  });
+  drawing.addEventListener('pointermove', (ev) => {
+    if (!drawingNow || !ink) return;
+    const { x, y } = point(ev);
+    ink.lineTo(x, y);
+    ink.stroke();
+  });
+  drawing.addEventListener('pointerup', () => {
+    drawingNow = false;
+  });
+  drawing.addEventListener('pointercancel', () => {
+    drawingNow = false;
+  });
+  text.addEventListener('paste', (ev) => {
+    const f = ev.clipboardData && [...ev.clipboardData.files];
+    if (f && f.length) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      files.add(f);
+    }
+  });
+}
+
+/** the files waiting to go with the next question: how many are ready, and whether one is still being read */
+function waitingFiles() {
+  return { ready: tray ? tray.count() : 0, reading: !!tray && tray.busy() };
 }
 
 /** turn each .ai-pick select in scope (the tutor page, or Home's question box) into the tutor's own pop-up menu */
@@ -1540,103 +1653,12 @@ function bind() {
     text.style.height = Math.min(220, text.scrollHeight) + 'px';
   });
   text.focus({ preventScroll: true });
-  // files: the Attach button, a pasted picture, or a file dropped on the chat
+  // files: the + menu, a pasted picture, or a file dropped on the chat
   if (FILES) {
-    if (!tray) tray = FILES.tray(root.querySelector<HTMLElement>('#ai-tray')!, () => drawStatus());
-    else tray.mount(root.querySelector<HTMLElement>('#ai-tray')!);
-    const input = root.querySelector<HTMLInputElement>('#ai-file')!;
-    const addMenu = root.querySelector<HTMLElement>('#ai-add-menu')!;
-    addMenu.addEventListener('toggle', (ev) => {
-      const open = (ev as ToggleEvent).newState === 'open';
-      root.querySelector('#ai-attach')?.setAttribute('aria-expanded', String(open));
-    });
-    root.querySelector('#ai-upload-option')?.addEventListener('click', () => {
-      addMenu.hidePopover();
-      input.click();
-    });
-    input.addEventListener('change', () => {
-      tray!.add(input.files);
-      input.value = '';
-    });
-    const photo = root.querySelector<HTMLInputElement>('#ai-photo-file')!;
-    root.querySelector('#ai-photo-upload')?.addEventListener('click', () => {
-      addMenu.hidePopover();
-      photo.click();
-    });
-    photo.addEventListener('change', () => {
-      tray!.add(photo.files);
-      photo.value = '';
-    });
-    root.querySelector('#ai-guided-option')?.addEventListener('click', () => {
-      addMenu.hidePopover();
+    bindAddMenu(root, 'ai', text, () => {
       const style = root.querySelector<HTMLSelectElement>('#ai-style');
       if (style) style.value = 'socratic';
       setStyle('socratic');
-      text.focus();
-    });
-    const drawingDialog = root.querySelector<HTMLDialogElement>('#ai-canvas-dialog')!;
-    const drawing = root.querySelector<HTMLCanvasElement>('#ai-drawing')!;
-    let ink: CanvasRenderingContext2D | null = null;
-    const clearDrawing = () => {
-      ink = drawing.getContext('2d');
-      if (!ink) return;
-      ink.fillStyle = '#fff';
-      ink.fillRect(0, 0, drawing.width, drawing.height);
-      ink.strokeStyle = '#172033';
-      ink.lineWidth = 4;
-      ink.lineCap = 'round';
-      ink.lineJoin = 'round';
-    };
-    root.querySelector('#ai-canvas-option')?.addEventListener('click', () => {
-      addMenu.hidePopover();
-      clearDrawing();
-      drawingDialog.showModal();
-    });
-    root.querySelector('#ai-canvas-close')?.addEventListener('click', () => drawingDialog.close());
-    root.querySelector('#ai-canvas-clear')?.addEventListener('click', clearDrawing);
-    root.querySelector('#ai-canvas-add')?.addEventListener('click', () => {
-      drawing.toBlob((blob) => {
-        if (blob) tray!.add([new File([blob], 'drawing.png', { type: 'image/png' })]);
-        drawingDialog.close();
-      }, 'image/png');
-    });
-    let drawingNow = false;
-    const point = (ev: PointerEvent) => {
-      const box = drawing.getBoundingClientRect();
-      return {
-        x: ((ev.clientX - box.left) * drawing.width) / box.width,
-        y: ((ev.clientY - box.top) * drawing.height) / box.height,
-      };
-    };
-    drawing.addEventListener('pointerdown', (ev) => {
-      if (!ink) return;
-      drawingNow = true;
-      drawing.setPointerCapture(ev.pointerId);
-      const { x, y } = point(ev);
-      ink.beginPath();
-      ink.moveTo(x, y);
-      ink.lineTo(x, y);
-      ink.stroke();
-    });
-    drawing.addEventListener('pointermove', (ev) => {
-      if (!drawingNow || !ink) return;
-      const { x, y } = point(ev);
-      ink.lineTo(x, y);
-      ink.stroke();
-    });
-    drawing.addEventListener('pointerup', () => {
-      drawingNow = false;
-    });
-    drawing.addEventListener('pointercancel', () => {
-      drawingNow = false;
-    });
-    text.addEventListener('paste', (ev) => {
-      const f = ev.clipboardData && [...ev.clipboardData.files];
-      if (f && f.length) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        tray!.add(f);
-      }
     });
     // a screenshot pasted anywhere on the page (not into another box) is attached too
     if (!pasteWired) {
@@ -2605,6 +2627,11 @@ export const TUTORPAGE = {
   bindPickMenus,
   /** whether a question can take a photo or a file (the + in the question box) */
   canAttach: !!FILES,
+  /** another question box (Home's) draws the Tutor's own + menu and its Canvas, its parts' ids starting p, then
+      wires them with bindAddMenu; the + itself and the tray (#p-attach, #p-tray) are the box's own */
+  addMenuHtml: (p: string) => addMenuHtml(p) + canvasHtml(p),
+  bindAddMenu,
+  waitingFiles,
   /** how the tutor can explain: [value, name, what the tutor is told], the first one where a new chat starts */
   styles: STYLES.map(([value, name, told]) => [value!, name!, told!] as const),
   /** the question box's placeholder for a style, and the line under the box: Home's box shows the Tutor's own */
