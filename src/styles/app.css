@@ -27901,16 +27901,7 @@ html select:not([multiple], [size]):not(.ai-pick select) {
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  html:not(.side-closed) .top.qs-open .search {
-    position: relative;
-    grid-area: search;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-    margin: 14px 0 12px;
-    white-space: normal;
-  }
+  /* open, it is the centered search dialog below (.top.qs-open .search), its height kept inside the window */
   html:not(.side-closed) .top.qs-open .search-open {
     background: color-mix(in srgb, var(--primary) 9%, var(--surface));
     color: var(--primary-ink);
@@ -28019,6 +28010,7 @@ html select:not([multiple], [size]):not(.ai-pick select) {
   filter: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  z-index: 60 !important; /* the search dialog over everything: the What's new popup, the tutor's button */
 }
 
 /* Keep the global search dialog centered and give the sidebar navigation a little breathing room. */
