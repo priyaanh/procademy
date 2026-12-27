@@ -17119,7 +17119,7 @@ main:focus {
   }
 }
 main.page-in {
-  animation: page-in 0.18s ease-out;
+  animation: page-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 :root[data-motion='reduce'] main.page-in {
   animation: none;
@@ -27910,5 +27910,44 @@ html select:not([multiple], [size]):not(.ai-pick select) {
 @media screen and (min-width: 1000px) and (min-height: 560px) {
   html:not(.side-closed) .top:not(.qs-open) .nav {
     padding-top: 10px;
+  }
+}
+
+/* Shared page finish: carry the Tutor page's calm blue depth through the rest of Procademy. */
+:root:not([data-contrast='high']) main:not(:has(> .ai-page)) :is(.card, .tile, .hero) {
+  box-shadow: 0 10px 30px -22px color-mix(in srgb, var(--ink) 35%, transparent);
+}
+:root:not([data-contrast='high']) main:not(:has(> .ai-page)) :is(.page-heading, .section-title) h1,
+:root:not([data-contrast='high']) main:not(:has(> .ai-page)) :is(.page-heading, .section-title) h2 {
+  letter-spacing: -0.035em;
+}
+:root:not([data-contrast='high']) main:not(:has(> .ai-page)) .section-title h2::after {
+  content: '';
+  display: block;
+  width: 2.1rem;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+:root:not([data-contrast='high']) main :is(.btn, .chip-btn) {
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+:root:not([data-contrast='high']) main :is(a.card, a.tile, .course-card, .tool-card) {
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduce'], [data-contrast='high']) main :is(a.card, a.tile, .course-card, .tool-card):hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 36px -20px color-mix(in srgb, var(--ink) 30%, transparent);
+  }
+  :root:not([data-motion='reduce'], [data-contrast='high']) main .btn:not([disabled], [aria-disabled='true']):hover {
+    transform: translateY(-1px);
   }
 }
