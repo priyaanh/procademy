@@ -7216,45 +7216,78 @@ main:has(> .ai-page) {
 .ai-empty > p {
   display: none;
 }
+/* the empty chat: one light, open question, with the composer under it */
 .ai-empty > h2 {
-  margin: 0 0 clamp(8px, 1.5vh, 16px);
-  font-size: clamp(2.8rem, 3.4vw, 4.6rem);
-  font-family: 'Google Sans', 'Product Sans', var(--font);
-  font-weight: 300;
-  letter-spacing: -0.045em;
+  margin: 0 0 clamp(20px, 4vh, 40px);
+  font-family: var(--font);
+  font-size: clamp(1.75rem, 1.1rem + 2.2vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 .ai-page .ai-compose {
   flex: 0 0 auto;
   padding-inline: clamp(18px, 5vw, 72px);
 }
+/* the composer: one white pill lifted off the blue wash by a soft shadow, with no outline */
+.ai-page {
+  --ai-lift: 24 52 110;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .ai-page {
+    --ai-lift: 0 0 0;
+  }
+}
+:root[data-theme='dark'] .ai-page {
+  --ai-lift: 0 0 0;
+}
 .ai-page .ai-box {
-  min-height: 78px;
+  min-height: 68px;
   align-items: center;
-  padding: 10px 12px;
+  gap: 2px;
+  padding: 8px 10px;
   border: 0;
   border-radius: 999px;
-  box-shadow: 0 14px 42px -24px color-mix(in srgb, var(--primary-ink) 35%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--card-line) 60%, transparent),
+    0 1px 3px rgb(var(--ai-lift) / 0.06),
+    0 18px 44px -18px rgb(var(--ai-lift) / 0.22);
+}
+/* the pill keeps one width, under the empty chat's question and below a chat, so it never jumps when a chat starts */
+.ai-page :is(.ai-box, .ai-hint) {
+  width: 100%;
+  max-width: 800px;
+  margin-inline: auto;
+}
+.ai-page .ai-hint {
+  text-wrap: balance;
+}
+.ai-page .ai-box:focus-within {
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--primary) 50%, transparent),
+    0 1px 3px rgb(var(--ai-lift) / 0.06),
+    0 20px 48px -18px rgb(var(--ai-lift) / 0.3);
 }
 .ai-page .ai-box textarea {
   min-height: 48px;
-  padding: 0.75rem 0.8rem;
-  font-size: var(--ai-text-size, 1rem);
-  font-family: 'Google Sans', 'Product Sans', var(--font);
-  font-weight: 300;
-  letter-spacing: -0.02em;
+  padding: 0.75rem 0.6rem;
+  font-size: var(--ai-text-size, 1.0625rem);
+  font-family: var(--font);
+  font-weight: 400;
 }
 .ai-page .ai-box textarea::placeholder {
   color: var(--muted);
 }
-.ai-page .ai-box :is(.ai-clip, .ai-mic) {
+.ai-page .ai-box .iconbtn:is(.ai-clip, .ai-mic) {
   flex: none;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink);
 }
 .ai-page .ai-box :is(.ai-clip, .ai-mic):hover,
 .ai-page .ai-box :is(.ai-clip, .ai-mic):focus-visible {
@@ -7265,8 +7298,68 @@ main:has(> .ai-page) {
   background: var(--primary);
   color: var(--on-primary);
 }
-.ai-page .ai-box .ai-mic {
-  margin-left: 6px;
+/* how the tutor explains, picked in the composer as in Tutor settings, with a dot that says whether it can answer now */
+.ai-mode {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline: 4px 2px;
+}
+.ai-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.ai-dot[data-state='ready'] {
+  background: var(--ok);
+}
+.ai-dot[data-state='starting'] {
+  background: var(--warn);
+}
+.ai-page .ai-mode-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ai-page .ai-mode-pick:hover,
+.ai-page .ai-mode-pick:has(.ai-pick-trigger[aria-expanded='true']) {
+  background: var(--tint);
+}
+.ai-mode-pick .ai-pick-current {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ai-mode-pick::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -4px 2px 0 0;
+  border: solid currentColor;
+  border-width: 0 1.75px 1.75px 0;
+  transform: rotate(45deg);
+}
+.ai-mode-pick .ai-pick-trigger {
+  position: absolute;
+  inset: 0;
+}
+.ai-mode-pick .ai-pick-trigger[aria-expanded='true'] {
+  background: transparent;
+}
+.ai-mode-pick .ai-pick-trigger:focus-visible {
+  outline: 2px solid var(--primary-ink);
+  outline-offset: 2px;
 }
 .ai-page .ai-box .file-tray:not([hidden]) {
   flex: none;
@@ -7296,9 +7389,59 @@ main:has(> .ai-page) {
   display: none;
 }
 .ai-page .ai-send {
-  width: 50px;
-  height: 50px;
+  width: 44px;
+  height: 44px;
+  margin-left: 2px;
   border-radius: 50%;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+/* nothing to send yet: a quiet blue circle, solid once there is a question or a file */
+.ai-page .ai-box:has(textarea:placeholder-shown):not(:has(.file-tray:not([hidden]))) .ai-send:not(.stop) {
+  background: var(--tint);
+  color: var(--primary-ink);
+  box-shadow: none;
+}
+/* a phone: the question gets the whole first row, and the buttons sit under it */
+@container page (max-width: 560px) {
+  .ai-page .ai-box {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      'tray tray tray tray tray'
+      'text text text text text'
+      'clip . mode mic send';
+    row-gap: 2px;
+    min-height: 0;
+    padding: 4px 8px 8px;
+    border-radius: 28px;
+  }
+  .ai-page .ai-box > .file-tray:not([hidden]) {
+    grid-area: tray;
+    width: auto;
+    padding-top: 6px;
+  }
+  .ai-page .ai-box > textarea {
+    grid-area: text;
+    min-height: 44px;
+    padding: 0.7rem 0.55rem 0.25rem;
+  }
+  .ai-page .ai-box > .ai-clip {
+    grid-area: clip;
+  }
+  .ai-page .ai-box > .ai-mode {
+    grid-area: mode;
+  }
+  .ai-page .ai-box > .ai-mic {
+    grid-area: mic;
+  }
+  .ai-page .ai-box > .ai-send {
+    grid-area: send;
+  }
+  .ai-mode-pick .ai-pick-current {
+    max-width: 9.5rem;
+  }
 }
 .ai-add-menu {
   position: fixed;

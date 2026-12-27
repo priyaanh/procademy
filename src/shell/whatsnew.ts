@@ -14,6 +14,11 @@ export const UPDATES: Update[] = [
         'A bolder look on every page',
         'Every page now sits on one clean sheet, like the Tutor page, with soft blue cards, bolder headings, and a little motion as a page opens and as you point at a card. Less motion in Settings turns the motion off.',
       ],
+      [
+        '#/tutor',
+        'A calmer tutor page',
+        'A new chat opens on one simple question above a clean, rounded question box. Pick how the tutor explains right in the box, and a small dot shows whether the tutor is ready to answer.',
+      ],
     ],
   ],
   [

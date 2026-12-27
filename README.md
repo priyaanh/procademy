@@ -496,7 +496,11 @@ runs on this device is asked before a topic is sent to the cloud.
   (kept on the device, never in a backup), *Ask about* (any question, the class lesson, or a skill being practiced),
   *Explain for* (a grade level), a style (step by step, short, with an example, new to this, check my
   work), and under every answer Copy, follow-ups (simpler, another example, a practice question, why?),
-  where it came from and how long it took, and links to the Procademy skills that match.
+  where it came from and how long it took, and links to the Procademy skills that match. An empty chat opens on
+  one light question above a white, rounded question box: + adds a file, a photo or a drawing, the style can be
+  picked right in the box (Tutor settings shows the same choice), beside a dot that shows whether the tutor can
+  answer now (green when ready, amber while it starts, gray offline), and the mic and Send sit at the end. Send
+  stays a pale blue until there is something to send. On a phone the buttons sit on a row under the question.
 - **Security.** The site sends a Content-Security-Policy: scripts only from the site itself and the pinned
   libraries on jsDelivr (WebLLM, Tesseract.js, PDF.js), never inline scripts, inline event handlers or
   `eval`; no plug-ins, and frames only from the account project's own sign-in address. Everything the AI or a file supplies is escaped before it is shown.

@@ -398,12 +398,23 @@ const placeholder = (style: string) =>
       : narrow()
         ? 'Ask anything'
         : 'Ask anything, or attach a photo';
-/** how the tutor explains, for this chat */
+let syncingStyle = false;
+/** how the tutor explains, for this chat: chosen in the composer's picker or in Tutor settings, which both show it */
 function setStyle(v: string) {
+  if (syncingStyle) return;
   current.style = v;
   if (current.messages.length) putChat(current);
   const t = root.querySelector<HTMLTextAreaElement>('#ai-text');
   if (t) t.placeholder = placeholder(v);
+  syncingStyle = true;
+  for (const id of ['#ai-style', '#ai-mode']) {
+    const select = root.querySelector<HTMLSelectElement>(id);
+    if (!select) continue;
+    select.value = v;
+    // its picker redraws its label on change (bindPickMenus)
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  syncingStyle = false;
 }
 let current: Chat = null!,
   root: HTMLElement = null!,
@@ -650,7 +661,8 @@ function draw() {
                 : ''
             }
               <div class="file-tray" id="ai-tray" hidden></div>
-              <textarea id="ai-text" rows="1" placeholder="${placeholder(chat.style)}" aria-label="Your question"></textarea>${UI.micHtml('ai-mic', 'ai-mic')}
+              <textarea id="ai-text" rows="1" placeholder="${placeholder(chat.style)}" aria-label="Your question"></textarea>
+              <div class="ai-mode"><span class="ai-dot" id="ai-dot" role="img"></span><div class="ai-pick ai-mode-pick"><span class="ai-pick-current"></span><select id="ai-mode" aria-label="How the tutor explains">${STYLES.map(([v, l]) => `<option value="${v}" ${v === chat.style ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div></div>${UI.micHtml('ai-mic', 'ai-mic')}
               <button class="ai-send${activeChat ? ' stop' : ''}" id="ai-send" type="submit" aria-label="${activeChat ? 'Stop' : 'Send'}">${activeChat ? ICON('stop', 18) : ICON('send', 20)}</button></div>
             <p class="tiny muted ai-hint" id="ai-hint"></p>
           </form>
@@ -881,7 +893,7 @@ function starters() {
     'Where should we start?',
   ];
   const prompt = prompts[Math.floor(Math.random() * prompts.length)];
-  return `<div class="ai-empty"><h2>${prompt}</h2></div>`;
+  return `<div class="ai-empty"><h2 class="ai-prompt">${prompt}</h2></div>`;
 }
 const examplesHtml = () =>
   UI.starters(subject)
@@ -961,6 +973,21 @@ function drawStatus() {
               : 'questions go to a free AI service, never your name or progress'
           : 'runs on this device') +
       ' · AI isn’t human and can make mistakes; double-check its answers.';
+  // the dot beside the composer's picker: whether the tutor can answer now
+  const dot = root && root.querySelector<HTMLElement>('#ai-dot');
+  if (dot) {
+    const state =
+      T.state !== 'ready' ? 'starting' : T.isCloud() && !T.localReady() && !T.online() ? 'offline' : 'ready';
+    const said =
+      state === 'starting'
+        ? 'The tutor is starting'
+        : state === 'offline'
+          ? 'You’re offline, and the free tutor needs the internet'
+          : 'The tutor is ready';
+    dot.dataset.state = state;
+    dot.setAttribute('aria-label', said);
+    dot.title = said;
+  }
   const box = root && root.querySelector<HTMLElement>('#ai-status');
   if (!box) return;
   const L = T.local,
@@ -1370,6 +1397,7 @@ function bind() {
     if (chat.messages.length) putChat(chat);
   });
   root.querySelector('#ai-style')!.addEventListener('change', (ev) => setStyle((ev.target as HTMLSelectElement).value));
+  root.querySelector('#ai-mode')!.addEventListener('change', (ev) => setStyle((ev.target as HTMLSelectElement).value));
   root.querySelector('#ai-lang')!.addEventListener('change', (ev) => {
     chat.lang = (ev.target as HTMLSelectElement).value;
     UI.setPref({ lang: chat.lang });
