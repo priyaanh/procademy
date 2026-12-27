@@ -662,7 +662,7 @@ function draw() {
             }
               <div class="file-tray" id="ai-tray" hidden></div>
               <textarea id="ai-text" rows="1" placeholder="${placeholder(chat.style)}" aria-label="Your question"></textarea>
-              <div class="ai-mode"><span class="ai-dot" id="ai-dot" role="img"></span><div class="ai-pick ai-mode-pick"><span class="ai-pick-current"></span><select id="ai-mode" aria-label="How the tutor explains">${STYLES.map(([v, l]) => `<option value="${v}" ${v === chat.style ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div></div>${UI.micHtml('ai-mic', 'ai-mic')}
+              <div class="ai-mode"><div class="ai-pick ai-mode-pick"><span class="ai-pick-current"></span><select id="ai-mode" aria-label="How the tutor explains">${STYLES.map(([v, l]) => `<option value="${v}" ${v === chat.style ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div></div>${UI.micHtml('ai-mic', 'ai-mic')}
               <button class="ai-send${activeChat ? ' stop' : ''}" id="ai-send" type="submit" aria-label="${activeChat ? 'Stop' : 'Send'}">${activeChat ? ICON('stop', 18) : ICON('send', 20)}</button></div>
             <p class="tiny muted ai-hint" id="ai-hint"></p>
           </form>
@@ -973,21 +973,6 @@ function drawStatus() {
               : 'questions go to a free AI service, never your name or progress'
           : 'runs on this device') +
       ' · AI isn’t human and can make mistakes; double-check its answers.';
-  // the dot beside the composer's picker: whether the tutor can answer now
-  const dot = root && root.querySelector<HTMLElement>('#ai-dot');
-  if (dot) {
-    const state =
-      T.state !== 'ready' ? 'starting' : T.isCloud() && !T.localReady() && !T.online() ? 'offline' : 'ready';
-    const said =
-      state === 'starting'
-        ? 'The tutor is starting'
-        : state === 'offline'
-          ? 'You’re offline, and the free tutor needs the internet'
-          : 'The tutor is ready';
-    dot.dataset.state = state;
-    dot.setAttribute('aria-label', said);
-    dot.title = said;
-  }
   const box = root && root.querySelector<HTMLElement>('#ai-status');
   if (!box) return;
   const L = T.local,

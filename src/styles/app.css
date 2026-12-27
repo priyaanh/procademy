@@ -7298,26 +7298,12 @@ main:has(> .ai-page) {
   background: var(--primary);
   color: var(--on-primary);
 }
-/* how the tutor explains, picked in the composer as in Tutor settings, with a dot that says whether it can answer now */
+/* how the tutor explains, picked in the composer as in Tutor settings */
 .ai-mode {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 4px;
   margin-inline: 4px 2px;
-}
-.ai-dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--muted);
-}
-.ai-dot[data-state='ready'] {
-  background: var(--ok);
-}
-.ai-dot[data-state='starting'] {
-  background: var(--warn);
 }
 .ai-page .ai-mode-pick {
   display: flex;
