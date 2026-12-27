@@ -17,7 +17,7 @@ export const UPDATES: Update[] = [
       [
         '#/tutor',
         'A calmer tutor page',
-        'A new chat opens on one simple question above a clean, rounded question box. Pick how the tutor explains right in the box.',
+        'A new chat opens on one simple question above a clean, rounded question box. Pick how the tutor explains right in the box: a new chat starts with a plain explanation.',
       ],
     ],
   ],

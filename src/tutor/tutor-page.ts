@@ -184,7 +184,7 @@ const blankChat = (): Chat => ({
   updated: Date.now(),
   about: 'general',
   level: 'auto',
-  style: 'steps',
+  style: 'explain',
   lang: UI.pref().lang || 'en',
   messages: [],
 });
@@ -201,6 +201,12 @@ const LEVELS: [string, string][] = [
   ['An adult learner', 'Adult'],
 ];
 const STYLES = [
+  // a new chat starts here: a plain explanation, with steps or an example only where they help
+  [
+    'explain',
+    'Explain',
+    'Explain it clearly in plain words: the main idea first, then steps or an example only where they help.',
+  ],
   ['steps', 'Step by step', 'Step by step, saying why each step works.'],
   ['short', 'Short', 'Short and simple: the key idea in a few sentences.'],
   ['example', 'With an example', 'Start from a fully worked example, then explain the idea.'],

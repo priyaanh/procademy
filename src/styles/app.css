@@ -6870,7 +6870,7 @@ main:has(> .ai-page) {
 .ai-pick-menu {
   inset: 16vh 0 auto;
   width: min(19rem, calc(100vw - 24px));
-  max-height: min(55vh, 22rem);
+  max-height: min(60vh, 25rem); /* room for all nine ways to explain */
   margin: 0 auto;
   padding: 6px;
   overflow: auto;
@@ -7221,9 +7221,9 @@ main:has(> .ai-page) {
   margin: 0 0 clamp(20px, 4vh, 40px);
   font-family: var(--font);
   font-size: clamp(1.75rem, 1.1rem + 2.2vw, 2.75rem);
-  font-weight: 400;
+  font-weight: 300;
   line-height: 1.15;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .ai-page .ai-compose {
@@ -7319,7 +7319,7 @@ main:has(> .ai-page) {
   border-radius: 999px;
   background: transparent;
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 .ai-page .ai-mode-pick:hover,
