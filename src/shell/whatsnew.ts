@@ -27,7 +27,7 @@ export const UPDATES: Update[] = [
       [
         '#/course/amc-8',
         'AMC practice tests like the real contest',
-        'Each AMC course page now has a full practice test in place of the course challenge: 25 questions with the real clock (40 minutes for the AMC 8, 75 for the AMC 10 and 12), no hints, and the contest’s own score. The topics follow past contests, in the same mix and order, easiest first.',
+        'Each AMC course page now has a full practice test in place of the course challenge: 25 questions with the real clock (40 minutes for the AMC 8, 75 for the AMC 10 and 12), no hints, and the contest’s own score. The topics follow past contests, in the same mix and order, easiest first, and the AMC 8 has six new skills for the topics it was missing: units, money and time, reading graphs, shapes on a grid, logic puzzles, nets and folding, and similar triangles.',
       ],
       [
         '#/courses',

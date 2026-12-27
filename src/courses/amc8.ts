@@ -226,28 +226,28 @@ type Said = { answer: unknown };
          topics come up about as often as they do on the real test. */
       blueprint: [
         'amc8.clever-arithmetic',
-        'amc8.percents',
+        ['amc8.units-time', 'amc8.percents'],
         'amc8.composite-area',
         'amc8.clever-arithmetic',
         'amc8.averages',
-        'amc8.solids',
+        'amc8.spatial',
         'amc8.ratios-rates',
-        ['amc8.averages', 'amc8.percents'],
+        'amc8.graphs',
         ['amc8.sequences', 'amc8.operations'],
-        'amc8.pythagorean',
+        'amc8.coordinates',
         'amc8.units-digits',
         'amc8.ratios-rates',
         ['amc8.divisibility-remainders', 'amc8.gcf-lcm'],
         'amc8.percents',
-        ['amc8.number-puzzles', 'amc8.operations'],
+        ['amc8.number-puzzles', 'amc8.operations', 'amc8.logic'],
         'amc8.overlapping-groups',
         'amc8.counting-cases',
-        ['amc8.counting-cases', 'amc8.number-puzzles'],
+        'amc8.logic',
         'amc8.arrangements',
         'amc8.word-equations',
         ['amc8.primes-factors', 'amc8.gcf-lcm'],
         'amc8.circles',
-        'amc8.composite-area',
+        'amc8.similar',
         ['amc8.angles-polygons', 'amc8.pythagorean', 'amc8.solids'],
         'amc8.probability',
       ],
@@ -257,8 +257,9 @@ type Said = { answer: unknown };
       {
         id: 'number-sense',
         title: 'Number sense and arithmetic',
-        blurb: 'Clever arithmetic, percents, ratios and rates, and averages: quick, careful computing with a shortcut.',
-        skills: ['amc8.clever-arithmetic', 'amc8.percents', 'amc8.ratios-rates', 'amc8.averages'],
+        blurb:
+          'Clever arithmetic, percents, ratios and rates, averages, and units, money and time: quick, careful computing with a shortcut.',
+        skills: ['amc8.clever-arithmetic', 'amc8.percents', 'amc8.ratios-rates', 'amc8.averages', 'amc8.units-time'],
       },
       {
         id: 'counting',
@@ -282,8 +283,24 @@ type Said = { answer: unknown };
       {
         id: 'geometry',
         title: 'Geometry',
-        blurb: 'Angles and polygons, composite areas, the Pythagorean theorem, circles, and solids and painted cubes.',
-        skills: ['amc8.angles-polygons', 'amc8.composite-area', 'amc8.pythagorean', 'amc8.circles', 'amc8.solids'],
+        blurb:
+          'Angles and polygons, composite areas, the Pythagorean theorem, circles, solids and painted cubes, shapes on a coordinate grid, and similar triangles.',
+        skills: [
+          'amc8.angles-polygons',
+          'amc8.composite-area',
+          'amc8.pythagorean',
+          'amc8.circles',
+          'amc8.solids',
+          'amc8.coordinates',
+          'amc8.similar',
+        ],
+      },
+      {
+        id: 'data-logic',
+        title: 'Data, logic and space',
+        blurb:
+          'Reading graphs and charts, logic puzzles about liars, tournaments and races, and picturing nets, dice and folded paper.',
+        skills: ['amc8.graphs', 'amc8.logic', 'amc8.spatial'],
       },
     ],
   };
@@ -5084,6 +5101,1758 @@ type Said = { answer: unknown };
             if (P.ask === 'any' ? faces > 0 : faces === Number(P.ask)) count++;
           }
       return isN(q, count);
+    },
+  });
+
+  /* ---------- Units, money and time (the AMC 8's first questions: square feet and yards, a budget, a clock that
+     runs fast, the day of the week) ---------- */
+  type UnitsP = {
+    kind: 'carpet' | 'shop' | 'clock' | 'calendar';
+    a: number;
+    b: number;
+    c: number;
+    d?: number;
+    e?: number;
+    whole?: boolean;
+    sign?: number;
+  };
+  const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const MONTHS: [string, number][] = [
+    ['January', 31],
+    ['February', 28],
+    ['March', 31],
+    ['April', 30],
+    ['May', 31],
+    ['June', 30],
+    ['July', 31],
+    ['August', 31],
+    ['September', 30],
+    ['October', 31],
+    ['November', 30],
+    ['December', 31],
+  ];
+  const dollars: Fmt = (x) => '$' + N(x);
+  const cents: Fmt = (x) => usd(x / 100);
+  /** minutes after midnight as a clock time: 785 is 1:05 p.m. */
+  const clockAt: Fmt = (t) => {
+    const h = Math.floor(t / 60),
+      mm = t % 60;
+    return `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'a.m.' : 'p.m.'}`;
+  };
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  function unitCarpet(rng: Rng, whole: boolean): Question<UnitsP> {
+    let a: number, b: number;
+    do {
+      a = whole ? rng.int(8, 20) : 3 * rng.int(3, 7);
+      b = whole ? rng.int(7, 16) : 3 * rng.int(2, 6);
+    } while (a === b || (whole && (a * b) % 9 === 0));
+    const c = rng.int(whole ? 12 : 4, whole ? 25 : 9),
+      area = a * b,
+      yards = Math.ceil(area / 9),
+      ch = five(
+        rng,
+        c * yards,
+        rng.shuffle(
+          [c * area, (c * area) / 3, c * Math.floor(area / 9), (c * 2 * (a + b)) / 3, c * (yards + 1)].filter(
+            Number.isInteger,
+          ),
+        ),
+        { fmt: dollars },
+      );
+    return {
+      prompt: `A rectangular floor is ${a} feet long and ${b} feet wide. Carpet costs ${dollars(c)} a square yard${whole ? ' and is sold only in whole square yards' : ''}. How much does enough carpet to cover the floor cost? (1 yard = 3 feet.)`,
+      ...ch,
+      params: { kind: 'carpet', a, b, c, whole },
+      hints: [
+        'A square yard is 3 feet by 3 feet, so it is 9 square feet, not 3.',
+        whole
+          ? `The floor is ${a} × ${b} = ${N(area)} square feet, and ${N(area)} ÷ 9 is a little more than ${Math.floor(area / 9)}. Carpet comes in whole square yards, so buy ${yards}.`
+          : `The floor is ${a} × ${b} = ${N(area)} square feet, which is ${N(area)} ÷ 9 = ${yards} square yards.`,
+        `${yards} × ${dollars(c)} = <b>${ch.answer}</b>.`,
+      ],
+    };
+  }
+  function unitShop(rng: Rng, hard: boolean): Question<UnitsP> {
+    // prices in cents: as many of the dearer thing as possible, then as many of the cheaper one with what is left
+    let s: number, d: number, T: number, ns: number, nd: number;
+    do {
+      s = rng.pick(hard ? [375, 425, 450, 550, 625, 675] : [300, 400, 450, 500, 600, 750]);
+      d = rng.pick(hard ? [75, 125, 150, 175] : [100, 150, 200]);
+      T = 100 * rng.int(hard ? 25 : 15, hard ? 60 : 40);
+      ns = Math.floor(T / s);
+      nd = Math.floor((T - ns * s) / d);
+    } while (nd === 0 || ns < 3);
+    const [big, small] = rng.pick([
+        ['sandwiches', 'juice boxes'],
+        ['notebooks', 'pencils'],
+        ['movie tickets', 'bags of popcorn'],
+        ['paintbrushes', 'erasers'],
+      ] as const),
+      name = rng.pick(NAMES),
+      left = T - ns * s,
+      ch = five(
+        rng,
+        ns + nd,
+        rng.shuffle([ns, Math.floor(T / d), 2 * Math.floor(T / (s + d)), Math.floor(T / (s + d)), ns + nd + 1]),
+      );
+    return {
+      prompt: `${cap(big)} cost ${cents(s)} each and ${small} cost ${cents(d)} each. ${name} has ${cents(T)}, buys as many ${big} as possible, then buys as many ${small} as possible with the money left over. How many items does ${name} buy in all?`,
+      ...ch,
+      params: { kind: 'shop', a: s, b: d, c: T },
+      hints: [
+        `${ns} ${big} cost ${ns} × ${cents(s)} = ${cents(ns * s)}; one more would cost more than ${cents(T)}.`,
+        `That leaves ${cents(left)}, enough for ${nd} ${small} (${cents(nd * d)}).`,
+        `${ns} + ${nd} = <b>${ch.answer}</b> items.`,
+      ],
+    };
+  }
+  function unitClock(rng: Rng, hard: boolean): Question<UnitsP> {
+    let g: number, n: number, H: number, real: number, sign: 1 | -1;
+    do {
+      g = rng.pick([2, 3, 4, 5, 6, 10, 12, 15, 20]);
+      sign = hard ? rng.sign() : 1;
+      n = rng.int(3, hard ? 12 : 8);
+      H = rng.int(6, 10);
+      real = (3600 * n) / (60 + sign * g);
+    } while (!Number.isInteger(real) || H * 60 + real > 1439 || H * 60 + 60 * n > 1439);
+    const start = H * 60,
+      shown = start + 60 * n,
+      at = start + real,
+      ch = five(
+        rng,
+        at,
+        rng.shuffle([shown - sign * g * n, shown, shown + sign * g * n, shown - sign * g, at - sign * 60]),
+        { fmt: clockAt, int: true, min: start, max: 1439, step: 5 },
+      );
+    return {
+      prompt: `A clock ${sign > 0 ? 'gains' : 'loses'} ${g} minutes every hour: in each real hour its hands move ${sign > 0 ? '' : 'only '}${60 + sign * g} minutes. At ${clockAt(start)} it shows the correct time. Later that day, when the clock shows ${clockAt(shown)}, what is the correct time?`,
+      ...ch,
+      params: { kind: 'clock', a: H, b: n, c: g, sign },
+      hints: [
+        `The clock has moved ${60 * n} minutes, and it moves ${60 + sign * g} minutes for every 60 real minutes.`,
+        `So the real time that passed is ${60 * n} × 60 ÷ ${60 + sign * g} = ${N(real)} minutes, not ${60 * n} − ${n} × ${g}.`,
+        `${clockAt(start)} + ${N(real)} minutes is <b>${ch.answer}</b>.`,
+      ],
+    };
+  }
+  function unitCalendar(rng: Rng, hard: boolean): Question<UnitsP> {
+    const m1 = rng.int(0, hard ? 3 : 8),
+      d1 = rng.int(1, MONTHS[m1]![1]),
+      m2 = Math.min(11, m1 + rng.int(hard ? 4 : 1, hard ? 8 : 3)),
+      d2 = rng.int(1, MONTHS[m2]![1]),
+      w = rng.int(0, 6);
+    let gap = MONTHS[m1]![1] - d1;
+    for (let m = m1 + 1; m < m2; m++) gap += MONTHS[m]![1];
+    gap += d2;
+    const ans = (w + gap) % 7,
+      day = (i: number): Item => ({ v: i, s: WEEK[i]! }),
+      ch = pick5(
+        rng,
+        day(ans),
+        [(ans + 1) % 7, (ans + 6) % 7].map(day),
+        (t) => day(t % 7),
+        () => true,
+      );
+    const between = range(m1 + 1, m2 - 1).map((m) => `${MONTHS[m]![1]} in ${MONTHS[m]![0]}`);
+    return {
+      prompt: `In a year that is not a leap year, ${MONTHS[m1]![0]} ${d1} is a ${WEEK[w]}. On what day of the week is ${MONTHS[m2]![0]} ${d2}?`,
+      ...ch,
+      params: { kind: 'calendar', a: m1, b: d1, c: w, d: m2, e: d2 },
+      hints: [
+        `Count the days from ${MONTHS[m1]![0]} ${d1} to ${MONTHS[m2]![0]} ${d2}: ${MONTHS[m1]![1] - d1} more in ${MONTHS[m1]![0]}, ${between.length ? between.join(', ') + ', then ' : ''}${d2} in ${MONTHS[m2]![0]}. That is ${gap} days.`,
+        `Every 7 days is the same day of the week, and ${gap} = 7 × ${Math.floor(gap / 7)} + ${gap % 7}.`,
+        gap % 7
+          ? `${gap % 7} ${gap % 7 === 1 ? 'day' : 'days'} after a ${WEEK[w]} is a <b>${ch.answer}</b>.`
+          : `${gap} days is a whole number of weeks, so it is a <b>${ch.answer}</b> again.`,
+      ],
+    };
+  }
+  A.skill<UnitsP>({
+    id: 'amc8.units-time',
+    title: 'Units, money and time',
+    learn:
+      p(
+        `<b>Change the units before you compute.</b> A square yard is 3 feet by 3 feet, so it is <b>9</b> square feet; a cubic yard is 27 cubic feet. For money, work in cents so nothing gets lost to rounding, and buy one item at a time in your head: as many as fit, then see what is left.`,
+      ) +
+      p(
+        `For a clock that runs fast or slow, compare how far it moves with how much real time passes: a clock that gains 12 minutes an hour moves 72 minutes for every 60 real ones. For days of the week, only the remainder after dividing by 7 matters.`,
+      ) +
+      example(
+        'Example',
+        `A clock gains 12 minutes an hour and is set right at 8:00 a.m. When it shows 2:00 p.m., it has moved 360 minutes, which took 360 × 60 ÷ 72 = 300 real minutes. The correct time is <b>1:00 p.m.</b>`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['carpet', 'shop', 'clock', 'calendar'] as const);
+      return kind === 'carpet'
+        ? unitCarpet(rng, false)
+        : kind === 'shop'
+          ? unitShop(rng, false)
+          : kind === 'clock'
+            ? unitClock(rng, false)
+            : unitCalendar(rng, false);
+    },
+    challenge(rng) {
+      const kind = rng.pick(['carpet', 'shop', 'clock', 'calendar'] as const);
+      return kind === 'carpet'
+        ? unitCarpet(rng, true)
+        : kind === 'shop'
+          ? unitShop(rng, true)
+          : kind === 'clock'
+            ? unitClock(rng, true)
+            : unitCalendar(rng, true);
+    },
+    verify(q) {
+      const P = q.params;
+      if (P.kind === 'carpet') {
+        // square inches: a square yard is 36 × 36 of them
+        const sqIn = 12 * P.a * 12 * P.b;
+        let yards = 0;
+        while (yards * 1296 < sqIn) yards++;
+        if (!P.whole && yards * 1296 !== sqIn) return 'the floor should be a whole number of square yards';
+        return isN(q, P.c * yards, dollars);
+      }
+      if (P.kind === 'shop') {
+        let money = P.c,
+          count = 0;
+        while (money >= P.a) {
+          money -= P.a;
+          count++;
+        }
+        while (money >= P.b) {
+          money -= P.b;
+          count++;
+        }
+        return isN(q, count);
+      }
+      if (P.kind === 'clock') {
+        // step through real minutes until the clock has moved n hours
+        const rate = 60 + P.sign! * P.c;
+        for (let t = 0; t <= 1440; t++) if (t * rate === 3600 * P.b) return isN(q, 60 * P.a + t, clockAt);
+        return 'no time fits';
+      }
+      // walk the calendar a day at a time
+      let m = P.a,
+        d = P.b,
+        wd = P.c;
+      while (!(m === P.d && d === P.e)) {
+        d++;
+        if (d > MONTHS[m]![1]) {
+          d = 1;
+          m++;
+        }
+        wd = (wd + 1) % 7;
+      }
+      return q.answer === WEEK[wd] || `the answer should be ${WEEK[wd]}`;
+    },
+  });
+
+  /* ---------- Reading graphs, charts and tables ---------- */
+  type GraphP = {
+    kind: 'mean' | 'median' | 'mean-add' | 'pie' | 'speed' | 'moving';
+    f: number[];
+    lo?: number;
+    n?: number;
+    k?: number;
+    deg?: boolean;
+  };
+  /** what the class was asked, the bar graph's label along the bottom, and what is counted */
+  const BAR_TOPICS: [string, string, string][] = [
+    ['how many books they read last month', 'Books read', 'books'],
+    ['how many pets they have at home', 'Pets', 'pets'],
+    ['how many goals they scored this season', 'Goals', 'goals'],
+    ['how many brothers and sisters they have', 'Siblings', 'brothers and sisters'],
+  ];
+  /** a bar graph of how many students gave each answer: the scale up the left, the answers along the bottom */
+  function barChart(lo: number, f: number[], xTitle: string) {
+    const top = Math.max(...f) + 1,
+      H = 150,
+      bw = 26,
+      gap = 12,
+      x0 = 48,
+      y0 = 14 + H,
+      W = x0 + f.length * (bw + gap) + 8;
+    let g = '';
+    for (let v = 0; v <= top; v++) {
+      const y = y0 - (v / top) * H;
+      g +=
+        `<line x1="${x0}" y1="${y.toFixed(1)}" x2="${W - 4}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity="${v ? 0.16 : 0.8}" stroke-width="1"/>` +
+        tx(x0 - 6, y + 4, v, 'end');
+    }
+    f.forEach((v, i) => {
+      const x = x0 + gap / 2 + i * (bw + gap),
+        h = (v / top) * H;
+      g +=
+        `<rect x="${x.toFixed(1)}" y="${(y0 - h).toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" fill="var(--primary)" fill-opacity="0.5" stroke="currentColor" stroke-width="1"/>` +
+        tx(x + bw / 2, y0 + 16, lo + i);
+    });
+    g +=
+      tx((x0 + W) / 2, y0 + 34, xTitle) +
+      `<text x="14" y="${(y0 - H / 2).toFixed(1)}" font-size="13" text-anchor="middle" fill="currentColor" transform="rotate(-90 14 ${(y0 - H / 2).toFixed(1)})">Students</text>`;
+    const said = f.map((v, i) => `${lo + i}: ${v} ${v === 1 ? 'student' : 'students'}`).join('; ');
+    return svg(W, y0 + 44, `Bar graph of how many students gave each answer, by ${xTitle.toLowerCase()}. ${said}.`, g);
+  }
+  /** each student's answer, smallest first, as the bar graph counts them */
+  const barData = (lo: number, f: number[]) => f.flatMap((v, i) => Array.from({ length: v }, () => lo + i));
+  const halfStep = (x: number) => Math.round(2 * x) / 2;
+  function graphBars(rng: Rng, ask: 'mean' | 'median'): Question<GraphP> {
+    const lo = rng.pick([0, 1]),
+      [asked, xTitle, unit] = rng.pick(BAR_TOPICS);
+    let f: number[], T: number, S: number;
+    do {
+      f = range(0, 5).map(() => rng.int(1, 9));
+      T = f.reduce((s, x) => s + x, 0);
+      S = f.reduce((s, x, i) => s + x * (lo + i), 0);
+    } while (ask === 'mean' && (2 * S) % T !== 0);
+    const data = barData(lo, f),
+      med = T % 2 ? data[(T - 1) / 2]! : (data[T / 2 - 1]! + data[T / 2]!) / 2,
+      mean = S / T,
+      mode = lo + f.indexOf(Math.max(...f)),
+      byHeight = [...f].sort((x, y) => x - y)[2]!,
+      right = ask === 'mean' ? mean : med,
+      ch = five(
+        rng,
+        right,
+        rng.shuffle(
+          (ask === 'mean'
+            ? [halfStep(T / 6), halfStep(S / 6), med, mode, mean + 0.5]
+            : [halfStep(mean), lo + 2.5, mode, byHeight, med + 1]
+          ).map(halfStep),
+        ),
+        { int: false, step: 0.5, min: 0 },
+      );
+    return {
+      prompt: `The students in a class were asked ${asked}. The bar graph shows how many students gave each answer. What is the ${ask === 'mean' ? 'mean (average)' : 'median'} number of ${unit} per student?${barChart(lo, f, xTitle)}`,
+      ...ch,
+      params: { kind: ask, f, lo },
+      hints:
+        ask === 'mean'
+          ? [
+              `Each bar counts students, not ${unit}. There are ${f.join(' + ')} = ${T} students.`,
+              `Their total is ${f.map((v, i) => `${v} × ${lo + i}`).join(' + ')} = ${S}.`,
+              `${S} ÷ ${T} = <b>${ch.answer}</b>.`,
+            ]
+          : [
+              `Each bar counts students. There are ${T} students; list their answers from smallest to largest.`,
+              T % 2
+                ? `The middle one is answer number ${(T + 1) / 2} in the list.`
+                : `With ${T} answers, the median is halfway between answers number ${T / 2} and ${T / 2 + 1}.`,
+              `Counting along the bars from ${lo}, that is <b>${ch.answer}</b>.`,
+            ],
+    };
+  }
+  function graphMeanAdd(rng: Rng): Question<GraphP> {
+    const lo = rng.pick([0, 1]),
+      [asked, xTitle] = rng.pick(BAR_TOPICS),
+      top = lo + 5;
+    let f: number[], T: number, S: number, k: number, j: number;
+    do {
+      f = range(0, 5).map(() => rng.int(1, 8));
+      T = f.reduce((s, x) => s + x, 0);
+      S = f.reduce((s, x, i) => s + x * (lo + i), 0);
+      k = Math.floor(S / T) + 1;
+      j = (k * T - S) / (top - k);
+    } while (!Number.isInteger(j) || j < 2 || j > 30 || k >= top);
+    const ch = five(rng, j, rng.shuffle([k * T - S, Math.ceil((k * T - S) / top), j + 1, j - 1, T]));
+    return {
+      prompt: `The students in a class were asked ${asked}, and the bar graph shows how many gave each answer. How many new students, each answering ${top}, would have to join the class to make the mean answer exactly ${k}?${barChart(lo, f, xTitle)}`,
+      ...ch,
+      params: { kind: 'mean-add', f, lo, k },
+      hints: [
+        `Now ${T} students give a total of ${S}. For a mean of ${k}, every student's answer must total ${k} × (the number of students).`,
+        `Each new student adds ${top} to the total and raises the target by ${k}, so each one closes the gap by ${top} − ${k} = ${top - k}.`,
+        `The gap is ${k} × ${T} − ${S} = ${k * T - S}, and ${k * T - S} ÷ ${top - k} = <b>${ch.answer}</b>.`,
+      ],
+    };
+  }
+  /** a circle graph: each slice with its name and its share */
+  function pieChart(names: string[], shares: string[], fracs: number[], label: string) {
+    const cx = 110,
+      cy = 104,
+      r = 90;
+    let a0 = -Math.PI / 2,
+      g = '';
+    fracs.forEach((fr, i) => {
+      const a1 = a0 + fr * 2 * Math.PI,
+        [x0, y0] = [cx + r * Math.cos(a0), cy + r * Math.sin(a0)],
+        [x1, y1] = [cx + r * Math.cos(a1), cy + r * Math.sin(a1)],
+        am = (a0 + a1) / 2,
+        lx = cx + r * 0.6 * Math.cos(am),
+        ly = cy + r * 0.6 * Math.sin(am);
+      g +=
+        `<path d="M${cx},${cy} L${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${fr > 0.5 ? 1 : 0} 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z" fill="var(--primary)" fill-opacity="${(0.1 + 0.12 * i).toFixed(2)}" stroke="currentColor" stroke-width="1.4"/>` +
+        tx(lx, ly - 3, names[i]!) +
+        tx(lx, ly + 13, shares[i]!);
+      a0 = a1;
+    });
+    return svg(220, 208, label, g);
+  }
+  function graphPie(rng: Rng, deg: boolean): Question<GraphP> {
+    const [names, topic] = rng.pick([
+      [['Bus', 'Car', 'Walk', 'Bike'], 'how the students at a school get there'],
+      [['Soccer', 'Swim', 'Tennis', 'Track'], 'which sport the students at a school like best'],
+      [['Red', 'Blue', 'Green', 'Gold'], 'which color the students at a school like best'],
+      [['Pizza', 'Tacos', 'Pasta', 'Soup'], 'which lunch the students at a school like best'],
+    ] as const);
+    let f: number[];
+    do f = [rng.int(3, 8) * 5, rng.int(3, 8) * 5, rng.int(3, 8) * 5];
+    while (100 - f[0]! - f[1]! - f[2]! < 15 || 100 - f[0]! - f[1]! - f[2]! > 40);
+    f.push(100 - f[0]! - f[1]! - f[2]!);
+    const k = rng.int(0, 3),
+      total = 20 * rng.int(deg ? 8 : 3, deg ? 30 : 15),
+      right = (total * f[k]!) / 100,
+      other = (k + 1 + rng.int(0, 2)) % 4,
+      shares = f.map((v, i) => (i === k ? '?' : deg ? `${N(v * 3.6)}°` : `${v}%`)),
+      ch = five(
+        rng,
+        right,
+        rng
+          .shuffle([f[k]!, total - right, (total * f[other]!) / 100, total / 4, right + total / 20])
+          .filter(Number.isInteger),
+      );
+    const said = names.map((nm, i) => `${nm}, ${shares[i] === '?' ? 'unknown' : shares[i]}`).join('; ');
+    return {
+      prompt: `The circle graph shows ${topic}. ${deg ? 'Each slice is marked with its angle at the center' : 'Each slice is marked with its percent'}, except the ${names[k]} slice. If ${N(total)} students were asked, how many chose ${names[k]}?${pieChart(
+        [...names],
+        shares,
+        f.map((v) => v / 100),
+        `Circle graph with four slices: ${said}.`,
+      )}`,
+      ...ch,
+      params: { kind: 'pie', f, n: total, k, deg },
+      hints: [
+        deg
+          ? `The angles at the center add up to 360°, so the ${names[k]} slice is 360° − ${f
+              .filter((_, i) => i !== k)
+              .map((v) => N(v * 3.6) + '°')
+              .join(' − ')} = ${N(f[k]! * 3.6)}°.`
+          : `The percents add up to 100%, so the ${names[k]} slice is 100% − ${f
+              .filter((_, i) => i !== k)
+              .map((v) => v + '%')
+              .join(' − ')} = ${f[k]}%.`,
+        deg
+          ? `${N(f[k]! * 3.6)}° out of 360° is ${f[k]}% of the circle.`
+          : `${f[k]}% of the students chose ${names[k]}.`,
+        `${f[k]}% of ${N(total)} is <b>${ch.answer}</b>.`,
+      ],
+    };
+  }
+  /** a distance–time graph: miles from the start, hour by hour */
+  function distanceGraph(cum: number[], label: string) {
+    const top = Math.ceil(Math.max(...cum) / 10) * 10,
+      H = 150,
+      x0 = 44,
+      y0 = 14 + H,
+      sx = 34,
+      W = x0 + sx * (cum.length - 1) + 16;
+    let g = '';
+    for (let v = 0; v <= top; v += 10) {
+      const y = y0 - (v / top) * H;
+      g +=
+        `<line x1="${x0}" y1="${y.toFixed(1)}" x2="${W - 8}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity="${v ? 0.16 : 0.8}" stroke-width="1"/>` +
+        tx(x0 - 6, y + 4, v, 'end');
+    }
+    const pts = cum.map((v, i) => `${(x0 + i * sx).toFixed(1)},${(y0 - (v / top) * H).toFixed(1)}`);
+    cum.forEach((_, i) => {
+      g += tx(x0 + i * sx, y0 + 16, i);
+    });
+    g +=
+      `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--primary)" stroke-width="2.4" stroke-linejoin="round"/>` +
+      pts
+        .map((pt) => `<circle cx="${pt.split(',')[0]}" cy="${pt.split(',')[1]}" r="3" fill="var(--primary)"/>`)
+        .join('') +
+      tx((x0 + W) / 2, y0 + 34, 'Hours after the start') +
+      `<text x="14" y="${(y0 - H / 2).toFixed(1)}" font-size="13" text-anchor="middle" fill="currentColor" transform="rotate(-90 14 ${(y0 - H / 2).toFixed(1)})">Miles</text>`;
+    return svg(W, y0 + 44, label, g);
+  }
+  function graphSpeed(rng: Rng, ask: 'speed' | 'moving'): Question<GraphP> {
+    const hours = rng.int(5, 6),
+      name = rng.pick(NAMES);
+    let inc: number[];
+    do {
+      inc = range(1, hours).map(() => 5 * rng.int(ask === 'moving' ? 1 : 0, 4));
+      if (ask === 'moving') inc[rng.int(1, hours - 2)] = 0;
+    } while (
+      inc.filter((x) => x === Math.max(...inc)).length > 1 ||
+      (ask === 'moving' &&
+        (inc.reduce((s, x) => s + x, 0) % inc.filter((x) => x > 0).length !== 0 || inc.filter((x) => !x).length !== 1))
+    );
+    const cum = [0];
+    inc.forEach((x) => cum.push(cum[cum.length - 1]! + x));
+    const total = cum[cum.length - 1]!,
+      big = Math.max(...inc),
+      at = inc.indexOf(big),
+      moving = inc.filter((x) => x > 0).length,
+      right = ask === 'speed' ? big : total / moving,
+      wrongs =
+        ask === 'speed'
+          ? [total, cum[at + 1]!, [...inc].sort((x, y) => y - x)[1]!, M.round(total / hours, 1), big + 5]
+          : [M.round(total / hours, 1), big, total, M.round(total / (moving - 1), 1), right + 5],
+      ch = five(rng, right, rng.shuffle(wrongs.filter(Number.isInteger)), { min: 1 });
+    const said = cum.map((v, i) => `after ${i} ${i === 1 ? 'hour' : 'hours'}, ${v} miles`).join('; ');
+    return {
+      prompt: `The graph shows how far ${name} had biked from the start after each hour of a ${hours}-hour ride. ${
+        ask === 'speed'
+          ? `What is the greatest distance, in miles, that ${name} biked in any one of the ${hours} hours?`
+          : `${name} stopped to rest for one whole hour. What was ${name}'s average speed, in miles per hour, during the hours of biking?`
+      }${distanceGraph(cum, `Line graph of distance from the start: ${said}.`)}`,
+      ...ch,
+      params: { kind: ask, f: inc },
+      hints:
+        ask === 'speed'
+          ? [
+              'The graph shows the total distance so far. The distance biked in one hour is how much the graph rises during that hour.',
+              `The rises are ${inc.join(', ')} miles.`,
+              `The steepest hour is from hour ${at} to hour ${at + 1}: <b>${ch.answer}</b> miles.`,
+            ]
+          : [
+              `The flat part of the graph is the hour of rest, so ${name} biked for ${moving} hours.`,
+              `The ride covered ${total} miles in all.`,
+              `${total} ÷ ${moving} = <b>${ch.answer}</b> miles per hour.`,
+            ],
+    };
+  }
+  A.skill<GraphP>({
+    id: 'amc8.graphs',
+    title: 'Reading graphs, charts and tables',
+    learn:
+      p(
+        `<b>Read what the graph counts before you compute.</b> In a bar graph of how many students gave each answer, a bar's height is a number of students, not the answer itself: to find the mean, multiply each answer by its bar's height, add, and divide by the number of students. The median is the middle student once every answer is listed in order.`,
+      ) +
+      p(
+        `A circle graph's slices make 100%, or 360° at the center, so a missing slice is what is left over. On a distance–time graph, the steepness is the speed: a flat piece means no movement, and the distance in one hour is how much the line rises in that hour.`,
+      ) +
+      example(
+        'Example',
+        `Bars of 2, 5 and 3 students answer 1, 2 and 3 books. That is 10 students reading 2 × 1 + 5 × 2 + 3 × 3 = 21 books, so the mean is 21 ÷ 10 = <b>2.1</b> books, and the median is 2 books.`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['mean', 'median', 'pie', 'speed'] as const);
+      return kind === 'pie' ? graphPie(rng, false) : kind === 'speed' ? graphSpeed(rng, 'speed') : graphBars(rng, kind);
+    },
+    challenge(rng) {
+      const kind = rng.pick(['mean-add', 'pie', 'moving'] as const);
+      return kind === 'mean-add' ? graphMeanAdd(rng) : kind === 'pie' ? graphPie(rng, true) : graphSpeed(rng, 'moving');
+    },
+    verify(q) {
+      const P = q.params;
+      if (P.kind === 'mean' || P.kind === 'median' || P.kind === 'mean-add') {
+        const data = barData(P.lo!, P.f);
+        if (P.kind === 'mean') return isN(q, data.reduce((s, x) => s + x, 0) / data.length);
+        if (P.kind === 'median') {
+          const sorted = [...data].sort((x, y) => x - y),
+            n = sorted.length;
+          return isN(q, n % 2 ? sorted[(n - 1) / 2]! : (sorted[n / 2 - 1]! + sorted[n / 2]!) / 2);
+        }
+        // add students who answer the top value, one at a time, until the mean is k
+        const top = P.lo! + P.f.length - 1;
+        for (let j = 1; j <= 200; j++) {
+          const all = data.concat(Array.from({ length: j }, () => top));
+          if (all.reduce((s, x) => s + x, 0) === P.k! * all.length) return isN(q, j);
+        }
+        return 'no number of students fits';
+      }
+      if (P.kind === 'pie') {
+        const known = P.f.filter((_, i) => i !== P.k).reduce((s, v) => s + (P.deg ? v * 3.6 : v), 0),
+          share = (P.deg ? 360 : 100) - known;
+        return isN(q, M.round((P.n! * share) / (P.deg ? 360 : 100), 6));
+      }
+      if (P.kind === 'speed') return isN(q, Math.max(...P.f));
+      const moving = P.f.filter((x) => x > 0);
+      return isN(q, moving.reduce((s, x) => s + x, 0) / moving.length);
+    },
+  });
+
+  /* ---------- Coordinate geometry and grids ---------- */
+  type CoordP = {
+    kind: 'area' | 'lines' | 'crossed' | 'lattice';
+    pts?: Q2[];
+    a?: number;
+    b?: number;
+    lines?: Q2[];
+  };
+  /** twice the signed area of a polygon (the shoelace formula) */
+  const area2 = (pts: Q2[]) =>
+    pts.reduce((s, [x, y], i) => {
+      const [x2, y2] = pts[(i + 1) % pts.length]!;
+      return s + x * y2 - x2 * y;
+    }, 0);
+  /** a polygon on graph paper, its corners marked with their coordinates */
+  function gridFigure(pts: Q2[], size: number, label: string) {
+    const s = 20,
+      o = 52,
+      top = 24,
+      W = o + size * s + 52,
+      Hh = top + size * s + 26,
+      at = ([x, y]: Q2): Q2 => [o + x * s, top + (size - y) * s],
+      cx = pts.reduce((t, [x]) => t + x, 0) / pts.length,
+      cy = pts.reduce((t, [, y]) => t + y, 0) / pts.length;
+    let g = '';
+    for (let i = 0; i <= size; i++) {
+      const op = i ? 0.14 : 0.75;
+      g +=
+        `<line x1="${o + i * s}" y1="${top}" x2="${o + i * s}" y2="${top + size * s}" stroke="currentColor" stroke-opacity="${op}" stroke-width="1"/>` +
+        `<line x1="${o}" y1="${top + (size - i) * s}" x2="${o + size * s}" y2="${top + (size - i) * s}" stroke="currentColor" stroke-opacity="${op}" stroke-width="1"/>`;
+    }
+    g += shape(pts.map(at), true);
+    for (const pt of pts) {
+      const [px, py] = at(pt),
+        dx = pt[0] >= cx ? 1 : -1,
+        dy = pt[1] >= cy ? -1 : 1;
+      g +=
+        `<circle cx="${px}" cy="${py}" r="3" fill="currentColor"/>` +
+        tx(px + dx * 6, py + dy * 10 + (dy > 0 ? 4 : 0), M.pt(pt[0], pt[1]), dx > 0 ? 'start' : 'end');
+    }
+    return svg(W, Hh, label, g);
+  }
+  function coordArea(rng: Rng, corners: 3 | 4): Question<CoordP> {
+    const size = corners === 3 ? 8 : 9;
+    let pts: Q2[], A2: number;
+    do {
+      pts = range(1, corners).map(() => [rng.int(0, size), rng.int(0, size)] as Q2);
+      if (corners === 4) {
+        const cx = pts.reduce((t, [x]) => t + x, 0) / 4,
+          cy = pts.reduce((t, [, y]) => t + y, 0) / 4;
+        pts.sort((u, v) => Math.atan2(u[1] - cy, u[0] - cx) - Math.atan2(v[1] - cy, v[0] - cx));
+      }
+      A2 = Math.abs(area2(pts));
+    } while (
+      A2 < 12 ||
+      // a convex quadrilateral: every turn the same way
+      (corners === 4 &&
+        !pts.every((_, i) => {
+          const [a, b, c] = [pts[i]!, pts[(i + 1) % 4]!, pts[(i + 2) % 4]!];
+          return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > 0;
+        })) ||
+      new Set(pts.map(String)).size < corners
+    );
+    const xs = pts.map(([x]) => x),
+      ys = pts.map(([, y]) => y),
+      w = Math.max(...xs) - Math.min(...xs),
+      h = Math.max(...ys) - Math.min(...ys),
+      right = A2 / 2,
+      ch = five(rng, right, rng.shuffle([w * h, (w * h) / 2, A2, right + 1, right - 1]), { int: false, step: 0.5 }),
+      named = pts.map(([x, y]) => M.pt(x, y)),
+      list = named.slice(0, -1).join(', ') + ' and ' + named[named.length - 1];
+    return {
+      prompt: `What is the area of the ${corners === 3 ? 'triangle' : 'quadrilateral'} with corners ${list}?${gridFigure(pts, size, `A ${corners === 3 ? 'triangle' : 'quadrilateral'} on graph paper with corners ${list}.`)}`,
+      ...ch,
+      params: { kind: 'area', pts },
+      hints: [
+        `Draw the smallest rectangle around it with sides on the grid lines: it is ${w} by ${h}, so ${w * h} square units.`,
+        `The parts of that rectangle outside the shape are right triangles (and maybe rectangles) whose sides you can count on the grid. Together they make ${N(w * h - right)}.`,
+        `${w * h} − ${N(w * h - right)} = <b>${ch.answer}</b>.`,
+      ],
+    };
+  }
+  /** y = mx + b, written as the AMC writes it */
+  function lineText(m: number, b: number) {
+    const mx = m === 1 ? 'x' : m === -1 ? '−x' : `${N(m)}x`;
+    return `y = ${mx}${b === 0 ? '' : b > 0 ? ` + ${N(b)}` : ` − ${N(-b)}`}`;
+  }
+  function coordLines(rng: Rng, hard: boolean): Question<CoordP> {
+    let p: number, q: number, r: number, h: number;
+    do {
+      p = rng.int(hard ? -8 : -6, hard ? 4 : 2);
+      q = p + rng.int(4, hard ? 14 : 10);
+      r = rng.int(p + 1, q - 1);
+      h = rng.int(2, hard ? 12 : 8);
+    } while (h % (r - p) !== 0 || h % (q - r) !== 0);
+    const m1 = h / (r - p),
+      m2 = -h / (q - r),
+      b1 = -m1 * p,
+      b2 = -m2 * q,
+      right = ((q - p) * h) / 2,
+      ch = five(
+        rng,
+        right,
+        rng.shuffle([(q - p) * h, (Math.abs(b1 - b2) * Math.abs(r)) / 2, right + h, right - h / 2].map(halfStep)),
+        {
+          int: false,
+          step: 0.5,
+          min: 0.5,
+        },
+      );
+    return {
+      prompt: `What is the area of the triangle formed by the lines ${lineText(m1, b1)} and ${lineText(m2, b2)} and the ${V('x')}-axis?`,
+      ...ch,
+      params: {
+        kind: 'lines',
+        lines: [
+          [m1, b1],
+          [m2, b2],
+        ],
+      },
+      hints: [
+        `Each line meets the ${V('x')}-axis where ${V('y')} = 0: at ${V('x')} = ${N(p)} and ${V('x')} = ${N(q)}. That base is ${q - p} long.`,
+        `The lines meet each other where ${lineText(m1, b1).slice(4)} = ${lineText(m2, b2).slice(4)}, at ${M.pt(r, h)}, so the height is ${h}.`,
+        `½ × ${q - p} × ${h} = <b>${ch.answer}</b>.`,
+      ],
+    };
+  }
+  function coordCrossed(rng: Rng, hard: boolean): Question<CoordP> {
+    let a: number, b: number;
+    do {
+      a = rng.int(3, hard ? 40 : 14);
+      b = rng.int(2, hard ? 30 : 10);
+    } while (a === b);
+    const g = gcd(a, b),
+      right = a + b - g,
+      ch = five(
+        rng,
+        right,
+        rng.shuffle([a + b, a + b - 1, Math.max(a, b), right + 1, a * b].filter((x) => x !== right)),
+      );
+    return {
+      prompt: `On graph paper, a segment is drawn from ${M.pt(0, 0)} to ${M.pt(a, b)}. Through how many of the unit squares does the segment pass? (Touching only a corner of a square does not count.)`,
+      ...ch,
+      params: { kind: 'crossed', a, b },
+      hints: [
+        `Each time the segment crosses a vertical or horizontal grid line, it enters a new square. Inside the box it crosses ${a - 1} vertical ${a - 1 === 1 ? 'line' : 'lines'} and ${b - 1} horizontal ${b - 1 === 1 ? 'one' : 'ones'}.`,
+        g > 1
+          ? `It passes exactly through a grid corner ${g - 1} ${g === 2 ? 'time' : 'times'} (at the multiples of ${M.pt(a / g, b / g)}), crossing two lines at once there.`
+          : `${a} and ${b} have no common factor, so it never passes exactly through a grid corner.`,
+        `1 + ${a - 1} + ${b - 1} − ${g - 1} = <b>${ch.answer}</b> squares.`,
+      ],
+    };
+  }
+  function coordLattice(rng: Rng): Question<CoordP> {
+    let x1: number, y1: number, dx: number, dy: number;
+    do {
+      x1 = rng.int(-6, 6);
+      y1 = rng.int(-6, 6);
+      dx = rng.int(2, 24) * rng.sign();
+      dy = rng.int(2, 24) * rng.sign();
+    } while (gcd(Math.abs(dx), Math.abs(dy)) < 2);
+    const g = gcd(Math.abs(dx), Math.abs(dy)),
+      right = g + 1,
+      ch = five(rng, right, rng.shuffle([g, g - 1, Math.abs(dx) + 1, Math.abs(dy) + 1, right + 2]));
+    return {
+      prompt: `How many points with whole-number coordinates lie on the segment from ${M.pt(x1, y1)} to ${M.pt(x1 + dx, y1 + dy)}, counting both ends?`,
+      ...ch,
+      params: {
+        kind: 'lattice',
+        pts: [
+          [x1, y1],
+          [x1 + dx, y1 + dy],
+        ],
+      },
+      hints: [
+        `The segment goes ${N(dx)} across and ${N(dy)} up. The largest number that divides both ${Math.abs(dx)} and ${Math.abs(dy)} is ${g}.`,
+        `So the smallest whole step along it is ${N(dx / g)} across and ${N(dy / g)} up, and ${g} such steps reach the far end.`,
+        `${g} steps touch ${g} + 1 = <b>${ch.answer}</b> points, counting the start.`,
+      ],
+    };
+  }
+  A.skill<CoordP>({
+    id: 'amc8.coordinates',
+    title: 'Coordinate geometry and grids',
+    learn:
+      p(
+        `<b>Box it in.</b> To find the area of a shape whose corners sit on grid points, draw the smallest rectangle around it along the grid lines, then subtract the right triangles (and rectangles) left over: each one's sides can be counted on the grid. Where two lines cross, set their ${V('y')}-values equal.`,
+      ) +
+      p(
+        `A segment from ${M.pt(0, 0)} to ${M.pt('a', 'b')} enters a new unit square each time it crosses a grid line, except where it passes exactly through a grid corner. The grid points on it are spaced by its smallest whole step: divide both ${V('a')} and ${V('b')} by their greatest common factor.`,
+      ) +
+      example(
+        'Example',
+        `The segment from ${M.pt(0, 0)} to ${M.pt(6, 4)} crosses 5 vertical and 3 horizontal lines, and passes through the corner ${M.pt(3, 2)} once, crossing two lines there. It passes through 1 + 5 + 3 − 1 = <b>8</b> squares.`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['area', 'lines', 'crossed', 'lattice'] as const);
+      return kind === 'area'
+        ? coordArea(rng, 3)
+        : kind === 'lines'
+          ? coordLines(rng, false)
+          : kind === 'crossed'
+            ? coordCrossed(rng, false)
+            : coordLattice(rng);
+    },
+    challenge(rng) {
+      const kind = rng.pick(['area', 'lines', 'crossed'] as const);
+      return kind === 'area' ? coordArea(rng, 4) : kind === 'lines' ? coordLines(rng, true) : coordCrossed(rng, true);
+    },
+    verify(q) {
+      const P = q.params;
+      if (P.kind === 'area') {
+        // Pick's theorem: count the grid points strictly inside and on the edges
+        const pts = P.pts!,
+          n = pts.length,
+          sign = Math.sign(area2(pts));
+        let inside = 0,
+          edge = 0;
+        for (let x = -1; x <= 12; x++)
+          for (let y = -1; y <= 12; y++) {
+            let onEdge = false,
+              allIn = true;
+            for (let i = 0; i < n; i++) {
+              const [ax, ay] = pts[i]!,
+                [bx, by] = pts[(i + 1) % n]!,
+                cr = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+              if (
+                cr === 0 &&
+                Math.min(ax, bx) <= x &&
+                x <= Math.max(ax, bx) &&
+                Math.min(ay, by) <= y &&
+                y <= Math.max(ay, by)
+              )
+                onEdge = true;
+              if (cr * sign <= 0) allIn = false;
+            }
+            if (onEdge) edge++;
+            else if (allIn) inside++;
+          }
+        return isN(q, inside + edge / 2 - 1);
+      }
+      if (P.kind === 'lines') {
+        const L = P.lines!,
+          [m1, b1] = L[0]!,
+          [m2, b2] = L[1]!,
+          xa = -b1 / m1,
+          xb = -b2 / m2,
+          xm = (b2 - b1) / (m1 - m2),
+          ym = m1 * xm + b1;
+        return isN(
+          q,
+          M.round(
+            Math.abs(
+              area2([
+                [xa, 0],
+                [xb, 0],
+                [xm, ym],
+              ]),
+            ) / 2,
+            6,
+          ),
+        );
+      }
+      if (P.kind === 'crossed') {
+        // a square is crossed when the segment's heights over its open column overlap its open row
+        const a = P.a!,
+          b = P.b!;
+        let count = 0;
+        for (let i = 0; i < a; i++)
+          for (let j = 0; j < b; j++) if (Math.max(b * i, a * j) < Math.min(b * (i + 1), a * (j + 1))) count++;
+        return isN(q, count);
+      }
+      const ends = P.pts!,
+        [x1, y1] = ends[0]!,
+        [x2, y2] = ends[1]!;
+      let count = 0;
+      for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++)
+        for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++)
+          if ((x2 - x1) * (y - y1) === (y2 - y1) * (x - x1)) count++;
+      return isN(q, count);
+    },
+  });
+
+  /* ---------- Logic and reasoning puzzles ---------- */
+  type LiarForm = 'exactly' | 'at-least' | 'at-most' | 'truth';
+  type Clue = [kind: 'ahead' | 'after' | 'not-first' | 'not-last' | 'between', x: number, y: number];
+  type LogicP = {
+    kind: 'liars' | 'robin' | 'order';
+    n: number;
+    names: string[];
+    says?: [LiarForm, number][];
+    pts?: number[];
+    draws?: boolean;
+    ask?: 'wins' | 'losses' | 'points';
+    clues?: Clue[];
+    place?: number;
+  };
+  /** is the statement true when this many of the n are lying? */
+  const liarSays = ([form, k]: [LiarForm, number], liars: number, n: number) =>
+    form === 'exactly'
+      ? liars === k
+      : form === 'at-least'
+        ? liars >= k
+        : form === 'at-most'
+          ? liars <= k
+          : n - liars === k;
+  const liarText = ([form, k]: [LiarForm, number]) =>
+    form === 'truth'
+      ? `“Exactly ${k} of us ${k === 1 ? 'is' : 'are'} telling the truth.”`
+      : `“${form === 'exactly' ? 'Exactly' : form === 'at-least' ? 'At least' : 'At most'} ${k} of us ${k === 1 ? 'is' : 'are'} lying.”`;
+  const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'];
+  const COUNT_WORD = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+  const andList = (xs: string[]) =>
+    xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+  function logicLiars(rng: Rng, hard: boolean): Question<LogicP> {
+    const n = hard ? rng.int(5, 6) : rng.int(4, 5),
+      names = rng.sample(NAMES, n);
+    let says: [LiarForm, number][], fits: number[];
+    do {
+      says = names.map(() => [rng.pick(['exactly', 'at-least', 'at-most', 'truth'] as const), rng.int(1, n)]);
+      fits = range(0, n).filter((L) => says.filter((sd) => !liarSays(sd, L, n)).length === L);
+    } while (fits.length !== 1 || new Set(says.map(String)).size < n - 1);
+    const L = fits[0]!,
+      truthful = names.filter((_, i) => liarSays(says[i]!, L, n)),
+      ch = five(rng, n - L, rng.shuffle([L, n - L + 1, n - L - 1, n]), { min: 0, max: n });
+    return {
+      prompt:
+        p(
+          `${COUNT_WORD[n]} friends each say one sentence. Each of them either always tells the truth or always lies.`,
+        ) +
+        names.map((nm, i) => p(`<b>${nm}:</b> ${liarText(says[i]!)}`)).join('') +
+        p(`How many of the ${n} friends are telling the truth?`),
+      ...ch,
+      params: { kind: 'liars', n, names, says },
+      hints: [
+        'Every sentence is about how many are lying, so try each possible number of liars, from 0 up, and check which sentences would then be true.',
+        `With ${L} ${L === 1 ? 'liar' : 'liars'}, ${truthful.length ? `only what ${andList(truthful)} ${truthful.length === 1 ? 'says is' : 'say is'} true` : 'no sentence is true'}: ${n - L} true and ${L} false, which fits. Every other number of liars contradicts itself.`,
+        `So <b>${ch.answer}</b> of them are telling the truth.`,
+      ],
+    };
+  }
+  function logicRobin(rng: Rng, draws: boolean): Question<LogicP> {
+    const n = draws ? 5 : rng.int(5, 6),
+      names = rng.sample(NAMES, n),
+      pts = Array.from({ length: n }, () => 0);
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++) {
+        const r = draws ? rng.pick([0, 0.5, 1]) : rng.pick([0, 1]);
+        pts[i] = pts[i]! + r;
+        pts[j] = pts[j]! + 1 - r;
+      }
+    const games = (n * (n - 1)) / 2,
+      last = pts[n - 1]!,
+      ask: 'wins' | 'losses' | 'points' = draws ? 'points' : rng.pick(['wins', 'losses'] as const),
+      right = ask === 'losses' ? n - 1 - last : last,
+      others = pts.slice(0, -1).reduce((s, x) => s + x, 0),
+      ch = five(
+        rng,
+        right,
+        rng.shuffle(
+          draws
+            ? [n - 1 - last, last + 0.5, last - 0.5, games - others + 1]
+            : [n - 1 - right, right + 1, right - 1, n - 1],
+        ),
+        { int: !draws, step: draws ? 0.5 : 1, min: 0, max: n - 1 },
+      );
+    const said = names
+      .slice(0, -1)
+      .map(
+        (nm, i) =>
+          `${nm} ${draws ? `scored ${N(pts[i]!)} ${pts[i] === 1 ? 'point' : 'points'}` : `won ${pts[i]} ${pts[i] === 1 ? 'game' : 'games'}`}`,
+      );
+    return {
+      prompt: `${COUNT_WORD[n]} friends hold a chess tournament in which each of them plays every other one exactly once. ${draws ? 'A win scores 1 point, a draw scores ½ point for each player, and a loss scores 0.' : 'No game ends in a draw.'} ${said.slice(0, -1).join(', ')} and ${said[said.length - 1]}. How many ${ask === 'points' ? 'points did' : `games did`} ${names[n - 1]} ${ask === 'points' ? 'score' : ask === 'wins' ? 'win' : 'lose'}?`,
+      ...ch,
+      params: { kind: 'robin', n, names, pts: pts.slice(0, -1), draws, ask },
+      hints: [
+        `There are ${n} × ${n - 1} ÷ 2 = ${games} games, and every game gives out exactly 1 ${draws ? 'point in all' : 'win'}.`,
+        ask === 'losses'
+          ? `The others won ${others} in all, so ${names[n - 1]} won ${games} − ${others} = ${last}.`
+          : `The others ${draws ? 'scored' : 'won'} ${N(others)} in all.`,
+        ask === 'losses'
+          ? `${names[n - 1]} played ${n - 1} games, so lost ${n - 1} − ${last} = <b>${ch.answer}</b>.`
+          : `So ${names[n - 1]} ${draws ? 'scored' : 'won'} ${games} − ${N(others)} = <b>${ch.answer}</b>.`,
+      ],
+    };
+  }
+  const clueTrue = ([kind, x, y]: Clue, pos: number[], n: number) =>
+    kind === 'ahead'
+      ? pos[x]! < pos[y]!
+      : kind === 'after'
+        ? pos[x] === pos[y]! + 1
+        : kind === 'not-first'
+          ? pos[x] !== 0
+          : kind === 'not-last'
+            ? pos[x] !== n - 1
+            : Math.abs(pos[x]! - pos[y]!) === 2;
+  const clueText = ([kind, x, y]: Clue, names: string[]) =>
+    kind === 'ahead'
+      ? `${names[x]} finished ahead of ${names[y]}.`
+      : kind === 'after'
+        ? `${names[x]} finished right after ${names[y]}.`
+        : kind === 'not-first'
+          ? `${names[x]} did not finish first.`
+          : kind === 'not-last'
+            ? `${names[x]} did not finish last.`
+            : `Exactly one runner finished between ${names[x]} and ${names[y]}.`;
+  /** who can be in that place in an order that fits every clue (pos[person] = place, from 0) */
+  function whoFits(clues: Clue[], n: number, place: number) {
+    const can = new Set<number>();
+    for (const order of perms(range(0, n - 1))) {
+      const pos: number[] = [];
+      order.forEach((person, at) => (pos[person] = at));
+      if (clues.every((c) => clueTrue(c, pos, n))) can.add(order[place]!);
+    }
+    return can;
+  }
+  function logicOrder(rng: Rng, hard: boolean): Question<LogicP> {
+    const n = hard ? 6 : 5;
+    let names: string[], clues: Clue[], place: number, order: number[];
+    // every finishing order, as each runner's place; the clues narrow this list down one at a time
+    const every = perms(range(0, n - 1)).map((o) => {
+        const at: number[] = [];
+        o.forEach((person, k) => (at[person] = k));
+        return at;
+      }),
+      atPlace = (orders: number[][], k: number) => new Set(orders.map((at) => at.indexOf(k)));
+    for (;;) {
+      names = rng.sample(NAMES, n);
+      order = rng.shuffle(range(0, n - 1));
+      const pos: number[] = [];
+      order.forEach((person, at) => (pos[person] = at));
+      place = rng.int(0, n - 1);
+      clues = [];
+      let left = every;
+      for (let tries = 0; tries < 80 && clues.length < (hard ? 7 : 6) && atPlace(left, place).size > 1; tries++) {
+        const x = rng.int(0, n - 1),
+          y = (x + rng.int(1, n - 1)) % n,
+          kind = rng.pick(['ahead', 'ahead', 'after', 'not-first', 'not-last', 'between'] as const),
+          c: Clue = [kind, x, y];
+        if (!clueTrue(c, pos, n)) continue;
+        // only true clues, and only ones that rule out some order still possible
+        const next = left.filter((at) => clueTrue(c, at, n));
+        if (next.length < left.length) {
+          clues.push(c);
+          left = next;
+        }
+      }
+      if (clues.length >= 3 && atPlace(left, place).size === 1) break;
+    }
+    const who = order[place]!,
+      named = (i: number): Item => ({ v: i, s: names[i]! }),
+      ch = pick5(
+        rng,
+        named(who),
+        rng.shuffle(range(0, n - 1).filter((i) => i !== who)).map(named),
+        () => null,
+        () => true,
+      );
+    return {
+      prompt:
+        p(`${COUNT_WORD[n]} friends ran a race, and no two finished at the same time.`) +
+        clues.map((c) => p(clueText(c, names))).join('') +
+        p(`Who finished ${ORD[place]}?`),
+      ...ch,
+      params: { kind: 'order', n, names, clues, place },
+      hints: [
+        `Write the places 1 to ${n} in a row and start with the clues that tie two runners together.`,
+        `One order that fits every clue, from first to last, is ${order.map((i) => names[i]).join(', ')}.`,
+        `In every order that fits, the ${ORD[place]} runner is <b>${ch.answer}</b>.`,
+      ],
+    };
+  }
+  A.skill<LogicP>({
+    id: 'amc8.logic',
+    title: 'Logic and reasoning puzzles',
+    learn:
+      p(
+        `<b>Try the cases, one at a time.</b> In a puzzle about truth-tellers and liars, suppose a number of liars and check every statement: a supposition that contradicts itself is wrong. In a puzzle about an order, write the places in a row and fit in first the clues that tie two people together.`,
+      ) +
+      p(
+        `Count what every game gives out. In a tournament where each player meets every other once, ${V('n')} players play ${V('n')}(${V('n')} − 1) ÷ 2 games, and each game hands out exactly one win (or one point, split on a draw), so the totals must add up.`,
+      ) +
+      example(
+        'Example',
+        `Four players each play the other three. That is 4 × 3 ÷ 2 = 6 games and 6 wins. If three of them won 3, 2 and 1 games, the fourth won 6 − 6 = <b>0</b> games.`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['liars', 'robin', 'order'] as const);
+      return kind === 'liars'
+        ? logicLiars(rng, false)
+        : kind === 'robin'
+          ? logicRobin(rng, false)
+          : logicOrder(rng, false);
+    },
+    challenge(rng) {
+      const kind = rng.pick(['liars', 'robin', 'order'] as const);
+      return kind === 'liars'
+        ? logicLiars(rng, true)
+        : kind === 'robin'
+          ? logicRobin(rng, true)
+          : logicOrder(rng, true);
+    },
+    verify(q) {
+      const P = q.params,
+        n = P.n;
+      if (P.kind === 'liars') {
+        // every way to choose who lies: keep the ones where exactly the liars say something false
+        const truths = new Set<number>();
+        for (let mask = 0; mask < 1 << n; mask++) {
+          const liars = range(0, n - 1).filter((i) => mask & (1 << i)).length;
+          if (P.says!.every((sd, i) => liarSays(sd, liars, n) === !(mask & (1 << i)))) truths.add(n - liars);
+        }
+        return truths.size === 1 ? isN(q, [...truths][0]!) : 'the statements do not settle it';
+      }
+      if (P.kind === 'robin') {
+        // every result of every game: keep the tournaments that give the others their scores
+        const pairs: Q2[] = [];
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pairs.push([i, j]);
+        const outcomes = P.draws ? [0, 0.5, 1] : [0, 1],
+          found = new Set<number>(),
+          score = Array.from({ length: n }, () => 0);
+        const go = (k: number) => {
+          if (k === pairs.length) {
+            if (P.pts!.every((v, i) => score[i] === v))
+              found.add(P.ask === 'losses' ? n - 1 - score[n - 1]! : score[n - 1]!);
+            return;
+          }
+          const [i, j] = pairs[k]!;
+          for (const r of outcomes) {
+            score[i] = score[i]! + r;
+            score[j] = score[j]! + 1 - r;
+            if (score[i]! <= n - 1 && score[j]! <= n - 1) go(k + 1);
+            score[i] = score[i]! - r;
+            score[j] = score[j]! - (1 - r);
+          }
+        };
+        go(0);
+        return found.size === 1 ? isN(q, [...found][0]!) : 'the scores do not settle it';
+      }
+      const can = whoFits(P.clues!, n, P.place!);
+      return can.size === 1
+        ? q.answer === P.names[[...can][0]!] || 'another runner fits'
+        : 'the clues do not settle it';
+    },
+  });
+
+  /* ---------- Nets, folding and solids you picture (spatial reasoning) ---------- */
+  type V3 = [number, number, number];
+  type SpaceP = {
+    kind: 'net' | 'dice' | 'solid' | 'strip';
+    cells?: Q2[];
+    labels?: number[];
+    of?: number;
+    n?: number;
+    t?: number;
+    shape?: 'prism' | 'pyramid' | 'cut-prism';
+    ask?: 'edges' | 'vertices' | 'faces';
+  };
+  /** the eleven nets of a cube, as squares on a grid (x across, y down) */
+  const CUBE_NETS: Q2[][] = [
+    ...(
+      [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [1, 1],
+        [1, 2],
+      ] as Q2[]
+    ).map(([a, b]): Q2[] => [
+      [a, 0],
+      [0, 1],
+      [1, 1],
+      [2, 1],
+      [3, 1],
+      [b, 2],
+    ]),
+    [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [2, 1],
+      [3, 1],
+      [1, 2],
+    ],
+    [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [2, 1],
+      [3, 1],
+      [2, 2],
+    ],
+    [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [2, 1],
+      [3, 1],
+      [3, 2],
+    ],
+    [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [2, 1],
+      [2, 2],
+      [3, 2],
+    ],
+    [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [2, 1],
+      [3, 1],
+      [4, 1],
+    ],
+  ];
+  const neg3 = (v: V3): V3 => [-v[0], -v[1], -v[2]];
+  /** fold a net into a cube: the face (as a direction) each square becomes. Rolling the cube from one square onto
+      the next turns the face on that side into the face on the table. */
+  function foldNet(cells: Q2[], root: number): string[] {
+    const at = new Map(cells.map(([x, y], i) => [`${x},${y}`, i])),
+      state: ({ down: V3; north: V3; east: V3 } | null)[] = cells.map(() => null),
+      queue = [root];
+    state[root] = { down: [0, 0, -1], north: [0, 1, 0], east: [1, 0, 0] };
+    while (queue.length) {
+      const i = queue.shift()!,
+        { down, north, east } = state[i]!,
+        [x, y] = cells[i]!;
+      const rolls: [number, number, { down: V3; north: V3; east: V3 }][] = [
+        [1, 0, { down: east, north, east: neg3(down) }],
+        [-1, 0, { down: neg3(east), north, east: down }],
+        [0, -1, { down: north, north: neg3(down), east }],
+        [0, 1, { down: neg3(north), north: down, east }],
+      ];
+      for (const [dx, dy, next] of rolls) {
+        const j = at.get(`${x + dx},${y + dy}`);
+        if (j !== undefined && !state[j]) {
+          state[j] = next;
+          queue.push(j);
+        }
+      }
+    }
+    return state.map((s) => s!.down.join(','));
+  }
+  /** the square opposite square i once the net is folded */
+  function oppositeIn(cells: Q2[], i: number, root: number) {
+    const faces = foldNet(cells, root),
+      want = neg3(faces[i]!.split(',').map(Number) as V3).join(',');
+    return faces.indexOf(want);
+  }
+  // every net must fold into six different faces
+  for (const net of CUBE_NETS)
+    if (new Set(foldNet(net, 0)).size !== 6) throw new Error('not a cube net: ' + JSON.stringify(net));
+  function netFigure(cells: Q2[], labels: number[]) {
+    const s = 38,
+      w = Math.max(...cells.map(([x]) => x)) + 1,
+      h = Math.max(...cells.map(([, y]) => y)) + 1;
+    const g = cells
+      .map(
+        ([x, y], i) =>
+          `<rect x="${6 + x * s}" y="${6 + y * s}" width="${s}" height="${s}" fill="var(--primary)" fill-opacity="0.14" stroke="currentColor" stroke-width="1.6"/>` +
+          `<text x="${6 + x * s + s / 2}" y="${6 + y * s + s / 2 + 6}" font-size="17" text-anchor="middle" fill="currentColor">${labels[i]}</text>`,
+      )
+      .join('');
+    const said = cells.map(([x, y], i) => `${labels[i]} in column ${x + 1}, row ${y + 1}`).join('; ');
+    return svg(12 + w * s, 12 + h * s, `A net of six squares that folds into a cube: ${said}.`, g);
+  }
+  function spaceNet(rng: Rng): Question<SpaceP> {
+    // a net, turned and maybe flipped, with the numbers 1 to 6 on its squares
+    let cells = rng.pick(CUBE_NETS).map(([x, y]): Q2 => [x, y]);
+    const turns = rng.int(0, 3);
+    for (let t = 0; t < turns; t++) cells = cells.map(([x, y]): Q2 => [-y, x]);
+    if (rng.bool()) cells = cells.map(([x, y]): Q2 => [-x, y]);
+    const mx = Math.min(...cells.map(([x]) => x)),
+      my = Math.min(...cells.map(([, y]) => y));
+    cells = cells.map(([x, y]): Q2 => [x - mx, y - my]);
+    const labels = rng.shuffle(range(1, 6)),
+      of = rng.int(0, 5),
+      opp = oppositeIn(cells, of, 0),
+      num = (v: number): Item => ({ v, s: String(v) }),
+      ch = pick5(
+        rng,
+        num(labels[opp]!),
+        labels.filter((_, i) => i !== of && i !== opp).map(num),
+        () => null,
+        () => true,
+      );
+    return {
+      prompt: `The net below is folded into a cube. Which number is on the face opposite the face numbered ${labels[of]}?${netFigure(cells, labels)}`,
+      ...ch,
+      params: { kind: 'net', cells, labels, of },
+      hints: [
+        'Two squares that touch in the net become faces that share an edge, so they are never opposite.',
+        'Two squares in a straight line with one square between them become opposite faces. Fold the net in your head around the square, one flap at a time.',
+        `The face opposite ${labels[of]} is <b>${ch.answer}</b>.`,
+      ],
+    };
+  }
+  function spaceDice(rng: Rng): Question<SpaceP> {
+    const n = rng.int(2, 4),
+      t = rng.int(1, 6),
+      right = 7 * n - t,
+      ch = five(rng, right, rng.shuffle([7 * n, 7 * n + t, 7 * (n - 1), right + 1, 21 - t].filter((x) => x !== right)));
+    return {
+      prompt: `${n === 2 ? 'Two' : n === 3 ? 'Three' : 'Four'} standard dice are stacked in a tower on a table. On a standard die, the dots on opposite faces add up to 7. The top face of the tower shows ${t} ${t === 1 ? 'dot' : 'dots'}. What is the total number of dots on the faces you cannot see from any side: the faces where two dice touch, and the face on the table?`,
+      ...ch,
+      params: { kind: 'dice', n, t },
+      hints: [
+        `The hidden faces are the top and bottom of every die except the top of the tower.`,
+        `The top die's bottom is opposite its ${t}, so it shows ${7 - t}. ${n === 2 ? 'The bottom die hides' : `Each of the other ${n - 1} dice hides`} a top and a bottom, which add up to 7.`,
+        `${7 - t} + ${n - 1} × 7 = <b>${ch.answer}</b>.`,
+      ],
+    };
+  }
+  const BASE_NAMES: Record<number, string> = {
+    3: 'triangle',
+    4: 'square',
+    5: 'pentagon',
+    6: 'hexagon',
+    7: 'heptagon',
+    8: 'octagon',
+    9: 'nonagon',
+    10: 'decagon',
+    12: 'dodecagon',
+  };
+  /** a solid's vertices, edges and faces, counted from its parts */
+  function solidCounts(shape: 'prism' | 'pyramid' | 'cut-prism', n: number) {
+    if (shape === 'pyramid') return { vertices: n + 1, edges: 2 * n, faces: n + 1 };
+    if (shape === 'prism') return { vertices: 2 * n, edges: 3 * n, faces: n + 2 };
+    // each corner of the prism cut off: three new corners, three new edges and a new triangle for each old corner
+    return { vertices: 3 * 2 * n, edges: 3 * n + 3 * 2 * n, faces: n + 2 + 2 * n };
+  }
+  function spaceSolid(rng: Rng, hard: boolean): Question<SpaceP> {
+    const n = rng.pick([3, 4, 5, 6, 7, 8, 9, 10, 12]),
+      shape = hard ? 'cut-prism' : rng.pick(['prism', 'pyramid'] as const),
+      ask = rng.pick(['edges', 'vertices', 'faces'] as const),
+      c = solidCounts(shape, n),
+      right = c[ask],
+      other = solidCounts(shape === 'pyramid' ? 'prism' : 'pyramid', n),
+      ch = five(
+        rng,
+        right,
+        rng.shuffle(
+          [c.edges, c.vertices, c.faces, other[ask], hard ? solidCounts('prism', n)[ask] : right + 2].filter(
+            (x) => x !== right,
+          ),
+        ),
+      );
+    const what =
+      shape === 'pyramid'
+        ? `a pyramid whose base is a ${BASE_NAMES[n]}`
+        : shape === 'prism'
+          ? `a prism whose two bases are ${BASE_NAMES[n]}s`
+          : '';
+    return {
+      prompt:
+        shape === 'cut-prism'
+          ? `Every corner of a prism whose two bases are ${BASE_NAMES[n]}s is sliced off by a small flat cut, and no two cuts meet. How many ${ask} does the new solid have?`
+          : `How many ${ask} does ${what} have?`,
+      ...ch,
+      params: { kind: 'solid', n, shape, ask },
+      hints:
+        shape === 'cut-prism'
+          ? [
+              `The prism has ${2 * n} corners, ${3 * n} edges and ${n + 2} faces, and three edges meet at each corner.`,
+              `Each cut replaces a corner with a small triangle: 3 new corners, 3 new edges and 1 new face, and every old face and edge stays.`,
+              `${ask === 'vertices' ? `${2 * n} × 3` : ask === 'edges' ? `${3 * n} + ${2 * n} × 3` : `${n + 2} + ${2 * n}`} = <b>${ch.answer}</b>.`,
+            ]
+          : shape === 'prism'
+            ? [
+                `Each ${BASE_NAMES[n]} has ${n} corners and ${n} sides, and the sides join matching corners with ${n} more edges.`,
+                `So ${2 * n} vertices, ${n} + ${n} + ${n} = ${3 * n} edges, and ${n} rectangles plus 2 bases = ${n + 2} faces.`,
+                `It has <b>${ch.answer}</b> ${ask}.`,
+              ]
+            : [
+                `The base has ${n} corners and ${n} sides, and an edge runs from each corner up to the top.`,
+                `So ${n} + 1 = ${n + 1} vertices, ${n} + ${n} = ${2 * n} edges, and ${n} triangles plus the base = ${n + 1} faces.`,
+                `It has <b>${ch.answer}</b> ${ask}.`,
+              ],
+    };
+  }
+  function spaceStrip(rng: Rng): Question<SpaceP> {
+    const n = rng.int(2, 5),
+      right = 2 ** n + 1,
+      ch = five(rng, right, rng.shuffle([2 ** n, 2 * n + 1, 2 * n, 2 ** (n + 1), right + 2]));
+    return {
+      prompt: `A long strip of paper is folded in half, end to end, ${n === 2 ? 'and then folded in half again' : `${n} times in a row`}. The folded strip is then cut straight across once, at a place that is not a fold. Into how many pieces does the paper fall?`,
+      ...ch,
+      params: { kind: 'strip', n },
+      hints: [
+        `After ${n} folds the strip is ${2 ** n} layers thick, so the cut goes through the paper at ${2 ** n} places.`,
+        `Cutting a strip at ${V('k')} places makes ${V('k')} + 1 pieces, and the folds keep each layer's ends joined to its neighbors.`,
+        `${2 ** n} + 1 = <b>${ch.answer}</b> pieces.`,
+      ],
+    };
+  }
+  A.skill<SpaceP>({
+    id: 'amc8.spatial',
+    title: 'Nets, folding and solids',
+    learn:
+      p(
+        `<b>Picture one move at a time.</b> When a net folds into a cube, squares that touch become faces that share an edge, and two squares in a straight line with one square between them become opposite faces. On a standard die, opposite faces always add up to 7.`,
+      ) +
+      p(
+        `Count a solid's parts by its pieces: a prism with ${V('n')}-sided bases has 2${V('n')} vertices, 3${V('n')} edges and ${V('n')} + 2 faces; a pyramid has ${V('n')} + 1 vertices, 2${V('n')} edges and ${V('n')} + 1 faces. Folding paper in half ${V('k')} times stacks 2<sup>${V('k')}</sup> layers.`,
+      ) +
+      example(
+        'Example',
+        `A row of four squares with one square above the second and one below the third folds into a cube. In the row, the first and third squares are opposite, and so are the second and fourth; the squares above and below are <b>opposite</b> each other.`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['net', 'net', 'dice', 'solid', 'strip'] as const);
+      return kind === 'net'
+        ? spaceNet(rng)
+        : kind === 'dice'
+          ? spaceDice(rng)
+          : kind === 'solid'
+            ? spaceSolid(rng, false)
+            : spaceStrip(rng);
+    },
+    challenge(rng) {
+      return rng.bool() ? spaceNet(rng) : spaceSolid(rng, true);
+    },
+    verify(q) {
+      const P = q.params;
+      if (P.kind === 'net') {
+        // fold from another square: the opposite face must be the same however the cube starts
+        const cells = P.cells!,
+          opp = oppositeIn(cells, P.of!, cells.length - 1);
+        return isN(q, P.labels![opp]!);
+      }
+      if (P.kind === 'dice') {
+        // the top die hides the face under its top; every other die hides a top and a bottom
+        const pairs: Q2[] = [
+          [1, 6],
+          [2, 5],
+          [3, 4],
+        ];
+        const under = pairs
+          .flat()
+          .find((f) => pairs.some(([a, b]) => (a === P.t && b === f) || (b === P.t && a === f)))!;
+        let hidden = under;
+        for (let d = 1; d < P.n!; d++) {
+          const sums = new Set(pairs.map(([a, b]) => a + b));
+          if (sums.size !== 1) return 'dice faces do not pair up';
+          hidden += [...sums][0]!;
+        }
+        return isN(q, hidden);
+      }
+      if (P.kind === 'solid') {
+        // list the parts: corners of the bases, then count edges and faces, and check V − E + F = 2
+        const n = P.n!,
+          base = range(0, n - 1);
+        let V: number, E: number, F: number;
+        if (P.shape === 'pyramid') {
+          V = base.length + 1;
+          E = base.length + base.length;
+          F = 1 + base.length;
+        } else {
+          const corners = base.flatMap((i) => [`b${i}`, `t${i}`]),
+            edges = base.flatMap((i) => [`b${i}-b${(i + 1) % n}`, `t${i}-t${(i + 1) % n}`, `b${i}-t${i}`]);
+          V = corners.length;
+          E = edges.length;
+          F = n + 2;
+          if (P.shape === 'cut-prism') {
+            const degree = corners.map((c) => edges.filter((e) => e.split('-').includes(c)).length);
+            E += degree.reduce((s, d) => s + d, 0);
+            V = degree.reduce((s, d) => s + d, 0);
+            F += corners.length;
+          }
+        }
+        if (V - E + F !== 2) return "Euler's formula fails";
+        return isN(q, P.ask === 'edges' ? E : P.ask === 'vertices' ? V : F);
+      }
+      // unfold the cut point back through every fold and count where it lands on the open strip
+      let points = [1 / 3];
+      for (let k = 0; k < P.n!; k++) points = points.flatMap((x) => [x / 2, 1 - x / 2]);
+      return isN(q, new Set(points.map((x) => M.round(x, 9))).size + 1);
+    },
+  });
+
+  /* ---------- Similar triangles and area ratios ---------- */
+  type SimP = {
+    kind: 'parallel' | 'parallel2' | 'shadow' | 'square' | 'cevian';
+    a: number;
+    b: number;
+    c: number;
+    d?: number;
+    e?: number;
+    ask?: string;
+  };
+  const seg = ([x1, y1]: Q2, [x2, y2]: Q2) =>
+    `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="currentColor" stroke-width="1.6"/>`;
+  const lerp = ([x1, y1]: Q2, [x2, y2]: Q2, t: number): Q2 => [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t];
+  /** a corner's letter, set just outside the figure, away from its middle */
+  const corner = ([x, y]: Q2, [cx, cy]: Q2, s: string) => {
+    const d = Math.hypot(x - cx, y - cy) || 1;
+    return tx(x + ((x - cx) / d) * 13, y + ((y - cy) / d) * 13 + 4, s);
+  };
+  const triArea = (a: Q2, b: Q2, c: Q2) => Math.abs(area2([a, b, c])) / 2;
+  function simParallel(rng: Rng, two: boolean): Question<SimP> {
+    const [pp, qq] = rng.pick(
+        two
+          ? ([
+              [1, 1],
+              [1, 2],
+              [2, 1],
+              [1, 3],
+            ] as Q2[])
+          : ([
+              [1, 1],
+              [1, 2],
+              [2, 1],
+              [2, 3],
+              [3, 2],
+              [1, 3],
+              [3, 1],
+            ] as Q2[]),
+      ),
+      rr = two ? rng.int(1, 3) : 0,
+      whole = pp + qq + rr,
+      T = whole * whole * rng.int(2, two ? 4 : 10),
+      small = (T * pp * pp) / (whole * whole),
+      mid = (T * (pp + qq) * (pp + qq)) / (whole * whole),
+      ask = two ? 'middle' : rng.pick(['small', 'trapezoid'] as const),
+      right = ask === 'small' ? small : ask === 'trapezoid' ? T - small : mid - small,
+      linear = (T * pp) / whole,
+      ch = five(
+        rng,
+        right,
+        rng.shuffle(
+          (two
+            ? [(T * qq) / whole, mid, T - mid, (T * qq * qq) / (whole * whole)]
+            : [linear, T - linear, ask === 'small' ? T - small : small, (T * pp * pp) / (qq * qq)]
+          ).filter(Number.isInteger),
+        ),
+      );
+    // the figure: A at the top, B and C along the bottom, DE (and FG) parallel to BC
+    const A: Q2 = [100, 26],
+      B: Q2 = [16, 170],
+      C: Q2 = [200, 170],
+      D = lerp(A, B, pp / whole),
+      E = lerp(A, C, pp / whole),
+      Fp = lerp(A, B, (pp + qq) / whole),
+      G = lerp(A, C, (pp + qq) / whole),
+      mid3: Q2 = [105, 120],
+      lab = (u: Q2, v: Q2, s: string) => {
+        const [x, y] = lerp(u, v, 0.5);
+        return tx(x - 8, y + 4, s, 'end');
+      };
+    const g =
+      shape([A, B, C]) +
+      seg(D, E) +
+      (two ? seg(Fp, G) : '') +
+      corner(A, mid3, 'A') +
+      corner(B, mid3, 'B') +
+      corner(C, mid3, 'C') +
+      tx(D[0] - 10, D[1] + 4, 'D', 'end') +
+      tx(E[0] + 10, E[1] + 4, 'E', 'start') +
+      (two ? tx(Fp[0] - 10, Fp[1] + 4, 'F', 'end') + tx(G[0] + 10, G[1] + 4, 'G', 'start') : '') +
+      lab(A, D, String(pp)) +
+      lab(D, two ? Fp : B, String(qq)) +
+      (two ? lab(Fp, B, String(rr)) : '');
+    const label = two
+      ? `Triangle ABC with D and F on AB and E and G on AC, DE and FG parallel to BC; AD = ${pp}, DF = ${qq}, FB = ${rr}.`
+      : `Triangle ABC with D on AB and E on AC, DE parallel to BC; AD = ${pp}, DB = ${qq}.`;
+    return {
+      prompt: two
+        ? `In triangle ABC, points D and F are on AB, and points E and G are on AC, so that DE and FG are both parallel to BC. AD = ${pp}, DF = ${qq} and FB = ${rr}. The area of triangle ABC is ${T}. What is the area of the region DFGE between the two parallel segments?${svg(220, 190, label, g)}`
+        : `In triangle ABC, point D is on AB and point E is on AC so that DE is parallel to BC. AD = ${pp} and DB = ${qq}. The area of triangle ABC is ${T}. What is the area of ${ask === 'small' ? 'triangle ADE' : 'the region DBCE (the part of triangle ABC below DE)'}?${svg(220, 190, label, g)}`,
+      ...ch,
+      params: { kind: two ? 'parallel2' : 'parallel', a: pp, b: qq, c: T, d: rr, ask },
+      hints: two
+        ? [
+            `Triangles ADE, AFG and ABC are similar, with AD : AF : AB = ${pp} : ${pp + qq} : ${whole}.`,
+            `Areas of similar figures go as the square of the ratio, so their areas are ${T} × ${pp * pp}/${whole * whole} = ${small} and ${T} × ${(pp + qq) ** 2}/${whole * whole} = ${mid}.`,
+            `The region between them is ${mid} − ${small} = <b>${ch.answer}</b>.`,
+          ]
+        : [
+            `Triangle ADE is similar to triangle ABC, with AD : AB = ${pp} : ${whole}.`,
+            `Areas of similar figures go as the square of the ratio: ${T} × (${pp}/${whole})² = ${T} × ${pp * pp}/${whole * whole} = ${small}, not ${T} × ${pp}/${whole}.`,
+            ask === 'small'
+              ? `Triangle ADE has area <b>${ch.answer}</b>.`
+              : `The region below DE is ${T} − ${small} = <b>${ch.answer}</b>.`,
+          ],
+    };
+  }
+  function simShadow(rng: Rng): Question<SimP> {
+    let h: number, s: number, S: number;
+    do {
+      h = rng.int(3, 9);
+      s = rng.int(2, 12);
+      S = rng.int(10, 60);
+    } while ((h * S) % s !== 0 || h === s || S <= s);
+    const right = (h * S) / s,
+      ch = five(
+        rng,
+        right,
+        rng.shuffle([S + h - s, (s * S) / h, (h * s) / S, right + h].filter((x) => x !== right && Number.isInteger(x))),
+      );
+    return {
+      prompt: `At the same moment on a sunny day, a ${h}-foot pole casts a shadow ${s} feet long and a tree casts a shadow ${S} feet long. How many feet tall is the tree?`,
+      ...ch,
+      params: { kind: 'shadow', a: h, b: s, c: S },
+      hints: [
+        'The sun’s rays hit both at the same angle, so the pole with its shadow and the tree with its shadow make similar right triangles.',
+        `So height ÷ shadow is the same for both: ${h} ÷ ${s} for the pole.`,
+        `The tree is ${S} × ${h} ÷ ${s} = <b>${ch.answer}</b> feet tall.`,
+      ],
+    };
+  }
+  function simSquare(rng: Rng, hard: boolean): Question<SimP> {
+    const m = hard ? rng.pick([3, 4]) : rng.pick([2, 2, 3]),
+      sides = range(4, 60).filter((x) => (x * x) % (2 * m * (m + 1)) === 0),
+      s = rng.pick(sides),
+      ask = hard ? rng.pick(['BMP', 'quad'] as const) : rng.pick(['ABP', 'BMP'] as const),
+      sq = s * s,
+      abp = sq / (2 * (m + 1)),
+      bmp = sq / (2 * m * (m + 1)),
+      right = ask === 'ABP' ? abp : ask === 'BMP' ? bmp : sq / 2 - bmp,
+      ch = five(
+        rng,
+        right,
+        rng.shuffle(
+          [sq / 4, sq / 8, sq / (2 * m), abp, bmp, sq / 2 - abp].filter((x) => x !== right && Number.isInteger(x)),
+        ),
+      );
+    // the figure: A bottom left, B bottom right, C top right, D top left; M on BC, P where AM crosses BD
+    const k = 150 / s,
+      at = ([x, y]: Q2): Q2 => [26 + x * k, 174 - y * k],
+      A: Q2 = [0, 0],
+      B: Q2 = [s, 0],
+      C: Q2 = [s, s],
+      D: Q2 = [0, s],
+      Mp: Q2 = [s, s / m],
+      P: Q2 = [(m * s) / (m + 1), s / (m + 1)],
+      mid: Q2 = at([s / 2, s / 2]);
+    const g =
+      shape([A, B, C, D].map(at)) +
+      seg(at(A), at(Mp)) +
+      seg(at(B), at(D)) +
+      shape((ask === 'ABP' ? [A, B, P] : ask === 'BMP' ? [B, Mp, P] : [P, Mp, C, D]).map(at), true) +
+      corner(at(A), mid, 'A') +
+      corner(at(B), mid, 'B') +
+      corner(at(C), mid, 'C') +
+      corner(at(D), mid, 'D') +
+      tx(at(Mp)[0] + 8, at(Mp)[1] + 4, 'M', 'start') +
+      tx(at(P)[0], at(P)[1] - 9, 'P');
+    const where = m === 2 ? 'M is the midpoint of side BC' : `M is on side BC with BM : MC = 1 : ${m - 1}`,
+      region = ask === 'ABP' ? 'triangle ABP' : ask === 'BMP' ? 'triangle BMP' : 'the region PMCD';
+    return {
+      prompt: `Square ABCD has sides of length ${s}. ${where}, and segment AM crosses the diagonal BD at P. What is the area of ${region}, shaded below?${svg(202, 200, `Square ABCD, A at the bottom left, with M on side BC, segment AM and diagonal BD crossing at P, and ${region} shaded.`, g)}`,
+      ...ch,
+      params: { kind: 'square', a: s, b: m, c: 0, ask },
+      hints: [
+        `Triangles PBM and PDA are similar: BM is parallel to AD, and BM = ${s / m} while AD = ${s}, so they are in the ratio 1 : ${m}.`,
+        `So BP : PD = MP : PA = 1 : ${m}, which puts P ${s / (m + 1)} above AB and ${s / (m + 1)} in from BC.`,
+        ask === 'ABP'
+          ? `Triangle ABP has base AB = ${s} and height ${s / (m + 1)}: area ½ × ${s} × ${s / (m + 1)} = <b>${ch.answer}</b>.`
+          : ask === 'BMP'
+            ? `Triangle BMP has base BM = ${s / m} and height ${s / (m + 1)} (from P across to BC): area ½ × ${s / m} × ${s / (m + 1)} = <b>${ch.answer}</b>.`
+            : `Triangle BCD is half the square, ${sq / 2}, and triangle BMP is ½ × ${s / m} × ${s / (m + 1)} = ${bmp}, so the region is ${sq / 2} − ${bmp} = <b>${ch.answer}</b>.`,
+      ],
+    };
+  }
+  function simCevian(rng: Rng): Question<SimP> {
+    let m: number, n: number, pp: number, qq: number;
+    do {
+      m = rng.int(1, 4);
+      n = rng.int(1, 4);
+      pp = rng.int(1, 3);
+      qq = rng.int(1, 3);
+    } while (gcd(m, n) > 1 || gcd(pp, qq) > 1);
+    const T = (m + n) * (pp + qq) * rng.int(2, 6),
+      ask = rng.pick(['ABE', 'BDE'] as const),
+      abd = (T * m) / (m + n),
+      right = ask === 'ABE' ? (abd * pp) / (pp + qq) : (abd * qq) / (pp + qq),
+      ch = five(
+        rng,
+        right,
+        rng.shuffle(
+          [abd, (T * pp) / (pp + qq), T - abd, (abd * (ask === 'ABE' ? qq : pp)) / (pp + qq), T / 4].filter(
+            (x) => x !== right && Number.isInteger(x),
+          ),
+        ),
+      );
+    const A: Q2 = [80, 26],
+      B: Q2 = [14, 170],
+      C: Q2 = [206, 170],
+      D = lerp(B, C, m / (m + n)),
+      E = lerp(A, D, pp / (pp + qq)),
+      mid: Q2 = [100, 120];
+    const g =
+      shape([A, B, C]) +
+      seg(A, D) +
+      seg(B, E) +
+      shape(ask === 'ABE' ? [A, B, E] : [B, D, E], true) +
+      corner(A, mid, 'A') +
+      corner(B, mid, 'B') +
+      corner(C, mid, 'C') +
+      tx(D[0], D[1] + 16, 'D') +
+      tx(E[0] - 8, E[1] - 6, 'E', 'end');
+    return {
+      prompt: `Triangle ABC has area ${T}. Point D is on BC with BD : DC = ${m} : ${n}, and point E is on AD with AE : ED = ${pp} : ${qq}. What is the area of triangle ${ask}, shaded below?${svg(220, 192, `Triangle ABC with D on BC, segment AD, E on AD, segment BE, and triangle ${ask} shaded.`, g)}`,
+      ...ch,
+      params: { kind: 'cevian', a: m, b: n, c: T, d: pp, e: qq, ask },
+      hints: [
+        `Triangles ABD and ADC share the height from A, so their areas are in the ratio BD : DC = ${m} : ${n}. Triangle ABD has area ${T} × ${m}/${m + n} = ${abd}.`,
+        `Inside triangle ABD, triangles ABE and EBD share the height from B, so they split ${abd} in the ratio AE : ED = ${pp} : ${qq}.`,
+        `Triangle ${ask} has area ${abd} × ${ask === 'ABE' ? pp : qq}/${pp + qq} = <b>${ch.answer}</b>.`,
+      ],
+    };
+  }
+  A.skill<SimP>({
+    id: 'amc8.similar',
+    title: 'Similar triangles and area ratios',
+    learn:
+      p(
+        `<b>Similar shapes: lengths scale by ${V('k')}, areas by ${V('k')}<sup>2</sup>.</b> A segment parallel to one side of a triangle cuts off a smaller triangle similar to the whole. If its sides are ${F(2, 5)} as long, its area is ${F(4, 25)} of the whole, not ${F(2, 5)}.`,
+      ) +
+      p(
+        `Triangles with the same height have areas in the ratio of their bases, so a segment from a corner to the opposite side splits a triangle's area in the same ratio as it splits that side. When two segments cross between parallel lines, the triangles they make are similar, which tells you how the crossing point divides each segment.`,
+      ) +
+      example(
+        'Example',
+        `In triangle ABC of area 50, DE is parallel to BC with AD = 2 and DB = 3. Triangle ADE is similar with ratio 2 : 5, so its area is 50 × 4/25 = 8, and the part below DE is 50 − 8 = <b>42</b>.`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['parallel', 'shadow', 'square', 'cevian'] as const);
+      return kind === 'parallel'
+        ? simParallel(rng, false)
+        : kind === 'shadow'
+          ? simShadow(rng)
+          : kind === 'square'
+            ? simSquare(rng, false)
+            : simCevian(rng);
+    },
+    challenge(rng) {
+      return rng.bool() ? simParallel(rng, true) : simSquare(rng, true);
+    },
+    verify(q) {
+      const P = q.params;
+      if (P.kind === 'parallel' || P.kind === 'parallel2') {
+        // a triangle of the right area in coordinates, cut by the parallel segments
+        const whole = P.a + P.b + (P.d || 0),
+          A: Q2 = [3, (2 * P.c) / 10],
+          B: Q2 = [0, 0],
+          C: Q2 = [10, 0],
+          cut = (t: number) => triArea(A, lerp(A, B, t), lerp(A, C, t)),
+          small = cut(P.a / whole),
+          next = cut((P.a + P.b) / whole);
+        const got = P.kind === 'parallel2' ? next - small : P.ask === 'small' ? small : triArea(A, B, C) - small;
+        return isN(q, M.round(got, 6));
+      }
+      if (P.kind === 'shadow') {
+        for (let H = 1; H <= 2000; H++) if (H * P.b === P.a * P.c) return isN(q, H);
+        return 'no height fits';
+      }
+      if (P.kind === 'square') {
+        // where the lines AM and BD cross, found by solving them, then the shoelace formula
+        const s = P.a,
+          m = P.b,
+          A: Q2 = [0, 0],
+          B: Q2 = [s, 0],
+          C: Q2 = [s, s],
+          D: Q2 = [0, s],
+          Mp: Q2 = [s, s / m],
+          // A + t(M − A) = B + u(D − B)
+          det = (Mp[0] - A[0]) * (B[1] - D[1]) - (Mp[1] - A[1]) * (B[0] - D[0]),
+          t = ((B[0] - A[0]) * (B[1] - D[1]) - (B[1] - A[1]) * (B[0] - D[0])) / det,
+          Pt = lerp(A, Mp, t);
+        const got =
+          P.ask === 'ABP'
+            ? triArea(A, B, Pt)
+            : P.ask === 'BMP'
+              ? triArea(B, Mp, Pt)
+              : Math.abs(area2([Pt, Mp, C, D])) / 2;
+        return isN(q, M.round(got, 6));
+      }
+      const A: Q2 = [2, 9],
+        B: Q2 = [0, 0],
+        C: Q2 = [11, 0],
+        D = lerp(B, C, P.a / (P.a + P.b)),
+        E = lerp(A, D, P.d! / (P.d! + P.e!)),
+        scale = P.c / triArea(A, B, C),
+        got = (P.ask === 'ABE' ? triArea(A, B, E) : triArea(B, D, E)) * scale;
+      return isN(q, M.round(got, 6));
     },
   });
 })();

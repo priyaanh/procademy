@@ -70,14 +70,14 @@ mindmap
       Math words
 ```
 
-Every course is split into units, and every unit into skills. Here's where the 766 skills are:
+Every course is split into units, and every unit into skills. Here's where the 772 skills are:
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"pie1": "#1458d6", "pie2": "#3b7cf4", "pie3": "#6ea0ff", "pie4": "#9fc0ff", "pie5": "#cfe0ff", "pieStrokeColor": "#ffffff", "pieOuterStrokeColor": "#1865f2", "pieSectionTextColor": "#0b1f44", "pieTitleTextColor": "#6b88b8", "pieLegendTextColor": "#6b88b8"}}}%%
 pie showData
-  title 766 skills in 30 courses
+  title 772 skills in 30 courses
   "High school math" : 315
-  "Test prep, competitions and finance" : 142
+  "Test prep, competitions and finance" : 148
   "Kindergarten to 5th grade" : 111
   "Beyond math: science, coding, music, Hindi" : 101
   "6th to 8th grade" : 97
@@ -369,12 +369,14 @@ Get it right and it comes off the list. Nothing is stored but (skill, seed). The
 | | AMC 8 (`amc8.ts`) | SAT and ACT style math (`sat.ts`), Personal finance math (`finance.ts`) |
 | | | AMC 10 and AMC 12 (`amc10.ts`, `amc12.ts`) |
 
-30 courses and 766 skills in all.
+30 courses and 772 skills in all.
 
 **The AMC courses** (AMC 8, AMC 10 and AMC 12) are new problems in the style of each contest, written from
-scratch: number sense, counting and probability, number theory, algebra and geometry, and for the AMC 12 also
-logarithms, trigonometry and complex numbers. Every question has five choices, numbers listed from least to
-greatest as the AMC prints them, the wrong ones real mistakes, and the right one spread evenly over the five places.
+scratch: number sense, counting and probability, number theory, algebra and geometry, for the AMC 8 also the topics
+every past AMC 8 asks (units, money and time, reading graphs, shapes on a grid, logic puzzles, nets and folding, and
+similar triangles), and for the AMC 12 also logarithms, trigonometry and complex numbers. Every question has five
+choices, numbers listed from least to greatest as the AMC prints them, the wrong ones real mistakes, and the right
+one spread evenly over the five places.
 An AMC course's page has its practice test in place of the course challenge, and on the Practice page *Practice
 like the test* gives the same one: a full-length contest of 25 questions, 40 minutes for the AMC 8 and 75 for the
 AMC 10 and 12, no hints, and the contest's own score (a point for each right answer on the AMC 8; on the AMC 10 and
