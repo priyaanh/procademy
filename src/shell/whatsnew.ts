@@ -7,6 +7,16 @@ export type Update = [date: string, items: [href: string, name: string, what: st
 /** [date, [link, name, what it is]...], newest first */
 export const UPDATES: Update[] = [
   [
+    '2026-12-27',
+    [
+      [
+        '#/unlimited',
+        'A tidier practice page',
+        'Practice shows less at once: Back and your buttons on one line, the title under them, then how you are doing. A question’s tools sit in one row with small pictures (on a phone, just the pictures), and Nudge, I don’t know and Help with this one sit on one line beside Check. With the lesson open beside the questions, the questions get more room.',
+      ],
+    ],
+  ],
+  [
     '2026-12-26',
     [
       [

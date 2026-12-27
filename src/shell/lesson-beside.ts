@@ -99,6 +99,7 @@ export function lessonBeside(): void {
     b.type = 'button';
     b.id = 'lesson-beside';
     b.className = 'btn sm ghost lesson-beside';
+    b.title = 'The lesson for this skill, beside the questions'; // a narrow column shows the book alone (app.css)
     b.innerHTML = `${ICONS.svg('book', 16)}<span>Lesson beside</span>`;
     head.appendChild(b);
     b.addEventListener('click', () => {

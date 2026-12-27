@@ -181,6 +181,7 @@
     width: auto;
     max-width: none;
     margin: 24px calc(var(--lesson-width) + 24px) 20px 24px;
+    padding-inline: 22px; /* the practice beside the lesson keeps what room there is */
   }
 }
 /* With the menu at the side, the menu is its own bar: a flat blue tint, a fine edge and a soft shadow, so it stays

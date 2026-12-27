@@ -23243,7 +23243,7 @@ footer {
 }
 @media (min-width: 900px) {
   body.lesson-split {
-    --lesson-width: min(34vw, 480px);
+    --lesson-width: clamp(280px, 28vw, 440px);
   }
   .lesson-dock {
     position: fixed;
@@ -27644,11 +27644,6 @@ html select:not([multiple], [size]):not(.ai-pick select) {
     height: 16px;
   }
 }
-.ex-playing > .ex-head .back,
-.ex-playing > .ex-head #pause {
-  background: var(--surface);
-  border-color: var(--practice-line);
-}
 .ex-playing .dots span {
   height: 7px;
 }
@@ -27656,24 +27651,9 @@ html select:not([multiple], [size]):not(.ai-pick select) {
   background: var(--primary);
   box-shadow: 0 0 0 3px var(--tint-2);
 }
-.ex-endless > .ex-head .ul-tally {
-  flex: 1 1 100%;
-  margin-top: 2px;
-  padding: 0.65rem 0.8rem;
-  border: 1px solid var(--practice-line);
-  border-radius: 14px;
-  background: var(--surface);
-}
-.ex-endless .ul-tally #stop {
-  margin-inline-start: auto;
-}
 .ex-playing > .card {
   border-radius: 24px;
   box-shadow: var(--practice-shadow);
-}
-.ex-playing .q-tools {
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
 }
 .ex-playing .question {
   padding-block: clamp(0.4rem, 1.4cqw, 1rem);
@@ -27682,9 +27662,174 @@ html select:not([multiple], [size]):not(.ai-pick select) {
   font-size: clamp(1.65rem, 4cqw, 2.3rem);
   line-height: 1.25;
 }
-.ex-playing .ex-foot {
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+
+/* ---------- the player, laid out calmly (both players: views.js exercise() and src/practice/player) ----------
+   The head in three rows at every width: Back at the left with the set's own buttons at the right (Lesson beside,
+   a clock or Pause, End session), then the title, then how it is going (unlimited practice's tally, or a set's
+   dots and how many are left). The tally's box gives way (display: contents) so End session can join the first row
+   and its counts the third, without changing the markup. Then the card: its tools in one row under the corner, a
+   fine blue line, the question, and the answer's helpers on one line with Check, over another fine line. */
+.ex {
+  --ex-line: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+/* high contrast keeps its outlined buttons: Back stays inside the column, and the lines are the full line color */
+:root[data-contrast='high'] .ex {
+  --ex-line: var(--line);
+}
+:root[data-contrast='high'] .ex > .ex-head > .back {
+  margin-left: 0;
+}
+.ex > .ex-head {
+  gap: 8px 10px;
+  margin-bottom: 18px;
+}
+.ex > .ex-head > .back {
+  order: 0;
+  margin-right: auto;
+  margin-left: -0.6rem; /* its arrow lines up with the title under it */
+}
+.ex > .ex-head > :is(#lesson-beside, #mobile-lesson) {
+  order: 1;
+  margin-left: 0;
+}
+.ex > .ex-head > .ex-acts {
+  order: 2;
+  margin-left: 0;
+}
+.ex > .ex-head > .ul-tally {
+  display: contents;
+}
+.ex > .ex-head > .ul-tally > #stop {
+  order: 3;
+}
+.ex > .ex-head > h1 {
+  order: 4;
+  flex: 1 1 100%;
+  min-width: 0;
+  font-size: 1.4rem;
+  line-height: 1.25;
+}
+.ex > .ex-head > :is(.dots, .ex-left),
+.ex > .ex-head > .ul-tally > span {
+  order: 5;
+}
+.ex > .ex-head > .ul-tally > span:not(.adapt) {
+  white-space: nowrap;
+}
+/* unlimited practice counts its questions in the tally above: the footer doesn't say it again */
+.ex:has(> .ex-head > .ul-tally) .ex-count {
+  display: none;
+}
+/* the card's tools: one row (Bookmark, Flag and Options as icons, each named for a screen reader and in its title),
+   kept apart from the question by a fine line */
+.ex > .card .q-tools {
+  gap: 4px;
+  margin: -6px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--ex-line);
+}
+/* a practice set's first question: how many questions and how long, on a row of its own above the tools */
+.ex > .card .q-tools .len-pick {
+  flex: 1 1 100%;
+  margin: 0 0 6px;
+}
+.ex > .card .q-tools .btn.sm {
+  gap: 6px;
+  padding-inline: 0.7rem;
+}
+.ex > .card .q-tools .btn .ic {
+  flex: none;
+}
+.ex > .card .q-icons {
+  gap: 2px;
+}
+.ex > .card .q-icons .btn.sm {
+  min-width: 36px;
+  padding-inline: 0;
+}
+.ex > .card :is(.flag-word, .opts-word) {
+  display: none;
+}
+/* the answer's helpers (Nudge, I don't know, Help with this one) quieter than Check, on one line with it when it fits */
+.ex > .card .ex-foot {
+  gap: 6px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ex-line);
+}
+.ex > .card .ex-foot > .btn:not(.primary) {
+  padding-inline: 0.85rem;
+  font-size: 0.95rem;
+}
+.ex > .card .ex-foot > .btn.ghost:first-child {
+  margin-left: -0.85rem; /* its words line up with the question's */
+}
+.ex > .card .ex-keys {
+  margin-top: 14px;
+}
+.ex > .card .side-link {
+  margin-top: 12px;
+  font-size: 0.95rem;
+}
+@media (pointer: coarse) {
+  .ex > .card :is(.q-icons .btn.sm, .q-tools .btn.sm:has(> .tool-word)) {
+    min-width: 44px;
+  }
+}
+@container page (max-width: 700px) {
+  .ex > .ex-head > h1 {
+    font-size: 1.2rem;
+  }
+}
+@container page (max-width: 560px) {
+  .ex > .ex-head {
+    gap: 6px 8px;
+    margin-bottom: 14px;
+  }
+  .ex > .ex-head > .ul-tally > span {
+    font-size: 0.85rem;
+  }
+  /* a narrow column beside the lesson: Lesson beside is its book alone (its name stays for a screen reader) */
+  .ex > .ex-head > #lesson-beside {
+    min-width: 36px;
+    padding-inline: 0;
+  }
+  .ex > .card:has(> .q-tools) {
+    padding: 18px 14px;
+  }
+  .ex > .card .q-tools {
+    gap: 2px;
+    margin-top: -4px;
+  }
+  /* Read aloud and Scratch pad: their pictures alone, as Bookmark, Flag and Options (their names stay for a screen
+     reader), so the row of tools fits a phone */
+  .ex > .card .q-tools .btn.sm:has(> .tool-word) {
+    min-width: 36px;
+    padding-inline: 0;
+  }
+  .ex > .card .q-tools .tool-word,
+  .ex > .ex-head > #lesson-beside > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ex > .card .ex-foot {
+    gap: 10px 2px;
+  }
+  .ex > .card .ex-foot > .btn:not(.primary) {
+    padding-inline: 0.45rem;
+    font-size: 0.88rem;
+  }
+  .ex > .card .ex-foot > .btn.ghost:first-child {
+    margin-left: -0.45rem;
+  }
+  .ex > .card .ex-foot > .btn:not(.primary, .ghost) {
+    padding-inline: 0.65rem;
+    margin-right: 2px;
+  }
 }
 
 /* Shared tab treatment: page sections and tool tabs use the same clear, inset selection. */

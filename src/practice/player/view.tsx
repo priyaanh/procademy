@@ -791,11 +791,13 @@ function QuestionCard({ m }: { m: PlayerModel }) {
               title="Each sentence is highlighted as it is read"
               onClick={(ev) => m.readAloud(ev.currentTarget)}
             >
-              Read aloud
+              <Icon name="speaker" size={16} />
+              <span className="tool-word">Read aloud</span>
             </Button>
           ) : null}
           <Button variant="ghost" size="sm" id="scratch-btn" pressed={m.scratchOpen} onClick={() => m.toggleScratch()}>
-            Scratch pad
+            <Icon name="pencil" size={16} />
+            <span className="tool-word">Scratch pad</span>
           </Button>
           {s.hints ? (
             <Button

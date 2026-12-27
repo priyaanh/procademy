@@ -21,7 +21,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/boss
   "headings": [
     "1 Boss level: Negative numbers: addition and subtraction",
   ],
-  "text": "248b5c15fa3c5782 (431 chars)",
+  "text": "588284ce3efe4aba (409 chars)",
   "title": "Boss level · Procademy",
 }
 `;
@@ -1276,7 +1276,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/quiz
   "headings": [
     "1 Timed quiz: Negative numbers: addition and subtraction",
   ],
-  "text": "4c74664e8763b80d (417 chars)",
+  "text": "144b6be2cea3ec80 (395 chars)",
   "title": "Timed quiz · Procademy",
 }
 `;
@@ -4802,7 +4802,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/spee
   "headings": [
     "1 Beat your best: Adding negative numbers",
   ],
-  "text": "95fa2a6efb3998bd (383 chars)",
+  "text": "6dc42648e8e8396d (361 chars)",
   "title": "Beat your best · Procademy",
 }
 `;
@@ -4930,7 +4930,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/test
   "headings": [
     "1 Unit test: Counting and place value",
   ],
-  "text": "ee1b0a8726c5dfdc (354 chars)",
+  "text": "5202d117ed55af58 (332 chars)",
   "title": "Unit test: Counting and place value · Procademy",
 }
 `;
@@ -5222,7 +5222,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/unli
   "headings": [
     "1 Unlimited · Everything",
   ],
-  "text": "06f83f1be2111df5 (456 chars)",
+  "text": "4cc489f90ca9b677 (445 chars)",
   "title": "Unlimited practice · Procademy",
 }
 `;
@@ -5577,7 +5577,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/chal
   "headings": [
     "1 Course challenge: Kindergarten math",
   ],
-  "text": "cc89c070b03508b0 (331 chars)",
+  "text": "bfd9932677250b8d (309 chars)",
   "title": "Course challenge: Kindergarten math · Procademy",
 }
 `;
@@ -6075,6 +6075,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "link Home -> #/",
     "link Settings -> #/settings",
     "button Favorite",
+    "link A tidier practice page -> #/unlimited",
     "link A bolder look on every page -> #/tools",
     "link A calmer tutor page -> #/tutor",
     "link Ask from Home like on the Tutor page -> #/",
@@ -6251,6 +6252,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
   ],
   "headings": [
     "1 Updates",
+    "2 December 27, 2026",
     "2 December 26, 2026",
     "2 December 22, 2026",
     "2 December 21, 2026",
@@ -6277,7 +6279,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "2 October 24, 2026",
     "2 October 23, 2026",
   ],
-  "text": "7a83e544f4050655 (26486 chars)",
+  "text": "506e2d461251937b (26873 chars)",
   "title": "Updates · Procademy",
 }
 `;
@@ -6579,7 +6581,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/warm
   "headings": [
     "1 Mental math warm-up",
   ],
-  "text": "dde8ddaed818382a (546 chars)",
+  "text": "2c00ba1595db76ca (535 chars)",
   "title": "Mental math warm-up · Procademy",
 }
 `;

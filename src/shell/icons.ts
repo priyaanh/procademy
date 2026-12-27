@@ -43,6 +43,8 @@ const P: Record<string, string> = {
   school: '<path d="M2.5 9.5 12 4.5l9.5 5-9.5 5z"/><path d="M6.5 11.8v4.4c3.2 2.3 7.8 2.3 11 0v-4.4M21.5 9.5v5"/>',
   bookmark: '<path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/>',
   pencil: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  speaker:
+    '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.5a7.8 7.8 0 0 1 0 11"/>',
   balance:
     '<path d="M12 3.5v16M7 20h10M4.5 8h15"/><circle cx="12" cy="3.5" r=".8"/><path d="M4.5 8 2 13.5a2.6 2.6 0 0 0 5 0zM19.5 8 17 13.5a2.6 2.6 0 0 0 5 0z"/>',
   home: '<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5.5h4V20"/>',
