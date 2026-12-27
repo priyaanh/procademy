@@ -178,7 +178,7 @@ async function browser(extraFlags?: string[]) {
   await b.js(`STORE.setProfile({ name: '' }); return true`);
   await b.go(file + '#/tutor');
   ok(
-    await b.js(`return document.querySelectorAll('.ai-starter').length >= 6`),
+    await b.js(`return !!document.querySelector('.ai-empty .ai-prompt') && !!document.querySelector('#ai-text')`),
     'offline file: the tutor page opens (it answers when there is internet)',
   );
   const net = b.logs.filter((l) => /ERR_NAME_NOT_RESOLVED|ERR_INTERNET|Failed to load/.test(l));
