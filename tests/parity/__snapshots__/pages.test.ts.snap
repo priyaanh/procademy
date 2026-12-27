@@ -146,6 +146,23 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/fami
 }
 `;
 
+exports[`every page keeps its headings, controls and text (part 1 of 4) > #/feedback 1`] = `
+{
+  "controls": [
+    "link Home -> #/",
+    "link Help -> #/help",
+    "button Favorite",
+    "link Go to Profile -> #/profile",
+  ],
+  "headings": [
+    "1 Send feedback",
+    "2 Sign in to Procademy",
+  ],
+  "text": "8d9e186b67afeb06 (229 chars)",
+  "title": "Send feedback · Procademy",
+}
+`;
+
 exports[`every page keeps its headings, controls and text (part 1 of 4) > #/geometry/sketch 1`] = `
 {
   "controls": [
@@ -291,6 +308,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/help
   "controls": [
     "link Home -> #/",
     "button Favorite",
+    "link Send feedback -> #/feedback",
     "link ask the tutor -> #/tutor",
     "link Getting started Your grade, today’s plan and where to begin -> #/help/start",
     "link How practice works Sets, hints, levels and mastery -> #/help/practice",
@@ -311,7 +329,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/help
   "headings": [
     "1 Help",
   ],
-  "text": "bfd05cb178f9c41b (1064 chars)",
+  "text": "e1c1ec6841b7f594 (1102 chars)",
   "title": "Help · Procademy",
 }
 `;
@@ -1151,7 +1169,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/prog
     "2 Mistakes to review",
     "2 Recent activity",
   ],
-  "text": "f8ae8140fc7be562 (8103 chars)",
+  "text": "1ace99135525e2be (8103 chars)",
   "title": "Progress · Procademy",
 }
 `;
@@ -1493,38 +1511,18 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/tuto
   "controls": [
     "button New chat",
     "button History",
-    "button Ask about",
-    "button Explain for",
-    "button How to explain",
-    "button Language of explanations",
-    "button Read answers aloud",
-    "button Text size: Normal. Press to change it",
-    "button Tutor details",
-    "button Explain my class lesson Course 2 · 3.1.2 Identifying Terms in Expressions",
-    "button Quiz me 5 questions on 3.1.2 Identifying Terms in Expressions",
-    "button Check my homework Attach a photo or a PDF of your work",
-    "button Plan my homework Break a worksheet into steps to tick off",
-    "button Teach it back Explain it in your words and get feedback",
-    "button Questions like a picture Practice from a screenshot of homework",
-    "button Math",
-    "button Science",
-    "button Reading and writing",
-    "button History and geography",
-    "button Languages",
-    "button Coding",
-    "button Proportions",
-    "button Unit rates",
-    "button Slope",
-    "button Attach a photo, PDF or text file",
-    "button Speak your question",
+    "button Tutor settings",
+    "button Add to your question",
     "textarea Your question",
+    "button How the tutor explains",
+    "button Speak your question",
     "button Send",
   ],
   "headings": [
     "1 Tutor",
-    "2 What would you like to understand?",
+    "2 Where should we start?",
   ],
-  "text": "1443c316677cb57d (824 chars)",
+  "text": "72c78fcb19766abd (234 chars)",
   "title": "Tutor · Procademy",
 }
 `;
@@ -1774,7 +1772,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/word
     "button Add to my flashcards",
     "button Read it aloud",
     "link Practice: Similar triangles -> #/practice/geo.similar-triangles",
-    "link Practice: Solving similar triangles -> #/practice/int2.similar-triangles",
+    "link Practice: Similar triangles and area ratios -> #/practice/amc8.similar",
     "button Add to my flashcards",
     "button Read it aloud",
     "link Practice: Simple interest -> #/practice/math7.simple-interest",
@@ -1855,7 +1853,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/word
     "3 Venn diagram",
     "3 vertical angles",
   ],
-  "text": "6c438434f2a99750 (9270 chars)",
+  "text": "5bd627f9e6387c5f (9278 chars)",
   "title": "Math words · Procademy",
 }
 `;
@@ -1945,6 +1943,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/word
     "button Add to my flashcards",
     "button Read it aloud",
     "link Practice: Volume of cylinders, cones, and spheres -> #/practice/math8.volume",
+    "link Practice: Boxes, cylinders, cones and spheres -> #/practice/amc10.solids",
     "button Add to my flashcards",
     "button Read it aloud",
     "link Practice: Triangle congruence criteria -> #/practice/geo.congruence-criteria",
@@ -1959,8 +1958,8 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/word
     "link Practice: Triangle proportionality theorem -> #/practice/geo.triangle-proportionality",
     "button Add to my flashcards",
     "button Read it aloud",
-    "link Practice: Areas on a coordinate grid -> #/practice/comp.lattice-area",
     "link Practice: Coordinate plane in four quadrants -> #/practice/g6.coordinate-plane",
+    "link Practice: Areas on a coordinate grid -> #/practice/comp.lattice-area",
     "button Add to my flashcards",
     "button Read it aloud",
     "link Practice: Cross sections of prisms and pyramids -> #/practice/math7.cross-sections",
@@ -1972,7 +1971,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/word
     "button Add to my flashcards",
     "button Read it aloud",
     "link Practice: Volume of cylinders, cones, and spheres -> #/practice/math8.volume",
-    "link Practice: Units and measuring tools -> #/practice/sci.units-tools",
+    "link Practice: Boxes, cylinders, cones and spheres -> #/practice/amc10.solids",
     "button Add to my flashcards",
     "button Read it aloud",
     "link Practice: Comparing data sets with the MAD -> #/practice/math7.compare-mad",
@@ -2186,6 +2185,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/word
     "link Practice: Adding negative numbers -> #/practice/math7.add-negatives",
     "button Add to my flashcards",
     "button Read it aloud",
+    "link Practice: Nets, folding and solids -> #/practice/amc8.spatial",
     "button Add to my flashcards",
     "button Read it aloud",
     "link Practice: Multiplying mixed numbers -> #/practice/g6.multiply-mixed-numbers",
@@ -2417,7 +2417,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/word
     "button Add to my flashcards",
     "button Read it aloud",
     "link Practice: Similar triangles -> #/practice/geo.similar-triangles",
-    "link Practice: Solving similar triangles -> #/practice/int2.similar-triangles",
+    "link Practice: Similar triangles and area ratios -> #/practice/amc8.similar",
     "button Add to my flashcards",
     "button Read it aloud",
     "link Practice: Simple interest -> #/practice/math7.simple-interest",
@@ -2449,6 +2449,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/word
     "button Add to my flashcards",
     "button Read it aloud",
     "link Practice: Volume of cylinders, cones, and spheres -> #/practice/math8.volume",
+    "link Practice: Boxes, cylinders, cones and spheres -> #/practice/amc10.solids",
     "button Add to my flashcards",
     "button Read it aloud",
     "link Practice: Square roots and cube roots -> #/practice/math8.roots",
@@ -2733,7 +2734,7 @@ exports[`every page keeps its headings, controls and text (part 1 of 4) > #/word
     "3 y-axis",
     "3 y-intercept",
   ],
-  "text": "3dc9444175be7c3b (38014 chars)",
+  "text": "859ea85fede857a5 (38159 chars)",
   "title": "Math words · Procademy",
 }
 `;
@@ -3901,38 +3902,18 @@ exports[`every page keeps its headings, controls and text (part 2 of 4) > #/tuto
   "controls": [
     "button New chat",
     "button History",
-    "button Ask about",
-    "button Explain for",
-    "button How to explain",
-    "button Language of explanations",
-    "button Read answers aloud",
-    "button Text size: Normal. Press to change it",
-    "button Tutor details",
-    "button Explain my class lesson Course 2 · 3.1.2 Identifying Terms in Expressions",
-    "button Quiz me 5 questions on 3.1.2 Identifying Terms in Expressions",
-    "button Check my homework Attach a photo or a PDF of your work",
-    "button Plan my homework Break a worksheet into steps to tick off",
-    "button Teach it back Explain it in your words and get feedback",
-    "button Questions like a picture Practice from a screenshot of homework",
-    "button Math",
-    "button Science",
-    "button Reading and writing",
-    "button History and geography",
-    "button Languages",
-    "button Coding",
-    "button Proportions",
-    "button Unit rates",
-    "button Slope",
-    "button Attach a photo, PDF or text file",
-    "button Speak your question",
+    "button Tutor settings",
+    "button Add to your question",
     "textarea Your question",
+    "button How the tutor explains",
+    "button Speak your question",
     "button Send",
   ],
   "headings": [
     "1 Tutor",
-    "2 What would you like to understand?",
+    "2 Where should we start?",
   ],
-  "text": "1443c316677cb57d (824 chars)",
+  "text": "72c78fcb19766abd (234 chars)",
   "title": "Tutor · Procademy",
 }
 `;
@@ -4649,7 +4630,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/sett
     "3 Copies kept on this device",
     "2 About",
   ],
-  "text": "4022683bf6f558dd (4888 chars)",
+  "text": "6471461e465157b0 (4888 chars)",
   "title": "Settings · Procademy",
 }
 `;
@@ -5193,7 +5174,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/unli
     "link Your class lesson Course 2 3.1.2 Identifying Terms in Expressions -> #/unlimited/lesson/cc2/3.1.2",
     "link Your saved courses 106 skills -> #/unlimited/saved",
     "link Everything for 7th grade 65 skills -> #/unlimited/grade",
-    "link Everything All 766 skills, Kindergarten to Calculus, mixed -> #/unlimited/all",
+    "link Everything All 779 skills, Kindergarten to Calculus, mixed -> #/unlimited/all",
     "button Make a set",
     "link Today’s practice Review, corrections and new skills, picked for you -> #/daily",
     "link Problem of the day One new question at your level, every day -> #/unlimited/day",
@@ -5212,7 +5193,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/unli
     "2 My sets",
     "2 More ways to practice",
   ],
-  "text": "b1c99f9b2d9ed61b (1730 chars)",
+  "text": "d4f1d293f409e6ea (1730 chars)",
   "title": "Unlimited practice · Procademy",
 }
 `;
@@ -5228,8 +5209,10 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/unli
     "button Bookmark question",
     "button Flag this question",
     "button Options",
-    "input[text] Your answer",
-    "button Keypad",
+    "button 1 18 N right",
+    "button 2 44 N left",
+    "button 3 0 N (balanced)",
+    "button 4 18 N left",
     "button See a worked example",
     "button Nudge",
     "button I don’t know",
@@ -5239,7 +5222,7 @@ exports[`every page keeps its headings, controls and text (part 3 of 4) > #/unli
   "headings": [
     "1 Unlimited · Everything",
   ],
-  "text": "65ec1b692963b468 (407 chars)",
+  "text": "06f83f1be2111df5 (456 chars)",
   "title": "Unlimited practice · Procademy",
 }
 `;
@@ -5289,7 +5272,10 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/ 1`]
 {
   "controls": [
     "link fix 20 mistakes -> #/review",
-    "input[text] Ask the tutor",
+    "button Add to your question",
+    "textarea Ask the tutor",
+    "button How the tutor explains",
+    "button Speak your question",
     "button Ask the tutor",
     "button What should I do now?",
     "link Continue Rearranging formulas Algebra 1 · 12% mastered -> #/practice/alg1.literal-equations",
@@ -5392,7 +5378,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/ 1`]
     "3 3.1.2 Identifying Terms in Expressions",
     "2 Pick up where you left off",
   ],
-  "text": "a3531410653a1a59 (3729 chars)",
+  "text": "fa7abb39e42484e2 (3909 chars)",
   "title": "Procademy",
 }
 `;
@@ -5785,7 +5771,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/cour
     "3 Core Connections Integrated II",
     "3 Core Connections Integrated III",
   ],
-  "text": "d28f471019bdf3a5 (9171 chars)",
+  "text": "b4cd56a4347c704b (9171 chars)",
   "title": "Courses · Procademy",
 }
 `;
@@ -6089,6 +6075,11 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "link Home -> #/",
     "link Settings -> #/settings",
     "button Favorite",
+    "link A bolder look on every page -> #/tools",
+    "link A calmer tutor page -> #/tutor",
+    "link Ask from Home like on the Tutor page -> #/",
+    "link AMC practice tests like the real contest -> #/course/amc-8",
+    "link Back and Forward in the side menu -> #/courses",
     "link Practice for the AMC -> #/course/amc-8",
     "link Move the tutor and make it bigger -> #/courses",
     "link Find a course by grade -> #/courses",
@@ -6260,6 +6251,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
   ],
   "headings": [
     "1 Updates",
+    "2 December 26, 2026",
     "2 December 22, 2026",
     "2 December 21, 2026",
     "2 December 17, 2026",
@@ -6285,7 +6277,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "2 October 24, 2026",
     "2 October 23, 2026",
   ],
-  "text": "5716d703e0f9019b (24863 chars)",
+  "text": "7a83e544f4050655 (26486 chars)",
   "title": "Updates · Procademy",
 }
 `;
@@ -6643,8 +6635,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/ 1`] = `
 {
   "controls": [
     "link Procademy home -> #/",
-    "link Updates -> #/new",
     "button Collapse the sidebar",
+    "button Back",
+    "button Forward",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -6657,7 +6650,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/ 1`] = `
     "link CC2 Core Connections, Course 2 -> #/cpm/cc2",
     "link A1 Algebra 1 -> #/course/algebra-1",
     "link See all courses -> #/courses",
-    "button More",
+    "button Search",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
     "link your account -> #/profile",
@@ -6675,8 +6668,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/course/mat
 {
   "controls": [
     "link Procademy home -> #/",
-    "link Updates -> #/new",
     "button Collapse the sidebar",
+    "button Back",
+    "button Forward",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -6689,7 +6683,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/course/mat
     "link CC2 Core Connections, Course 2 -> #/cpm/cc2",
     "link A1 Algebra 1 -> #/course/algebra-1",
     "link See all courses -> #/courses",
-    "button More",
+    "button Search",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
     "link your account -> #/profile",
@@ -6708,8 +6702,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/courses 1`
 {
   "controls": [
     "link Procademy home -> #/",
-    "link Updates -> #/new",
     "button Collapse the sidebar",
+    "button Back",
+    "button Forward",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -6722,7 +6717,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/courses 1`
     "link CC2 Core Connections, Course 2 -> #/cpm/cc2",
     "link A1 Algebra 1 -> #/course/algebra-1",
     "link See all courses -> #/courses",
-    "button More",
+    "button Search",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
     "link your account -> #/profile",
@@ -6741,8 +6736,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/practice/m
 {
   "controls": [
     "link Procademy home -> #/",
-    "link Updates -> #/new",
     "button Collapse the sidebar",
+    "button Back",
+    "button Forward",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -6758,7 +6754,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/practice/m
     "button Clear recent pages",
     "link Adding negative numbers -> #/skill/math7.add-negatives",
     "button Remove Adding negative numbers from Recent",
-    "button More",
+    "button Search",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
     "link your account -> #/profile",
@@ -6777,8 +6773,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/progress 1
 {
   "controls": [
     "link Procademy home -> #/",
-    "link Updates -> #/new",
     "button Collapse the sidebar",
+    "button Back",
+    "button Forward",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -6794,7 +6791,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/progress 1
     "button Clear recent pages",
     "link Adding negative numbers -> #/skill/math7.add-negatives",
     "button Remove Adding negative numbers from Recent",
-    "button More",
+    "button Search",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
     "link your account -> #/profile",
@@ -6814,8 +6811,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/skill/math
 {
   "controls": [
     "link Procademy home -> #/",
-    "link Updates -> #/new",
     "button Collapse the sidebar",
+    "button Back",
+    "button Forward",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -6831,7 +6829,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/skill/math
     "button Clear recent pages",
     "link Adding negative numbers -> #/skill/math7.add-negatives",
     "button Remove Adding negative numbers from Recent",
-    "button More",
+    "button Search",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
     "link your account -> #/profile",
@@ -6851,8 +6849,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/tools 1`] 
 {
   "controls": [
     "link Procademy home -> #/",
-    "link Updates -> #/new",
     "button Collapse the sidebar",
+    "button Back",
+    "button Forward",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -6868,7 +6867,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/tools 1`] 
     "button Clear recent pages",
     "link Adding negative numbers -> #/skill/math7.add-negatives",
     "button Remove Adding negative numbers from Recent",
-    "button More",
+    "button Search",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
     "link your account -> #/profile",
@@ -6888,8 +6887,9 @@ exports[`the frame every page shares (header, menu, footer) > frame #/tutor 1`] 
 {
   "controls": [
     "link Procademy home -> #/",
-    "link Updates -> #/new",
     "button Collapse the sidebar",
+    "button Back",
+    "button Forward",
     "link Home -> #/",
     "link Courses -> #/courses",
     "link Practice -> #/unlimited",
@@ -6905,7 +6905,7 @@ exports[`the frame every page shares (header, menu, footer) > frame #/tutor 1`] 
     "button Clear recent pages",
     "link Adding negative numbers -> #/skill/math7.add-negatives",
     "button Remove Adding negative numbers from Recent",
-    "button More",
+    "button Search",
     "link Your profile -> #/profile",
     "link Settings -> #/settings",
   ],
