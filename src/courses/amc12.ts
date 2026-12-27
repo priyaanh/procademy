@@ -359,11 +359,11 @@ type Choice = { type: 'choice'; answer: string; choices: string[]; keepOrder: tr
          13 problems with the same year's AMC 10, mostly early ones, so those entries are AMC 10 skills, as on the
          real test. A list takes turns from test to test. */
       blueprint: [
-        'amc10.word-equations',
+        'amc10.percents-ratios',
         ['amc10.word-equations', 'amc10.rates-work'],
         ['amc10.divisors', 'amc12.divisor-functions'],
-        'amc10.exponents',
-        'amc10.complements-overlaps',
+        'amc10.statistics',
+        'amc10.logic',
         'amc12.logarithms',
         ['amc12.coordinate-geometry', 'amc12.conics'],
         ['amc10.arrangements', 'amc12.stars-bars'],
@@ -376,7 +376,7 @@ type Choice = { type: 'choice'; answer: string; choices: string[]; keepOrder: tr
         'amc12.trig-identities',
         ['amc10.diophantine', 'amc12.digits-floor', 'amc10.bases'],
         ['amc10.probability', 'amc12.conditional-probability', 'amc12.expected-value'],
-        'amc10.triangles',
+        ['amc10.polygons', 'amc10.exponents'],
         'amc12.triangle-laws',
         'amc12.solids',
         'amc12.triangle-radii',

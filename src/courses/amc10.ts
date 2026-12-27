@@ -253,27 +253,27 @@ type Picked<T> = { choices: string[]; answer: string; shown: string[]; vals: T[]
          and logic. Each topic sits where it usually does, easiest first; a list takes turns from test to test, so the
          rarer topics come up about as often as they do on the real test. */
       blueprint: [
+        'amc10.percents-ratios',
+        ['amc10.rates-work', 'amc10.percents-ratios'],
         'amc10.word-equations',
-        'amc10.rates-work',
-        'amc10.exponents',
         'amc10.divisors',
-        'amc10.word-equations',
-        ['amc10.functions', 'amc10.exponents'],
+        'amc10.statistics',
+        ['amc10.exponents', 'amc10.functions', 'amc10.inequalities', 'amc10.polygons'],
         'amc10.remainders',
         'amc10.triangles',
         'amc10.arrangements',
         ['amc10.recursive', 'amc10.telescoping'],
         ['amc10.diophantine', 'amc10.bases'],
-        'amc10.complements-overlaps',
+        'amc10.logic',
         'amc10.probability',
         'amc10.quadratics',
         'amc10.similar-triangles',
         'amc10.arithmetic-geometric',
         'amc10.circles',
         'amc10.coordinates',
-        'amc10.triangles',
+        ['amc10.polygons', 'amc10.solids'],
         ['amc10.arrangements', 'amc10.complements-overlaps'],
-        'amc10.divisors',
+        ['amc10.divisors', 'amc10.digits-floor'],
         'amc10.circles',
         'amc10.remainders',
         ['amc10.probability', 'amc10.expected-value'],
@@ -304,20 +304,36 @@ type Picked<T> = { choices: string[]; answer: string; shown: string[]; vals: T[]
       {
         id: 'number-theory',
         title: 'Number theory',
-        blurb: 'Divisors and their sums, remainders of powers, number bases, and equations in whole numbers.',
-        skills: ['amc10.divisors', 'amc10.remainders', 'amc10.bases', 'amc10.diophantine'],
+        blurb:
+          'Divisors and their sums, remainders of powers, number bases, equations in whole numbers, and digits, repeating decimals and the floor function.',
+        skills: ['amc10.divisors', 'amc10.remainders', 'amc10.bases', 'amc10.diophantine', 'amc10.digits-floor'],
       },
       {
         id: 'geometry',
         title: 'Geometry',
-        blurb: 'Triangle areas and special triangles, similar triangles, circles, and coordinate geometry.',
-        skills: ['amc10.triangles', 'amc10.similar-triangles', 'amc10.circles', 'amc10.coordinates'],
+        blurb:
+          'Triangle areas and special triangles, similar triangles, circles, coordinate geometry, polygons and their angles, and solids.',
+        skills: [
+          'amc10.triangles',
+          'amc10.similar-triangles',
+          'amc10.circles',
+          'amc10.coordinates',
+          'amc10.polygons',
+          'amc10.solids',
+        ],
       },
       {
         id: 'sequences',
         title: 'Sequences and series',
         blurb: 'Arithmetic and geometric sequences, telescoping sums and products, and recursive sequences.',
         skills: ['amc10.arithmetic-geometric', 'amc10.telescoping', 'amc10.recursive'],
+      },
+      {
+        id: 'reasoning',
+        title: 'Percents, data and logic',
+        blurb:
+          'Percents, ratios and mixtures, mean, median and mode, logic and strategy games, and inequalities with absolute values.',
+        skills: ['amc10.percents-ratios', 'amc10.statistics', 'amc10.logic', 'amc10.inequalities'],
       },
     ],
   };
@@ -4389,6 +4405,1420 @@ type Picked<T> = { choices: string[]; answer: string; shown: string[]; vals: T[]
         val = t;
       }
       return same(q, N(val));
+    },
+  });
+
+  /* ---------- Percents, ratios and mixtures (the AMC 10's first questions, which need care more than an
+     equation) ---------- */
+  type PctP =
+    | { kind: 'chain'; a: number; b: number }
+    | { kind: 'restore'; a: number; b: number }
+    | { kind: 'sale'; d: number; t: number; paid: number }
+    | { kind: 'mix'; x: number; a: number; b: number; c: number }
+    | { kind: 'ratio'; a: number; b: number; k: number; c: number; d: number; join: boolean };
+  const pct = (v: number) => M.pct(v);
+  /** the whole numbers from a to b */
+  const range = (a: number, b: number) => Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i);
+  function pctChainQ(rng: Rng) {
+    let a = 0,
+      b = 0;
+    do {
+      a = rng.pick([10, 20, 25, 30, 40, 50, 60]);
+      b = rng.pick([10, 20, 25, 30, 40, 50]);
+    } while (((100 + a) * (100 - b)) % 100 !== 0 || a === b);
+    const f = ((100 + a) * (100 - b)) / 100,
+      thing = rng.pick(['bike', 'concert ticket', 'pair of shoes', 'video game']);
+    const c = ints(rng, f, [100 + a - b, 100 - b, 100 + a - b - 1, 100 - a + b, f + 5], 1, 1, pct);
+    return ask(
+      `The price of a ${thing} is raised by ${a}%. Later, the new price is lowered by ${b}%. The final price is what percent of the original price?`,
+      c,
+      [
+        `Each change multiplies the price: raising by ${a}% multiplies by ${N((100 + a) / 100)}, and lowering by ${b}% multiplies by ${N((100 - b) / 100)}.`,
+        `The ${b}% comes off the higher price, so the two changes do not cancel to ${100 + a - b}%.`,
+        `${N((100 + a) / 100)} × ${N((100 - b) / 100)} = ${N(f / 100)}, which is <b>${c.answer}</b> of the original.`,
+      ],
+      { kind: 'chain' as const, a, b },
+    );
+  }
+  function saleQ(rng: Rng) {
+    let d = 0,
+      t = 0,
+      o = 0;
+    do {
+      d = rng.pick([10, 15, 20, 25, 30, 40]);
+      t = rng.pick([5, 6, 8, 10]);
+      o = 4 * rng.int(5, 60);
+    } while ((o * (100 - d) * (100 + t)) % 100 !== 0 || d === t);
+    const paid = (o * (100 - d) * (100 + t)) / 10000,
+      name = rng.pick(NAMES),
+      thing = rng.pick(['jacket', 'backpack', 'skateboard', 'tennis racket']);
+    const c = ints(
+      rng,
+      o,
+      [Math.round((paid * (100 + d - t)) / 100), Math.round((paid * 100) / (100 - d + t)), Math.round(paid), o + 4],
+      1,
+      1,
+      M.money,
+    );
+    return ask(
+      `A ${thing} is on sale for ${d}% off its original price, and then a ${t}% sales tax is added to the sale price. ${name} pays ${M.money(paid)} in all. What was the original price?`,
+      c,
+      [
+        `Work forward from the original price ${V('p')}: the sale price is ${N((100 - d) / 100)}${V('p')}, and with tax it is ${N((100 - d) / 100)} × ${N((100 + t) / 100)}${V('p')} = ${N(((100 - d) * (100 + t)) / 10000)}${V('p')}.`,
+        `Adding back ${d}% and taking off ${t}% of ${M.money(paid)} does not undo it: the percents were taken of different amounts.`,
+        `${V('p')} = ${M.money(paid)} ÷ ${N(((100 - d) * (100 + t)) / 10000)} = <b>${c.answer}</b>.`,
+      ],
+      { kind: 'sale' as const, d, t, paid },
+    );
+  }
+  function mixQ(rng: Rng, hard: boolean) {
+    let a = 0,
+      b = 0,
+      cc = 0,
+      x = 0,
+      y = 0;
+    do {
+      a = rng.pick([10, 15, 20, 25, 30, 40]);
+      b = rng.pick([50, 60, 70, 75, 80, 90]);
+      cc = 5 * rng.int(Math.ceil((a + 5) / 5), Math.floor((b - 5) / 5));
+      x = hard ? rng.int(12, 60) : rng.int(2, 20);
+      y = (x * (cc - a)) / (b - cc);
+    } while (!Number.isInteger(y) || y < 1 || y > (hard ? 120 : 40) || y === x);
+    const what = rng.pick(['juice', 'salt', 'sugar']),
+      drink = what === 'juice' ? 'fruit drink' : 'solution';
+    const c = ints(rng, y, [(x * (cc - a)) / (b - a), (x * (b - cc)) / (cc - a), x, y + 1, y - 1]);
+    return ask(
+      `How many liters of a ${drink} that is ${b}% ${what} must be mixed with ${x} liters of a ${drink} that is ${a}% ${what} to make a ${drink} that is ${cc}% ${what}?`,
+      c,
+      [
+        `Count the ${what} itself. If ${V('y')} liters are added, the mixture has ${N(a / 100)} × ${x} + ${N(b / 100)}${V('y')} liters of ${what} in ${x} + ${V('y')} liters.`,
+        `Set that equal to ${cc}% of the mixture: ${a} × ${x} + ${b}${V('y')} = ${cc}(${x} + ${V('y')}), so ${b - cc}${V('y')} = ${(cc - a) * x}.`,
+        `${V('y')} = ${(cc - a) * x} ÷ ${b - cc} = <b>${c.answer}</b> liters.`,
+      ],
+      { kind: 'mix' as const, x, a, b, c: cc },
+    );
+  }
+  function ratioQ(rng: Rng, hard: boolean) {
+    let a = 0,
+      b = 0,
+      cc = 0,
+      d = 0,
+      k = 0,
+      m = 0;
+    const join = hard ? rng.bool() : false;
+    do {
+      a = rng.int(2, 7);
+      b = rng.int(2, 7);
+      cc = rng.int(1, 7);
+      d = rng.int(2, 8);
+      k = rng.int(2, hard ? 24 : 12);
+      // k boys leave: (am − k) : bm = c : d; or k girls join: am : (bm + k) = c : d
+      m = join ? (cc * k) / (d * a - cc * b) : (d * k) / (d * a - cc * b);
+    } while (gcd(a, b) > 1 || gcd(cc, d) > 1 || cc * b >= d * a || !Number.isInteger(m) || m < 2 || (a + b) * m > 200);
+    const total = (a + b) * m;
+    const c = ints(rng, total, [a * m, b * m, total + k, (a + b) * k, total - k]);
+    return ask(
+      `At a school club, the ratio of boys to girls is ${a} : ${b}. ${join ? `Then ${k} more girls join the club` : `Then ${k} boys leave the club`}, and the ratio of boys to girls becomes ${cc} : ${d}. How many students were in the club at first?`,
+      c,
+      [
+        `Say there were ${a}${V('m')} boys and ${b}${V('m')} girls at first, for some whole number ${V('m')}.`,
+        join
+          ? `After the change, ${a}${V('m')} : (${b}${V('m')} + ${k}) = ${cc} : ${d}, so ${d * a}${V('m')} = ${cc * b}${V('m')} + ${cc * k} and ${V('m')} = ${m}.`
+          : `After the change, (${a}${V('m')} − ${k}) : ${b}${V('m')} = ${cc} : ${d}, so ${d * a}${V('m')} − ${d * k} = ${cc * b}${V('m')} and ${V('m')} = ${m}.`,
+        `At first there were ${a * m} + ${b * m} = <b>${c.answer}</b> students.`,
+      ],
+      { kind: 'ratio' as const, a, b, k, c: cc, d, join },
+    );
+  }
+  function restoreQ(rng: Rng) {
+    let a = 0,
+      b = 0,
+      r = 0;
+    do {
+      a = rng.pick([10, 20, 25, 30, 40, 50, 60]);
+      b = rng.pick([20, 25, 30, 40, 50, 60]);
+      const f = (100 + a) * (100 - b);
+      r = (100 * (10000 - f)) / f;
+    } while (!Number.isInteger(r) || r <= 0);
+    const f = ((100 + a) * (100 - b)) / 100;
+    const c = ints(
+      rng,
+      r,
+      [b - a, 100 - f, b, r + 5, r - 5].map((v) => Math.round(v)),
+      1,
+      1,
+      pct,
+    );
+    return ask(
+      `A store raises the price of a coat by ${a}%. A month later, it lowers the new price by ${b}%. By what percent must the store now raise the price to bring it back to the original price?`,
+      c,
+      [
+        `Start with a price of $100. After both changes it is $100 × ${N((100 + a) / 100)} × ${N((100 - b) / 100)} = ${M.money(f)}.`,
+        `To get back to $100 the price must go up by ${M.money(100 - f)}, and that is a percent of ${M.money(f)}, not of $100.`,
+        `${N(100 - f)} ÷ ${N(f)} = ${N(r / 100)}, a raise of <b>${c.answer}</b>.`,
+      ],
+      { kind: 'restore' as const, a, b },
+    );
+  }
+  A.skill<Cq<PctP>>({
+    id: 'amc10.percents-ratios',
+    title: 'Percents, ratios and mixtures',
+    learn:
+      p(
+        `<b>A percent change multiplies.</b> Raising a price by 20% multiplies it by 1.2, and lowering it by 25% multiplies it by 0.75, so the two together multiply by 1.2 × 0.75 = 0.9: the price ends 10% lower, not 5% lower. To undo a change, divide by the same multiplier rather than adding the percent back.`,
+      ) +
+      p(
+        `For a mixture, keep track of the amount of the pure ingredient on its own: the salt in a salt water mix adds up, while the percents do not. For a ratio that changes, give each group ${V('a')}${V('m')} and ${V('b')}${V('m')} for one unknown ${V('m')}, then write the new ratio as an equation.`,
+      ) +
+      example(
+        'Example',
+        `A price goes up 25% and then down 20%. The multiplier is 1.25 × 0.8 = 1, so the price is back where it started: <b>100%</b> of the original, even though 25 − 20 = 5.`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['chain', 'sale', 'mix', 'ratio'] as const);
+      return kind === 'chain'
+        ? pctChainQ(rng)
+        : kind === 'sale'
+          ? saleQ(rng)
+          : kind === 'mix'
+            ? mixQ(rng, false)
+            : ratioQ(rng, false);
+    },
+    challenge(rng) {
+      const kind = rng.pick(['restore', 'mix', 'ratio'] as const);
+      return kind === 'restore' ? restoreQ(rng) : kind === 'mix' ? mixQ(rng, true) : ratioQ(rng, true);
+    },
+    verify(q) {
+      const P = q.params;
+      const found: number[] = [];
+      if (P.kind === 'chain') {
+        // follow a price of $80 in cents through both changes
+        const end = (8000 * (100 + P.a) * (100 - P.b)) / 10000;
+        return same(q, pct((end / 8000) * 100));
+      }
+      if (P.kind === 'restore') {
+        for (let r = 1; r <= 500; r++) if ((100 + P.a) * (100 - P.b) * (100 + r) === 1000000) found.push(r);
+        return found.length === 1 ? same(q, pct(found[0]!)) : `found ${found.length} raises`;
+      }
+      if (P.kind === 'sale') {
+        for (let o = 1; o <= 2000; o++) if (o * (100 - P.d) * (100 + P.t) === Math.round(P.paid * 10000)) found.push(o);
+        return found.length === 1 ? same(q, M.money(found[0]!)) : `found ${found.length} prices`;
+      }
+      if (P.kind === 'mix') {
+        for (let y = 1; y <= 1000; y++) if (P.a * P.x + P.b * y === P.c * (P.x + y)) found.push(y);
+        return found.length === 1 ? same(q, N(found[0]!)) : `found ${found.length} amounts`;
+      }
+      for (let m = 1; m <= 500; m++) {
+        const boys = P.a * m,
+          girls = P.b * m;
+        const [nb, ng] = P.join ? [boys, girls + P.k] : [boys - P.k, girls];
+        if (nb * P.d === ng * P.c) found.push(boys + girls);
+      }
+      return found.length === 1 ? same(q, N(found[0]!)) : `found ${found.length} clubs`;
+    },
+  });
+
+  /* ---------- Mean, median and mode ---------- */
+  type StatP =
+    | { kind: 'append'; a: number; b: number; d: number; e: number; askMean: boolean }
+    | { kind: 'classes'; m1: number; m2: number; a: number; b: number }
+    | { kind: 'mmm'; n: number; mode: number; med: number; mean: number };
+  function appendQ(rng: Rng, askMean: boolean) {
+    let n = 0,
+      mu = 0,
+      d = 0,
+      e = 0,
+      a = 0,
+      b = 0;
+    do {
+      n = rng.int(3, 14);
+      mu = rng.int(6, 40);
+      d = rng.int(1, 4);
+      e = rng.int(1, 4);
+      a = mu + d * (n + 1);
+      b = mu - e * (n + 1);
+    } while (b < 1 || d === e);
+    const right = askMean ? mu : n;
+    const wrong = askMean
+      ? [a - d * n, b + e * n, (a + b) / 2, mu + 1, mu - 1]
+      : [n + 1, (a - b) / (d + e), n - 1, (a - b) / (d + e) + 1];
+    const c = ints(rng, right, wrong);
+    return ask(
+      `When the number ${a} is added to a list of numbers, the mean of the list goes up by ${d}. When instead the number ${b} is added to the original list, the mean goes down by ${e}. ${askMean ? 'What is the mean of the original list?' : 'How many numbers are in the original list?'}`,
+      c,
+      [
+        `Let the list have ${V('n')} numbers with mean ${V('m')}. A new number shifts the mean by (new number − ${V('m')}) ÷ (${V('n')} + 1).`,
+        `So ${a} − ${V('m')} = ${d === 1 ? '' : d}(${V('n')} + 1) and ${V('m')} − ${b} = ${e === 1 ? '' : e}(${V('n')} + 1). Adding them: ${a - b} = ${d + e}(${V('n')} + 1), so ${V('n')} + 1 = ${n + 1}.`,
+        askMean ? `Then ${V('m')} = ${a} − ${d} × ${n + 1} = <b>${c.answer}</b>.` : `${V('n')} = <b>${c.answer}</b>.`,
+      ],
+      { kind: 'append' as const, a, b, d, e, askMean },
+    );
+  }
+  function classesQ(rng: Rng) {
+    let m1 = 0,
+      m2 = 0,
+      a = 0,
+      b = 0;
+    do {
+      m1 = rng.int(70, 96);
+      m2 = rng.int(60, 92);
+      a = rng.int(1, 5);
+      b = rng.int(1, 5);
+    } while (m1 <= m2 || a === b || gcd(a, b) > 1);
+    const right = fr(a * m1 + b * m2, a + b);
+    const c = fracs(rng, right, [fr(m1 + m2, 2), fr(b * m1 + a * m2, a + b), fr(a * m1 + b * m2, a + b + 1)], m2, m1);
+    return ask(
+      `The mean score of the students in the morning class was ${m1}, and the mean score of the students in the afternoon class was ${m2}. The ratio of the number of students in the morning class to the number in the afternoon class is ${a} : ${b}. What is the mean score of all the students together?`,
+      c,
+      [
+        `Say the morning class has ${a === 1 ? '' : a}${V('k')} students and the afternoon class has ${b === 1 ? '' : b}${V('k')}.`,
+        `Their scores add up to ${m1} × ${a === 1 ? '' : a}${V('k')} + ${m2} × ${b === 1 ? '' : b}${V('k')} = ${a * m1 + b * m2}${V('k')}, over ${a + b}${V('k')} students. The bigger class counts for more, so it is not (${m1} + ${m2}) ÷ 2.`,
+        `${step(a * m1 + b * m2, a + b)}<b>${c.answer}</b>.`,
+      ],
+      { kind: 'classes' as const, m1, m2, a, b },
+    );
+  }
+  /** the largest a list's largest number can be, for n positive whole numbers with this unique mode, median and
+      mean (n odd), or NaN when no list fits; `unique` false drops the rule that the mode is unique */
+  function mmmBest(n: number, mode: number, med: number, mean: number, unique = true) {
+    const S = n * mean,
+      mid = (n - 1) / 2,
+      xs: number[] = [];
+    let best = NaN,
+      list: number[] = [];
+    const go = (i: number, lo: number, sum: number) => {
+      if (i === n - 1) {
+        const last = S - sum;
+        if (last < lo) return;
+        xs.push(last);
+        const count = new Map<number, number>();
+        for (const v of xs) count.set(v, (count.get(v) || 0) + 1);
+        const top = count.get(mode) || 0;
+        const ok = unique
+          ? [...count].every(([v, k]) => v === mode || k < top)
+          : top > 0 && [...count].every(([, k]) => k <= top);
+        if (ok && !(last <= best)) {
+          best = last;
+          list = [...xs];
+        }
+        xs.pop();
+        return;
+      }
+      if (i === mid && lo > med) return;
+      for (let v = i === mid ? med : lo; v <= (i <= mid ? med : med + n); v++) {
+        if (sum + v * (n - i) > S) break;
+        xs.push(v);
+        go(i + 1, v, sum + v);
+        xs.pop();
+      }
+    };
+    go(0, 1, 0);
+    return { best, list };
+  }
+  function mmmQ(rng: Rng, n: number) {
+    let mode = 0,
+      med = 0,
+      mean = 0,
+      best = NaN;
+    do {
+      med = rng.int(5, 12);
+      mode = rng.int(Math.max(1, med - 5), med);
+      mean = med + rng.int(1, n === 5 ? 6 : 4);
+      best = mmmBest(n, mode, med, mean).best;
+    } while (!(best > med + 2));
+    const { list } = mmmBest(n, mode, med, mean),
+      loose = mmmBest(n, mode, med, mean, false).best;
+    const c = ints(rng, best, [loose, n * mean - mode * (n - 1), best - 1, best + 2, n * mean - med * (n - 1)]);
+    return ask(
+      `A list of ${n} positive integers has a unique mode of ${mode}, a median of ${med}, and a mean of ${mean}. What is the largest possible value of the greatest number in the list?`,
+      c,
+      [
+        `The numbers add up to ${n} × ${mean} = ${n * mean}. To make the greatest one as large as possible, make all the others as small as the rules allow.`,
+        `The middle number is ${med}. The mode ${mode} must appear more often than any other number, so no number above the median can repeat as often as ${mode} does.`,
+        `The smallest list that follows every rule is ${list.slice(0, -1).join(', ')} and then ${n * mean} − ${list.slice(0, -1).reduce((s, v) => s + v, 0)} = <b>${c.answer}</b>.`,
+      ],
+      { kind: 'mmm' as const, n, mode, med, mean },
+    );
+  }
+  A.skill<Cq<StatP, number | Frac>>({
+    id: 'amc10.statistics',
+    title: 'Mean, median and mode',
+    learn:
+      p(
+        `<b>Work with the total, not the mean.</b> A list of ${V('n')} numbers with mean ${V('m')} adds up to ${V('n')}${V('m')}, and adding one number ${V('x')} changes the mean by (${V('x')} − ${V('m')}) ÷ (${V('n')} + 1). Two groups' combined mean weights each group by its size, so it is the plain average of the two means only when the groups are the same size.`,
+      ) +
+      p(
+        `The median is the middle number once the list is in order, and the mode is the number that appears most often. To make one number as large as possible, keep the total fixed and make every other number as small as the median and mode allow.`,
+      ) +
+      example(
+        'Example',
+        `Five positive integers have unique mode 3, median 4 and mean 6, so they add up to 30. The smallest start is 3, 3, 4, then 5 (a second 4 would tie the mode), which leaves 30 − 15 = <b>15</b> for the greatest.`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['append', 'classes', 'mmm'] as const);
+      return kind === 'append' ? appendQ(rng, rng.bool()) : kind === 'classes' ? classesQ(rng) : mmmQ(rng, 5);
+    },
+    challenge(rng) {
+      return rng.bool() ? mmmQ(rng, 7) : appendQ(rng, true);
+    },
+    verify(q) {
+      const P = q.params;
+      if (P.kind === 'append') {
+        const fits: number[] = [];
+        for (let n = 1; n <= 300; n++) {
+          const mu = P.a - P.d * (n + 1);
+          // add each number in turn to n copies of the mean and check how the mean moves
+          if ((n * mu + P.a) / (n + 1) === mu + P.d && (n * mu + P.b) / (n + 1) === mu - P.e)
+            fits.push(P.askMean ? mu : n);
+        }
+        return fits.length === 1 ? same(q, N(fits[0]!)) : `found ${fits.length} lists`;
+      }
+      if (P.kind === 'classes') {
+        // a real roster: 3 students for each part of the ratio
+        const scores = [...Array(3 * P.a).fill(P.m1), ...Array(3 * P.b).fill(P.m2)] as number[];
+        const total = scores.reduce((s, v) => s + v, 0);
+        const v = chosen(q) as Frac | null;
+        return v && v[0] * scores.length === total * v[1] ? true : `expected ${total}/${scores.length}`;
+      }
+      // every list of positive integers in order, with the last number set by the total
+      const S = P.n * P.mean;
+      let best = -1;
+      const xs: number[] = [];
+      const fits = (all: number[]) => {
+        if (all[(P.n - 1) / 2] !== P.med) return false;
+        const k = (v: number) => all.filter((w) => w === v).length;
+        return all.every((v) => v === P.mode || k(v) < k(P.mode));
+      };
+      const go = (i: number, lo: number, sum: number) => {
+        if (i === P.n - 2) {
+          // a larger second-to-last value only shrinks the last, so stop at the first list that fits
+          for (let v = lo; S - sum - v >= v; v++)
+            if (fits([...xs, v, S - sum - v])) {
+              best = Math.max(best, S - sum - v);
+              break;
+            }
+          return;
+        }
+        for (let v = lo; sum + v * (P.n - i) <= S; v++) {
+          xs.push(v);
+          go(i + 1, v, sum + v);
+          xs.pop();
+        }
+      };
+      go(0, 1, 0);
+      return best > 0 ? same(q, N(best)) : 'no list fits';
+    },
+  });
+
+  /* ---------- Logic and strategy ---------- */
+  type LogicP =
+    | { kind: 'draws'; n: number; pts: number[] }
+    | { kind: 'circle'; n: number; most: boolean; says: 'both' | 'one' }
+    | { kind: 'stones'; moves: number[]; top: number };
+  const WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen'.split(
+    ' ',
+  );
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  function soccerDrawsQ(rng: Rng, n: number) {
+    const pts = Array.from({ length: n }, () => 0);
+    let draws = 0;
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++) {
+        const r = rng.int(0, 2);
+        if (r === 1) {
+          pts[i] = pts[i]! + 1;
+          pts[j] = pts[j]! + 1;
+          draws++;
+        } else pts[r ? i : j] = pts[r ? i : j]! + 3;
+      }
+    pts.sort((x, y) => y - x);
+    const games = (n * (n - 1)) / 2,
+      total = pts.reduce((s, v) => s + v, 0);
+    const c = ints(rng, draws, [games - draws, total - 2 * games, Math.floor(total / 3), draws + 1, draws - 1], 0);
+    return ask(
+      `${cap(WORDS[n]!)} soccer teams each play every other team once. A win earns 3 points, a draw earns 1 point for each team, and a loss earns 0 points. At the end, the teams have ${M.list(pts.map(String))} points. How many of the games ended in a draw?`,
+      c,
+      [
+        `There are ${n} × ${n - 1} ÷ 2 = ${games} games. A game with a winner hands out 3 points; a draw hands out only 1 + 1 = 2.`,
+        `If every game had a winner there would be 3 × ${games} = ${3 * games} points. There are ${total}, so ${M.plural(3 * games - total, 'point is', 'points are')} missing, one for each draw.`,
+        `So <b>${c.answer}</b> ${draws === 1 ? 'game' : 'games'} ended in a draw.`,
+      ],
+      { kind: 'draws' as const, n, pts },
+    );
+  }
+  /** fewest or most truth-tellers around a table of n, by trying every seating */
+  function circleCount(n: number, says: 'both' | 'one', most: boolean) {
+    let best = most ? -1 : n + 1;
+    for (let mask = 0; mask < 1 << n; mask++) {
+      const liar = (i: number) => (mask >> (((i % n) + n) % n)) & 1;
+      let ok = true;
+      for (let i = 0; i < n && ok; i++) {
+        const liars = liar(i - 1) + liar(i + 1),
+          claim = says === 'both' ? liars === 2 : liars === 1;
+        if (claim === !!liar(i)) ok = false;
+      }
+      if (ok) {
+        const t = n - popcount(mask);
+        best = most ? Math.max(best, t) : Math.min(best, t);
+      }
+    }
+    return best;
+  }
+  function circleQ(rng: Rng, hard: boolean) {
+    const says = hard ? rng.pick(['both', 'one'] as const) : 'both',
+      // with "exactly one", a table of liars always works, so only the most is a question
+      most = says === 'one' ? true : rng.bool();
+    let n = 0,
+      right = 0;
+    do {
+      n = hard ? rng.int(9, 15) : rng.int(6, 12);
+      right = says === 'both' ? (most ? Math.floor(n / 2) : Math.ceil(n / 3)) : circleCount(n, says, most);
+    } while (right < 1 || right > n);
+    const c = ints(rng, right, [
+      Math.floor(n / 3),
+      Math.ceil(n / 2),
+      most ? Math.ceil(n / 3) : Math.floor(n / 2),
+      n - right,
+      right + 1,
+    ]);
+    const quote = says === 'both' ? '“Both of my neighbors are liars.”' : '“Exactly one of my neighbors is a liar.”';
+    return ask(
+      `${cap(WORDS[n]!)} people sit around a round table. Each of them is either a truth-teller, who always tells the truth, or a liar, who always lies. Every one of them says, ${quote} What is the ${most ? 'greatest' : 'least'} possible number of truth-tellers at the table?`,
+      c,
+      says === 'both'
+        ? [
+            'A truth-teller has a liar on each side. A liar’s sentence is false, so a liar sits next to at least one truth-teller.',
+            most
+              ? 'Truth-tellers can never sit side by side, so at most every other seat holds one.'
+              : 'Two truth-tellers never sit together, and every liar needs a truth-teller beside it, so between one truth-teller and the next sit one or two liars.',
+            most
+              ? `With ${n} seats, at most ${Math.floor(n / 2)} truth-tellers fit, and alternating seats${n % 2 ? ` (with two liars side by side once, since ${n} is odd)` : ''} works: <b>${c.answer}</b>.`
+              : `So each truth-teller with the liars after it fills at most 3 seats, and ${n} seats need at least <b>${c.answer}</b> truth-tellers.`,
+          ]
+        : [
+            'A truth-teller has exactly one liar beside it. A liar’s sentence is false, so its two neighbors are both liars or both truth-tellers.',
+            'Try short repeating patterns around the table, such as truth-teller, truth-teller, liar, and check every seat, including where the pattern wraps around.',
+            `Checking every seating of ${n} people, the ${most ? 'greatest' : 'least'} number of truth-tellers is <b>${c.answer}</b>.`,
+          ],
+      { kind: 'circle' as const, n, most, says },
+    );
+  }
+  /** wins[k]: the player to move with k stones left can force a win (taking the last stone wins) */
+  function winning(moves: number[], top: number) {
+    const win: boolean[] = [];
+    for (let k = 0; k <= top; k++) win.push(moves.some((m) => m <= k && !win[k - m]));
+    return win;
+  }
+  function stonesQ(rng: Rng, hard: boolean) {
+    const moves = hard
+        ? rng.pick([
+            [1, 3, 4],
+            [1, 4],
+            [2, 3],
+            [1, 3],
+            [2, 5],
+            [1, 2, 4],
+          ])
+        : range(1, rng.int(2, 5)),
+      top = rng.int(20, hard ? 60 : 50);
+    const win = winning(moves, top),
+      count = win.slice(1).filter(Boolean).length,
+      k = moves[moves.length - 1]!,
+      lose = range(1, top).filter((s) => !win[s]),
+      period = range(1, 12).find((pd) => range(pd, top).every((s) => win[s] === win[s - pd]))!;
+    const c = ints(rng, count, [
+      top - count,
+      top - Math.floor(top / k),
+      top - Math.ceil(top / (k + 1)),
+      count + 1,
+      count - 1,
+    ]);
+    const takes = M.list(moves.map(String), 'or');
+    return ask(
+      `Two players take turns removing stones from a pile. On each turn a player removes ${takes} stones, and a player who cannot move loses; the player who takes the last stone wins. For how many starting piles of 1 to ${top} stones can the first player always win, however the other player plays?`,
+      c,
+      [
+        `Call a pile losing if the player about to move loses with best play. 0 stones is losing; a pile is winning exactly when some move leaves a losing pile.`,
+        `Working up from 0, the losing piles are ${lose.slice(0, 5).join(', ')}${lose.length > 5 ? ', …' : ''}: they repeat every ${period} stones.`,
+        `Of the piles 1 to ${top}, ${top - count} are losing, so the first player wins from <b>${c.answer}</b> of them.`,
+      ],
+      { kind: 'stones' as const, moves, top },
+    );
+  }
+  A.skill<Cq<LogicP>>({
+    id: 'amc10.logic',
+    title: 'Logic and strategy',
+    learn:
+      p(
+        `<b>Count what every step gives out.</b> In a soccer round robin every game gives out 3 points if someone wins and only 2 if it is a draw, so the total points tell you the number of draws. In a truth-teller and liar puzzle, write what each person's sentence means if it is true and if it is false, then see which seatings fit.`,
+      ) +
+      p(
+        `For a game where players take turns, work backward from the end: a position is losing for the player to move when every move leaves a winning position for the other player, and winning when at least one move leaves a losing one. Losing positions usually repeat in a pattern.`,
+      ) +
+      example(
+        'Example',
+        `Players take 1, 2 or 3 stones; taking the last stone wins. Piles of 4, 8, 12, … are losing: whatever you take, the other player takes enough to make 4. Of piles 1 to 20, five are losing, so the first player wins from <b>15</b>.`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['draws', 'circle', 'stones'] as const);
+      return kind === 'draws' ? soccerDrawsQ(rng, 4) : kind === 'circle' ? circleQ(rng, false) : stonesQ(rng, false);
+    },
+    challenge(rng) {
+      const kind = rng.pick(['draws', 'circle', 'stones'] as const);
+      return kind === 'draws' ? soccerDrawsQ(rng, 5) : kind === 'circle' ? circleQ(rng, true) : stonesQ(rng, true);
+    },
+    verify(q) {
+      const P = q.params;
+      if (P.kind === 'draws') {
+        // every result of every game: keep the tournaments that give these points
+        const n = P.n,
+          pairs: [number, number][] = [];
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pairs.push([i, j]);
+        const want = P.pts.join(','),
+          found = new Set<number>();
+        for (let code = 0; code < 3 ** pairs.length; code++) {
+          const pts = Array.from({ length: n }, () => 0);
+          let c = code,
+            draws = 0;
+          for (const [i, j] of pairs) {
+            const r = c % 3;
+            c = Math.floor(c / 3);
+            if (r === 0) pts[i] = pts[i]! + 3;
+            else if (r === 2) pts[j] = pts[j]! + 3;
+            else {
+              pts[i] = pts[i]! + 1;
+              pts[j] = pts[j]! + 1;
+              draws++;
+            }
+          }
+          if (pts.sort((x, y) => y - x).join(',') === want) found.add(draws);
+        }
+        return found.size === 1 ? same(q, N([...found][0]!)) : `found ${found.size} answers`;
+      }
+      if (P.kind === 'circle') {
+        // seat the table one person at a time, as a string of T and L
+        let best = P.most ? -1 : P.n + 1;
+        const seat = (s: string) => {
+          if (s.length === P.n) {
+            const fits = [...s].every((who, i) => {
+              const left = s[(i + P.n - 1) % P.n],
+                right = s[(i + 1) % P.n],
+                liars = (left === 'L' ? 1 : 0) + (right === 'L' ? 1 : 0);
+              const claim = P.says === 'both' ? liars === 2 : liars === 1;
+              return claim === (who === 'T');
+            });
+            if (fits) {
+              const t = [...s].filter((c) => c === 'T').length;
+              best = P.most ? Math.max(best, t) : Math.min(best, t);
+            }
+            return;
+          }
+          seat(s + 'T');
+          seat(s + 'L');
+        };
+        seat('');
+        return same(q, N(best));
+      }
+      // play every game out with memory, from the top down
+      const memo = new Map<number, boolean>();
+      const wins = (k: number): boolean => {
+        if (!memo.has(k))
+          memo.set(
+            k,
+            P.moves.some((m) => m <= k && !wins(k - m)),
+          );
+        return memo.get(k)!;
+      };
+      return same(q, N(range(1, P.top).filter(wins).length));
+    },
+  });
+
+  /* ---------- Inequalities and absolute value ---------- */
+  type IneqP =
+    | { kind: 'abs2'; a: number; b: number; c: number }
+    | { kind: 'abs3'; pts: number[]; c: number }
+    | { kind: 'absmin'; pts: number[] }
+    | { kind: 'pi'; p: number; q: number; r: number }
+    | { kind: 'diamond'; n: number };
+  const absX = (a: number) => (a === 0 ? `|${X}|` : `|${X} ${a > 0 ? '−' : '+'} ${Math.abs(a)}|`);
+  function abs2Q(rng: Rng) {
+    const a = rng.int(-12, 10),
+      b = a + rng.int(2, 12),
+      c = rng.int(b - a + 1, b - a + 16);
+    const lo = Math.ceil((a + b - c) / 2),
+      hi = Math.floor((a + b + c) / 2),
+      count = hi - lo + 1;
+    const ch = ints(rng, count, [c + 1, c, b - a + 1, 2 * c + 1, count - 1]);
+    return ask(
+      `How many integers ${X} satisfy ${absX(a)} + ${absX(b)} ≤ ${c}?`,
+      ch,
+      [
+        `${absX(a)} + ${absX(b)} is the total distance from ${X} to ${N(a)} and to ${N(b)} on the number line.`,
+        `Between ${N(a)} and ${N(b)} the total is always ${b - a}. Outside, it grows by 2 for each step away, so ${X} can go ${N((c - (b - a)) / 2)} past either end: from ${N((a + b - c) / 2)} to ${N((a + b + c) / 2)}.`,
+        `The integers from ${N(lo)} to ${N(hi)}: <b>${ch.answer}</b> of them.`,
+      ],
+      { kind: 'abs2' as const, a, b, c },
+    );
+  }
+  function abs3Q(rng: Rng) {
+    let pts: number[] = [],
+      c = 0,
+      S = 0;
+    do {
+      pts = rng.sample(range(-15, 15), 3).sort((x, y) => x - y);
+      S = pts[0]! + pts[1]! + pts[2]!;
+      // past both outer points: far enough that the ends lie on the outer pieces
+      c = pts[2]! - pts[0]! + rng.int(4, 30);
+    } while (3 * pts[0]! - S + c < 0 || -(3 * pts[2]!) + S + c < 0);
+    const lo = Math.ceil((S - c) / 3),
+      hi = Math.floor((S + c) / 3),
+      count = hi - lo + 1;
+    const ch = ints(rng, count, [Math.floor((2 * c) / 3) + 1, c + 1, Math.floor(c / 2) * 2 + 1, count + 1, count - 1]);
+    return ask(
+      `How many integers ${X} satisfy ${absX(pts[0]!)} + ${absX(pts[1]!)} + ${absX(pts[2]!)} ≤ ${c}?`,
+      ch,
+      [
+        `The left side is the total distance from ${X} to ${N(pts[0]!)}, ${N(pts[1]!)} and ${N(pts[2]!)}. It is smallest at the middle point, ${N(pts[1]!)}, where it is ${pts[2]! - pts[0]!}.`,
+        `To the left of ${N(pts[0]!)} it equals ${N(S)} − 3${X}, and to the right of ${N(pts[2]!)} it equals 3${X} − ${par(S)}. Setting each equal to ${c} gives ${X} from ${N(M.round((S - c) / 3, 2))} to ${N(M.round((S + c) / 3, 2))}.`,
+        `The integers from ${N(lo)} to ${N(hi)}: <b>${ch.answer}</b> of them.`,
+      ],
+      { kind: 'abs3' as const, pts, c },
+    );
+  }
+  function absminQ(rng: Rng, k: number) {
+    const pts = rng.sample(range(-12, 20), k).sort((x, y) => x - y);
+    const f = (x: number) => pts.reduce((s, v) => s + Math.abs(x - v), 0),
+      med = pts[Math.floor((k - 1) / 2)]!,
+      right = f(med),
+      mean = Math.round(pts.reduce((s, v) => s + v, 0) / k);
+    const c = ints(rng, right, [f(mean), pts[k - 1]! - pts[0]!, f(0), right + 2, right - 1], 0);
+    return ask(
+      `What is the least possible value of ${pts.map(absX).join(' + ')} for a real number ${X}?`,
+      c,
+      [
+        `Each term is the distance from ${X} to one of the points ${M.list(pts.map((v) => N(v)))} on the number line.`,
+        `Moving ${X} toward the side with more points lowers the total, so the least total is at the middle point${k % 2 ? '' : 's'}: ${k % 2 ? `${X} = ${N(med)}` : `any ${X} from ${N(pts[k / 2 - 1]!)} to ${N(pts[k / 2]!)}`}, not at the mean.`,
+        `At ${X} = ${N(med)} the total is ${pts.map((v) => Math.abs(med - v)).join(' + ')} = <b>${c.answer}</b>.`,
+      ],
+      { kind: 'absmin' as const, pts },
+    );
+  }
+  function piQ(rng: Rng) {
+    let pp = 0,
+      qq = 0,
+      r = 0,
+      lo = 0,
+      hi = 0;
+    const near = (v: number) => Math.abs(v - Math.round(v)) < 1e-3;
+    do {
+      pp = rng.int(2, 5);
+      qq = rng.int(-9, 9);
+      r = rng.int(2, 9);
+      lo = (-r * Math.PI - qq) / pp;
+      hi = (r * Math.PI - qq) / pp;
+    } while (qq === 0 || near(lo) || near(hi));
+    const count = Math.floor(hi) - Math.ceil(lo) + 1,
+      with3 = Math.floor((3 * r - qq) / pp) - Math.ceil((-3 * r - qq) / pp) + 1;
+    const c = ints(rng, count, [with3, 2 * Math.floor((r * Math.PI) / pp) + 1, count + 1, count - 1]);
+    return ask(
+      `How many integers ${X} satisfy |${pp}${X} ${qq > 0 ? '+' : '−'} ${Math.abs(qq)}| ≤ ${r}π?`,
+      c,
+      [
+        `The inequality means −${r}π ≤ ${pp}${X} ${qq > 0 ? '+' : '−'} ${Math.abs(qq)} ≤ ${r}π. Use π ≈ 3.1416, not 3: ${r}π ≈ ${N(M.round(r * Math.PI, 2))}.`,
+        `So ${N(M.round(lo, 2))} ≤ ${X} ≤ ${N(M.round(hi, 2))}, roughly.`,
+        `The integers from ${N(Math.ceil(lo))} to ${N(Math.floor(hi))}: <b>${c.answer}</b> of them.`,
+      ],
+      { kind: 'pi' as const, p: pp, q: qq, r },
+    );
+  }
+  function diamondQ(rng: Rng) {
+    const n = rng.int(3, 15),
+      right = 2 * n * n + 2 * n + 1;
+    const c = ints(rng, right, [(2 * n + 1) ** 2, 2 * n * n + 1, 4 * n + 1, 2 * n * n - 2 * n + 1, right + 4 * n]);
+    return ask(
+      `How many points (${X}, ${Y}) with integer coordinates satisfy |${X}| + |${Y}| ≤ ${n}?`,
+      c,
+      [
+        `The points make a diamond. Count row by row: in the row ${Y} = ${V('k')}, ${X} runs from −(${n} − |${V('k')}|) to ${n} − |${V('k')}|, which is 2(${n} − |${V('k')}|) + 1 points.`,
+        `The middle row has ${2 * n + 1} points, and each row above and below has 2 fewer: ${2 * n + 1}, ${2 * n - 1}, …, 3, 1 on each side.`,
+        `${2 * n + 1} + 2(1 + 3 + ⋯ + ${2 * n - 1}) = ${2 * n + 1} + 2 × ${n * n} = <b>${c.answer}</b>.`,
+      ],
+      { kind: 'diamond' as const, n },
+    );
+  }
+  A.skill<Cq<IneqP>>({
+    id: 'amc10.inequalities',
+    title: 'Inequalities and absolute value',
+    learn:
+      p(
+        `<b>Read |${X} − ${V('a')}| as a distance:</b> how far ${X} is from ${V('a')} on the number line. A sum of absolute values is a total distance to several points. It is smallest at the middle point (the median), and it grows steadily as ${X} moves out past the end points.`,
+      ) +
+      p(
+        `To solve |${V('a')}${X} + ${V('b')}| ≤ ${V('c')}, write it as −${V('c')} ≤ ${V('a')}${X} + ${V('b')} ≤ ${V('c')} and solve both sides at once. When the bound has π in it, use π ≈ 3.14: rounding π to 3 can lose an integer at each end.`,
+      ) +
+      example(
+        'Example',
+        `|${X} − 1| + |${X} − 5| ≤ 8. Between 1 and 5 the total is 4; it reaches 8 two steps past either end, at ${X} = −1 and ${X} = 7. The integers from −1 to 7 make <b>9</b>.`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['abs2', 'absmin', 'pi'] as const);
+      return kind === 'abs2' ? abs2Q(rng) : kind === 'absmin' ? absminQ(rng, rng.int(3, 4)) : piQ(rng);
+    },
+    challenge(rng) {
+      const kind = rng.pick(['abs3', 'absmin', 'diamond'] as const);
+      return kind === 'abs3' ? abs3Q(rng) : kind === 'absmin' ? absminQ(rng, rng.int(5, 6)) : diamondQ(rng);
+    },
+    verify(q) {
+      const P = q.params;
+      let count = 0;
+      if (P.kind === 'abs2') {
+        for (let x = -100; x <= 100; x++) if (Math.abs(x - P.a) + Math.abs(x - P.b) <= P.c) count++;
+        return same(q, N(count));
+      }
+      if (P.kind === 'abs3') {
+        for (let x = -200; x <= 200; x++) if (P.pts.reduce((s, v) => s + Math.abs(x - v), 0) <= P.c) count++;
+        return same(q, N(count));
+      }
+      if (P.kind === 'absmin') {
+        // the total is made of straight pieces, so its least value is at one of the points; scan finely to be sure
+        let least = Infinity;
+        for (let x = -40; x <= 40; x += 0.25)
+          least = Math.min(
+            least,
+            P.pts.reduce((s, v) => s + Math.abs(x - v), 0),
+          );
+        return same(q, N(least));
+      }
+      if (P.kind === 'pi') {
+        for (let x = -100; x <= 100; x++) if (Math.abs(P.p * x + P.q) <= P.r * Math.PI) count++;
+        return same(q, N(count));
+      }
+      for (let x = -P.n; x <= P.n; x++) for (let y = -P.n; y <= P.n; y++) if (Math.abs(x) + Math.abs(y) <= P.n) count++;
+      return same(q, N(count));
+    },
+  });
+
+  /* ---------- Polygons and angles ---------- */
+  type PolyP =
+    | { kind: 'diagonals'; k: number }
+    | { kind: 'inscribed'; n: number; at: [number, number, number] }
+    | { kind: 'missing'; sum: number }
+    | { kind: 'two'; n: number; m: number };
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRST';
+  const GON: Record<number, string> = {
+    3: 'equilateral triangle',
+    4: 'square',
+    5: 'pentagon',
+    6: 'hexagon',
+    7: 'heptagon',
+    8: 'octagon',
+    9: 'nonagon',
+    10: 'decagon',
+    12: 'dodecagon',
+  };
+  const gonName = (n: number) => (n <= 4 ? GON[n]! : `regular ${GON[n] ?? `${n}-gon`}`);
+  const interior = (n: number) => (180 * (n - 2)) / n;
+  const deg = (v: number) => M.deg(v);
+  /** a figure, drawn in the page's text color */
+  const fig = (w: number, h: number, label: string, body: string) =>
+    `<svg class="figure" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${label}">${body}</svg>`;
+  const lbl = (x: number, y: number, s: string) =>
+    `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="12" font-weight="700" text-anchor="middle" fill="currentColor">${s}</text>`;
+  function diagonalsQ(rng: Rng) {
+    // k + 1 divides 180, so every angle is a whole number of degrees
+    const k = rng.pick([2, 3, 4, 5, 8, 9]),
+      n = 2 * (k + 1),
+      right = (n * (n - 3)) / 2;
+    const c = ints(rng, right, [(n * (n - 1)) / 2, n * (n - 3), n - 3, ((n - 1) * (n - 2)) / 2, right + n]);
+    return ask(
+      `Each interior angle of a regular polygon is ${k} times as large as each of its exterior angles. How many diagonals does the polygon have?`,
+      c,
+      [
+        `An interior angle and the exterior angle beside it make a straight line, 180°. So the exterior angle is 180° ÷ ${k + 1} = ${deg(180 / (k + 1))}.`,
+        `The exterior angles of any polygon add up to 360°, so it has 360 ÷ ${N(180 / (k + 1))} = ${n} sides.`,
+        `Each of the ${n} corners joins to ${n - 3} others by a diagonal (not itself or its two neighbors), and each diagonal is counted twice: ${n} × ${n - 3} ÷ 2 = <b>${c.answer}</b>.`,
+      ],
+      { kind: 'diagonals' as const, k },
+    );
+  }
+  function inscribedQ(rng: Rng, hard: boolean) {
+    let n = 0,
+      at: [number, number, number] = [0, 0, 0],
+      arc = 0;
+    do {
+      n = rng.pick(hard ? [9, 10, 12, 15, 18, 20] : [5, 6, 8, 9, 10, 12]);
+      at = rng.sample(range(0, n - 1), 3) as [number, number, number];
+      const [i, j, k] = at,
+        ccw = (k - i + n) % n,
+        inside = (j - i + n) % n < ccw;
+      arc = inside ? n - ccw : ccw;
+    } while ((180 * arc) % n !== 0 || arc === 0);
+    const name = LETTERS.slice(0, n),
+      right = (180 * arc) / n,
+      [i, j, k] = at;
+    const c = ints(
+      rng,
+      right,
+      [interior(n), (360 * arc) / n, 180 - right, right + 180 / n, right - 180 / n].map((v) =>
+        Number.isInteger(v) ? v : NaN,
+      ),
+      1,
+      1,
+      deg,
+    );
+    const said = `∠${name[i]}${name[j]}${name[k]}`;
+    return ask(
+      `${name} is a ${gonName(n)}. What is the degree measure of ${said}?`,
+      c,
+      [
+        `All the corners of a regular polygon lie on one circle, and each of the ${n} sides cuts off an arc of 360° ÷ ${n} = ${deg(360 / n)}.`,
+        `${said} is an inscribed angle: it is half the arc from ${name[i]} to ${name[k]} that does not pass through ${name[j]}. That arc spans ${arc} ${arc === 1 ? 'side' : 'sides'}, ${deg((360 * arc) / n)}.`,
+        `Half of ${deg((360 * arc) / n)} is <b>${c.answer}</b>.`,
+      ],
+      { kind: 'inscribed' as const, n, at },
+    );
+  }
+  function missingQ(rng: Rng) {
+    const n = rng.int(5, 14),
+      x = rng.int(25, 175),
+      sum = 180 * (n - 2) - x;
+    const c = ints(rng, x, [180 - x, sum % 180, 360 - x, x - 180 + 360 / n, x + 180].map(Math.round), 1, 1, deg);
+    return ask(
+      `The interior angles of a convex polygon add up to ${N(sum)}° when one of the angles is left out. What is the measure of the angle that was left out?`,
+      c,
+      [
+        `A polygon with ${V('n')} sides has interior angles that add up to 180(${V('n')} − 2)°, a multiple of 180.`,
+        `In a convex polygon every angle is less than 180°, so the full sum is the first multiple of 180 above ${N(sum)}: 180 × ${n - 2} = ${N(180 * (n - 2))}, for ${n} sides.`,
+        `${N(180 * (n - 2))} − ${N(sum)} = <b>${c.answer}</b>.`,
+      ],
+      { kind: 'missing' as const, sum },
+    );
+  }
+  /** the corners of a regular n-gon on side AB = (0, 0)–(1, 0), on the upper side (up) or the lower one */
+  function gonCorners(n: number, up: boolean): [number, number][] {
+    const pts: [number, number][] = [
+      [0, 0],
+      [1, 0],
+    ];
+    let dir = 0;
+    for (let t = 2; t < n; t++) {
+      dir += ((up ? 1 : -1) * 2 * Math.PI) / n;
+      const [x, y] = pts[t - 1]!;
+      pts.push([x + Math.cos(dir), y + Math.sin(dir)]);
+    }
+    return pts;
+  }
+  function twoQ(rng: Rng) {
+    const pairs: [number, number][] = [
+      [6, 4],
+      [5, 4],
+      [5, 6],
+      [12, 4],
+      [10, 5],
+      [9, 4],
+      [12, 3],
+      [10, 4],
+      [9, 6],
+      [6, 5],
+    ];
+    const [n, m] = rng.pick(pairs),
+      apex = 360 - interior(n) - interior(m),
+      right = (180 - apex) / 2;
+    // letters: the n-gon is A, B, C, …; the m-gon is A, B, then the letters after the n-gon's
+    const big = LETTERS.slice(0, n),
+      small = 'AB' + LETTERS.slice(n, n + m - 2),
+      X = big[n - 1]!,
+      Y = small[m - 1]!;
+    const c = ints(
+      rng,
+      right,
+      [apex, 180 - apex, Math.abs(interior(n) - interior(m)), 180 - right, right + 15],
+      1,
+      1,
+      deg,
+    );
+    // the figure: both polygons, scaled to fit, with the triangle AXY dashed
+    const P = gonCorners(n, true),
+      Q = gonCorners(m, false),
+      all = [...P, ...Q],
+      xs = all.map(([x]) => x),
+      ys = all.map(([, y]) => y),
+      W = 230,
+      pad = 22,
+      s = Math.min(
+        (W - 2 * pad) / (Math.max(...xs) - Math.min(...xs)),
+        (W - 2 * pad) / (Math.max(...ys) - Math.min(...ys)),
+      ),
+      H = Math.round((Math.max(...ys) - Math.min(...ys)) * s + 2 * pad),
+      at = ([x, y]: [number, number]): [number, number] => [
+        pad + (x - Math.min(...xs)) * s,
+        pad + (Math.max(...ys) - y) * s,
+      ],
+      path = (pts: [number, number][]) =>
+        pts
+          .map(at)
+          .map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`)
+          .join(' '),
+      center = (pts: [number, number][]) =>
+        at([pts.reduce((t, [x]) => t + x, 0) / pts.length, pts.reduce((t, [, y]) => t + y, 0) / pts.length]),
+      label = (pt: [number, number], from: [number, number], ch: string) => {
+        const [x, y] = at(pt),
+          d = Math.hypot(x - from[0], y - from[1]) || 1;
+        return lbl(x + ((x - from[0]) / d) * 12, y + ((y - from[1]) / d) * 12 + 4, ch);
+      };
+    const cp = center(P),
+      cq = center(Q),
+      [ax, ay] = at(P[0]!),
+      [xx, xy] = at(P[n - 1]!),
+      [yx, yy] = at(Q[m - 1]!);
+    const body =
+      `<polygon points="${path(P)}" fill="var(--primary)" fill-opacity="0.12" stroke="currentColor" stroke-width="1.6"/>` +
+      `<polygon points="${path(Q)}" fill="var(--primary)" fill-opacity="0.24" stroke="currentColor" stroke-width="1.6"/>` +
+      `<line x1="${xx.toFixed(1)}" y1="${xy.toFixed(1)}" x2="${yx.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3"/>` +
+      P.map((pt, t) => label(pt, t < 2 ? [(cp[0] + cq[0]) / 2, (cp[1] + cq[1]) / 2] : cp, big[t]!)).join('') +
+      Q.slice(2)
+        .map((pt, t) => label(pt, cq, small[t + 2]!))
+        .join('') +
+      `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="2.5" fill="currentColor"/>`;
+    return ask(
+      `A ${gonName(n)} ${big} and a ${gonName(m)} ${small} are drawn on opposite sides of their shared side AB, as shown. What is the degree measure of ∠A${X}${Y}?${fig(W, H, `A ${gonName(n)} ${big} and a ${gonName(m)} ${small} sharing side AB, with a dashed segment from ${X} to ${Y}.`, body)}`,
+      c,
+      [
+        `Around point A the angles make 360°: the ${gonName(n)}'s angle ${deg(interior(n))}, the ${gonName(m)}'s angle ${deg(interior(m))}, and ∠${X}A${Y}. So ∠${X}A${Y} = ${deg(apex)}.`,
+        `A${X} and A${Y} are both sides of the polygons, so both equal AB: triangle A${X}${Y} is isosceles.`,
+        `Its two base angles are each (180° − ${deg(apex)}) ÷ 2 = <b>${c.answer}</b>.`,
+      ],
+      { kind: 'two' as const, n, m },
+    );
+  }
+  A.skill<Cq<PolyP>>({
+    id: 'amc10.polygons',
+    title: 'Polygons and angles',
+    learn:
+      p(
+        `<b>Use the angle facts every polygon shares.</b> The interior angles of an ${V('n')}-sided polygon add up to 180(${V('n')} − 2)°, and the exterior angles always add up to 360°, so each exterior angle of a regular ${V('n')}-gon is 360° ÷ ${V('n')}. An interior angle and its exterior angle make 180°. A polygon with ${V('n')} corners has ${V('n')}(${V('n')} − 3) ÷ 2 diagonals.`,
+      ) +
+      p(
+        `The corners of a regular polygon all lie on one circle, so an angle formed by three of its corners is an inscribed angle: half the arc it cuts off. When two shapes share a side, equal sides often make an isosceles triangle, whose base angles are equal.`,
+      ) +
+      example(
+        'Example',
+        `In a regular hexagon ABCDEF, each side cuts off 60° of the circle. ∠ACE cuts off the arc from A to E through F, two sides or 120°, so ∠ACE = <b>60°</b>.`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['diagonals', 'inscribed', 'missing'] as const);
+      return kind === 'diagonals' ? diagonalsQ(rng) : kind === 'inscribed' ? inscribedQ(rng, false) : missingQ(rng);
+    },
+    challenge(rng) {
+      return rng.bool() ? twoQ(rng) : inscribedQ(rng, true);
+    },
+    verify(q) {
+      const P = q.params;
+      const ang = (a: [number, number], o: [number, number], b: [number, number]) => {
+        const u = [a[0] - o[0], a[1] - o[1]],
+          v = [b[0] - o[0], b[1] - o[1]];
+        return (
+          (Math.acos((u[0]! * v[0]! + u[1]! * v[1]!) / (Math.hypot(u[0]!, u[1]!) * Math.hypot(v[0]!, v[1]!))) * 180) /
+          Math.PI
+        );
+      };
+      if (P.kind === 'diagonals') {
+        for (let n = 3; n <= 200; n++)
+          if ((n - 2) * 180 === P.k * 360) {
+            let count = 0;
+            for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) if (!(i === 0 && j === n - 1)) count++;
+            return same(q, N(count));
+          }
+        return 'no polygon fits';
+      }
+      if (P.kind === 'inscribed') {
+        // the corners on a unit circle, and the angle between the two segments
+        const pt = (t: number): [number, number] => [
+          Math.cos((2 * Math.PI * t) / P.n),
+          Math.sin((2 * Math.PI * t) / P.n),
+        ];
+        return same(q, deg(M.round(ang(pt(P.at[0]), pt(P.at[1]), pt(P.at[2])), 6)));
+      }
+      if (P.kind === 'missing') {
+        for (let n = 3; n <= 100; n++) {
+          const x = 180 * (n - 2) - P.sum;
+          if (x > 0 && x < 180) return same(q, deg(x));
+        }
+        return 'no polygon fits';
+      }
+      // build both polygons in coordinates and measure the angle at the n-gon's corner
+      const big = gonCorners(P.n, true),
+        small = gonCorners(P.m, false);
+      return same(q, deg(M.round(ang(big[0]!, big[P.n - 1]!, small[P.m - 1]!), 6)));
+    },
+  });
+
+  /* ---------- Boxes, cylinders, cones and spheres ---------- */
+  type SolidP =
+    | { kind: 'faces'; xy: number; yz: number; zx: number }
+    | { kind: 'diag'; edges: number; area: number }
+    | { kind: 'sphere'; r: number; R: number }
+    | { kind: 'cone'; p: number; q: number; v: number };
+  /** boxes whose space diagonal is a whole number: a, b, c and the diagonal */
+  const BOXES: [number, number, number, number][] = [
+    [1, 2, 2, 3],
+    [2, 3, 6, 7],
+    [1, 4, 8, 9],
+    [4, 4, 7, 9],
+    [2, 6, 9, 11],
+    [6, 6, 7, 11],
+    [3, 4, 12, 13],
+    [2, 10, 11, 15],
+    [1, 12, 12, 17],
+    [8, 9, 12, 17],
+    [6, 10, 15, 19],
+    [4, 5, 20, 21],
+    [4, 8, 19, 21],
+    [12, 15, 16, 25],
+  ];
+  function facesQ(rng: Rng) {
+    let a = 0,
+      b = 0,
+      cc = 0;
+    do {
+      a = rng.int(2, 12);
+      b = rng.int(2, 12);
+      cc = rng.int(2, 12);
+    } while (a === b || b === cc || a === cc);
+    const xy = a * b,
+      yz = b * cc,
+      zx = cc * a,
+      right = a * b * cc;
+    const c = ints(rng, right, [xy + yz + zx, 2 * (xy + yz + zx), 2 * right, right + xy, Math.round(right / 2)]);
+    return ask(
+      `The three faces of a rectangular box that meet at one corner have areas ${xy}, ${yz} and ${zx} square centimeters. What is the volume of the box, in cubic centimeters?`,
+      c,
+      [
+        `Call the edges ${X}, ${Y} and ${V('z')}. Then ${X}${Y} = ${xy}, ${Y}${V('z')} = ${yz} and ${V('z')}${X} = ${zx}.`,
+        `Multiply the three: (${X}${Y}${V('z')})² = ${xy} × ${yz} × ${zx} = ${N(right * right)}.`,
+        `The volume ${X}${Y}${V('z')} is the square root: <b>${c.answer}</b>.`,
+      ],
+      { kind: 'faces' as const, xy, yz, zx },
+    );
+  }
+  function diagQ(rng: Rng, hard: boolean) {
+    const [a, b, cc, d] = rng.pick(hard ? BOXES.slice(6) : BOXES.slice(0, 8)),
+      edges = 4 * (a + b + cc),
+      area = 2 * (a * b + b * cc + cc * a);
+    const c = ints(rng, d, [a + b + cc, Math.round(Math.sqrt(area)), d + 1, d - 1, Math.round(Math.sqrt(area / 2))]);
+    return ask(
+      `A rectangular box has a total edge length of ${edges} (all 12 edges added together) and a surface area of ${area}. How long is its space diagonal, the segment between opposite corners?`,
+      c,
+      [
+        `Call the edges ${X}, ${Y} and ${V('z')}. Then 4(${X} + ${Y} + ${V('z')}) = ${edges} and 2(${X}${Y} + ${Y}${V('z')} + ${V('z')}${X}) = ${area}. The diagonal is √(${X}² + ${Y}² + ${V('z')}²).`,
+        `(${X} + ${Y} + ${V('z')})² = ${X}² + ${Y}² + ${V('z')}² + 2(${X}${Y} + ${Y}${V('z')} + ${V('z')}${X}), so ${X}² + ${Y}² + ${V('z')}² = ${a + b + cc}² − ${area} = ${d * d}.`,
+        `The diagonal is √${d * d} = <b>${c.answer}</b>. There is no need to find the edges themselves.`,
+      ],
+      { kind: 'diag' as const, edges, area },
+    );
+  }
+  function sphereQ(rng: Rng) {
+    const r = rng.int(1, 6),
+      R = rng.int(r + 1, 12),
+      right = fr(4 * r * r * r, 3 * R * R);
+    const c = fracs(
+      rng,
+      right,
+      [fr(4 * r * r * r, R * R), fr(r * r * r, R * R), fr(4 * r * r, 3 * R), fr(2 * r * r * r, 3 * R * R)],
+      0,
+      2 * r,
+    );
+    return ask(
+      `A cylindrical glass with an inside radius of ${R} cm holds some water. A solid metal ball with a radius of ${r} cm is dropped in; it sinks to the bottom, and the water still covers it. By how many centimeters does the water level rise?`,
+      c,
+      [
+        `The water rises by exactly the ball's volume: ${F(4, 3)}π × ${r}³ = ${F(4 * r * r * r, 3)}π cubic centimeters.`,
+        `That volume fills a cylinder of radius ${R} to a height ${V('h')}: π × ${R}² × ${V('h')} = ${R * R}π${V('h')}.`,
+        `${V('h')} = ${F(4 * r * r * r, 3)} ÷ ${R * R} = ${step(4 * r * r * r, 3 * R * R)}<b>${c.answer}</b> cm.`,
+      ],
+      { kind: 'sphere' as const, r, R },
+    );
+  }
+  function coneQ(rng: Rng) {
+    let pp = 0,
+      qq = 0,
+      full = 0;
+    do {
+      pp = rng.int(1, 4);
+      qq = rng.int(pp + 1, 5);
+      full = qq ** 3 * rng.int(1, 8);
+    } while (gcd(pp, qq) > 1 || full > 1000);
+    const v = (full * pp ** 3) / qq ** 3;
+    const c = ints(
+      rng,
+      full,
+      [(v * qq) / pp, (v * qq * qq) / (pp * pp), v * qq, full + v, full - v].map((x) =>
+        Number.isInteger(x) ? x : NaN,
+      ),
+    );
+    return ask(
+      `A paper cup is shaped like a cone with its point at the bottom. When water fills the cup to ${F(pp, qq)} of its height, the water's volume is ${N(v)} milliliters. How many milliliters does the cup hold when it is full?`,
+      c,
+      [
+        `The water forms a smaller cone, similar to the whole cup, with every length ${F(pp, qq)} as long.`,
+        `Volumes of similar solids go as the cube of the scale: the water is (${F(pp, qq)})³ = ${F(pp ** 3, qq ** 3)} of the full cup, not ${F(pp, qq)}.`,
+        `The full cup holds ${N(v)} × ${F(qq ** 3, pp ** 3)} = <b>${c.answer}</b> milliliters.`,
+      ],
+      { kind: 'cone' as const, p: pp, q: qq, v },
+    );
+  }
+  A.skill<Cq<SolidP, number | Frac>>({
+    id: 'amc10.solids',
+    title: 'Boxes, cylinders, cones and spheres',
+    learn:
+      p(
+        `<b>Know the volumes, then look for a shortcut.</b> A box is ${V('l')}${V('w')}${V('h')}, a cylinder is π${V('r')}²${V('h')}, a cone is ${F(1, 3)}π${V('r')}²${V('h')}, and a ball is ${F(4, 3)}π${V('r')}³. A box's space diagonal is √(${X}² + ${Y}² + ${V('z')}²), and the square of the sum of its edges gives it without finding each edge.`,
+      ) +
+      p(
+        `A solid that sinks in water raises the water by its own volume. Similar solids have volumes in the ratio of the cube of their scale: water filling a cone-shaped cup to half its height fills only (½)³ = ${F(1, 8)} of the cup.`,
+      ) +
+      example(
+        'Example',
+        `A box's faces have areas 6, 10 and 15. Multiplying, (${X}${Y}${V('z')})² = 6 × 10 × 15 = 900, so the volume is √900 = <b>30</b>: the edges are 2, 3 and 5.`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['faces', 'diag', 'sphere'] as const);
+      return kind === 'faces' ? facesQ(rng) : kind === 'diag' ? diagQ(rng, false) : sphereQ(rng);
+    },
+    challenge(rng) {
+      const kind = rng.pick(['cone', 'diag', 'sphere'] as const);
+      return kind === 'cone' ? coneQ(rng) : kind === 'diag' ? diagQ(rng, true) : sphereQ(rng);
+    },
+    verify(q) {
+      const P = q.params;
+      if (P.kind === 'faces') {
+        for (let a = 1; a <= 60; a++)
+          for (let b = 1; b <= 60; b++)
+            if (a * b === P.xy && P.yz % b === 0 && (P.yz / b) * a === P.zx) return same(q, N(a * b * (P.yz / b)));
+        return 'no box fits';
+      }
+      if (P.kind === 'diag') {
+        // find the box itself and measure its diagonal
+        for (let a = 1; a <= P.edges / 4; a++)
+          for (let b = a; b <= P.edges / 4; b++) {
+            const c = P.edges / 4 - a - b;
+            if (c >= b && 2 * (a * b + b * c + c * a) === P.area) return same(q, N(Math.sqrt(a * a + b * b + c * c)));
+          }
+        return 'no box fits';
+      }
+      if (P.kind === 'sphere') {
+        // the chosen rise, put back: the water added must equal the ball
+        const v = chosen(q) as Frac | null;
+        return v && 3 * P.R * P.R * v[0] === 4 * P.r ** 3 * v[1] ? true : 'the volumes do not match';
+      }
+      // add up thin slices of the cone (each slice's area grows as the square of its height), once up to the
+      // water line and once up to the rim
+      const slices = (top: number) => {
+        let total = 0;
+        for (let t = 0; t < 2000; t++) {
+          const y = ((t + 0.5) / 2000) * top;
+          total += (y * y * top) / 2000;
+        }
+        return total;
+      };
+      return same(q, N(Math.round((P.v * slices(1)) / slices(P.p / P.q))));
+    },
+  });
+
+  /* ---------- Digits, decimals and the floor function ---------- */
+  type DigitP =
+    | { kind: 'digitsum'; n: number; k: number }
+    | { kind: 'length'; a: number; b: number; c: number }
+    | { kind: 'floorsqrt'; top: number }
+    | { kind: 'repeat'; num: number; den: number; pos: number; sum: boolean };
+  const dsum = (s: string) => [...s].reduce((t, ch) => t + Number(ch), 0);
+  function digitsumQ(rng: Rng, hard: boolean) {
+    const n = rng.int(hard ? 30 : 10, hard ? 60 : 30),
+      k = rng.int(hard ? 100 : 11, hard ? 9999 : 999),
+      value = (10n ** BigInt(n) - BigInt(k)).toString(),
+      right = dsum(value);
+    const c = ints(rng, right, [9 * n - dsum(String(k)), 9 * n, 9 * (n - String(k).length), right + 9, right - 9]);
+    return ask(
+      `What is the sum of the digits of 10${`<sup>${n}</sup>`} − ${N(k)}?`,
+      c,
+      [
+        `Try small cases: 10<sup>5</sup> − ${N(k)} = ${N(100000 - k)}. The answer is a long run of 9s followed by a few other digits.`,
+        `10<sup>${n}</sup> − ${N(k)} ends in the ${String(k).length} digits of 10<sup>${String(k).length}</sup> − ${N(k)} = ${String(10 ** String(k).length - k).padStart(String(k).length, '0')}, with ${n - String(k).length} nines before them.`,
+        `The digit sum is 9 × ${n - String(k).length} + ${dsum(String(10 ** String(k).length - k))} = <b>${c.answer}</b>.`,
+      ],
+      { kind: 'digitsum' as const, n, k },
+    );
+  }
+  function lengthQ(rng: Rng) {
+    const a = rng.int(8, 40),
+      extra = rng.int(1, 6),
+      b = a + extra,
+      cc = rng.pick([1, 3, 7, 9]),
+      head = 5 ** extra * cc,
+      right = a + String(head).length;
+    const c = ints(rng, right, [a + b, b + 1, a + extra, right + 1, right - 1]);
+    return ask(
+      `How many digits does ${cc === 1 ? '' : `${cc} · `}2<sup>${a}</sup> · 5<sup>${b}</sup> have when it is written out in full?`,
+      c,
+      [
+        `Pair each 2 with a 5 to make a 10: 2<sup>${a}</sup> · 5<sup>${b}</sup> = 5<sup>${extra}</sup> · 10<sup>${a}</sup>.`,
+        `So the number is ${cc === 1 ? '' : `${cc} · `}5<sup>${extra}</sup> = ${N(head)} followed by ${a} zeros.`,
+        `${String(head).length} + ${a} = <b>${c.answer}</b> digits.`,
+      ],
+      { kind: 'length' as const, a, b, c: cc },
+    );
+  }
+  function floorsqrtQ(rng: Rng, hard: boolean) {
+    const top = rng.int(hard ? 150 : 30, hard ? 500 : 120),
+      m = Math.floor(Math.sqrt(top));
+    let right = 0;
+    for (let j = 1; j < m; j++) right += j * (2 * j + 1);
+    right += m * (top - m * m + 1);
+    const c = ints(rng, right, [
+      m * top,
+      right - m * (top - m * m + 1),
+      right + m,
+      right - m,
+      Math.round((top * (top + 1)) / 2 / m),
+    ]);
+    return ask(
+      `What is the value of ⌊√1⌋ + ⌊√2⌋ + ⌊√3⌋ + ⋯ + ⌊√${top}⌋? Here ⌊${X}⌋ is the greatest integer less than or equal to ${X}.`,
+      c,
+      [
+        `⌊√${V('k')}⌋ = ${V('j')} exactly when ${V('j')}² ≤ ${V('k')} < (${V('j')} + 1)², which is 2${V('j')} + 1 values of ${V('k')}.`,
+        `So the terms are three 1s, five 2s, seven 3s, and so on up to ${m - 1}, and then the last block: ⌊√${V('k')}⌋ = ${m} for ${V('k')} = ${m * m} to ${top}, ${top - m * m + 1} terms.`,
+        `${range(1, Math.min(m - 1, 3))
+          .map((j) => `${j} × ${2 * j + 1}`)
+          .join(' + ')}${m - 1 > 3 ? ' + ⋯' : ''} + ${m} × ${top - m * m + 1} = <b>${c.answer}</b>.`,
+      ],
+      { kind: 'floorsqrt' as const, top },
+    );
+  }
+  /** the repeating block of num/den (den has no factor 2 or 5, and num < den) */
+  function block(num: number, den: number) {
+    const digits: number[] = [];
+    let r = num;
+    do {
+      r *= 10;
+      digits.push(Math.floor(r / den));
+      r %= den;
+    } while (r !== num);
+    return digits;
+  }
+  function repeatQ(rng: Rng, sum: boolean) {
+    let den = 0,
+      num = 0;
+    do {
+      den = rng.pick([7, 13, 27, 37, 41, 11]);
+      num = rng.int(1, den - 1);
+    } while (gcd(num, den) > 1);
+    const digs = block(num, den),
+      len = digs.length,
+      pos = rng.int(sum ? 30 : 20, sum ? 120 : 200),
+      at = (pos - 1) % len,
+      full = Math.floor(pos / len),
+      blockSum = digs.reduce((t, d) => t + d, 0),
+      right = sum ? full * blockSum + digs.slice(0, pos % len).reduce((t, d) => t + d, 0) : digs[at]!;
+    const wrong = sum
+      ? [
+          Math.round((pos * blockSum) / len),
+          full * blockSum,
+          right + digs[0]!,
+          right - digs[len - 1]!,
+          (full + 1) * blockSum,
+        ]
+      : [digs[pos % len]!, digs[(at + len - 1) % len]!, digs[(at + 2) % len]!, digs[(pos % 10) % len]!, 0, 9];
+    const c = ints(rng, right, wrong, 0);
+    return ask(
+      sum
+        ? `What is the sum of the first ${pos} digits after the decimal point in the decimal form of ${F(num, den)}?`
+        : `What is the ${M.ordinal(pos)} digit after the decimal point in the decimal form of ${F(num, den)}?`,
+      c,
+      [
+        `${F(num, den)} = 0.${digs.join('')}${digs.join('')}…: the block ${digs.join('')} of ${len} digits repeats forever.`,
+        sum
+          ? `${pos} = ${len} × ${full} + ${pos % len}, so the first ${pos} digits are ${full} whole blocks (each adding to ${blockSum}) and then ${pos % len === 0 ? 'nothing more' : `the first ${pos % len} ${pos % len === 1 ? 'digit' : 'digits'} of the block`}.`
+          : `${pos} = ${len} × ${Math.floor((pos - 1) / len)} + ${at + 1}, so the ${M.ordinal(pos)} digit is the same as digit number ${at + 1} of the block.`,
+        sum
+          ? `${full} × ${blockSum}${pos % len ? ` + ${digs.slice(0, pos % len).join(' + ')}` : ''} = <b>${c.answer}</b>.`
+          : `Digit number ${at + 1} of ${digs.join('')} is <b>${c.answer}</b>.`,
+      ],
+      { kind: 'repeat' as const, num, den, pos, sum },
+    );
+  }
+  A.skill<Cq<DigitP>>({
+    id: 'amc10.digits-floor',
+    title: 'Digits, decimals and the floor function',
+    learn:
+      p(
+        `<b>Find the pattern in a small case first.</b> 10<sup>5</sup> − 37 = 99963: a power of 10 minus a small number is a run of 9s and then a few other digits. A product of 2s and 5s is a power of 10: pair them up, and what is left over shows how many digits the number has.`,
+      ) +
+      p(
+        `A fraction whose bottom has no factor 2 or 5 has a decimal that repeats in blocks from the start: divide the position by the block's length and use the remainder. ⌊${X}⌋, the floor of ${X}, is the greatest integer that is at most ${X}; in a sum of floors, group the terms that share the same value.`,
+      ) +
+      example(
+        'Example',
+        `${F(3, 7)} = 0.428571428571…, a block of 6 digits. The 100th digit: 100 = 6 × 16 + 4, so it is the 4th digit of 428571, which is <b>5</b>.`,
+      ),
+    make(rng) {
+      const kind = rng.pick(['digitsum', 'length', 'floorsqrt', 'repeat'] as const);
+      return kind === 'digitsum'
+        ? digitsumQ(rng, false)
+        : kind === 'length'
+          ? lengthQ(rng)
+          : kind === 'floorsqrt'
+            ? floorsqrtQ(rng, false)
+            : repeatQ(rng, false);
+    },
+    challenge(rng) {
+      const kind = rng.pick(['digitsum', 'floorsqrt', 'repeat'] as const);
+      return kind === 'digitsum'
+        ? digitsumQ(rng, true)
+        : kind === 'floorsqrt'
+          ? floorsqrtQ(rng, true)
+          : repeatQ(rng, true);
+    },
+    verify(q) {
+      const P = q.params;
+      if (P.kind === 'digitsum') {
+        // subtract by hand, digit by digit with borrowing
+        const top = ('1' + '0'.repeat(P.n)).split('').map(Number),
+          low = String(P.k)
+            .padStart(P.n + 1, '0')
+            .split('')
+            .map(Number);
+        let borrow = 0,
+          total = 0;
+        for (let i = P.n; i >= 0; i--) {
+          let d = top[i]! - low[i]! - borrow;
+          borrow = d < 0 ? 1 : 0;
+          if (d < 0) d += 10;
+          total += d;
+        }
+        return same(q, N(total));
+      }
+      if (P.kind === 'length')
+        return same(q, N((BigInt(P.c) * 2n ** BigInt(P.a) * 5n ** BigInt(P.b)).toString().length));
+      if (P.kind === 'floorsqrt') {
+        let total = 0;
+        for (let k = 1; k <= P.top; k++) {
+          let r = 0;
+          while ((r + 1) * (r + 1) <= k) r++;
+          total += r;
+        }
+        return same(q, N(total));
+      }
+      // long division, one digit at a time, out to the position asked
+      let r = P.num,
+        digit = 0,
+        total = 0;
+      for (let i = 1; i <= P.pos; i++) {
+        r *= 10;
+        digit = Math.floor(r / P.den);
+        r %= P.den;
+        total += digit;
+      }
+      return same(q, N(P.sum ? total : digit));
     },
   });
 })();
