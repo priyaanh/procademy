@@ -233,6 +233,8 @@ const OLD: OldRoute[] = [
   [/^\/search\/?(.*)$/, (m) => V.search(main, dec(m[1])), 'Search'],
   [/^\/mastered\/?$/, () => V.mastered(main), 'Mastered skills'],
   [/^\/sitemap\/?$/, () => V.sitemap(main), 'All pages'],
+  // added after react-router: Send feedback, a page React draws from the start (src/screens/feedback.tsx)
+  [/^\/feedback\/?$/, () => calls.push(['FeedbackScreen', []]), 'Send feedback'],
   // help: short how-to articles (src/shell/help.ts)
   [/^\/help\/?$/, () => HELP.page(main, null), 'Help'],
   [
@@ -300,6 +302,7 @@ const SCREEN_WAS: Record<ScreenName, (m: RegExpMatchArray) => Call> = {
   home: () => ['VIEWS.home', ['<main>']],
   courses: (m) => ['VIEWS.courses', ['<main>', m[1] === undefined ? lastCourses() : dec(m[1])]],
   help: (m) => ['HELP.page', ['<main>', m[1] ?? null]],
+  feedback: () => ['FeedbackScreen', []],
   updates: () => ['WHATSNEW.page', ['<main>']],
   sitemap: () => ['VIEWS.sitemap', ['<main>']],
   tools: () => ['VIEWS.tools', ['<main>']],

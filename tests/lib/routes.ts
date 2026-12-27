@@ -256,6 +256,7 @@ window.PROCADEMY_ROUTES = function () {
     '#/family/privacy',
     '#/mastered',
     '#/sitemap',
+    '#/feedback',
     '#/help',
     '#/timer',
     '#/weekly',
