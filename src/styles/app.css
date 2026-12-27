@@ -26638,7 +26638,6 @@ body.tutor-resizing,
   --side: var(--bg);
 }
 .nav-ic,
-.top .side-bell,
 .top .side-toggle,
 .side-extra {
   display: none;
@@ -26674,7 +26673,7 @@ body.tutor-resizing,
     gap: 0 2px;
     grid-template-columns: minmax(0, 1fr) auto auto auto;
     grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
-    grid-template-areas: 'brand bell more toggle' 'search search search search' 'nav nav nav nav' 'extra extra extra extra' 'timer timer timer timer' 'stats stats stats stats' 'me me me gear';
+    grid-template-areas: 'brand brand more toggle' 'search search search search' 'nav nav nav nav' 'extra extra extra extra' 'timer timer timer timer' 'stats stats stats stats' 'me me me gear';
   }
   html:not(.side-closed) .top .timer-chip {
     grid-area: timer;
@@ -26707,10 +26706,6 @@ body.tutor-resizing,
     width: 28px;
     height: 28px;
     filter: none;
-  }
-  html:not(.side-closed) .top .side-bell {
-    display: grid;
-    grid-area: bell;
   }
   html:not(.side-closed) .top .top-more {
     grid-area: more;
@@ -27058,8 +27053,8 @@ body.tutor-resizing,
     gap: 4px 0;
     justify-items: center;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto auto auto;
-    grid-template-areas: 'brand' 'toggle' 'search' 'nav' 'extra' 'timer' 'bell' 'more' 'gear' 'me';
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto auto;
+    grid-template-areas: 'brand' 'toggle' 'search' 'nav' 'extra' 'timer' 'more' 'gear' 'me';
   }
   html.side-rail:not(.side-closed) .top .bar > .iconbtn {
     width: 40px;
@@ -27861,7 +27856,7 @@ html select:not([multiple], [size]):not(.ai-pick select) {
 @media screen and (min-width: 1000px) and (min-height: 560px) {
   html:not(.side-closed) .top .bar {
     grid-template-columns: minmax(0, 1fr) auto auto auto auto;
-    grid-template-areas: 'brand bell search-btn more toggle' 'search search search search search' 'nav nav nav nav nav' 'extra extra extra extra extra' 'timer timer timer timer timer' 'stats stats stats stats stats' 'me me me gear gear';
+    grid-template-areas: 'brand brand search-btn more toggle' 'search search search search search' 'nav nav nav nav nav' 'extra extra extra extra extra' 'timer timer timer timer timer' 'stats stats stats stats stats' 'me me me gear gear';
   }
   html:not(.side-closed) .top .search-open {
     display: grid !important;
@@ -27909,7 +27904,7 @@ html select:not([multiple], [size]):not(.ai-pick select) {
   }
   html:not(.side-closed) .top .bar {
     grid-template-columns: minmax(0, 1fr) auto auto auto;
-    grid-template-areas: 'brand bell search-btn toggle' 'search search search search' 'nav nav nav nav' 'extra extra extra extra' 'timer timer timer timer' 'stats stats stats stats' 'me me me gear';
+    grid-template-areas: 'brand brand search-btn toggle' 'search search search search' 'nav nav nav nav' 'extra extra extra extra' 'timer timer timer timer' 'stats stats stats stats' 'me me me gear';
   }
 }
 

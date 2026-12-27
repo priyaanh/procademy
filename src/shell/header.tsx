@@ -1,6 +1,6 @@
 /*
  * The header: the logo, the menu, search, streak and points, More, the profile and Settings. On a computer it is
- * also the sidebar (app.css): the bell, the panel button and the lists under the menu sit in it too.
+ * also the sidebar (app.css): the panel button and the lists under the menu sit in it too.
  *
  * It is drawn before the parts that read it load (src/app-modules.ts). Some of them still attach to its elements by
  * id and change them in place: quick search adds its panel and voice button, the study timer its chip, the account
@@ -148,9 +148,6 @@ export function HeaderBar({
       <span className="top-title" aria-hidden="true">
         {state.title}
       </span>
-      <a className="iconbtn side-bell" href="#/new" aria-label="Updates" title="What’s new in Procademy">
-        <Icon name="bell" size={19} />
-      </a>
       {/* its name and state follow the rail (sidebar.tsx) */}
       <button type="button" className="iconbtn side-toggle" id="side-toggle">
         <Icon name="panel" size={19} />

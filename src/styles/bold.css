@@ -400,7 +400,7 @@
     justify-self: start;
   }
   html:not(.side-closed) .top .side-history .iconbtn,
-  html:not(.side-closed) .top .bar > :is(.side-toggle, .side-bell) {
+  html:not(.side-closed) .top .bar > .side-toggle {
     display: grid;
     place-items: center;
     width: 32px;
@@ -416,7 +416,7 @@
       color 0.15s ease;
   }
   html:not(.side-closed) .top .side-history .iconbtn:not(:disabled):hover,
-  html:not(.side-closed) .top .bar > :is(.side-toggle, .side-bell):hover {
+  html:not(.side-closed) .top .bar > .side-toggle:hover {
     background: color-mix(in srgb, var(--primary) 10%, transparent);
     color: var(--primary-ink);
   }
@@ -428,12 +428,12 @@
     column-gap: 2px;
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto auto;
-    grid-template-areas: 'brand history toggle' 'search-btn search-btn bell' 'search search search' 'nav nav nav' 'extra extra extra' 'timer timer timer' 'stats stats stats' 'me me gear';
+    grid-template-areas: 'brand history toggle' 'search-btn search-btn search-btn' 'search search search' 'nav nav nav' 'extra extra extra' 'timer timer timer' 'stats stats stats' 'me me gear';
   }
   html:not(.side-closed):not(.side-rail) .top .side-history {
     margin-left: 6px;
   }
-  /* the search bar, and Updates at its end */
+  /* the search bar, the menu's whole width */
   html:not(.side-closed):not(.side-rail) .top .bar > .search-open {
     /* app.css makes it a grid (display: grid !important): the magnifier, then the word */
     grid-template-columns: auto minmax(0, 1fr);
@@ -441,7 +441,7 @@
     column-gap: 9px;
     width: auto;
     height: 38px;
-    margin: 12px 6px 10px 0;
+    margin: 12px 0 10px;
     padding: 0 11px;
     border: 0;
     border-radius: 12px;
@@ -464,16 +464,10 @@
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent);
     color: var(--ink);
   }
-  html:not(.side-closed):not(.side-rail) .top .bar > .side-bell {
-    width: 38px;
-    height: 38px;
-    margin: 12px 0 10px;
-    border-radius: 11px;
-  }
   /* folded to the icon rail: the arrows stack under the fold button */
   html.side-rail:not(.side-closed) .top .bar {
-    grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto auto auto auto;
-    grid-template-areas: 'brand' 'toggle' 'history' 'search' 'nav' 'extra' 'timer' 'bell' 'more' 'gear' 'me';
+    grid-template-rows: auto auto auto auto auto minmax(0, 1fr) auto auto auto auto;
+    grid-template-areas: 'brand' 'toggle' 'history' 'search' 'nav' 'extra' 'timer' 'more' 'gear' 'me';
   }
   html.side-rail:not(.side-closed) .top .side-history {
     flex-direction: column;

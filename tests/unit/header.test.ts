@@ -27,7 +27,6 @@ describe('header', () => {
       'data-brand=""', // applyPrefs writes the site's name
       'class="brand-version"',
       'class="top-title"', // the page's name on a phone (app.js)
-      'class="iconbtn side-bell"',
       'id="side-toggle"', // the rail (sidebar.tsx)
       'class="nav"', // lit section, the tour, focus after a menu choice (app.js)
       'id="search-form"', // quick search, the search page
@@ -85,7 +84,6 @@ describe('header', () => {
     for (const label of [
       'Procademy home',
       'Main',
-      'Updates',
       'Search skills, courses and tools',
       'Search',
       'More',

@@ -5,7 +5,7 @@
  * the right; the panel button folds it to a rail of icons and back. Kept on this device (procademy.device.v1:
  * side 'right', sideRail true; src/shell/boot.js sets the classes before the first paint).
  *
- * The menu, the bell and the panel button are the header's own (header.tsx draws them with NavLabel below). The
+ * The menu and the panel button are the header's own (header.tsx draws them with NavLabel below). The
  * lists under the menu are one React root, drawn afresh (a new key) each time, as innerHTML did, so the menus'
  * language switch (LANG) still translates the words of the nodes as they are added.
  */
