@@ -6516,6 +6516,8 @@ html.ask-flight::view-transition-new(root) {
 }
 @supports (position-area: block-end span-inline-start) {
   .ai-status {
+    /* anchored to the Settings button that opens it (its popover invoker; Chrome now needs auto to use it) */
+    position-anchor: auto;
     inset: auto;
     top: anchor(bottom);
     right: anchor(right);
@@ -6523,6 +6525,18 @@ html.ask-flight::view-transition-new(root) {
     left: auto;
     position-try-fallbacks: flip-block;
     margin: 4px 0 0;
+  }
+}
+/* on a phone it hangs under its button across the screen, its bottom kept on screen */
+@media (max-width: 560px) {
+  .ai-status {
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: auto;
+    height: auto; /* not the popover's fit-content: it runs between its top and bottom, and scrolls */
+    max-height: none;
+    position-try-fallbacks: none;
   }
 }
 .ai-status-head {
