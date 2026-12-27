@@ -8665,15 +8665,20 @@ table.plain th {
   color: var(--muted);
   font-size: 0.85rem;
 }
+/* centered by its margins, not a transform (pop's own transform would undo that while it plays), so a long
+   message can use the screen's width; one line is a pill, a longer message a rounded box (not a circle) */
 .toast {
   position: fixed;
-  left: 50%;
+  inset-inline: 0;
   bottom: 24px;
-  transform: translateX(-50%);
+  width: fit-content;
+  margin-inline: auto;
   background: var(--ink);
   color: var(--bg);
   padding: 0.7rem 1.1rem;
-  border-radius: 999px;
+  border-radius: 1.45rem;
+  text-align: center;
+  text-wrap: balance;
   font-weight: 600;
   box-shadow: var(--shadow);
   z-index: 60;
