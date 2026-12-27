@@ -57,6 +57,8 @@ export interface Chat {
   pinned?: boolean;
   unread?: boolean;
   autoTitlePending?: boolean;
+  /** named from the learner's own words ("asdf", "hi"): the first question with a topic names it again */
+  provisionalTitle?: boolean;
   buddyRun?: { skills: string[]; title: string; right: number };
 }
 type FileTray = ReturnType<typeof FILES.tray>;
@@ -486,13 +488,15 @@ function tutorPage(el: HTMLElement, id: string | null): void {
         chat.about = 'carried';
         chat.carried = h.context;
       }
-      const question = chat.messages.find((m) => m.role === 'user')?.content;
-      if (question) {
-        chat.title = topicTitle(question, chat);
-        chat.autoTitlePending = true;
+      const first = chat.messages.find((m) => m.role === 'user');
+      const source = first ? nameSource(first.content, first.files) : '';
+      if (first) {
+        chat.title = topicTitle(first.content, chat, first.files);
+        if (namable(source, chat)) chat.autoTitlePending = true;
+        else chat.provisionalTitle = true;
       }
       putChat(chat);
-      if (question) void nameChat(chat, question, !T.isCloud());
+      if (chat.autoTitlePending) void nameChat(chat, source, !T.isCloud());
     }
   } else if (id) chat = getChat(id);
   if (!chat) chat = blankChat();
@@ -528,10 +532,49 @@ const titleFrom = (msgs: ChatMsg[]) => {
   return t.length > 52 ? t.slice(0, 49) + '…' : t;
 };
 
-function topicTitle(question: string, chat: Chat) {
-  const skill = related(question, gradeNumber(chat))[0];
+/* ---------- chat names ---------- */
+/** words that name no topic: greetings, thanks, yes and no, tests, and the little words around them */
+const FILLER = new Set(
+  'hi hii hiii hello hey heya hiya yo sup howdy greetings good morning afternoon evening night thanks thank thx ty you ok okay kk yes yeah yep yup no nope nah test testing tested lol lmao haha hmm hm um uh huh idk bye cool nice wow oh ah please pls help me im am is it its the an this that what so just again there how are doing with'.split(
+    ' ',
+  ),
+);
+const GREETING = new Set('hi hii hiii hello hey heya hiya yo sup howdy greetings morning afternoon evening'.split(' '));
+const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].flatMap((r) => [r, [...r].reverse().join('')]);
+/** keys pressed along a row ("asdf", "jkl", "qwerty") or letters with no vowel ("sdfg") */
+const mashed = (w: string) => w.length >= 3 && (KEY_ROWS.some((r) => r.includes(w)) || /^[b-df-hj-np-tv-xz]+$/.test(w));
+/** what a question says when only files were sent */
+const FILES_ONLY = 'Help me with this.';
+const MATHY = /\d\s*[-+*/=×÷^<>%]|[-+*/=×÷^<>]\s*\d|[=√π∫]|\\[a-z]+/i;
+/** what a chat is named from: its first question and any text read from its files */
+const nameSource = (text: string, files?: ChatFile[]) =>
+  [text]
+    .concat((files || []).map((f) => f.text || ''))
+    .join('\n')
+    .trim();
+/** does a message say enough to name its chat by topic? Math does, and so do two real words, or one that is a
+    Procademy topic; "asdf", "hi" and "test" don't, so the tutor is never asked to guess a topic for them */
+function namable(source: string, chat: Chat) {
+  if (MATHY.test(source)) return true;
+  const said = (source.toLowerCase().match(/\p{L}{2,}/gu) || []).filter((w) => !FILLER.has(w) && !mashed(w));
+  return said.length >= 2 || (said.length === 1 && related(source, gradeNumber(chat)).length > 0);
+}
+/** the name of a chat whose first message has no topic: the file it brought, a hello, or the learner's own words */
+function plainName(text: string, files?: ChatFile[]) {
+  const said = text.toLowerCase().match(/\p{L}{2,}/gu) || [];
+  if (files?.length && (!text || text === FILES_ONLY))
+    return files.some((f) => f.kind === 'image') ? 'Question from a photo' : 'Question from ' + files[0]!.name;
+  if (said.some((w) => GREETING.has(w)) && said.every((w) => FILLER.has(w))) return 'Saying hello';
+  return titleFrom([{ role: 'user', content: text }]) || 'New question';
+}
+/** a chat's name, made on this device as soon as it is asked: the skill it matches, else "Math problem" or
+    "Tutor discussion" until the tutor names it, and the learner's own words when the message has no topic */
+function topicTitle(question: string, chat: Chat, files?: ChatFile[]) {
+  const source = nameSource(question, files);
+  if (!namable(source, chat)) return plainName(question, files);
+  const skill = related(source, gradeNumber(chat))[0];
   if (skill) return H.plain(A.skills[skill]!.title);
-  return /[=+÷×^√]|\\(?:frac|sqrt)/.test(question) ? 'Math problem' : 'Tutor discussion';
+  return /[=+÷×^√]|\\(?:frac|sqrt)/.test(source) ? 'Math problem' : 'Tutor discussion';
 }
 
 /** Name an answered chat without delaying its first reply or disturbing a manual rename. */
@@ -539,7 +582,7 @@ async function nameChat(chat: Chat, firstMessage: string, deviceOnly: boolean) {
   let title = chat.title;
   try {
     const instructions =
-      'Write a specific 2–6 word history title in the language of the message. Omit personal details. Return only JSON {"title":"..."}. Name the underlying topic or method in your own words. Do not copy the question, equation, or numbers.';
+      'Write a specific 2–6 word history title in the language of the message. Omit personal details. Return only JSON {"title":"..."}. Name the underlying topic or method in your own words. Do not copy the question, equation, or numbers. Use only what the message says: never guess a topic it does not name. If it has no clear topic (a greeting, a test, random letters), return {"title":""}.';
     const result = await T.complete(
       [
         { role: 'system', content: instructions },
@@ -1610,10 +1653,11 @@ function bind() {
       const done = (keep: boolean) => {
         const t = inp.value.replace(/\s+/g, ' ').trim();
         if (keep && t) {
-          editChat(c.id, { title: t, autoTitlePending: false });
+          editChat(c.id, { title: t, autoTitlePending: false, provisionalTitle: false });
           if (c.id === current.id) {
             current.title = t;
             delete current.autoTitlePending;
+            delete current.provisionalTitle;
           }
         }
         root.querySelector('#ai-chats')!.innerHTML = chatsHtml(load().chats, current);
@@ -1874,7 +1918,7 @@ async function send(
     return;
   }
   if (!text && !(tray && tray.count())) return;
-  if (!text) text = 'Help me with this.';
+  if (!text) text = FILES_ONLY;
   const chat = current;
   const isCurrent = () => current === chat && root.isConnected && document.body.classList.contains('on-ai-page');
   const files: ChatFile[] = tray ? tray.peek() : [];
@@ -1890,7 +1934,7 @@ async function send(
     });
   const begin = () => {
     chat.messages.push({ role: 'user', content: text, files: files.length ? files.map(FILES.keep) : undefined });
-    if (chat.title === 'New chat') chat.title = topicTitle(text, chat);
+    if (chat.title === 'New chat') chat.title = topicTitle(text, chat, files);
     if (tray) tray.take();
     const box = root.querySelector<HTMLTextAreaElement>('#ai-text');
     if (box) box.value = '';
@@ -1923,8 +1967,19 @@ async function send(
     return;
   }
   const firstMessage = chat.messages.length === 0 && chat.title === 'New chat';
+  // the tutor names a chat after its first question with a topic; until then its name is the learner's own words
+  const source = nameSource(text, files);
+  const naming = (firstMessage || !!chat.provisionalTitle) && namable(source, chat);
   begin();
-  if (firstMessage) chat.autoTitlePending = true;
+  if (firstMessage && !naming) chat.provisionalTitle = true;
+  if (naming) {
+    if (chat.provisionalTitle) {
+      chat.title = topicTitle(text, chat, files);
+      delete chat.provisionalTitle;
+      editChat(chat.id, { title: chat.title, autoTitlePending: true });
+    }
+    chat.autoTitlePending = true;
+  }
   const reply: ChatMsg = {
     role: 'assistant',
     content: '',
@@ -2051,7 +2106,7 @@ async function send(
   activeChat = null;
   if (load().chats.some((saved) => saved.id === chat.id)) putChat(chat);
   refreshChatSearch();
-  if (firstMessage && chat.autoTitlePending) void nameChat(chat, text, reply.via === 'device' || !T.isCloud());
+  if (naming && chat.autoTitlePending) void nameChat(chat, source, reply.via === 'device' || !T.isCloud());
   if (document.body.classList.contains('on-ai-page')) {
     const button = root.querySelector('#ai-send');
     button?.setAttribute('aria-label', 'Send');

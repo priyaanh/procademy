@@ -208,6 +208,50 @@ test('a pasted equation gets a topic title and its first reply appears while the
   }
 });
 
+test('a message with no topic is named by its own words, and the first real question names the chat', async () => {
+  await go('#/tutor/new');
+  const name = vi.spyOn(TUTOR, 'complete').mockResolvedValue('{"title":"The Rise of the Mongol Empire"}');
+  try {
+    await typeInto(page().getByRole('textbox', { name: 'Your question' }), 'asdf');
+    await user.click(page().getByRole('button', { name: 'Send' }));
+    await settled();
+    expect(PG.load().chats[0]!.title).toBe('asdf');
+    expect(name).not.toHaveBeenCalled();
+
+    name.mockResolvedValue('{"title":"Adding unlike fractions"}');
+    await typeInto(
+      page().getByRole('textbox', { name: 'Your question' }),
+      'How do I add fractions with different bottoms?',
+    );
+    await user.click(page().getByRole('button', { name: 'Send' }));
+    await expect.poll(() => PG.load().chats[0]!.title).toBe('Adding unlike fractions');
+    expect(name).toHaveBeenCalledTimes(1);
+  } finally {
+    name.mockRestore();
+  }
+});
+
+test('a greeting is named Saying hello, and a tutor that finds no topic keeps the name made here', async () => {
+  await go('#/tutor/new');
+  const name = vi.spyOn(TUTOR, 'complete').mockResolvedValue('{"title":""}');
+  try {
+    await typeInto(page().getByRole('textbox', { name: 'Your question' }), 'hi there');
+    await user.click(page().getByRole('button', { name: 'Send' }));
+    await settled();
+    expect(PG.load().chats[0]!.title).toBe('Saying hello');
+    expect(name).not.toHaveBeenCalled();
+
+    await go('#/tutor/new');
+    await typeInto(page().getByRole('textbox', { name: 'Your question' }), 'Tell me about the Mongol empire');
+    await user.click(page().getByRole('button', { name: 'Send' }));
+    await expect.poll(() => name.mock.calls.length).toBe(1);
+    await settled();
+    expect(PG.load().chats[0]!.title).toBe('Tutor discussion');
+  } finally {
+    name.mockRestore();
+  }
+});
+
 test('history folds a crowded desktop sidebar and restores it when more space becomes available', async () => {
   await go('#/tutor');
   const original = window.matchMedia;
