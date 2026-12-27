@@ -328,7 +328,7 @@
 /* ---------- the side menu's top: Back and Forward (history-nav.tsx), Search and Updates ---------- */
 /* Only in the side menu, open or folded. Open, the logo's row holds Back and Forward beside the button that folds the
    menu, as a browser's toolbar does; under it, Search is a bar across the menu (its word is the button's own label,
-   so it follows the language, and / is the key that opens it), with Updates at its end. Plain icons that tint blue
+   so it follows the language), with Updates at its end. Plain icons that tint blue
    when pointed at, no boxes. Folded, the arrows stack under the fold button. */
 .side-history {
   display: none;
@@ -376,14 +376,14 @@
   }
   /* the search bar, and Updates at its end */
   html:not(.side-closed):not(.side-rail) .top .bar > .search-open {
-    /* app.css makes it a grid (display: grid !important): the magnifier, the word, then the key */
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    /* app.css makes it a grid (display: grid !important): the magnifier, then the word */
+    grid-template-columns: auto minmax(0, 1fr);
     place-items: center start;
     column-gap: 9px;
     width: auto;
     height: 38px;
     margin: 12px 6px 10px 0;
-    padding: 0 8px 0 11px;
+    padding: 0 11px;
     border: 0;
     border-radius: 12px;
     background: color-mix(in srgb, var(--surface) 72%, transparent);
@@ -398,20 +398,6 @@
   html:not(.side-closed):not(.side-rail) .top .bar > .search-open::before {
     content: attr(aria-label);
     order: 1;
-  }
-  html:not(.side-closed):not(.side-rail) .top .bar > .search-open::after {
-    content: '/';
-    order: 2;
-    justify-self: end;
-    display: grid;
-    place-items: center;
-    min-width: 22px;
-    height: 22px;
-    padding: 0 6px;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--primary) 8%, transparent);
-    color: var(--muted);
-    font: 600 0.8rem/1 var(--font);
   }
   html:not(.side-closed):not(.side-rail) .top .bar > .search-open:hover,
   html:not(.side-closed):not(.side-rail) .top.qs-open .bar > .search-open {
