@@ -432,19 +432,29 @@ let current: Chat = null!,
   pasteWired = false;
 
 let questionForNewChat: string | null = null;
+/** how a chat opened from elsewhere (Home's question box) starts: its explain style, and whether to open the add menu
+    (a photo or file to go with the question) instead of sending the question straight away */
+export interface NewChatStart {
+  style?: string;
+  attach?: boolean;
+}
+let startForNewChat: NewChatStart = {};
 let animateComposerOnDraw: 'down' | 'up' | false = false;
 let historyResize: ResizeObserver | undefined;
 let pendingDelete: { id: string; at: number; chat: Chat; wasOpen: boolean } | null = null;
 
 /** Open a blank chat and send the question submitted on Home. */
-function openNew(question: string) {
+function openNew(question: string, start: NewChatStart = {}) {
   questionForNewChat = question.trim();
+  startForNewChat = start;
   location.hash = '#/tutor/new';
 }
 
 function tutorPage(el: HTMLElement, id: string | null): void {
   const question = id === 'new' ? questionForNewChat : null;
+  const start = id === 'new' ? startForNewChat : {};
   questionForNewChat = null;
+  startForNewChat = {};
   if (!id || id === 'new' || !el.querySelector('.ai-page')) historyOpen = false;
   root = el;
   document.body.classList.add('on-ai-page');
@@ -452,6 +462,7 @@ function tutorPage(el: HTMLElement, id: string | null): void {
   let chat: Chat | null = null;
   if (id === 'new') {
     chat = blankChat();
+    if (start.style && STYLES.some(([v]) => v === start.style)) chat.style = start.style;
     const handoff = UI.takeHandoff();
     const h = question === null ? handoff : null;
     if (h && h.history && h.history.length) {
@@ -493,7 +504,13 @@ function tutorPage(el: HTMLElement, id: string | null): void {
   if (input && question) {
     input.value = question;
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    void send(question);
+    if (!start.attach) void send(question);
+  }
+  // Home's +: the question waits in the box while the add menu offers a photo or a file to go with it
+  if (start.attach) {
+    const add = root.querySelector<HTMLButtonElement>('#ai-attach');
+    if (add) add.click();
+    else input?.focus();
   }
   UI.warm();
   UI.ensureReady().then(() => drawStatus());
@@ -1056,9 +1073,10 @@ function drawStatus() {
   });
 }
 
-function bindPickMenus() {
+/** turn each .ai-pick select in scope (the tutor page, or Home's question box) into the tutor's own pop-up menu */
+function bindPickMenus(scope: ParentNode = root) {
   if (typeof HTMLElement.prototype.showPopover !== 'function') return;
-  root.querySelectorAll<HTMLSelectElement>('.ai-pick select').forEach((select) => {
+  scope.querySelectorAll<HTMLSelectElement>('.ai-pick select').forEach((select) => {
     const pick = select.parentElement!;
     const label = select.getAttribute('aria-label')!;
     const menuId = select.id + '-menu';
@@ -2572,6 +2590,11 @@ function ago(t: number) {
 export const TUTORPAGE = {
   tutorPage,
   openNew,
+  bindPickMenus,
+  /** whether a question can take a photo or a file (the + in the question box) */
+  canAttach: !!FILES,
+  /** how the tutor can explain: [value, name, what the tutor is told], the first one where a new chat starts */
+  styles: STYLES.map(([value, name, told]) => [value!, name!, told!] as const),
   shared: sharedPage,
   related,
   load,

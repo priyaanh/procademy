@@ -239,6 +239,48 @@ describe('new skills, badges, good days and the tutor box', () => {
       fetch.mockRestore();
     }
   });
+
+  test('home: the tutor box is the tutor page’s own: Enter asks, with how the tutor explains picked in the box', async () => {
+    free();
+    const fetch = vi
+      .spyOn(TUTOR, 'fetch')
+      .mockResolvedValue(Response.json({ choices: [{ message: { content: 'Parts of a whole.' } }] }));
+    try {
+      await go('#/');
+      const box = page().getByRole('textbox', { name: 'Ask the tutor' });
+      const form = within(box.closest('form')!);
+      const how = form.getByRole('combobox', { name: 'How the tutor explains' });
+      expect(how).toHaveValue('explain');
+      await user.selectOptions(how, 'short');
+      await typeInto(box, 'What is a fraction?');
+      await user.type(box, '{Enter}');
+      await waitFor(() => {
+        expect(location.hash).toMatch(/^#\/tutor\//);
+        expect(main().querySelector('.ai-msg.user')).toHaveTextContent('What is a fraction?');
+        expect(main().querySelector<HTMLSelectElement>('#ai-mode')).toHaveValue('short');
+      });
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
+  test('home: + in the tutor box opens the tutor with the question waiting in its box, not sent', async () => {
+    free();
+    const fetch = vi.spyOn(TUTOR, 'fetch');
+    try {
+      await go('#/');
+      const box = page().getByRole('textbox', { name: 'Ask the tutor' });
+      const form = within(box.closest('form')!);
+      await typeInto(box, 'Is my answer right?');
+      await user.click(form.getByRole('button', { name: 'Add to your question' }));
+      await waitFor(() => expect(location.hash).toBe('#/tutor/new'));
+      await waitFor(() => expect(main().querySelector('#ai-text')).toHaveValue('Is my answer right?'));
+      expect(main().querySelector('.ai-msg.user')).toBeNull();
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      fetch.mockRestore();
+    }
+  });
 });
 
 describe('what should I do now?', () => {

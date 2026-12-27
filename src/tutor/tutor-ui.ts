@@ -3271,6 +3271,9 @@ const UI = {
   download,
   micHtml,
   wireMic,
+  /** whether this browser can listen (the mic button is left out where it can't), and the mic's picture */
+  canListen: !!SR,
+  micIcon: MIC,
   warm,
   memoryItems,
   memoryText,

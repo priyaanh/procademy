@@ -7230,23 +7230,24 @@ main:has(> .ai-page) {
   flex: 0 0 auto;
   padding-inline: clamp(18px, 5vw, 72px);
 }
-/* the composer: one white pill lifted off the blue wash by a soft shadow, with no outline; in dark it is filled a
+/* the composer (and Home's question box, which is drawn the same): one white pill lifted off the blue wash by a soft
+   shadow, with no outline; in dark it is filled a
    shade lighter than the page, so it stands out without a line */
-.ai-page {
+:is(.ai-page, .home-ask) {
   --ai-lift: 24 52 110;
   --ai-box-fill: var(--surface);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .ai-page {
+  :root:not([data-theme='light']) :is(.ai-page, .home-ask) {
     --ai-lift: 0 0 0;
     --ai-box-fill: var(--surface-2);
   }
 }
-:root[data-theme='dark'] .ai-page {
+:root[data-theme='dark'] :is(.ai-page, .home-ask) {
   --ai-lift: 0 0 0;
   --ai-box-fill: var(--surface-2);
 }
-.ai-page .ai-box {
+:is(.ai-page, .home-ask) .ai-box {
   min-height: 68px;
   align-items: center;
   gap: 2px;
@@ -7268,23 +7269,23 @@ main:has(> .ai-page) {
   text-wrap: balance;
 }
 /* no outline or ring at all, resting or while typing: the caret shows where you type */
-.ai-page .ai-box:focus-within {
+:is(.ai-page, .home-ask) .ai-box:focus-within {
   border-color: transparent;
   box-shadow:
     0 1px 3px rgb(var(--ai-lift) / 0.06),
     0 18px 44px -18px rgb(var(--ai-lift) / 0.22);
 }
-.ai-page .ai-box textarea {
+:is(.ai-page, .home-ask) .ai-box textarea {
   min-height: 48px;
   padding: 0.75rem 0.6rem;
   font-size: var(--ai-text-size, 1.0625rem);
   font-family: var(--font);
   font-weight: 400;
 }
-.ai-page .ai-box textarea::placeholder {
+:is(.ai-page, .home-ask) .ai-box textarea::placeholder {
   color: var(--muted);
 }
-.ai-page .ai-box .iconbtn:is(.ai-clip, .ai-mic) {
+:is(.ai-page, .home-ask) .ai-box .iconbtn:is(.ai-clip, .ai-mic) {
   flex: none;
   width: 44px;
   height: 44px;
@@ -7294,12 +7295,12 @@ main:has(> .ai-page) {
   background: transparent;
   color: var(--ink);
 }
-.ai-page .ai-box :is(.ai-clip, .ai-mic):hover,
-.ai-page .ai-box :is(.ai-clip, .ai-mic):focus-visible {
+:is(.ai-page, .home-ask) .ai-box :is(.ai-clip, .ai-mic):hover,
+:is(.ai-page, .home-ask) .ai-box :is(.ai-clip, .ai-mic):focus-visible {
   background: var(--tint);
   color: var(--primary-ink);
 }
-.ai-page .ai-box .ai-mic.on {
+:is(.ai-page, .home-ask) .ai-box .ai-mic.on {
   background: var(--primary);
   color: var(--on-primary);
 }
@@ -7310,7 +7311,7 @@ main:has(> .ai-page) {
   align-items: center;
   margin-inline: 4px 2px;
 }
-.ai-page .ai-mode-pick {
+:is(.ai-page, .home-ask) .ai-mode-pick {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -7322,8 +7323,8 @@ main:has(> .ai-page) {
   font-weight: 400;
   white-space: nowrap;
 }
-.ai-page .ai-mode-pick:hover,
-.ai-page .ai-mode-pick:has(.ai-pick-trigger[aria-expanded='true']) {
+:is(.ai-page, .home-ask) .ai-mode-pick:hover,
+:is(.ai-page, .home-ask) .ai-mode-pick:has(.ai-pick-trigger[aria-expanded='true']) {
   background: var(--tint);
 }
 .ai-mode-pick .ai-pick-current {
@@ -7379,7 +7380,7 @@ main:has(> .ai-page) {
 .ai-page .ai-box .tray-item .tray-state {
   display: none;
 }
-.ai-page .ai-send {
+:is(.ai-page, .home-ask) .ai-send {
   width: 44px;
   height: 44px;
   margin-left: 2px;
@@ -7389,14 +7390,16 @@ main:has(> .ai-page) {
     color 0.15s;
 }
 /* nothing to send yet: a quiet blue circle, solid once there is a question or a file */
-.ai-page .ai-box:has(textarea:placeholder-shown):not(:has(.file-tray:not([hidden]))) .ai-send:not(.stop) {
+:is(.ai-page, .home-ask)
+  .ai-box:has(textarea:placeholder-shown):not(:has(.file-tray:not([hidden])))
+  .ai-send:not(.stop) {
   background: var(--tint);
   color: var(--primary-ink);
   box-shadow: none;
 }
 /* a phone: the question gets the whole first row, and the buttons sit under it */
 @container page (max-width: 560px) {
-  .ai-page .ai-box {
+  :is(.ai-page, .home-ask) .ai-box {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto auto;
     grid-template-areas:
@@ -7413,21 +7416,21 @@ main:has(> .ai-page) {
     width: auto;
     padding-top: 6px;
   }
-  .ai-page .ai-box > textarea {
+  :is(.ai-page, .home-ask) .ai-box > textarea {
     grid-area: text;
     min-height: 44px;
     padding: 0.7rem 0.55rem 0.25rem;
   }
-  .ai-page .ai-box > .ai-clip {
+  :is(.ai-page, .home-ask) .ai-box > .ai-clip {
     grid-area: clip;
   }
-  .ai-page .ai-box > .ai-mode {
+  :is(.ai-page, .home-ask) .ai-box > .ai-mode {
     grid-area: mode;
   }
-  .ai-page .ai-box > .ai-mic {
+  :is(.ai-page, .home-ask) .ai-box > .ai-mic {
     grid-area: mic;
   }
-  .ai-page .ai-box > .ai-send {
+  :is(.ai-page, .home-ask) .ai-box > .ai-send {
     grid-area: send;
   }
   .ai-mode-pick .ai-pick-current {
@@ -27292,44 +27295,6 @@ body.tutor-resizing,
 .home-ask {
   position: relative;
   width: min(100%, 720px);
-}
-.home-ask input {
-  width: 100%;
-  min-height: 60px;
-  padding: 0 64px 0 22px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 1.02rem;
-  box-shadow:
-    0 1px 2px rgba(24, 52, 110, 0.05),
-    0 6px 20px -8px rgba(24, 52, 110, 0.12);
-}
-.home-ask input::placeholder {
-  color: var(--muted);
-}
-.home-ask input:focus {
-  outline: 2px solid var(--primary);
-  outline-offset: 0;
-  border-color: transparent;
-}
-.home-ask-send {
-  position: absolute;
-  right: 9px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--on-primary);
-}
-.home-ask-send:hover {
-  filter: brightness(1.08);
 }
 .home-head .home-acts {
   justify-content: center;

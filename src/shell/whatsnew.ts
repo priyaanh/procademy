@@ -20,6 +20,11 @@ export const UPDATES: Update[] = [
         'A new chat opens on one simple question above a clean, rounded question box. Pick how the tutor explains right in the box: a new chat starts with a plain explanation.',
       ],
       [
+        '#/',
+        'Ask from Home like on the Tutor page',
+        'The question box on Home is now the Tutor page’s own: pick how the tutor explains, speak your question, or press + to add a photo or a file.',
+      ],
+      [
         '#/courses',
         'Back and Forward in the side menu',
         'On a computer, the arrows at the top of the side menu go back to the last page and forward again, like a browser’s. They help most in the installed app, which has no browser buttons.',

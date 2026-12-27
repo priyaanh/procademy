@@ -5,6 +5,7 @@ import { ENGINE } from '../core/engine.ts';
 import { STORE } from '../core/store.ts';
 import type { Course } from '../core/types.ts';
 import { TUTORPAGE } from '../tutor/tutor-page.ts';
+import { TUTORUI } from '../tutor/tutor-ui.ts';
 import { cx } from '../ui/button.tsx';
 import { Icon, Level } from '../ui/index.ts';
 import { ClassNow } from './cpm-home.tsx';
@@ -16,11 +17,27 @@ import { HomeWelcome } from './home-welcome.tsx';
 import { learnerPickUps, type PickUp } from './home-pick-up.ts';
 import { HomeParentNote, HomeTiles } from './home-widgets.tsx';
 
+/** how the tutor should explain, as picked in Home's question box */
+const homeAskStyle = (form: HTMLFormElement | null | undefined) =>
+  form?.querySelector<HTMLSelectElement>('#home-ask-mode')?.value;
+
+/** once per drawing of Home's question box: the Tutor's own pop-up menu for how it explains, and the mic */
+function wireHomeAsk(form: HTMLFormElement | null) {
+  if (!form || form.dataset.wired) return;
+  form.dataset.wired = '1';
+  TUTORPAGE.bindPickMenus(form);
+  TUTORUI.wireMic(
+    form.querySelector('#home-ask-mic'),
+    form.querySelector('#home-ask-q'),
+    () => TUTORUI.pref().lang || 'en',
+  );
+}
+
 function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () => void }) {
   const H = VIEWS._h.home;
   const [choices, setChoices] = useState<ReturnType<typeof H.nowList>>([]);
   const [index, setIndex] = useState(0);
-  const ask = useRef<HTMLInputElement>(null);
+  const ask = useRef<HTMLTextAreaElement>(null);
   const other = useRef<HTMLButtonElement>(null);
   const name = STORE.get().profile.name.trim();
   const streak = STORE.streak();
@@ -69,6 +86,7 @@ function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () =
           <form
             className="home-ask"
             id="home-ask"
+            ref={wireHomeAsk}
             onSubmit={(ev) => {
               ev.preventDefault();
               const box = ask.current;
@@ -78,23 +96,78 @@ function HomeHeader({ setupOpen, onSetup }: { setupOpen: boolean; onSetup?: () =
                 return;
               }
               box.value = '';
-              TUTORPAGE.openNew(question);
+              TUTORPAGE.openNew(question, { style: homeAskStyle(ev.currentTarget) });
             }}
           >
-            <label className="visually-hidden" htmlFor="home-ask-q">
-              Ask the tutor
-            </label>
-            <input
-              ref={ask}
-              id="home-ask-q"
-              type="text"
-              autoComplete="off"
-              enterKeyHint="send"
-              placeholder="Ask the tutor anything"
-            />
-            <button type="submit" className="home-ask-send" aria-label="Ask the tutor" title="Ask the tutor">
-              <Icon name="send" size={20} />
-            </button>
+            {/* the Tutor's own question box (its classes and look, app.css): +, the question, how the tutor explains,
+                the mic and Send */}
+            <div className="ai-box">
+              {TUTORPAGE.canAttach ? (
+                <button
+                  type="button"
+                  className="iconbtn ai-clip attach-btn"
+                  aria-label="Add to your question"
+                  title="Add to your question"
+                  onClick={(ev) => {
+                    const box = ask.current;
+                    TUTORPAGE.openNew(box?.value ?? '', {
+                      style: homeAskStyle(ev.currentTarget.form),
+                      attach: true,
+                    });
+                  }}
+                >
+                  <Icon name="plus" size={24} />
+                </button>
+              ) : null}
+              <label className="visually-hidden" htmlFor="home-ask-q">
+                Ask the tutor
+              </label>
+              <textarea
+                ref={ask}
+                id="home-ask-q"
+                rows={1}
+                autoComplete="off"
+                enterKeyHint="send"
+                placeholder="Ask the tutor anything"
+                onKeyDown={(ev) => {
+                  if (ev.key === 'Enter' && !ev.shiftKey && !ev.nativeEvent.isComposing) {
+                    ev.preventDefault();
+                    ev.currentTarget.form?.requestSubmit();
+                  }
+                }}
+                onInput={(ev) => {
+                  const box = ev.currentTarget;
+                  box.style.height = '';
+                  box.style.height = `${Math.min(box.scrollHeight, 220)}px`;
+                }}
+              />
+              <div className="ai-mode">
+                <div className="ai-pick ai-mode-pick">
+                  <span className="ai-pick-current" />
+                  <select id="home-ask-mode" aria-label="How the tutor explains" defaultValue={TUTORPAGE.styles[0]![0]}>
+                    {TUTORPAGE.styles.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              {TUTORUI.canListen ? (
+                <button
+                  type="button"
+                  className="iconbtn ai-mic mic-btn"
+                  id="home-ask-mic"
+                  aria-pressed="false"
+                  aria-label="Speak your question"
+                  title="Speak your question. Your browser may send the recording to its maker to turn it into text."
+                  dangerouslySetInnerHTML={{ __html: TUTORUI.micIcon }}
+                />
+              ) : null}
+              <button type="submit" className="ai-send" aria-label="Ask the tutor" title="Ask the tutor">
+                <Icon name="send" size={20} />
+              </button>
+            </div>
           </form>
         ) : null}
         {setupOpen ? null : (
