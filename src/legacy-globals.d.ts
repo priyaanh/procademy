@@ -20,6 +20,8 @@ interface LegacyExerciseOpts {
   next?: { href: string; label: string };
   relaxed?: boolean;
   resumed?: boolean;
+  /** Settings open when the set starts (it restarts when its length is picked there) */
+  settingsOpen?: boolean;
   onFinish?(s: Session, f: Finished): void;
   /** a page with its own result screen (the placement check) */
   result?(s: Session, f: Finished): void;

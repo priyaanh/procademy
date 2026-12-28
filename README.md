@@ -219,11 +219,12 @@ words) or picked from choices whose wrong options are real mistakes.
 
 **While practicing.** An answer typed but not checked, a choice picked, the scratch pad's drawing and the steps
 written under "Show your work" stay with the question: leaving the page or reloading it keeps the set, and Home's
-**Resume** opens it where it was. A question's tools sit in one row above it (Read aloud, Scratch pad and a worked
-example, then Bookmark, Flag and Options as small pictures; on a phone all of them are pictures), and Nudge, I don't
-know and Help with this one sit on one line beside Check. **Bookmark** saves the question with a note to *Saved
-questions* in My notes, where it opens again exactly. Before the first answer a set can be 5, 7 or 10 questions, or sized by
-**Time** (about 5, 10 or 15 minutes). After a nudge or a miss, *Quick refresher* checks the skill it builds on,
+**Resume** opens it where it was. Each question sits on a soft blue card, its tools in one quiet row of small pictures above it
+(Read aloud, Scratch pad, a worked example, Bookmark and Flag, each named when you point at it) with **Settings** at
+the right, and Nudge, I don't know and Help with this one sit on one line beside Check. **Bookmark** saves the question with a note to *Saved questions* in My notes, where it opens
+again exactly. **Settings** opens *Practice settings* (a sheet from the bottom on a phone): before the first answer a
+set can be 5, 7 or 10 questions, or sized by **Time** (about 5, 10 or 15 minutes), and below that are sound, a timer,
+going on by itself, a question about why it works, the feedback language and focus mode. After a nudge or a miss, *Quick refresher* checks the skill it builds on,
 then returns to the question. In a set with hints, a wide screen opens the lesson beside the questions (close it and
 it stays closed on that device) and highlights the part a hint uses; on a phone **Lesson** opens it as a sheet. A
 set with a miss offers *Try 3 more* of that skill. A coordinate answer needs both numbers.

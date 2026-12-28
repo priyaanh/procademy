@@ -79,7 +79,9 @@ test('a timed practice estimate, prerequisite refresher and worked-step tutor pr
 }) => {
   const { page } = pageHelper;
   await pageHelper.goto('#/practice/alg2.factor-cubes');
+  await page.locator('.ex').getByRole('button', { name: 'Settings', exact: true }).click();
   await page.locator('#practice-budget').selectOption('5');
+  await page.getByRole('button', { name: 'Close the settings' }).click();
   await expect(page.locator('.ex-count')).toHaveText('1 of 4');
   const question = (await page.locator('.ex .question').first().textContent())!;
   await page.locator('#hint').click();

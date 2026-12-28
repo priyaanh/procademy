@@ -48,7 +48,8 @@ test.describe('the number line', () => {
     const page = pageHelper.page,
       { answer } = await put(pageHelper, 'line');
     const line = page.getByRole('slider', { name: 'Number line: drag the marker to your answer' });
-    await line.scrollIntoViewIfNeeded();
+    // to the middle of the screen: at the bottom edge of a phone it can sit under the tab bar, yet count as in view
+    await line.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     // where the answer is on the line: its drawing's units, scaled to the size it is shown at
     const [min, u, pad, w] = await line.evaluate((el) => [
       Number(el.getAttribute('aria-valuemin')),
@@ -168,8 +169,8 @@ test('focus mode: the menus hide while practicing', async ({ pageHelper }) => {
   const page = pageHelper.page;
   await pageHelper.goto('#/practice/math7.add-negatives');
   await expect(page.locator('header.top')).toBeVisible();
-  await page.getByRole('button', { name: 'Options' }).click();
-  await page.getByRole('group', { name: 'Practice options' }).getByText('Focus mode').click();
+  await page.locator('.ex').getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('group', { name: 'Practice settings' }).getByText('Focus mode').click();
   expect(await page.evaluate(() => STORE.get().profile.player!.focus)).toBe(true);
   await expect(page.locator('html')).toHaveClass(/\bpc-focus\b/);
   await expect(page.locator('header.top')).toBeHidden();

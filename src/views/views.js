@@ -3931,8 +3931,9 @@ import { previewing } from '../shell/preview.ts';
       scratchOpen = !!s.items[s.i]?.scratchImage; // the scratch pad for this question, and whether it is shown
     let asking = false; // "I don't know" waiting to be sure, before anything was tried
     let flagOpen = false,
-      optsOpen = false, // the Flag form and the Options menu
+      optsOpen = !!opts.settingsOpen, // the Flag form and the Settings menu (still open after Settings restarts the set)
       bookmarkOpen = false; // the note under Bookmark, while it is being written
+    if (opts.settingsOpen) opts = Object.assign({}, opts, { settingsOpen: false }); // once: a later restart starts it closed
     let handsVal = null,
       handsTouched = false,
       lastPick = null; // an answer by hand (an order, a point, a place on a line), and which way was used last
@@ -4185,13 +4186,16 @@ import { previewing } from '../shell/preview.ts';
     }
     const selfTimer = () => !!playerPref().timer && !limitMs && !s.stopwatch && !relaxed;
     const LENS = [5, 7, 10];
-    /** the player's options, folded into one menu: sound, a timer, going on by itself, focus mode */
-    function optionsMenu() {
+    /** the player's settings, in one drop-down (a sheet on a phone): a practice set's length and time before its
+        first answer (lenPick), then sound, a timer, going on by itself, focus mode */
+    function optionsMenu(lenPick) {
       const p = playerPref(),
         row = (id, label, help, on) =>
           `<label class="opt-row" for="${id}"><span class="opt-text"><b>${label}</b><span>${help}</span></span><input type="checkbox" class="switch" id="${id}"${on ? ' checked' : ''}></label>`;
-      return `<div class="ex-opts"><button type="button" class="btn ghost sm" id="opts-btn" aria-expanded="${optsOpen}" aria-controls="opts-panel" aria-label="Options" title="Sound, a timer and more">${icon('settings', 16)}<span class="opts-word">Options</span></button>
-        <div class="opts-panel" id="opts-panel" role="group" aria-label="Practice options"${optsOpen ? '' : ' hidden'}>
+      return `<div class="ex-opts"><button type="button" class="btn ghost sm" id="opts-btn" aria-expanded="${optsOpen}" aria-controls="opts-panel" title="The set’s length, sound, a timer and more">${icon('settings', 16)}<span class="opts-word">Settings</span>${icon('chevronDown', 14)}</button>
+        <div class="opts-panel" id="opts-panel" role="group" aria-label="Practice settings"${optsOpen ? '' : ' hidden'}>
+          <div class="opts-head"><span class="opts-h" id="opts-h">Practice settings</span><button type="button" class="btn ghost sm opts-x" id="opts-x" aria-label="Close the settings">${icon('close', 18)}</button></div>
+          ${lenPick ? `<p class="opts-sec">This set</p>${lenPick}<p class="opts-sec">While you practice</p>` : ''}
           ${row('sound', 'Sound', 'A sound, and a buzz on phones, for each answer', !!p.sound)}
           ${limitMs || s.stopwatch || relaxed ? '' : row('opt-timer', 'Timer', 'Show how long this set is taking', !!p.timer)}
           ${relaxed ? '' : row('opt-auto', 'Go on by itself', 'After a right answer, the next question comes up', !!p.auto)}
@@ -4249,10 +4253,10 @@ import { previewing } from '../shell/preview.ts';
       const t = E.tally(s),
         sp = handsOf(q),
         handsShown = sp && sp.kind !== 'line' && handsOn(sp.kind) && !(phase === 'done' && lastPick === 'list');
-      // a practice set can be 5, 7 or 10 questions: chosen before the first answer
+      // a practice set can be 5, 7 or 10 questions, or fit a few minutes: chosen in Settings before the first answer
       const lenPick =
         s.kind === 'practice' && !opts.result && s.results.every((x) => !x) && s.i === 0
-          ? `<div class="len-pick"><span class="small muted" id="len-l">Questions</span><div class="seg" role="radiogroup" aria-labelledby="len-l">${LENS.map((n) => `<button type="button" role="radio" data-len="${n}" aria-checked="${n === s.items.length}">${n}</button>`).join('')}</div><label class="len-time"><span class="small muted">Time</span><select id="practice-budget"><option value="">By question count</option>${[5, 10, 15].map((min) => `<option value="${min}" ${opts.budget === min ? 'selected' : ''}>About ${min} minutes</option>`).join('')}</select></label></div>`
+          ? `<div class="opt-row len-pick"><span class="opt-text"><b id="len-l">Questions</b><span>How many in this set</span></span><div class="seg" role="radiogroup" aria-labelledby="len-l">${LENS.map((n) => `<button type="button" role="radio" data-len="${n}" aria-checked="${n === s.items.length}">${n}</button>`).join('')}</div></div><label class="opt-row len-time" for="practice-budget"><span class="opt-text"><b>Time</b><span>Or fit the set to a few minutes</span></span><select id="practice-budget"><option value="">By question count</option>${[5, 10, 15].map((min) => `<option value="${min}" ${opts.budget === min ? 'selected' : ''}>About ${min} minutes</option>`).join('')}</select></label>`
           : '';
       const fl = flagged(it);
       const bookmark = savedQuestions().find((x) => x.skill === it.skillId && x.seed === it.seed);
@@ -4263,7 +4267,7 @@ import { previewing } from '../shell/preview.ts';
         <div class="ex-head"><a class="btn sm ghost back" href="${opts.back || '#/'}">← <span class="back-long">${esc(opts.backLabel || 'Back')}</span><span class="back-short">Back</span></a><h1>${esc(s.title)}</h1>${dots()}${endless ? '' : `<span class="tiny muted ex-left">${left ? `${left} left` : 'The last one'}${t.streak >= 3 ? ` <span class="ex-streak" title="Right on the first try, in a row">${t.streak} in a row</span>` : ''}</span>`}${acts ? `<span class="ex-acts">${acts}</span>` : ''}</div>
         <div class="card">
           ${opts.banner || relaxed ? `<div class="ex-banner">${opts.banner || '<b>Relaxed mode:</b> no timer, and the rule is shown from the start. Take all the time and hints you need.'}</div>` : ''}
-          <div class="q-tools">${lenPick}${it.why ? `<span class="chip why-${it.why}">${{ review: 'Review', mistake: 'Correcting a mistake', new: 'New skill', again: 'Second chance', similar: 'A similar one' }[it.why]}</span>` : ''}${window.COACH && COACH.canSpeak() ? `<button type="button" class="btn ghost sm say-q" id="read-q" aria-pressed="false" title="Each sentence is highlighted as it is read">${icon('speaker', 16)}<span class="tool-word">Read aloud</span></button>` : ''}<button type="button" class="btn ghost sm" id="scratch-btn" aria-pressed="${scratchOpen}">${icon('pencil', 16)}<span class="tool-word">Scratch pad</span></button>${s.hints ? `<button type="button" class="btn ghost sm" id="side-btn" aria-pressed="${!!side}" aria-label="Worked example" title="A worked example of the same kind, beside the question">${icon('book', 16)}<span class="side-word">Example</span></button>` : ''}<span class="q-icons"><button type="button" class="btn ghost sm flag-btn" id="bookmark-question" aria-expanded="${bookmarkOpen}" aria-pressed="${!!bookmark}" title="Save this question to My notes, with a note" aria-label="${bookmark ? 'Bookmarked' : 'Bookmark question'}">${icon('bookmark', 16)}<span class="flag-word">${bookmark ? 'Bookmarked' : 'Bookmark'}</span></button><button type="button" class="btn ghost sm flag-btn" id="flag-btn" aria-expanded="${flagOpen}" aria-pressed="${!!fl}" title="Tell us about a confusing or broken question" aria-label="${fl ? 'Flagged' : 'Flag this question'}">${icon('flag', 16)}<span class="flag-word">${fl ? 'Flagged' : 'Flag'}</span></button>${optionsMenu()}</span></div>
+          <div class="q-tools">${it.why ? `<span class="chip why-${it.why}">${{ review: 'Review', mistake: 'Correcting a mistake', new: 'New skill', again: 'Second chance', similar: 'A similar one' }[it.why]}</span>` : ''}${window.COACH && COACH.canSpeak() ? `<button type="button" class="btn ghost sm say-q" id="read-q" aria-pressed="false" title="Read aloud: each sentence is highlighted as it is read">${icon('speaker', 16)}<span class="tool-word">Read aloud</span></button>` : ''}<button type="button" class="btn ghost sm" id="scratch-btn" aria-pressed="${scratchOpen}" title="Scratch pad: draw or write your working">${icon('pencil', 16)}<span class="tool-word">Scratch pad</span></button>${s.hints ? `<button type="button" class="btn ghost sm" id="side-btn" aria-pressed="${!!side}" aria-label="Worked example" title="Worked example: one of the same kind, beside the question">${icon('book', 16)}<span class="side-word">Example</span></button>` : ''}<span class="q-icons"><button type="button" class="btn ghost sm flag-btn" id="bookmark-question" aria-expanded="${bookmarkOpen}" aria-pressed="${!!bookmark}" title="Save this question to My notes, with a note" aria-label="${bookmark ? 'Bookmarked' : 'Bookmark question'}">${icon('bookmark', 16)}<span class="flag-word">${bookmark ? 'Bookmarked' : 'Bookmark'}</span></button><button type="button" class="btn ghost sm flag-btn" id="flag-btn" aria-expanded="${flagOpen}" aria-pressed="${!!fl}" title="Tell us about a confusing or broken question" aria-label="${fl ? 'Flagged' : 'Flag this question'}">${icon('flag', 16)}<span class="flag-word">${fl ? 'Flagged' : 'Flag'}</span></button>${optionsMenu(lenPick)}</span></div>
           ${bookmarkOpen && bookmark ? bookmarkBox(bookmark) : ''}
           ${flagOpen ? flagBox(it) : ''}
           ${side ? '<div class="ex-split"><div class="ex-main">' : ''}<div class="question">${s.kind !== 'practice' && s.kind !== 'testout' && s.kind !== 'challenge' && !(endless && s.skills.length === 1) ? `<div class="lead">${def.title}</div>` : ''}${window.ESQ ? ESQ.prompt(q) : q.prompt}</div>
@@ -4781,8 +4785,8 @@ import { previewing } from '../shell/preview.ts';
       const ans = root.querySelector('#ans');
       if (ans) {
         if (phase === 'done') ans.disabled = true;
-        else if (!asking && !flagOpen && !root.querySelector('#hands .grid-pick'))
-          setTimeout(() => ans.focus({ preventScroll: true }), 0);
+        else if (!asking && !flagOpen && !optsOpen && !root.querySelector('#hands .grid-pick'))
+          setTimeout(() => ans.focus({ preventScroll: true }), 0); // not while Settings is open: it keeps the focus
         ans.addEventListener('beforeinput', pushUndo);
         ans.addEventListener('input', () => {
           draft = ans.value;
@@ -4941,13 +4945,19 @@ import { previewing } from '../shell/preview.ts';
         const f = root.querySelector('#ans, #hands .order-item, #hands .grid-pick, #choices:not([hidden]) button');
         if (f) f.focus();
       });
-      // the set's length, before the first answer: 5, 7 or 10
+      // the set's length, in Settings before the first answer: 5, 7 or 10, or a few minutes (Settings stays open)
       root.querySelector('#practice-budget')?.addEventListener('change', (ev) => {
         const budget = Number(ev.target.value);
         const n = budget
           ? Math.round((budget * E.PRACTICE_N) / setMinutes(s.skillId))
           : playerPref().len || E.PRACTICE_N;
-        exercise(root, E.start('practice', { skillId: s.skillId, n, budget }), { ...opts, budget, resumed: true });
+        exercise(root, E.start('practice', { skillId: s.skillId, n, budget }), {
+          ...opts,
+          budget,
+          resumed: true,
+          settingsOpen: true,
+        });
+        root.querySelector('#practice-budget')?.focus();
       });
       root.querySelectorAll('[data-len]').forEach((b) =>
         b.addEventListener('click', () => {
@@ -4957,19 +4967,23 @@ import { previewing } from '../shell/preview.ts';
             exercise(
               root,
               E.start('practice', { skillId: s.skillId, n }),
-              Object.assign({}, opts, { resumed: true, budget: null }),
+              Object.assign({}, opts, { resumed: true, budget: null, settingsOpen: true }),
             );
           const nb = root.querySelector(`[data-len="${n}"]`);
           if (nb) nb.focus();
         }),
       );
-      // options: sound, a timer, going on by itself, focus mode
+      // settings: the set's length, sound, a timer, going on by itself, focus mode
       on('opts-btn', () => {
         showOpts(!optsOpen);
         if (optsOpen) {
-          const f = root.querySelector('#opts-panel input');
+          const f = root.querySelector('#opts-panel .seg [aria-checked="true"], #opts-panel input');
           if (f) f.focus();
         }
+      });
+      on('opts-x', () => {
+        showOpts(false);
+        root.querySelector('#opts-btn')?.focus();
       });
       const opt = (id, fn) => {
         const el = root.querySelector('#' + id);

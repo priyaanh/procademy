@@ -67,6 +67,7 @@ const P: Record<string, string> = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   chevronLeft: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
   chevronRight: '<path d="M9.5 5.5 16 12l-6.5 6.5"/>',
+  chevronDown: '<path d="M5.5 9.5 12 16l6.5-6.5"/>',
 };
 export const ICONS = {
   names: Object.keys(P),

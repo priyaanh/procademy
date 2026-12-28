@@ -9,9 +9,9 @@ import { answerCurrent, byId, clearDevicePrefs, fresh, next, session } from '../
 const S = STORE;
 const sid = 'math7.add-negatives';
 const focusMode = () => document.documentElement.classList.contains('pc-focus');
-/** an option in the Options menu, by its name */
+/** an option in the Settings menu, by its name */
 const option = (name: RegExp) =>
-  within(page().getByRole('group', { name: 'Practice options', hidden: true })).getByRole('checkbox', {
+  within(page().getByRole('group', { name: 'Practice settings', hidden: true })).getByRole('checkbox', {
     name,
     hidden: true,
   });
@@ -30,9 +30,18 @@ describe('options: a timer, focus mode, going on by itself; flagging', () => {
   beforeAll(() => fresh(`#/practice/${sid}`));
 
   test('options: sound, a timer, going on by itself and focus mode, folded into one menu', async () => {
-    await user.click(page().getByRole('button', { name: 'Options' }));
-    expect(page().getByRole('group', { name: 'Practice options' })).toBeVisible();
+    await user.click(page().getByRole('button', { name: 'Settings' }));
+    expect(page().getByRole('group', { name: 'Practice settings' })).toBeVisible();
     expect(option(/^Sound/)).not.toBeChecked();
+  });
+
+  test('settings: Close the settings shuts it, and the focus goes back to Settings', async () => {
+    const settings = page().getByRole('button', { name: 'Settings' });
+    await user.click(page().getByRole('button', { name: 'Close the settings' }));
+    expect(byId('opts-panel')).not.toBeVisible();
+    expect(settings).toHaveAttribute('aria-expanded', 'false');
+    expect(settings).toHaveFocus();
+    await user.click(settings);
   });
 
   test('timer: an on-screen timer for the set', async () => {
@@ -115,7 +124,8 @@ describe('5, 7 or 10 questions, chosen at the first question; a perfect set; Nex
     await fresh(`#/practice/${sid}`);
   });
 
-  test('set length: 5, 7 or 10, chosen before the first answer', () => {
+  test('set length: 5, 7 or 10, chosen in Settings before the first answer', async () => {
+    await user.click(page().getByRole('button', { name: 'Settings' }));
     expect(length(7)).toHaveAttribute('aria-checked', 'true');
   });
 
@@ -125,9 +135,14 @@ describe('5, 7 or 10 questions, chosen at the first question; a perfect set; Nex
     expect(S.get().profile.player!.len).toBe(5);
   });
 
+  test('set length: Settings stays open on the new set, on the length chosen', () => {
+    expect(page().getByRole('group', { name: 'Practice settings' })).toBeVisible();
+    expect(length(5)).toHaveFocus();
+  });
+
   test('set length: no choosing once the set has begun', async () => {
     await answerCurrent(true);
-    expect(page().queryByRole('radiogroup', { name: 'Questions' })).not.toBeInTheDocument();
+    expect(page().queryByRole('radiogroup', { name: 'Questions', hidden: true })).not.toBeInTheDocument();
   });
 
   describe('a good set', () => {

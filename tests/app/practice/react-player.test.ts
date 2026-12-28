@@ -55,7 +55,7 @@ describe('a question', () => {
     expect(main().querySelectorAll('#hints .hint:not(.nudge)').length).toBeGreaterThan(0);
   });
 
-  test('react player: the Options panel opens and closes in place, and Escape closes it', async () => {
+  test('react player: the Settings panel opens and closes in place, and Escape closes it', async () => {
     const opts = byId('opts-btn')!;
     await user.click(opts);
     expect(byId('opts-panel')).toBeVisible();
@@ -69,7 +69,8 @@ describe('a question', () => {
 describe('a set to its end', () => {
   beforeAll(() => fresh(`#/practice/${sid}`));
 
-  test('react player: 5, 7 or 10 questions, chosen before the first answer', async () => {
+  test('react player: 5, 7 or 10 questions, chosen in Settings before the first answer', async () => {
+    await user.click(page().getByRole('button', { name: 'Settings' }));
     await user.click(page().getByRole('radio', { name: '5' }));
     expect(session().items).toHaveLength(5);
     expect(page().getByRole('radio', { name: '5' })).toHaveAttribute('aria-checked', 'true');

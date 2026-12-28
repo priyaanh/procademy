@@ -204,9 +204,9 @@ describe('math questions in Spanish', () => {
   describe('in practice', () => {
     let esq: HTMLElement, sw: HTMLElement;
 
-    test('spanish: Questions in Spanish is in the practice Options menu, off at first', async () => {
+    test('spanish: Questions in Spanish is in the practice Settings menu, off at first', async () => {
       await go('#/practice/g4.divide-remainders');
-      await user.click(page().getByRole('button', { name: 'Options' }));
+      await user.click(page().getByRole('button', { name: 'Settings' }));
       const opt = page().getByRole('checkbox', { name: /Questions in Spanish/ });
       expect(opt).not.toBeChecked();
       expect(main().querySelector('.es-switch')).not.toBeInTheDocument();

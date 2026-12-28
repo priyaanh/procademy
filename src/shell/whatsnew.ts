@@ -10,6 +10,11 @@ export const UPDATES: Update[] = [
     '2026-12-27',
     [
       [
+        '#/practice/math7.add-negatives',
+        'Practice settings in one place',
+        'The Settings button above each question opens all your practice settings together: how many questions or how many minutes (before your first answer), then sound, a timer, going on by itself and the rest. On a phone it slides up from the bottom. Each question now sits on a soft blue card, its tools are small pictures in one quiet row, and the title and your counts above it are calmer.',
+      ],
+      [
         '#/unlimited',
         'A tidier practice page',
         'Practice shows less at once: Back and your buttons on one line, the title under them, then how you are doing. A question’s tools sit in one row with small pictures (on a phone, just the pictures), and Nudge, I don’t know and Help with this one sit on one line beside Check. With the lesson open beside the questions, the questions get more room.',

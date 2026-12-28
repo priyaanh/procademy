@@ -41,8 +41,10 @@ test.describe('a practice set', () => {
 
   test('the learner can change set length, skip, and reveal an answer', async ({ pageHelper }) => {
     const { page } = pageHelper;
+    await page.locator('.ex').getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('radio', { name: '5' }).click();
     await expect(page.locator('.dots')).toHaveAttribute('aria-label', /Question 1 of 5/);
+    await page.getByRole('button', { name: 'Close the settings' }).click();
 
     const before = ((await page.locator('.question').textContent()) ?? '').trim();
     await page.getByRole('button', { name: 'Skip for now' }).click();

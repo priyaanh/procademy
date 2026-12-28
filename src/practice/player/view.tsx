@@ -133,8 +133,36 @@ function Progress({ m }: { m: PlayerModel }) {
   return <QuestionDots marks={marks} current={s.i} />;
 }
 
-/** the player's options, folded into one menu: sound, a timer, going on by itself, focus mode */
-function OptionsMenu({ m }: { m: PlayerModel }) {
+/** a practice set's length, in Settings before its first answer: 5, 7 or 10 */
+function LengthPick({ m }: { m: PlayerModel }) {
+  return (
+    <div className="opt-row len-pick">
+      <span className="opt-text">
+        <b id="len-l">Questions</b>
+        <span>How many in this set</span>
+      </span>
+      <div className="seg" role="radiogroup" aria-labelledby="len-l">
+        {LENS.map((k) => (
+          // biome-ignore lint/a11y/useSemanticElements: the pill buttons app.css styles (.seg button), as every page has them
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            data-len={k}
+            aria-checked={k === m.s.items.length}
+            onClick={() => m.pickLength(k)}
+          >
+            {k}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** the player's settings, in one drop-down (a sheet on a phone): a practice set's length before its first answer,
+    then sound, a timer, going on by itself, focus mode */
+function OptionsMenu({ m, lenPick }: { m: PlayerModel; lenPick: boolean }) {
   const p = P().playerPref(),
     { s, relaxed } = m;
   const row = (id: string, label: string, help: string, on: boolean, set: (v: boolean) => void) => (
@@ -154,15 +182,36 @@ function OptionsMenu({ m }: { m: PlayerModel }) {
         id="opts-btn"
         aria-expanded={m.optsOpen}
         aria-controls="opts-panel"
-        aria-label="Options"
-        title="Sound, a timer and more"
+        title="The set’s length, sound, a timer and more"
         onClick={() => m.toggleOpts()}
       >
         <Icon name="settings" size={16} />
-        <span className="opts-word">Options</span>
+        <span className="opts-word">Settings</span>
+        <Icon name="chevronDown" size={14} />
       </button>
-      {/* biome-ignore lint/a11y/useSemanticElements: the options' group, as on the old page (a fieldset would add a border and a legend) */}
-      <div className="opts-panel" id="opts-panel" role="group" aria-label="Practice options" hidden={!m.optsOpen}>
+      {/* biome-ignore lint/a11y/useSemanticElements: the settings' group, as on the old page (a fieldset would add a border and a legend) */}
+      <div className="opts-panel" id="opts-panel" role="group" aria-label="Practice settings" hidden={!m.optsOpen}>
+        <div className="opts-head">
+          <span className="opts-h" id="opts-h">
+            Practice settings
+          </span>
+          <button
+            type="button"
+            className="btn ghost sm opts-x"
+            id="opts-x"
+            aria-label="Close the settings"
+            onClick={() => m.hideOpts()}
+          >
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+        {lenPick ? (
+          <>
+            <p className="opts-sec">This set</p>
+            <LengthPick m={m} />
+            <p className="opts-sec">While you practice</p>
+          </>
+        ) : null}
         {row('sound', 'Sound', 'A sound, and a buzz on phones, for each answer', !!p.sound, (v) => m.setSound(v))}
         {m.limitMs || s.stopwatch || relaxed
           ? null
@@ -758,28 +807,6 @@ function QuestionCard({ m }: { m: PlayerModel }) {
           />
         ) : null}
         <div className="q-tools">
-          {lenPick ? (
-            <div className="len-pick">
-              <span className="small muted" id="len-l">
-                Questions
-              </span>
-              <div className="seg" role="radiogroup" aria-labelledby="len-l">
-                {LENS.map((k) => (
-                  // biome-ignore lint/a11y/useSemanticElements: the pill buttons app.css styles (.seg button), as every page has them
-                  <button
-                    key={k}
-                    type="button"
-                    role="radio"
-                    data-len={k}
-                    aria-checked={k === s.items.length}
-                    onClick={() => m.pickLength(k)}
-                  >
-                    {k}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
           {it.why ? <span className={`chip why-${it.why}`}>{WHY_CHIP[it.why]}</span> : null}
           {window.COACH && COACH.canSpeak() ? (
             <Button
@@ -788,14 +815,21 @@ function QuestionCard({ m }: { m: PlayerModel }) {
               className="say-q"
               id="read-q"
               pressed={false}
-              title="Each sentence is highlighted as it is read"
+              title="Read aloud: each sentence is highlighted as it is read"
               onClick={(ev) => m.readAloud(ev.currentTarget)}
             >
               <Icon name="speaker" size={16} />
               <span className="tool-word">Read aloud</span>
             </Button>
           ) : null}
-          <Button variant="ghost" size="sm" id="scratch-btn" pressed={m.scratchOpen} onClick={() => m.toggleScratch()}>
+          <Button
+            variant="ghost"
+            size="sm"
+            id="scratch-btn"
+            pressed={m.scratchOpen}
+            title="Scratch pad: draw or write your working"
+            onClick={() => m.toggleScratch()}
+          >
             <Icon name="pencil" size={16} />
             <span className="tool-word">Scratch pad</span>
           </Button>
@@ -806,7 +840,7 @@ function QuestionCard({ m }: { m: PlayerModel }) {
               id="side-btn"
               pressed={side}
               label="Worked example"
-              title="A worked example of the same kind, beside the question"
+              title="Worked example: one of the same kind, beside the question"
               onClick={() => m.toggleSide('top')}
             >
               <Icon name="book" size={16} />
@@ -827,7 +861,7 @@ function QuestionCard({ m }: { m: PlayerModel }) {
             <Icon name="flag" size={16} />
             <span className="flag-word">{fl ? 'Flagged' : 'Flag'}</span>
           </Button>
-          <OptionsMenu m={m} />
+          <OptionsMenu m={m} lenPick={lenPick} />
         </div>
         {m.flagOpen ? <FlagBox m={m} it={it} /> : null}
         {side ? (

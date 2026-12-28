@@ -28,8 +28,10 @@ function release(root: HTMLElement): void {
 }
 
 /** run the set s in root, as views.js exercise() does */
-export function mountPlayer(root: PlayerRoot, s: Session, opts: LegacyExerciseOpts = {}): void {
+export function mountPlayer(root: PlayerRoot, s: Session, given: LegacyExerciseOpts = {}): void {
   release(root);
+  // Settings open from the start only this once (the set restarted from it): a later restart starts it closed
+  const { settingsOpen, ...opts } = given;
   const host = document.createElement('div');
   host.className = 'ex';
   const react = createRoot(host);
@@ -93,6 +95,8 @@ export function mountPlayer(root: PlayerRoot, s: Session, opts: LegacyExerciseOp
       mine = false;
     },
   });
+  model.optsOpen = !!settingsOpen;
+
   players.set(root, { model, react });
   root.replaceChildren(host);
   model.start();

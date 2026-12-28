@@ -472,7 +472,8 @@ export class PlayerModel {
       done = this.phase === 'done';
     const ans = this.$<HTMLInputElement>('#ans');
     if (ans) {
-      if (!done && !this.asking && !this.flagOpen && !this.$('#hands .grid-pick'))
+      // not while Settings is open: it keeps the focus
+      if (!done && !this.asking && !this.flagOpen && !this.optsOpen && !this.$('#hands .grid-pick'))
         setTimeout(() => ans.focus({ preventScroll: true }), 0);
       ans.addEventListener('beforeinput', () => this.pushUndo());
       ans.addEventListener('input', () => this.onInput());
@@ -982,19 +983,25 @@ export class PlayerModel {
     this.render();
     this.$('#ans, #hands .order-item, #hands .grid-pick, #choices:not([hidden]) button')?.focus();
   }
-  /** the set's length, before the first answer: 5, 7 or 10 */
+  /** the set's length, in Settings before the first answer: 5, 7 or 10 (Settings stays open) */
   pickLength(n: number): void {
     P().setPlayerPref({ len: n });
     if (n !== this.s.items.length)
       H().exercise(this.root, ENGINE.start('practice', { skillId: this.s.skillId, n }), {
         ...this.opts,
         resumed: true,
+        settingsOpen: true,
       });
     this.root.querySelector<HTMLElement>(`[data-len="${n}"]`)?.focus();
   }
+  /** Settings' close button: shut, and back to the button that opened it */
+  hideOpts(): void {
+    this.showOpts(false);
+    this.$('#opts-btn')?.focus();
+  }
   toggleOpts(): void {
     this.showOpts(!this.optsOpen);
-    if (this.optsOpen) this.$('#opts-panel input')?.focus();
+    if (this.optsOpen) this.$('#opts-panel .seg [aria-checked="true"], #opts-panel input')?.focus();
   }
   setSound(v: boolean): void {
     P().setPlayerPref({ sound: v });

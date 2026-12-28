@@ -17984,7 +17984,7 @@ html[data-motion='reduce'] .ex .verdict {
   min-width: 36px;
   padding: 0.3rem 0.7rem;
 }
-.q-tools .len-pick + .chip {
+.q-tools > .len-pick + .chip {
   margin-right: 0;
 }
 .flag-box {
@@ -18176,7 +18176,7 @@ html.pc-focus main {
   .flag-word {
     display: none;
   }
-  .q-tools .len-pick {
+  .q-tools > .len-pick {
     flex: 1 1 100%;
     margin: 0 0 4px;
   }
@@ -27706,8 +27706,9 @@ html select:not([multiple], [size]):not(.ai-pick select) {
   order: 4;
   flex: 1 1 100%;
   min-width: 0;
-  font-size: 1.4rem;
-  line-height: 1.25;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  text-wrap: balance;
 }
 .ex > .ex-head > :is(.dots, .ex-left),
 .ex > .ex-head > .ul-tally > span {
@@ -27715,6 +27716,18 @@ html select:not([multiple], [size]):not(.ai-pick select) {
 }
 .ex > .ex-head > .ul-tally > span:not(.adapt) {
   white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.ex > .ex-head > .ul-tally > span:not(.adapt) b {
+  color: var(--ink);
+}
+/* a dot between the counts, so each reads on its own */
+.ex > .ex-head > .ul-tally > span:not(.adapt) + span:not(.adapt)::before {
+  content: '·';
+  margin-right: 10px;
+  color: var(--line-strong);
+  font-weight: 700;
 }
 /* unlimited practice counts its questions in the tally above: the footer doesn't say it again */
 .ex:has(> .ex-head > .ul-tally) .ex-count {
@@ -27723,13 +27736,15 @@ html select:not([multiple], [size]):not(.ai-pick select) {
 /* the card's tools: one row (Bookmark, Flag and Options as icons, each named for a screen reader and in its title),
    kept apart from the question by a fine line */
 .ex > .card .q-tools {
-  gap: 4px;
+  justify-content: flex-start;
+  gap: 2px;
   margin: -6px 0 12px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--ex-line);
 }
-/* a practice set's first question: how many questions and how long, on a row of its own above the tools */
-.ex > .card .q-tools .len-pick {
+/* a practice set's first question: how many questions, on a row of its own above the tools (the practice screen in
+   preview; the players have it in Settings) */
+.ex > .card .q-tools > .len-pick {
   flex: 1 1 100%;
   margin: 0 0 6px;
 }
@@ -27740,15 +27755,140 @@ html select:not([multiple], [size]):not(.ai-pick select) {
 .ex > .card .q-tools .btn .ic {
   flex: none;
 }
+/* the question's own tools (Read aloud, Scratch pad, a worked example, Bookmark, Flag) as quiet grey pictures at the
+   left, blue under the pointer or while on; each keeps its name for a screen reader and says it in its title */
 .ex > .card .q-icons {
+  flex: 1;
   gap: 2px;
 }
-.ex > .card .q-icons .btn.sm {
+.ex > .card .q-tools .btn.sm:not(#opts-btn) {
   min-width: 36px;
   padding-inline: 0;
+  color: var(--muted);
 }
-.ex > .card :is(.flag-word, .opts-word) {
+.ex > .card .q-tools .btn.sm:not(#opts-btn):is(:hover, [aria-pressed='true'], [aria-expanded='true']) {
+  color: var(--primary-ink);
+}
+.ex > .card .q-tools .chip {
+  margin-right: 6px;
+}
+.ex > .card .flag-word {
   display: none;
+}
+.ex > .card .q-tools :is(.tool-word, .side-word) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Settings: a named drop-down at the end of the tools, its arrow turning over while it is open. Practice settings: the
+   set's length and time before its first answer, then sound, a timer and the rest; a sheet from the bottom on a phone */
+.ex > .card .q-icons .ex-opts {
+  margin-left: auto;
+}
+.ex > .card .q-icons #opts-btn {
+  gap: 6px;
+  padding-inline: 0.75rem 0.6rem;
+}
+.ex > .card #opts-btn .opts-word {
+  display: inline;
+}
+.ex > .card #opts-btn > .ic:last-child {
+  opacity: 0.75;
+  transition: transform 0.2s ease;
+}
+.ex > .card #opts-btn[aria-expanded='true'] {
+  background: var(--tint);
+}
+.ex > .card #opts-btn[aria-expanded='true'] > .ic:last-child {
+  transform: rotate(180deg);
+}
+.ex .opts-panel {
+  overscroll-behavior: contain;
+  gap: 0;
+  text-align: left;
+  white-space: normal;
+}
+/* a drop-down under the button on a computer or tablet, its heading kept in view while the rest scrolls */
+@media (min-width: 701px) {
+  .ex .opts-panel {
+    width: min(392px, calc(100vw - 32px));
+    max-height: min(620px, calc(100vh - 260px));
+    overflow-y: auto;
+    padding: 0 6px 6px;
+  }
+}
+.opts-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -6px 4px;
+  padding: 10px 8px 10px 16px;
+  border-bottom: 1px solid var(--ex-line, var(--line));
+  background: var(--surface); /* the bold look washes it blue, as the question's card (bold.css) */
+}
+.opts-h {
+  flex: 1;
+  font-weight: 750;
+  font-size: 1rem;
+  color: var(--ink);
+}
+.ex > .card .q-icons .opts-head .opts-x {
+  min-width: 36px;
+  min-height: 36px;
+  color: var(--muted);
+}
+.opts-sec {
+  margin: 10px 10px 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.opts-head + .opts-sec {
+  margin-top: 6px;
+}
+.opts-panel .len-pick,
+.opts-panel .len-time {
+  display: flex;
+  flex-wrap: nowrap;
+  max-width: none;
+  margin: 0;
+  gap: 12px;
+}
+.opts-panel .len-pick {
+  cursor: default;
+}
+.opts-panel .len-pick:hover {
+  background: none;
+}
+.opts-panel .len-pick .seg {
+  flex: none;
+}
+.opts-panel .len-time select {
+  max-width: 11.5rem;
+}
+.opts-panel .len-pick + .len-time {
+  margin-bottom: 4px;
+}
+/* a sheet from the bottom on a phone: its heading's blue reaches the top edge, under the grip, and scrolls with it */
+@media (max-width: 700px) {
+  .ex .opts-panel:not([hidden]) {
+    padding: 0 10px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .ex .opts-panel::before {
+    z-index: 2;
+  }
+  .ex .opts-head {
+    position: relative;
+    margin: 0 -10px 4px;
+    padding: 28px 12px 12px 20px;
+  }
 }
 /* the answer's helpers (Nudge, I don't know, Help with this one) quieter than Check, on one line with it when it fits */
 .ex > .card .ex-foot {
@@ -27778,7 +27918,7 @@ html select:not([multiple], [size]):not(.ai-pick select) {
 }
 @container page (max-width: 700px) {
   .ex > .ex-head > h1 {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
   }
 }
 @container page (max-width: 560px) {
