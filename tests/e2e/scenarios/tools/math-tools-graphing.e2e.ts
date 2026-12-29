@@ -11,9 +11,18 @@ test('graphing: a point written in a line can be grabbed to drag', { tag: COMPUT
   const fig = page.locator('#calc-graph .viz');
   const plot = fig.locator('.viz-plot svg');
   await expect(plot).toBeVisible();
-  // the cards pop in as the page arrives: find where a point is drawn once they have settled
+  // the cards pop in as the page arrives: find where a point is drawn once they have settled. Some animations never
+  // end and don't move the graph: one that loops, and one that follows scrolling instead of the clock (the side
+  // menu's faded edges), which stays "running" for as long as the page is open
   await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+    document
+      .getAnimations()
+      .every(
+        (a) =>
+          a.playState !== 'running' ||
+          a.timeline !== document.timeline ||
+          a.effect?.getTiming().iterations === Infinity,
+      ),
   );
   // the graph's view (nothing on screen gives its exact edges), to find where a point is drawn
   const v = await fig.evaluate((el: HTMLElement) => DRAW.getView(el)!.view);
