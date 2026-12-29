@@ -230,21 +230,24 @@ any leftover that the run started (not the owner's own browser or editor).
   CI also runs them on the Android phone, `E2E_PHONE=1` locally). Both see by themselves when only Markdown,
   `.claude/`, `.github/` or the release tooling's packages changed since the last full pass and then run just the install,
   formatting and lint (`VERIFY_ALL=1` checks everything). A change a learner can see still gets its screenshots.
+- **Trunk-based: everything on `main`, no branches.** Commit straight on `main`. Don't create a branch of any kind:
+  no feature, fix, backup or `local/*` branch, no `git checkout -b` or `git switch -c`, and no worktree (each one
+  makes a branch, so no agents run with `isolation: "worktree"` either). Never push any branch but `main`. A
+  checkout found on another branch: bring its commits onto `main` (fast-forward or rebase), then commit there.
 - **Pull before committing.** Run `git pull --rebase origin main` before `bun run verify:quick` and the commit,
   every time. The release commit changes the version that `public/procademy-offline.html` carries, so the check
   then rebuilds that file from the latest `main` and the fix goes into the same commit. Committing on an older base
   leaves the push rejected, and the offline file conflicts in the rebase. If it does conflict, don't merge it by
   hand: take either side and run `bun run build:offline` (it is generated).
-- **Always ask before pushing.** Before every `git push` (any branch, `main` included), say which commits would go
+- **Always ask before pushing.** Before every `git push`, say which commits would go
   out and wait for an explicit yes for that push. A yes covers only that one push: an earlier "commit and push",
   a skill or workflow that ends in a push, or a two-step push for a `[skip ci]` commit each need their own yes.
 - Work done in steps (a series of UI fixes, one shared component at a time): commit each step as soon as its full
   `bun run verify:quick` passes, one commit per step, without waiting for a separate OK, and run the full
   `bun run verify` once when the steps are done. Design choices still get
   pictures and the owner's pick first, and nothing is pushed without an explicit yes for that push.
-- Commit progressively, as you go: each verified step lands on the working branch (`main`) right away, so it shows
-  in `git log` while the rest is still in progress. Don't hold finished steps in a side worktree, stash or branch to
-  land them all at the end (a worktree used to verify one step in isolation hands its commit to `main` at once).
+- Commit progressively, as you go: each verified step lands on `main` right away, so it shows in `git log` while
+  the rest is still in progress. Don't hold finished steps in a stash or a side branch to land them all at the end.
 - Work for a GitHub issue ends the commit's first line with the issue number, for example
   `fix(calculator): keep the function keys off the sidebar #1` (before `[skip ci]` when both apply). One commit
   per issue; work for two issues goes in two commits.

@@ -49,10 +49,10 @@ gh api --paginate 'repos/{owner}/{repo}/code-scanning/alerts?state=open&per_page
 gh pr list --author app/dependabot --state open --json number,title,url
 ```
 
-- **Changes in the working tree that aren't yours** (another session's work): stop and ask the owner whether to
-  wait or to work in a worktree under `.claude/worktrees/`. `verify` rebuilds `public/procademy-offline.html` from
-  the working tree, so it would bake their unfinished code into your commit. Never stash, reset or commit their
-  files, and stage your own files by path, never with `git add -A`.
+- **Changes in the working tree that aren't yours** (another session's work): stop and ask the owner to
+  commit or finish it first (no worktree: CLAUDE.md keeps all work on `main`, with no branches). `verify` rebuilds
+  `public/procademy-offline.html` from the working tree, so it would bake their unfinished code into your commit.
+  Never stash, reset or commit their files, and stage your own files by path, never with `git add -A`.
 - **Dependabot alerts answering 403 "disabled"**: the repository has them turned off. `bun audit` is then the
   source for vulnerable packages. Say so once in the hand-back; don't change repository settings.
 - **A badge that is already wrong** before you change anything: fix it on its own with
