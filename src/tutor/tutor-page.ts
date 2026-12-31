@@ -4,8 +4,10 @@
    only (localStorage, never in a backup file). */
 
 import type { Course, Question } from '../core/types.ts';
+import { sideDown } from '../shell/side-swipe.ts';
 import type { CalcResult } from '../tools/calculator.ts';
 import { plainLatex } from './math-text.ts';
+import { bindDrawerSwipe, bindHoldMenus, bindKeyboardAway } from './tutor-touch.ts';
 import type { TutorCtx, TutorMsg } from './tutor-ui.ts';
 
 export interface PlanItem {
@@ -1464,6 +1466,25 @@ function bindHistory() {
       toggle(false);
     }
   });
+  /* by touch, as chat apps work (tutor-touch.ts): where Your chats is a drawer it follows a finger (where the menu
+     runs down the side, the page's sideways swipes are the menu's, so there the drawer is opened with History),
+     and a press and hold on a chat opens its menu */
+  bindDrawerSwipe({
+    page,
+    drawer: history,
+    enabled: () =>
+      getComputedStyle(page).getPropertyValue('--ai-history-drawer').trim() === '1' && (historyOpen || !sideDown()),
+    isOpen: () => historyOpen,
+    open: () => toggle(true),
+    close: () => toggle(false),
+  });
+  bindHoldMenus(history.querySelector<HTMLElement>('#ai-chats')!, {
+    row: '.ai-chat',
+    open: (row) => {
+      if (!row.querySelector('.ai-chat-menu:popover-open'))
+        row.querySelector<HTMLButtonElement>('.ai-chat-menu-trigger')?.click(); // its button: the menu sits beside it
+    },
+  });
   window.APP?.foldForHistory?.(historyOpen);
   sync();
   if (typeof ResizeObserver === 'function') {
@@ -1482,6 +1503,7 @@ function bind() {
   const chat = current;
   bindPickMenus();
   bindHistory();
+  bindKeyboardAway(root.querySelector<HTMLElement>('#ai-thread')!, () => root.querySelector<HTMLElement>('#ai-text'));
   const page = root.querySelector<HTMLElement>('.ai-page')!;
   const settings = root.querySelector<HTMLElement>('#ai-status')!;
   const settingsHead = settings.querySelector<HTMLElement>('.ai-status-head')!;

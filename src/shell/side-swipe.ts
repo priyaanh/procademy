@@ -13,6 +13,10 @@
  */
 import type { SideAt } from './sidebar.tsx';
 
+/** whether the menu runs down the side of the screen (app.css), rather than along the top */
+export const sideDown = (): boolean =>
+  !!window.matchMedia && matchMedia('(min-width: 1000px) and (min-height: 560px)').matches;
+
 /** the menu's two widths, in CSS pixels */
 export interface SideSizes {
   rail: number;

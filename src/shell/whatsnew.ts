@@ -7,6 +7,16 @@ export type Update = [date: string, items: [href: string, name: string, what: st
 /** [date, [link, name, what it is]...], newest first */
 export const UPDATES: Update[] = [
   [
+    '2026-12-31',
+    [
+      [
+        '#/tutor',
+        'The tutor by touch',
+        'On an iPad or a phone, the tutor works like other chat apps. Swipe left on a chat to pull in all your chats, and swipe them away to the right; they follow your finger. Press and hold a chat to pin, rename or delete it. While you type, drag the chat down to put the keyboard away.',
+      ],
+    ],
+  ],
+  [
     '2026-12-30',
     [
       [

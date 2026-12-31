@@ -17,9 +17,10 @@ import type { Course, CpmBook } from '../core/types.ts';
 import { favKey, onRecentChange, type PageLink, recentPages } from './favorites.ts';
 import { type OnRecent, RecentClear, RecentX, removeRecent } from './recent.tsx';
 import { bindSideOrder } from './side-order.ts';
-import { bindSideSwipe } from './side-swipe.ts';
+import { bindSideSwipe, sideDown } from './side-swipe.ts';
 import { PAGES, type TabsAndMore } from './tabbar.tsx';
 
+export { sideDown };
 export const SIDE_DEV = 'procademy.device.v1';
 export type SideAt = 'left' | 'right';
 
@@ -251,9 +252,6 @@ const html = () => document.documentElement;
 const fit = () => {
   if (window.TUTORUI && TUTORUI.fit) TUTORUI.fit();
 };
-/** whether the menu runs down the side of the screen (app.css), rather than along the top */
-export const sideDown = (): boolean =>
-  !!window.matchMedia && matchMedia('(min-width: 1000px) and (min-height: 560px)').matches;
 const still = () =>
   html().dataset.motion === 'reduce' || (!!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 

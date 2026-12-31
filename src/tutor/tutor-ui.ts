@@ -6,6 +6,7 @@
 
 import type { TutorPref } from '../core/store.ts';
 import { plainLatex } from './math-text.ts';
+import { bindKeyboardAway } from './tutor-touch.ts';
 
 /** a file sent with a question, as a message keeps it */
 type ChatFile = ReturnType<NonNullable<typeof window.FILES>['keep']>;
@@ -2081,6 +2082,8 @@ function build(): HTMLElement {
       <div class="tutor-note tiny muted" id="tutor-note"></div>`;
   document.body.appendChild(panel);
   panel.querySelector('#tutor-close')!.addEventListener('click', () => UI.close());
+  // dragging the answers down while typing puts the on-screen keyboard away, as chat apps do (tutor-touch.ts)
+  bindKeyboardAway(panel.querySelector<HTMLElement>('#tutor-body')!, () => panel!.querySelector('#tutor-text'));
   panel.querySelector('#tutor-clear')!.addEventListener('click', () => UI.clear());
   applyTextSize();
   wireMic(

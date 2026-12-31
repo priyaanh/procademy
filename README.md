@@ -158,7 +158,9 @@ flowchart LR
 Procademy has no videos. Instead, a free AI tutor explains whatever you ask: press **Ask** on any page,
 **Explain it** on any skill, or **Why is that wrong?** after a mistake. It helps with every subject, not only math,
 and it explains at your grade. In a new chat, pick a subject to see three suggested questions for your grade.
-Open **History** to revisit a chat. The magnifying glass searches chat titles and messages.
+Open **History** to revisit a chat. The magnifying glass searches chat titles and messages. On a touch screen it works
+like other chat apps: on an iPad held upright or a phone, swipe left on a chat to pull your chats in and swipe them
+away to the right; press and hold a chat to pin, rename or delete it; and drag the chat down to put the keyboard away.
 Open **Tutor details** to see how your tutor is running.
 
 ```mermaid
@@ -636,7 +638,7 @@ flowchart LR
 | `src/views/views.js` | every screen, including the exercise player |
 | `src/shell/shell.ts` | the page frame: starts the menus, the header, the sidebar and the router (`#/course/math-7`, `#/cpm/int2/3.1.1`), then the parts beside it in `src/shell/` |
 | `src/views/cpm-views.js` | the CPM book, chapter and lesson pages |
-| `src/tutor/tutor.ts`, `src/tutor/tutor-ui.ts`, `src/tutor/tutor-page.ts` | the AI tutor's engine, its resizable panel, and its own page |
+| `src/tutor/tutor.ts`, `src/tutor/tutor-ui.ts`, `src/tutor/tutor-page.ts`, `src/tutor/tutor-touch.ts` | the AI tutor's engine, its resizable panel, its own page, and its touch gestures (the chats drawer that follows a finger, press and hold for a chat's menu, the keyboard put away) |
 | `relay/` | Procademy's own tutor service: a Cloudflare Worker that asks Workers AI, the tutor's first cloud service (its own README says how to publish it) |
 | `src/core/draw.ts`, `src/tutor/pictures.ts`, `src/tutor/files.ts` | the tutor's exact drawings, pictures from the picture AI, and attached files |
 | `src/practice/coach.ts`, `src/practice/worksheet.ts`, `src/tools/calc.ts` | the mistake coach and reading aloud, printable worksheets, the graphing calculator |

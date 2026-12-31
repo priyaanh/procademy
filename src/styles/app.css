@@ -8509,6 +8509,18 @@ html.ask-flight::view-transition-new(root) {
     }
   }
 }
+/* by touch (src/tutor/tutor-touch.ts): a press and hold on a chat opens its menu, not the browser's own preview or a
+   word selected, and a sideways swipe on the drawer moves it, so the browser leaves that swipe alone */
+@media (pointer: coarse) {
+  .ai-chat > a {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .ai-side:modal {
+    touch-action: pan-y pinch-zoom;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion='reduce']) .ai-side:modal {
     animation: ai-history-enter 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;

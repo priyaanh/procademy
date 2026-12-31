@@ -6071,6 +6071,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "link Home -> #/",
     "link Settings -> #/settings",
     "button Favorite",
+    "link The tutor by touch -> #/tutor",
     "link Swipe the menu on an iPad -> #/courses",
     "link Practice settings in one place -> #/practice/math7.add-negatives",
     "link A tidier practice page -> #/unlimited",
@@ -6250,6 +6251,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
   ],
   "headings": [
     "1 Updates",
+    "2 December 31, 2026",
     "2 December 30, 2026",
     "2 December 27, 2026",
     "2 December 26, 2026",
@@ -6278,7 +6280,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "2 October 24, 2026",
     "2 October 23, 2026",
   ],
-  "text": "dd85036c71dea97d (27835 chars)",
+  "text": "a46632d575433546 (28152 chars)",
   "title": "Updates · Procademy",
 }
 `;
