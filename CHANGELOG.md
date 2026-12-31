@@ -2,6 +2,18 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.14.0](https://github.com/priyaanh/procademy/compare/v1.13.0...v1.14.0) (2026-12-31)
+
+### Bug Fixes
+
+* **settings:** no "Ready NaN seconds" in Speed on a first visit ([4feab9e](https://github.com/priyaanh/procademy/commit/4feab9e39c3000f7b9f8bd27edff595f6c5d7d37))
+
+### Features
+
+* **practice:** a tidier practice page ([bbdeffe](https://github.com/priyaanh/procademy/commit/bbdeffe9f1b56172d082bc9eb4f5b5d7014447b2))
+* **practice:** Settings in one drop-down, each question on a blue gradient, a calmer head ([38c225a](https://github.com/priyaanh/procademy/commit/38c225add8d09def9c20bbad5ce5fd9e1a076bf2))
+* **shell:** on an iPad the sidebar follows a finger, like the side menus of the Claude, Gemini and Google apps ([69bc204](https://github.com/priyaanh/procademy/commit/69bc20406d6c3026369b05d399311b6983860d08))
+
 # [1.13.0](https://github.com/priyaanh/procademy/compare/v1.12.1...v1.13.0) (2026-12-27)
 
 ### Bug Fixes
