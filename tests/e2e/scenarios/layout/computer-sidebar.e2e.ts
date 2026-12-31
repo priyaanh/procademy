@@ -1,6 +1,7 @@
 // A computer's sidebar: the menu runs down the left with an icon for each page and the learner's courses under it;
-// the panel button folds it to a rail of icons (sliding, unless motion is reduced) and back, and remembers; Settings
-// puts it down the right; and the calculator's keys never cover it.
+// the panel button folds it to a rail of icons (sliding, unless motion is reduced) and back, and remembers; so does a
+// finger on a touch screen such as an iPad, the menu's edge following it; Settings puts it down the right; and the
+// calculator's keys never cover it.
 import { COMPUTER, expect, test } from '../../utils/index.ts';
 import type { Locator, Page } from '@playwright/test';
 
@@ -362,5 +363,69 @@ test.describe('the sidebar in any order', { tag: COMPUTER }, () => {
     await page.getByRole('button', { name: 'Reset to defaults' }).first().click();
     expect(await menuOrder(page)).toEqual(['Home', 'Courses', 'Practice', 'CPM', 'Tutor', 'Tools', 'Progress']);
     expect((await kept(page)).menuOrder).toBeUndefined();
+  });
+});
+
+/** a finger across the screen, as a touch screen sends it: down on target at x0, a move each frame, then up at x1;
+    returns whether the menu was being drawn at the finger's width part of the way */
+const fingerSwipe = (target: Locator, x0: number, x1: number, y = 400) =>
+  target.evaluate(
+    async (el, [x0, x1, y]) => {
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      const at = (x: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: y! });
+      const send = (type: string, x: number) => {
+        const t = at(x);
+        const on = type === 'touchend' ? [] : [t];
+        el.dispatchEvent(new TouchEvent(type, { touches: on, changedTouches: [t], bubbles: true }));
+      };
+      let following = false;
+      send('touchstart', x0!);
+      for (let i = 1; i <= 10; i++) {
+        await frame();
+        send('touchmove', x0! + ((x1! - x0!) * i) / 10);
+        await frame();
+        const h = document.documentElement;
+        if (h.classList.contains('side-drag') && /--side-w:\s*\d+px/.test(h.style.cssText)) following = true;
+      }
+      send('touchend', x1!);
+      return following;
+    },
+    [x0, x1, y],
+  );
+
+test.describe('the sidebar with a finger', { tag: COMPUTER }, () => {
+  test.beforeEach(async ({ pageHelper }) => {
+    await pageHelper.goto('#/courses');
+  });
+
+  test('sidebar: a swipe left folds it, following the finger, and a swipe right on the page opens it again', async ({
+    pageHelper,
+  }) => {
+    const { page } = pageHelper;
+    expect(await fingerSwipe(menuLink(page, 'Courses'), 220, 30)).toBe(true);
+    await expect(html(page)).toHaveClass(/\bside-rail\b/);
+    await expect(html(page)).not.toHaveClass(/\bside-(drag|anim)\b/);
+    expect(await width(page)).toBeLessThan(80);
+    expect((await kept(page)).sideRail).toBe(true);
+    await expect(panelButton(page)).toHaveAttribute('aria-expanded', 'false');
+    expect(await fingerSwipe(page.locator('main'), 500, 780)).toBe(true);
+    await expect(html(page)).not.toHaveClass(/\bside-(rail|drag|anim)\b/);
+    expect(await width(page)).toBe(280);
+    expect((await kept(page)).sideRail).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--side-w'))).toBe('');
+  });
+
+  test('sidebar: down the right, a swipe right folds it and a swipe left opens it', async ({ pageHelper }) => {
+    const { page } = pageHelper;
+    await pageHelper.goto('#/settings');
+    await sideChoice(page, 'Right').click();
+    const right = await page.evaluate(() => document.documentElement.clientWidth);
+    await fingerSwipe(page.locator('main'), right - 700, right - 420);
+    await expect(html(page)).toHaveClass(/\bside-rail\b/);
+    await expect(html(page)).not.toHaveClass(/\bside-anim\b/);
+    expect(await bodyPadding(page, 'Right')).toBeLessThan(80);
+    await fingerSwipe(header(page), right - 20, right - 300);
+    await expect(html(page)).not.toHaveClass(/\bside-(rail|anim)\b/);
+    expect(await bodyPadding(page, 'Right')).toBe(280);
   });
 });

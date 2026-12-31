@@ -8,6 +8,7 @@ import { closeLearnerMenu } from './learner-menu.ts';
 import { lessonBeside } from './lesson-beside.ts';
 import { render, visitIndex } from './page-flow.ts';
 import { devSet, sessionOnScreen } from './phone-device.ts';
+import { sideDown } from './sidebar.tsx';
 import { isPhone } from './tabbar.tsx';
 
 /** how close to the left edge a swipe starts to mean Back rather than Previous */
@@ -67,7 +68,7 @@ function swipeNextPrev() {
   main.addEventListener(
     'touchend',
     (ev) => {
-      if (!swipeOk) return;
+      if (!swipeOk || frame.side.swiping()) return; // the swipe moved the menu instead (side-swipe.ts)
       const t = ev.changedTouches[0]!,
         dx = t.clientX - sx,
         dy = t.clientY - sy;
@@ -82,7 +83,9 @@ function swipeNextPrev() {
 }
 
 // a swipe in from the left edge goes back (to the page before, or else up the breadcrumbs), with an arrow that
-// follows the thumb. Safari on an iPhone has its own edge swipe, so this is for the app on the home screen there.
+// follows the thumb: on a phone, and on a tablet such as an iPad. Safari on an iPhone or iPad has its own edge
+// swipe, so this is for the app on the home screen there. Where the menu runs down the left, its edge is the menu's:
+// a swipe there opens it (side-swipe.ts).
 function edgeSwipeBack() {
   const appleBrowser =
     /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -114,7 +117,7 @@ function edgeSwipeBack() {
     'touchstart',
     (ev) => {
       edge = null;
-      if (ev.touches.length !== 1 || !isPhone() || (appleBrowser && !standalone)) return;
+      if (ev.touches.length !== 1 || !(isPhone() || coarse()) || (appleBrowser && !standalone)) return;
       const t = ev.touches[0]!;
       if (
         t.clientX > EDGE ||
@@ -125,6 +128,7 @@ function edgeSwipeBack() {
       )
         return;
       if (closestOf(ev.target, 'canvas, .cx-page, [data-noswipe]')) return;
+      if (sideDown() && closestOf(ev.target, 'header.top')) return;
       edge = { x: t.clientX, y: t.clientY, t: Date.now() };
     },
     { passive: true },
@@ -253,7 +257,7 @@ function shareSheet(url: string, title?: string): boolean {
   return true;
 }
 
-// pull to refresh on Home: drawn afresh, with what other devices saved to the account
+// pull to refresh on Home, on a phone or a tablet: drawn afresh, with what other devices saved to the account
 function pullToRefresh() {
   const ptr = document.createElement('div');
   ptr.className = 'ptr';
@@ -288,7 +292,7 @@ function pullToRefresh() {
       pulled = null;
       if (
         ev.touches.length !== 1 ||
-        !isPhone() ||
+        !(isPhone() || coarse()) ||
         !onHome() ||
         window.scrollY > 2 ||
         frame.tabs.isOpen() ||

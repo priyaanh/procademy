@@ -7,6 +7,16 @@ export type Update = [date: string, items: [href: string, name: string, what: st
 /** [date, [link, name, what it is]...], newest first */
 export const UPDATES: Update[] = [
   [
+    '2026-12-30',
+    [
+      [
+        '#/courses',
+        'Swipe the menu on an iPad',
+        'On an iPad held sideways, the menu down the side follows your finger, like the side menu in many apps. Swipe toward the edge of the screen to fold it to icons, and toward the page to open it again: on the menu or anywhere on the page. Let go past halfway, or with a quick flick, and it stays that way. A swipe on a practice question still goes to the next one. On an iPad you can also pull Home down to bring it up to date, and in the app on your home screen, swipe in from the left edge to go back.',
+      ],
+    ],
+  ],
+  [
     '2026-12-27',
     [
       [

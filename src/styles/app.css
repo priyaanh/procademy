@@ -22238,7 +22238,7 @@ html.hi-voice .hi-say {
     animation: none !important;
   }
 }
-/* phones: the arrow that follows a swipe in from the left edge, for Back */
+/* phones and tablets: the arrow that follows a swipe in from the left edge, for Back */
 .edge-back {
   position: fixed;
   z-index: 70;
@@ -27094,6 +27094,15 @@ body.tutor-resizing,
   html:not(.side-closed):not(.side-right) .to-top {
     left: calc(var(--side-w) + 16px);
   }
+  /* pull to refresh on Home (src/shell/phone.ts, on a tablet held sideways): over the middle of the page, near the
+     top, as there is no bar along the top */
+  html:not(.side-closed) .ptr {
+    left: calc(50% + var(--side-w) / 2);
+    top: calc(24px + env(safe-area-inset-top, 0px));
+  }
+  html.side-right:not(.side-closed) .ptr {
+    left: calc(50% - var(--side-w) / 2);
+  }
   html:not(.side-closed) .lesson-dock {
     top: 0;
   }
@@ -27208,6 +27217,30 @@ body.tutor-resizing,
     left: auto;
     right: calc(100% + 12px);
   }
+  /* a touch screen (an iPad) keeps a tapped item "pointed at" until the next tap, which would leave a rail icon's name
+     stuck beside it: there the name shows for the keyboard only, and the menu's items and buttons don't stay tinted */
+  @media (hover: none) {
+    html.side-rail:not(.side-closed) .top .nav a:hover:not(:focus-visible) .nav-tx {
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    html:not(.side-closed) .top .bar > .iconbtn:hover:not(.top-more[aria-expanded='true']),
+    html.side-rail:not(.side-closed) .top .search-open:hover {
+      background: transparent;
+      color: var(--muted);
+    }
+    html:not(.side-closed) .top .nav a:hover:not(.active),
+    html:not(.side-closed) .top .sb-link:hover:not(.on),
+    html:not(.side-closed) .top .sb-rec:hover > .sb-link:not(.on) {
+      background: transparent;
+    }
+    html:not(.side-closed) .top .nav a:hover:not(.active) .nav-ic {
+      color: var(--muted);
+    }
+  }
   html.side-rail:not(.side-closed) .top .timer-chip {
     justify-self: center;
     margin: 0 0 4px;
@@ -27249,6 +27282,28 @@ body.tutor-resizing,
   }
   html.side-anim.side-right.side-rail:not(.side-closed) .top .bar {
     margin-left: calc(var(--side-w) - var(--side-rail));
+  }
+  /* a finger moving the menu on a touch screen (src/shell/side-swipe.ts), as the Claude, Gemini and Google apps'
+     side menus move: its width follows the finger at once and the page beside it moves with it; its contents stay
+     laid out as when open, clipped at its edge, and down the right they keep to the screen's edge. Let go, it slides
+     the rest of the way (side-anim) without fading its contents in again (side-settle). */
+  html.side-drag:not(.side-closed) .top {
+    overflow: hidden;
+  }
+  html.side-drag:not(.side-closed) .top .bar {
+    width: calc(var(--side-open) - 1px);
+  }
+  html.side-drag.side-right:not(.side-closed) .top .bar {
+    margin-left: calc(var(--side-w) - var(--side-open));
+  }
+  html.side-anim.side-settle:not(.side-closed) .top .bar {
+    animation: none;
+  }
+  /* a sideways swipe on the menu moves it, so the browser leaves it to side-swipe.ts; up and down still scroll */
+  @media (pointer: coarse) {
+    html:not(.side-closed) .top {
+      touch-action: pan-y pinch-zoom;
+    }
   } /* the menu and My courses in any order (src/shell/side-order.ts): a grip shows on the item pointed at, the item
      dragged lifts and follows the pointer, and the others slide out of its way */
   html:not(.side-closed):not(.side-rail) .top :is(.nav a[data-nav], .side-extra .sb-link[data-id])::after {

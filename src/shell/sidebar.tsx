@@ -2,7 +2,8 @@
  * A computer's sidebar (app.css, 1000 px and wider): the header's menu down the side with an icon for each page,
  * the learner's courses and recent pages under it (each recent page with its X, and Clear: recent.tsx), and the
  * profile at the bottom. Settings puts it on the left or
- * the right; the panel button folds it to a rail of icons and back. Kept on this device (procademy.device.v1:
+ * the right; the panel button folds it to a rail of icons and back, and so does a swipe on a touch screen such as an
+ * iPad (side-swipe.ts: the menu's edge follows the finger). Kept on this device (procademy.device.v1:
  * side 'right', sideRail true; src/shell/boot.js sets the classes before the first paint).
  *
  * The menu and the panel button are the header's own (header.tsx draws them with NavLabel below). The
@@ -16,6 +17,7 @@ import type { Course, CpmBook } from '../core/types.ts';
 import { favKey, onRecentChange, type PageLink, recentPages } from './favorites.ts';
 import { type OnRecent, RecentClear, RecentX, removeRecent } from './recent.tsx';
 import { bindSideOrder } from './side-order.ts';
+import { bindSideSwipe } from './side-swipe.ts';
 import { PAGES, type TabsAndMore } from './tabbar.tsx';
 
 export const SIDE_DEV = 'procademy.device.v1';
@@ -238,6 +240,8 @@ export interface Sidebar {
   foldForHistory(open: boolean): void;
   sideAt(): SideAt;
   placeSide(at: string): void;
+  /** whether the latest touch moved the menu (side-swipe.ts), so the page's own swipe leaves it alone */
+  swiping(): boolean;
   /** the lists and the profile, for the page on screen (sync: drawn before this returns; otherwise at the end of
       the router's commit, which is drawing the page) */
   draw(sync: boolean): void;
@@ -247,7 +251,11 @@ const html = () => document.documentElement;
 const fit = () => {
   if (window.TUTORUI && TUTORUI.fit) TUTORUI.fit();
 };
-const wide = () => !!window.matchMedia && matchMedia('(min-width: 1000px) and (min-height: 560px)').matches;
+/** whether the menu runs down the side of the screen (app.css), rather than along the top */
+export const sideDown = (): boolean =>
+  !!window.matchMedia && matchMedia('(min-width: 1000px) and (min-height: 560px)').matches;
+const still = () =>
+  html().dataset.motion === 'reduce' || (!!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 export function sidebar(tabs: TabsAndMore): Sidebar {
   const dev = () => deviceSaved(localStorage.getItem(SIDE_DEV));
@@ -273,21 +281,26 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
   /* folding and opening slide (html.side-anim, app.css) where the menu runs down the side, except with reduced
      motion; the fold itself happens at once, so what reads it (the setting, labels, search) never waits */
   let slideT = 0;
+  /** slide the menu's width to where it is going, in ms (the whole slide, --side-slide, when not given) */
+  function slide(ms?: number) {
+    const h = html();
+    if (still() || !sideDown()) return;
+    if (ms) h.style.setProperty('--side-slide', `${ms}ms`);
+    else h.style.removeProperty('--side-slide');
+    h.classList.add('side-anim');
+    clearTimeout(slideT);
+    slideT = window.setTimeout(
+      () => {
+        h.classList.remove('side-anim', 'side-settle');
+        h.style.removeProperty('--side-slide');
+        fit(); // the tutor's panel settles beside the menu's final width
+      },
+      slideMs(getComputedStyle(h).getPropertyValue('--side-slide').trim()) + 50,
+    );
+  }
   function setRail(on: boolean) {
     const h = html();
-    const still =
-      h.dataset.motion === 'reduce' || (!!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (rail() !== on && !still && wide()) {
-      h.classList.add('side-anim');
-      clearTimeout(slideT);
-      slideT = window.setTimeout(
-        () => {
-          h.classList.remove('side-anim');
-          fit(); // the tutor's panel settles beside the menu's final width
-        },
-        slideMs(getComputedStyle(h).getPropertyValue('--side-slide').trim()) + 50,
-      );
-    }
+    if (rail() !== on) slide();
     h.classList.toggle('side-rail', on);
     label();
     tabs.showMore(false);
@@ -301,7 +314,7 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
   }
   function foldForHistory(open: boolean) {
     // The inline history needs over 820px beside the 280px sidebar and page gutters.
-    const shouldFold = open && wide() && matchMedia('(max-width: 1132px)').matches;
+    const shouldFold = open && sideDown() && matchMedia('(max-width: 1132px)').matches;
     if (shouldFold && !rail()) {
       foldedForHistory = true;
       setRail(true);
@@ -323,6 +336,62 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
   toggle.addEventListener('click', () => railSide(!rail()));
   label();
 
+  /* a finger moving the menu (side-swipe.ts): while it moves, the menu is drawn open (html.side-drag), as wide as
+     the finger has pulled it; let go, it slides the rest of the way and is kept as the panel button keeps it */
+  const menu = toggle.closest<HTMLElement>('header.top');
+  const swipe = menu
+    ? bindSideSwipe({
+        menu,
+        main: document.getElementById('main') ?? document.body,
+        enabled: () => {
+          const h = html();
+          return (
+            sideDown() &&
+            !h.classList.contains('tool-full') &&
+            !h.classList.contains('pc-focus') &&
+            !menu.classList.contains('qs-open') &&
+            !document.body.classList.contains('qs-lock') &&
+            !tabs.isOpen() &&
+            !document.querySelector('dialog[open], .tour, .wb-wrap, .crop-wrap')
+          );
+        },
+        at: () => sideAt(),
+        rail,
+        sizes: () => {
+          const s = getComputedStyle(html());
+          return {
+            rail: parseFloat(s.getPropertyValue('--side-rail')) || 68,
+            open: parseFloat(s.getPropertyValue('--side-open')) || 280,
+          };
+        },
+        follow(width) {
+          const h = html();
+          if (!h.classList.contains('side-drag')) {
+            clearTimeout(slideT);
+            h.classList.remove('side-anim', 'side-settle', 'side-rail');
+            h.style.removeProperty('--side-slide');
+            h.classList.add('side-drag');
+            tabs.showMore(false);
+          }
+          h.style.setProperty('--side-w', `${width}px`);
+        },
+        settle(folded, ms) {
+          const h = html();
+          if (h.classList.contains('side-drag')) {
+            slide(ms);
+            h.classList.toggle('side-settle', !folded); // its contents are on screen already: no fading in
+            h.classList.remove('side-drag');
+            h.style.removeProperty('--side-w');
+          } else if (rail() !== folded) slide(); // a flick let go before the menu was drawn once
+          foldedForHistory = false;
+          h.classList.toggle('side-rail', folded);
+          label();
+          fit();
+          save({ sideRail: folded, sideTop: false });
+        },
+      })
+    : null;
+
   /* My courses in any order, as on Home: drag one, or Alt+Up and Alt+Down (side-order.ts); the order is the saved
      courses' own (profile.enrolled), so Home's My courses follows it too */
   const orderMine = (section: HTMLElement) =>
@@ -330,7 +399,7 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
       item: 'a.sb-link[data-id]',
       keyOf: (el) => el.dataset.id || '',
       nameOf: (el) => (el.querySelector(':scope > span:last-child')?.textContent || '').trim(),
-      enabled: wide,
+      enabled: sideDown,
       live: document.getElementById('side-said') ?? document.createElement('div'),
       done(ids, moved, by) {
         STORE.reorderEnrolled(ids);
@@ -383,7 +452,7 @@ export function sidebar(tabs: TabsAndMore): Sidebar {
   };
   STORE.onChange(drawSoon);
 
-  return { rail, railSide, foldForHistory, sideAt, placeSide, draw };
+  return { rail, railSide, foldForHistory, sideAt, placeSide, swiping: () => !!swipe?.had(), draw };
 }
 
 /** the logo is Home in one tap from anywhere: it puts away More, the search and any menu on the way, and on Home

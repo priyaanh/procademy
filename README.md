@@ -424,6 +424,12 @@ down it, or focus one and press Alt + Up or Alt + Down. The pages' order is kept
 the same order as Home, and *Reset to defaults* in Settings puts the pages back.
 *Back* and *Forward* at the top of the sidebar step through the pages opened in this tab, as a browser's own
 buttons do (handy in the installed app, which has none); each is dimmed when there is nowhere to go.
+On a touch screen such as an iPad held sideways, the sidebar follows a finger, like the side menu in many apps
+(`src/shell/side-swipe.ts`): swipe it toward the edge of the screen to fold it to icons, and toward the page to open
+it again, on the menu or anywhere on the page; let go past halfway, or with a flick, and it settles there. Pages keep
+the swipes they use themselves (the next or previous question, drawings, graphs, rows that scroll sideways). On a
+phone or tablet, pulling Home down brings it up to date, and swiping in from the left edge goes back (in the app on
+the home screen of an iPhone or iPad, where Safari's own swipe isn't there).
 Every page keeps your place: going back to it, or coming back to the tab after a while (even if the browser
 reloaded it meanwhile), opens it where you were scrolled to.
 
