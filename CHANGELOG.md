@@ -2,6 +2,12 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.15.0](https://github.com/priyaanh/procademy/compare/v1.14.0...v1.15.0) (2026-12-31)
+
+### Features
+
+* **tutor:** the tutor by touch, like the Claude, Gemini and ChatGPT apps ([eb58e30](https://github.com/priyaanh/procademy/commit/eb58e3043e14bfb5159686f631414f785e3633bf))
+
 # [1.14.0](https://github.com/priyaanh/procademy/compare/v1.13.0...v1.14.0) (2026-12-31)
 
 ### Bug Fixes
