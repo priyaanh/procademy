@@ -859,16 +859,14 @@ function verify(m: TutorMsg, ctx: TutorCtx | null | undefined): TutorMsg {
   else delete m.checks;
   return m;
 }
+/** a calculation in the answer that doesn't match, pointed out under it; when all are right it says nothing */
 function checksHtml(m: TutorMsg | null | undefined): string {
   const k = m && m.checks;
   if (!k) return '';
   const bad = k.lines.filter((x) => !x.ok).length,
     n = k.lines.length;
-  const say = n
-    ? bad
-      ? `Procademy checked ${n === 1 ? 'the calculation' : `${n} calculations`} in this answer: ${bad === 1 ? (n === 1 ? 'it doesn’t match' : 'one doesn’t match') : `${bad} don’t match`}`
-      : `Procademy checked ${n === 1 ? 'the calculation' : `${n} calculations`} in this answer: ${n === 1 ? 'it’s right' : 'all right'}`
-    : '';
+  if (!bad) return '';
+  const say = `Procademy checked ${n === 1 ? 'the calculation' : `${n} calculations`} in this answer: ${bad === 1 ? (n === 1 ? 'it doesn’t match' : 'one doesn’t match') : `${bad} don’t match`}`;
   const ground =
     k.grounded === 'answer'
       ? 'Built on Procademy’s checked answer and steps'
@@ -876,8 +874,8 @@ function checksHtml(m: TutorMsg | null | undefined): string {
         ? 'Built on Procademy’s checked first step'
         : '';
   const mh = T.mathHtml || esc;
-  return `<details class="ai-verify${bad ? ' bad' : ''}"${bad ? ' open' : ''}><summary>${bad ? ICON_CROSS : ICON_CHECK}<span>${esc([say, ground].filter(Boolean).join('. '))}</span></summary>
-      ${n ? `<ul>${k.lines.map((x) => `<li class="${x.ok ? 'ok' : 'no'}">${x.ok ? ICON_CHECK : ICON_CROSS}<span>${mh(x.text)}${x.ok ? '' : ` <span class="muted">(Procademy gets ${mh(x.right)})</span>`}</span></li>`).join('')}</ul>` : ''}
+  return `<details class="ai-verify bad" open><summary>${ICON_CROSS}<span>${esc([say, ground].filter(Boolean).join('. '))}</span></summary>
+      <ul>${k.lines.map((x) => `<li class="${x.ok ? 'ok' : 'no'}">${x.ok ? ICON_CHECK : ICON_CROSS}<span>${mh(x.text)}${x.ok ? '' : ` <span class="muted">(Procademy gets ${mh(x.right)})</span>`}</span></li>`).join('')}</ul>
       <p class="tiny muted">Procademy redoes each calculation with its own calculator. It doesn’t check words or ideas, so think those through too.</p></details>`;
 }
 

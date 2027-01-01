@@ -292,6 +292,10 @@ describe('what Procademy reports', () => {
     expect(summary(answer)).toMatch(/12 calculations in this answer: one doesn’t match/);
   });
 
+  test('tutor calc check: when every calculation is right, nothing is said under the answer', () => {
+    expect(UI.checksHtml(UI.verify({ role: 'assistant', content: '2 + 2 = 4 and 3 × 4 = 12' }, null))).toBe('');
+  });
+
   test('tutor calc check: Procademy’s result is for the side with the work (12 = 3 × 5: it gets 15)', () => {
     expect(flagged('12 = 3 × 5')).toEqual([['12 = 3 × 5', '15']]);
     expect(flagged('3 × 4 = 12 = 2 × 5')).toEqual([['12 = 2 × 5', '10']]);
