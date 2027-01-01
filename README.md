@@ -225,7 +225,9 @@ words) or picked from choices whose wrong options are real mistakes.
 written under "Show your work" stay with the question: leaving the page or reloading it keeps the set, and Home's
 **Resume** opens it where it was. Each question sits on a soft blue card, its tools in one quiet row of small pictures above it
 (Read aloud, Scratch pad, a worked example, Bookmark and Flag, each named when you point at it) with **Settings** at
-the right, and Nudge, I don't know and Help with this one sit on one line beside Check. **Bookmark** saves the question with a note to *Saved questions* in My notes, where it opens
+the right, and Nudge, I don't know and Help with this one sit on one line beside Check. **Scratch pad** opens a page to draw on, with the question at the top, nine colors (or any color), an eraser in
+three sizes, Undo and Redo; on a computer or an iPad it moves by its top bar and resizes from every side and corner. The drawing waits, small, under
+its question. **Bookmark** saves the question with a note to *Saved questions* in My notes, where it opens
 again exactly. **Settings** opens *Practice settings* (a sheet from the bottom on a phone): before the first answer a
 set can be 5, 7 or 10 questions, or sized by **Time** (about 5, 10 or 15 minutes), and below that are sound, a timer,
 going on by itself, a question about why it works, the feedback language and focus mode. After a nudge or a miss, *Quick refresher* checks the skill it builds on,

@@ -1,6 +1,7 @@
 /* Practice sessions and the mastery rules.
    A session is a list of (skill, seed) items. Answering records a result; finishing applies the
    mastery rules and awards points. Everything mastery-related is in this one file. */
+import type { Stroke } from '../practice/drawing-strokes.ts';
 import { ACADEMY as A } from './content.ts';
 import { RNG, type Rng } from './rng.ts';
 import { type JournalEntry, type MissedQuestion, type MissedSet, type Profile, STORE } from './store.ts';
@@ -22,6 +23,8 @@ export interface Item {
   spot?: boolean;
   draft?: string;
   choiceDraft?: number;
+  /** the scratch pad's lines; scratchImage is a drawing from before it kept lines */
+  drawing?: Stroke[];
   scratchImage?: string;
   workLines?: string[];
 }
@@ -2114,6 +2117,7 @@ export const ENGINE = {
         spot: it.spot,
         draft: it.draft,
         choiceDraft: it.choiceDraft,
+        drawing: it.drawing,
         scratchImage: it.scratchImage,
         workLines: it.workLines,
       })),

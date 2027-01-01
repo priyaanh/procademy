@@ -118,15 +118,15 @@ describe('the player', () => {
     expect(checkButton()).toBeEnabled();
   });
 
-  test('player: after a wrong answer what was typed stays, Show me how is offered, and the scratch pad stays open', async () => {
+  test('player: after a wrong answer what was typed stays, Show me how is offered, and the drawing stays under the question', async () => {
     session().items[0]!.q = fake(0.5);
-    await user.click(page().getByRole('button', { name: 'Scratch pad' }));
+    session().items[0]!.drawing = [{ c: 'blue', p: [10, 10, 30, 60, 40, 30] }];
     await typeInto(answerBox(), '0.25');
     await user.click(checkButton());
     expect(answerBox()).toHaveValue('0.25');
     expect(session().results[0]!.said).toBe('0.25');
     expect(byId('show-how')).toBeInTheDocument();
-    expect(page().getByLabelText('Scratch pad for working')).toBeInTheDocument();
+    expect(page().getByRole('button', { name: 'Open your drawing' })).toBeInTheDocument();
   });
 
   test('player: Show me how gives every step but the last, as a hint', async () => {

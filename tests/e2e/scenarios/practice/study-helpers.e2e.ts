@@ -13,13 +13,22 @@ test('a draft and its scratch drawing survive refresh, and its bookmark opens th
   await page.locator('#bookmark-question').click();
   await page.getByLabel('My note', { exact: true }).fill('Ask about the sign');
   await page.locator('#scratch-btn').click();
-  const canvas = page.locator('.scratch canvas');
+  const canvas = page.getByLabel('Scratch pad for working');
   await canvas.click({ position: { x: 20, y: 20 } });
-  const painted = await canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  await page.getByRole('dialog', { name: 'Scratch pad' }).getByRole('button', { name: 'Done' }).click();
+  const drawing = page.getByRole('button', { name: 'Open your drawing' });
+  await expect(drawing).toBeVisible();
   await page.reload();
   await page.locator('#resume').click();
   await expect(page.locator('#ans')).toHaveValue('1/(2x)');
-  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL())).toBe(painted);
+  await drawing.click();
+  const inked = (c: HTMLCanvasElement) =>
+    c
+      .getContext('2d')!
+      .getImageData(0, 0, c.width, c.height)
+      .data.some((v, k) => k % 4 === 3 && v > 0);
+  await expect.poll(() => canvas.evaluate(inked)).toBe(true);
+  await page.getByRole('dialog', { name: 'Scratch pad' }).getByRole('button', { name: 'Done' }).click();
   await pageHelper.goto('#/notes');
   const saved = page.locator('details').filter({ has: page.locator('[data-saved-note]') });
   await saved.locator('summary').click();

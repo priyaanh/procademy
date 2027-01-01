@@ -101,7 +101,10 @@ test.describe('practice on a touch screen', () => {
   test('scratch pad: a stylus draws, and a palm resting nearby draws nothing', async ({ pageHelper }) => {
     const page = pageHelper.page;
     await page.getByRole('button', { name: 'Scratch pad' }).click();
-    const pad = page.locator('.scratch canvas');
+    await page
+      .locator('.draw-page')
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => undefined));
+    const pad = page.getByLabel('Scratch pad for working');
     await expect(pad).toBeVisible();
     // a pen and then a palm, as a tablet sends them (Playwright's own pointer is a mouse or a finger, never a pen)
     const [penInk, inkAfterPalm] = await pad.evaluate((cv: HTMLCanvasElement) => {

@@ -41,8 +41,6 @@ interface LegacyDevicePref {
   /** a worked example beside the question */
   side?: boolean;
 }
-/** a scratch pad for working (views.js scratchPad); __size fits its canvas once it is in the page */
-type LegacyScratchPad = HTMLDivElement & { __size(): void };
 /** writing digits by hand (views.js inkPad); __clear wipes it */
 type LegacyInkPad = HTMLDivElement & { __clear(): void; __read(): void };
 /** what the React player (src/practice/player) shares with the old one in views.js while both are here */
@@ -63,7 +61,6 @@ interface LegacyPlayerHelpers {
   celebrate(card: Element | null, size: 'big' | 'small'): void;
   /** a question's picture, large, in a dialog */
   zoomFigure(fig: Element): void;
-  scratchPad(): LegacyScratchPad;
   inkPad(onChar: (ch: string) => void): LegacyInkPad;
   /** this device can write by hand */
   canInk(): boolean;
@@ -386,4 +383,4 @@ declare global {
   var PROCADEMY_WORKER: string | undefined;
 }
 
-export type { LegacyBadge, LegacyDevicePref, LegacyExerciseOpts, LegacyInkPad, LegacyScratchPad, LegacyTool };
+export type { LegacyBadge, LegacyDevicePref, LegacyExerciseOpts, LegacyInkPad, LegacyTool };

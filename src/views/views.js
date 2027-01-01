@@ -17,6 +17,7 @@ import {
 import { learnerPickUps } from '../screens/home-pick-up.ts';
 import { homework, myCourse, restoreDailyGoal, somethingNew, weeklyRun } from '../practice/today-data.ts';
 import { ENDKEYS, MATHKEYS, PADKEYS } from '../ui/keypad-keys.ts';
+import { drawingCard, openDrawing } from '../practice/drawing-page.ts';
 import { mountPlayer } from '../practice/player/mount.tsx';
 import { previewing } from '../shell/preview.ts';
 
@@ -3134,79 +3135,6 @@ import { previewing } from '../shell/preview.ts';
     if (d.showModal) d.showModal();
     else d.setAttribute('open', '');
   }
-  /** a scratch pad to draw or write working on, kept for the question it belongs to */
-  function scratchPad(item) {
-    const wrap = document.createElement('div');
-    wrap.className = 'scratch';
-    wrap.innerHTML =
-      '<div class="scratch-bar"><span class="small muted">Draw or write your working here</span><button type="button" class="btn sm ghost" data-sc="clear">Clear</button></div><canvas aria-label="Scratch pad for working"></canvas>';
-    const cv = wrap.querySelector('canvas'),
-      ctx = cv.getContext('2d');
-    let last = null;
-    if (item?.scratchImage) {
-      const image = new Image();
-      image.onload = () => {
-        if (last || item.scratchImage !== image.src) return;
-        cv.width = image.naturalWidth;
-        cv.height = image.naturalHeight;
-        cv.dataset.sized = 'true';
-        ctx.drawImage(image, 0, 0);
-      };
-      image.src = item.scratchImage;
-    }
-    const remember = () => {
-      if (item) item.scratchImage = cv.toDataURL();
-    };
-    cv.addEventListener('pointerup', remember);
-    cv.addEventListener('pointercancel', remember);
-    cv.addEventListener('scratch-saved', remember);
-    const size = () => {
-      const r = cv.getBoundingClientRect(),
-        dpr = window.devicePixelRatio || 1;
-      if (r.width && !cv.dataset.sized) {
-        cv.dataset.sized = 'true';
-        cv.width = Math.round(r.width * dpr);
-        cv.height = Math.round(r.height * dpr);
-      }
-    };
-    const at = (ev) => {
-      const r = cv.getBoundingClientRect();
-      return [((ev.clientX - r.left) * cv.width) / r.width, ((ev.clientY - r.top) * cv.height) / r.height];
-    };
-    cv.addEventListener('pointerdown', (ev) => {
-      size();
-      cv.setPointerCapture(ev.pointerId);
-      last = at(ev);
-      ctx.beginPath();
-      ctx.arc(last[0], last[1], 1.4 * (window.devicePixelRatio || 1), 0, Math.PI * 2);
-      ctx.fillStyle = getComputedStyle(wrap).color;
-      ctx.fill();
-    });
-    cv.addEventListener('pointermove', (ev) => {
-      if (!last) return;
-      const p = at(ev);
-      ctx.strokeStyle = getComputedStyle(wrap).color;
-      ctx.lineWidth = 2.6 * (window.devicePixelRatio || 1);
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(last[0], last[1]);
-      ctx.lineTo(p[0], p[1]);
-      ctx.stroke();
-      last = p;
-    });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach((e) =>
-      cv.addEventListener(e, () => {
-        last = null;
-      }),
-    );
-    wrap.querySelector('[data-sc="clear"]').addEventListener('click', () => {
-      ctx.clearRect(0, 0, cv.width, cv.height);
-      if (item) delete item.scratchImage;
-    });
-    wrap.__size = size;
-    return wrap;
-  }
   // the keypad: digits, a fraction key that works like a template (the top, then the bottom), and Undo; powers,
   // roots and parentheses join it when the question can use them (ENGINE.mathKeys)
   /** the on-screen number keypad (src/ui/keypad-keys.ts has its keys), with powers and roots where a question takes
@@ -3927,8 +3855,17 @@ import { previewing } from '../shell/preview.ts';
     let workLines = s.items[s.i]?.workLines ?? null,
       workOpen = !!workLines; // the learner's own steps for this question (STEPS)
     let lastSpoken = null; // read each question aloud once, when the learner asks for that
-    let scratch = null,
-      scratchOpen = !!s.items[s.i]?.scratchImage; // the scratch pad for this question, and whether it is shown
+    // the scratch pad's page, and the small picture of this question's drawing that waits under it
+    const draw = () =>
+      openDrawing(s.items[s.i], {
+        question: root.querySelector('.question'),
+        from: root.querySelector('#scratch-btn'),
+        closed: showDrawing,
+      });
+    const showDrawing = () => {
+      const card = drawingCard(s.items[s.i], draw);
+      root.querySelector('#scratch-slot')?.replaceChildren(...(card ? [card] : []));
+    };
     let asking = false; // "I don't know" waiting to be sure, before anything was tried
     let flagOpen = false,
       optsOpen = !!opts.settingsOpen, // the Flag form and the Settings menu (still open after Settings restarts the set)
@@ -4267,7 +4204,7 @@ import { previewing } from '../shell/preview.ts';
         <div class="ex-head"><a class="btn sm ghost back" href="${opts.back || '#/'}">← <span class="back-long">${esc(opts.backLabel || 'Back')}</span><span class="back-short">Back</span></a><h1>${esc(s.title)}</h1>${dots()}${endless ? '' : `<span class="tiny muted ex-left">${left ? `${left} left` : 'The last one'}${t.streak >= 3 ? ` <span class="ex-streak" title="Right on the first try, in a row">${t.streak} in a row</span>` : ''}</span>`}${acts ? `<span class="ex-acts">${acts}</span>` : ''}</div>
         <div class="card">
           ${opts.banner || relaxed ? `<div class="ex-banner">${opts.banner || '<b>Relaxed mode:</b> no timer, and the rule is shown from the start. Take all the time and hints you need.'}</div>` : ''}
-          <div class="q-tools">${it.why ? `<span class="chip why-${it.why}">${{ review: 'Review', mistake: 'Correcting a mistake', new: 'New skill', again: 'Second chance', similar: 'A similar one' }[it.why]}</span>` : ''}${window.COACH && COACH.canSpeak() ? `<button type="button" class="btn ghost sm say-q" id="read-q" aria-pressed="false" title="Read aloud: each sentence is highlighted as it is read">${icon('speaker', 16)}<span class="tool-word">Read aloud</span></button>` : ''}<button type="button" class="btn ghost sm" id="scratch-btn" aria-pressed="${scratchOpen}" title="Scratch pad: draw or write your working">${icon('pencil', 16)}<span class="tool-word">Scratch pad</span></button>${s.hints ? `<button type="button" class="btn ghost sm" id="side-btn" aria-pressed="${!!side}" aria-label="Worked example" title="Worked example: one of the same kind, beside the question">${icon('book', 16)}<span class="side-word">Example</span></button>` : ''}<span class="q-icons"><button type="button" class="btn ghost sm flag-btn" id="bookmark-question" aria-expanded="${bookmarkOpen}" aria-pressed="${!!bookmark}" title="Save this question to My notes, with a note" aria-label="${bookmark ? 'Bookmarked' : 'Bookmark question'}">${icon('bookmark', 16)}<span class="flag-word">${bookmark ? 'Bookmarked' : 'Bookmark'}</span></button><button type="button" class="btn ghost sm flag-btn" id="flag-btn" aria-expanded="${flagOpen}" aria-pressed="${!!fl}" title="Tell us about a confusing or broken question" aria-label="${fl ? 'Flagged' : 'Flag this question'}">${icon('flag', 16)}<span class="flag-word">${fl ? 'Flagged' : 'Flag'}</span></button>${optionsMenu(lenPick)}</span></div>
+          <div class="q-tools">${it.why ? `<span class="chip why-${it.why}">${{ review: 'Review', mistake: 'Correcting a mistake', new: 'New skill', again: 'Second chance', similar: 'A similar one' }[it.why]}</span>` : ''}${window.COACH && COACH.canSpeak() ? `<button type="button" class="btn ghost sm say-q" id="read-q" aria-pressed="false" title="Read aloud: each sentence is highlighted as it is read">${icon('speaker', 16)}<span class="tool-word">Read aloud</span></button>` : ''}<button type="button" class="btn ghost sm" id="scratch-btn" aria-haspopup="dialog" title="Scratch pad: draw or write your working">${icon('pencil', 16)}<span class="tool-word">Scratch pad</span></button>${s.hints ? `<button type="button" class="btn ghost sm" id="side-btn" aria-pressed="${!!side}" aria-label="Worked example" title="Worked example: one of the same kind, beside the question">${icon('book', 16)}<span class="side-word">Example</span></button>` : ''}<span class="q-icons"><button type="button" class="btn ghost sm flag-btn" id="bookmark-question" aria-expanded="${bookmarkOpen}" aria-pressed="${!!bookmark}" title="Save this question to My notes, with a note" aria-label="${bookmark ? 'Bookmarked' : 'Bookmark question'}">${icon('bookmark', 16)}<span class="flag-word">${bookmark ? 'Bookmarked' : 'Bookmark'}</span></button><button type="button" class="btn ghost sm flag-btn" id="flag-btn" aria-expanded="${flagOpen}" aria-pressed="${!!fl}" title="Tell us about a confusing or broken question" aria-label="${fl ? 'Flagged' : 'Flag this question'}">${icon('flag', 16)}<span class="flag-word">${fl ? 'Flagged' : 'Flag'}</span></button>${optionsMenu(lenPick)}</span></div>
           ${bookmarkOpen && bookmark ? bookmarkBox(bookmark) : ''}
           ${flagOpen ? flagBox(it) : ''}
           ${side ? '<div class="ex-split"><div class="ex-main">' : ''}<div class="question">${s.kind !== 'practice' && s.kind !== 'testout' && s.kind !== 'challenge' && !(endless && s.skills.length === 1) ? `<div class="lead">${def.title}</div>` : ''}${window.ESQ ? ESQ.prompt(q) : q.prompt}</div>
@@ -4307,15 +4244,7 @@ import { previewing } from '../shell/preview.ts';
       markQuestion(q);
       animFrom = -1;
       animNudge = false;
-      // the scratch pad belongs to this question: the same drawing comes back after each check
-      if (scratchOpen) {
-        scratch = scratch || scratchPad(it);
-        const slot = root.querySelector('#scratch-slot');
-        if (slot) {
-          slot.replaceWith(scratch);
-          requestAnimationFrame(() => scratch?.__size());
-        }
-      }
+      showDrawing();
       // a question's pictures: larger on wide screens, and Zoom in opens them bigger still
       root.querySelectorAll('.question svg.figure').forEach((f) => {
         if (/inline/.test(f.getAttribute('style') || '')) return;
@@ -4926,10 +4855,7 @@ import { previewing } from '../shell/preview.ts';
       });
       on('skip', doSkip);
       on('pause', doPause);
-      on('scratch-btn', () => {
-        scratchOpen = !scratchOpen;
-        render();
-      });
+      on('scratch-btn', draw);
       on('similar', () => {
         if (E.similar(s)) doNext();
       });
@@ -5467,7 +5393,6 @@ import { previewing } from '../shell/preview.ts';
       selected = s.items[s.i]?.choiceDraft ?? null;
       workLines = s.items[s.i]?.workLines ?? null;
       workOpen = !!workLines;
-      scratch = null;
       nudged = relaxed;
       asking = false;
       flagOpen = false;
@@ -6796,7 +6721,7 @@ import { previewing } from '../shell/preview.ts';
   function hasWork(s) {
     return (
       s.results.some((r) => r?.done || r?.tries) ||
-      s.items.some((it) => it.draft || it.choiceDraft != null || it.scratchImage || it.workLines)
+      s.items.some((it) => it.draft || it.choiceDraft != null || it.drawing || it.scratchImage || it.workLines)
     );
   }
   window.addEventListener('pagehide', () => {
@@ -11280,7 +11205,6 @@ import { previewing } from '../shell/preview.ts';
         chime,
         celebrate,
         zoomFigure,
-        scratchPad,
         inkPad,
         canInk,
         orderHtml,

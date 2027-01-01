@@ -7,6 +7,16 @@ export type Update = [date: string, items: [href: string, name: string, what: st
 /** [date, [link, name, what it is]...], newest first */
 export const UPDATES: Update[] = [
   [
+    '2027-01-01',
+    [
+      [
+        '#/practice/int2.gcf-factoring',
+        'A page to draw on',
+        'The pencil above a practice question now opens a whole page to draw and write on, with the question at the top. Pick from nine colors or any color you like, use the eraser in three sizes, and undo a line. Drag the top bar to move the page, or any side or corner to make it bigger or smaller.',
+      ],
+    ],
+  ],
+  [
     '2026-12-31',
     [
       [

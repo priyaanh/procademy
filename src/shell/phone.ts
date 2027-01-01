@@ -1,6 +1,6 @@
 /* Phones and tablets: the on-screen keyboard, swipes, the edge swipe back, choices from Settings › This device,
    the share sheet, pull to refresh on Home, pop-ups as bottom sheets that swipe away, a buzz for each answer,
-   number keyboards, the scratch pad with a stylus, an offline marker over the tab bar, and a skill's lesson beside
+   number keyboards, an offline marker over the tab bar, and a skill's lesson beside
    its practice on a wide screen. Also the picture reader, started early on a fast connection. */
 import { BACK_IC } from './crumbs.tsx';
 import { frame } from './frame.ts';
@@ -180,14 +180,13 @@ export function installReaderWarmup(): void {
 
 /** phones and tablets: choices from Settings › This device, the share sheet (APP.shareSheet), pull to refresh on
     Home (APP.refreshHome), pop-ups as bottom sheets that swipe away, a buzz for each answer, number keyboards, the
-    scratch pad with a stylus, an offline marker over the tab bar, and a skill's lesson beside its practice */
+    an offline marker over the tab bar, and a skill's lesson beside its practice */
 export function installPhones(): void {
   deviceChoices();
   APP.shareSheet = shareSheet;
   pullToRefresh();
   swipeSheetsAway();
   const queuePhoneWork = phoneWorkOnChange();
-  stylusPad();
   offlineMarker();
   window.addEventListener('resize', queuePhoneWork);
   window.addEventListener('hashchange', () => setTimeout(lessonBeside, 0));
@@ -434,100 +433,6 @@ function numberKeys() {
   frame.main.querySelectorAll<HTMLInputElement>('input[pattern]:not([inputmode])').forEach((el) => {
     if (/^(\[0-9\]|\\d)/.test(el.getAttribute('pattern') || '')) el.inputMode = 'numeric';
   });
-}
-
-// the scratch pad with a stylus: a pen draws finer or bolder with pressure and its eraser end erases; while a pen is
-// in use, a palm resting on the screen draws nothing
-function stylusPad() {
-  let penAt = 0,
-    pen: {
-      cv: HTMLCanvasElement;
-      ctx: CanvasRenderingContext2D;
-      last: [number, number, number];
-      erase: boolean;
-      color: string;
-    } | null = null;
-  const padOf = (t: EventTarget | null) => closestOf(t, '.scratch canvas') as HTMLCanvasElement | null;
-  const penPoint = (cv: HTMLCanvasElement, ev: PointerEvent): [number, number, number] => {
-    const r = cv.getBoundingClientRect();
-    return [((ev.clientX - r.left) * cv.width) / r.width, ((ev.clientY - r.top) * cv.height) / r.height, ev.pressure];
-  };
-  document.addEventListener(
-    'pointerdown',
-    (ev) => {
-      const cv = padOf(ev.target);
-      if (!cv) return;
-      if (ev.pointerType === 'touch' && Date.now() - penAt < 1500) {
-        ev.stopImmediatePropagation();
-        return;
-      }
-      if (ev.pointerType !== 'pen') return;
-      ev.stopImmediatePropagation();
-      ev.preventDefault();
-      const wrap = cv.closest<HTMLElement>('.scratch') as (HTMLElement & { __size?: () => void }) | null;
-      if (!cv.width && wrap && wrap.__size) wrap.__size();
-      try {
-        cv.setPointerCapture(ev.pointerId);
-      } catch {
-        /* fine */
-      }
-      penAt = Date.now();
-      pen = {
-        cv,
-        ctx: cv.getContext('2d') as CanvasRenderingContext2D,
-        last: penPoint(cv, ev),
-        erase: ev.button === 5 || (ev.buttons & 32) === 32,
-        color: getComputedStyle(wrap || cv).color,
-      };
-    },
-    true,
-  );
-  document.addEventListener(
-    'pointermove',
-    (ev) => {
-      if (pen && ev.pointerType === 'touch' && padOf(ev.target)) {
-        ev.stopImmediatePropagation();
-        return;
-      }
-      if (!pen || ev.pointerType !== 'pen') return;
-      ev.stopImmediatePropagation();
-      const dpr = window.devicePixelRatio || 1,
-        stroke = pen,
-        { ctx } = stroke;
-      (ev.getCoalescedEvents ? ev.getCoalescedEvents() : []).concat(ev).forEach((e) => {
-        const p = penPoint(stroke.cv, e),
-          w = stroke.erase ? 18 : 1 + 3.2 * (p[2] > 0 ? p[2] : 0.5);
-        ctx.save();
-        ctx.globalCompositeOperation = stroke.erase ? 'destination-out' : 'source-over';
-        ctx.strokeStyle = stroke.color;
-        ctx.lineWidth = w * dpr;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(stroke.last[0], stroke.last[1]);
-        ctx.lineTo(p[0], p[1]);
-        ctx.stroke();
-        ctx.restore();
-        stroke.last = p;
-      });
-      penAt = Date.now();
-    },
-    true,
-  );
-  (['pointerup', 'pointercancel'] as const).forEach((t) =>
-    document.addEventListener(
-      t,
-      (ev) => {
-        if (pen && ev.pointerType === 'pen') {
-          ev.stopImmediatePropagation();
-          pen.cv.dispatchEvent(new Event('scratch-saved'));
-          pen = null;
-          penAt = Date.now();
-        }
-      },
-      true,
-    ),
-  );
 }
 
 // offline: a small marker over the tab bar for as long as the connection is gone

@@ -11,7 +11,8 @@
 import type { EndlessSession, Finished, Hands, Item, PackedSession, Session } from '../../core/engine.ts';
 import type { FlaggedQuestion } from '../../core/store.ts';
 import type { Question } from '../../core/types.ts';
-import type { LegacyExerciseOpts, LegacyInkPad, LegacyScratchPad } from '../../legacy-globals.d.ts';
+import type { LegacyExerciseOpts, LegacyInkPad } from '../../legacy-globals.d.ts';
+import { drawingCard, openDrawing } from '../drawing-page.ts';
 
 export type Phase = 'fresh' | 'done';
 /** what the player shows: Pick up where you left off?, a question, the summary, or nothing (the page drew its own
@@ -92,9 +93,6 @@ export class PlayerModel {
   workOpen = false;
   /** read each question aloud once, when the learner asks for that */
   lastSpoken: Item | null = null;
-  /** the scratch pad for this question, and whether it is shown */
-  scratch: LegacyScratchPad | null = null;
-  scratchOpen = false;
   /** "I don't know" waiting to be sure, before anything was tried */
   asking = false;
   flagOpen = false;
@@ -483,15 +481,7 @@ export class PlayerModel {
     this.markQuestion(q);
     this.animFrom = -1;
     this.animNudge = false;
-    // the scratch pad belongs to this question: the same drawing comes back after each check
-    if (this.scratchOpen) {
-      const pad = (this.scratch = this.scratch || P().scratchPad());
-      const slot = this.$('#scratch-slot');
-      if (slot) {
-        slot.replaceChildren(pad);
-        requestAnimationFrame(() => pad.__size());
-      }
-    }
+    this.showDrawing();
     // a question's pictures: larger on wide screens, and Zoom in opens them bigger still
     this.host.querySelectorAll<SVGSVGElement>('.question svg.figure').forEach((f) => {
       if (/inline/.test(f.getAttribute('style') || '')) return;
@@ -957,9 +947,19 @@ export class PlayerModel {
     this.render();
     this.refocus(this.$('#side-btn')?.offsetParent ? '#side-btn' : '#side-btn2');
   }
-  toggleScratch(): void {
-    this.scratchOpen = !this.scratchOpen;
-    this.render();
+  /** the scratch pad's page, over the question */
+  draw = (): void => {
+    openDrawing(this.s.items[this.s.i]!, {
+      question: this.$('.question'),
+      from: this.$('#scratch-btn'),
+      closed: () => this.showDrawing(),
+    });
+  };
+  /** the small picture of this question's drawing, under it */
+  showDrawing(): void {
+    const it = this.s.items[this.s.i],
+      card = it && drawingCard(it, this.draw);
+    this.$('#scratch-slot')?.replaceChildren(...(card ? [card] : []));
   }
   similarOne(): void {
     if (ENGINE.similar(this.s)) this.doNext();
@@ -1356,7 +1356,6 @@ export class PlayerModel {
     this.draft = null;
     this.workLines = null;
     this.workOpen = false;
-    this.scratch = null;
     this.nudged = this.relaxed;
     this.asking = false;
     this.flagOpen = false;

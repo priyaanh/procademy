@@ -826,9 +826,9 @@ function QuestionCard({ m }: { m: PlayerModel }) {
             variant="ghost"
             size="sm"
             id="scratch-btn"
-            pressed={m.scratchOpen}
+            aria-haspopup="dialog"
             title="Scratch pad: draw or write your working"
-            onClick={() => m.toggleScratch()}
+            onClick={() => m.draw()}
           >
             <Icon name="pencil" size={16} />
             <span className="tool-word">Scratch pad</span>
