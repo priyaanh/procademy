@@ -2,6 +2,16 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+## [1.16.1](https://github.com/priyaanh/procademy/compare/v1.16.0...v1.16.1) (2027-01-01)
+
+### Bug Fixes
+
+* **practice:** the drawing page can't scroll out of place inside its popup ([674d42d](https://github.com/priyaanh/procademy/commit/674d42dea06be1fa6c65f49c51ccee13f021d518))
+* **practice:** the scratch pad is a page to draw on, with colors, an eraser and undo, that moves and resizes ([45681bd](https://github.com/priyaanh/procademy/commit/45681bd1a37d6bec9c797cbf5a1dcae06e7c1c40))
+* **tools:** a test run or a build no longer reloads the dev site's open pages ([be43a94](https://github.com/priyaanh/procademy/commit/be43a94e83d99bb240196a8b82adec6b818b5aab))
+* **tutor:** every answer ends with copy, read aloud, ratings, another answer and how long ago it came ([d014363](https://github.com/priyaanh/procademy/commit/d014363ce7d073967989be54938ab87186b6609c))
+* **tutor:** no box under an answer whose calculations are all right ([51caad0](https://github.com/priyaanh/procademy/commit/51caad0ddefe57ee6bbad8a42d4dd7b5fc48aacb))
+
 # [1.16.0](https://github.com/priyaanh/procademy/compare/v1.15.0...v1.16.0) (2027-01-01)
 
 ### Features
