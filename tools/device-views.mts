@@ -3,6 +3,7 @@
  * phone-sized frame (http://localhost:43128) and an iPad-sized one (http://localhost:43129), each the real site,
  * live as code changes. The two frames are tools/device-view.html, filled in for each device and served by small
  * servers this plugin starts beside Vite's own, so they come and go with it (launchd's com.procademy.dev included).
+ * In a frame the site is worked by touch, with a stand-in keyboard (device-touch.mts).
  * Dev only: not in any build, and not on a test's dev server, which runs on a port of its own.
  */
 import { readFileSync } from 'node:fs';
@@ -45,11 +46,19 @@ function listen(server: Server, port: number, host: string | undefined, warn: (m
 }
 
 export function deviceViews(): Plugin {
+  let port: number | undefined;
   return {
     name: 'procademy-device-views',
     apply: 'serve',
+    configResolved(config) {
+      port = config.server.port;
+    },
+    transformIndexHtml(_html, ctx) {
+      if (port !== APP_PORT || ctx.path !== '/index.html') return;
+      return [{ tag: 'script', attrs: { type: 'module', src: '/tools/device-touch.mts' }, injectTo: 'head-prepend' }];
+    },
     configureServer(server) {
-      const { port, host, middlewareMode } = server.config.server;
+      const { host, middlewareMode } = server.config.server;
       if (middlewareMode || !server.httpServer || port !== APP_PORT) return;
       const listenOn = typeof host === 'string' ? host : host ? undefined : 'localhost';
       const servers = DEVICES.map((device) => {
