@@ -178,7 +178,10 @@ describe('under an answer', () => {
   });
 });
 
-test('tutor: an endless loop runs beside Thinking…, and the words change only for a slow answer', () => {
+test('tutor: an endless loop runs beside Thinking…, and the words change only for a slow answer', async () => {
+  // the one timer that changes the words may still be ticking on the real clock from the questions above: with nothing
+  // thinking it stops at its next tick, a second away at most, and this line then starts it on the pretend clock
+  await new Promise((done) => setTimeout(done, 1200));
   vi.useFakeTimers();
   const box = document.createElement('div');
   try {
