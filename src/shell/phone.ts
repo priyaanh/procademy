@@ -4,6 +4,7 @@
    its practice on a wide screen. Also the picture reader, started early on a fast connection. */
 import { BACK_IC } from './crumbs.tsx';
 import { frame } from './frame.ts';
+import { keepFieldInView } from './keyboard-room.ts';
 import { closeLearnerMenu } from './learner-menu.ts';
 import { lessonBeside } from './lesson-beside.ts';
 import { render, visitIndex } from './page-flow.ts';
@@ -21,25 +22,9 @@ const onHome = () => (location.hash.replace(/^#\/?/, '') || '') === '';
 
 /** the keyboard on screen, swipes for Next and Previous, and the swipe in from the edge for Back (APP.goBack) */
 export function installTouchNav(): void {
-  keepFieldInView();
+  keepFieldInView(frame.main);
   swipeNextPrev();
   edgeSwipeBack();
-}
-
-// while the keyboard is open, keep the field being typed in on screen, with the tab bar out of the way
-function keepFieldInView() {
-  if (!window.visualViewport) return;
-  const vv = window.visualViewport;
-  vv.addEventListener('resize', () => {
-    const el = document.activeElement,
-      typing = !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
-    const open = typing && vv.height < window.innerHeight * 0.78;
-    document.body.classList.toggle('kb-open', open);
-    if (open && el && frame.main.contains(el)) {
-      const r = el.getBoundingClientRect();
-      if (r.bottom > vv.offsetTop + vv.height - 16 || r.top < 70) el.scrollIntoView({ block: 'center' });
-    }
-  });
 }
 
 // a swipe to the left presses Next, and to the right Previous, wherever a page has them (practice, review)

@@ -1,9 +1,17 @@
 /* The tutor by touch (tutor-touch.ts), on its own in jsdom: Your chats following a finger as a drawer (its slide
    moved and let go), a press and hold opening a chat's menu, and dragging the conversation down putting the keyboard
    away. (The real drawer and its slide: tests/e2e/scenarios/tutor/tutor-touch.e2e.ts.) */
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { bezierOf, bindDrawerSwipe, bindHoldMenus, bindKeyboardAway, timeFor } from './tutor-touch.ts';
+import {
+  bezierOf,
+  bindDrawerSwipe,
+  bindHoldMenus,
+  bindKeyboardAway,
+  bindStayAtEnd,
+  timeFor,
+  touchScreen,
+} from './tutor-touch.ts';
 
 describe('bezierOf and timeFor', () => {
   test('reads a cubic-bezier easing, and anything else is taken as linear', () => {
@@ -264,6 +272,63 @@ describe('bindHoldMenus', () => {
     const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
     link.dispatchEvent(menu);
     expect(menu.defaultPrevented).toBe(true);
+  });
+});
+
+describe('touchScreen', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  test.each([
+    ['a finger as the pointer', true, false, true],
+    ['an iPad with a trackpad', false, true, true],
+    ['a computer', false, false, false],
+  ])('%s', (_name, coarse, ios, touch) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: coarse }));
+    vi.stubGlobal('CSS', { supports: () => ios });
+    expect(touchScreen()).toBe(touch);
+  });
+});
+
+describe('bindStayAtEnd', () => {
+  let resized: () => void;
+  const disconnect = vi.fn();
+  function conversation(scrollTop: number) {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        disconnect = disconnect;
+        constructor(run: () => void) {
+          resized = run;
+        }
+        observe() {}
+      },
+    );
+    render(<div data-testid="talk" />);
+    const talk = screen.getByTestId('talk');
+    Object.defineProperties(talk, { scrollHeight: { value: 1000 }, clientHeight: { value: 400 } });
+    bindStayAtEnd(talk);
+    talk.scrollTop = scrollTop;
+    talk.dispatchEvent(new Event('scroll'));
+    return talk;
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  test('read to the end, it stays at the end when its room changes', () => {
+    const talk = conversation(600);
+    resized();
+    expect(talk.scrollTop).toBe(1000);
+  });
+  test('scrolled up, it stays where it is', () => {
+    const talk = conversation(200);
+    resized();
+    expect(talk.scrollTop).toBe(200);
+  });
+  test('it stops once the conversation has left the page', () => {
+    const talk = conversation(600);
+    disconnect.mockClear();
+    cleanup();
+    expect(talk.isConnected).toBe(false);
+    resized();
+    expect(disconnect).toHaveBeenCalledOnce();
   });
 });
 

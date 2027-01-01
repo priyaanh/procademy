@@ -55,7 +55,7 @@ export const ARTICLES: Article[] = [
       'You can add a picture of your homework. The tutor explains step by step and checks your work.',
       'During practice, the tutor helps you think it through but never gives away the answer.',
       'Your chats are kept on this device, and the main search can find them again.',
-      'On an iPad held upright or a phone, swipe left on a chat to see all your chats, and swipe them away again. Press and hold a chat to pin, rename or delete it, and drag a chat down to put the keyboard away.',
+      'On an iPad held upright or a phone, swipe left on a chat to see all your chats, and swipe them away again. Press and hold a chat to pin, rename or delete it, and drag a chat down to put the keyboard away. On an iPad, a new chat has six ways to start under the box you type in. They step aside while you type.',
     ],
     [['#/tutor', 'Open the tutor']],
   ],

@@ -161,6 +161,8 @@ and it explains at your grade. In a new chat, pick a subject to see three sugges
 Open **History** to revisit a chat. The magnifying glass searches chat titles and messages. On a touch screen it works
 like other chat apps: on an iPad held upright or a phone, swipe left on a chat to pull your chats in and swipe them
 away to the right; press and hold a chat to pin, rename or delete it; and drag the chat down to put the keyboard away.
+On an iPad a new chat has the box you type in at the top, with six ways to start under it, such as Check my homework.
+While the keyboard is up they step aside and the box stretches across the page. Once you ask, the box is at the bottom.
 Open **Tutor details** to see how your tutor is running.
 
 ```mermaid
@@ -446,8 +448,8 @@ the learner write it rather than writing it for them. Its math reads like math (
 fractions stack, square roots get their bar over everything inside them, powers rise and subscripts drop, in its
 answers and in the learner's own question, LaTeX included. Its answers keep their headings, lists (one inside
 another), tables, quotes, lines across and web links (each opens in a new tab), and any code exactly as written.
-Copied, its math pastes as it was written: 2^10, (x+1)/(x-1), √(x+1). Until an answer starts, three small
-snowflakes turn beside "Thinking…" (with reduced motion they hold still).
+Copied, its math pastes as it was written: 2^10, (x+1)/(x-1), √(x+1). Until an answer starts, a streak
+runs around an endless loop beside "Thinking…" (with reduced motion the loop fades gently instead).
 
 **Practice any topic** (`src/practice/topics.ts`, on the Practice page `#/unlimited` and offered by search): the
 learner types a topic and multiple-choice questions follow without end, at the learner's grade, and without
@@ -699,7 +701,8 @@ tests/, tools/      checks and build helpers
 ```
 bun install          # Vite, TypeScript, Tailwind (Node 26, see .node-version)
 bun run dev          # the site with live reload at http://localhost:43127, and in a phone-sized frame at
-                     # http://localhost:43128 and an iPad-sized one at http://localhost:43129 (tools/device-views.mts)
+                     # http://localhost:43128 and an iPad-sized one at http://localhost:43129 (tools/device-views.mts);
+                     # both are worked as a touch screen, with a stand-in keyboard (tools/device-touch.mts)
 bun run build        # dist/, the published site; then tools/check-dist.mts
 bun run build:offline   # public/procademy-offline.html, the one-file build
 bun run preview      # serve dist/ as GitHub Pages will

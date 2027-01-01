@@ -7,7 +7,7 @@ import type { Course, Question } from '../core/types.ts';
 import { sideDown } from '../shell/side-swipe.ts';
 import type { CalcResult } from '../tools/calculator.ts';
 import { plainLatex } from './math-text.ts';
-import { bindDrawerSwipe, bindHoldMenus, bindKeyboardAway } from './tutor-touch.ts';
+import { bindDrawerSwipe, bindHoldMenus, bindKeyboardAway, bindStayAtEnd, touchScreen } from './tutor-touch.ts';
 import type { TutorCtx, TutorMsg } from './tutor-ui.ts';
 
 export interface PlanItem {
@@ -632,7 +632,7 @@ function draw() {
   const abouts = aboutOptions();
   if (chat.about === 'carried') abouts.unshift({ id: 'carried', label: 'The question I was working on' });
   root.innerHTML = `
-      <div class="ai-page${historyOpen ? ' show-chats' : ''}${animateComposerOnDraw ? ` composer-${animateComposerOnDraw}` : ''}">
+      <div class="ai-page${historyOpen ? ' show-chats' : ''}${touchScreen() ? ' composer-low' : ''}${animateComposerOnDraw ? ` composer-${animateComposerOnDraw}` : ''}">
         <dialog class="ai-side" id="ai-side" aria-labelledby="ai-hist-h">
           <section class="ai-hist" aria-labelledby="ai-hist-h">
             <div class="ai-hist-head"><h2 id="ai-hist-h">Your chats</h2>${chats.length ? `<span class="ai-count" aria-label="${chats.length} ${chats.length === 1 ? 'chat' : 'chats'}">${chats.length}</span>` : ''}<div class="ai-hist-actions"><button type="button" class="iconbtn sm ai-history-filter${chatFilter !== 'all' ? ' active' : ''}" id="ai-history-filter" popovertarget="ai-history-filter-menu" aria-label="Filter chats" title="Filter chats">${ICON('filter', 18)}</button><button type="button" class="iconbtn sm ai-history-search" id="ai-search-trigger" aria-label="Search chats" title="Search chats" aria-haspopup="dialog" aria-controls="ai-search-dialog">${ICON('search', 18)}</button><button type="button" class="iconbtn sm ai-history-close" aria-label="Close history" title="Close history" autofocus>${ICON('close', 18)}</button></div></div>
@@ -716,6 +716,7 @@ function draw() {
               <button class="ai-send${activeChat ? ' stop' : ''}" id="ai-send" type="submit" aria-label="${activeChat ? 'Stop' : 'Send'}">${activeChat ? ICON('stop', 18) : ICON('send', 20)}</button></div>
             <p class="tiny muted ai-hint" id="ai-hint"></p>
           </form>
+          ${startersHtml()}
           ${FILES ? canvasHtml('ai') : ''}
         </section>
       </div>`;
@@ -876,7 +877,7 @@ interface Starter {
   fill?: string;
   link?: string;
 }
-function starters() {
+function startItems(): Starter[] {
   const items: Starter[] = [];
   const c = S.get().profile.cpm,
     f = c && A.cpmLesson(c.book, c.lesson);
@@ -934,6 +935,10 @@ function starters() {
       sub: 'For ratio and word problems',
       icon: 'data',
     });
+  return items.slice(0, 6);
+}
+/** the empty chat's question */
+function starters() {
   const prompts = [
     'What would you like to understand?',
     'What are you curious about today?',
@@ -944,6 +949,18 @@ function starters() {
   ];
   const prompt = prompts[Math.floor(Math.random() * prompts.length)];
   return `<div class="ai-empty"><h2 class="ai-prompt">${prompt}</h2></div>`;
+}
+/** a tablet has the room under an empty chat's question box for the ways to start (app.css shows them from a tablet's
+    width up, and puts them away while the keyboard is open) */
+function startersHtml() {
+  if (!touchScreen() || current.messages.length) return '';
+  const items = startItems();
+  return `<div class="ai-starters" role="group" aria-label="Ways to start" data-items="${esc(JSON.stringify(items))}">${items
+    .map(
+      (it, k) =>
+        `<button type="button" class="ai-starter" data-k="${k}"><span class="ai-st-ic" aria-hidden="true">${ICON(it.icon, 20)}</span><b>${esc(it.label)}</b><span class="small muted">${esc(it.sub)}</span></button>`,
+    )
+    .join('')}</div>`;
 }
 const examplesHtml = () =>
   UI.starters(subject)
@@ -1012,9 +1029,8 @@ function makePlan(text: string, files: ChatFile[], begin: () => void) {
     can be wrong. Before the tutor has started (Home), it tells of the engine it will start with. */
 function hintText() {
   const cloud = T.state === 'off' ? (UI.pref().engine || 'cloud') === 'cloud' : T.isCloud();
-  return (
-    'Enter sends · Shift+Enter for a new line · ' +
-    (T.state !== 'ready' && T.state !== 'off'
+  const from =
+    T.state !== 'ready' && T.state !== 'off'
       ? 'starting…'
       : cloud
         ? T.localReady()
@@ -1022,9 +1038,11 @@ function hintText() {
           : !T.online()
             ? 'you’re offline, and the free tutor needs the internet'
             : 'questions go to a free AI service, never your name or progress'
-        : 'runs on this device') +
-    ' · AI isn’t human and can make mistakes; double-check its answers.'
-  );
+        : 'runs on this device';
+  // one short line on a touch screen, which has no Enter and Shift+Enter to explain
+  if (touchScreen())
+    return `${from[0]!.toUpperCase()}${from.slice(1)} · AI isn’t human and can be wrong, so double-check.`;
+  return `Enter sends · Shift+Enter for a new line · ${from} · AI isn’t human and can make mistakes; double-check its answers.`;
 }
 function drawStatus() {
   const hint = root && root.querySelector('#ai-hint');
@@ -1504,6 +1522,7 @@ function bind() {
   bindPickMenus();
   bindHistory();
   bindKeyboardAway(root.querySelector<HTMLElement>('#ai-thread')!, () => root.querySelector<HTMLElement>('#ai-text'));
+  if (touchScreen()) bindStayAtEnd(root.querySelector<HTMLElement>('#ai-thread')!);
   const page = root.querySelector<HTMLElement>('.ai-page')!;
   const settings = root.querySelector<HTMLElement>('#ai-status')!;
   const settingsHead = settings.querySelector<HTMLElement>('.ai-status-head')!;
@@ -1882,7 +1901,7 @@ function bindThread(th = root.querySelector<HTMLElement>('#ai-thread')!) {
       });
     }),
   );
-  const st = th.querySelector<HTMLElement>('.ai-empty');
+  const st = root.querySelector<HTMLElement>('.ai-starters');
   if (st) {
     const items: Starter[] = JSON.parse(st.dataset.items || '[]');
     st.querySelectorAll<HTMLElement>('.ai-ex').forEach((b) => b.addEventListener('click', () => send(b.dataset.q)));

@@ -5226,7 +5226,7 @@ details.chapter[hidden] {
   gap: 6px;
   margin-top: 10px;
 }
-/* Three snowflakes turn while the tutor thinks; a dot follows the words as the answer arrives. */
+/* A streak runs around an endless loop while the tutor thinks; a dot follows the words as the answer arrives. */
 .thinking {
   display: inline-block;
   vertical-align: top;
@@ -5237,26 +5237,23 @@ details.chapter[hidden] {
   align-items: center;
   gap: 12px;
 }
-.thinking-flakes {
+.thinking-loop {
   flex: none;
-  width: 27px;
-  height: 21px;
+  width: 32px;
+  height: 16px;
   overflow: visible;
   fill: none;
   stroke: var(--primary);
-  stroke-width: 1.5;
+  stroke-width: 3;
   stroke-linecap: round;
-  stroke-linejoin: round;
 }
-/* a snowflake looks the same every sixth of a turn, so the loop has no seam */
-.thinking-flake {
-  animation: thinking-flake 2.4s linear infinite;
+.thinking-loop-track {
+  opacity: 0.22;
 }
-g:nth-child(2) > .thinking-flake {
-  animation-delay: -0.8s;
-}
-g:nth-child(3) > .thinking-flake {
-  animation-delay: -1.6s;
+/* the path counts as 100 long, so one turn ends exactly where the next begins: no seam, no pause */
+.thinking-loop-run {
+  stroke-dasharray: 34 66;
+  animation: thinking-loop 1.4s linear infinite;
 }
 .thinking-label {
   color: var(--ink);
@@ -5277,18 +5274,27 @@ g:nth-child(3) > .thinking-flake {
 .ai-writing .ai-caret {
   margin-inline-end: -0.78em;
 }
-@keyframes thinking-flake {
-  50% {
-    opacity: 0.65;
-  }
+@keyframes thinking-loop {
   to {
-    transform: rotate(60deg);
+    stroke-dashoffset: -100;
+  }
+}
+/* with less motion nothing travels: the whole loop fades gently instead, so it never looks stuck (!important: the
+   site-wide rules below stop every other animation) */
+@keyframes thinking-loop-fade {
+  from {
+    opacity: 0.25;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .thinking-flake {
-    animation: none;
+  .thinking-loop-run {
+    stroke-dasharray: none;
+    animation: thinking-loop-fade 1.6s ease-in-out infinite alternate !important;
   }
+}
+:root[data-motion='reduce'] .thinking-loop-run {
+  stroke-dasharray: none;
+  animation: thinking-loop-fade 1.6s ease-in-out infinite alternate !important;
 }
 body.tutor-open .tutor-fab {
   display: none;
@@ -6144,6 +6150,167 @@ main:has(> .ai-page) {
 @media (prefers-reduced-motion: reduce) {
   .ai-page:is(.composer-down, .composer-up) .ai-compose {
     animation: none;
+  }
+}
+@keyframes ai-ways-in {
+  from {
+    opacity: 0;
+  }
+}
+/* the ways to start sit under a tablet's prompt bar (below); a phone hasn't the room for them */
+@media (max-width: 700px) {
+  .ai-page.composer-low .ai-starters {
+    display: none;
+  }
+}
+/* A tablet: a chat has the prompt bar at the bottom, a new one has it at the top, and the page ends where the screen
+   does, or where the keyboard starts while it is open (--seen-bottom, src/shell/keyboard-room.ts). While typing on
+   the screen the bar stretches across the whole page; the keyboard away, it is as wide as before. */
+@media (min-width: 701px) {
+  body.on-ai-page:has(> main > .composer-low) {
+    height: var(--seen-bottom, 100vh);
+    min-height: 0;
+  }
+  body.on-ai-page > main:has(> .composer-low) {
+    flex: 1 1 0;
+    min-height: 0;
+    padding-bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  }
+  html body.on-ai-page > main > .ai-page.composer-low {
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+  }
+  html body.on-ai-page > main > .ai-page.composer-low > .ai-main {
+    height: 100%;
+    min-height: 0;
+  }
+  /* a new chat: its question and the bar at the top, then the ways to start, two across held upright and three held
+     sideways */
+  .ai-page.composer-low:has(.ai-empty) .ai-thread {
+    flex: none;
+    padding: clamp(24px, 6vh, 64px) clamp(18px, 5vw, 72px) 0;
+    overflow: visible;
+  }
+  .ai-page.composer-low .ai-empty {
+    padding: 0;
+  }
+  .ai-page.composer-low .ai-empty > h2 {
+    margin-bottom: 22px;
+    font-size: 1.9rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  main .ai-page.composer-low .ai-starters {
+    flex: 0 1 auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 21vh);
+    gap: 14px;
+    box-sizing: content-box;
+    width: calc(100% - 2 * clamp(18px, 5vw, 72px)); /* the bar's own, so their edges line up */
+    max-width: 800px;
+    min-height: 0;
+    margin: 0 auto;
+    padding-top: 20px;
+    animation: ai-ways-in 200ms ease-out both;
+  }
+  /* New chat from a chat: the bar rises past their place first */
+  main .ai-page.composer-low.composer-up .ai-starters {
+    animation-delay: 300ms;
+  }
+  .ai-page.composer-low .ai-starter {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-height: 0;
+    padding: 20px;
+    border-radius: 22px;
+    background: var(--ai-box-fill);
+    box-shadow:
+      0 1px 3px rgb(var(--ai-lift) / 0.05),
+      0 14px 34px -20px rgb(var(--ai-lift) / 0.22);
+  }
+  .ai-page.composer-low .ai-starter b {
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+  /* room for two lines in every one, so the names in a row line up */
+  .ai-page.composer-low .ai-starter .small {
+    min-height: 2lh;
+  }
+  .ai-page.composer-low .ai-st-ic {
+    flex: none;
+    width: 42px;
+    height: 42px;
+    margin-bottom: auto;
+    border-radius: 13px;
+    background: var(--tint);
+  }
+  /* the glow is behind the bar, so the eye lands where you type: near the top in a new chat, at the bottom in one */
+  body.on-ai-page:has(> main > .composer-low) {
+    --low-glow: color-mix(in srgb, #83c9ff 55%, transparent);
+    --low-page: linear-gradient(180deg, var(--surface), color-mix(in srgb, #dceeff 70%, var(--surface)));
+    background:
+      radial-gradient(ellipse 80% 52% at 50% var(--low-at, 106%), var(--low-glow), transparent), var(--low-page);
+  }
+  .ai-page.composer-low .ai-compose {
+    margin-top: 0;
+    padding-block: 6px 4px;
+    transition: padding-inline 0.25s ease-out;
+  }
+  .ai-page.composer-low .ai-box {
+    transition: max-width 0.25s ease-out;
+  }
+  /* the keyboard takes their place */
+  body.kb-open main .ai-page.composer-low .ai-starters {
+    display: none;
+  }
+  @media (orientation: landscape) {
+    main .ai-page.composer-low .ai-starters {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: minmax(0, 25vh);
+    }
+  }
+  body.kb-open.on-ai-page > main:has(> .composer-low) {
+    padding-bottom: 10px;
+  }
+  body.kb-open .ai-page.composer-low .ai-compose {
+    padding-inline: 0;
+  }
+  body.kb-open .ai-page.composer-low .ai-box {
+    max-width: 1440px;
+  }
+  body.kb-open .ai-page.composer-low .ai-hint {
+    display: none;
+  }
+}
+@media (min-width: 701px) {
+  body.on-ai-page:has(> main > .composer-low .ai-empty) {
+    --low-at: 24%;
+  }
+}
+@media (min-width: 701px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) body.on-ai-page:has(> main > .composer-low) {
+    --low-glow: color-mix(in srgb, var(--primary) 20%, transparent);
+    --low-page: var(--bg);
+  }
+}
+@media (min-width: 701px) {
+  :root[data-theme='dark'] body.on-ai-page:has(> main > .composer-low) {
+    --low-glow: color-mix(in srgb, var(--primary) 20%, transparent);
+    --low-page: var(--bg);
+  }
+}
+@supports (height: 100dvh) {
+  @media (min-width: 701px) {
+    body.on-ai-page:has(> main > .composer-low) {
+      height: var(--seen-bottom, 100dvh);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-page.composer-low :is(.ai-compose, .ai-box) {
+    transition: none;
   }
 }
 /* Home to the Tutor: Home's question box glides down to its place on the Tutor page as the question opens there, at

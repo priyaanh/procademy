@@ -1420,7 +1420,7 @@ function undoToast(msg: string, onUndo: () => void): HTMLElement {
 }
 
 /* ---------- the thinking line and the writing caret ----------
-   Three snowflakes turn slowly beside "Thinking…", and the words change only when an answer takes longer than usual;
+   A streak runs around an endless loop beside "Thinking…", and the words change only when an answer takes longer than usual;
    once words arrive a soft caret shows the answer is still being written. Redraws carry on where they were. */
 let thinkTimer: ReturnType<typeof setInterval> | 0 = 0;
 function thinkTick() {
@@ -1559,25 +1559,16 @@ function noteTime(ms: number): void {
     /* fine */
   }
 }
-/** three small snowflakes, two above and one below; each turns in place (app.css) */
-const FLAKES = `<svg class="thinking-flakes" viewBox="0 0 36 28" aria-hidden="true" focusable="false">${[
-  [8, 9],
-  [28, 8],
-  [18, 20],
-]
-  .map(
-    ([x, y]) =>
-      `<g transform="translate(${x} ${y})"><g class="thinking-flake">${[0, 60, 120]
-        .map((a) => `<path transform="rotate(${a})" d="M0-7V7M-2.2-6.2 0-4 2.2-6.2M-2.2 6.2 0 4 2.2 6.2"/>`)
-        .join('')}</g></g>`,
-  )
-  .join('')}</svg>`;
+/** the tutor's own thinking sign: a streak that runs around an infinity sign and never stops (app.css) */
+const LOOP_PATH =
+  'M0 0C3-5 5.5-6.5 8-6.5A6.5 6.5 0 0 1 8 6.5C5.5 6.5 3 5 0 0S-5.5-6.5-8-6.5A6.5 6.5 0 0 0-8 6.5C-5.5 6.5-3 5 0 0z';
+const LOOP = `<svg class="thinking-loop" viewBox="-16 -8 32 16" aria-hidden="true" focusable="false"><path class="thinking-loop-track" d="${LOOP_PATH}"/><path class="thinking-loop-run" pathLength="100" d="${LOOP_PATH}"/></svg>`;
 /** the thinking line; t0 is when the question was sent, so a redraw carries on where it was */
 function thinkingHtml(t0?: number): string {
   const s = Math.round(typical() / 1000),
     start = t0 || Date.now();
   if (!thinkTimer) thinkTimer = setInterval(thinkTick, 1000);
-  return `<span class="thinking" role="status" data-t0="${start}" data-typ="${s}"><span class="thinking-row">${FLAKES}<span class="thinking-label">Thinking…</span></span></span>`;
+  return `<span class="thinking" role="status" data-t0="${start}" data-typ="${s}"><span class="thinking-row">${LOOP}<span class="thinking-label">Thinking…</span></span></span>`;
 }
 const voiceOn = (): boolean => !!pref().voice && !!(window.COACH && COACH.canSpeak());
 function speak(reply: TutorMsg | null | undefined): void {

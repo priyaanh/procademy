@@ -261,6 +261,35 @@ export function bindHoldMenus(list: HTMLElement, o: HoldMenuOptions): () => void
   };
 }
 
+/* ---------- the prompt bar at the bottom ---------- */
+
+/** a screen worked by touch, where a chat's prompt bar stays at the bottom as in chat apps (app.css, from a tablet's width
+    up): an iPad counts with a trackpad plugged in too, when it no longer says its pointer is a finger */
+export const touchScreen = (): boolean =>
+  !!window.matchMedia?.('(pointer: coarse)').matches || !!window.CSS?.supports?.('-webkit-touch-callout', 'none');
+
+/** a conversation read to its end stays at its end when its room changes (the keyboard coming up, the iPad turned);
+    one scrolled up to read something earlier stays where it is */
+export function bindStayAtEnd(thread: HTMLElement): () => void {
+  if (typeof ResizeObserver !== 'function') return () => {};
+  const atEnd = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 32;
+  let end = true;
+  const onScroll = () => {
+    end = atEnd();
+  };
+  thread.addEventListener('scroll', onScroll, { passive: true });
+  const stop = () => {
+    room.disconnect();
+    thread.removeEventListener('scroll', onScroll);
+  };
+  const room = new ResizeObserver(() => {
+    if (!thread.isConnected) stop();
+    else if (end) thread.scrollTop = thread.scrollHeight;
+  });
+  room.observe(thread);
+  return stop;
+}
+
 /* ---------- the keyboard away ---------- */
 
 /** dragging the conversation down while typing with the on-screen keyboard (body.kb-open, src/shell/phone.ts) puts

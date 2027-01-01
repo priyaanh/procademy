@@ -178,14 +178,14 @@ describe('under an answer', () => {
   });
 });
 
-test('tutor: three snowflakes turn beside Thinking…, and the words change only for a slow answer', () => {
+test('tutor: an endless loop runs beside Thinking…, and the words change only for a slow answer', () => {
   vi.useFakeTimers();
   const box = document.createElement('div');
   try {
     box.innerHTML = UI.thinkingHtml(Date.now());
     document.body.append(box);
     const line = within(box).getByRole('status');
-    expect(line.querySelectorAll('svg[aria-hidden="true"] .thinking-flake')).toHaveLength(3);
+    expect(line.querySelectorAll('svg[aria-hidden="true"] .thinking-loop-run')).toHaveLength(1);
     expect(line).toHaveTextContent(/^Thinking…$/);
     vi.advanceTimersByTime(7000);
     expect(line).toHaveTextContent(/^Thinking…$/);

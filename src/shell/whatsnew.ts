@@ -11,8 +11,13 @@ export const UPDATES: Update[] = [
     [
       [
         '#/tutor',
+        'Six ways to start a chat on an iPad',
+        'On an iPad, a new chat now has the box you type in at the top, with six ways to start under it, such as having your homework checked. Tap the box and it stretches across the page while the keyboard takes their place. In a chat, the box stays at the bottom.',
+      ],
+      [
+        '#/tutor',
         'See the tutor thinking',
-        'After you ask the tutor something, three small blue snowflakes turn beside the word Thinking until your answer starts.',
+        'After you ask the tutor something, a blue streak runs around an endless loop beside the word Thinking until your answer starts.',
       ],
       [
         '#/tutor',
