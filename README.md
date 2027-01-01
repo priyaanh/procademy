@@ -702,7 +702,7 @@ tests/, tools/      checks and build helpers
 bun install          # Vite, TypeScript, Tailwind (Node 26, see .node-version)
 bun run dev          # the site with live reload at http://localhost:43127, and in a phone-sized frame at
                      # http://localhost:43128 and an iPad-sized one at http://localhost:43129 (tools/device-views.mts);
-                     # both are worked as a touch screen, with a stand-in keyboard (tools/device-touch.mts)
+                     # both are worked as a touch screen (tools/device-touch.mts)
 bun run build        # dist/, the published site; then tools/check-dist.mts
 bun run build:offline   # public/procademy-offline.html, the one-file build
 bun run preview      # serve dist/ as GitHub Pages will

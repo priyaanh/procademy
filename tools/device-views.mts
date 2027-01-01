@@ -3,7 +3,7 @@
  * phone-sized frame (http://localhost:43128) and an iPad-sized one (http://localhost:43129), each the real site,
  * live as code changes. The two frames are tools/device-view.html, filled in for each device and served by small
  * servers this plugin starts beside Vite's own, so they come and go with it (launchd's com.procademy.dev included).
- * In a frame the site is worked by touch, with a stand-in keyboard (device-touch.mts).
+ * In a frame the site is worked by touch (device-touch.mts).
  * Dev only: not in any build, and not on a test's dev server, which runs on a port of its own.
  */
 import { readFileSync } from 'node:fs';
