@@ -14,6 +14,11 @@ export const UPDATES: Update[] = [
         'A page to draw on',
         'The pencil above a practice question now opens a whole page to draw and write on, with the question at the top. Pick from nine colors or any color you like, use the eraser in three sizes, and undo a line. Drag the top bar to move the page, or any side or corner to make it bigger or smaller.',
       ],
+      [
+        '#/tutor',
+        'Handy buttons under every answer',
+        'Each tutor answer now ends with a row of small buttons: copy it, hear it read aloud, say if it helped, or get another answer. Beside them is how long ago the answer came.',
+      ],
     ],
   ],
   [

@@ -8,7 +8,7 @@ import { sideDown } from '../shell/side-swipe.ts';
 import type { CalcResult } from '../tools/calculator.ts';
 import { plainLatex } from './math-text.ts';
 import { bindDrawerSwipe, bindHoldMenus, bindKeyboardAway, bindStayAtEnd, touchScreen } from './tutor-touch.ts';
-import type { TutorCtx, TutorMsg } from './tutor-ui.ts';
+import type { AgainOpts, TutorCtx, TutorMsg } from './tutor-ui.ts';
 
 export interface PlanItem {
   n: number;
@@ -797,15 +797,14 @@ function msgHtml(m: ChatMsg, i: number, readOnly: boolean): string {
     m.checked && m.checked.length
       ? `<div class="ai-checked"><div class="tiny muted">Procademy checked ${m.checked.length === 1 ? 'this line' : `these ${m.checked.length} lines`} with its own calculator</div><ul>${m.checked.map((x) => `<li class="${x.ok ? 'ok' : 'no'}">${ICON(x.ok ? 'check' : 'cross', 16)}<span>${esc(x.line)}${x.ok ? '' : ` <span class="muted">(it’s ${esc(x.right)})</span>`}</span></li>`).join('')}</ul></div>`
       : '';
-  const foot = readOnly
-    ? ''
-    : m.local
-      ? m.summary
-        ? summaryActions(m, i)
-        : ''
-      : m.content && !m.pending && !m.pic
-        ? actions(m, i)
-        : '';
+  const foot =
+    readOnly || m.pending
+      ? ''
+      : m.local
+        ? m.summary
+          ? summaryActions(m, i)
+          : ''
+        : UI.rowHtml(m, i) + UI.whyHtml(m, i) + (m.content && !m.pic ? actions(m, i) : '');
   const bubble = m.pending
     ? m.content
       ? T.render(m.content, m)
@@ -853,13 +852,11 @@ function actions(m: ChatMsg, i: number) {
         <button type="button" class="chip-btn" data-follow="Show me another worked example, with different numbers.">Another example</button>
         <button type="button" class="chip-btn" data-follow="Explain that more simply.">Simpler</button>
         <button type="button" class="chip-btn" data-follow="Why does that work? Explain the idea behind it.">Why?</button>
-        <button type="button" class="chip-btn" data-act="copy" data-i="${i}">Copy</button>
         <button type="button" class="chip-btn" data-act="copy-pic" data-i="${i}" title="Copy the answer as a picture, to paste into a message or a document">Copy as a picture</button>
-        ${window.COACH && COACH.canSpeak() ? `<button type="button" class="chip-btn say-btn" data-say="${esc(T.render(m.content))}" aria-label="Read this answer aloud">Read aloud</button>` : ''}
       </span>
       ${UI.toolsHtml(um.content || '', m)}
-      <span class="ai-end">${via ? `<span class="tiny muted ai-meta">${esc(via)}${m.ms ? ' · ' + (m.ms / 1000).toFixed(1) + ' s' : ''}</span>` : ''}${UI.rateHtml(m, i)}</span>
-    </div>${UI.whyHtml(m, i)}
+      ${via ? `<span class="tiny muted ai-meta">${esc(via)}${m.ms ? ' · ' + (m.ms / 1000).toFixed(1) + ' s' : ''}</span>` : ''}
+    </div>
     ${rel.length && current.messages.findIndex((item) => item.role === 'assistant' && !item.failed) === i ? `<div class="ai-related"><span class="tiny muted">Practice on Procademy:</span>${rel.map((id) => `<a class="chip-btn" href="#/practice/${encodeURIComponent(id)}">${H.lvl(S.skill(id).level)} ${A.skills[id]!.title}</a>`).join('')}</div>` : ''}`;
 }
 let subject = 'math';
@@ -1783,9 +1780,19 @@ function bind() {
 function redrawHere() {
   const th = root.querySelector<HTMLElement>('#ai-thread'),
     y = th ? th.scrollTop : 0;
-  draw();
+  drawKeepingText();
   const t2 = root.querySelector<HTMLElement>('#ai-thread');
   if (t2) t2.scrollTop = y;
+}
+/** redraw with what is being typed in the box left there */
+function drawKeepingText() {
+  const typed = root.querySelector<HTMLTextAreaElement>('#ai-text')?.value || '';
+  draw();
+  const box = root.querySelector<HTMLTextAreaElement>('#ai-text');
+  if (box && typed && !box.value) {
+    box.value = typed;
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  }
 }
 function bindThread(th = root.querySelector<HTMLElement>('#ai-thread')!) {
   const bots = th.matches('.ai-msg.bot[data-i]') ? [th] : th.querySelectorAll<HTMLElement>('.ai-msg.bot[data-i]');
@@ -1886,21 +1893,10 @@ function bindThread(th = root.querySelector<HTMLElement>('#ai-thread')!) {
         send(b.dataset.ask);
       }
     });
-  th.querySelectorAll<HTMLElement>('[data-act="copy"]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const m = current.messages[Number(b.dataset.i)]!;
-      UI.copyText(m).then((ok) => {
-        if (!ok) {
-          V.toast('Couldn’t copy');
-          return;
-        }
-        b.textContent = 'Copied';
-        setTimeout(() => {
-          b.textContent = 'Copy';
-        }, 1500);
-      });
-    }),
-  );
+  UI.wireRow(th, current.messages, (i) => {
+    const again = UI.redoPlan(current.messages, i);
+    if (again) void send(again.q, null, again.opts);
+  });
   const st = root.querySelector<HTMLElement>('.ai-starters');
   if (st) {
     const items: Starter[] = JSON.parse(st.dataset.items || '[]');
@@ -1947,11 +1943,7 @@ interface AskError {
   wait?: number;
   retry?: string;
 }
-async function send(
-  text: string | undefined,
-  extra?: Record<string, unknown> | null,
-  opts?: { prefer?: string[] },
-): Promise<void> {
+async function send(text: string | undefined, extra?: Record<string, unknown> | null, opts?: AgainOpts): Promise<void> {
   text = String(text || '').trim();
   if (activeChat || T.busy()) return;
   if (tray && tray.busy()) {
@@ -1962,8 +1954,15 @@ async function send(
   if (!text) text = FILES_ONLY;
   const chat = current;
   const isCurrent = () => current === chat && root.isConnected && document.body.classList.contains('on-ai-page');
-  const files: ChatFile[] = tray ? tray.peek() : [];
-  const plan = UI.plan(text, modelView(chat.messages), Object.assign(contextFor(chat), extra || {}), files);
+  const files: ChatFile[] = opts?.files || (tray ? tray.peek() : []);
+  const from = opts?.from ?? chat.messages.length; // asked again: it takes the place of the question and answer there
+  const replaced = chat.messages.slice(from);
+  const plan = UI.plan(
+    text,
+    modelView(chat.messages.slice(0, from)),
+    Object.assign(contextFor(chat), extra || {}),
+    files,
+  );
   // lines of finished work ("3/4 + 1/6 = 11/12"): Procademy checks them with its calculator first
   const checked =
     /check|homework|right|correct/i.test(text) || chat.style === 'check' || chat.style === 'homework'
@@ -1974,8 +1973,10 @@ async function send(
       checked: checked.map((x) => `- ${x.line}: ${x.ok ? 'right' : 'not right; it is ' + x.right}`).join('\n'),
     });
   const begin = () => {
+    chat.messages.splice(from);
     chat.messages.push({ role: 'user', content: text, files: files.length ? files.map(FILES.keep) : undefined });
     if (chat.title === 'New chat') chat.title = topicTitle(text, chat, files);
+    if (opts?.files) return; // asked again: what is waiting in the box stays
     if (tray) tray.take();
     const box = root.querySelector<HTMLTextAreaElement>('#ai-text');
     if (box) box.value = '';
@@ -1993,12 +1994,12 @@ async function send(
     begin();
     chat.messages.push(
       plan.refuse
-        ? { role: 'assistant', content: plan.refuse }
-        : { role: 'assistant', content: `Here is a picture of ${plan.pic!.prompt}.`, pic: plan.pic },
+        ? { role: 'assistant', content: plan.refuse, at: Date.now() }
+        : { role: 'assistant', content: `Here is a picture of ${plan.pic!.prompt}.`, pic: plan.pic, at: Date.now() },
     );
     putChat(chat);
     if (location.hash !== '#/tutor/' + chat.id) history.replaceState(null, '', '#/tutor/' + chat.id);
-    draw();
+    drawKeepingText();
     return;
   }
   await UI.ensureReady();
@@ -2036,7 +2037,7 @@ async function send(
   const liveMessage = (thread: HTMLElement | null) =>
     thread?.querySelector<HTMLElement>(`.ai-msg.bot[data-i="${chat.messages.indexOf(reply)}"]`);
   activeChat = chat;
-  draw();
+  drawKeepingText();
   const t0 = performance.now();
   // Provider chunks arrive in uneven bursts. Keep their cumulative text and reveal it on a steady
   // frame clock; only this reply's bubble is touched while it is being written.
@@ -2145,6 +2146,9 @@ async function send(
   delete reply.pending;
   delete reply.t0;
   activeChat = null;
+  // asked again, with no new answer: the one it had comes back
+  const kept = !!reply.failed && !!replaced[1] && !replaced[1].failed;
+  if (kept) chat.messages.splice(from, 2, ...replaced);
   if (load().chats.some((saved) => saved.id === chat.id)) putChat(chat);
   refreshChatSearch();
   if (naming && chat.autoTitlePending) void nameChat(chat, source, reply.via === 'device' || !T.isCloud());
@@ -2153,6 +2157,11 @@ async function send(
     button?.setAttribute('aria-label', 'Send');
     button?.classList.remove('stop');
     if (button) button.innerHTML = ICON('send', 20);
+    if (kept && isCurrent()) {
+      redrawHere();
+      V.toast(UI.KEPT);
+      return;
+    }
     const thread = liveThread();
     const message = liveMessage(thread);
     if (thread && message) {
@@ -2173,8 +2182,9 @@ function retry(i: number) {
   const m = current.messages[i],
     u = current.messages[i - 1];
   if (activeChat || !m || !m.failed || !u || u.role !== 'user') return;
-  current.messages.splice(i - 1, 2);
   send(u.content, null, {
+    files: u.files || [],
+    from: i - 1,
     prefer: m.failed.retry
       ? [m.failed.retry]
       : T.PROVIDERS.map((p: { id: string }) => p.id).filter((id: string) => id !== T.lastProvider),

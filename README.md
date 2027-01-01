@@ -522,7 +522,7 @@ runs on this device is asked before a topic is sent to the cloud.
   homework help open the tutor's own page (`#/tutor`), and ⤢ carries the panel's conversation there: saved chats
   (kept on the device, never in a backup), *Ask about* (any question, the class lesson, or a skill being practiced),
   *Explain for* (a grade level), a style (explain, the default for a new chat: the main idea in plain words; or
-  step by step, short, with an example, new to this, check my work), and under every answer Copy, follow-ups (simpler, another example, a practice question, why?),
+  step by step, short, with an example, new to this, check my work), and under every answer a row to copy it, hear it, rate it or get another answer, with how long ago it came, then follow-ups (simpler, another example, a practice question, why?),
   where it came from and how long it took, and links to the Procademy skills that match. An empty chat opens on
   one light question above a white, rounded question box: + adds a file, a photo or a drawing, the style can be
   picked right in the box (Tutor settings shows the same choice), and the mic and Send sit at the end. Send stays

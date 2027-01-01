@@ -33,6 +33,8 @@ export interface TutorMsg {
   rated?: boolean;
   checks?: { lines: CalcCheck[]; grounded: string | null };
   pending?: boolean;
+  /** when the answer was finished, for "2 minutes ago" under it */
+  at?: number;
   paceStep?: number;
   paceAll?: boolean;
 }
@@ -334,7 +336,8 @@ function pace(el: PacedEl | null, m: TutorMsg | null | undefined): void {
   const units: HTMLElement[] = [];
   [...(el.children as HTMLCollectionOf<HTMLElement>)].forEach((c) => {
     if (c.tagName === 'OL') [...(c.children as HTMLCollectionOf<HTMLElement>)].forEach((li) => units.push(li));
-    else if (!c.matches('.ai-actions, .tmsg-via, .ai-verify, .ai-foot, .ai-why, .ai-thanks, .pace')) units.push(c);
+    else if (!c.matches('.ai-actions, .tmsg-via, .ai-verify, .ai-row, .ai-foot, .ai-why, .ai-thanks, .pace'))
+      units.push(c);
   });
   units.forEach((u) => {
     u.hidden = false;
@@ -368,7 +371,7 @@ function pace(el: PacedEl | null, m: TutorMsg | null | undefined): void {
     if (k > cut) u.hidden = true;
   });
   el.__pace = m;
-  const before = el.querySelector(':scope > .ai-verify, :scope > .ai-actions, :scope > .ai-foot'); // Next step sits right under the steps
+  const before = el.querySelector(':scope > .ai-verify, :scope > .ai-row, :scope > .ai-actions, :scope > .ai-foot'); // Next step sits right under the steps
   if (before) before.insertAdjacentHTML('beforebegin', `<div class="pace">${label}</div>`);
   else el.insertAdjacentHTML('beforeend', `<div class="pace">${label}</div>`);
 }
@@ -415,6 +418,15 @@ const ICON_UP = tsvg(
 );
 const ICON_DOWN = tsvg(
   '<path d="M17 13V4h2.5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1zM17 13l-4 7.5a2 2 0 0 1-2.6-1.7L11 14H5.4a2 2 0 0 1-2-2.3l1.2-6.4a2 2 0 0 1 2-1.3H17"/>',
+);
+const ICON_COPY = tsvg(
+  '<path d="M9 9V5.5A1.5 1.5 0 0 1 10.5 4h8A1.5 1.5 0 0 1 20 5.5v8a1.5 1.5 0 0 1-1.5 1.5H15"/><rect x="4" y="9" width="11" height="11" rx="1.5"/>',
+);
+const ICON_SAY = tsvg(
+  '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.5a7.8 7.8 0 0 1 0 11"/>',
+);
+const ICON_AGAIN = tsvg(
+  '<path d="M19.5 10.5A7.8 7.8 0 0 0 5.6 7.6L4 9.5M4 5v4.5h4.5M4.5 13.5a7.8 7.8 0 0 0 13.9 2.9l1.6-1.9M20 19v-4.5h-4.5"/>',
 );
 const ICON_CHECK = tsvg('<path d="m5 12.5 4.2 4.2L19 7"/>', 15),
   ICON_CROSS = tsvg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>', 15);
@@ -934,6 +946,94 @@ const whyHtml = (m: TutorMsg, i: number): string =>
     : m.rating && m.rated
       ? `<p class="tiny muted ai-thanks" role="status">${m.rating === 'up' ? 'Thanks. The tutor will keep explaining this way.' : 'Thanks. The tutor will adjust how it explains.'}</p>`
       : '';
+/* ---------- the row that ends every answer: copy, read aloud, rate, another answer, and how long ago it came ---------- */
+/** how long ago, in words: "just now", "2 minutes ago", "yesterday" */
+function agoWords(t: number, now = Date.now()): string {
+  const some = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'} ago`;
+  const min = Math.floor((now - t) / 60000);
+  if (min < 1) return 'just now';
+  if (min < 60) return some(min, 'minute');
+  const h = Math.floor(min / 60);
+  if (h < 24) return some(h, 'hour');
+  const d = Math.floor(h / 24);
+  return d === 1 ? 'yesterday' : some(d, 'day');
+}
+let agoTimer: ReturnType<typeof setInterval> | 0 = 0;
+/** keeps the times on screen right while the chat stays open */
+function keepTime(): void {
+  agoTimer ||= setInterval(() => {
+    document.querySelectorAll<HTMLElement>('.ai-ago').forEach((el) => {
+      const words = agoWords(Number(el.dataset.at));
+      if (el.textContent !== words) el.textContent = words;
+    });
+  }, 15000);
+}
+function rowHtml(m: TutorMsg, i: number): string {
+  const btn = (attrs: string, label: string, icon: string, cls = '') =>
+    `<button type="button" class="iconbtn sm row-btn${cls}" ${attrs} aria-label="${label}" title="${label}">${icon}</button>`;
+  const say =
+    m.content && window.COACH && COACH.canSpeak()
+      ? btn(`data-say="${esc(T.render(m.content))}"`, 'Read this answer aloud', ICON_SAY, ' say-btn')
+      : '';
+  if (m.at) keepTime();
+  const time = m.at
+    ? `<time class="ai-ago" data-live data-at="${m.at}" datetime="${new Date(m.at).toISOString()}" title="${esc(new Date(m.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}">${agoWords(m.at)}</time>`
+    : '';
+  return `<div class="ai-row">${btn(`data-copy="${i}"`, 'Copy', ICON_COPY)}${say}${rateHtml(m, i)}${btn(`data-redo="${i}"`, 'Get another answer', ICON_AGAIN)}${time}</div>`;
+}
+/** wire the row's Copy and Get another answer inside el; redo(i) asks answer i's question again */
+function wireRow(el: ParentNode, msgs: TutorMsg[], redo: (i: number) => void): void {
+  el.querySelectorAll<HTMLElement>('.ai-row [data-copy]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const m = msgs[Number(b.dataset.copy)];
+      if (!m) return;
+      void copyText(m).then((ok) => {
+        if (!ok) return toast('Couldn’t copy');
+        b.innerHTML = ICON_CHECK;
+        b.classList.add('on');
+        b.setAttribute('aria-label', 'Copied');
+        setTimeout(() => {
+          b.innerHTML = ICON_COPY;
+          b.classList.remove('on');
+          b.setAttribute('aria-label', 'Copy');
+        }, 1500);
+      });
+    }),
+  );
+  el.querySelectorAll<HTMLElement>('[data-redo]').forEach((b) =>
+    b.addEventListener('click', () => redo(Number(b.dataset.redo))),
+  );
+}
+/** how to ask answer i's question again. The newest answer is replaced (from: its question's place); an older one
+    is asked again at the end, so nothing said since is lost */
+function redoPlan(msgs: TutorMsg[], i: number): { q: string; opts: AgainOpts } | null {
+  const u = msgs[i - 1];
+  const m = msgs[i];
+  const last = i === msgs.length - 1 && u?.role === 'user';
+  const asked = last
+    ? u
+    : msgs
+        .slice(0, i)
+        .reverse()
+        .find((x) => x.role === 'user');
+  if (!m || !asked) return null;
+  return {
+    q: asked.content,
+    opts: {
+      prefer: T.PROVIDERS.map((p) => p.id).filter((id) => id !== (m.via || T.lastProvider)),
+      files: asked.files || [],
+      from: last ? i - 1 : undefined,
+    },
+  };
+}
+export interface AgainOpts {
+  prefer?: string[];
+  /** the files the question came with, in place of the ones waiting by the box */
+  files?: ChatFile[];
+  /** the place of the question this one replaces, with its answer */
+  from?: number;
+}
+const KEPT = 'No new answer this time. Your last one is still here.';
 /** wire rating buttons inside el; msgs is the list the index refers to; after() saves and redraws */
 function wireRating(el: ParentNode, msgs: TutorMsg[], after: (m: TutorMsg) => void): void {
   el.querySelectorAll<HTMLElement>('[data-rate]').forEach((b) =>
@@ -2690,15 +2790,15 @@ function panelMsg(m: TutorMsg, i: number, lastBot: number, cloud: boolean): stri
       ? T.render(m.content, m) +
         (m.via === 'device' && cloud ? '<div class="tmsg-via">answered on this device</div>' : '')
       : '';
-  let foot = '';
+  let foot = body ? rowHtml(m, i) + whyHtml(m, i) : '';
   if (done && i === lastBot) {
     const q = questionBefore(history, i),
       fu = followUps(m, q).slice(0, 2),
       long = String(m.content).length > 650;
-    foot = `<div class="ai-actions tutor-more">${fu.map((f) => `<button type="button" class="chip-btn" data-ask="${esc(f.ask)}">${esc(f.label)}</button>`).join('')}${long ? `<button type="button" class="chip-btn" data-short="${i}" title="Ask for a shorter answer">Too long</button>` : ''}<button type="button" class="chip-btn tutor-more-btn" aria-expanded="false">More</button>
-        <span class="tutor-more-chips" hidden>${MORE.map(([l], k) => `<button type="button" class="chip-btn" data-more="${k}">${l}</button>`).join('')}<button type="button" class="chip-btn" data-copy="${i}">Copy</button><button type="button" class="chip-btn" data-copypic="${i}" title="Copy the answer as a picture, to paste into a message or a document">Copy as a picture</button></span></div>
-        <div class="ai-foot">${toolsHtml(q, m)}<span class="spacer"></span>${rateHtml(m, i)}</div>${whyHtml(m, i)}`;
-  } else if (done && m.rating) foot = `<div class="ai-foot"><span class="spacer"></span>${rateHtml(m, i)}</div>`;
+    const tools = toolsHtml(q, m);
+    foot += `<div class="ai-actions tutor-more">${fu.map((f) => `<button type="button" class="chip-btn" data-ask="${esc(f.ask)}">${esc(f.label)}</button>`).join('')}${long ? `<button type="button" class="chip-btn" data-short="${i}" title="Ask for a shorter answer">Too long</button>` : ''}<button type="button" class="chip-btn tutor-more-btn" aria-expanded="false">More</button>
+        <span class="tutor-more-chips" hidden>${MORE.map(([l], k) => `<button type="button" class="chip-btn" data-more="${k}">${l}</button>`).join('')}<button type="button" class="chip-btn" data-copypic="${i}" title="Copy the answer as a picture, to paste into a message or a document">Copy as a picture</button></span></div>${tools.trim() ? `<div class="ai-foot">${tools}</div>` : ''}`;
+  }
   return `<div class="tmsg assistant" data-i="${i}">${body}${done ? checksHtml(m) : ''}${foot}</div>`;
 }
 
@@ -2826,17 +2926,10 @@ function render(revealLatest = false): void {
       send(SHORTER);
     }),
   );
-  body.querySelectorAll<HTMLElement>('[data-copy]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const m = history[Number(b.dataset.copy)]!;
-      copyText(m).then((ok) => {
-        b.textContent = ok ? 'Copied' : 'Couldn’t copy';
-        setTimeout(() => {
-          b.textContent = 'Copy';
-        }, 1500);
-      });
-    }),
-  );
+  wireRow(body, history, (i) => {
+    const again = redoPlan(history, i);
+    if (again && !panelBusy()) void send(again.q, again.opts);
+  });
   body.querySelectorAll<HTMLElement>('[data-copypic]').forEach((b) =>
     b.addEventListener('click', () => {
       const k = Number(b.dataset.copypic);
@@ -2981,7 +3074,7 @@ function render(revealLatest = false): void {
   body.scrollTop = history.length && view === 'chat' ? (follow ? body.scrollHeight : previousTop) : 0;
 }
 
-async function send(text: string | null | undefined, opts?: { page?: boolean; prefer?: string[] }): Promise<void> {
+async function send(text: string | null | undefined, opts?: AgainOpts & { page?: boolean }): Promise<void> {
   text = String(text || '').trim();
   if (panelBusy() || (tray && tray.busy())) {
     if (tray && tray.busy()) note('Still reading your file…');
@@ -2989,20 +3082,28 @@ async function send(text: string | null | undefined, opts?: { page?: boolean; pr
   }
   if (!text && !(tray && tray.count())) return;
   if (!text) text = 'Help me with this.';
-  const files = tray ? tray.peek() : [];
-  const plan = UI.plan(text, history, context, files);
+  const files = opts?.files || (tray ? tray.peek() : []);
+  const from = opts?.from ?? history.length;
+  const replaced = history.slice(from);
+  const plan = UI.plan(text, history.slice(0, from), context, files);
+  /** clears the box for a question typed there (one asked again leaves what is being typed), and what it replaces */
+  const begin = () => {
+    history.splice(from);
+    if (opts?.files) return;
+    panel!.querySelector<HTMLTextAreaElement>('#tutor-text')!.value = '';
+  };
   if (opts && opts.page)
     plan.ctx = Object.assign({}, plan.ctx || {}, {
       notes: [plan.ctx && plan.ctx.notes, pageText(), PAGE_ASK].filter(Boolean).join(' '),
     });
   if (plan.pic || plan.refuse) {
     // a picture needs no AI reply, and works before the tutor starts
-    panel!.querySelector<HTMLTextAreaElement>('#tutor-text')!.value = '';
+    begin();
     history.push({ role: 'user', content: text });
     history.push(
       plan.refuse
-        ? { role: 'assistant', content: plan.refuse }
-        : { role: 'assistant', content: `Here is a picture of ${plan.pic!.prompt}.`, pic: plan.pic },
+        ? { role: 'assistant', content: plan.refuse, at: Date.now() }
+        : { role: 'assistant', content: `Here is a picture of ${plan.pic!.prompt}.`, pic: plan.pic, at: Date.now() },
     );
     view = 'chat';
     render(true);
@@ -3016,8 +3117,8 @@ async function send(text: string | null | undefined, opts?: { page?: boolean; pr
   }
   maybePrepare();
   view = 'chat';
-  panel!.querySelector<HTMLTextAreaElement>('#tutor-text')!.value = '';
-  if (tray) tray.take();
+  begin();
+  if (tray && !opts?.files) tray.take();
   history.push({ role: 'user', content: text, files: files.length ? files.map(FILES.keep) : undefined });
   const reply: TutorMsg = { role: 'assistant', content: '', pending: true, viz: plan.viz || undefined, t0: Date.now() };
   history.push(reply);
@@ -3071,6 +3172,11 @@ async function send(text: string | null | undefined, opts?: { page?: boolean; pr
       retry: ((e as TutorError) && (e as TutorError).retry) || null,
     };
     reply.helpCtx = plan.ctx || null;
+    // asked again, with no new answer: the one it had comes back
+    if (replaced[1] && !replaced[1].failed && history.includes(reply)) {
+      history.splice(from, 2, ...replaced);
+      toast(KEPT);
+    }
   }
   delete reply.t0;
   delete reply.pending;
@@ -3176,8 +3282,7 @@ const UI = {
     if (!m || !m.failed || !u || u.role !== 'user' || panelBusy()) return;
     const q = u.content,
       prefer = m.failed.retry ? [m.failed.retry] : T.PROVIDERS.map((p) => p.id).filter((id) => id !== T.lastProvider);
-    history.splice(i - 1, 2);
-    send(q, { prefer });
+    send(q, { prefer, files: u.files || [], from: i - 1 });
   },
   history(): TutorMsg[] {
     return history;
@@ -3242,6 +3347,11 @@ const UI = {
   checksHtml,
   rate,
   rateHtml,
+  rowHtml,
+  wireRow,
+  redoPlan,
+  agoWords,
+  KEPT,
   whyHtml,
   wireRating,
   tuningKeys,
@@ -3324,6 +3434,7 @@ const UI = {
   },
   /** after the answer: fold the tutor's own graph into Procademy's, or draw what it described in words */
   finish(text: string, reply: TutorMsg): void {
+    reply.at = Date.now();
     const D = window.DRAW;
     if (!D) return;
     if (reply.viz) {

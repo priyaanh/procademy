@@ -6243,28 +6243,79 @@ body.tutor-resizing iframe {
   gap: 6px;
   margin-top: 8px;
 }
-.ai-foot .spacer {
-  flex: 1;
-}
 .ai-tool {
   gap: 5px;
 }
 .ai-tool svg {
   flex: none;
 }
+/* the row that ends every answer: copy, read aloud, rate, another answer, and how long ago it came */
+.ai-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 6px 0 0 -7px; /* the first icon lines up with the words above it */
+}
 .ai-rate {
   display: inline-flex;
   gap: 2px;
-  margin-left: auto;
 }
+.row-btn,
 .rate-btn {
   width: 32px;
   height: 32px;
+  min-width: 0;
   color: var(--muted);
 }
+.row-btn svg,
+.rate-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.ai-ago {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .row-btn,
+  .rate-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .ai-row {
+    gap: 0;
+    margin-left: -11px;
+  }
+}
+/* plain icons, as light as the words: a tint only under the pointer or once chosen */
+.ai-page .ai-row .iconbtn {
+  border-radius: 50%;
+}
+.ai-page .ai-row .iconbtn:not(.on, :hover) {
+  background: transparent;
+  color: var(--muted);
+}
+/* the side panel on a phone: narrower, so the time stays on the icons' line */
+@media (pointer: coarse) {
+  .tmsg.assistant .ai-row .iconbtn.iconbtn {
+    width: 35px;
+    min-width: 35px;
+  }
+  .tmsg .ai-row {
+    margin-left: -8px;
+  }
+  .tmsg .ai-ago {
+    margin-left: 4px;
+  }
+}
+.row-btn:hover,
 .rate-btn:hover {
   color: var(--primary-ink);
 }
+.row-btn.on,
 .rate-btn.on {
   background: var(--tint-2);
   color: var(--primary-ink);
@@ -7801,16 +7852,6 @@ html.ask-flight::view-transition-new(root) {
 }
 .ai-meta {
   margin-left: auto;
-}
-.ai-end {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.ai-end .ai-meta,
-.ai-end .ai-rate {
-  margin-left: 0;
 }
 .ai-msg > .ai-why {
   margin-top: 6px;

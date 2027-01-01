@@ -6072,6 +6072,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "link Settings -> #/settings",
     "button Favorite",
     "link A page to draw on -> #/practice/int2.gcf-factoring",
+    "link Handy buttons under every answer -> #/tutor",
     "link Six ways to start a chat on an iPad -> #/tutor",
     "link See the tutor thinking -> #/tutor",
     "link The tutor by touch -> #/tutor",
@@ -6284,7 +6285,7 @@ exports[`every page keeps its headings, controls and text (part 4 of 4) > #/new 
     "2 October 24, 2026",
     "2 October 23, 2026",
   ],
-  "text": "5327a3ce7d8fb64c (28922 chars)",
+  "text": "69592383ff0048c9 (29126 chars)",
   "title": "Updates · Procademy",
 }
 `;
