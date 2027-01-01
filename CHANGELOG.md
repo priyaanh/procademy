@@ -2,6 +2,13 @@
 
 Every release of Procademy, written by semantic-release from the commit messages (Conventional Commits).
 
+# [1.16.0](https://github.com/priyaanh/procademy/compare/v1.15.0...v1.16.0) (2027-01-01)
+
+### Features
+
+* **tutor:** on an iPad a new chat opens on the prompt bar with six ways to start, and a moving loop shows the tutor thinking ([12d643d](https://github.com/priyaanh/procademy/commit/12d643d3e02970e89751f82306850357832505e0))
+* **tutor:** three snowflakes turn beside "Thinking…" while the tutor thinks ([571cb4a](https://github.com/priyaanh/procademy/commit/571cb4ad7a5a68fcf7ff45bea89d01d2c6e05cd2))
+
 # [1.15.0](https://github.com/priyaanh/procademy/compare/v1.14.0...v1.15.0) (2026-12-31)
 
 ### Features
