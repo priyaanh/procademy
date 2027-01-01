@@ -3107,7 +3107,7 @@ footer {
   max-height: none;
   margin: auto;
   padding: 16px;
-  overflow: hidden;
+  overflow: clip; /* not hidden: the sky is larger than the page, and hidden could still be scrolled */
   border: 0;
   border-radius: 28px;
   background: var(--surface);
@@ -3232,7 +3232,7 @@ footer {
   position: relative;
   flex: 1 1 0;
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
   border-radius: 20px;
   background:
     radial-gradient(circle, color-mix(in srgb, var(--primary) 26%, transparent) 1px, transparent 1.4px) 0 0 / 26px 26px,
