@@ -145,6 +145,13 @@ export default defineConfig(({ mode }) => {
     // index.html is the only entry; without this the dependency scan also crawls the test pages
     optimizeDeps: { entries: ['index.html'] },
     // the dev site, always on (launchd), with its phone and iPad views beside it (tools/device-views.mts)
-    server: { port: APP_PORT, strictPort: true },
+    server: {
+      port: APP_PORT,
+      strictPort: true,
+      // what the tests and builds write is not an edit: without this, each run reloads every open page, mid-question
+      watch: {
+        ignored: ['**/.playwright/**', '**/.parity/**', '**/dist/**', '**/public/procademy-offline.html'],
+      },
+    },
   };
 });
