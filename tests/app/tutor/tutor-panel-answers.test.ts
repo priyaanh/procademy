@@ -178,10 +178,31 @@ describe('under an answer', () => {
   });
 });
 
-test('tutor (198): a dot thinks, then reveals even a whole answer in formatted pieces', async () => {
+test('tutor: three snowflakes turn beside Thinking…, and the words change only for a slow answer', () => {
+  vi.useFakeTimers();
+  const box = document.createElement('div');
+  try {
+    box.innerHTML = UI.thinkingHtml(Date.now());
+    document.body.append(box);
+    const line = within(box).getByRole('status');
+    expect(line.querySelectorAll('svg[aria-hidden="true"] .thinking-flake')).toHaveLength(3);
+    expect(line).toHaveTextContent(/^Thinking…$/);
+    vi.advanceTimersByTime(7000);
+    expect(line).toHaveTextContent(/^Thinking…$/);
+    vi.advanceTimersByTime(13000);
+    expect(line).toHaveTextContent('Almost there…');
+    vi.advanceTimersByTime(10000);
+    expect(line).toHaveTextContent('Still writing.');
+  } finally {
+    box.remove();
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+  }
+});
+
+test('tutor (198): a redraw keeps the thinking line’s start; a dot reveals even a whole answer in formatted pieces', async () => {
   const started = Date.now() - 5000;
   expect(UI.thinkingHtml(started)).toContain(`data-t0="${started}"`);
-  expect(html(UI.thinkingHtml(started)).querySelector('.ai-caret')).not.toBeNull();
 
   const draw = vi.fn();
   const reply = { role: 'assistant', content: '' };

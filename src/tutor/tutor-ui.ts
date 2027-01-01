@@ -1420,7 +1420,7 @@ function undoToast(msg: string, onUndo: () => void): HTMLElement {
 }
 
 /* ---------- the thinking line and the writing caret ----------
-   The dots breathe, a thin bar fills toward the usual answer time, and the words change gently as time goes on;
+   Three snowflakes turn slowly beside "Thinking…", and the words change only when an answer takes longer than usual;
    once words arrive a soft caret shows the answer is still being written. Redraws carry on where they were. */
 let thinkTimer: ReturnType<typeof setInterval> | 0 = 0;
 function thinkTick() {
@@ -1435,15 +1435,11 @@ function thinkTick() {
       typ = Number(el.dataset.typ) || 0,
       lab = el.querySelector('.thinking-label');
     const t =
-      e < 4
-        ? typ >= 2
-          ? `Thinking… Answers usually take about ${typ} seconds.`
-          : 'Thinking…'
-        : e < Math.max(9, typ + 2)
-          ? 'Working it out…'
-          : e < 25
-            ? 'Almost there…'
-            : 'Still writing. A long answer takes a little longer.';
+      e < Math.max(9, typ + 2)
+        ? 'Thinking…'
+        : e < 25
+          ? 'Almost there…'
+          : 'Still writing. A long answer takes a little longer.';
     if (lab && lab.textContent !== t) lab.textContent = t;
   });
 }
@@ -1563,12 +1559,25 @@ function noteTime(ms: number): void {
     /* fine */
   }
 }
+/** three small snowflakes, two above and one below; each turns in place (app.css) */
+const FLAKES = `<svg class="thinking-flakes" viewBox="0 0 36 28" aria-hidden="true" focusable="false">${[
+  [8, 9],
+  [28, 8],
+  [18, 20],
+]
+  .map(
+    ([x, y]) =>
+      `<g transform="translate(${x} ${y})"><g class="thinking-flake">${[0, 60, 120]
+        .map((a) => `<path transform="rotate(${a})" d="M0-7V7M-2.2-6.2 0-4 2.2-6.2M-2.2 6.2 0 4 2.2 6.2"/>`)
+        .join('')}</g></g>`,
+  )
+  .join('')}</svg>`;
 /** the thinking line; t0 is when the question was sent, so a redraw carries on where it was */
 function thinkingHtml(t0?: number): string {
   const s = Math.round(typical() / 1000),
     start = t0 || Date.now();
   if (!thinkTimer) thinkTimer = setInterval(thinkTick, 1000);
-  return `<span class="thinking" role="status" data-t0="${start}" data-typ="${s}"><span class="thinking-row"><span class="ai-caret" aria-hidden="true"></span><span class="muted thinking-label">Thinking…${s >= 2 ? ` Answers usually take about ${s} seconds.` : ''}</span></span></span>`;
+  return `<span class="thinking" role="status" data-t0="${start}" data-typ="${s}"><span class="thinking-row">${FLAKES}<span class="thinking-label">Thinking…</span></span></span>`;
 }
 const voiceOn = (): boolean => !!pref().voice && !!(window.COACH && COACH.canSpeak());
 function speak(reply: TutorMsg | null | undefined): void {

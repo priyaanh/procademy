@@ -11,6 +11,11 @@ export const UPDATES: Update[] = [
     [
       [
         '#/tutor',
+        'See the tutor thinking',
+        'After you ask the tutor something, three small blue snowflakes turn beside the word Thinking until your answer starts.',
+      ],
+      [
+        '#/tutor',
         'The tutor by touch',
         'On an iPad or a phone, the tutor works like other chat apps. Swipe left on a chat to pull in all your chats, and swipe them away to the right; they follow your finger. Press and hold a chat to pin, rename or delete it. While you type, drag the chat down to put the keyboard away.',
       ],

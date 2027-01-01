@@ -5226,15 +5226,41 @@ details.chapter[hidden] {
   gap: 6px;
   margin-top: 10px;
 }
-/* The same dot signals thinking and follows the words as the answer arrives. */
+/* Three snowflakes turn while the tutor thinks; a dot follows the words as the answer arrives. */
 .thinking {
   display: inline-block;
+  vertical-align: top;
   padding-block: 0.2rem;
 }
 .thinking-row {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 12px;
+}
+.thinking-flakes {
+  flex: none;
+  width: 27px;
+  height: 21px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* a snowflake looks the same every sixth of a turn, so the loop has no seam */
+.thinking-flake {
+  animation: thinking-flake 2.4s linear infinite;
+}
+g:nth-child(2) > .thinking-flake {
+  animation-delay: -0.8s;
+}
+g:nth-child(3) > .thinking-flake {
+  animation-delay: -1.6s;
+}
+.thinking-label {
+  color: var(--ink);
+  font-size: 1.05rem;
 }
 .ai-caret {
   display: inline-block;
@@ -5248,20 +5274,19 @@ details.chapter[hidden] {
     0 0 0 0.2em var(--tint-2),
     0 0 0.75em color-mix(in srgb, var(--primary) 45%, transparent);
 }
-.thinking .ai-caret {
-  animation: tutor-dot 1.5s ease-in-out infinite;
-}
 .ai-writing .ai-caret {
   margin-inline-end: -0.78em;
 }
-@keyframes tutor-dot {
+@keyframes thinking-flake {
   50% {
     opacity: 0.65;
-    transform: scale(0.8);
+  }
+  to {
+    transform: rotate(60deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .thinking .ai-caret {
+  .thinking-flake {
     animation: none;
   }
 }
@@ -7114,15 +7139,6 @@ html.ask-flight::view-transition-new(root) {
 }
 .ai-page .ai-msg.user + .ai-msg.bot {
   margin-top: 18px;
-}
-.ai-page .thinking-row {
-  gap: 0;
-}
-.ai-page .thinking .ai-caret {
-  display: none;
-}
-.ai-page .thinking-label {
-  font-size: 0.9rem;
 }
 .ai-page .ai-msg.bot .bubble.ai-streaming {
   animation: ai-stream-in 200ms ease-out both;
